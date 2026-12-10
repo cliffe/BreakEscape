@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 
 globalThis.window = globalThis.window || {};
 const root = '../../public/break_escape/js/';
-const { npcStandPoint, npcStandPointAllSides } = await import(root + 'systems/interaction-reach.js');
+const { npcStandPoint, npcStandPointAllSides, STAND_BOUND_FLOOR } = await import(root + 'systems/interaction-reach.js');
 
 const STEP = 8;
 const bounds = { minX: 0, minY: 0, cols: 40, rows: 40, step: STEP };
@@ -150,13 +150,47 @@ test('R1 m1: seated cells are neither candidates nor steps', () => {
     assert.equal(r, null, 'only seated cells are in reach');
 });
 
-test('R1 m3: the search stops at the cost bound (a far walk round a room is not taken)', () => {
-    // She stands 8 cells from the player behind a wall that is 200 cells long: the way round is far past 3x + 20
+// R2 m2 / m4: a counter (rows 22-24) west of col `gapCol` with a gap beyond it; she is at (164,164) in cell (20,20)
+const counterCase = (gapCol, feet) => {
     const centre = { x: 164, y: 164 };
-    const grid = bigGrid([[0, 25, 59, 26]]);   // a full-width wall south of her, player below it
-    const feet = { x: 164, y: 232 };
-    const r = npcStandPointAllSides({ stand: { x: 164, y: 186 }, feet, centre, radius: 32, grid, bounds: bigBounds, ...tiers(centre) });
-    assert.equal(r, null);
+    const grid = bigGrid([[0, 22, gapCol - 1, 24]]);
+    return npcStandPointAllSides({ stand: null, feet, centre, radius: 32, grid, bounds: bigBounds, ...tiers(centre) });
+};
+test('R2 m2: the cost bound ends a walk round a far gap, and a gap inside the bound is taken', () => {
+    const far = { x: 164, y: 244 };   // 80px (10 cells) south of her: bound = max(60, 3*10+20) = 60
+    assert.equal(counterCase(59, far), null, 'a gap about 80 cells of walking away: not taken');
+    const r = counterCase(36, far);
+    assert.ok(r, 'a gap within the bound: taken');
+    assert.ok(r.y < 200, 'on her side of the counter');
+});
+
+test('R2 m4: the bound has a floor of 60 cells: a player close to her with a long counter between still gets a stand', () => {
+    const close = { x: 164, y: 212 };   // 48px (6 cells): the plain formula gives 38 cells
+    assert.ok(Math.hypot(close.x - 164, close.y - 164) / STEP * 3 + 20 < 40);
+    assert.ok(counterCase(46, close), 'a walk of about 50 cells: inside the floor');
+    assert.equal(counterCase(59, close), null, 'a walk of about 76 cells: past the floor');
+    assert.equal(STAND_BOUND_FLOOR, 60);
+});
+
+test('R2 m1: a line stand on a seated cell that is open in the grid is searched, not kept', () => {
+    const { grid, stand, feet } = setup({ x: cellC(20), y: cellC(8) }, []);
+    const sc = { cx: Math.floor(stand.x / STEP), cy: Math.floor(stand.y / STEP) };
+    assert.equal(grid[sc.cy][sc.cx], 0);
+    const base = { stand, feet, centre: npc, radius: 32, grid, bounds, inReach: reach(npc, 10) };
+    assert.equal(npcStandPointAllSides(base), null, 'open floor: kept');
+    const seated = (cx, cy) => cx === sc.cx && cy === sc.cy;
+    const r = npcStandPointAllSides({ ...base, seated });
+    assert.ok(r, 'seated: searched');
+    assert.ok(!(Math.floor(r.x / STEP) === sc.cx && Math.floor(r.y / STEP) === sc.cy), 'not the seated cell');
+});
+
+test('R2 m2: the start cell steers the search: a start west of the table leads west, east leads east', () => {
+    const { grid, stand, feet } = setup({ x: cellC(20), y: cellC(8) });   // feet north of the table
+    const base = { stand, feet, centre: npc, radius: 32, grid, bounds, inReach: reach(npc, 10) };
+    const west = npcStandPointAllSides({ ...base, start: { x: cellC(2), y: cellC(10) } });
+    const east = npcStandPointAllSides({ ...base, start: { x: cellC(37), y: cellC(10) } });
+    assert.ok(west && east);
+    assert.ok(west.x < npc.x && east.x > npc.x, `west ${west.x}, east ${east.x}`);
 });
 
 test('R1 m7: a given start is used, a start in a blocked cell falls back to the nearest open cell', () => {
