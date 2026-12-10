@@ -2,6 +2,7 @@
 // params.lockable and no E; the caption latches off that object until the player moves a tile.
 // Intended: any code-opened minigame with params.lockable latches (campaign ones too), only hiding a caption until the player moves.
 // Run with: node test/js/info-label-reopen-lockable.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

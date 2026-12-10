@@ -3,6 +3,7 @@
 //   - a seat with no free place and its sitter on it is skipped; a sofa with a free place is not
 //   - a reserved-but-empty chair (she is walking over) gives her no seat reach and hides nothing
 // Real interactions.js and interaction-reach.js, everything else stubbed (as interaction-reach-wall-mounted).
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

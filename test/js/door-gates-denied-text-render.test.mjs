@@ -3,6 +3,7 @@
 // door-gates-denied-text.test.mjs stubs gameAlert and so proves only the pass-through; this one
 // renders it (gate R1 m1).
 // Run with: node test/js/door-gates-denied-text-render.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

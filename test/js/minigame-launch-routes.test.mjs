@@ -9,6 +9,7 @@
 //  - timedConversation: videoCall (or conversationMode "video-call"), videoLabel and
 //    participantTag reach person-chat, for a phone NPC too; absent, nothing changes.
 // Run with: node --test test/js/minigame-launch-routes.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

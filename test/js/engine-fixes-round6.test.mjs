@@ -3,6 +3,7 @@
 // (m06 M2), a choice that closes the phone offered again on reopen (m06 M3), the Add to
 // Notepad icon (m08), and a KO'd NPC restored facing down (m08).
 // Run with: node --test test/js/engine-fixes-round6.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

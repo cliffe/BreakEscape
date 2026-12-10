@@ -2,6 +2,7 @@
 // dials, the saved callback across a reload (plan 2.6, 2.7), onMissed after a reload with no toast,
 // the A4 R2 m1 sync, and the voicemail dispatch. The harness is the A2b one (jsdom, fake clock,
 // fake framework). The voicemail runner itself is phone-voicemail-run.test.mjs.
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld } from './phone-ring-harness.mjs';

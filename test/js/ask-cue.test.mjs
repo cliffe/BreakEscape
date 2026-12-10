@@ -1,6 +1,7 @@
 // Step-away ask cue (systems/ask-cue.js): perceivable gate, toast and marker, the mapping hold in
 // npc-manager.js, the shared 45 s reply window in every shell, and a bark held behind a minigame.
 // Copy list: ask-cue.js (no imports), npc-manager.js (npc-los, phone-chat-speaker), npc-barks.js (imports stubbed).
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync, readdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

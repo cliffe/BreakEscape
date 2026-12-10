@@ -1,6 +1,7 @@
 // eventMappings `delayMs`: the handler fires that long after its event, re-checking its
 // condition when the delay is up (m08 E15). Run with: node test/js/npc-mapping-delay.test.mjs
 
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

@@ -13,6 +13,7 @@ import { animRemainingMs } from './parry.js';
 import { AttackTokens, resolveMaxAttackers, holdDistance, holdSpot, inAnyRect } from './attack-tokens.js';
 import { hitStop, parryFeedback } from './combat-feedback.js';
 import { resolveFightStyle, npcIsGuarding, blockedDamage, facingCovers, resolvePoise, resolveStaggerMs, restAfterSwing, restJitterFactor, resolveGuardReactivity, resolveGuardBreakAt, seededUnit, shouldReactGuard, strainAfter } from './fight-styles.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 const HOLD_FRESH_MS = 400;   // a waiter or a spot claim not renewed for this long is forgotten
 const HOLD_LET_IN_MS = 1500; // a waiter let in that has not swung by now stops holding the queue
@@ -839,7 +840,7 @@ export class NPCCombat {
     }
 
     // Check if NPC is still valid and not destroyed
-    if (!npcSprite || npcSprite.destroyed) {
+    if (!npcSprite || isGone(npcSprite)) {
       console.log(`${npcId} sprite destroyed during attack`);
       this.cancelAttack(npcId, 'phase');
       return;
@@ -928,7 +929,7 @@ export class NPCCombat {
     }
 
     // Check if sprite is still valid
-    if (!npcSprite || npcSprite.destroyed) {
+    if (!npcSprite || isGone(npcSprite)) {
       console.log(`⚠️ ${npcId} attack aborted - sprite invalid`);
       return;
     }
@@ -1058,7 +1059,7 @@ export class NPCCombat {
         // The hit does not repeat: go back to walking or idle when it ends, unless
         // something else (a KO, a punch) has taken over the sprite meanwhile.
         sprite.once('animationcomplete', (anim) => {
-          if (anim.key !== hitAnimKey || sprite.destroyed || !sprite.anims) return;
+          if (anim.key !== hitAnimKey || isGone(sprite) || !sprite.anims) return;
           if (sprite.anims.currentAnim?.key !== hitAnimKey) return;
           const dir = sprite.direction || direction;
           const resumeKey = playerResumeAnimKey(sprite.isMoving, dir, (k) => sprite.scene.anims.exists(k));
@@ -1129,7 +1130,7 @@ export class NPCCombat {
       // Apply damage when animation completes, then return to idle
       const onComplete = (anim) => {
         if (!current()) return; // a stale listener from a swing that was called off
-        if (anim.key === attackAnimKey && !npcSprite.destroyed) {
+        if (anim.key === attackAnimKey && !isGone(npcSprite)) {
           // Apply damage on animation complete (closes the record, with the safety timer and listener)
           this.applyAttackDamage(npcId, npcSprite, state);
 
@@ -1174,7 +1175,7 @@ export class NPCCombat {
         if (!current()) return;
         this.applyAttackDamage(npcId, npcSprite, state);
 
-        if (window.spriteEffects && npcSprite && !npcSprite.destroyed) {
+        if (window.spriteEffects && npcSprite && !isGone(npcSprite)) {
           window.spriteEffects.clearAttackTint(npcSprite);
         }
       });

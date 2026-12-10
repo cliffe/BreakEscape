@@ -1,6 +1,7 @@
 // window.__test.combat (test-bridge/combat.js): loads with its two imports stubbed, reads HP from the
 // live systems, and fightProbe rejects an unknown policy and a missing sprite as JSON, not a throw.
 // Run with: bin/test-js test/js/test-bridge-combat.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

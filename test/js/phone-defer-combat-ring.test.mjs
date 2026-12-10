@@ -2,6 +2,7 @@
 // A voiced call goes to the ringer, which saves it as a pending call; a text thread, a person chat
 // and a video call are saved as a short browser-local list of mapping keys and rebuilt on game_loaded.
 // Run with: node test/js/phone-defer-combat-ring.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld } from './phone-ring-harness.mjs';

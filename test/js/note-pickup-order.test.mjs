@@ -8,6 +8,7 @@
  * No server, no browser.
  * Run: node test/js/note-pickup-order.test.mjs
  */
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';

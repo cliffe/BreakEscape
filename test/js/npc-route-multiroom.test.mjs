@@ -6,6 +6,7 @@
 // to false. Locked route rooms are not pre-loaded. A guard held at a shut gate
 // turns back (turnBackFromGate) to his own room's loop and retries next cycle.
 // Run with: node test/js/npc-route-multiroom.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

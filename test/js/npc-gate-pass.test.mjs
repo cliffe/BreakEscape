@@ -2,6 +2,7 @@
 // (carve the shut gate's doorway for one search, restore it after), and the engine world's
 // knownRoomDoor / reachable / routeLength / npcMayUnlock / unlockRoomForNpc.
 // Run with: bin/test-js test/js/npc-gate-pass.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

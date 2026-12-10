@@ -53,7 +53,7 @@ const held = new Set();
 async function walkNear(id, stop = 26, maxMs = 25000) {
   const t0 = Date.now();
   for (;;) {
-    const n = await page.evaluate((i) => { for (const r of Object.values(window.rooms || {})) { const s = (r.npcSprites || []).find((x) => x && x.npcId === i && !x.destroyed); if (s) return { x: s.x, y: s.y }; } return null; }, id);
+    const n = await page.evaluate((i) => { for (const r of Object.values(window.rooms || {})) { const s = (r.npcSprites || []).find((x) => x && x.npcId === i && (x.active && x.scene)); if (s) return { x: s.x, y: s.y }; } return null; }, id);
     const p = await me();
     if (!n) throw new Error('no sprite for ' + id);
     const dx = n.x - p.x, dy = n.y - p.y;
@@ -139,7 +139,7 @@ try {
     const id = npc || await page.evaluate(() => {
       const p = window.player; let best = null;
       for (const r of Object.values(window.rooms || {})) for (const s of (r.npcSprites || [])) {
-        if (!s || s.destroyed || !s.npcId || s.visible === false) continue;
+        if (!s || !s.active || !s.scene || !s.npcId || s.visible === false) continue;
         if (window.npcHostileSystem.isNPCHostile(s.npcId)) continue;
         const d = Math.hypot(s.x - p.x, s.y - p.y); if (!best || d < best.d) best = { id: s.npcId, d };
       }
@@ -151,7 +151,7 @@ try {
     for (const k of [...held]) { await page.keyboard.up(k); held.delete(k); }
     // Face the NPC: tap the arrow toward it (a blocked step still turns the player)
     for (let t = 0; t < 3; t++) {
-      const n = await page.evaluate((i) => { for (const r of Object.values(window.rooms || {})) { const s = (r.npcSprites || []).find((x) => x && x.npcId === i && !x.destroyed); if (s) return { x: s.x, y: s.y }; } return null; }, id);
+      const n = await page.evaluate((i) => { for (const r of Object.values(window.rooms || {})) { const s = (r.npcSprites || []).find((x) => x && x.npcId === i && (x.active && x.scene)); if (s) return { x: s.x, y: s.y }; } return null; }, id);
       const p = await me(); const dx = n.x - p.x, dy = n.y - p.y;
       const key = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp');
       await page.keyboard.down(key); await page.waitForTimeout(150); await page.keyboard.up(key); await page.waitForTimeout(100);

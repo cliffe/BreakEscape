@@ -1,6 +1,7 @@
 // Slice 3a hooks driven for real: showBriefWhenClear (flag cleared, onBriefSettled), NPCManager
 // registration calling the objectives manager, and an NPC walk's room change calling it.
 // Run with: node --test test/js/objectives-collect-hooks.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

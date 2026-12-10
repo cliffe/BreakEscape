@@ -3,6 +3,7 @@
 // NPC bodies (never the goal cell) and falls back to the plain path; patrols plan as before; and a
 // bump far from a needs destination is no longer an arrival.
 // Run with: node test/js/npc-needs-reroute-held.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -107,7 +108,7 @@ test('includeHeld also avoids chairs, loose or seated (never in the world grid w
     const me = { body: body(40, 40) };
     window.rooms = { r: { npcSprites: [me] } };
     window.player = null;
-    window.chairs = [{ body: body(120, 200) }, { body: body(200, 120, { immovable: true }) }, { destroyed: true, body: body(240, 240) }];
+    window.chairs = [{ body: body(120, 200) }, { body: body(200, 120, { immovable: true }) }, { active: false, scene: undefined, body: body(240, 240) }];
     const a = pfm();
     a.findWorldPath(40, 40, 300, 300, () => {}, false, { avoidDynamic: { exceptSprite: me } });
     assert.equal(a.searched.avoided.length, 0, 'a patrol detour ignores chairs, as before');

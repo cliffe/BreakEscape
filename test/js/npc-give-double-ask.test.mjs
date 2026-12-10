@@ -2,6 +2,7 @@
 // server must not add a second copy, and must not splice the NPC's list by a stale index (which
 // dropped the next item: the RFID guide in m03, an owed relay in m05).
 // Run with: node test/js/npc-give-double-ask.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

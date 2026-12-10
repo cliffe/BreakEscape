@@ -3,6 +3,7 @@
 // recorded choice reads exactly as before. Also pins the mapping order (new mappings last) and the toast
 // behaviour at scenario level: a send that does not land closes the aim with no "Complete" toast.
 // Run with: node --test test/js/ca04-sent-pretext.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, cpSync } from 'node:fs';

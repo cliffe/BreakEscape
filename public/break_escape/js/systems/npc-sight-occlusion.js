@@ -34,6 +34,8 @@
  * behaviour).
  */
 
+import { isGone } from '../utils/phaser-alive.js';
+
 export const SIGHT_CELL = 8;
 export const SIGHT_BLOCKING_MIN_HEIGHT = 50;
 export const SIGHT_BLOCKING_PROP_PATTERN = /rack|shel(f|ves)|bookcase|vending|locker|filing|cabinet|inverter|chiller/;
@@ -223,7 +225,7 @@ export function propBaseKey(sprite) {
 
 /** Does this room object block sight? See the header for the rules. */
 export function propBlocksSight(sprite) {
-    if (!sprite || sprite.active === false || sprite.destroyed) return false;
+    if (!sprite || sprite.active === false || isGone(sprite)) return false;
     const flag = sprite.blocksSight ?? sprite.scenarioData?.blocksSight;
     if (flag === true) return true;
     if (flag === false) return false;
@@ -310,7 +312,7 @@ function roomExtent(room) {
 }
 
 function doorBlocks(d) {
-    if (!d || d.active === false || d.destroyed) return false;
+    if (!d || d.active === false || isGone(d)) return false;
     if (d.body && d.body.enable === false) return false;
     if (d.isOpen === true || d.doorProperties?.open === true) return false;
     return true;

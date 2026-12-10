@@ -3,6 +3,7 @@
 // withSyncRetries), and after a reload a KO'd NPC whose drop never landed drops the items the
 // server lists as koDropPending again (redropPending).
 // Run with: node --test test/js/npc-ko-drop-retry.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

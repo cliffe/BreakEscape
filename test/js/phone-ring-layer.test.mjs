@@ -1,4 +1,5 @@
 // A2b: the ring layer, the adapter's wiring to the window, and the hooks (plan 2.4, 2.9).
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';

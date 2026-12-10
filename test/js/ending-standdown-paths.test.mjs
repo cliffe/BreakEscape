@@ -4,6 +4,7 @@
 // chasing, and a refused conclusion clears the commit. Real modules, driven through their own
 // functions; nothing is matched as source text.
 // Run with: bin/test-js test/js/ending-standdown-paths.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

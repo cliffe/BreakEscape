@@ -4,6 +4,7 @@
 // stay quiet while the NPC dwells, walks normally, is paused for the player or has
 // the player standing beside it.
 // Run with: node test/js/npc-stuck-detector.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

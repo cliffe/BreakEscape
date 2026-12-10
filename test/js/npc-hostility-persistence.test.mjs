@@ -7,6 +7,7 @@
 // hostile once its sprite exists (takeRestoredHostility / announceRestoredHostile).
 // Server side: Game#merge_npc_hostility!, test/controllers/.../reload_persistence_test.rb.
 // Run with: node --test test/js/npc-hostility-persistence.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

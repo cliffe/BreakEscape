@@ -4,6 +4,7 @@
 // copy that lands in the world reads as a note on pickup (the Notepad gets it, no reload).
 // Real modules: room-state-sync.js (updateNpcState) and interactions.js (handleObjectInteraction).
 // Run with: node --test test/js/npc-ko-released-fields.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

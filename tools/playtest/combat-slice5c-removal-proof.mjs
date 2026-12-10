@@ -36,7 +36,7 @@ try {
   const th = await page.evaluate(() => window.__test.throttleFps?.(20));
   await page.evaluate((ids) => {
     for (const id of ids) {
-      for (const r of Object.values(window.rooms || {})) for (const s of (r.npcSprites || [])) if (s && !s.destroyed && s.npcId === id) { s.setVisible(true); s.setActive?.(true); if (s.body && !s.body.enable) s.body.enable = true; }
+      for (const r of Object.values(window.rooms || {})) for (const s of (r.npcSprites || [])) if (s && s.scene && s.npcId === id) { s.setVisible(true); s.setActive?.(true); if (s.body && !s.body.enable) s.body.enable = true; }
       window.npcBehaviorManager.getBehavior(id).setHostile(true);
     }
     if (window.RoomStateSync) window.RoomStateSync.removeNpcFromScene = async () => true; // no row write
@@ -47,9 +47,9 @@ try {
       for (const [id, rec] of nc.attacks) {
         if (rec.kind === 'melee' && rec.phase === 'windup' && nc.attackTokens.holds(id)) {
           const sprite = window.npcManager.getNPC(id)?._sprite || window.npcManager.getNPC(id)?.sprite || Object.values(window.rooms).flatMap((r) => r.npcSprites || []).find((s) => s.npcId === id);
-          const before = { id, phase: rec.phase, holders: [...nc.attackTokens.holders], hasRecord: nc.attacks.has(id), spriteAlive: !!sprite && !sprite.destroyed, at: nc.sceneNow() };
+          const before = { id, phase: rec.phase, holders: [...nc.attackTokens.holders], hasRecord: nc.attacks.has(id), spriteAlive: !!sprite && !!sprite.active && !!sprite.scene, at: nc.sceneNow() };
           const p = window.npcRemoveFromScene(id); // the real entry point
-          const justAfter = { holders: [...nc.attackTokens.holders], hasRecord: nc.attacks.has(id), holdsToken: nc.attackTokens.holds(id), spriteDestroyed: !!sprite?.destroyed, spriteActive: sprite?.active, spriteHasScene: !!sprite?.scene, unheldOpen: nc.attackTokens.unheldOpen, at: nc.sceneNow() };
+          const justAfter = { holders: [...nc.attackTokens.holders], hasRecord: nc.attacks.has(id), holdsToken: nc.attackTokens.holds(id), spriteDestroyed: !!sprite && !sprite.scene, spriteActive: sprite?.active, spriteHasScene: !!sprite?.scene, unheldOpen: nc.attackTokens.unheldOpen, at: nc.sceneNow() };
           window.__proof.removed = { before, justAfter, promise: true };
           window.__proof.p = p;
           return;
@@ -65,7 +65,7 @@ try {
     const t = await page.evaluate((ids) => {
       const p = window.player; let best = null;
       for (const r of Object.values(window.rooms || {})) for (const s of (r.npcSprites || [])) {
-        if (!s || s.destroyed || !ids.includes(s.npcId) || s.visible === false) continue;
+        if (!s || !s.active || !s.scene || !ids.includes(s.npcId) || s.visible === false) continue;
         const st = window.npcHostileSystem?.getState?.(s.npcId); if (!st || !st.isHostile || st.isKO) continue;
         const d = Math.hypot(s.x - p.x, s.y - p.y); if (!best || d < best.d) best = { x: s.x, y: s.y, d };
       }
