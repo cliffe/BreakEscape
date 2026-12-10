@@ -2487,6 +2487,7 @@ export async function create() {
         pendingGateWalk.clear(); // any new click replaces a far click on a gate
         pendingTapUse.clear();   // ...and a far tap on an object
         pendingNpcTalk.clear();  // ...and a far tap on a person
+        pendingDoorUse.clear();  // ...and a far tap on a door
         clearOverlapWalk();   // ...and a far tap on an overlap (overlap plan D2)
         window.__overlapStand = null; window.__overlapRetried = null;   // the live proofs read these per click
         window.__npcTalkVia = null; window.__npcTalkRetried = null;
@@ -2919,6 +2920,8 @@ export function update(time, delta) {
     pendingTapUse.update(Date.now());
     // A far tap on a person: she is talked to once the walk there ends in reach
     pendingNpcTalk.update(Date.now());
+    // A far tap on a door: it is opened once the walk there ends in reach
+    pendingDoorUse.update(Date.now());
     // A far tap on an overlap: says why when the walk ends with nothing in reach
     pendingOverlapWalk.update(Date.now());
     // An open pick-one menu: greys entries whose target went, closes on a room change or fight
@@ -3420,7 +3423,7 @@ function overlapStoppedShort(hits) {
     if (!top || live.some(inReachNow) || roomHasActiveHostile()) { tapWalkStoppedShort(); return; }
     window.__overlapStand = { ...(window.__overlapStand || {}), handedOver: top.npcId || top.name || true };
     if (top.doorProperties) {
-        walkToDoor(top);
+        walkToDoor(top, { walkOnly: true });   // nothing is opened on arrival either
     } else if (top._isNPC) {
         walkTowardNpc(top, { walkOnly: true });
     } else {
@@ -3430,9 +3433,10 @@ function overlapStoppedShort(hits) {
 if (typeof window !== 'undefined') {
     window.__pendingTapUse = () => pendingTapUse.get();
     window.__pendingNpcTalk = () => pendingNpcTalk.get();   // read-only, for live proofs
+    window.__pendingDoorUse = () => pendingDoorUse.get();
     window.__pendingOverlapWalk = () => pendingOverlapWalk.get();
     // The E key (player.js) and the bridge's no-click moves drop both
-    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingNpcTalk.clear(); clearOverlapWalk(); };
+    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingNpcTalk.clear(); pendingDoorUse.clear(); clearOverlapWalk(); };
     window.roomHasActiveHostile = () => roomHasActiveHostile();
 }
 
@@ -3609,8 +3613,26 @@ function roomHasActiveHostile() {
         && !hs.isNPCKO?.(s.npcId) && sameRoomFrom(feet, s));
 }
 
+// A door tapped from out of reach: opened once the walk there ends in reach (the same door interaction a tap
+// in reach gives: doors.js measures the sprite centres against DOOR_INTERACTION_RANGE). It used to walk to the
+// stand point and stop, a second tap opening the door. A person walking through it first (open) ends it.
+const pendingDoorUse = createPendingTapUse({
+    inReach: (door) => !!window.player && Math.hypot(door.x - window.player.x, door.y - window.player.y) <= DOOR_INTERACTION_RANGE,
+    isMoving: () => playerIsMoving,
+    use: (door) => {
+        facePlayerToward(door.x, door.y);
+        if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
+        if (window.handleDoorInteraction) window.handleDoorInteraction(door);
+    },
+    alive: (door) => !!door && !door.destroyed && door.active !== false && door.scene !== null && !!door.doorProperties && !door.doorProperties.open,
+    feet: () => (window.player ? playerFeet(window.player) : null),
+    onBlocked: () => tapWalkBlocked(),
+    onStoppedShort: () => tapWalkStoppedShort(),
+    busy: () => tapWalkBusy()
+});
+
 // Where a far door click walks: one tile from the door on the player's side
-function walkToDoor(door) {
+function walkToDoor(door, { walkOnly = false } = {}) {
     const player = window.player;
     if (!player || !door) return;
     // For N/S doors the wall is horizontal, so we offset vertically; for E/W doors the wall is
@@ -3629,6 +3651,7 @@ function walkToDoor(door) {
         targetY = door.y;
     }
     movePlayerToPoint(targetX, targetY);
+    if (!walkOnly) pendingDoorUse.arm(door, Date.now());
 }
 
 // Why a pick-one menu entry can no longer be chosen ("Gone.", "Out of reach."), or null (7.1)
