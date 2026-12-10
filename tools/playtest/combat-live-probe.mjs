@@ -46,6 +46,7 @@ const story = process.argv.includes('--story');       // start every game with t
 const maxMs = Number(arg('max-ms', '60000'));
 const traceFile = arg('trace', null);                  // write one row per loop (time, distance, phase, rest, push cooldown, keys) for the first fight of each cell
 const traceRows = [];
+const cueTraceFile = arg('cue-trace', null);           // write per-frame cue/landing rows (scene time, cue, time to landing, anim time scale) and every parry decision, for the first fight of each cell
 const pool = readFileSync(gamesFile, 'utf8').split(/\s+/).filter(Boolean);
 const usedGames = [];
 
@@ -149,6 +150,19 @@ async function fight(npcId, policy) {
       pc[name] = function (...a) { const r = orig.apply(this, a); ev.push({ t: T(), fn: name, blocking: this.isBlocking, punching: this.isPunching, r: typeof r === 'boolean' ? r : undefined }); return r; };
     }
   });
+  if (cueTraceFile) await page.evaluate((id) => {
+    const nc = window.npcCombat, pc = window.playerCombat; const ev = (window.__cueEv = []); const sn = () => Math.round(nc.sceneNow() * 10) / 10;
+    const spriteOf = () => { for (const r of Object.values(window.rooms || {})) { const x = (r.npcSprites || []).find((q) => q && q.npcId === id && !q.destroyed); if (x) return x; } return null; };
+    const origConsume = pc.consumeParry.bind(pc);
+    pc.consumeParry = (landAt) => { const bp = pc.blockPress ? { at: pc.blockPress.at, source: pc.blockPress.source } : null; const r = origConsume(landAt); ev.push({ k: 'consume', now: sn(), landAt: Math.round(landAt * 10) / 10, press: bp, lead: bp ? Math.round((landAt - bp.at) * 10) / 10 : null, ok: r, win: pc.parryWindow(bp?.source || 'key') }); return r; };
+    const origStart = pc.startBlock.bind(pc);
+    pc.startBlock = (...a) => { const ttl = nc.timeToLanding(id); const r = origStart(...a); ev.push({ k: 'press', now: sn(), ttl: ttl == null ? null : Math.round(ttl * 10) / 10, cue: !!window.attackTelegraph?.isCue?.(id) }); return r; };
+    let last = null;
+    const frame = () => { const sp = spriteOf(); const ttl = nc.timeToLanding(id); const cue = !!window.attackTelegraph?.isCue?.(id);
+      const ts = sp?.anims?.timeScale ?? null; const row = { k: 'f', now: sn(), ttl: ttl == null ? null : Math.round(ttl * 10) / 10, cue, ts, phase: nc.attackRecord(id)?.phase ?? null };
+      const key = `${row.cue}|${row.ts}|${row.phase}`; if (ttl != null || last !== null) { if (ev.length < 20000) ev.push(row); } last = ttl == null ? null : key; requestAnimationFrame(frame); };
+    requestAnimationFrame(frame);
+  }, npcId);
   const first = await look(npcId);
   const t0 = Date.now(), startHp = first.pHp;
   const res = { npcId, policy, game: gid, sprite: first.sprite, stoppedBecause: 'duration', playerDamage: 0, punchesLanded: 0, swingsSeen: 0, timeToKoMs: null };
@@ -261,6 +275,7 @@ async function fight(npcId, policy) {
   res.adjacentMs = adjacentMs;
   res.swingsPerMinAdjacent = adjacentMs > 2000 ? Math.round(((obs.counters?.started ?? res.swingsSeen) / (adjacentMs / 60000)) * 10) / 10 : null;
   console.log(JSON.stringify({ ...res, counters: undefined }), JSON.stringify(res.counters));
+  if (cueTraceFile) { const ev = await page.evaluate(() => window.__cueEv || []); writeFileSync(cueTraceFile, JSON.stringify({ npcId, policy, events: ev })); }
   if (traceFile) { const ev = await page.evaluate(() => window.__traceEv || []); writeFileSync(traceFile, JSON.stringify({ npcId, policy, rows: traceRows.splice(0), events: ev })); }
   return res;
 }
