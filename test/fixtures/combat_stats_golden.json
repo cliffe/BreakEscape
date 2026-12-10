@@ -5162,7 +5162,8 @@
    "hostile": {},
    "defaultNpcs": [
     "mci_ada",
-    "mci_ben"
+    "mci_ben",
+    "mci_gwen"
    ]
   },
   "test_mixed_room_sizes": {
