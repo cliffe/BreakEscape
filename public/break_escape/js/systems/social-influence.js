@@ -183,7 +183,8 @@ function thresholdRank(t) {
         case 'refuses': return 2;
         case 'cold': return 2;
         case 'reports': return 3;
-        case 'burned': return t.effects.some(e => e?.type === 'lockout') ? 4 : 3;
+        // Burned refuses every channel; it is not "reported" (rank 3). A lockout effect still makes it 4.
+        case 'burned': return t.effects.some(e => e?.type === 'lockout') ? 4 : 2;
         case 'lockout': return 4;
         default:
             return t.effects.some(e => e?.type === 'lockout') ? 4 : 0;
@@ -515,11 +516,15 @@ class SocialInfluenceService {
         }
         if (!silent && value < previous) this._syncAtOnce();
         // Cascades wait until this change is fully settled and announced
+        this._drainDeferred();
+        return { value, previous, delta: value - previous, band, crossed, rearmed };
+    }
+
+    _drainDeferred() {
         const jobs = this.deferred.splice(0);
         for (const job of jobs) {
             try { job(); } catch (e) { console.warn('⚠️ [socialInfluence] deferred effect failed:', e.message); }
         }
-        return { value, previous, delta: value - previous, band, crossed, rearmed };
     }
 
     /**
@@ -868,6 +873,8 @@ class SocialInfluenceService {
         this._flush();
         const band = this.getBand(config.id);
         this._emit('npc_reported', { character: config.id, npcId: ctx?.npcId ?? null, reason, band });
+        // A cascade queued by the reports effects runs now, as _commit does, not at the next unrelated change
+        this._drainDeferred();
         return { reported: true, band };
     }
 
