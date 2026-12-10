@@ -102,6 +102,28 @@ test('error 1b: a doors[] entry with locked: true on the NPC\'s doorway, either 
     assert.deepEqual(errors(check(open)), []);
 });
 
+test('E-Gate: a gate on the NPC\'s doorway is allowed when the NPC is on openFor, still an error otherwise', opts, () => {
+    const mk = openFor => world({ office: { doors: [{ connectedRoom: 'kitchen', gate: { enabled: true, type: 'password', openFor } }] } });
+    assert.deepEqual(errors(check(mk(['ann']))), [], 'openFor names ann');
+    assert.deepEqual(errors(check(mk(['ann', 'bob']))), [], 'openFor names ann among others');
+    assert.ok(errors(check(mk(['bob']))).some(s => /gated door.*openFor/.test(s)), 'openFor names someone else');
+    assert.ok(errors(check(mk(undefined))).some(s => /gated door/.test(s)), 'no openFor at all');
+    const back = world({ kitchen: { doors: [{ connectedRoom: 'office', gate: { enabled: true, openFor: ['ann'] } }] } });
+    assert.deepEqual(errors(check(back)), [], 'room-side entry, openFor ann');
+});
+
+test('E-Gate: a locked room is allowed when the NPC may unlock it (unlockable or unlockDoor mapping), else an error', opts, () => {
+    assert.ok(errors(check(world({ kitchen: { locked: true } }))).some(s => /is locked/.test(s)), 'no permission');
+    assert.deepEqual(errors(check(world({ kitchen: { locked: true }, npc: { unlockable: ['kitchen'] } }))), [], 'unlockable');
+    assert.ok(errors(check(world({ kitchen: { locked: true }, npc: { unlockable: ['hall'] } }))).some(s => /is locked/.test(s)), 'unlockable names another room');
+    const arr = { eventMappings: [{ eventPattern: 'x', unlockDoor: ['kitchen'] }] };
+    assert.deepEqual(errors(check(world({ kitchen: { locked: true }, npc: arr }))), [], 'unlockDoor in an eventMappings array');
+    const obj = { eventMappings: { x: { unlockDoor: 'kitchen' } } };
+    assert.deepEqual(errors(check(world({ kitchen: { locked: true }, npc: obj }))), [], 'unlockDoor in an eventMappings hash');
+    const wrong = { eventMappings: [{ eventPattern: 'x', unlockDoor: ['hall'] }] };
+    assert.ok(errors(check(world({ kitchen: { locked: true }, npc: wrong }))).some(s => /is locked/.test(s)), 'mapping for another room');
+});
+
 test('error 6: an unlock_room task targets the room', opts, () => {
     const w = world({ extra: { objectives: [{ aims: [{ tasks: [{ taskId: 't1', type: 'unlock_room', targetRoom: 'kitchen' }] }] }] } });
     assert.ok(errors(check(w)).some(s => /unlock_room task 't1'.*never door_unlocked|unlock_room task 't1'.*never completes/.test(s)));
