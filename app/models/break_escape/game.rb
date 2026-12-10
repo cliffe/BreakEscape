@@ -3057,6 +3057,8 @@ module BreakEscape
     # NPC authors a behavior.hostile block, else "story". The browser adds only the player's Story toggle
     # on top (hostile-config.js resolveFightDifficulty). One word from a fixed set: it says nothing about
     # which room holds a hostile. Mirrors scenarioAuthorsHostiles in systems/hostile-config.js.
+    # The client learns one bit from it: whether any NPC is hostile-capable. Account-only NPCs (no person
+    # behind them) are skipped.
     def resolved_fight_difficulty
       combat = scenario_data['combat']
       dial = combat.is_a?(Hash) ? combat['fightDifficulty'] : nil
@@ -3066,7 +3068,7 @@ module BreakEscape
       rooms = scenario_data['rooms']
       lists.concat(rooms.values.map { |room| room.is_a?(Hash) ? room['npcs'] : nil }) if rooms.is_a?(Hash)
       authors = lists.any? do |list|
-        list.is_a?(Array) && list.any? { |n| n.is_a?(Hash) && n['behavior'].is_a?(Hash) && n['behavior']['hostile'].is_a?(Hash) }
+        list.is_a?(Array) && list.any? { |n| n.is_a?(Hash) && !AccessIdentities.account_only?(n) && n['behavior'].is_a?(Hash) && n['behavior']['hostile'].is_a?(Hash) }
       end
       authors ? 'standard' : 'story'
     end

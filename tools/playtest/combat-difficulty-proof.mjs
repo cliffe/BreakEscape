@@ -9,6 +9,9 @@
 //       reads the NPC's damage, turns Story mode on through the menu (Esc menu, Display page, checkbox), reads it
 //       again (unchanged: nothing applies mid-fight), reloads the page (what a Respawn does) and reads it a third
 //       time (scaled).
+//   node tools/playtest/combat-difficulty-proof.mjs --port 3742 --mode roomchange --game <id> --npc door_guard_a --npc2 door_guard_b
+//       (test_combat_doors) reads both guards' damage, turns Story on through the menu (no reload), walks north
+//       through the real door with arrow keys and reads both guards again (30 -> 18 expected).
 //   node tools/playtest/combat-difficulty-proof.mjs --port 3742 --mode bystander --game <id>
 //       mashes real F presses on a calm NPC (--npc, else the nearest) and prints its damage per landed hit, the swing counters, the
 //       bystander flag and the difficulty. Needs a scenario without disableAttacks (ca* episodes set it: punches are refused there).
@@ -63,7 +66,7 @@ async function walkNear(id, stop = 26, maxMs = 25000) {
     await page.waitForTimeout(80);
   }
 }
-const readNpc = (id) => page.evaluate((i) => { const s = window.npcHostileSystem.getState(i); return { id: i, attackDamage: s.attackDamage, maxHP: s.maxHP, bystander: s.bystander, hostile: s.isHostile, difficulty: window.npcHostileSystem.fightDifficulty(), storyMode: window.beStoryMode, scenarioValue: window.gameScenario?.combat?.fightDifficulty ?? null }; }, id);
+const readNpc = (id) => page.evaluate((i) => { const s = window.npcHostileSystem.getState(i); if (!s) return { id: i, notLoaded: true, difficulty: window.npcHostileSystem.fightDifficulty(), storyMode: window.beStoryMode }; return { id: i, attackDamage: s.attackDamage, maxHP: s.maxHP, bystander: s.bystander, hostile: s.isHostile, difficulty: window.npcHostileSystem.fightDifficulty(), storyMode: window.beStoryMode, scenarioValue: window.gameScenario?.combat?.fightDifficulty ?? null }; }, id);
 const out = { mode, game, npc };
 try {
   await load();
@@ -91,6 +94,46 @@ try {
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     await load();
     out.afterReload = await readNpc(npc);
+    await page.evaluate(() => window.beSetStoryMode(false)); // leave the proof browser's setting off
+  } else if (mode === 'roomchange') {
+    const npc2 = arg('npc2');
+    const room = () => page.evaluate(() => window.currentPlayerRoom);
+    out.room0 = await room();
+    out.before = { a: await readNpc(npc), b: await readNpc(npc2) };
+    await page.click('#hud-menu-button'); await page.waitForTimeout(400);
+    await page.click('.game-menu-item[data-page="display"]'); await page.waitForTimeout(300);
+    await page.click('input[data-setting="storyMode"]'); await page.waitForTimeout(300);
+    out.afterToggle = { a: await readNpc(npc), b: await readNpc(npc2) };
+    await page.click('.game-menu-close'); await page.waitForTimeout(500);
+    out.menuOpen = await page.evaluate(() => !!document.querySelector('.game-menu-overlay.open, .game-menu-overlay[style*="flex"]'));
+    out.doors = await page.evaluate(() => Object.entries(window.rooms || {}).flatMap(([id, r]) => Object.values(r.doorSprites || r.doors || {}).map((d) => ({ room: id, x: Math.round(d.x), y: Math.round(d.y), dir: d.doorDirection || d.direction || null }))).slice(0, 6));
+    out.focus = await page.evaluate(() => ({ active: document.activeElement?.tagName, mg: window.__test?.minigame?.which?.()?.id ?? null, paused: window.game?.scene?.scenes?.[0]?.physics?.world?.isPaused ?? null, ui: !!document.querySelector('.minigame-container, .modal, .popup, #mission-brief') }));
+    out.reloaded = false; // no page.goto between the reads
+    // Walk north with real arrow keys until the room changes (up to 120 s). Hostile guards may hit us; HP is recorded.
+    const t0 = Date.now(); const path = []; let stall = 0, lastP = { x: -99, y: -99 }, lastDir = null;
+    while (Date.now() - t0 < 120000) {
+      const r = await room(); const p = await me();
+      if (path.length === 0 || path[path.length - 1].room !== r) path.push({ room: r, x: Math.round(p.x), y: Math.round(p.y), hp: p.hp });
+      if (r && r !== out.room0) break;
+      if (p.hp <= 0) { out.died = true; break; }
+      const door = (out.doors || []).find((d) => d.room === out.room0) || { x: p.x };
+      // Up while far from the wall, then along it to the door, then up through it. A stall (blocked by a prop) tries the other axis for a second.
+      stall = Math.hypot(p.x - lastP.x, p.y - lastP.y) < 2 ? stall + 1 : 0; lastP = p;
+      let want;
+      if (stall > 12) { want = new Set([lastDir === 'ArrowUp' ? 'ArrowDown' : 'ArrowUp']); if (stall > 22) stall = 0; }
+      else if (p.y > 80 && Math.abs(p.x - door.x) > 10) want = new Set(['ArrowUp']);
+      else if (Math.abs(p.x - door.x) > 10) want = new Set([p.x > door.x ? 'ArrowLeft' : 'ArrowRight']);
+      else want = new Set(['ArrowUp']);
+      if (p.y < 60 && Math.abs(p.x - door.x) <= 10) { await page.keyboard.down('e'); await page.waitForTimeout(60); await page.keyboard.up('e'); out.interactTaps = (out.interactTaps || 0) + 1; } // E opens the shut door
+      lastDir = [...want][0]; if (Math.round((Date.now() - t0) / 1000) % 5 === 0 && !globalThis.__lg?.[Math.round((Date.now() - t0) / 1000)]) { (globalThis.__lg ??= {})[Math.round((Date.now() - t0) / 1000)] = 1; console.error('walk', Math.round((Date.now() - t0) / 1000), Math.round(p.x), Math.round(p.y), lastDir, stall, r); }
+      for (const k of [...held]) if (!want.has(k)) { await page.keyboard.up(k); held.delete(k); }
+      for (const k of want) if (!held.has(k)) { await page.keyboard.down(k); held.add(k); }
+      await page.waitForTimeout(100);
+    }
+    for (const k of [...held]) { await page.keyboard.up(k); held.delete(k); }
+    await page.waitForTimeout(1500);
+    out.path = path; out.endPos = await me(); out.room1 = await room(); out.hpEnd = (await me()).hp;
+    out.after = { a: await readNpc(npc), b: await readNpc(npc2) };
     await page.evaluate(() => window.beSetStoryMode(false)); // leave the proof browser's setting off
   } else if (mode === 'bystander') {
     const id = npc || await page.evaluate(() => {

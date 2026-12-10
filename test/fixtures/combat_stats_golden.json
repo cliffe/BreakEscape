@@ -4154,6 +4154,52 @@
    },
    "defaultNpcs": []
   },
+  "test_combat_doors": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "door_guard_a": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 40,
+     "chaseRange": 60,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 30,
+     "attackRange": 32,
+     "attackCooldown": 3200,
+     "attackDamageResolved": 30,
+     "bystander": false
+    },
+    "door_guard_b": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 40,
+     "chaseRange": 60,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 30,
+     "attackRange": 32,
+     "attackCooldown": 3200,
+     "attackDamageResolved": 30,
+     "bystander": false
+    }
+   },
+   "defaultNpcs": []
+  },
   "test_complex_multidirection": {
    "fightDifficulty": "story",
    "hostile": {},
