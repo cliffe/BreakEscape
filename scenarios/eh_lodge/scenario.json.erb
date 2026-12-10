@@ -6,9 +6,11 @@
     23 puts a lone mistake (+27) on 50, the first mark; 20 was the old value and puts it at 47. The sim (test/js/lodge-tide-sim.test.mjs) pins the tide table to 23. %>
 <% doom_start = 23 %>
 <%# Ask-about (ASK_ABOUT_PLAN 4.3): one independent value per (asker, subject) pair, 0..5999, rendered once per game.
-    Kernel#rand on purpose: scripts/lock_key_diff.rb seeds it around each render. Never SecureRandom. %>
+    Kernel#rand on purpose when ScenarioBinding renders (the game and scripts/lock_key_diff.rb, which seeds it around each render).
+    Never SecureRandom. A bare ERB render (the node tests, which compare two renders) has no random_pin, so it gets one fixed stream. %>
 <% ask_names = %w[quayle menon oduya wrona hargreaves] %>
-<% ask_values = ask_names.product(ask_names).reject { |a, s| a == s }.to_h { |a, s| ["lodge_ask_#{a}_#{s}", rand(6000)] } %>
+<% ask_rng = defined?(random_pin) ? Kernel : Random.new(20261210) %>
+<% ask_values = ask_names.product(ask_names).reject { |a, s| a == s }.to_h { |a, s| ["lodge_ask_#{a}_#{s}", ask_rng.rand(6000)] } %>
 <%# The brass tide board mirrors the HUD to the tenth (LODGE_FIX_PLAN P1; doom.display scale 0.05, decimals 1): one variant per run of levels that read alike, first match wins. Lowest reachable level 14. %>
 <%
   tide_ft = lambda { |l| tenths = (Rational(l * 0.05) * 10 + Rational(1, 2)).floor; "#{tenths / 10}.#{tenths % 10}" }
