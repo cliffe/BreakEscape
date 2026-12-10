@@ -90,7 +90,7 @@ test('each lie\'s debriefText states the true clue of the correcting cell, match
         lodge_hs_quayle_oduya_own_name: [/DeepOne/, /Delphine posts as DeepOne/],
         lodge_hs_menon_wrona_vestry: [/terrace/, /out on the terrace/],
         lodge_hs_oduya_hargreaves_deepone: [/own name/, /Delphine was the one posting as DeepOne, on Ravi's login/],
-        lodge_hs_hargreaves_menon_codex: [/doesn't/, /Mei Lin was mistaken/],
+        lodge_hs_hargreaves_menon_codex: [/doesn't/, /Mei Lin was mistaken/, /officers' page/],
     };
     for (const [id, pats] of Object.entries(must)) for (const p of pats) assert.match(facts[id].debriefText, p, id);
     assert.doesNotMatch(facts.lodge_hs_oduya_hargreaves_deepone.debriefText, /account was Delphine's own/);
