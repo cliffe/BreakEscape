@@ -2,7 +2,7 @@
 // door against the training kiosk). interaction-reach.js pickInteractable: pure, with plain objects as sprites.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickInteractable, DOOR_FACED_DEG, DOOR_NEARER_SLACK_PX, DOOR_AIM_MARGIN_DEG } from '../../public/break_escape/js/systems/interaction-reach.js';
+import { pickInteractable, DOOR_FACED_DEG, DOOR_NEARER_SLACK_PX, DOOR_AIM_MARGIN_DEG, DOOR_OBJECT_AIMED_DEG } from '../../public/break_escape/js/systems/interaction-reach.js';
 
 globalThis.window = globalThis.window || {};
 
@@ -44,4 +44,22 @@ test('a person is never displaced by a faced door', () => {
     const r = rooms(); r.studio.npcSprites = [npc];
     const best = pick(270, 62, 'right', r);
     assert.equal(best.kind, 'npc');
+});
+
+// A wall terminal on the tile beside a north door: the player faces it, E keeps it
+const nDoor = { x: 160, y: 32, active: true, doorProperties: { direction: 'north', roomId: 'a', connectedRoom: 'b' } };
+const terminal = { x: 176, y: 32, displayWidth: 32, displayHeight: 32, originX: 0, originY: 0, active: true, visible: true, interactable: true,
+    scenarioData: { id: 'wall_terminal', type: 'terminal' } };
+const nRooms = () => ({ a: { objects: { terminal }, doorSprites: [nDoor], npcSprites: [] } });
+
+test('facing a wall terminal beside a north door keeps the terminal', () => {
+    // sprite (144,38) facing right: terminal about 7 degrees off the facing, the door about 21
+    const best = pick(144, 38, 'right', nRooms());
+    assert.equal(best.kind, 'object');
+    assert.equal(best.target, terminal);
+    assert.ok(best.aimAngle <= 15);
+});
+
+test('a north door the player walks up to still wins when the object is not aimed at', () => {
+    assert.equal(pick(160, 60, 'up', nRooms()).kind, 'door');
 });

@@ -385,7 +385,7 @@ const EXPECTED = [
     "random 51 @119,139 left: o2",
     "random 51 @121,134 left: o2",
     "random 52 @126,177 down: n1",
-    "random 52 @128,171 up: door:dr",
+    "random 52 @128,171 up: o1",
     "random 52 @130,166 up: door:dr",
     "random 52 @132,160 up: o2",
     "random 52 @133,154 up: o2",

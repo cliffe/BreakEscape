@@ -3613,7 +3613,6 @@ function roomHasActiveHostile() {
         && !hs.isNPCKO?.(s.npcId) && sameRoomFrom(feet, s));
 }
 
-// Where a far door click walks: one tile from the door on the player's side
 // A door tapped from out of reach: opened once the walk there ends in reach (the same door interaction a tap
 // in reach gives: doors.js measures the sprite centres against DOOR_INTERACTION_RANGE). It used to walk to the
 // stand point and stop, a second tap opening the door. A person walking through it first (open) ends it.
@@ -3632,6 +3631,7 @@ const pendingDoorUse = createPendingTapUse({
     busy: () => tapWalkBusy()
 });
 
+// Where a far door click walks: one tile from the door on the player's side
 function walkToDoor(door, { walkOnly = false } = {}) {
     const player = window.player;
     if (!player || !door) return;

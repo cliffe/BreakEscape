@@ -150,6 +150,8 @@ export const SEATED_PC_FRONT_DEG = 70;
 export const DOOR_FACED_DEG = 70;
 /** ...and may be aimed this much worse than the object (a clearly better-aimed object keeps E). */
 export const DOOR_AIM_MARGIN_DEG = 20;
+/** ...but not when the object is already aimed this well (within this many degrees): E stays on what the player faces. */
+export const DOOR_OBJECT_AIMED_DEG = 15;
 /** A side door is measured to its anchor, the object to its nearest part, so the door may be this much further and still count as the nearer. */
 export const DOOR_NEARER_SLACK_PX = 16;
 
@@ -675,7 +677,9 @@ export function pickInteractable(player, deps) {
     // A door the player faces and stands nearest to is what E opens, not a prop behind or beside it that scored a
     // few degrees better (the ca12 studio east door against the kiosk). Only against a plain object: a person, or
     // the desk computer a seated player faces, keeps what the scoring gave it.
-    if (best && best.kind === 'object' && best !== bestPc && bestFacedDoor && bestFacedDoor.dist <= best.dist + DOOR_NEARER_SLACK_PX
+    if (best && best.kind === 'object' && best !== bestPc && bestFacedDoor
+        && best.aimAngle > DOOR_OBJECT_AIMED_DEG
+        && bestFacedDoor.dist <= best.dist + DOOR_NEARER_SLACK_PX
         && bestFacedDoor.aimAngle <= best.aimAngle + DOOR_AIM_MARGIN_DEG) best = bestFacedDoor;
     return best;
 }

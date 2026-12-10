@@ -111,7 +111,7 @@ const body = [
     'let overlapRetry = { stand: null, used: false };',
     stmtSource('const pendingOverlapWalk = createPendingTapUse({'),
     `const handler = ${handlerSource()};`,
-    'return { handler, pendingTapUse, pendingNpcTalk, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan };'
+    'return { handler, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan };'
 ].join('\n\n');
 // playerIsMoving is a live binding in game.js (imported from player.js); a destructured stub
 // would freeze it at false, so the cut text reads it from deps each time
@@ -190,9 +190,9 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         cameras: { main: { scrollX: 0, scrollY: 0 } },
         textures: { getPixelAlpha: (x, y, key) => (sprites.get(key)?.shape ? (sprites.get(key).shape(x, y) ? 255 : 0) : 255) }
     };
-    const { handler, pendingTapUse, pendingNpcTalk, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan } = factory.call(scene, deps);
+    const { handler, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan } = factory.call(scene, deps);
     const tap = (x, y) => handler.call(scene, { x, y, rightButtonDown: () => false, event: {} });
-    return { ovr, tap, log, state, pendingTapUse, pendingNpcTalk, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
+    return { ovr, tap, log, state, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
 }
 const walkedTo = (log) => log.some(l => l.startsWith('walk:'));
 
@@ -1567,4 +1567,67 @@ test('overlapReachSpan agrees with staticNpcBodyDistSq for a static NPC from fou
         const viaBody = Math.sqrt(reachMod.staticNpcBodyDistSq ? reachMod.staticNpcBodyDistSq(p, guard) : npcReach.staticNpcBodyDistSq(p, guard));
         assert.ok(Math.abs(viaSpan - viaBody) < 1e-6, `from ${sx},${sy}: span ${viaSpan} vs body ${viaBody}`);
     }
+});
+
+// ── Far door tap: pendingDoorUse is the real game.js object, armed by the real handler ──
+test('far door 1: a far tap on a shut door walks, arms it, and opens it once the walk stops within 64 px', () => {
+    const door = doorAt('door1', 100, 100);
+    const w = world({ player: { x: 300, y: 300 }, doors: [door] });
+    w.tap(100, 100);
+    assert.deepEqual(w.log, ['walk:100,132']);
+    assert.equal(w.pendingDoorUse.get()?.obj, door, 'armed');
+    w.pendingDoorUse.update(Date.now());
+    assert.deepEqual(w.log, ['walk:100,132'], 'still walking: nothing opened');
+    w.win.player.x = 100; w.win.player.y = 140; w.state.moving = false;   // stopped 40 px from the door
+    w.pendingDoorUse.update(Date.now());
+    assert.deepEqual(w.log, ['walk:100,132', 'door:door1']);
+    assert.equal(w.pendingDoorUse.get(), null, 'used once');
+});
+
+test('far door 2: the overlap hand-over to a door walks only, nothing armed', () => {
+    const door = doorAt('door1', 100, 100);
+    const w = world({ player: { x: 300, y: 300 }, doors: [door], objects: [copierAt()] });
+    w.overlapStoppedShort([door, w.win.rooms.r1.objects.copier]);
+    assert.deepEqual(w.log, ['walk:100,132']);
+    assert.equal(w.pendingDoorUse.get(), null);
+});
+
+test('far door 3: a clear (the scene pointerdown, E, keyboard walking) drops it; another far tap re-arms it', () => {
+    const door = doorAt('door1', 100, 100);
+    const w = world({ player: { x: 300, y: 300 }, doors: [door] });
+    w.tap(100, 100);
+    w.pendingDoorUse.clear();
+    w.win.player.x = 100; w.win.player.y = 140; w.state.moving = false;
+    w.pendingDoorUse.update(Date.now());
+    assert.ok(!w.log.includes('door:door1'), 'cleared: nothing opened');
+    w.win.player.x = 300; w.win.player.y = 300;
+    w.tap(100, 100);
+    assert.equal(w.pendingDoorUse.get()?.obj, door);
+});
+
+test('far door 4: a door that is open when the walk ends is dropped, not used', () => {
+    const door = doorAt('door1', 100, 100);
+    const w = world({ player: { x: 300, y: 300 }, doors: [door] });
+    w.tap(100, 100);
+    door.doorProperties.open = true;
+    w.win.player.x = 100; w.win.player.y = 140; w.state.moving = false;
+    w.pendingDoorUse.update(Date.now());
+    assert.ok(!w.log.includes('door:door1'));
+    assert.equal(w.pendingDoorUse.get(), null);
+});
+
+test('far door 5: the scene pointerdown in game.js clears pendingDoorUse (source check)', () => {
+    const pd = src.slice(src.indexOf("this.input.on('pointerdown'"));
+    assert.ok(/pointerdown[\s\S]{0,400}pendingDoorUse\.clear\(\)/.test(pd));
+});
+
+test('far door 6: a walk that stops out of reach is dropped after the stopped-short grace, nothing opened', () => {
+    const w = world({ player: { x: 300, y: 300 }, doors: [doorAt('door1', 100, 100)] });
+    w.tap(100, 100);
+    w.win.player.x = 200; w.win.player.y = 200; w.state.moving = false;   // stopped about 140 px away
+    const t = Date.now();
+    w.pendingDoorUse.update(t);
+    w.pendingDoorUse.update(t + 1200);
+    assert.ok(!w.log.includes('door:door1'));
+    assert.equal(w.pendingDoorUse.get(), null);
 });
