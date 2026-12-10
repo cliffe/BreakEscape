@@ -1629,6 +1629,13 @@ export class NPCBehavior {
                 return; // Let next frame handle the new waypoint
             }
 
+            // The next step takes her onto a gate doorway that is shut and held against her
+            // (door-gates heldGateAhead)? Wait at its edge: the guard clocks run while she
+            // does, the turn-back fails a needs trip as gate_held, and she walks on when the
+            // gate is no longer held. Without this a needs path planned straight through the
+            // carved doorway crosses the shut gate (nothing collides with it).
+            if (this._waitAtHeldGate(nextWaypoint, pnx, pny)) return;
+
             // Wedged on the way (a corner, a prop, another NPC)? Recover rather
             // than push at it for ever.
             if (this._checkPathStuck(time)) return;
@@ -1657,6 +1664,23 @@ export class NPCBehavior {
             // No path found, choose new target
             this.chooseNewPatrolTarget(time);
         }
+    }
+
+    /**
+     * Halt before a held shut gate (see the call in updatePatrol). Only an NPC whose move
+     * wants this very gate (wantsToCrossGate) waits: door-gates times that wait, so it always
+     * ends in a turn-back or a release. Re-arms the stuck watch so the wait is not read as
+     * a wedge.
+     * @returns {boolean} true when she is waiting this frame
+     */
+    _waitAtHeldGate(nextWaypoint, x, y) {
+        const gates = window.doorGates;
+        if (typeof gates?.heldGateAhead !== 'function') return false;
+        const gate = gates.heldGateAhead(this.npcId, { x, y }, nextWaypoint);
+        if (!gate || !this.wantsToCrossGate(gate)) return false;
+        this._stuckWatch = null;
+        this._haltForRoute();
+        return true;
     }
 
     /**

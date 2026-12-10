@@ -237,6 +237,28 @@ function doorRect(g) {
     return { left: g.x - TILE / 2, right: g.x + TILE / 2, top: g.y - TILE, bottom: g.y + TILE };
 }
 
+// heldGateAhead: how far ahead of an NPC's feet a step is tested, and how far round the
+// doorway rectangle she is stopped
+const STEP_AHEAD_PX = 12;
+const STEP_PAD_PX = 2;
+
+function pointIn(p, r) {
+    return p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
+}
+
+/** Does the segment a-b touch rectangle r (slab test)? */
+function segmentHits(a, b, r) {
+    let t0 = 0, t1 = 1;
+    for (const [p, d, lo, hi] of [[a.x, b.x - a.x, r.left, r.right], [a.y, b.y - a.y, r.top, r.bottom]]) {
+        if (d === 0) { if (p < lo || p > hi) return false; continue; }
+        let u = (lo - p) / d, v = (hi - p) / d;
+        if (u > v) [u, v] = [v, u];
+        t0 = Math.max(t0, u); t1 = Math.min(t1, v);
+        if (t0 > t1) return false;
+    }
+    return true;
+}
+
 function overlaps(a, b, pad = 0) {
     return a.left < b.right + pad && a.right > b.left - pad && a.top < b.bottom + pad && a.bottom > b.top - pad;
 }
@@ -1008,6 +1030,39 @@ export class DoorGates {
             const c = centreOf(s);
             if (Math.hypot(c.x - g.cx, c.y - g.cy) > g.cfg.openRadius) continue;
             if (now < g.forcedUntil || (this._playerBarred(g) && !this._heldUpCapped(g, now))) return this._gateInfo(g);
+        }
+        return null;
+    }
+
+    /**
+     * Does this step take an openFor NPC onto the doorway of a gate that is shut and held
+     * against her (the heldShutAgainst rule)? NPCBehavior asks before each step along a
+     * path. A needs walker plans straight through the carved doorway (npc-pathfinding
+     * passGatesFor) and nothing else stops her: no collider joins an NPC to a door, and the
+     * guard clocks only count her waiting. So she halts at the doorway's edge here, where
+     * those clocks can run out and turn her back, and walks on once the gate is no longer
+     * held (or opens). Only the step ahead (at most STEP_AHEAD_PX) is tested, and not from
+     * inside the doorway, so one already standing in it is never trapped.
+     * @param {string} npcId
+     * @param {{x:number,y:number}} from - the NPC's feet
+     * @param {{x:number,y:number}} to - the waypoint she is walking to
+     * @returns {object|null} the gate info, or null
+     */
+    heldGateAhead(npcId, from, to, now = Date.now()) {
+        if (!from || !to) return null;
+        const dx = to.x - from.x, dy = to.y - from.y;
+        const dist = Math.hypot(dx, dy);
+        if (!(dist > 0)) return null;
+        const k = Math.min(dist, STEP_AHEAD_PX) / dist;
+        const end = { x: from.x + dx * k, y: from.y + dy * k };
+        for (const g of this.groups.values()) {
+            if (!g.cfg || g.open || !g.sprites.size || !g.cfg.openFor.includes(npcId)) continue;
+            if (Math.hypot(from.x - g.cx, from.y - g.cy) > g.cfg.openRadius) continue;
+            if (!(now < g.forcedUntil || (this._playerBarred(g) && !this._heldUpCapped(g, now)))) continue;
+            const r = doorRect(g);
+            const pad = { left: r.left - STEP_PAD_PX, right: r.right + STEP_PAD_PX, top: r.top - STEP_PAD_PX, bottom: r.bottom + STEP_PAD_PX };
+            if (pointIn(from, pad) || !segmentHits(from, end, pad)) continue;
+            return this._gateInfo(g);
         }
         return null;
     }
