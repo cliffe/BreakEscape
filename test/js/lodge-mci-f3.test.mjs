@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -22,7 +23,7 @@ const REQ = [
 ];
 const NPCS = [
     { s: 'wrona', p: 'wrona', friend: 'Gwen', catch: /keep an eye on my bag/, toppic: ['Are those tattoos from your time at sea?', 'Do you follow the Society\'s forum?'] },
-    { s: 'steward', p: 'gwen', friend: 'Siobhan', catch: null, toppic: ['Did anyone slip out during the lecture?'] },
+    { s: 'steward', p: 'gwen', friend: 'Siobhan', sources: { ded_l_wrona_burned: 'Tomasz', ded_l_secretary_burned: 'Siobhan' }, catch: null, toppic: ['Did anyone slip out during the lecture?'] },
     { s: 'secretary', p: 'siobhan', friend: 'Gwen', catch: /habit of turning up/, toppic: ['Who moderates the forum?', 'Does anyone share the forum login?'] },
 ];
 
@@ -209,10 +210,15 @@ test('a push owed from an interrupted grant is cleared at the top of hub, so no 
     }
 });
 
-test('cascade: a first meeting after the friend burned you plays the intro, then the cascade greeting, once', () => {
+test('cascade: a first meeting after the friend burned you plays the intro, then the cascade greeting naming whoever burned, once', () => {
     for (const n of NPCS) {
+        // Gwen has two cascade sources (Wrona and Siobhan): each is named, and with neither flag it falls back to Siobhan.
+        for (const [flag, name] of Object.entries(n.sources || { none: n.friend })) {
+            const r = play(n.s, 'start', { [`ded_l_${n.s}_cascade_heard`]: true, ...(n.sources ? { [flag]: true } : {}) });
+            assert.ok(new RegExp(`${name} told me about you`).test(r.text), `${n.s} via ${flag}: ${r.text}`);
+        }
+        if (n.sources) assert.ok(/Siobhan told me about you/.test(play(n.s, 'start', { ded_l_steward_cascade_heard: true, ded_l_wrona_burned: true, ded_l_secretary_burned: true }).text), 'both burned: Siobhan');
         const r = play(n.s, 'start', { [`ded_l_${n.s}_cascade_heard`]: true });
-        assert.ok(new RegExp(`${n.friend} told me about you`).test(r.text), `${n.s}: ${r.text}`);
         assert.equal(r.v(`${n.p}_cascade_noted`), true, n.s);
         const again = play(n.s, 'start', { [`${n.p}_met`]: true, [`ded_l_${n.s}_cascade_heard`]: true, [`${n.p}_cascade_noted`]: true });
         assert.ok(!/told me about you/.test(again.text), `${n.s}: once only`);
@@ -269,7 +275,7 @@ test('lure and thaw triggers exist for Wrona (4 items) and Siobhan (3): lure onl
 
 test('Gwen: the lost-property box is a receptacle, and filing a lodge item thaws her (Cool to 0, Cold to -20 one stage) and draws a bark', () => {
     const o = sc.slice(sc.indexOf('"id": "lodge_lost_property"'), sc.indexOf('"id": "lodge_lost_property"') + 1800);
-    assert.match(o, /"receptacle": \{\s*"label": "the lost property box",\s*"accepts": \[/);
+    assert.match(o, /"receptacle": \{\s*"label": "the lost property box",\s*"radius": 1,\s*"accepts": \[/);
     const cool = trig('t_lodge_file_steward_cool'), cold = trig('t_lodge_file_steward_cold');
     for (const x of [cool, cold]) {
         assert.ok(x.includes('"on": "item_dropped:*"') && x.includes('"prefix": "lodge_lv_"') && x.includes('"into": "lodge_lost_property"'), 'files only lodge items into the box');
@@ -285,11 +291,18 @@ test('Gwen: the lost-property box is a receptacle, and filing a lodge item thaws
 });
 
 test('routes: the show-me and the gossip via-npc routes are gone or closedBy Cold or refusal; Kwame and Siobhan have no cell routes left', () => {
-    const cell = (id) => { const i = sc.indexOf(`"${id}": {`); assert.ok(i > 0, id); return sc.slice(i, sc.indexOf('\n      "lodge_', i + 10)); };
-    assert.match(cell('lodge_wrona_have_1'), /"closedBy": \["ded_l_wrona_cold", "ded_l_wrona_show_refused"\]/);
+    const r = spawnSync('ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(r.status, 0, r.stderr);
+    const facts = JSON.parse(r.stdout).social.intelFacts;
+    const routes = (id) => { assert.ok(facts[id], id); return facts[id].deduction?.routes || []; };
+    const wrona = routes('lodge_wrona_have_1').filter((x) => x.via === 'npc' && x.id === 'ded_l_wrona');
+    assert.ok(wrona.length > 0, 'the show-me route exists');
+    for (const x of wrona) assert.deepEqual(x.closedBy, ['ded_l_wrona_cold', 'ded_l_wrona_show_refused']);
     for (const id of ['lodge_quayle_online', 'lodge_hargreaves_where', 'lodge_menon_online', 'lodge_oduya_online', 'lodge_quayle_have_1', 'lodge_wrona_where']) {
-        const c = cell(id);
-        assert.ok(!/"id": "ded_l_(secretary|barman|steward)"/.test(c) && !/"id": "ded_l_wrona"[^}]*\}/.test(c.replace(/"closedBy"[^\n]*/g, '')) || id === 'lodge_wrona_have_1', `${id}: ${c.slice(0, 400)}`);
+        for (const x of routes(id)) {
+            assert.ok(!(x.via === 'npc' && ['ded_l_secretary', 'ded_l_barman', 'ded_l_steward'].includes(x.id)), `${id}: no cell route for ${x.id}`);
+            if (x.via === 'npc' && x.id === 'ded_l_wrona') assert.ok((x.closedBy || []).includes('ded_l_wrona_cold'), `${id}: a Wrona route closes when Cold`);
+        }
     }
 });
 
