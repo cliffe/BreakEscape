@@ -249,3 +249,10 @@ test('evidence note title: the name when known, else the fact\'s own label, neve
     assert.equal(evidenceNoteTitle('a colleague', {}), 'Evidence: a colleague');
     assert.equal(evidenceNoteTitle('the company', { label: 'x' }), 'Evidence: the company');
 });
+
+test('a hearsay fact is filed under "Hearsay: <name>", never "Evidence:" (mistakes-cost review m4)', () => {
+    const { evidenceNoteTitle } = intel;
+    const hs = { label: 'Ada says: Ben was in the hall', hearsay: { suspect: 's', clue: 'c', source: 'p' } };
+    assert.equal(evidenceNoteTitle('Ben Rowe', hs), 'Hearsay: Ben Rowe');
+    assert.equal(evidenceNoteTitle('a colleague', hs), 'Hearsay: Ada says: Ben was in the hall');
+});

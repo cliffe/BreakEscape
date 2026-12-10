@@ -562,6 +562,7 @@ export function renderDebrief(root, dm, handlers) {
     }
     root.appendChild(list);
     const end = h('section', { class: 'ded-debrief-end' });
+    if ((dm.lies || []).length) end.appendChild(h('h4', { class: 'ded-h ded-lies-heading', text: dm.headings.hearsay }));
     for (const l of dm.lies || []) end.appendChild(h('p', { class: 'ded-line ded-lie', 'data-fact': l.fact, text: l.line }));
     for (const f of dm.favoursBackfired) end.appendChild(h('p', { class: 'ded-line ded-favour', text: f.line }));
     for (const d of dm.destroyed) end.appendChild(h('p', { class: 'ded-line ded-destroyed', text: d.line }));

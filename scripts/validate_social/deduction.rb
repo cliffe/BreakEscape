@@ -4359,24 +4359,82 @@ module ValidateSocial
       if source.nil?
         out << err("DL47: hearsay fact '#{id}' source '#{h['source']}' is not a social.people id")
       end
+      out << err("DL47: hearsay fact '#{id}' subject '#{fact['subject']}' differs from hearsay.suspect '#{h['suspect']}'") if fact['subject'].is_a?(String) && fact['subject'] != h['suspect']
+      out << err("DL47: hearsay fact '#{id}' source '#{fact['source']}' differs from hearsay.source '#{h['source']}'") if fact['source'].is_a?(String) && fact['source'] != h['source']
       out << err("DL47: hearsay fact '#{id}' has no se_intel_#{id} in globalVariables") unless d.declared?("se_intel_#{id}")
-      text = fact['text']
-      if !text.is_a?(String) || text.strip.empty?
-        out << err("DL47: hearsay fact '#{id}' needs a `text` in reported speech")
-      elsif source && !dl47_reported?(text, source['name'].to_s)
-        out << err("DL47: hearsay fact '#{id}' text #{text.inspect} is a bare statement. Write reported speech: open with #{source['name'].to_s.inspect} (or its first word) and a reporting verb (#{HEARSAY_VERBS.first(6).join(', ')}, ...)")
+      forms = source ? dl47_forms(source, d.npcs.find { |n| n['id'] == h['source'] }) : []
+      { 'text' => fact['text'], 'label' => fact['label'] }.each do |field, val|
+        if field == 'text' && (!val.is_a?(String) || val.strip.empty?)
+          out << err("DL47: hearsay fact '#{id}' needs a `text` in reported speech")
+        elsif val.is_a?(String) && !val.strip.empty? && source && !dl47_reported?(val, forms)
+          out << err("DL47: hearsay fact '#{id}' #{field} #{val.inspect} is a bare statement or has one in a later sentence (the label shows in the Noted toast). Write reported speech in one sentence: open with #{source['name'].to_s.inspect} (or its first name, surname or title and surname) and a reporting verb (#{HEARSAY_VERBS.first(6).join(', ')}, ...)")
+        end
+      end
+      if d.suspects.include?(h['suspect']) && clue && dl47_empty_state(d, h) != 'U'
+        out << warn_("DL47: hearsay fact '#{id}' is already #{dl47_empty_state(d, h) == 'T' ? 'inked' : 'struck'} with no cell held (#{h['suspect']} has #{dl47_empty_state(d, h) == 'T' ? 'a clue count that pigeonhole settles' : "no cell in slot '#{clue['slot']}'"}); the player gets a free answer when it is heard")
+      end
+      if d.ded['boardView'] != 'icons'
+        out << warn_("DL47: hearsay fact '#{id}' is granted but boardView is not \"icons\" and only the icon board draws hearsay; the pencils never show")
       end
       out
     end
 
-    # Reported speech: starts with the source's name (full or first word), then a reporting verb as the next word
-    # (a plain "Harriet says ..." or "Harriet told me ..."; anything else before the verb fails).
-    def self.dl47_reported?(text, name)
-      names = [name, name.split(/\s+/).first].compact.reject(&:empty?).uniq
-      names.any? do |n|
-        m = text.strip.match(/\A#{Regexp.escape(n)}\s+(\w+)/i)
-        m && HEARSAY_VERBS.include?(m[1].downcase)
+    TITLES = %w[Prof Professor Dr Doctor Mr Mrs Ms Miss Mx Revd Rev Sir Dame Lord Lady Capt Captain Col Major Sgt].freeze
+    TITLE_RE = /\A(?:#{TITLES.join('|')})\.?\s+/i.freeze
+
+    # The ways a line may name its source: the person's name (and displayName, aliases and `forms` values) with the title
+    # dropped, then the first word, the last word, the first two words, the full name, and "Professor <last>".
+    def self.dl47_forms(person, npc = nil)
+      raws = [person['name'], person['displayName'], npc && npc['displayName']] + Array(person['aliases'])
+      forms = person['forms'].is_a?(Hash) ? person['forms'].values : []
+      out = forms.grep(String)
+      raws.grep(String).each do |raw|
+        full = raw.strip.sub(TITLE_RE, '')
+        toks = full.split(/\s+/)
+        next if toks.empty?
+
+        out.concat([raw.strip, full, toks.first, toks.last, toks.first(2).join(' ')])
+        out << "Professor #{toks.last}" if toks.size > 1
       end
+      out.map(&:strip).reject(&:empty?).uniq
+    end
+
+    # Reported speech: the source's name in one of its forms (an optional title before it), then a reporting verb as the
+    # next word, then the claim in the same sentence: no bare statement after a sentence break, outside quoted speech.
+    def self.dl47_reported?(text, forms)
+      forms = Array(forms)
+      t = text.strip.sub(TITLE_RE, '')
+      verb_end = nil
+      forms.sort_by { |f| -f.size }.each do |f|
+        m = t.match(/\A#{Regexp.escape(f.sub(TITLE_RE, ''))}\s+(\w+)/i)
+        next unless m && HEARSAY_VERBS.include?(m[1].downcase)
+
+        verb_end = m.end(0)
+        break
+      end
+      return false unless verb_end
+
+      rest = t[verb_end..].gsub(/["\u201c][^"\u201d]*["\u201d]/, ' ').gsub(/\b(?:#{TITLES.join('|')})\./i) { |x| x.chomp('.') }
+      !rest.match?(/[.!?]\s+[A-Z]/)
+    end
+
+    # What the hearsay state would be with no cell held (the D.hearsayState rules on an empty held set): 'F' when the
+    # suspect has no cell in the clue's slot, 'T' when pigeonhole inks it at once, else 'U'.
+    def self.dl47_empty_state(d, hs)
+      clue = d.clues[hs['clue']]
+      return 'U' unless clue
+
+      slot = clue['slot']
+      total = Hash.new(0)
+      d.cells.each_value do |c|
+        cl = d.clues[c['clue']]
+        total[c['suspect']] += 1 if cl && cl['slot'] == slot
+      end
+      others = d.suspects.sum { |s| s == hs['suspect'] ? 0 : total[s] }
+      return 'T' if clue['count'].is_a?(Integer) && clue['count'] > others && total[hs['suspect']].positive?
+      return 'F' if total[hs['suspect']].zero?
+
+      'U'
     end
 
     # [{ suspect:, call:, where: }] for each JSON `verdict` action in a trigger or event mapping

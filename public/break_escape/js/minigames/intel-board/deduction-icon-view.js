@@ -540,7 +540,8 @@ export function renderIconBoard(root, model, handlers, st) {
                 if (x.slot !== hd.slot) continue;
                 box.appendChild(h('div', { class: `ded-hs ded-hs-${x.state}`, 'data-fact': x.fact, 'data-state': x.state, role: 'img', 'aria-label': x.aria, title: `${x.heard}: ${x.stateWord}` },
                     okIcon(x.icon) ? pic(x.icon, 'ded-hs-icon') : h('span', { class: 'ded-hs-short', text: x.short || x.label }),
-                    h('span', { class: 'ded-hs-cap', text: x.heard })));
+                    h('span', { class: 'ded-hs-cap', text: x.heard }),
+                    h('span', { class: 'ded-hs-word', text: x.stateWord })));
             }
             card.appendChild(box);
         }

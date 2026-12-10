@@ -188,10 +188,12 @@ const TABLE = {
     headingHeld: 'What you held',
     // hearsay (mistakes-cost plan 6.3): <source> is the speaker's name, <text> the item's own reported-speech line
     hearsayHeard: 'Heard from <source>',
-    hearsayPencil: 'unconfirmed',
-    hearsayInked: 'confirmed',
-    hearsayStruck: 'contradicted',
+    hearsayPencil: 'Unconfirmed',
+    hearsayInked: 'Confirmed',
+    hearsayStruck: 'Wrong',
     hearsayHeading: 'What you were told',
+    // the debrief reads in the past tense: <text> is the item's reported-speech line, so it reads "Ada Quill says ... That was wrong."
+    // (an item may carry its own `debriefText` to say it in the past: "Harriet told you Delphine posts under her own name. She doesn't.")
     hearsayLie: '<text> That was wrong.',
     heldNone: 'Nothing on <name>.',
     headingWhy: 'Why',

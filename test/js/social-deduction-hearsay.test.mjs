@@ -96,7 +96,7 @@ test('the pencil is worded as reported speech with its source, and carries an ar
     assert.equal(x.sourceName, 'Ada Quill');
     assert.match(x.heard, /Ada Quill/);
     assert.match(x.aria, /Ada Quill says Ben Rowe was in the hall/);
-    assert.equal(x.stateWord, 'unconfirmed');
+    assert.equal(x.stateWord, 'Unconfirmed');
 });
 
 test('icon rows carry the hearsay for the slot, with the clue icon', () => {

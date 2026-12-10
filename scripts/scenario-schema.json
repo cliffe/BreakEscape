@@ -2152,6 +2152,7 @@
         "reduceNote": {"type": "string"},
         "label": {"type": "string"},
         "stale": {"type": "boolean"},
+        "debriefText": {"type": "string", "description": "A hearsay fact only: the debrief line when the item proved false, in the past tense. Defaults to the text plus strings.hearsayLie."},
         "timeline": {"type": "string", "description": "A deduction cell: the line a case display's fact-form timeline entry shows (defaults to text)."},
         "deduction": {"$ref": "#/definitions/socialDeductionCell"},
         "hearsay": {

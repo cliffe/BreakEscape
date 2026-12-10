@@ -489,13 +489,19 @@
 .ded-root .ded-icons.ded-narrow .ded-markcell { flex: 1 1 100%; }
 .ded-root .ded-icons.ded-narrow .ded-icon-row .ded-radios { flex-wrap: wrap; }
 
-/* hearsay pencils (mistakes-cost plan 6.3): a tile you were told about, not one you hold */
-.ded-root .ded-hs { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px; margin: 2px; border: 2px dashed #8a8a8a; background: transparent; opacity: 0.8; font-family: 'VT323', monospace; font-size: 14px; line-height: 1; color: #cfcfcf; }
+/* hearsay pencils (mistakes-cost plan 6.3): a tile you were told about, not one you hold. Dark text on the cream row, 2px
+   borders, VT323 only, no radius. Each tile ends in a short state word (UNCONFIRMED, CONFIRMED, WRONG): pencil is a dashed grey
+   box, confirmed is a solid dark box with an inverted word (the strongest of the three), wrong is a red box with the caption struck. */
+.ded-root .ded-hs { display: inline-flex; flex-direction: column; align-items: center; align-self: flex-start; gap: 2px; padding: 2px; margin: 2px; border: 2px dashed #7a7a7a; border-radius: 0; background: transparent; font-family: 'VT323', monospace; font-size: 16px; line-height: 1; color: #3a3a3a; }
 .ded-root .ded-hs-icon { width: calc(var(--ded-art-px) / 2); height: calc(var(--ded-art-px) / 2); image-rendering: pixelated; }
-.ded-root .ded-hs-cap { max-width: 64px; text-align: center; }
-.ded-root .ded-hs-pencil { border-style: dashed; }
-.ded-root .ded-hs-inked { border-style: solid; border-color: #e8e8e8; opacity: 1; color: #fff; }
-.ded-root .ded-hs-struck { border-style: solid; border-color: #b04040; opacity: 0.7; text-decoration: line-through; text-decoration-thickness: 2px; }
+.ded-root .ded-hs-cap { max-width: 72px; text-align: center; color: #3a3a3a; }
+.ded-root .ded-hs-word { max-width: 72px; padding: 0 3px; text-align: center; text-transform: uppercase; letter-spacing: 1px; color: #3a3a3a; border-top: 2px dashed #7a7a7a; }
+.ded-root .ded-hs-pencil { border-style: dashed; border-color: #7a7a7a; }
+.ded-root .ded-hs-pencil .ded-hs-word { color: #4a4a4a; }
+.ded-root .ded-hs-inked { border-style: solid; border-color: #1f1f1f; background: #dcebcf; color: #1a1a1a; }
+.ded-root .ded-hs-inked .ded-hs-cap { color: #1a1a1a; }
+.ded-root .ded-hs-inked .ded-hs-word { background: #1f1f1f; color: #fffaf0; border-top: 2px solid #1f1f1f; }
+.ded-root .ded-hs-struck { border-style: solid; border-color: #9a2e2e; background: #f3dcd6; color: #5a1a1a; }
+.ded-root .ded-hs-struck .ded-hs-cap { color: #5a1a1a; text-decoration: line-through; text-decoration-thickness: 2px; }
 .ded-root .ded-hs-struck .ded-hs-icon { filter: grayscale(1); }
-.ded-root .ded-hs-struck { position: relative; }
-.ded-root .ded-hs-struck::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: #b04040; }
+.ded-root .ded-hs-struck .ded-hs-word { background: #9a2e2e; color: #fffaf0; border-top: 2px solid #9a2e2e; }

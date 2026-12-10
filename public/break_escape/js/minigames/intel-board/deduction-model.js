@@ -697,7 +697,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         const fact = intel[item.fact] || {};
         const p = people[item.source];
         const text = typeof fact.text === 'string' ? fact.text : '';
-        return { fact: item.fact, suspect: item.suspect, source: item.source, sourceName: (p && p.name) || item.source, text, line: fillString(S.hearsayLie, { text }) };
+        return { fact: item.fact, suspect: item.suspect, source: item.source, sourceName: (p && p.name) || item.source, text, line: typeof fact.debriefText === 'string' && fact.debriefText.trim() ? fact.debriefText : fillString(S.hearsayLie, { text }) };
     });
     const destroyed = cellList.filter((c) => isFaded(g, c.fact)).map((c) => {
         const p = placed(ctx, c.fact);
