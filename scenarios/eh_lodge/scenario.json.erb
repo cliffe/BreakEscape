@@ -4062,7 +4062,7 @@ CREDITS
         "influence": { "global": "ded_l_quayle_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
         "friend": "ded_l_hargreaves",
         "thresholds": [
-          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_wary", "value": true, "clearOnRearm": true } ] },
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_wary", "value": true } ] },
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_burned", "value": true }, { "type": "cascade" } ] }
         ],
@@ -4106,7 +4106,7 @@ CREDITS
         "influence": { "global": "ded_l_hargreaves_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
         "friend": "ded_l_quayle",
         "thresholds": [
-          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_wary", "value": true, "clearOnRearm": true } ] },
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_wary", "value": true } ] },
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_burned", "value": true }, { "type": "cascade" } ] }
         ],
@@ -6451,7 +6451,7 @@ CREDITS
       "id": "t_lodge_thaw_quayle_1_cool", "on": "npc_picked_up:lodge_lv_quayle_1", "where": { "npcId": "ded_l_quayle" }, "once": false,
       "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_quayle_lure === 'lodge_lv_quayle_1' && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true && globalVars.ded_l_quayle_cold !== true && globalVars.ded_l_quayle_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": 0, "reason": "thaw", "once": "ded_l_quayle_recovered" }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": 0, "reason": "thaw", "once": "ded_l_quayle_recovered" }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" }, { "type": "set_global", "key": "ded_l_quayle_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_quayle_1_cold", "on": "npc_picked_up:lodge_lv_quayle_1", "where": { "npcId": "ded_l_quayle" }, "once": false,
@@ -6469,7 +6469,7 @@ CREDITS
       "id": "t_lodge_thaw_quayle_2_cool", "on": "npc_picked_up:lodge_lv_quayle_2", "where": { "npcId": "ded_l_quayle" }, "once": false,
       "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_quayle_lure === 'lodge_lv_quayle_2' && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true && globalVars.ded_l_quayle_cold !== true && globalVars.ded_l_quayle_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": 0, "reason": "thaw", "once": "ded_l_quayle_recovered" }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": 0, "reason": "thaw", "once": "ded_l_quayle_recovered" }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" }, { "type": "set_global", "key": "ded_l_quayle_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_quayle_2_cold", "on": "npc_picked_up:lodge_lv_quayle_2", "where": { "npcId": "ded_l_quayle" }, "once": false,
@@ -6487,7 +6487,7 @@ CREDITS
       "id": "t_lodge_thaw_quayle_3_cool", "on": "npc_picked_up:lodge_lv_quayle_3", "where": { "npcId": "ded_l_quayle" }, "once": false,
       "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_quayle_lure === 'lodge_lv_quayle_3' && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true && globalVars.ded_l_quayle_cold !== true && globalVars.ded_l_quayle_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": 0, "reason": "thaw", "once": "ded_l_quayle_recovered" }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": 0, "reason": "thaw", "once": "ded_l_quayle_recovered" }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" }, { "type": "set_global", "key": "ded_l_quayle_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_quayle_3_cold", "on": "npc_picked_up:lodge_lv_quayle_3", "where": { "npcId": "ded_l_quayle" }, "once": false,
@@ -6505,7 +6505,7 @@ CREDITS
       "id": "t_lodge_thaw_quayle_4_cool", "on": "npc_picked_up:lodge_lv_quayle_4", "where": { "npcId": "ded_l_quayle" }, "once": false,
       "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_quayle_lure === 'lodge_lv_quayle_4' && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true && globalVars.ded_l_quayle_cold !== true && globalVars.ded_l_quayle_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": 0, "reason": "thaw", "once": "ded_l_quayle_recovered" }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": 0, "reason": "thaw", "once": "ded_l_quayle_recovered" }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" }, { "type": "set_global", "key": "ded_l_quayle_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_quayle_4_cold", "on": "npc_picked_up:lodge_lv_quayle_4", "where": { "npcId": "ded_l_quayle" }, "once": false,
@@ -6523,7 +6523,7 @@ CREDITS
       "id": "t_lodge_thaw_hargreaves_1_cool", "on": "npc_picked_up:lodge_lv_hargreaves_1", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
       "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_hargreaves_lure === 'lodge_lv_hargreaves_1' && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true && globalVars.ded_l_hargreaves_cold !== true && globalVars.ded_l_hargreaves_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": 0, "reason": "thaw", "once": "ded_l_hargreaves_recovered" }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": 0, "reason": "thaw", "once": "ded_l_hargreaves_recovered" }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" }, { "type": "set_global", "key": "ded_l_hargreaves_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_hargreaves_1_cold", "on": "npc_picked_up:lodge_lv_hargreaves_1", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
@@ -6541,7 +6541,7 @@ CREDITS
       "id": "t_lodge_thaw_hargreaves_2_cool", "on": "npc_picked_up:lodge_lv_hargreaves_2", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
       "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_hargreaves_lure === 'lodge_lv_hargreaves_2' && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true && globalVars.ded_l_hargreaves_cold !== true && globalVars.ded_l_hargreaves_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": 0, "reason": "thaw", "once": "ded_l_hargreaves_recovered" }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": 0, "reason": "thaw", "once": "ded_l_hargreaves_recovered" }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" }, { "type": "set_global", "key": "ded_l_hargreaves_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_hargreaves_2_cold", "on": "npc_picked_up:lodge_lv_hargreaves_2", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
@@ -6559,7 +6559,7 @@ CREDITS
       "id": "t_lodge_thaw_hargreaves_3_cool", "on": "npc_picked_up:lodge_lv_hargreaves_3", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
       "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_hargreaves_lure === 'lodge_lv_hargreaves_3' && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true && globalVars.ded_l_hargreaves_cold !== true && globalVars.ded_l_hargreaves_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": 0, "reason": "thaw", "once": "ded_l_hargreaves_recovered" }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": 0, "reason": "thaw", "once": "ded_l_hargreaves_recovered" }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" }, { "type": "set_global", "key": "ded_l_hargreaves_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_hargreaves_3_cold", "on": "npc_picked_up:lodge_lv_hargreaves_3", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
@@ -6577,7 +6577,7 @@ CREDITS
       "id": "t_lodge_thaw_hargreaves_4_cool", "on": "npc_picked_up:lodge_lv_hargreaves_4", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
       "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_hargreaves_lure === 'lodge_lv_hargreaves_4' && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true && globalVars.ded_l_hargreaves_cold !== true && globalVars.ded_l_hargreaves_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": 0, "reason": "thaw", "once": "ded_l_hargreaves_recovered" }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": 0, "reason": "thaw", "once": "ded_l_hargreaves_recovered" }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" }, { "type": "set_global", "key": "ded_l_hargreaves_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_hargreaves_4_cold", "on": "npc_picked_up:lodge_lv_hargreaves_4", "where": { "npcId": "ded_l_hargreaves" }, "once": false,

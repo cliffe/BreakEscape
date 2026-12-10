@@ -179,8 +179,8 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
         }
         Mei Lin Hargreaves: Could you maybe give me a bit of space? Please? #delivery: nervous, polite
     - else:
-        // A push loss leaves wary at -10 or below; a catch leaves it above (MCI F1 R2 m1).
-        { ded_l_hargreaves_influence <= -10:
+        // A push loss always sets a _refused flag; a catch never does (T805: wary is no longer band-owned).
+        { ded_l_hargreaves_show_refused or ded_l_hargreaves_gossip_refused:
             Mei Lin Hargreaves: Oh. Hi. Is this going to be quick? #delivery: nervous, polite
         - else:
             Mei Lin Hargreaves: Um. Hi. I'm keeping my tote on my lap now, if that's okay. #delivery: nervous, polite

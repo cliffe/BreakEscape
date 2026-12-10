@@ -186,8 +186,8 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
         }
         Prof. Harriet Quayle: I'd prefer a little less attention, if it's all the same to you. #delivery: cool and clipped
     - else:
-        // A push loss leaves wary at -10 or below; a catch leaves it above (MCI F1 R2 m1).
-        { ded_l_quayle_influence <= -10:
+        // A push loss always sets a _refused flag; a catch never does (T805: wary is no longer band-owned).
+        { ded_l_quayle_show_refused or ded_l_quayle_gossip_refused:
             Prof. Harriet Quayle: You again. Make it quick. #delivery: cool and clipped
         - else:
             Prof. Harriet Quayle: You again. Keep your hands where the committee can see them. #delivery: cool and clipped
