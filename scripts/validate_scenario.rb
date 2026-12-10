@@ -700,6 +700,17 @@ def check_respawn_checkpoint(json_data, repo_root = nil)
   check_spawn_spec('combat.respawnCheckpoint', spec, json_data, repo_root, true)
 end
 
+# combat.fightDifficulty must be "story", "standard" or "hard" (systems/hostile-config.js resolveFightDifficulty).
+def check_fight_difficulty(json_data)
+  combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
+  return [] unless combat.is_a?(Hash) && combat.key?('fightDifficulty')
+
+  v = combat['fightDifficulty']
+  return [] if %w[story standard hard].include?(v)
+
+  ["❌ ERROR: combat.fightDifficulty must be \"story\", \"standard\" or \"hard\" (got #{v.inspect})"]
+end
+
 def check_resume_spawn(json_data, repo_root = nil)
   spec = json_data.is_a?(Hash) ? json_data['resumeSpawn'] : nil
   check_spawn_spec('resumeSpawn', spec, json_data, repo_root, false)
@@ -10699,6 +10710,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_recurring_bugs') { check_recurring_bugs(json_data, repo_root) }
   run.call('check_retired_keys') { check_retired_keys(json_data) }
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
+  run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }

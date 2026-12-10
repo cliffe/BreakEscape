@@ -11,6 +11,8 @@ import { respawnCheckpointFor } from '../core/respawn-checkpoint.js';
 export const DEFEATED_TEXT = 'You have been defeated';
 export const RESPAWN_LABEL = 'Respawn';
 export const RESPAWN_NOTE = 'Your progress is kept. You wake at the start.';
+export const STORY_LINK_TEXT = 'Fights too hard? Turn on Story mode (lighter enemy damage).';
+export const STORY_ON_TEXT = 'Story mode is on. It applies when you respawn.';
 export const RESPAWN_NOTE_CHECKPOINT = 'Your progress is kept. You wake nearby.';
 
 /** The note for the Respawn button: "nearby" when combat.respawnCheckpoint will apply to the reload, else "at the start". */
@@ -147,6 +149,31 @@ export class GameOverScreen {
     `;
     this.overlay.appendChild(note);
 
+    // One line that turns the Story fight difficulty on (display setting; applies from the respawn). textContent only.
+    const storyLink = document.createElement('button');
+    storyLink.id = 'game-over-story-link';
+    storyLink.type = 'button';
+    storyLink.textContent = STORY_LINK_TEXT;
+    storyLink.style.cssText = `
+      background: none;
+      border: none;
+      padding: 0;
+      color: #8ab4f8;
+      text-decoration: underline;
+      font-size: 20px;
+      font-family: 'VT323', monospace;
+      cursor: pointer;
+    `;
+    storyLink.onclick = () => {
+      if (window.beStoryMode === true) return;
+      window.beSetStoryMode?.(true);
+      storyLink.textContent = STORY_ON_TEXT;
+      storyLink.style.textDecoration = 'none';
+      storyLink.style.cursor = 'default';
+    };
+    this.storyLink = storyLink;
+    this.overlay.appendChild(storyLink);
+
     // Add CSS animation for pulse
     const style = document.createElement('style');
     style.textContent = `
@@ -170,6 +197,7 @@ export class GameOverScreen {
     window.eventDispatcher.on(CombatEvents.PLAYER_KO, (payload) => {
       // Who did it, when the hit said (player-health.js); textContent only, names are scenario data
       this.message.textContent = knockoutMessage(payload?.cause);
+      this.lastCause = payload?.cause || null;
       // Add 1 second delay before showing game over screen
       setTimeout(() => {
         this.show();
@@ -177,10 +205,30 @@ export class GameOverScreen {
     });
   }
 
+  /**
+   * Whether the Story link can change anything: not when the fight is already story (the toggle is on, the
+   * scenario is a story one such as m01, m02 or a lab), and not when a bystander landed the knockout (a
+   * bystander's damage is never scaled).
+   */
+  storyModeWouldHelp() {
+    if (window.beStoryMode === true) return false;
+    const sys = window.npcHostileSystem;
+    if (sys?.fightDifficulty?.() === 'story') return false;
+    const npcId = this.lastCause?.npcId;
+    if (npcId && sys?.getState?.(npcId)?.bystander === true) return false;
+    return true;
+  }
+
   show() {
     if (!this.isShowing) {
       const note = this.overlay.querySelector('#game-over-respawn-note');
       if (note) note.textContent = respawnNote(window.gameScenario, window.gameState?.globalVariables);
+      if (this.storyLink) {
+        this.storyLink.textContent = STORY_LINK_TEXT;
+        this.storyLink.style.textDecoration = 'underline';
+        this.storyLink.style.cursor = 'pointer';
+        this.storyLink.style.display = this.storyModeWouldHelp() ? '' : 'none';
+      }
       this.overlay.style.display = 'flex';
       this.isShowing = true;
 

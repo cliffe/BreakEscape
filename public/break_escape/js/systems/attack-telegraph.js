@@ -75,8 +75,9 @@ export class AttackTelegraphSystem {
       duration
     });
 
-    // Auto-hide after duration
-    this.scene.time.delayedCall(duration, () => {
+    // Auto-hide after duration. The timer is kept on the record and removed in hide(), so a stale
+    // timer from an earlier telegraph can never hide a newer one.
+    this.activeTelegraphs.get(npcId).hideTimer = this.scene.time.delayedCall(duration, () => {
       this.hide(npcId);
     });
   }
@@ -88,6 +89,8 @@ export class AttackTelegraphSystem {
   hide(npcId) {
     const telegraph = this.activeTelegraphs.get(npcId);
     if (!telegraph) return;
+
+    telegraph.hideTimer?.remove?.();
 
     // Destroy visual elements
     if (telegraph.indicator) {
