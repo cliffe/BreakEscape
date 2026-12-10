@@ -229,26 +229,34 @@ export function nearestWalkableInRoom({ grid, gridBounds, x, y, roomBounds, radi
 /**
  * Is start a pocket: a walkable region (the seam between two rooms' wall bands, behind a shut
  * door's blocked lane) that reaches the floor of none of floors? An open door joins the seam to
- * the near room, so a mouth on the far side of an obstacle is not a pocket. A region bigger than
- * maxCells counts as open.
+ * the near room, so a mouth on the far side of an obstacle is not a pocket. The search stays inside
+ * the two rooms' bounds plus a doorway slack (as bfsOutOfView does), so a seam that leaks into the
+ * void is still a pocket and the search is bounded by the rooms, not a cell count.
  */
-export function mouthIsPocket({ grid, gridBounds, start, floors, maxCells = 4000 }) {
+export function mouthIsPocket({ grid, gridBounds, start, floors }) {
     if (!grid || !gridBounds || !start) return false;
     const step = gridBounds.step || PATHFINDING_STEP;
     const cols = gridBounds.cols, rows = gridBounds.rows;
     const sx = Math.floor((start.x - gridBounds.minX) / step), sy = Math.floor((start.y - gridBounds.minY) / step);
     if (sx < 0 || sy < 0 || sx >= cols || sy >= rows) return false;
     const list = (floors || []).filter(Boolean);
+    if (!list.length) return false;
+    const slack = 2 * TILE_SIZE;
+    const lo = { x: Math.min(...list.map(b => b.worldX)) - slack, y: Math.min(...list.map(b => b.worldY)) - slack };
+    const hi = { x: Math.max(...list.map(b => b.worldX + b.mapWidth * TILE_SIZE)) + slack, y: Math.max(...list.map(b => b.worldY + b.mapHeight * TILE_SIZE)) + slack };
+    const inBox = (cx, cy) => {
+        const px = gridBounds.minX + cx * step + step / 2, py = gridBounds.minY + cy * step + step / 2;
+        return px >= lo.x && px <= hi.x && py >= lo.y && py <= hi.y;
+    };
     const seen = new Set([sy * cols + sx]);
     const queue = [[sx, sy]];
     for (let qi = 0; qi < queue.length; qi++) {
-        if (qi >= maxCells) return false;
         const [cx, cy] = queue[qi];
         const px = gridBounds.minX + cx * step + step / 2, py = gridBounds.minY + cy * step + step / 2;
         if (list.some(b => inRoomFloor(b, px, py))) return false;
         for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
             const key = ny * cols + nx;
-            if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || seen.has(key) || grid[ny]?.[nx] !== 0) continue;
+            if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || seen.has(key) || grid[ny]?.[nx] !== 0 || !inBox(nx, ny)) continue;
             seen.add(key);
             queue.push([nx, ny]);
         }
@@ -822,12 +830,13 @@ export function installNpcWalk(manager, env = {}) {
             if (!ok) continue;
             if (pass === 'hook') openByHook(w, d);
             const p2 = E.pfm();
-            const ds = doorStart(d, near);
             const search = (start) => bfsOutOfView({ grid: p2?.worldGrid, gridBounds: p2?.worldGridBounds, start, roomBounds: roomBounds(d.far), ...vo });
-            const cell = search(d.mouth) || (ds.far && search(ds.far));
+            let cell = search(d.mouth);
+            let ds = null;   // doorStart only when the mouth finds nothing
+            if (!cell) { ds = doorStart(d, near); cell = ds.far && search(ds.far); }
             if (cell) return { ...cell, how: 'walked', farRoom: d.far, door: d };
             // The far room is all in view: walk through the door and fade there
-            return { ...ds.fadeAt, how: 'faded', farRoom: null, door: d };
+            return { ...(ds || doorStart(d, near)).fadeAt, how: 'faded', farRoom: null, door: d };
         }
         if (fallback) return { ...doorStart(fallback, near).fadeAt, how: 'faded', door: fallback };
         return { fadeInPlace: true };

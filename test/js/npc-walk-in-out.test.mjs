@@ -500,3 +500,68 @@ test('walk-out through a shut door with a pocket mouth: the exit cell is on the 
     assert.equal(walk.how, 'walked', 'walks on through the door (before: faded at the seam cell)');
     assert.equal(walk.farRoom, 'dock');
 });
+
+// ── R2 minors: the recheck fade, the walk-out fades, and the retry staying pocket-only ──
+
+test('walk-in, pocket mouth: a spawn that stays in view through the recheck retries fades in on the near floor (recheckSpawn), not in the seam', async () => {
+    const small = { x: 0, y: 0, width: 300, height: 320 };
+    const big = { x: 0, y: 0, width: 700, height: 320 };
+    let n = 0;
+    const w0 = seamWorld();
+    Object.defineProperty(w0, 'view', { get() { n++; return small; }, set() {} });
+    w0.addNpc('guard');
+    w0.manager.walkNPCIn('guard', { from: 'dock' });
+    await flush();
+    const cycle = n;   // the reads of one chooseSpawn plus the recheck's own look
+    assert.ok(cycle > 1);
+    let m = 0;
+    const w = seamWorld();
+    // every recheck look (the last read of a cycle) finds the cell in view, for three cycles; the picks in between are out of view
+    Object.defineProperty(w, 'view', { get() { m++; return (m % cycle === 0 && m <= 3 * cycle) ? big : small; }, set() {} });
+    const b = w.addNpc('guard');
+    const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+    for (let i = 0; i < 6; i++) await flush();
+    assert.ok(m >= 3 * cycle, `the recheck ran out its retries (${m} reads, cycle ${cycle})`);
+    const c = b.sprite.body.center;
+    assert.deepEqual(w.fades, [1], 'faded in');
+    assert.ok(!inSeam(c) && c.x <= 288, `recheck fade on the near floor, got ${c.x},${c.y}`);
+    b.arrive({ x: 160, y: 160 });
+    assert.equal(await p, 'faded');
+});
+
+test('walk-out through a shut pocket door, the whole far room in view: walks to the near floor beside the door, not the seam', async () => {
+    const w = seamWorld({ view: { x: 0, y: 0, width: 700, height: 320 } });
+    const b = w.addNpc('guard', { visible: true });
+    w.manager.walkNPCOut('guard', { to: 'dock' });
+    await flush();
+    b.arrive();   // the approach to the shut door; the next move is the exit cell
+    await flush();
+    const mv = b.moves.at(-1);
+    assert.equal(w.manager.walks.get('guard').how, 'faded');
+    assert.ok(!inSeam(mv) && mv.x <= 288 && mv.x >= 32, `fade point on the hall floor, got ${mv.x},${mv.y}`);
+});
+
+test('walk-out where every door is locked (fallback fade), pocket mouth: the fade point is on the near floor, not the seam', async () => {
+    const w = seamWorld({ locked: true });
+    const b = w.addNpc('guard', { visible: true });
+    w.manager.walkNPCOut('guard', { to: 'dock' });
+    await flush();
+    const mv = b.moves.at(-1);
+    assert.equal(w.manager.walks.get('guard').how, 'faded');
+    assert.ok(!inSeam(mv) && mv.x <= 288 && mv.x >= 32, `fade point on the hall floor, got ${mv.x},${mv.y}`);
+});
+
+test('walk-in through an open door whose far side is walled off by a desk (island): no far-side spawn, the NPC does not appear on the island', async () => {
+    const w = seamWorld({ closed: false });
+    const g = w.pfm.worldGrid;
+    // open the lane across the wall bands (the door is open), then put a desk line across it on the dock side
+    for (let cy = 18; cy <= 21; cy++) for (let cx = 35; cx < 45; cx++) g[cy][cx] = (cx * 8 >= 336 && cx * 8 < 372) ? 1 : 0;
+    const b = w.addNpc('guard');
+    const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+    await flush(); await flush();
+    const c = b.sprite.body.center;
+    assert.ok(c.x < 352, `not on the dock island (x >= 352), got ${c.x},${c.y}`);
+    assert.equal(w.manager.walks.get('guard').how, 'faded');
+    b.arrive({ x: 160, y: 160 });
+    assert.equal(await p, 'faded');
+});
