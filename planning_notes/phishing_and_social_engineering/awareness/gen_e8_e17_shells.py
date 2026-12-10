@@ -585,6 +585,9 @@ LINES = {
         "Brightwell's switched on its assistant, and the kiosk has the inbox beside it: supplier emails, voicemails and video calls. Some are real, some aren't.",
         "That's them all handled, thanks. A voice or a face can be faked. Check another way, on a number you already hold: that always works.",
         'Thanks, Gwen.', 'Any time.'),
+    # Stale and unused: ca12_visitor_tailgater_defend is hand-authored (office_kits/episodes.json) and
+    # skipped by main(); its ink in scenarios/ca12_visitor_tailgater_defend/ink/lorna_easton.ink is
+    # authoritative. Kept only for reference.
     # ca12 twin: the done-branch mirrors the ca01 twin's catch/miss split (owner pick A), each side
     # two clips, on kit_key_caught (keyMessage e12_call_tailgater). No lobby or visitor here, so the
     # line speaks of the reception call the learner handled and what it meant for the studio.
@@ -706,7 +709,7 @@ EPISODES = {
                    'keywords': ['Physical security', 'Social engineering', 'Security awareness', 'Tailgating']}],
         'defend': {
             'name': 'Visitor and tailgater: the reception desk',
-            'brief': "You're on a training day at Merrin & Sallow Architects. You're covering the reception desk, and visitors arrive one at a time: some are expected, some are not, and one or two are trying to talk their way in. Handle each one, and check or report anyone who pushes past a check. Checking or reporting when you're unsure is always fine and never marked down.",
+            'brief': "You're on a training day at Merrin & Sallow Architects. You're covering the reception desk, and visitors arrive one at a time: some are expected, some are not, and one or two are trying to talk their way in. Handle each one, and check or report anyone who pushes past a check. Checking first is always safe.",
             'endGoal': 'Work the reception desk at the training kiosk.',
             'aim': ('reception_desk_aim', 'Cover the reception desk', 'Work through the visitors at the reception desk at the training kiosk.'),
             'task': ('work_reception_desk', 'Work through the reception desk'),
@@ -806,7 +809,7 @@ EPISODES = {
         },
         'defend': {
             'name': 'Acceptable use: can I?',
-            'brief': "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.",
+            'brief': "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week and make five everyday calls: pause the antivirus or not, install the free converter or not, sign in as a colleague or not, where to keep the customer export, and whether to lock the screen. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.",
             'endGoal': "Look round the dispatch desk, set your week there, then sort the 'can I?' cards and handle the inbox at the training kiosk.",
             'aim': ('acceptable_use_aim', 'Sort the everyday moments', 'Sort the "can I?" cards and handle the inbox at the training kiosk.'),
             'task': ('sort_can_i', 'Sort the everyday moments'),
@@ -1079,6 +1082,7 @@ def defend_half_keys(cfg, ep=None):
 def meta_for(display, desc, minutes, cybok):
     return {
         'display_name': display,
+        'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
         'description': desc,
         'difficulty_level': 1,
         'scoring': 'completion',

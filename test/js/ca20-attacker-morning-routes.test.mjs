@@ -9,14 +9,16 @@ const { scenario, error } = renderScenario('ca20_remote_and_mobile_working');
 const skip = error || false;
 const ep = scenario?.social?.awarenessEpisode;
 
-test('aim is active first, one optional task, says when it starts', { skip }, async () => {
+test('aim is active first, one optional task; the aim says when it starts and that it can be skipped, the task title is plain', { skip }, async () => {
     const aim = scenario.objectives.find((a) => a.aimId === 'attacker_morning_aim');
     assert.equal(aim.status, 'active');
     assert.equal(aim.title, "The attacker's morning");
     assert.ok(aim.order < scenario.objectives.find((a) => a.missionConclusion).order);
     assert.equal(aim.tasks.length, 1);
     assert.equal(aim.tasks[0].optional, true);
-    assert.match(aim.tasks[0].title, /^When the kiosk sends you:/);
+    assert.match(aim.tasks[0].title, /^Plant the box/);
+    assert.match(aim.description, /kiosk sends you in/);
+    assert.match(aim.description, /skip/i);
     const sim = await makeSim(scenario);
     assert.deepEqual(sim.open(), ['plant_the_box']);
 });
@@ -89,7 +91,7 @@ test('mappings: set_trap sets ca20_trap_on in place; new mappings are last on Za
     assert.equal(z[40].setGlobal.ca20_cafe_done, true);
     assert.equal(z[40].eventPattern, 'global_variable_changed:ca20_call_ended');
     assert.match(z[41].bark, /ring her back/);
-    assert.equal(z.length, 45, 'five C7 mappings, the C12 plant-hide bark, the regate2 planted-pick mapping, the four R1205 cap mappings, the two joined-copy-moved picks, then the venue-rejoin pick last');
+    assert.equal(z.length, 53, 'five C7 mappings, the C12 plant-hide bark, the regate2 planted-pick mapping, the four R1205 cap mappings, the two joined-copy-moved picks, the venue-rejoin pick, then the held Wi-Fi nudge pair, then the lit-laptop bark, then the five release mappings moved from Kofi');
 });
 
 async function go(s) { await s.fire('episode_world_beat', { beatId: 'set_trap' }); }
@@ -139,4 +141,10 @@ test('M1 cap: a call that never became due lets the cap end the day', { skip }, 
     assert.equal(sim.globals.ca20_call_due, false);
     await sim.set('ca20_cap_hit', true);
     assert.equal(sim.globals.ca20_cafe_done, true, 'no call owed, so the cap ends the day');
+});
+
+test('the plant task title names the corner plant and warns off the fig by the door', { skip }, () => {
+    const t = scenario.objectives.find((a) => a.tasks?.some((k) => k.taskId === 'plant_the_box')).tasks.find((k) => k.taskId === 'plant_the_box').title;
+    assert.match(t, /big leafy plant in the far corner/);
+    assert.match(t, /not the fig by the door/);
 });

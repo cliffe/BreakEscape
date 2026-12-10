@@ -1,6 +1,6 @@
 {
  "globals": {
-  "backdoor_fully_exploited": true, "ransom_decision_made": true, "restore_aftermath_shown": true,
+  "backdoor_fully_exploited": true, "flag_proftpd_submitted": true, "ransom_decision_made": true, "restore_aftermath_shown": true,
   "slow_path_window_open": true, "paid_ransom": false, "ward_recovering": false,
   "bed2_arrested": true, "bed2_back": true, "bed2_arrest_known_at_decision": false, "bed2_warning_seen": false,
   "bed4_manually_stabilised": false, "patient_bed4_deceased": true

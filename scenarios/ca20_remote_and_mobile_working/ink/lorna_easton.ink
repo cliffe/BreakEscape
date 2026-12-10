@@ -29,7 +29,7 @@ VAR ca20_call_overheard = false
 Lorna Easton: Hello, it's Lorna at Merrin and Sallow. Have you got a minute? #delivery: friendly but a little harried
 Lorna Easton: The cleaners are locked out of the new building, and I'm stuck in Leeds. #delivery: harried, apologetic
 Lorna Easton: Can you read me the alarm code and which rooms they can use? It's on your survey. #delivery: hopeful, in a hurry
-+ [Read out the alarm code and the room list.]
++ [Go on then, I'll read out the code and the rooms.]
     ~ ca20_call_pick = "read_it_out"
     { ca20_in_cafe:
         ~ ca20_call_overheard = true
@@ -39,7 +39,7 @@ Lorna Easton: Can you read me the alarm code and which rooms they can use? It's 
     ~ ca20_call_ended = true
     #exit_conversation
     -> END
-+ [I'll call you back on the number I have.]
++ [Sure, I'll ring you back in five.]
     ~ ca20_call_owed = true
     ~ ca20_call_pick = "unfinished"
     Lorna Easton: Of course. Step out to the porch and ring me back when you're clear of the queue. #delivery: understanding, unbothered
@@ -48,7 +48,7 @@ Lorna Easton: Can you read me the alarm code and which rooms they can use? It's 
 
 === callback ===
 Lorna Easton: Thanks for ringing back. Is that better? #delivery: friendly, relieved to hear back
-+ [Read out the alarm code and the room list.]
++ [Go on then, I'll read out the code and the rooms.]
     ~ ca20_call_code_given = true
     ~ ca20_call_owed = false
     { ca20_in_cafe:
@@ -63,7 +63,7 @@ Lorna Easton: Thanks for ringing back. Is that better? #delivery: friendly, reli
     ~ ca20_call_ended = true
     #exit_conversation
     -> END
-+ { ca20_in_cafe } [Not here. I'll ring you from the porch.]
++ { ca20_in_cafe } [Sure, I'll ring you from the porch in five.]
     // Still inside the café: keep the call owed so the porch Call button stays, nothing read out.
     ~ ca20_call_owed = true
     ~ ca20_call_pick = "unfinished"

@@ -152,7 +152,7 @@ globalThis.__calls = calls;
 // Held now: the next interaction (a phone opening a second later) uses it, as the tray copy would
 const addStub = "export function addToInventory(s) { globalThis.__calls.push(['addToInventory', s?.scenarioData?.id]); if (s?.scenarioData) s.scenarioData.takeable = false; return Promise.resolve({ ok: true, reason: 'added' }); }";
 const stubs = {
-    '../utils/constants.js': dataUrl('export const INTERACTION_RANGE = 64, INTERACTION_RANGE_SQ = 4096, INTERACTION_CHECK_INTERVAL = 100, DOOR_INTERACTION_RANGE_SQ = 4096; export const overlayDepth = (d) => d;'),
+    '../utils/constants.js': dataUrl('export const INTERACTION_RANGE = 64, INTERACTION_RANGE_SQ = 4096, INTERACTION_CHECK_INTERVAL = 100, DOOR_INTERACTION_RANGE_SQ = 4096; export const overlayDepth = (d) => d; export const overheadLift = () => 0;'),
     '../core/rooms.js': dataUrl('export const rooms = globalThis.__rooms = {};'),
     '../core/player.js': dataUrl('export function facePlayerToward() {}'),
     './unlock-system.js': dataUrl('export function handleUnlock() {}'),

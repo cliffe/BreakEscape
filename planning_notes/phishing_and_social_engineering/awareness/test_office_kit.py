@@ -1260,7 +1260,8 @@ class StepAwayDefaults(unittest.TestCase):
     def test_default_window_cue_and_gate(self):
         out = ok.step_away_defaults(self.piece())
         self.assertEqual(out['timers'][0]['delayMs'], 45000)
-        bark, ask, other = out['staff']['p']['eventMappings']
+        bark, ask, other, rem = out['staff']['p']['eventMappings']
+        self.assertTrue(rem['askCue'] and rem['eventPattern'] == 'global_variable_changed:kit_x_asked')
         self.assertTrue(ask['askCue'] and ask['whenPerceivable'])
         self.assertTrue(bark['whenPerceivable'] and 'askCue' not in bark)
         self.assertNotIn('whenPerceivable', other)
@@ -1294,6 +1295,48 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertNotIn('waitUntilIdle', tail)
         self.assertEqual(tail['condition'], "globalVars.kit_z_choice === ''")
         self.assertEqual(by_id['kit_z_t_done']['startOnGlobal'], 'kit_z_asked')
+
+    def test_reminder_is_a_second_ask_cue_at_two_thirds_of_the_window_appended_last(self):
+        out = ok.step_away_defaults(self.piece())
+        maps = out['staff']['p']['eventMappings']
+        rem = maps[-1]
+        self.assertTrue(rem[ok.KEY].endswith('~reminder'))
+        self.assertEqual(rem['eventPattern'], 'global_variable_changed:kit_x_asked')
+        self.assertEqual((rem['delayMs'], rem['askCueMs']), (30000, 15000))
+        self.assertEqual(rem['askCueUntil'], 'kit_x_choice')
+        self.assertIs(rem['onceOnly'], True)
+        self.assertIs(rem['fireDuringMinigame'], True)
+        self.assertIs(rem['whenInView'], True)   # over a popup, but not when the colleague is out of the room
+        self.assertNotIn('whenPerceivable', rem)
+        self.assertEqual(rem['condition'], "value === true && globalVars.kit_x_asked === true && globalVars.kit_x_choice === ''")
+        for k in ('bark', 'message', 'targetKnot', 'setGlobal', 'whenPerceivable'):
+            self.assertNotIn(k, rem)
+        # a longer window scales it; the timers' window is untouched
+        self.assertEqual(ok.step_away_defaults(self.piece(replyMs=90000))['staff']['p']['eventMappings'][-1]['delayMs'], 60000)
+        self.assertEqual(out['timers'][0]['delayMs'], 45000)
+        # the done flag joins the condition when the piece has a done timer
+        p = self.piece()
+        p['timers'] += [{'id': 'kit_x_t_done', 'startOnGlobal': '{out}', 'delayMs': 60000, 'setGlobal': {'kit_x_done': True}}]
+        cond = ok.step_away_defaults(p)['staff']['p']['eventMappings'][-1]['condition']
+        self.assertIn('!globalVars.kit_x_done', cond)
+        self.assertIn("globalVars.kit_x_asked === true && globalVars.{out} === true && globalVars.kit_x_choice === ''", cond)   # the out gate, as the chain and the re-arms have
+
+    def test_tail_from_choice_reminds_at_two_thirds_of_the_done_delay_with_the_rearm_guard(self):
+        """ca06 (m1): the reply window starts at the question, but the beat still closes at `_t_done` after the ask."""
+        out = ok.step_away_defaults(self._z_piece(tailFromChoice=True, rearmGuard='globalVars.kit_z_debriefed !== true'))
+        done = next(t for t in out['timers'] if t['id'] == 'kit_z_t_done')
+        rem = out['staff']['p']['eventMappings'][-1]
+        self.assertTrue(rem[ok.KEY].endswith('~reminder') if ok.KEY in rem else True)
+        self.assertEqual(rem['delayMs'], done['delayMs'] * 2 // 3)
+        self.assertEqual(rem['askCueMs'], done['delayMs'] - rem['delayMs'])
+        self.assertIn("globalVars.kit_z_choice === ''", rem['condition'])
+        self.assertIn('!globalVars.kit_z_done', rem['condition'])
+        self.assertTrue(rem['condition'].endswith('&& globalVars.kit_z_debriefed !== true'))
+        self.assertIs(rem['whenInView'], True)
+
+    def test_no_reminder_without_a_choice(self):
+        q = {'staff': {'p': {'eventMappings': [{'eventPattern': 'e', 'delayMs': 5, 'setGlobal': {'kit_y_asked': True}}]}}}
+        self.assertEqual(len(ok.step_away_defaults(q)['staff']['p']['eventMappings']), 1)
 
     def test_override_and_no_delay(self):
         out = ok.step_away_defaults(self.piece(replyMs=60000))
@@ -1380,7 +1423,7 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertNotIn('kit_x_done', bark['condition'])
         self.assertIn("globalVars.kit_x_choice === ''", bark['condition'])
         self.assertIn('!globalVars.kit_x_done', ask['condition'])
-        rb, ra, cue = maps[2:]
+        rb, ra, cue = maps[2:5]
         self.assertNotIn('kit_x_done', rb['condition'])
         self.assertIn('!globalVars.kit_x_done', ra['condition'])
         self.assertIn('!globalVars.kit_x_done', cue['condition'])
@@ -1392,13 +1435,14 @@ class StepAwayDefaults(unittest.TestCase):
     def test_rearm_mappings_are_appended_last_and_cover_the_reload_cases(self):
         out = ok.step_away_defaults(self.full_piece())
         maps = out['staff']['p']['eventMappings']
-        self.assertEqual(len(maps), 5)
-        self.assertEqual([m['eventPattern'] for m in maps[2:]], ['game_loaded'] * 3)
-        bark, ask, cue = maps[2:]
+        self.assertEqual(len(maps), 6)
+        self.assertEqual([m['eventPattern'] for m in maps[2:5]], ['game_loaded'] * 3)
+        self.assertEqual(maps[5]['eventPattern'], 'global_variable_changed:kit_x_asked', 'the reminder goes after the re-arms')
+        bark, ask, cue = maps[2:5]
         self.assertTrue(bark.get('bark') and ask['setGlobal'] == {'kit_x_asked': True})
         self.assertIn('globalVars.kit_x_asked !== true', ask['condition'])
         self.assertIn('globalVars.kit_x_asked === true', cue['condition'])
-        for m in maps[2:]:
+        for m in maps[2:5]:
             self.assertIn('globalVars.kit_x_there === true', m['condition'])
             self.assertIn('!globalVars.kit_x_done', m['condition'])
             self.assertTrue(m['onceOnly'] and m['whenPerceivable'] and m['delayMs'] >= 1)
@@ -1420,7 +1464,7 @@ class StepAwayDefaults(unittest.TestCase):
             self.assertEqual(m['condition'].count(guard), 1, m['condition'])
             self.assertNotIn('(', m['condition'])   # the engine's condition evaluator rejects parentheses
         # the first two (bark and ask) keep their own conditions apart from the re-arm ones
-        self.assertEqual(len(maps), 5)
+        self.assertEqual(len(maps), 6)
         # without the key every re-arm is unchanged
         base = ok.step_away_defaults(self.full_piece())['staff']['p']['eventMappings']
         self.assertFalse(any('debriefed' in m['condition'] for m in base))
@@ -1440,6 +1484,7 @@ class StepAwayDefaults(unittest.TestCase):
         return have
 
     def test_every_step_away_shell_reaches_done_by_every_route(self):
+        NO_BACKSTOP_SHELLS = {'ca07_voice_ceo'}   # set pieces with `noBackstop`
         """Whatever the player does after Look up, `done` must come: by the follow-through, by the ask-based timer
         or, with the ask never made (dropped, held, reload), by the backstop from `out` alone."""
         import glob
@@ -1452,13 +1497,87 @@ class StepAwayDefaults(unittest.TestCase):
                 n += 1
                 done = next(iter(d['setGlobal']))
                 out = done[:-len('_done')] + '_out'
-                route_no_ask = self.closure(ts, {out})
-                self.assertIn(done, route_no_ask, f'{f}: with no ask, done must still come from out alone')
                 route_asked = self.closure(ts, {out, d['startOnGlobal']})
                 self.assertIn(done, route_asked, f)
+                if os.path.basename(os.path.dirname(f)) in NO_BACKSTOP_SHELLS:
+                    # ca07: the ask is held until Graham can be noticed, and a backstop from `out` would end the
+                    # beat before he asks; the beat ends only from the ask
+                    self.assertFalse([t for t in ts if t['id'] == d['id'] + '_out'], f)
+                    self.assertNotIn(done, self.closure(ts, {out}), f)
+                    continue
+                route_no_ask = self.closure(ts, {out})
+                self.assertIn(done, route_no_ask, f'{f}: with no ask, done must still come from out alone')
                 back = [t for t in ts if t['id'] == d['id'] + '_out'][0]
                 self.assertGreater(back['delayMs'], d['delayMs'], f)
         self.assertGreaterEqual(n, 9)
+
+    def test_no_backstop_piece_keeps_only_the_ask_based_timer(self):
+        """`noBackstop` (ca07): no `_t_done_out`, `_t_done` still counts from the ask; other pieces keep theirs."""
+        p = self.full_piece()
+        base = [t['id'] for t in ok.step_away_defaults(p)['timers']]
+        self.assertTrue(any(i.endswith('_t_done_out') for i in base))
+        p['noBackstop'] = True
+        out = ok.step_away_defaults(p)['timers']
+        self.assertFalse(any(t['id'].endswith('_t_done_out') for t in out))
+        done = [t for t in out if t['id'].endswith('_t_done')][0]
+        self.assertTrue(done['startOnGlobal'].endswith('_asked'))
+
+    HELD_ASK_SHELLS = ['ca02_cv_lures', 'ca03_helpdesk_reset', 'ca05_signin_pages', 'ca06_texts_and_qr', 'ca09_passwords',
+                       'ca10_downloads_and_fake_checks', 'ca13_ai_assistant', 'ca14_social_media', 'ca15_shadow_it',
+                       'ca16_insider_risk', 'ca16_insider_risk_defend', 'ca18_credential_attacks_at_scale',
+                       'ca19_malware_and_updates']
+
+    def test_held_ask_aware_piece_adds_there_gate_and_late_fallback(self):
+        """`heldAskAware`: the backstop waits while the ask is armed but not made; `_t_done_late` always ends the beat."""
+        p = self.full_piece()
+        plain = {t['id']: t for t in ok.step_away_defaults(copy.deepcopy(p))['timers']}
+        self.assertFalse(any(i.endswith('_t_done_late') for i in plain))
+        p['heldAskAware'] = True
+        timers = ok.step_away_defaults(p)['timers']
+        ids = [t['id'] for t in timers]
+        self.assertTrue(ids[-1].endswith('_t_done_late'), ids)           # appended last
+        self.assertTrue(ids[-2].endswith('_t_done_out'), ids)
+        out_t, late = timers[-2], timers[-1]
+        self.assertEqual(late['delayMs'], 300000)
+        self.assertEqual(late['startOnGlobal'], out_t['startOnGlobal'])
+        self.assertNotIn('asked', late['condition'])                     # unconditional apart from "not done yet"
+        for t in (out_t, late):
+            self.assertNotIn('||', t['condition'])
+            self.assertNotIn('(', t['condition'])
+        if any(x['id'].endswith('_t_there') for x in timers):
+            self.assertIn('_there !== true', out_t['condition'])
+        p2 = self.full_piece()
+        p2['heldAskAware'] = 'kit_x_armed'
+        self.assertIn('globalVars.kit_x_armed !== true', ok.step_away_defaults(p2)['timers'][-2]['condition'])
+        # noBackstop wins: no backstop and no fallback
+        p3 = self.full_piece()
+        p3.update(heldAskAware=True, noBackstop=True)
+        self.assertFalse(any(t['id'].endswith(('_t_done_out', '_t_done_late')) for t in ok.step_away_defaults(p3)['timers']))
+
+    def test_held_ask_aware_shells_in_the_generated_scenarios(self):
+        """The 13 step-away shells carry the gated backstop and the 300 s fallback, so a held ask is not cut off
+        and the success screen still never hangs."""
+        import re
+        for name in self.HELD_ASK_SHELLS:
+            f = os.path.join(REPO, 'scenarios', name, 'scenario.json.erb')
+            ts = json.load(open(f))['timers']
+            ids = [t['id'] for t in ts]
+            done_t = [t for t in ts if t['id'].endswith('_t_done')][0]
+            done = next(iter(done_t['setGlobal']))
+            back = [t for t in ts if t['id'] == done_t['id'] + '_out'][0]
+            late = [t for t in ts if t['id'] == done_t['id'] + '_late'][0]
+            # a new timer, merged after the existing ones (the backstop is edited in place)
+            self.assertGreater(ids.index(late['id']), ids.index(back['id']), name)
+            self.assertEqual(late['delayMs'], 300000, name)
+            self.assertGreater(late['delayMs'], back['delayMs'], name)
+            self.assertEqual(late['startOnGlobal'], back['startOnGlobal'], name)
+            self.assertEqual(late['condition'], f'!globalVars.{done}', name)
+            self.assertRegex(back['condition'], r'globalVars\.kit_\w+_(there|note_up) !== true$', name)
+            for t in (back, late):
+                self.assertNotIn('||', t['condition'])
+                self.assertNotIn('(', t['condition'])
+            out = done[:-len('_done')] + '_out'
+            self.assertIn(done, self.closure(ts, {out}), name)           # done always comes from out alone
 
     def test_other_pieces_untouched(self):
         p = {'timers': [{'id': 't', 'startOnGlobal': 'kit_x_done', 'delayMs': 60000, 'setGlobal': {'kit_x_done': True}}]}
@@ -2106,7 +2225,7 @@ class Ca15ReplyWindow(unittest.TestCase):
         piece = ok.piece_for(kit, 'ca15_found_stick') if hasattr(ok, 'piece_for') else ok.step_away_defaults(kit['setPieces']['ca15_found_stick'])
         tail = next(t for t in piece['timers'] if t['id'] == 'kit_ca15_t_tail')
         self.assertEqual(tail['delayMs'], 90000)
-        cues = [m for rec in piece['staff'].values() for m in rec.get('eventMappings', []) if m.get('askCue')]
+        cues = [m for rec in piece['staff'].values() for m in rec.get('eventMappings', []) if m.get('askCue') and not str(m.get(ok.KEY, '')).endswith('~reminder')]
         self.assertTrue(cues)
         self.assertTrue(all(m['askCueMs'] == 90000 for m in cues))
         done = next(t for t in piece['timers'] if t['id'] == 'kit_ca15_t_done')

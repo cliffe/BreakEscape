@@ -17,7 +17,7 @@ export async function loadHarness({ oldInteractions = process.env.EPICK_OLD, old
     const reachSrc = readFileSync(join(js, 'systems/interaction-reach.js'), 'utf8');
     const npcReach = 'export function npcReachDistSq(p, s, d){return s.__reachSq ?? d;}';
     const stubs = {
-        '../utils/constants.js': 'export const INTERACTION_RANGE=32, INTERACTION_RANGE_SQ=1024, INTERACTION_CHECK_INTERVAL=0, DOOR_INTERACTION_RANGE_SQ=0; export function overlayDepth(){return 0;}',
+        '../utils/constants.js': 'export const INTERACTION_RANGE=32, INTERACTION_RANGE_SQ=1024, INTERACTION_CHECK_INTERVAL=0, DOOR_INTERACTION_RANGE_SQ=0; export function overlayDepth(){return 0;} export function overheadLift(){return 0;}',
         '../core/rooms.js': 'export const rooms = (globalThis.__testRooms = {});',
         '../core/player.js': 'export function facePlayerToward(x, y){ (globalThis.__faceCalls ||= []).push([x, y]); }',
         './unlock-system.js': 'export function handleUnlock(){}',

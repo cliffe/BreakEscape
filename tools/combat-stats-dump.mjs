@@ -23,7 +23,8 @@ export const GOLDEN = join(root, 'test/fixtures/combat_stats_golden.json');
 
 // These modules import nothing, so a data: URL of the source loads them without a package type.
 const load = (rel) => import('data:text/javascript;base64,' + Buffer.from(readFileSync(join(js, rel), 'utf8')).toString('base64'));
-const { parseHostileConfig, configuredHostileStats, createHostileState } = await load('systems/hostile-config.js');
+const { parseHostileConfig, configuredHostileStats, createHostileState, resolveFightDifficulty, scenarioAuthorsHostiles } = await load('systems/hostile-config.js');
+const { resolveFightStyle, resolvePoise, resolveStaggerMs, restAfterSwing, resolveGuardReactivity, resolveGuardBreakAt } = await load('systems/fight-styles.js');
 const { COMBAT_CONFIG } = await load('config/combat-config.js');
 const { resolveChaseRange } = await load('systems/npc-chase-leash.js');
 const { evaluateGlobalCondition } = await load('utils/global-condition.js');
@@ -45,16 +46,17 @@ Dir.glob(File.join(${JSON.stringify(join(root, 'scenarios'))}, '*', 'scenario.js
   (s['rooms'] || {}).each do |room_id, room|
     (room['npcs'] || []).each { |n| npcs << { 'id' => n['id'], 'room' => room_id, 'behavior' => n['behavior'] } }
   end
-  out[id] = { 'globals' => s['globalVariables'] || {}, 'npcs' => npcs }
+  out[id] = { 'globals' => s['globalVariables'] || {}, 'npcs' => npcs, 'fightDifficulty' => (s['combat'].is_a?(Hash) ? s['combat']['fightDifficulty'] : nil), 'scenario' => { 'rooms' => (s['rooms'] || {}).transform_values { |r| { 'npcs' => (r['npcs'] || []).map { |n| { 'behavior' => { 'hostile' => (n['behavior'].is_a?(Hash) ? n['behavior']['hostile'] : nil) } } } } } } }
 end
 puts JSON.generate(out)`;
 
 const stateKeys = ['maxHP', 'currentHP', 'startHP', 'attackDamage', 'attackRange', 'attackCooldown'];
 
-function resolve(behavior, globals, npcId) {
+function resolve(behavior, globals, npcId, damageScale = 1, poiseScale = 1, reactivityScale = 1) {
   const config = behavior || {};
   const parsed = parseHostileConfig(config, { combatConfig: COMBAT_CONFIG, resolveChaseRange });
   const stats = configuredHostileStats(npcId, undefined, { behaviorHostile: parsed, globals, evaluateGlobalCondition });
+  const scaled = configuredHostileStats(npcId, undefined, { behaviorHostile: parsed, globals, evaluateGlobalCondition, damageScale });
   const state = createHostileState(npcId, stats, { combatConfig: COMBAT_CONFIG });
   const row = {
     chaseSpeed: parsed.chaseSpeed, fleeSpeed: parsed.fleeSpeed, aggroDistance: parsed.aggroDistance,
@@ -63,6 +65,20 @@ function resolve(behavior, globals, npcId) {
     influenceThreshold: parsed.influenceThreshold, fightStyle: parsed.fightStyle ?? null
   };
   for (const k of stateKeys) row[k] = state[k] ?? null;
+  // The authored number stays in attackDamage; this is what the fight difficulty makes of it, and whether the NPC is a bystander
+  row.attackDamageResolved = scaled.attackDamage ?? null;
+  row.bystander = scaled.bystander;
+  // Slice 2: the poise a wind-up can take (at the scenario's fight difficulty), the stagger, and the rest after a
+  // swing (cooldown minus wind-up and the default 750 ms swing, floored; no jitter)
+  const style = resolveFightStyle(parsed.fightStyle);
+  row.poise = resolvePoise(style, parsed, poiseScale);
+  row.staggerMs = resolveStaggerMs(style, parsed);
+  // Slice 3: the reactive-guard chance (style or authored, times the fight difficulty's dial) and the strain that breaks the guard
+  row.guardReactivity = resolveGuardReactivity(style, parsed, reactivityScale);
+  row.guardBreakAt = resolveGuardBreakAt(style, parsed, COMBAT_CONFIG.npc, style.guards === true);
+  row.restMs = restAfterSwing({ attackCooldown: state.attackCooldown, windupMs: style.windupMs, swingMs: 750, style, floorMs: COMBAT_CONFIG.npc.restFloorMs });
+  // A bystander has no poise and keeps the cooldown from the swing's start: the engine uses neither number (R1 m6)
+  if (scaled.bystander) { row.poise = null; row.restMs = null; row.guardReactivity = null; row.guardBreakAt = null; }
   if (parsed.areaAttack) row.areaAttack = parsed.areaAttack;
   if (parsed.statsWhen) row.statsWhenRows = parsed.statsWhen.map((r) => Object.keys(r || {}).sort().join(','));
   return row;
@@ -77,13 +93,17 @@ export function dump() {
   for (const id of Object.keys(rendered).sort()) {
     const sc = rendered[id];
     if (sc.error) { scenarios[id] = { error: sc.error }; continue; }
+    const preset = resolveFightDifficulty({ scenarioValue: sc.fightDifficulty, authorsHostiles: scenarioAuthorsHostiles(sc.scenario) });
+    const damageScale = COMBAT_CONFIG.fightDifficulty[preset].damage;
+    const poiseScale = COMBAT_CONFIG.fightDifficulty[preset].poise;
+    const reactivityScale = COMBAT_CONFIG.fightDifficulty[preset].guardReactivity;
     const hostile = {};
     const plain = [];
     for (const n of sc.npcs) {
-      if (n.behavior && n.behavior.hostile) hostile[`${n.id}`] = resolve(n.behavior, sc.globals, n.id);
+      if (n.behavior && n.behavior.hostile) hostile[`${n.id}`] = resolve(n.behavior, sc.globals, n.id, damageScale, poiseScale, reactivityScale);
       else plain.push(n.id);
     }
-    scenarios[id] = { hostile, defaultNpcs: plain.sort() };
+    scenarios[id] = { fightDifficulty: preset, hostile, defaultNpcs: plain.sort() };
   }
   return { note: 'Generated by tools/combat-stats-dump.mjs; regenerate with --write only on purpose (P6 rebalance).', defaultNpc: defaults, scenarios };
 }

@@ -1,0 +1,12 @@
+{
+  "mission": "ca03_helpdesk_reset",
+  "globals": { "kit_ep": "ca03", "kit_ca03_there": true, "kit_ca03_out": true, "kit_ca03_choice": "" },
+  "steps": [
+    { "note": "first talk, before the ask bark lands: straight to the question, not the ambient line" },
+    { "talk": "anjali", "picks": ["Don't read it out"] },
+    { "said": ["caller saying he's from IT", "Phone down"] },
+    { "notSaid": ["Grab a drink"] },
+    { "expect": { "kit_ca03_choice": "stop" } },
+    { "maxRun": 9 }
+  ]
+}

@@ -70,19 +70,74 @@ export function carveSideDoorCorridor(grid, bounds, worldX, worldY, direction) {
 }
 
 /**
- * Re-block the outermost cell on each side of the south edge of an opened N/S door in `grid`
- * (see NPCPathfindingManager._applyNSDoorCornerBlocks). Returns the cells blocked.
+ * The cell range of an N/S doorway's opening in a grid with `bounds` { minX, minY, cols, rows, step }:
+ * the one tile at (doorWorldX, doorWorldY) and no wider (doors.js: the sprite is 32 px wide and
+ * 64 px tall). Shared by carveNSDoorOpening (a door opening) and the shut-gate pass carve
+ * (NPCPathfindingManager._gateOpeningCells), so the two cannot drift apart.
+ *
+ * Width: the outermost cell each side is left out, as buildWorldGrid pads a wall body by one
+ * cell, so the range is the door tile's interior.
+ * Depth: the door tile (the lower of the two wall rows) plus one cell. removeTilesUnderDoor cuts
+ * the wall column, so the upper wall row of the doorway holds no body once the door is open,
+ * and only the door's 8 px body strip (rows 6..8 for a north door at room y 0) needs opening.
+ * Do not deepen this to two tiles: a rebuild leaves the rest of the column as it is.
+ *
+ * Assumes the grid origin is 8-aligned to the door tile ((doorWorldX - minX) % step === 0).
+ * calculateWorldBounds gives -2000 or roomX - 200 with roomX a multiple of 160, so it is. An offset
+ * of 4 would open one padded wall cell each side that a rebuild blocks.
  */
-export function applyNSDoorCornerBlocks(grid, bounds, doorWorldX, doorWorldY) {
+export function nsDoorOpeningRange(bounds, doorWorldX, doorWorldY) {
+    const { minX, minY, cols, rows, step } = bounds;
+    return {
+        cx1: Math.max(0, Math.floor((doorWorldX - minX) / step) + 1),
+        cx2: Math.min(cols - 1, Math.floor((doorWorldX + TILE_SIZE - 1 - minX) / step) - 1),
+        cy1: Math.max(0, Math.floor((doorWorldY - minY) / step)),
+        cy2: Math.min(rows - 1, Math.ceil((doorWorldY + TILE_SIZE - minY) / step)),
+    };
+}
+
+/**
+ * Carve an opened N/S door's opening into `grid` (see nsDoorOpeningRange for the width, depth and
+ * alignment). It equals what the next rebuild gives. (It used to open two tiles: the extra tile is
+ * wall, and a walker planned across it in the moment before the rebuild was routed through the
+ * wall beside the door and stalled there.)
+ * Returns the cell range carved: { cx1, cx2, cy1, cy2 }.
+ */
+export function carveNSDoorOpening(grid, bounds, doorWorldX, doorWorldY) {
+    const r = nsDoorOpeningRange(bounds, doorWorldX, doorWorldY);
+    for (let cy = r.cy1; cy <= r.cy2; cy++) {
+        for (let cx = r.cx1; cx <= r.cx2; cx++) if (grid[cy]) grid[cy][cx] = 0;
+    }
+    return r;
+}
+
+/**
+ * The corner indices { cx1, cx2, cy2 } applyNSDoorCornerBlocks blocks: pure, no grid read or copy.
+ *
+ * Legacy from the two-tile opening. For a one-tile N/S doorway (nsDoorOpeningRange) these cells lie
+ * on the padding of the wall tiles either side, which a rebuild already blocks, so for a door with
+ * wall on both sides this changes nothing. Between two adjacent doorways there is no wall, and the
+ * block closes one cell a rebuild would leave open (R1 n3, harmless: each doorway still passes).
+ * Kept because the golden grids (npc-pathfinding-build-grid, seat-box) record it.
+ */
+export function nsDoorCornerCells(bounds, doorWorldX, doorWorldY) {
     const { minX, minY, cols, rows, step } = bounds;
 
-    const doorW = TILE_SIZE * 2;
+    const doorW = TILE_SIZE * 2;   // sized for the old two-tile opening, see above
     const doorH = TILE_SIZE;
 
     const cx1 = Math.max(0,        Math.floor((doorWorldX          - minX) / step));
     const cx2 = Math.min(cols - 1, Math.ceil( (doorWorldX + doorW  - minX) / step));
     const cy2 = Math.min(rows - 1, Math.ceil( (doorWorldY + doorH  - minY) / step));
+    return { cx1, cx2, cy2 };
+}
 
+/**
+ * Re-block the outermost cell on each side of the south edge of an opened N/S door in `grid`
+ * (see NPCPathfindingManager._applyNSDoorCornerBlocks). Returns the cells blocked.
+ */
+export function applyNSDoorCornerBlocks(grid, bounds, doorWorldX, doorWorldY) {
+    const { cx1, cx2, cy2 } = nsDoorCornerCells(bounds, doorWorldX, doorWorldY);
     if (grid[cy2]) {
         grid[cy2][cx1] = 1;
         grid[cy2][cx2] = 1;
@@ -309,19 +364,21 @@ export class NPCPathfindingManager {
         // Unblock the door's cells in the world grid
         const doorWorldX = bounds.worldX + tileX * TILE_SIZE;
         const doorWorldY = bounds.worldY + tileY * TILE_SIZE;
-        const doorW = (direction === 'north' || direction === 'south') ? TILE_SIZE * 2 : TILE_SIZE;
-        const doorH = (direction === 'east'  || direction === 'west')  ? TILE_SIZE * 2 : TILE_SIZE;
-        this.markWorldCellsWalkable(doorWorldX, doorWorldY, doorW, doorH);
-
-        // For N/S doors, keep one extra grid cell blocked on each outer corner of the
-        // south (bottom) edge of the opening.  This prevents the player from clipping
-        // through at high approach angles.  Store the position so the blocks survive
-        // a later rebuildWorldGrid() call.
-        if (direction === 'north' || direction === 'south') {
+        const isNS = direction === 'north' || direction === 'south';
+        if (isNS) {
+            if (this.worldGrid && this.worldGridBounds) {
+                carveNSDoorOpening(this.worldGrid, this.worldGridBounds, doorWorldX, doorWorldY);
+                this.worldPathfinder?.setGrid(this.worldGrid);
+            }
+            // Recorded so a rebuild re-applies the corner blocks, and unmarkDoor can drop it again.
             if (!this.openNSDoors.some(d => d.worldX === doorWorldX && d.worldY === doorWorldY)) {
                 this.openNSDoors.push({ worldX: doorWorldX, worldY: doorWorldY });
             }
+            // Re-block the outer cells of the south edge; they survive a later rebuild (see
+            // nsDoorCornerCells: redundant for a door with wall each side).
             this._applyNSDoorCornerBlocks(doorWorldX, doorWorldY);
+        } else if (this.worldGrid && this.worldGridBounds) {
+            this._openSideDoorTile(doorWorldX, doorWorldY);
         }
     }
 
@@ -442,6 +499,16 @@ export class NPCPathfindingManager {
 
         const blocked = grid.reduce((n, row) => n + row.filter(v => v === 1).length, 0);
         console.log(`✅ World grid rebuilt: ${bounds.cols}×${bounds.rows} @${bounds.step}px — ${blocked} blocked, ${this.openSideDoorCorridors.length} side-door corridors, ${this.openNSDoors.length} N/S door corner blocks`);
+    }
+
+    /**
+     * The cells (as "cx,cy" keys) of every seated chair and sitter. The live grid leaves them out and each
+     * search blocks them again (findWorldPath, findNearestWalkableWorldCell avoidSeated); the tap's all-sides
+     * stand search reads them here so it does not pick or cross a seat.
+     */
+    seatedCellKeys() {
+        if (!this.worldGridBounds) return new Set();
+        return seatedBodyCellKeys(seatedAvoidBodies(), this.worldGridBounds);
     }
 
     /**
@@ -680,6 +747,12 @@ export class NPCPathfindingManager {
         // rings are removed in the finally straight after it (never in the callback, which runs a
         // tick later in async mode), cell by cell so the player's NPC-avoid set is kept.
         const ringed = opts?.avoidRooms?.length ? this._avoidRoomRings(opts.avoidRooms, startX, startY) : null;
+        // Let an openFor NPC plan through his own shut gate: carve the doorway cells to walkable
+        // for this search only. EasyStar reads the grid by reference during calculate(), so the
+        // in-place edit is seen without a setGrid(); the finally restores every cell's prior value.
+        // The carve itself happens inside the try (just before findPath), so nothing between here
+        // and the search can throw with the cells left carved (E-Gate R1 m1).
+        const passed = [];   // owned here, filled by the carve before each write (R2 m3)
         // Seated chairs are out of the grid (rebuildWorldGrid), so every search avoids them while
         // seated. A search that then finds nothing runs again without them (opts.ignoreSeated), so
         // no home or seat becomes unreachable; in sync mode the callback runs inside calculate(),
@@ -718,6 +791,7 @@ export class NPCPathfindingManager {
         const again = () => this.findWorldPath(startX, startY, endX, endY, callback, avoidNPCs, { ...(opts || {}), ignoreSeated: true });
         this._calcDepth = (this._calcDepth || 0) + 1;
         try {
+            if (opts?.passGatesFor) this._carveGatesForPass(opts.passGatesFor, passed);
             this.worldPathfinder.findPath(sx, sy, toCX(endX), toCY(endY), (tilePath) => {
                 if (avoidNPCs || avoidDyn) this.worldPathfinder.stopAvoidingAllAdditionalPoints();
                 if (!(tilePath?.length > 0) && seatCells.length && probe.touched) { if (this._calcDepth > 0) retry = true; else again(); return; }
@@ -727,6 +801,7 @@ export class NPCPathfindingManager {
         } finally {
             this._calcDepth--;
             if (ringed) for (const { cx, cy } of ringed) this.worldPathfinder.stopAvoidingAdditionalPoint(cx, cy);
+            for (const { cx, cy, prev } of passed) { const row = this.worldGrid[cy]; if (row) row[cx] = prev; }
             if (byCondition) this.worldPathfinder.removeAllDirectionalConditions();
             for (const { cx, cy, pad } of seatCells) if (pad || !byCondition) this.worldPathfinder.stopAvoidingAdditionalPoint(cx, cy);
             if (costed || padCosted) this.worldPathfinder.removeAllAdditionalPointCosts();
@@ -740,6 +815,97 @@ export class NPCPathfindingManager {
      * walkability filter and no cache: doors.js edits the grid in place when a door opens, and an
      * avoid point on a blocked cell does nothing.
      */
+    /**
+     * Carve the doorway cells of every shut gate `npcId` may pass (door-gates shutGatesFor) to
+     * walkable in the world grid, saving each cell's prior value into `saved` (owned by findWorldPath)
+     * BEFORE each write, so a throw part-way still leaves findWorldPath's finally able to restore. The grid is edited in place; EasyStar reads it by
+     * reference during calculate(), so no setGrid() is needed.
+     */
+    _carveGatesForPass(npcId, saved = []) {
+        if (!this.worldGrid || !this.worldGridBounds) return saved;
+        const W = (typeof window !== 'undefined') ? window : {};
+        const gates = W.doorGates?.shutGatesFor?.(npcId);
+        if (!gates || !gates.length) return saved;
+        const seen = new Set();
+        for (const gate of gates) {
+            for (const { cx, cy } of this._gateOpeningCells(gate)) {
+                const key = cx + ',' + cy;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                const row = this.worldGrid[cy];
+                if (!row) continue;
+                saved.push({ cx, cy, prev: row[cx] });
+                row[cx] = 0;
+            }
+        }
+        // A real open keeps the outer corners of a N/S doorway's south edge blocked
+        // (applyNSDoorCornerBlocks); so does this carve, or planning could pass a corner the walk
+        // cannot use (E-Gate R1 m2). Cells the carve changed back to blocked are re-saved as 'prev'.
+        for (const gate of gates) {
+            if (gate.side) continue;
+            for (const roomId of [gate.roomId, gate.connectedRoom]) {
+                const rb = this.roomBounds.get(roomId);
+                if (!rb) continue;
+                const doorWorldX = rb.worldX + Math.floor((gate.x - rb.worldX) / TILE_SIZE) * TILE_SIZE;
+                const doorWorldY = rb.worldY + Math.floor((gate.y - rb.worldY) / TILE_SIZE) * TILE_SIZE;
+                const c = this._nsCornerCells(doorWorldX, doorWorldY);
+                for (const { cx, cy } of c) {
+                    const row = this.worldGrid[cy];
+                    if (!row) continue;
+                    if (!seen.has(cx + ',' + cy)) { seen.add(cx + ',' + cy); saved.push({ cx, cy, prev: row[cx] }); }
+                    row[cx] = 1;
+                }
+            }
+        }
+        return saved;
+    }
+
+    /** The two corner cells applyNSDoorCornerBlocks blocks for a N/S doorway at this door origin. */
+    _nsCornerCells(doorWorldX, doorWorldY) {
+        const c = nsDoorCornerCells(this.worldGridBounds, doorWorldX, doorWorldY);
+        return [{ cx: c.cx1, cy: c.cy2 }, { cx: c.cx2, cy: c.cy2 }];
+    }
+
+    /**
+     * The world-grid cells a shut gate's doorway occupies (mirrors carveNSDoorOpening for N/S and
+     * carveSideDoorCorridor for a side door). `gate` is a shutGatesFor() record.
+     */
+    _gateOpeningCells(gate) {
+        if (!this.worldGridBounds) return [];
+        const { minX, minY, cols, rows, step } = this.worldGridBounds;
+        const cells = [];
+        if (gate.side) {
+            // Side door: the two tiles either side of the boundary; clear the middle rows only,
+            // as carveSideDoorCorridor does (top and bottom rows stay blocked).
+            const halfTile = TILE_SIZE / 2;
+            const top = gate.y - halfTile;
+            const spanLeft = gate.direction === 'east' ? gate.x - halfTile : gate.x - halfTile - TILE_SIZE;
+            const spanWidth = TILE_SIZE * 2;
+            const cx1 = Math.max(0, Math.floor((spanLeft - minX) / step));
+            const cy1 = Math.max(0, Math.floor((top - minY) / step));
+            const cx2 = Math.min(cols - 1, Math.floor((spanLeft + spanWidth - 1 - minX) / step));
+            const cy2 = Math.min(rows - 1, Math.floor((top + TILE_SIZE - 1 - minY) / step));
+            for (let cy = cy1 + 1; cy <= cy2 - 1; cy++) {
+                for (let cx = cx1; cx <= cx2; cx++) cells.push({ cx, cy });
+            }
+            return cells;
+        }
+        // N/S door: the same one-tile opening a real open carves (nsDoorOpeningRange), read from each
+        // joined room's own bounds (the far room may not be loaded). The wall tile beside the gate
+        // stays blocked, as in a rebuild with the door open.
+        for (const roomId of [gate.roomId, gate.connectedRoom]) {
+            const rb = this.roomBounds.get(roomId);
+            if (!rb) continue;
+            const tileX = Math.floor((gate.x - rb.worldX) / TILE_SIZE);
+            const tileY = Math.floor((gate.y - rb.worldY) / TILE_SIZE);
+            const r = nsDoorOpeningRange(this.worldGridBounds, rb.worldX + tileX * TILE_SIZE, rb.worldY + tileY * TILE_SIZE);
+            for (let cy = r.cy1; cy <= r.cy2; cy++) {
+                for (let cx = r.cx1; cx <= r.cx2; cx++) cells.push({ cx, cy });
+            }
+        }
+        return cells;
+    }
+
     _avoidRoomRings(roomIds, x, y) {
         const rooms = (typeof window !== 'undefined' && window.rooms) || {};
         const out = [];
@@ -1025,17 +1191,39 @@ export class NPCPathfindingManager {
     }
 
     /**
+     * East/west door opened: copy what a rebuild gives for the door tile's own cells into the live grid.
+     * The corridor (markSideDoorCorridor, called first by openDoor and door-gates) owns the carve and keeps
+     * its top and bottom guard rows blocked. What is left is the one-cell padding the door's 32 x 32 body
+     * put on the floor tile beside it, which a rebuild frees once the body is disabled. Only the corridor
+     * rows (the door tile's rows without its first and last) of the padded door tile are copied, from a
+     * fresh build, so another body next to the door (a desk) stays blocked, the guard rows and the wall
+     * below stay as they are, and a door that still has its body (starts unlocked) stays blocked.
+     * (The old carve of a whole tile plus one cell reopened the guard rows and the wall below, R1 m1.)
+     */
+    _openSideDoorTile(doorWorldX, doorWorldY) {
+        const built = this.buildWorldGrid({ skipSeated: true });
+        const b = this.worldGridBounds;
+        if (!built || built.bounds.minX !== b.minX || built.bounds.minY !== b.minY
+            || built.bounds.cols !== b.cols || built.bounds.rows !== b.rows || built.bounds.step !== b.step) return;
+        const { minX, minY, cols, rows, step } = b;
+        const cx1 = Math.max(0, Math.floor((doorWorldX - minX) / step) - 1);
+        const cx2 = Math.min(cols - 1, Math.floor((doorWorldX + TILE_SIZE - 1 - minX) / step) + 1);
+        const cy1 = Math.max(0, Math.floor((doorWorldY - minY) / step) + 1);
+        const cy2 = Math.min(rows - 1, Math.floor((doorWorldY + TILE_SIZE - 1 - minY) / step) - 1);
+        for (let cy = cy1; cy <= cy2; cy++) {
+            for (let cx = cx1; cx <= cx2; cx++) this.worldGrid[cy][cx] = built.grid[cy][cx];
+        }
+        this.worldPathfinder?.setGrid(this.worldGrid);
+    }
+
+    /**
      * Re-block the single outermost grid cell on each side of the south (bottom)
      * edge of an opened N/S door opening.  The two interior cells remain walkable;
      * only the very first and very last column of the bottom row are blocked.
      *
-     * Door opening layout (8 px step, 2×TILE_SIZE wide, 1×TILE_SIZE tall):
-     *
-     *   . . . . . . . .   ← fully walkable (upper rows)
-     *   B . . . . . . B   ← south edge: outer corners blocked, centre open
-     *
-     * This prevents the player from catching on the door frame when approaching
-     * at a steep angle, without narrowing the usable passage width significantly.
+     * The opening is one tile wide (nsDoorOpeningRange). The blocked cells are those of
+     * nsDoorCornerCells, which lie on the wall tiles' padding either side, so for a door with wall
+     * on both sides a rebuild already blocks them and this changes nothing (see nsDoorCornerCells).
      */
     _applyNSDoorCornerBlocks(doorWorldX, doorWorldY) {
         if (!this.worldGrid || !this.worldGridBounds) return;

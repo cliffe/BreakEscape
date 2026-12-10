@@ -752,3 +752,5 @@ Fixes for E1 and C3/C4 above, plus the "Name someone first" prompt (B3). Commit 
 | Rite prompt "Name someone first" | PASS after the fix | Before: "Every member has a verdict" with nobody judged (bug above). After (game 1665, tide pushed from 97 to 100 with `word_out`, no verdicts): "The water's in the undercroft, and the rite has begun... Anyone of the circle you haven't named will be standing in it." with buttons "Go below" and "Name someone first"; choosing the latter left `deduction_closed` false and closed the dialog. `06-rite-name-first.png`. |
 
 Open: the KO card still says "You wake at the start", which is now loosely wrong after a finale KO (the player wakes in the vestry); the text lives in the engine's game-over screen, not changed here. The ring wind-up screenshot still wants one clean capture.
+
+> Note (9 Dec 2026): `lodge_board` is now `lodge_casebook`, a carried start item (see the casebook plan); it is no longer a foyer wall object.

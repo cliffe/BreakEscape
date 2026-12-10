@@ -241,7 +241,7 @@ test('Terry walk-in barks: lie and SAFETYNET variants are disjoint; not after a 
         assert.equal(fires('terry_mott', i, evt(true), { ...base2, victoria_fate: 'ko' }), false, 'M2: Sterling is on the floor');
         assert.equal(fires('terry_mott', i, evt(true), { ...base2, guard_knocked_out: true }), false);
         assert.equal(fires('terry_mott', i, evt(true), nightG), false, 'radio route: no walk-in');
-        assert.deepEqual(M('terry_mott', i).walkIn, {}); assert.equal(M('terry_mott', i).onceOnly, true);
+        assert.deepEqual(M('terry_mott', i).walkIn, { from: 'main_hallway' }); assert.equal(M('terry_mott', i).onceOnly, true);
     }
     assert.equal(M('terry_mott', T + 1).bark, "Right. Where's our friend with the files got to?");
     assert.equal(M('terry_mott', T + 2).bark, "Had to tell her. It's my job.");

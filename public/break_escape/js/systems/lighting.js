@@ -1225,7 +1225,7 @@ export class LightingSystem {
     add(window.player, SPRITE_PADDING_BOTTOM_ATLAS);
     for (const npc of window.npcManager?.npcs?.values() || []) {
       const sp = npc._sprite;
-      add(sp, sp?.isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : SPRITE_PADDING_BOTTOM_LEGACY);
+      add(sp, Number.isFinite(sp?._paddingBottom) ? sp._paddingBottom : (sp?.isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : SPRITE_PADDING_BOTTOM_LEGACY));
     }
     return out;
   }

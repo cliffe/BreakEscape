@@ -34,18 +34,53 @@ VAR ded_l_wrona_named = false
 VAR se_intel_lodge_wrona_have_1 = false
 VAR se_intel_lodge_quayle_online = false
 VAR lodge_got_tin = false
-VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning itself now shows at every ask, alike in all five (CULT_PENALTY §5)
+VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning shows at the first ask of the evening only, alike in all five (F2)
 VAR wrona_asked = false
 VAR wrona_given = false
 VAR wrona_met = false
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR wrona_caught = false
+// Ask-about (ASK_ABOUT_PLAN): ask the others about each other; a success gives one lead tip.
+VAR ded_l_wrona_heard = false // Synced scenario global (ask-about: set when another member's ask about this one failed; tone only)
+VAR wrona_heard_noted = false
+VAR wrona_ask_priced = false
+VAR wrona_ask_count = 0
+VAR wrona_ask_shut = false
+VAR wrona_asked_quayle = false
+VAR lodge_ask_wrona_quayle = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
+VAR ded_l_quayle_heard = false // Synced scenario global
+VAR se_intel_lodge_lead_quayle_ring = false // Synced scenario global
+VAR se_intel_lodge_quayle_have_2 = false // Synced scenario global
+VAR se_intel_lodge_lead_quayle_reader = false // Synced scenario global
+VAR se_intel_lodge_quayle_where = false // Synced scenario global
+VAR wrona_asked_menon = false
+VAR lodge_ask_wrona_menon = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
+VAR ded_l_menon_heard = false // Synced scenario global
+VAR se_intel_lodge_lead_menon_keys = false // Synced scenario global
+VAR se_intel_lodge_menon_have_1 = false // Synced scenario global
+VAR se_intel_lodge_lead_menon_laptop = false // Synced scenario global
+VAR se_intel_lodge_menon_where = false // Synced scenario global
+VAR wrona_asked_oduya = false
+VAR lodge_ask_wrona_oduya = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
+VAR ded_l_oduya_heard = false // Synced scenario global
+VAR se_intel_lodge_lead_oduya_sleeve = false // Synced scenario global
+VAR se_intel_lodge_oduya_have_1 = false // Synced scenario global
+VAR se_intel_lodge_lead_oduya_phone = false // Synced scenario global
+VAR se_intel_lodge_oduya_where = false // Synced scenario global
+VAR wrona_asked_hargreaves = false
+VAR lodge_ask_wrona_hargreaves = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
+VAR ded_l_hargreaves_heard = false // Synced scenario global
+VAR se_intel_lodge_lead_hargreaves_copies = false // Synced scenario global
+VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
+VAR se_intel_lodge_lead_hargreaves_phone = false // Synced scenario global
+VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { wrona_met: -> hub }
 ~ wrona_met = true
 Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit. The stool is sturdier than it looks.
+{ ded_l_wrona_heard and not wrona_heard_noted: -> hub }
 -> hub.topics
 
 === hub ===
@@ -56,6 +91,9 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
     - else:
         Tomasz Wrona: I hear what you think of me. I have nothing more to show you. #delivery: slow, hurt
     }
+- ded_l_wrona_heard and not wrona_heard_noted:
+    ~ wrona_heard_noted = true
+    Tomasz Wrona: I hear you ask about me. Ask me, not them. #delivery: gruff
 - lodge_lure_forum_landed and not lodge_lure_gossip_heard:
     ~ lodge_lure_gossip_heard = true
     Tomasz Wrona: Siobhan says somebody sent young Ravi a false bill for the forum. I do not read email. The sea never writes. #delivery: slow, unimpressed #set_global:lodge_lure_gossip_heard:true
@@ -76,13 +114,14 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 + {not wrona_talk_night} [Are you working tonight?] -> wrona_talk_night
 + {not wrona_talk_pipe} [Is that a pipe in your pocket?] -> wrona_talk_pipe
 * {not se_intel_lodge_wrona_have_1} [Are those tattoos from your time at sea?] -> wrona_show
-+ {ded_l_wrona_questions > 0 and not se_intel_lodge_quayle_online} [Do you follow the Society's forum?] -> wrona_gossip
++ {not wrona_ask_shut and ded_l_wrona_questions > 0 and not se_intel_lodge_quayle_online} [Do you follow the Society's forum?] -> wrona_gossip
++ {ded_l_wrona_questions > 0 and not wrona_ask_shut and not deduction_closed and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
 + {not wrona_bag} [What's in the duffel?] -> wrona_bag
-+ {ded_l_wrona_questions > 0 and not deduction_favour_ded_l_wrona and not wrona_asked and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [Anything I can do for you?] -> wrona_favour_ask
-+ {wrona_asked and lodge_got_tin and not wrona_given and not deduction_favour_ded_l_wrona and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [I've brought your tobacco tin.] -> wrona_favour_done
++ {not wrona_ask_shut and ded_l_wrona_questions > 0 and not deduction_favour_ded_l_wrona and not wrona_asked and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [Anything I can do for you?] -> wrona_favour_ask
++ {not wrona_ask_shut and wrona_asked and lodge_got_tin and not wrona_given and not deduction_favour_ded_l_wrona and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [I've brought your tobacco tin.] -> wrona_favour_done
 + {ded_l_wrona_questions > 0 and not wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [You look like a man with something on his mind.] -> wrona_worry
 + {wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [About the harbour office.] -> wrona_trust_ask
-+ {deduction_verdict_ded_l_wrona == "" and not deduction_closed} [I know what you are.] -> wrona_accuse
++ {deduction_verdict_ded_l_wrona == "" and not deduction_closed} [I know what you are, Tomasz. You're one of the circle.] -> wrona_accuse
 + [I'll let you get back to your drink.] -> wrona_leave
 
 === wrona_talk_job ===
@@ -110,7 +149,7 @@ Tomasz Wrona: My tin is in my coat in the cloakroom, which is the worst place fo
 { ded_l_wrona_wary:
     Tomasz Wrona: After you went through my things? Fine. Look, then. #delivery: grudging
 }
-Narrator: He pushes up a sleeve. Among the faded anchors curls a blue wave. #grant_fact:lodge_wrona_have_1
+Narrator: He pushed up a sleeve. Among the faded anchors curled a blue wave. #grant_fact:lodge_wrona_have_1
 ~ se_intel_lodge_wrona_have_1 = true
 Tomasz Wrona: Every pilot on this coast has one. We had them done together, the night we qualified. Stupid and young.
 -> hub.topics
@@ -120,7 +159,7 @@ Tomasz Wrona: No. Not for you, not now. #delivery: cold
 -> hub.topics
 
 === wrona_gossip ===
-Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar. "Prof. H. Quayle", every one. Never a handle. #grant_fact:lodge_quayle_online
+Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar. "Professor H. Quayle", every one. Never a handle. #grant_fact:lodge_quayle_online
 ~ se_intel_lodge_quayle_online = true
 Tomasz Wrona: She signs everything. I respect that. A pilot signs the log.
 -> hub.topics
@@ -137,25 +176,26 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
     Tomasz Wrona: Yes. {wrona_talk_pipe:That tin I told you about.|My tobacco tin, in my coat in the cloakroom.} My knees are too old for that hatch.
     Tomasz Wrona: A pipe on the terrace before the night tide. That is all I ask of this evening.
 }
+{ not lodge_favour_warned:
+    Narrator: A warning, before you handed it over. Down below, a favour for one of the circle weighed as much as a wrong name.
+}
 ~ lodge_favour_warned = true
-Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics
 
 === wrona_favour_done ===
 // F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: Give Tomasz his tobacco tin?
+Narrator: You were holding Tomasz's tobacco tin. You could give it back now, or keep it a while longer.
 + [Not yet.] -> wrona_not_yet
 + [Give it to him.] -> wrona_favour_give
 
 === wrona_favour_give ===
 ~ wrona_given = true
-Narrator: You hand him the tin. #deduction_favour
-Tomasz Wrona: Good. A pilot pays his debts. Listen.
-Narrator: Something for your notes.
+Narrator: You handed him the tin. #deduction_favour
+Tomasz Wrona: Good. A pilot pays his debts. Mark this down.
 #give_item:lamp:lodge_harbour_lamp
 Tomasz Wrona: And take my old harbour lamp. It has brought in more ships than I have. Keep it.
 { deduction_verdict_ded_l_wrona == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_hargreaves:
-    Narrator: A favour is only a favour. Your call on him is still open.
+    Narrator: Doing him a favour was not a verdict. Your call on him was still open.
 }
 -> hub.topics
 
@@ -170,16 +210,16 @@ Tomasz Wrona: If they ask you, tell them I'm fit to take the night tide.
 
 === wrona_trust_confirm ===
 { doom_threshold_rite:
-    Narrator: Vouching is your call on Tomasz, and it's final. If he's one of the circle, he walks into it, and the circle has one more voice. The water can't rise any higher.
+    Narrator: Vouching for Tomasz would be final. Were he one of them, he would walk into the circle and give it one more voice. The tide could rise no higher.
 - else:
-    Narrator: Vouching is your call on Tomasz, and it's final. If he's one of the circle, he walks into it, and the tide comes in harder than for a wrong name.
+    Narrator: Vouching for Tomasz would be final. Were he one of them, he would walk into the circle, and the tide would come in harder than for a wrong name.
 }
 + [Not yet.] -> wrona_not_yet
 + [Vouch for him.] -> wrona_trust_go
 
 === wrona_trust_go ===
 ~ temp tide_capped = doom_threshold_rite
-Narrator: You tell him you'll vouch for him to the harbour office. #verdict:trust
+Narrator: You told him you would vouch for him to the harbour office. #verdict:trust
 {
 - deduction_outcome_ded_l_wrona == "right_clear":
     Tomasz Wrona: Thank you. I'll bring the ships in straight tonight. You have my word, and my word is good.
@@ -190,14 +230,14 @@ Narrator: You tell him you'll vouch for him to the harbour office. #verdict:trus
 }
 {
 - deduction_outcome_ded_l_wrona == "right_clear":
-    Narrator: Tomasz Wrona is not one of the circle. The water draws back a little.
+    Narrator: Tomasz Wrona was not one of the circle. Somewhere below, the water drew back a little. The fog, for its part, stayed put.
 - deduction_outcome_ded_l_wrona == "missed_guilty" and tide_capped:
-    Narrator: Tomasz Wrona is one of the circle, and you've just vouched for him. The water can't rise any higher, but the circle has one more voice.
+    Narrator: Tomasz Wrona was one of the circle, and you had just vouched for him. The tide could rise no higher, but the circle had gained a voice.
 - deduction_outcome_ded_l_wrona == "missed_guilty":
-    Narrator: Tomasz Wrona is one of the circle, and you've just vouched for him. The tide jumps a foot and a half.
+    Narrator: Tomasz Wrona was one of the circle, and you had just vouched for him. The tide jumped a foot and a half.
 }
 { deduction_outcome_ded_l_wrona == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: Getting every call right is off the table now. The rest still count.
+    Narrator: From that moment, getting every call right was off the table. The rest still counted. I have lost a perfect night or two myself.
 }
 -> hub.topics
 
@@ -207,9 +247,9 @@ Tomasz Wrona: Fine. The tide does not hurry either.
 
 === wrona_accuse ===
 { doom_threshold_rite:
-    Narrator: Name Tomasz as one of the circle, to his face? It's final. The water can't rise any higher, but if you're wrong, the circle will hear of it.
+    Narrator: Naming Tomasz as one of the circle, to his face, would be final. The tide could rise no higher, but a wrong name would still reach the circle.
 - else:
-    Narrator: Name Tomasz as one of the circle, to his face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
+    Narrator: Naming Tomasz as one of the circle, to his face, would be final. If you were wrong, the circle would hear, and the tide would come in hard.
 }
 + [Not yet.] -> wrona_accuse_off
 + [Say it.] -> wrona_accuse_go
@@ -220,7 +260,7 @@ Tomasz Wrona: Say what you mean, or say nothing. The sea teaches that. #delivery
 
 === wrona_accuse_go ===
 ~ temp tide_capped = doom_threshold_rite
-Narrator: You tell him what you've found. #verdict:accuse
+Narrator: You told him what you had found. #verdict:accuse
 {
 - deduction_outcome_ded_l_wrona == "right_guilty":
     Tomasz Wrona: So. You read the water. It is still coming in. #delivery: calm, heavy
@@ -231,14 +271,14 @@ Narrator: You tell him what you've found. #verdict:accuse
 }
 {
 - deduction_outcome_ded_l_wrona == "right_guilty":
-    Narrator: Tomasz Wrona is one of the circle. One fewer voice at the rite. He won't help you again.
+    Narrator: Tomasz Wrona was one of the circle. One fewer voice at the rite. He would not help you again, which, to be fair, was mutual.
 - deduction_outcome_ded_l_wrona == "wrong_guilty" and tide_capped:
-    Narrator: Tomasz Wrona was never one of them. The water can't rise any higher, but the circle has heard. He won't help you again.
+    Narrator: Tomasz Wrona was never one of them. The tide could rise no higher, but the circle had heard. He never helped you again.
 - deduction_outcome_ded_l_wrona == "wrong_guilty":
-    Narrator: Tomasz Wrona was never one of them. The circle has heard, and the tide jumps over a foot. He won't help you again.
+    Narrator: Tomasz Wrona was never one of them. The circle heard, and the tide leapt over a foot. He would have nothing more to do with you.
 }
 { deduction_outcome_ded_l_wrona == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: Getting every call right is off the table now. The rest still count.
+    Narrator: That ended any hope of a flawless night. The other calls still mattered.
 }
 Tomasz Wrona: Goodbye. #exit_conversation
 -> hub.topics
@@ -258,3 +298,244 @@ Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation
 }
 ~ wrona_caught = true
 -> hub.topics
+
+// ---- Ask-about: the other members (ASK_ABOUT_PLAN) ----
+=== wrona_ask_about ===
+{ not wrona_ask_priced:
+    ~ wrona_ask_priced = true
+    Tomasz Wrona: I tell you what I have seen. Ask too much and I stop. No gossip, no favours. And the others hear you ask about them.
+}
+Tomasz Wrona: Who?
++ [Never mind.] -> hub.topics
++ {not wrona_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle.] -> wrona_ask_quayle
++ {not wrona_asked_menon and menon_leads_left() > 0} [Ravi Menon.] -> wrona_ask_menon
++ {not wrona_asked_oduya and oduya_leads_left() > 0} [Delphine Oduya.] -> wrona_ask_oduya
++ {not wrona_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves.] -> wrona_ask_hargreaves
+
+=== wrona_ask_quayle ===
+~ wrona_asked_quayle = true
+~ wrona_ask_count += 1
+{ ask_roll(lodge_ask_wrona_quayle) > ask_odds(wrona_ask_count): -> wrona_ask_fail_quayle }
+~ temp k = ask_pick(lodge_ask_wrona_quayle, quayle_leads_left())
+{ quayle_lead_ring_open():
+    ~ k -= 1
+    { k == 0:
+        -> wrona_says_quayle_ring ->
+        -> wrona_ask_after
+    }
+}
+-> wrona_says_quayle_reader ->
+-> wrona_ask_after
+
+=== wrona_says_quayle_ring ===
+Tomasz Wrona: Before the lecture I saw Harriet take a ring off and put it in her handbag. #grant_fact:lodge_lead_quayle_ring
+~ se_intel_lodge_lead_quayle_ring = true
+->->
+
+=== wrona_says_quayle_reader ===
+Tomasz Wrona: Ravi told me Harriet is enrolled on the vestry reader. It keeps a log of every entry. #grant_fact:lodge_lead_quayle_reader
+~ se_intel_lodge_lead_quayle_reader = true
+->->
+
+=== wrona_ask_fail_quayle ===
+~ wrona_ask_shut = true
+~ ded_l_quayle_heard = true
+Tomasz Wrona: Enough about the others. No more gossip tonight, no favours. #set_global:ded_l_quayle_heard:true #delivery: gruff, final
+Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+-> hub.topics
+
+=== wrona_ask_menon ===
+~ wrona_asked_menon = true
+~ wrona_ask_count += 1
+{ ask_roll(lodge_ask_wrona_menon) > ask_odds(wrona_ask_count): -> wrona_ask_fail_menon }
+~ temp k = ask_pick(lodge_ask_wrona_menon, menon_leads_left())
+{ menon_lead_keys_open():
+    ~ k -= 1
+    { k == 0:
+        -> wrona_says_menon_keys ->
+        -> wrona_ask_after
+    }
+}
+-> wrona_says_menon_laptop ->
+-> wrona_ask_after
+
+=== wrona_says_menon_keys ===
+Tomasz Wrona: Ravi keeps a ring of keys in his laptop bag. I heard them clink when he put it down. #grant_fact:lodge_lead_menon_keys
+~ se_intel_lodge_lead_menon_keys = true
+->->
+
+=== wrona_says_menon_laptop ===
+Tomasz Wrona: Ravi records the lectures on the AV laptop. He told me, tonight. #grant_fact:lodge_lead_menon_laptop
+~ se_intel_lodge_lead_menon_laptop = true
+->->
+
+=== wrona_ask_fail_menon ===
+~ wrona_ask_shut = true
+~ ded_l_menon_heard = true
+Tomasz Wrona: Enough about the others. No more gossip tonight, no favours. #set_global:ded_l_menon_heard:true #delivery: gruff, final
+Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+-> hub.topics
+
+=== wrona_ask_oduya ===
+~ wrona_asked_oduya = true
+~ wrona_ask_count += 1
+{ ask_roll(lodge_ask_wrona_oduya) > ask_odds(wrona_ask_count): -> wrona_ask_fail_oduya }
+~ temp k = ask_pick(lodge_ask_wrona_oduya, oduya_leads_left())
+{ oduya_lead_sleeve_open():
+    ~ k -= 1
+    { k == 0:
+        -> wrona_says_oduya_sleeve ->
+        -> wrona_ask_after
+    }
+}
+-> wrona_says_oduya_phone ->
+-> wrona_ask_after
+
+=== wrona_says_oduya_sleeve ===
+Tomasz Wrona: Delphine opened her briefcase at the bar. An old sheet of paper in a plastic sleeve. She shut it fast. #grant_fact:lodge_lead_oduya_sleeve
+~ se_intel_lodge_lead_oduya_sleeve = true
+->->
+
+=== wrona_says_oduya_phone ===
+Tomasz Wrona: Delphine took photos on her phone during the lecture. The screen kept lighting up. #grant_fact:lodge_lead_oduya_phone
+~ se_intel_lodge_lead_oduya_phone = true
+->->
+
+=== wrona_ask_fail_oduya ===
+~ wrona_ask_shut = true
+~ ded_l_oduya_heard = true
+Tomasz Wrona: Enough about the others. No more gossip tonight, no favours. #set_global:ded_l_oduya_heard:true #delivery: gruff, final
+Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+-> hub.topics
+
+=== wrona_ask_hargreaves ===
+~ wrona_asked_hargreaves = true
+~ wrona_ask_count += 1
+{ ask_roll(lodge_ask_wrona_hargreaves) > ask_odds(wrona_ask_count): -> wrona_ask_fail_hargreaves }
+~ temp k = ask_pick(lodge_ask_wrona_hargreaves, hargreaves_leads_left())
+{ hargreaves_lead_copies_open():
+    ~ k -= 1
+    { k == 0:
+        -> wrona_says_hargreaves_copies ->
+        -> wrona_ask_after
+    }
+}
+-> wrona_says_hargreaves_phone ->
+-> wrona_ask_after
+
+=== wrona_says_hargreaves_copies ===
+Tomasz Wrona: Mei Lin has photocopies in her tote. They stuck out of the top when she sat by me. #grant_fact:lodge_lead_hargreaves_copies
+~ se_intel_lodge_lead_hargreaves_copies = true
+->->
+
+=== wrona_says_hargreaves_phone ===
+Tomasz Wrona: Mei Lin has been taking pictures on her phone all evening. She took one of my pipe. #grant_fact:lodge_lead_hargreaves_phone #delivery: slow
+~ se_intel_lodge_lead_hargreaves_phone = true
+->->
+
+=== wrona_ask_fail_hargreaves ===
+~ wrona_ask_shut = true
+~ ded_l_hargreaves_heard = true
+Tomasz Wrona: Enough about the others. No more gossip tonight, no favours. #set_global:ded_l_hargreaves_heard:true #delivery: gruff, final
+Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+-> hub.topics
+
+=== wrona_ask_after ===
+{ wrona_ask_count == 1:
+    Tomasz Wrona: That is one. Ask about another, and I may stop. Gossip and favours.
+}
+-> hub.topics
+
+=== function wrona_ask_open() ===
+{ not wrona_asked_quayle and quayle_leads_left() > 0:
+    ~ return true
+}
+{ not wrona_asked_menon and menon_leads_left() > 0:
+    ~ return true
+}
+{ not wrona_asked_oduya and oduya_leads_left() > 0:
+    ~ return true
+}
+{ not wrona_asked_hargreaves and hargreaves_leads_left() > 0:
+    ~ return true
+}
+~ return false
+
+=== function quayle_lead_ring_open() ===
+~ return not se_intel_lodge_lead_quayle_ring and not se_intel_lodge_quayle_have_2
+
+=== function quayle_lead_reader_open() ===
+~ return not se_intel_lodge_lead_quayle_reader and not se_intel_lodge_quayle_where
+
+=== function quayle_leads_left() ===
+~ temp n = 0
+{ quayle_lead_ring_open():
+    ~ n += 1
+}
+{ quayle_lead_reader_open():
+    ~ n += 1
+}
+~ return n
+
+=== function menon_lead_keys_open() ===
+~ return not se_intel_lodge_lead_menon_keys and not se_intel_lodge_menon_have_1
+
+=== function menon_lead_laptop_open() ===
+~ return not se_intel_lodge_lead_menon_laptop and (not se_intel_lodge_menon_where or not se_intel_lodge_menon_have_1)
+
+=== function menon_leads_left() ===
+~ temp n = 0
+{ menon_lead_keys_open():
+    ~ n += 1
+}
+{ menon_lead_laptop_open():
+    ~ n += 1
+}
+~ return n
+
+=== function oduya_lead_sleeve_open() ===
+~ return not se_intel_lodge_lead_oduya_sleeve and not se_intel_lodge_oduya_have_1
+
+=== function oduya_lead_phone_open() ===
+~ return not se_intel_lodge_lead_oduya_phone and (not se_intel_lodge_oduya_where or not se_intel_lodge_oduya_have_1)
+
+=== function oduya_leads_left() ===
+~ temp n = 0
+{ oduya_lead_sleeve_open():
+    ~ n += 1
+}
+{ oduya_lead_phone_open():
+    ~ n += 1
+}
+~ return n
+
+=== function hargreaves_lead_copies_open() ===
+~ return not se_intel_lodge_lead_hargreaves_copies and not se_intel_lodge_hargreaves_have_1
+
+=== function hargreaves_lead_phone_open() ===
+~ return not se_intel_lodge_lead_hargreaves_phone and (not se_intel_lodge_hargreaves_where or not se_intel_lodge_hargreaves_have_1)
+
+=== function hargreaves_leads_left() ===
+~ temp n = 0
+{ hargreaves_lead_copies_open():
+    ~ n += 1
+}
+{ hargreaves_lead_phone_open():
+    ~ n += 1
+}
+~ return n
+
+=== function ask_roll(v) ===
+// v is this pair's rendered value, 0..5999. The last two digits are the success roll, 1..100.
+~ return v mod 100 + 1
+
+=== function ask_pick(v, n) ===
+// The rest (0..59) picks among n leads. 60 divides evenly by 1 to 6.
+~ return (v / 100) mod n + 1
+
+=== function ask_odds(n) ===
+{
+- n <= 1: ~ return 75
+- n == 2: ~ return 50
+- else: ~ return 25
+}

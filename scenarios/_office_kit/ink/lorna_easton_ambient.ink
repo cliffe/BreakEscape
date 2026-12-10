@@ -78,11 +78,13 @@ Lorna Easton: It's all of us at our desks. Fine to post?
     ~ kit_ca14_photo_choice = "asked"
 }
 + {kit_ca14_seen} [Crop the board out first. Anyone could zoom in on that.]
+    { kit_ca14_photo_choice != "asked": -> ca14_photo }
     ~ kit_ca14_photo_choice = "crop"
     Lorna Easton: Well spotted. I'll crop it to just us.
     #exit_conversation
     -> DONE
 + [Post it. It's only the team at their desks.]
+    { kit_ca14_photo_choice != "asked": -> ca14_photo }
     ~ kit_ca14_photo_choice = "post"
     Lorna Easton: Brilliant. It's up. #delivery: cheerful, unbothered
     #exit_conversation
@@ -91,6 +93,7 @@ Lorna Easton: It's all of us at our desks. Fine to post?
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca14_photo_choice != "asked": -> ca14_photo }
     ~ kit_ca14_photo_choice = "silent"
     #exit_conversation
     -> DONE
@@ -109,16 +112,19 @@ Lorna Easton: Kept my old one, changed the season. One less thing to remember. T
     ~ kit_ca18_reset_choice = "asked"
 }
 + [Make it three words you've not used before, saved in the manager so you needn't remember it.]
+    { kit_ca18_reset_choice != "asked": -> ca18_reset }
     ~ kit_ca18_reset_choice = "words"
     Lorna Easton: Right you are. Three fresh words, in the manager. Nothing off the old one.
     #exit_conversation
     -> DONE
 + [Add this year and a symbol on the end, that'll make it strong.]
+    { kit_ca18_reset_choice != "asked": -> ca18_reset }
     ~ kit_ca18_reset_choice = "save"
     Lorna Easton: Easy enough. Year and a symbol on the end, saved. #delivery: cheerful, unbothered
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca18_reset_choice != "asked": -> ca18_reset }
     ~ kit_ca18_reset_choice = "silent"
     #exit_conversation
     -> DONE

@@ -1,5 +1,5 @@
 // Object interaction system
-import { INTERACTION_RANGE, INTERACTION_RANGE_SQ, INTERACTION_CHECK_INTERVAL, DOOR_INTERACTION_RANGE_SQ, overlayDepth } from '../utils/constants.js';
+import { INTERACTION_RANGE, INTERACTION_RANGE_SQ, INTERACTION_CHECK_INTERVAL, DOOR_INTERACTION_RANGE_SQ, overlayDepth, overheadLift } from '../utils/constants.js';
 // IMPORTANT: version must match all other imports of rooms.js — mismatched ?v= strings
 // create separate module instances with separate rooms objects, causing state to diverge.
 import { rooms } from '../core/rooms.js';
@@ -27,7 +27,7 @@ import { shouldExamine, startExamine } from './examine.js';
 import { showPastTalkingToast } from './combat-input.js';
 import { shouldConsumeOnInteract, useConsumable } from './consumables.js';
 import { interactionLineClear } from './interaction-walls.js';
-import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachDistSq } from './interaction-reach.js';
+import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachDistSq, npcTalkBlocked } from './interaction-reach.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { escapeHtml } from '../utils/escape-html.js';
 import { hasMinigameStarter, startRegisteredMinigame } from './minigame-registry.js';
@@ -173,7 +173,7 @@ function updateNPCTalkIcons() {
         if (room.npcSprites) {
             room.npcSprites.forEach(sprite => {
                 const iconX = Math.round(sprite.x + 5);
-                const iconY = Math.round(sprite.y - 38);
+                const iconY = Math.round(sprite.y - 38 - overheadLift(sprite)); // taller than 80px: icon rides the head
 
                 if (sprite.interactionIndicator && sprite.interactionIndicator.visible) {
                     sprite.interactionIndicator.setPosition(iconX, iconY);
@@ -400,8 +400,10 @@ export function checkObjectInteractions() {
                     return;
                 }
 
-                // Check if NPC is hostile - don't show talk icon if so
-                const isNPCHostile = sprite.npcId && window.npcHostileSystem && window.npcHostileSystem.isNPCHostile(sprite.npcId);
+                // No talk icon over a person a talk is refused for: a hostile one (a tap punches) or one walking out
+                // (npcTalkBlocked). The highlight stays; only the icon is held back, so the icon shows exactly when
+                // tryInteractWithNPC would open a talk.
+                const blocked = npcTalkBlocked(sprite);
 
                 // Use simple radial distance from player centre (matches visual highlight zone)
                 // (static-sprite NPCs also measure to their collision body, npc-reach.js)
@@ -416,23 +418,23 @@ export function checkObjectInteractions() {
                         if (!sprite.interactionIndicator) {
                             addInteractionIndicator(sprite);
                         }
-                        // Show talk icon only if NPC is NOT hostile
-                        if (sprite.interactionIndicator && !isNPCHostile) {
+                        // Show the talk icon only if a talk would open (not hostile, not walking out)
+                        if (sprite.interactionIndicator && !blocked) {
                             sprite.interactionIndicator.setVisible(true);
                             sprite.talkIconVisible = true;
-                        } else if (sprite.interactionIndicator && isNPCHostile) {
+                        } else if (sprite.interactionIndicator && blocked) {
                             sprite.interactionIndicator.setVisible(false);
                             sprite.talkIconVisible = false;
                         }
-                    } else if (sprite.interactionIndicator && !sprite.talkIconVisible && !isNPCHostile) {
+                    } else if (sprite.interactionIndicator && !sprite.talkIconVisible && !blocked) {
                         // Update position of talk icon to stay pixel-perfect on NPC
                         const iconX = Math.round(sprite.x + 5);
-                        const iconY = Math.round(sprite.y - 38);
+                        const iconY = Math.round(sprite.y - 38 - overheadLift(sprite)); // taller than 80px: icon rides the head
                         sprite.interactionIndicator.setPosition(iconX, iconY);
                         sprite.interactionIndicator.setVisible(true);
                         sprite.talkIconVisible = true;
-                    } else if (isNPCHostile && sprite.interactionIndicator && sprite.talkIconVisible) {
-                        // Hide icon if NPC became hostile
+                    } else if (blocked && sprite.interactionIndicator && sprite.talkIconVisible) {
+                        // Hide the icon if a talk became refused (hostile or walking out)
                         sprite.interactionIndicator.setVisible(false);
                         sprite.talkIconVisible = false;
                     }
@@ -447,7 +449,7 @@ export function checkObjectInteractions() {
                 } else if (sprite.interactionIndicator && sprite.talkIconVisible) {
                     // Update position every frame when icon is visible (smooth following)
                     const iconX = Math.round(sprite.x + 5);
-                    const iconY = Math.round(sprite.y - 38);
+                    const iconY = Math.round(sprite.y - 38 - overheadLift(sprite)); // taller than 80px: icon rides the head
                     sprite.interactionIndicator.setPosition(iconX, iconY);
                 }
             });
@@ -600,7 +602,7 @@ function addInteractionIndicator(obj) {
         try {
             // Talk icon positioned above NPC with pixel-perfect coordinates
             const talkIconX = Math.round(obj.x + 5); // Centered above
-            const talkIconY = Math.round(obj.y - 38); // 32 pixels above
+            const talkIconY = Math.round(obj.y - 38 - overheadLift(obj)); // 32 pixels above
             
             const indicator = obj.scene.add.image(talkIconX, talkIconY, 'talk');
             indicator.setDepth(overlayDepth(obj.depth + 1));
@@ -926,7 +928,8 @@ export function handleObjectInteraction(sprite) {
 
     // A short use pose facing the object when the player's atlas has one (systems/player-poses.js);
     // cosmetic, the interaction goes on at once
-    try { window.playerPoses?.use?.(sprite); } catch (e) { /* cosmetic */ }
+    // (not for undressed decor with no text and no action, flagged inertDecor by rooms.js: clicking it does nothing, so nothing is acted out)
+    try { if (!sprite.inertDecor || sprite.interactable === true || sprite._dispenser) window.playerPoses?.use?.(sprite); } catch (e) { /* cosmetic */ }
 
     // Emit object interaction event (for NPCs to react)
     // A mapping on this event may start a scripted call (the duty handset's call from Ghost).
@@ -2320,8 +2323,8 @@ export function handleObjectInteraction(sprite) {
                     const { body, title } = gameDisplayParts(data, sprite, resolvedObservations,
                         data.readable ? resolvedText : null);
                     window.gameDisplay(body, title, { html: true });
-                } else {
-                    window.gameAlert(message.trim() || data.name || sprite.name || '', 'info', data.name, 5000);
+                } else if (message.trim()) {
+                    window.gameAlert(message.trim(), 'info', data.name, 5000);
                 }
             }
         };
@@ -2413,9 +2416,10 @@ export function handleObjectInteraction(sprite) {
             const { body, title } = gameDisplayParts(data, sprite,
                 toastObs(resolvedObservations, resolvedText), resolvedText);
             window.gameDisplay(body, title, { html: true });
-        } else {
-            // whole: a readable object's text is never cut to the phone's two lines
-            window.gameAlert(message.trim() || data.name || sprite.name || '', 'info', data.name, 5000,
+        } else if (message.trim()) {
+            // whole: a readable object's text is never cut to the phone's two lines.
+            // No authored observation or text: nothing is shown (the name alone is not a description).
+            window.gameAlert(message.trim(), 'info', data.name, 5000,
                 data.readable && resolvedText ? { whole: true } : undefined);
         }
     }
@@ -2494,6 +2498,10 @@ export function tryInteractWithNPC(npcSprite) {
     if (!player) {
         return false;
     }
+
+    // A person walking out (systems/npc-walk.js) is leaving: no talk, and no claim of one (a hostile one still gets the punch below). Every caller is the
+    // player's own tap, pick or E (game.js, this file, the bench wrapper), so no scripted start is affected.
+    if (npcSprite.npcId && !window.npcHostileSystem?.isNPCHostile?.(npcSprite.npcId) && window.npcBehaviorManager?.isWalkingOut?.(npcSprite.npcId)) return false;
 
     // Check if NPC is within interaction range of the player
     const distanceSq = seatedNpcReachDistSq(player, npcSprite, npcReachDistSq(player, npcSprite, getInteractionDistance(player, npcSprite.x, npcSprite.y)));

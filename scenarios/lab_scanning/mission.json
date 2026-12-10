@@ -1,5 +1,6 @@
 {
   "display_name": "Information Gathering: Scanning",
+  "playtest": "not_ready",
   "description": "Learn essential network scanning techniques including ping sweeps, port scanning, service identification, and operating system detection. Your reconnaissance specialist instructor will guide you through Nmap and other scanning tools before you practice in a hands-on VM lab environment.",
   "difficulty_level": 1,
   "secgen_scenario": "labs/introducing_attacks/5_scanning.xml",

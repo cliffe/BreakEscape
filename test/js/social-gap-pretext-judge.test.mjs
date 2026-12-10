@@ -376,3 +376,10 @@ test('judgeAsk with null spec does not throw', () => {
     const r = J.judgeAsk(null, null, 'x', 0);
     assert.equal(r.result, 'granted');
 });
+
+test('MCI Burned and Cold rank 2 (refusing), not 0 or 3; a lockout effect on Burned still gives 4', () => {
+    assert.equal(J.bandForInfluence([{ id: 'burned', at: -60 }], -70), J.BAND.REFUSING);
+    assert.equal(J.bandForInfluence([{ id: 'cold', at: -40 }], -45), J.BAND.REFUSING);
+    assert.equal(J.bandForInfluence([{ id: 'burned', at: -60, effects: [{ type: 'lockout' }] }], -70), J.BAND.LOCKED);
+    assert.equal(J.bandForInfluence([{ id: 'wary', at: -20 }, { id: 'cold', at: -40 }, { id: 'burned', at: -60 }], -30), J.BAND.WARY);
+});

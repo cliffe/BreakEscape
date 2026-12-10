@@ -123,6 +123,8 @@ How the engine tells the three kinds apart: a key of a map (a node whose `additi
 
 `mission.json` is **optional** metadata (title, labsheet links and so on); it is not required for the scenario to load, and nothing fails if it is absent.
 
+`mission.json` `"playtest"` says how far playtesters may go with an unreleased Hacktivity listing of the mission: `"not_ready"` hides it from them, `"draft"` shows it with an "Early draft" badge and a warning before the start, `"ready"` shows a "Ready for playtest" badge. A missing field means `not_ready`, and the validator refuses any other value. Only the owner sets `ready` (AGENTS.md, standing rules). A new mission starts at `not_ready`.
+
 - Each scenario must have a `scenario_brief` that explains the mission
 - Each scenario must define a top-level `startRoom` field (not nested under `player`) naming the room where the player begins
 - Optionally set a top-level `startPosition` (tile coordinates) to spawn the player at a specific location within `startRoom`. If omitted the player is placed at the room centre:

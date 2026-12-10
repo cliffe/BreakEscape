@@ -701,7 +701,11 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
             let nudgeText = isObj(set?.nudges) && isStr(set.nudges[weak.id]) ? set.nudges[weak.id] : null;
             if (!nudgeText && typeof weakestNudge === 'function') nudgeText = weakestNudge(ids.length > 1);
             const nudge = folded === true && isStr(nudgeText) ? ` ${nudgeText}` : '';
-            root.appendChild(el('p', 'aw-weakest', tmpl.replace(/\{names\}/g, joined).replace(/\{counts\}/g, counts) + nudge));
+            const weakLine = el('p', 'aw-weakest', tmpl.replace(/\{names\}/g, joined).replace(/\{counts\}/g, counts) + nudge);
+            // ca12 m4 (opt-in, strings.weakestFirst: true): the weakest-skill line sits straight after
+            // the score summary, before the per-item cards, so the lesson is not buried mid-page.
+            if (isObj(strings) && strings.weakestFirst === true) root.insertBefore(weakLine, cards);
+            else root.appendChild(weakLine);
         }
     }
     // disc_visible: the real items, after the cards it may point at.

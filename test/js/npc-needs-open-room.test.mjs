@@ -900,3 +900,47 @@ test('n4. reset() inside the grid wait does not announce npc_opened_room', () =>
     sys.reset(OPEN_ROOM_SEED);
     assert.equal(w.calls.emits.filter(e => e.name === 'npc_opened_room:ana').length, 0);
 });
+
+test('R2 m2. a repeat handle (the server already held the room) is never announced at any of the emit sites', () => {
+    // 1. reaped after its job ended (timeout / abort), 2. late open after the cap, 3. aborted after it opened
+    for (const how of ['timeout', 'abort']) {
+        const w = makeOpenRoomWorld();
+        const sys = w.start(NPCNeedsSystem);
+        const h = toDoor(w, sys);
+        h.repeat = true;
+        if (how === 'timeout') w.until(sys, () => w.log(sys, 'ana', 'open_room_failed').length > 0, OPEN_ROOM_HOLD_TICKS + 20);
+        else { sys.isAvailable = id => id !== 'ana'; w.step(sys, 1); }
+        w.settle(h, 'opened');
+        w.step(sys, 3);
+        assert.equal(w.calls.emits.filter(e => e.name === 'npc_opened_room:ana').length, 0, `${how}: a repeat stays quiet`);
+    }
+    const w2 = makeOpenRoomWorld();
+    const s2 = w2.start(NPCNeedsSystem);
+    const h2 = toDoor(w2, s2);
+    h2.repeat = true;
+    w2.settle(h2, 'timeout');
+    w2.step(s2, 2);
+    h2.lateOpen = { why: 'opened', openedAt: s2.clockMs, seqAtOpen: w2.grid() };
+    s2.onLateOpen(h2);
+    assert.equal(w2.calls.emits.filter(e => e.name === 'npc_opened_room:ana').length, 0, 'late open: quiet');
+    const w3 = makeOpenRoomWorld();
+    const s3 = w3.start(NPCNeedsSystem);
+    const h3 = toDoor(w3, s3);
+    h3.repeat = true;
+    w3.settle(h3, 'opened');
+    w3.step(s3, 1);
+    s3.isAvailable = id => id !== 'ana';
+    w3.step(s3, 1);
+    assert.equal(w3.log(s3, 'ana', 'visit_dropped').length, 1, 'aborted in the grid wait');
+    w3.bumpGrid();
+    w3.step(s3, 12);
+    assert.equal(w3.calls.emits.filter(e => e.name === 'npc_opened_room:ana').length, 0, 'aborted after open: quiet');
+    // the running-trip finish site too
+    const w4 = makeOpenRoomWorld();
+    const s4 = w4.start(NPCNeedsSystem);
+    const h4 = toDoor(w4, s4);
+    h4.repeat = true;
+    openAndMove(w4, s4, h4);
+    w4.step(s4, 12);
+    assert.equal(w4.calls.emits.filter(e => e.name === 'npc_opened_room:ana').length, 0, 'finish: quiet');
+});

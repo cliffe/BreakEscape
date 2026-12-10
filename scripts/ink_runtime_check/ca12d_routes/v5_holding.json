@@ -1,0 +1,23 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {},
+  "steps": [
+    {
+      "note": "v5 before arrival: the holding line"
+    },
+    {
+      "talk": "v5",
+      "knot": "start"
+    },
+    {
+      "said": [
+        "moment"
+      ]
+    },
+    {
+      "expect": {
+        "ca12d_v5_verdict": ""
+      }
+    }
+  ]
+}

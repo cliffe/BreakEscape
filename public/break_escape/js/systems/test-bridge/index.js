@@ -1056,7 +1056,7 @@ const bridge = {
      * did it, 'move-interrupted-by-game-event' (`interrupted`) when the game
      * started it with no click behind it. See flagTriggeredMove.
      */
-    async moveTo(x, y, { timeoutMs = 20000, wait = true, pointer = true } = {}) {
+    async moveTo(x, y, { timeoutMs = 20000, wait = true, pointer = true, arrival: tightArrival = 0 } = {}) {
         const blocked = blockedByMinigame();
         if (blocked) return blocked;
         if (!window.player) return fail('no-player');
@@ -1083,7 +1083,7 @@ const bridge = {
             const refused = noClickMoveGuard();
             if (refused) { logAction('moveTo', { x, y }, refused); return refused; }
             via = 'pathfinder-direct(no-click)';
-            movePlayerToPoint(x, y);
+            if (tightArrival > 0) movePlayerToPoint(x, y, { arrival: tightArrival }); else movePlayerToPoint(x, y);
             if (!wait) {
                 const started = { ok: true, via, waited: false };
                 logAction('moveTo', { x, y }, started);
@@ -1278,6 +1278,16 @@ const bridge = {
             const moved = kw.steps.reduce((t, st) => t + st.moved, 0);
             nudges.push({ from: Math.round(plainNow), moved });
             if (!moved) break;
+        }
+        // A person behind a table: the solved spot can sit on the near side where the walk ends out of range.
+        // Ask the game for the stand a real tap on her walks to (core/game.js __npcStandFor: the same reach, seat,
+        // wall and arrival rules), null on open floor, and walk there with that arrival
+        if (targetSprite?._isNPC && !(findEntity(id) || entity).inRange) {
+            const alt = window.__npcStandFor?.(targetSprite);
+            if (alt) {
+                const m2 = await bridge.moveTo(alt.x, alt.y, { timeoutMs, pointer: false, arrival: alt.arrival });
+                nudges.push({ otherSide: { x: Math.round(alt.x), y: Math.round(alt.y) }, arrival: alt.arrival || null, via: m2.via });
+            }
         }
         const after = findEntity(id) || entity;
         const result = {

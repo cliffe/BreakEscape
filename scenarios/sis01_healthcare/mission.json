@@ -1,5 +1,6 @@
 {
   "display_name": "Northgate General: Code Black",
+  "playtest": "ready",
   "description": "A ransomware attack has encrypted the cardiac ward monitoring station at Northgate General Hospital NHS Trust. With patient safety at immediate risk, you must triage the attack, isolate the network, verify the integrity of safety-critical clinical systems, and navigate competing governance obligations — all before a patient comes to harm. Your score is for completing the work; the debrief shows how strong your calls were.",
   "difficulty_level": 1,
   "endingCheck": false,

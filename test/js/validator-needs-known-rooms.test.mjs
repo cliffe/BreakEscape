@@ -102,9 +102,72 @@ test('error 1b: a doors[] entry with locked: true on the NPC\'s doorway, either 
     assert.deepEqual(errors(check(open)), []);
 });
 
+// E-Gate: the gate/locked-room route needs BOTH halves and a gate that splits the rooms.
+const cloner = { id: 'cl', type: 'rfid_cloner' };
+function gatedWorld({ openFor = ['ann'], gate = {}, locked = true, npc = { unlockable: ['kitchen'] }, withCloner = true, kitchen = {} } = {}) {
+    const w = world({ npc, kitchen: { locked, ...kitchen }, office: { doors: [{ connectedRoom: 'kitchen', gate: { enabled: true, type: 'password', openFor, playerMayPassIf: 'pass_g', ...gate } }] } });
+    if (withCloner) w.rooms.hall.objects = [cloner];
+    return w;
+}
+
+test('E-Gate: both halves and a splitting gate are accepted', opts, () => {
+    assert.deepEqual(errors(check(gatedWorld())), [], 'openFor + unlockable + cloner');
+    assert.deepEqual(errors(check(gatedWorld({ openFor: ['ann', 'bob'] }))), [], 'openFor names ann among others');
+    const back = world({ npc: { unlockable: ['kitchen'] }, kitchen: { locked: true, doors: [{ connectedRoom: 'office', gate: { enabled: true, openFor: ['ann'] } }] } });
+    back.rooms.hall.objects = [cloner];
+    assert.ok(errors(check(back)).some(s => /does not split the rooms/.test(s)), 'a room-side entry is not the gate the server splits on (it keys the door whose connectedRoom is the room)');
+    const viaMap = gatedWorld({ npc: { eventMappings: [{ eventPattern: 'x', unlockDoor: ['kitchen'] }] } });
+    assert.deepEqual(errors(check(viaMap)), [], 'unlockDoor in an eventMappings array');
+    const owned = gatedWorld({ withCloner: false, gate: { playerMayPassIf: 'pass_g', creditOnPass: { viaPass: { setGlobal: { pass_g: true } } } } });
+    assert.deepEqual(errors(check(owned)), [], 'a server-owned playerMayPassIf splits without a cloner');
+});
+
+test('E-Gate (R2 m1): a gate that splits only through a cloner, with no playerMayPassIf, is an error (the client cannot see room objects)', opts, () => {
+    const w = gatedWorld({ gate: { playerMayPassIf: undefined } });
+    assert.ok(errors(check(w)).some(s => /splits only through a room rfid_cloner/.test(s)));
+    const empty = gatedWorld({ gate: { playerMayPassIf: '' } });
+    assert.ok(errors(check(empty)).some(s => /splits only through a room rfid_cloner/.test(s)), 'an empty string too');
+});
+
+test('E-Gate: the gate half alone is an error (unlocked room, or no unlock permission)', opts, () => {
+    assert.ok(errors(check(gatedWorld({ locked: false }))).some(s => /not locked with an unlock permission/.test(s)), 'gate over an unlocked room');
+    const noPerm = errors(check(gatedWorld({ npc: {} })));
+    assert.ok(noPerm.some(s => /is locked; an NPC only opens/.test(s)), 'locked room, no permission');
+    assert.ok(noPerm.some(s => /not locked with an unlock permission/.test(s)), 'and the gate half is alone');
+});
+
+test('E-Gate: the lock half alone is an error (no gate on the doorway)', opts, () => {
+    assert.ok(errors(check(world({ kitchen: { locked: true }, npc: { unlockable: ['kitchen'] } }))).some(s => /no gate whose openFor names the NPC/.test(s)), 'unlockable, no gate');
+    const wrong = errors(check(gatedWorld({ openFor: ['bob'] })));
+    assert.ok(wrong.some(s => /gated door.*openFor/.test(s)), 'a gate for someone else');
+    assert.ok(errors(check(world({ kitchen: { locked: true } }))).some(s => /is locked/.test(s)), 'no permission, no gate');
+    assert.ok(errors(check(world({ kitchen: { locked: true }, npc: { unlockable: ['hall'] } }))).some(s => /is locked/.test(s)), 'unlockable names another room');
+    assert.ok(errors(check(world({ kitchen: { locked: true }, npc: { eventMappings: [{ eventPattern: 'x', unlockDoor: ['hall'] }] } }))).some(s => /is locked/.test(s)), 'mapping for another room');
+});
+
+test('E-Gate: a gate that does not split is an error; so is a second opener outside openFor', opts, () => {
+    assert.ok(errors(check(gatedWorld({ withCloner: false }))).some(s => /does not split the rooms/.test(s)), 'no pass global, no cloner');
+    assert.ok(errors(check(gatedWorld({ withCloner: false, gate: { playerMayPassIf: 'not_owned' } }))).some(s => /does not split the rooms/.test(s)), 'a pass global nothing server-owned');
+    const two = gatedWorld();
+    two.rooms.hall.npcs = [{ id: 'bob', unlockable: ['kitchen'] }];
+    assert.ok(errors(check(two)).some(s => /does not split the rooms/.test(s)), 'bob can open it too but is not on openFor');
+});
+
+test('E-Gate: an unlockDoor in a hash-shaped eventMappings is an error (the server reads arrays only)', opts, () => {
+    const out = errors(check(gatedWorld({ npc: { eventMappings: { x: { unlockDoor: ['kitchen'] } } } })));
+    assert.ok(out.some(s => /hash-shaped eventMappings/.test(s)), out.join('\n'));
+    assert.ok(out.some(s => /is locked; an NPC only opens/.test(s)), 'and so no permission');
+});
+
+test('error 5b: a gate with no openFor on the NPC\'s doorway is still an error', opts, () => {
+    const mk = openFor => world({ office: { doors: [{ connectedRoom: 'kitchen', gate: { enabled: true, type: 'password', openFor } }] } });
+    assert.ok(errors(check(mk(['bob']))).some(s => /gated door.*openFor/.test(s)), 'openFor names someone else');
+    assert.ok(errors(check(mk(undefined))).some(s => /gated door/.test(s)), 'no openFor at all');
+});
+
 test('error 6: an unlock_room task targets the room', opts, () => {
     const w = world({ extra: { objectives: [{ aims: [{ tasks: [{ taskId: 't1', type: 'unlock_room', targetRoom: 'kitchen' }] }] }] } });
-    assert.ok(errors(check(w)).some(s => /unlock_room task 't1'.*never door_unlocked|unlock_room task 't1'.*never completes/.test(s)));
+    assert.ok(errors(check(w)).some(s => /unlock_room task 't1'.*door_unlocked_by_npc.*without the player earning it/.test(s)));
     const other = world({ extra: { objectives: [{ aims: [{ tasks: [{ taskId: 't1', type: 'unlock_room', targetRoom: 'store' }] }] }] } });
     assert.deepEqual(errors(check(other)), []);
 });

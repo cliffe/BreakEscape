@@ -234,50 +234,48 @@ flowchart TD
   sc6_design_office("Design office")
   sc6_hr_office["HR: insider risk<br/>(locked)"]
   sc6_it_room["IT room<br/>(locked)"]
-  rc_sc6_case_file_1{"Case file"}
-  rc_npc_dr_priya_hale_okoro_2("Dr Priya Hale-Okoro")
-  rc_sc6_office_keys_3{"HR office keys"}
-  rc_sc6_roe_copy_4{"Rules of engagement (signed)"}
-  rc_npc_agent_hax_5("Agent HaX")
-  rc_sc6_noticeboard_6{"Team noticeboard screen"}
-  rc_npc_joss_amari_7("Joss Amari")
-  rc_npc_ollie_baird_8("Ollie Baird")
-  rc_npc_fern_whitlock_9("Fern Whitlock")
-  rc_npc_callum_reyes_10("Callum Reyes")
-  rc_sc6_mail_pc_11{"Simulation mail PC"}
-  rc_sc6_sim_console_12{"Simulation console"}
-  rc_sc6_concern_terminal_13{"Raise a concern (HR)"}
-  rc_sc6_review_pc_14{"Access review form"}
-  rc_sc6_contract_board_15{"Contract pinboard"}
-  rc_sc6_status_screen_16{"Outbox status screen"}
-  rc_sc6_outbox_17{"HR outbox"}
-  rc_sc6_gateway_18{"Mail gateway console"}
+  rc_npc_dr_priya_hale_okoro_1("Dr Priya Hale-Okoro")
+  rc_sc6_office_keys_2{"HR office keys"}
+  rc_sc6_roe_copy_3{"Rules of engagement (signed)"}
+  rc_npc_agent_hax_4("Agent HaX")
+  rc_sc6_noticeboard_5{"Team noticeboard screen"}
+  rc_npc_joss_amari_6("Joss Amari")
+  rc_npc_ollie_baird_7("Ollie Baird")
+  rc_npc_fern_whitlock_8("Fern Whitlock")
+  rc_npc_callum_reyes_9("Callum Reyes")
+  rc_sc6_mail_pc_10{"Simulation mail PC"}
+  rc_sc6_sim_console_11{"Simulation console"}
+  rc_sc6_concern_terminal_12{"Raise a concern (HR)"}
+  rc_sc6_review_pc_13{"Access review form"}
+  rc_sc6_contract_board_14{"Contract pinboard"}
+  rc_sc6_status_screen_15{"Outbox status screen"}
+  rc_sc6_outbox_16{"HR outbox"}
+  rc_sc6_gateway_17{"Mail gateway console"}
 
   sc6_lobby --> sc6_design_office
   sc6_design_office --> sc6_hr_office
   sc6_hr_office --> sc6_it_room
-  sc6_lobby --> rc_sc6_case_file_1
-  sc6_lobby --> rc_npc_dr_priya_hale_okoro_2
-  rc_npc_dr_priya_hale_okoro_2 --> rc_sc6_office_keys_3
-  rc_npc_dr_priya_hale_okoro_2 --> rc_sc6_roe_copy_4
-  sc6_lobby --> rc_npc_agent_hax_5
-  sc6_design_office --> rc_sc6_noticeboard_6
-  sc6_design_office --> rc_npc_joss_amari_7
-  sc6_design_office --> rc_npc_ollie_baird_8
-  sc6_design_office --> rc_npc_fern_whitlock_9
-  sc6_design_office --> rc_npc_callum_reyes_10
-  sc6_hr_office --> rc_sc6_mail_pc_11
-  sc6_hr_office --> rc_sc6_sim_console_12
-  sc6_hr_office --> rc_sc6_concern_terminal_13
-  sc6_hr_office --> rc_sc6_review_pc_14
-  sc6_hr_office --> rc_sc6_contract_board_15
-  sc6_hr_office --> rc_sc6_status_screen_16
-  sc6_hr_office --> rc_sc6_outbox_17
-  sc6_it_room --> rc_sc6_gateway_18
+  sc6_lobby --> rc_npc_dr_priya_hale_okoro_1
+  rc_npc_dr_priya_hale_okoro_1 --> rc_sc6_office_keys_2
+  rc_npc_dr_priya_hale_okoro_1 --> rc_sc6_roe_copy_3
+  sc6_lobby --> rc_npc_agent_hax_4
+  sc6_design_office --> rc_sc6_noticeboard_5
+  sc6_design_office --> rc_npc_joss_amari_6
+  sc6_design_office --> rc_npc_ollie_baird_7
+  sc6_design_office --> rc_npc_fern_whitlock_8
+  sc6_design_office --> rc_npc_callum_reyes_9
+  sc6_hr_office --> rc_sc6_mail_pc_10
+  sc6_hr_office --> rc_sc6_sim_console_11
+  sc6_hr_office --> rc_sc6_concern_terminal_12
+  sc6_hr_office --> rc_sc6_review_pc_13
+  sc6_hr_office --> rc_sc6_contract_board_14
+  sc6_hr_office --> rc_sc6_status_screen_15
+  sc6_hr_office --> rc_sc6_outbox_16
+  sc6_it_room --> rc_sc6_gateway_17
 
   class sc6_lobby,sc6_design_office room
   class sc6_hr_office,sc6_it_room lock
-  class rc_sc6_case_file_1,rc_sc6_office_keys_3,rc_sc6_roe_copy_4,rc_sc6_noticeboard_6,rc_sc6_mail_pc_11,rc_sc6_sim_console_12,rc_sc6_concern_terminal_13,rc_sc6_review_pc_14,rc_sc6_contract_board_15,rc_sc6_status_screen_16,rc_sc6_outbox_17,rc_sc6_gateway_18 item
-  class rc_npc_dr_priya_hale_okoro_2,rc_npc_agent_hax_5,rc_npc_joss_amari_7,rc_npc_ollie_baird_8,rc_npc_fern_whitlock_9,rc_npc_callum_reyes_10 npc
+  class rc_npc_dr_priya_hale_okoro_1,rc_npc_agent_hax_4,rc_npc_joss_amari_6,rc_npc_ollie_baird_7,rc_npc_fern_whitlock_8,rc_npc_callum_reyes_9 npc
+  class rc_sc6_office_keys_2,rc_sc6_roe_copy_3,rc_sc6_noticeboard_5,rc_sc6_mail_pc_10,rc_sc6_sim_console_11,rc_sc6_concern_terminal_12,rc_sc6_review_pc_13,rc_sc6_contract_board_14,rc_sc6_status_screen_15,rc_sc6_outbox_16,rc_sc6_gateway_17 item
   class node_start start
 ```

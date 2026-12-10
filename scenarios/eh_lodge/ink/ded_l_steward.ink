@@ -142,6 +142,7 @@ Gwen Pryce: Lost property? Folk leave everything with me. Whose?
     ~ gwen_lp_quayle = true
     #give_item:checklist:lodge_lv_quayle_2
     Gwen Pryce: The evening's running order, hers.
+    Gwen Pryce: Take it through to her in the library, would you? She'll want it.
 - not gwen_lp2_quayle:
     ~ gwen_lp2_quayle = true
     #give_item:checklist:lodge_lv_quayle_4
@@ -157,12 +158,13 @@ Gwen Pryce: Lost property? Folk leave everything with me. Whose?
     ~ gwen_lp_menon = true
     #give_item:cable:lodge_lv_menon_2
     Gwen Pryce: A spare adaptor, Ravi's.
+    Gwen Pryce: Run it back to him in the hall, would you? He'll want it.
 - not gwen_lp2_menon:
     ~ gwen_lp2_menon = true
     #give_item:cable:lodge_lv_menon_4
     Gwen Pryce: Another adaptor, Ravi's. He's forever leaving them.
 - else:
-    Gwen Pryce: That's the lot of Ravi Menon's, love. Nothing more in the box.
+    Gwen Pryce: That's the lot of Ravi's, love. Nothing more in the box.
 }
 -> gwen_lp_menu
 
@@ -172,12 +174,13 @@ Gwen Pryce: Lost property? Folk leave everything with me. Whose?
     ~ gwen_lp_oduya = true
     #give_item:checklist:lodge_lv_oduya_2
     Gwen Pryce: A label off the display case, Delphine's.
+    Gwen Pryce: Take it through to her in the bar, would you? She'll want it.
 - not gwen_lp2_oduya:
     ~ gwen_lp2_oduya = true
     #give_item:checklist:lodge_lv_oduya_4
     Gwen Pryce: One more label off the display case, Delphine's. The last, mind.
 - else:
-    Gwen Pryce: That's the lot of Delphine Oduya's, love. Nothing more in the box.
+    Gwen Pryce: That's the lot of Delphine's, love. Nothing more in the box.
 }
 -> gwen_lp_menu
 
@@ -187,12 +190,13 @@ Gwen Pryce: Lost property? Folk leave everything with me. Whose?
     ~ gwen_lp_wrona = true
     #give_item:clipboard:lodge_lv_wrona_2
     Gwen Pryce: The harbour notice, Tomasz's.
+    Gwen Pryce: Take it through to him in the bar, would you? He'll want it.
 - not gwen_lp2_wrona:
     ~ gwen_lp2_wrona = true
     #give_item:clipboard:lodge_lv_wrona_4
     Gwen Pryce: A second notice to mariners, Tomasz's. They post them in twos.
 - else:
-    Gwen Pryce: That's the lot of Tomasz Wrona's, love. Nothing more in the box.
+    Gwen Pryce: That's the lot of Tomasz's, love. Nothing more in the box.
 }
 -> gwen_lp_menu
 
@@ -202,12 +206,13 @@ Gwen Pryce: Lost property? Folk leave everything with me. Whose?
     ~ gwen_lp_hargreaves = true
     #give_item:checklist:lodge_lv_hargreaves_2
     Gwen Pryce: A bookplate with Mei Lin's name on.
+    Gwen Pryce: Take it through to her in the library, would you? She'll want it.
 - not gwen_lp2_hargreaves:
     ~ gwen_lp2_hargreaves = true
     #give_item:checklist:lodge_lv_hargreaves_4
     Gwen Pryce: Another bookplate, Mei Lin's. There was a sheet of them.
 - else:
-    Gwen Pryce: That's the lot of Mei Lin Hargreaves's, love. Nothing more in the box.
+    Gwen Pryce: That's the lot of Mei Lin's, love. Nothing more in the box.
 }
 -> gwen_lp_menu
 
@@ -215,6 +220,7 @@ Gwen Pryce: Lost property? Folk leave everything with me. Whose?
 ~ gwen_lp_siobhan = true
 #give_item:binders:lodge_lv_siobhan_2
 Gwen Pryce: Membership forms, Siobhan's.
+Gwen Pryce: Leave it out by her office, would you? She'll want it.
 -> gwen_lp_menu
 
 === gwen_leave ===

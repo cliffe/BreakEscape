@@ -5,8 +5,20 @@ VAR kit_ca05_moved = false
 VAR kit_ca10_moved = false
 VAR kit_ca03_choice = ""  // Synced scenario global
 VAR kit_ca03_done = false  // Synced scenario global
+VAR kit_ca03_there = false  // Synced scenario global: she has reached the spare desk (ca03 only; false elsewhere)
+VAR kit_ca03_out = false  // Synced scenario global: the sign-out is under way (ca03 only; false elsewhere)
 
 === start ===
+// A question that is pending (she is at the spare desk, the caller is on the line, no answer yet) wins
+// over the ambient line, so a first talk before the ask bark lands goes straight to it.
+{ kit_ca03_there && kit_ca03_out && !kit_ca03_done && kit_ca03_choice == "":
+    -> ca03_ask
+}
+// The sign-out has started but she is not at the spare desk yet (no question to answer): say where to find her.
+{ kit_ca03_out && !kit_ca03_there && !kit_ca03_done && kit_ca03_choice == "":
+    Anjali Rao: I'm just going over to the spare desk. Come and find me there in a minute.
+    -> bye
+}
 { kit_defend_done:
     { kit_ep == "ca03": -> ca03 }
     { kit_ep == "ca05": -> ca05 }
@@ -42,16 +54,19 @@ Anjali Rao: There's a caller saying he's from IT. He wants me to read him the nu
     Anjali Rao: If he isn't really from IT, reading him that number lets him straight into the account. #delivery: thinking aloud, wary
     -> menu
 + [Don't read it out. Hang up and report it.]
+    { kit_ca03_choice != "asked": -> ca03_ask }
     ~ kit_ca03_choice = "stop"
     Anjali Rao: Right. Phone down, and I'll report it. #delivery: decisive
     #exit_conversation
     -> DONE
 + [Read it to him so the error clears.]
+    { kit_ca03_choice != "asked": -> ca03_ask }
     ~ kit_ca03_choice = "read"
     Anjali Rao: Reading it out now. #delivery: helpful, unbothered
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca03_choice != "asked": -> ca03_ask }
     ~ kit_ca03_choice = "silent"
     #exit_conversation
     -> DONE

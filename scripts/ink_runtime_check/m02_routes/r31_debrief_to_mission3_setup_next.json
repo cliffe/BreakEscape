@@ -1,0 +1,9 @@
+{
+ "globals": { "ransom_decision_made": true, "paid_ransom": false, "bed2_arrested": true, "bed2_back": true, "bed2_arrest_known_at_decision": true, "bed2_warning_seen": true, "advised_board_refuse": true },
+ "steps": [
+  { "note": "R31 (ZDVM live gap): the debrief reaches mission_3_setup by 'What's next?'." },
+  { "talk": "debrief", "knot": "final_reflection", "picks": ["What's next"] },
+  { "said": ["They scanned 214 hospitals", "Their invoice bills Ghost for target selection"] },
+  { "maxRun": 9 }
+ ]
+}

@@ -44,7 +44,8 @@
           "fact": "c_b_office",
           "type": "grant_fact"
         }
-      ]
+      ],
+      "referenced": true
     },
     {
       "id": "office_note",

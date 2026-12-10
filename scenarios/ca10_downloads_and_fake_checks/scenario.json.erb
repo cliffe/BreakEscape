@@ -154,7 +154,16 @@
       "id": "kit_ca10_t_done_out",
       "startOnGlobal": "kit_ca10_out",
       "delayMs": 145000,
-      "condition": "!globalVars.kit_ca10_done && globalVars.kit_ca10_asked !== true",
+      "condition": "!globalVars.kit_ca10_done && globalVars.kit_ca10_asked !== true && globalVars.kit_ca10_there !== true",
+      "setGlobal": {
+        "kit_ca10_done": true
+      }
+    },
+    {
+      "id": "kit_ca10_t_done_late",
+      "startOnGlobal": "kit_ca10_out",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca10_done",
       "setGlobal": {
         "kit_ca10_done": true
       }
@@ -592,6 +601,7 @@
         "allPhishRight": "Every fake page was caught, with every tell named.",
         "noBlameLine": "These pages are built to look ordinary, and a familiar site that has been hacked is the hardest of all. A miss here just shows what to look for; reporting fast, even after you've clicked or pasted, is what limits the damage, and nobody is in trouble for it.",
         "mondayCard": "On Monday: get software from Quayholt Apps, not from adverts or search results; read the address before you sign in; and if a page ever tells you to paste, run, install, update, call or allow, close it. If you did any of those, report it straight away using the route in the box below, and don't restart or clear anything.",
+        "endCardHabit": "Close and report any web page that tells you to paste, run, install or call.",
         "defendOnly": "These pages are built to look like an ordinary morning's browsing, and anyone can be caught by one, a familiar site that has been hacked most of all. Any you were caught out by are shown below, with what gave each one away and the safe way through.",
         "defendIntro": "Now you swap seats. The kiosk has a morning of web pages open, each the kind that turns up while you work. For each one, decide whether to carry on, close and report, or go the trusted way. The rule holds as you go: no honest web page ever needs you to paste, run, install or call.",
         "conceptPanel": [
@@ -1509,6 +1519,17 @@
               "askCueUntil": "kit_ca10_check_choice",
               "askCueMs": 45000,
               "askCueQuiet": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca10_asked",
+              "condition": "value === true && globalVars.kit_ca10_asked === true && globalVars.kit_ca10_out === true && globalVars.kit_ca10_check_choice === '' && !globalVars.kit_ca10_done",
+              "onceOnly": true,
+              "delayMs": 30000,
+              "askCue": true,
+              "fireDuringMinigame": true,
+              "whenInView": true,
+              "askCueUntil": "kit_ca10_check_choice",
+              "askCueMs": 15000
             }
           ]
         }
@@ -1625,8 +1646,7 @@
           "position": {
             "x": 1.125,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         }
       ]
     }

@@ -1,0 +1,18 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {},
+  "steps": [
+    {
+      "note": "Before she arrives the start knot is the holding line"
+    },
+    {
+      "talk": "v2",
+      "knot": "start"
+    },
+    {
+      "said": [
+        "wait here"
+      ]
+    }
+  ]
+}

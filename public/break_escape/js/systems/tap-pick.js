@@ -135,8 +135,8 @@ export function farUnderTap({ objectsUnderTap = [], npcUnderTap = null, npcsUnde
  * out-of-reach object or NPC is under the tap (farUnderTap), in-reach candidates that are only
  * near the tap drop out and those under it stay; a far thing never joins the list (the user's
  * rule: out of reach, just walk there). When the only in-reach things under the tap are seats
- * and a far object is under it too, the list is empty and the object branch walks to the far
- * object (seatsGiveWay, D6). A hostile NPC never joins a list (D12): the handler strikes or
+ * and a far object or a far NPC on her figure is under it too, the list is empty and the handler
+ * walks to the far thing (seatsGiveWay, D6). A hostile NPC never joins a list (D12): the handler strikes or
  * walks towards one under the tap before it gathers. An in-reach object under the tap on its own
  * pixels (candidate.onObjectPixels) drops in-reach NPCs that are not under the tap (R2 m1).
  * With nothing far under the tap the list is returned as kept (the same array when nothing
@@ -158,17 +158,18 @@ export function tapPickList(candidates, farObjects, farOthers = []) {
     const pointedAt = list.some(c => c && c.isObject && !c.isChair && c.onObjectPixels);
     const kept = pointedAt ? list.filter(c => !(c && c.isNpc && !c.underTap)) : list;
     if (!far.length && !others.length) return kept;
-    if (seatsGiveWay(kept, far)) return [];
+    if (seatsGiveWay(kept, far.concat(others))) return [];
     return kept.filter(c => c && c.underTap);
 }
 
 /**
- * Seats give way (overlap plan D6): true when a far non-seat object is under the tap and every
- * in-reach thing under the tap is a seat or swivel prop, with at least one of them (R4 m6: an
- * empty set must not reorder the object branch). The object branch then walks to the far object.
+ * Seats give way (overlap plan D6): true when a far non-seat thing (an object, or an NPC on her
+ * figure) is under the tap and every in-reach thing under the tap is a seat or swivel prop, with
+ * at least one of them (R4 m6: an empty set must not reorder the object branch). The handler then
+ * walks to the far object or NPC.
  *
  * @param {Array<{underTap?:boolean,isChair?:boolean}>} candidates - the in-reach list
- * @param {Array<object>} farObjects - far non-seat objects under the tap (farUnderTap)
+ * @param {Array<object>} farObjects - far non-seat things under the tap (farUnderTap, plus far NPCs)
  * @returns {boolean}
  */
 export function seatsGiveWay(candidates, farObjects) {
@@ -587,7 +588,9 @@ const PROGRESS_PX = 2;          // feet movement that counts as progress
  * @param {object} deps
  * @param {function(object): boolean} deps.inReach - isObjectInInteractionRange
  * @param {function(): boolean} deps.isMoving - the player is on a click-to-move path
- * @param {function(object): void} deps.use - face the object and interact with it
+ * @param {function(object, {via: string}): void} deps.use - face the object and interact with it. `via` says
+ *   what ended the walk: 'stopped' (it ended in reach), 'moving' (in reach while it still moved, with
+ *   deps.inReachWhileMoving) or 'retried' (after one onPartial step, whichever of the two ended it)
  * @param {function(): boolean} [deps.busy] - a minigame, menu or dialog is open
  * @param {function(): boolean} [deps.minigameOpen] - older name for busy
  * @param {function(): ?{x:number,y:number}} [deps.feet] - the player's feet, for progress
@@ -595,6 +598,10 @@ const PROGRESS_PX = 2;          // feet movement that counts as progress
  * @param {function(object): void} [deps.onStoppedShort] - the walk ended out of reach: say so (R3 m1)
  * @param {function(object): boolean} [deps.onPartial] - inReach was false: return true after starting one
  *   more step, which keeps the walk pending (the overlap walk's retry, review R5 n3)
+ * @param {function(object): boolean} [deps.inReachWhileMoving] - the target is already in reach while the walk
+ *   still moves: use it now, stopping the walk first (the NPC talk watcher only; every other use waits for
+ *   the stop). Runs after the alive and busy tests, before the blocked test
+ * @param {function(): void} [deps.stopWalk] - stops the click-to-move walk (with inReachWhileMoving)
  * @param {function(object): boolean} [deps.alive] - the target is still there; replaces the object
  *   check, so the target can be a list (the overlap walk's hits, overlap plan D2)
  */
@@ -624,18 +631,26 @@ export function createPendingTapUse(deps) {
             if (still > PENDING_TAP_USE_MS || !o || !alive(o)) { pending = null; return; }
             if (busy()) { pending = null; return; }
             if (deps.isMoving()) {
+                let early = false;
+                try { early = !!deps.inReachWhileMoving?.(o); } catch (e) { early = false; }
+                if (early) {
+                    pending = null;
+                    try { deps.stopWalk?.(); } catch (e) { /* the use still runs */ }
+                    deps.use(o, { via: p.retried ? 'retried' : 'moving' });
+                    return;
+                }
                 if (deps.feet && still > BLOCKED_MS) {
                     pending = null;
                     try { deps.onBlocked?.(o); } catch (e) { /* the message only */ }
                 }
                 return;
             }
-            if (deps.inReach(o, now)) { pending = null; deps.use(o); return; }
+            if (deps.inReach(o, now)) { pending = null; deps.use(o, { via: p.retried ? 'retried' : 'stopped' }); return; }
             // Stopped with part of the target in reach: one more step may be started (overlap walk)
             if (deps.onPartial) {
                 let more = false;
                 try { more = !!deps.onPartial(o, now); } catch (e) { more = false; }
-                if (more) { p.progressAt = now; p.feet = feetNow(); return; }
+                if (more) { p.progressAt = now; p.feet = feetNow(); p.retried = true; return; }
             }
             if (still > STOPPED_SHORT_MS) {
                 pending = null;

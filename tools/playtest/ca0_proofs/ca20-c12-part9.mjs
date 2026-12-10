@@ -49,7 +49,7 @@ await ev(() => window.stateSync.writeGlobal('ca20_call_due', true));
 R.answered = await answerRing();
 if (!R.answered) { save(); R.layer = await ev(() => document.getElementById('phone-ring-layer')?.outerHTML?.slice(0, 600) ?? null); R.ringerKeys = await ev(() => { const r = window.phoneRinger; return r ? Object.keys(r).slice(0, 40) : null; }); R.ringerState = await ev(() => { try { return JSON.stringify(window.phoneRinger.state?.() ?? window.phoneRinger.getState?.() ?? null).slice(0, 600); } catch (e) { return String(e); } }); R.logs = L.log.filter(l => /ring|call|lorna|phone/i.test(l)).slice(-25); save(); console.log('NO RING', JSON.stringify({ gv: await GV(), layer: R.layer, keys: R.ringerKeys, st: R.ringerState, logs: R.logs }).slice(0, 4000)); await L.browser.close(); process.exit(0); }
 await snap('call_open', 1000);
-if (mode === 'path1') { await talk('Read out the alarm code', 'read'); }
+if (mode === 'path1') { await talk('Go on then', 'read'); }
 else if (mode === 'path2') {
   await talk("call you back", 'defer');
   // ring back from the cafe via the phone

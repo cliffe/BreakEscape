@@ -107,10 +107,12 @@ test('a scripted scene due while a call is ringing sends it back to the queue; i
         await w.advance(700);
         assert.equal(w.fw.currentMinigame._sceneType, 'person-chat');
         assert.equal(w.ringer.stateOf('caller'), 'queued');
-        assert.equal(w.banner(), null);
+        assert.equal(w.win.document.querySelector('.incoming-call-answer'), null, 'no Answer while the scene runs');
+        assert.match(w.banner().textContent, /call waiting/, 'the waiting pill says a call is owed');
         w.fw.endMinigame(true);
         await w.advance(400);
         assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        assert.ok(w.win.document.querySelector('.incoming-call-answer'), 'the banner is back');
     } finally { w.restore(); }
 });
 

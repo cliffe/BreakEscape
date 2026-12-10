@@ -301,12 +301,13 @@ test('kit conformance: pools, quiet gate, mappings and kiosk text in every shell
 // ---- plan 4.5 chain rules ----------------------------------------------------------------------
 // A chain shell is one with the step-away panel. Every kit mapping (host and kit staff) is walked.
 // _comment: engine-ignored note, used by retired-in-place slots that keep later once-only indices.
-const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'fireDuringMinigame', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'unlockTask', 'unlockAim', 'completeTask', 'skipTask'];
+const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'whenInView', 'fireDuringMinigame', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'unlockTask', 'unlockAim', 'completeTask', 'skipTask'];
 // Bark gates. The ask bark (a targetKnot bark on there, and its game_loaded re-arm copy) does not read kit_quiet in a
 // shell with the done backstop: reopening and closing the debrief sets kit_quiet false, which would drop the ask.
 // It reads !done and an empty choice instead. A follow-through bark on the answer reads !done and may keep or drop
 // kit_quiet (nothing that sets done reads it). Every other chain bark keeps kit_quiet === true.
-const hasBackstop = (sc) => (sc.timers || []).some((t) => /^kit_ca\d+_t_done_out$/.test(t.id));
+// "has an ask": the out-based backstop timer, or (ca07, whose set piece asks for no backstop) the ask-based done timer
+const hasBackstop = (sc) => (sc.timers || []).some((t) => /^kit_ca\d+_t_done_out$/.test(t.id) || /^kit_ca\d+_asked$/.test(t.startOnGlobal || ''));
 // Tarrowby lost-bark fix: the lead-in (ask) bark of these three drops !done and reads only the live choice (the kit set piece's
 // `leadInNoDone`), so a done timer that flips while the player is in a minigame cannot drop it. The ask mapping beside it keeps !done.
 const LEAD_IN_NO_DONE = new Set(['ca02', 'ca06', 'ca15']);
@@ -343,6 +344,8 @@ const barkGateOk = (m, sc) => {
   }
   return /globalVars\.kit_quiet === true/.test(c);
 };
+// the second ask cue (the step-away reminder) is appended after the re-arm mappings: no setGlobal, askCue, starts on an *_asked global
+const isReminderMap = (m) => m.askCue === true && !m.setGlobal && /^global_variable_changed:.*_asked$/.test(String(m.eventPattern));
 const globalsRead = (cond) => [...String(cond || '').matchAll(/globalVars\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
 // the gate A fixture (test_ca_office_kit) is a hand-built probe with its own targetKnot chain: not held to the generated-chain rules
 const chainShells = () => kitShellNames().filter((n) => stepAwayOn(readShell(n).social.awarenessEpisode) && !kitRows.find((r) => r.id === n)?.fixture);
@@ -1127,7 +1130,7 @@ test('wave 3: chain barks, the walk, the partner and the timer have the shape th
       // (65000 + the 60000 backstop = 125000); t_there is the arrival fallback and t_tail lapses the answer to silent.
       const T = (id) => (sc.timers || []).find((x) => x.id === `kit_ca19_t_${id}`);
       assert.deepEqual([t.startOnGlobal, t.delayMs, t.condition, t.setGlobal], ['kit_ca19_asked', 65000, `!globalVars.${done}`, { [done]: true }], `${name}: t_done starts on the ask`);
-      assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [out, 125000, `!globalVars.${done} && globalVars.kit_ca19_asked !== true`, { [done]: true }], `${name}: t_done_out backstop`);
+      assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [out, 125000, `!globalVars.${done} && globalVars.kit_ca19_asked !== true && globalVars.kit_ca19_there !== true`, { [done]: true }], `${name}: t_done_out backstop`);
       assert.deepEqual([T('there').startOnGlobal, T('there').delayMs, T('there').condition, T('there').setGlobal], [out, 12000, '!globalVars.kit_ca19_there', { kit_ca19_there: true }], `${name}: t_there`);
       assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal], ['kit_ca19_asked', 45000, "globalVars.kit_ca19_restart_choice === ''", { kit_ca19_restart_choice: 'silent' }], `${name}: t_tail`);
     } else if (w.ep === 'ca03') {
@@ -1135,7 +1138,7 @@ test('wave 3: chain barks, the walk, the partner and the timer have the shape th
       // because Anjali's arrival is the walk's own npc_arrived mapping.
       const T = (id) => (sc.timers || []).find((x) => x.id === `kit_ca03_t_${id}`);
       assert.deepEqual([t.startOnGlobal, t.delayMs, t.condition, t.setGlobal], ['kit_ca03_asked', 65000, `!globalVars.${done}`, { [done]: true }], `${name}: t_done starts on the ask`);
-      assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [out, 125000, `!globalVars.${done} && globalVars.kit_ca03_asked !== true`, { [done]: true }], `${name}: t_done_out backstop`);
+      assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [out, 125000, `!globalVars.${done} && globalVars.kit_ca03_asked !== true && globalVars.kit_ca03_there !== true`, { [done]: true }], `${name}: t_done_out backstop`);
       assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal], ['kit_ca03_asked', 45000, "globalVars.kit_ca03_choice === ''", { kit_ca03_choice: 'silent' }], `${name}: t_tail`);
     } else if (w.ep === 'ca11') {
       // ca11 (room-beat fix, 2026-12-05): the tray beat is chat-driven. Yusuf's tray_done sets the done global, so no
@@ -1181,7 +1184,7 @@ test('wave 3: chain barks, the walk, the partner and the timer have the shape th
       assert.deepEqual([pm0.indexOf(twin), pm0.indexOf(ask)], [4, 5], `${name}: ask records appended last, bark twin first`);
       assert.ok(pm0[6].eventPattern === 'conversation_closed:kit_darren_price' && pm0[6].setGlobal.kit_ca19_restart_choice === 'silent', `${name}: closing the chat unanswered lapses to silent`);
       assert.ok(pm0[8].eventPattern === `global_variable_changed:${done}` && pm0[8].setGlobal.kit_ca19_restart_choice === 'silent' && /=== 'asked'/.test(pm0[8].condition), `${name}: done turns asked into silent`);
-      assert.deepEqual(pm0.slice(9).map((m) => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded'], `${name}: the three re-arm records are last`);
+      assert.deepEqual(pm0.slice(9).map((m) => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded', 'global_variable_changed:kit_ca19_asked'], `${name}: the three re-arm records, then the second ask cue, are last`);
       assert.ok(pm0[11].askCue === true && pm0[11].whenPerceivable === true && pm0[9].bark === twin.bark, `${name}: re-arm copies of the twin and the cue`);
       const dn = pm0[7];
       assert.ok(dn.delayMs === 4000 && dn.setGlobal[done] === true && dn.eventPattern === 'global_variable_changed:kit_ca19_restart_choice', `${name}: an answer sets done after four seconds`);
@@ -1582,7 +1585,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     // from a mapping that is last in the colleague's list, onceOnly, && only; the knot re-offers while the choice is 'asked'
     // R1205: ca09 timer raised 12000 -> 30000 ms so a slower reader of Chidi's screen is not auto-silenced (upper bound 30000).
     if (ep === 'ca09') {
-      const last = cm.filter((m) => m.eventPattern !== 'game_loaded').slice(-1)[0];   // the three re-arm mappings are appended after it
+      const last = cm.filter((m) => m.eventPattern !== 'game_loaded' && !isReminderMap(m)).slice(-1)[0];   // the re-arm mappings and the reminder cue are appended after it
       assert.ok(last.eventPattern === `conversation_closed:kit_${w.stub}` && last.onceOnly === true && !last.condition.includes('||') && last.condition.split(' && ').includes("globalVars.kit_ca09_note_seen !== true") && last.condition.includes(`${ch} === 'asked'`) && last.setGlobal && last.setGlobal.kit_ca09_closed_unseen === true, `${name}: last mapping marks an unseen close`);
       const tu = (sc.timers || []).find((t) => t.id === 'kit_ca09_t_unseen');
       assert.ok(tu && tu.startOnGlobal === 'kit_ca09_closed_unseen' && tu.delayMs >= 6000 && tu.delayMs <= 30000 && tu.condition === `globalVars.${ch} === 'asked' && globalVars.kit_ca09_note_seen !== true` && tu.setGlobal[ch] === 'silent', `${name}: unseen-close timer settles asked to silent`);
@@ -1605,7 +1608,9 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     assert.ok(fb && fb.startOnGlobal === asked && fb.setGlobal[done] === true && fb.condition === `!globalVars.${done}` && fb.delayMs === (ep === 'ca15' ? 160000 : 85000), `${name}: done fallback`);
     // backstop: done is also set 60 s after the ask's own tail, started from out alone (reload / reopened-debrief cannot strand it)
     const fbo = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done_out`);
-    assert.ok(fbo && fbo.startOnGlobal === `kit_${ep}_out` && fbo.setGlobal[done] === true && fbo.condition === `!globalVars.${done} && globalVars.${asked} !== true` && fbo.delayMs === fb.delayMs + 60000, `${name}: done backstop from out`);
+    // ca07 (noBackstop, 2026-12-09): a held ask (waits until perceivable) must not be cut off by a clock from out, so its shell has none
+    if (ep === 'ca07') assert.equal(fbo, undefined, `${name}: no out-based backstop (noBackstop)`);
+    else assert.ok(fbo && fbo.startOnGlobal === `kit_${ep}_out` && fbo.setGlobal[done] === true && fbo.condition === `!globalVars.${done} && globalVars.${asked} !== true && globalVars.kit_${ep}_${ep === 'ca09' ? 'note_up' : 'there'} !== true` && fbo.delayMs === fb.delayMs + 60000, `${name}: done backstop from out`);
     // the ask is gated on not answered and not done; the re-arm copies the same and add asked !== true / === true
     assert.ok(ask.condition.includes(`!globalVars.${done}`) && ask.condition.includes(`globalVars.${ch} === ''`) && !/kit_quiet/.test(ask.condition) && ask.askCue === true && ask.askCueUntil === ch && ask.askCueMs === (ep === 'ca15' ? 90000 : 45000), `${name}: ask gated on !done and empty choice, no kit_quiet, marker lasts the reply window`);
     const rearm = cm.filter((m) => m.eventPattern === 'game_loaded');
@@ -1613,11 +1618,14 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     // re-arms come after every mapping that existed before the tail keys were added; only the piece's named tailKeys (ca07's Trust
     // bark, added after the re-arms were shipped, so no earlier mapping's index moves) may follow them, and none of those is a re-arm
     const tailN = (readKit(`${w.company}.json`).setPieces[w.setPiece].tailKeys || []).length;
-    assert.ok(cm.slice(cm.length - tailN).every((m) => m.eventPattern !== 'game_loaded'), `${name}: the ${tailN} tail mapping(s) are not re-arms`);
-    assert.deepEqual(cm.slice(0, cm.length - tailN).slice(-3), rearm, `${name}: re-arm mappings are appended last (before only the named tail keys)`);
+    // the second ask cue (the reminder) is the newest mapping, after the tail keys: it comes off first
+    const cmR = cm.filter((m) => !isReminderMap(m));
+    assert.ok(cm.slice(cmR.length).every(isReminderMap), `${name}: only reminder cues follow the tail keys`);
+    assert.ok(cmR.slice(cmR.length - tailN).every((m) => m.eventPattern !== 'game_loaded'), `${name}: the ${tailN} tail mapping(s) are not re-arms`);
+    assert.deepEqual(cmR.slice(0, cmR.length - tailN).slice(-3), rearm, `${name}: re-arm mappings are appended last (before only the named tail keys)`);
     if (!(name in W5 || name in W6)) {
       // every walk has a fallback timer
-      const walkTimers = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${ep}_t_`) && !['tail', 'done', 'done_out'].includes(t.id.split('_t_')[1]));
+      const walkTimers = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${ep}_t_`) && !['tail', 'done', 'done_out', 'done_late'].includes(t.id.split('_t_')[1]));
       assert.ok(walkTimers.length >= 1, `${name}: a walk fallback timer`);
       // R1205: ca09 kit_ca09_t_unseen is a settle timer (30 s), not a walk fallback; its own 6-30 s bound is asserted in the ca09 block above.
       assert.ok(walkTimers.filter((t) => t.id !== 'kit_ca09_t_unseen').every((t) => t.delayMs >= 6000 && t.delayMs <= 20000), `${name}: walk fallbacks 6-20 s`);
@@ -1976,7 +1984,8 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
       ep === 'ca06' ? [ch, 45000, `globalVars.${ch} === 'asked'`, { [ch]: w.silent }] : [`kit_${ep}_asked`, 45000, `globalVars.${ch} === ''`, { [ch]: w.silent }], `${name}: t_tail`);
     assert.deepEqual([T('done').startOnGlobal, T('done').delayMs, T('done').condition, T('done').setGlobal], [`kit_${ep}_asked`, 85000, c.nD, { [`kit_${ep}_done`]: true }], `${name}: t_done`);
     // the backstop: started from out alone, 60 s after t_done would have fired
-    assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [`kit_${ep}_out`, 85000 + 60000, `${c.nD} && globalVars.kit_${ep}_asked !== true`, { [`kit_${ep}_done`]: true }], `${name}: t_done_out backstop`);
+    if (ep === 'ca07') assert.equal(T('done_out'), undefined, `${name}: ca07 has no t_done_out (noBackstop)`);
+    else assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [`kit_${ep}_out`, 85000 + 60000, `${c.nD} && globalVars.kit_${ep}_asked !== true && globalVars.kit_${ep}_${ep === 'ca09' ? 'note_up' : 'there'} !== true`, { [`kit_${ep}_done`]: true }], `${name}: t_done_out backstop`);
   });
 });
 
@@ -2039,8 +2048,8 @@ test('wave 5: replacement for the fallback-timer case: no mapping reads npc_arri
   w56Each((name, w, sc) => {
     const mappings = [...sc.rooms.training_room.npcs.filter((n) => n.id.startsWith('kit_')).flatMap((n) => w3Maps(n)), ...w3Maps(hostOf(sc))];
     assert.ok(!mappings.some((m) => /^npc_arrived/.test(m.eventPattern)), `${name}: no mapping reads npc_arrived`);
-    const ids = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${w.ep}_t_`)).map((t) => t.id.split('_t_')[1]).sort();
-    assert.deepEqual(ids, (w.ep === 'ca14' ? ['done', 'done_out', 'tail', 'there', 'unseen'] : ['done', 'done_out', 'tail', 'there']), `${name}: the timers`);
+    const ids = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${w.ep}_t_`)).map((t) => t.id.split('_t_')[1]).filter((i) => i !== 'done_late').sort();   // done_late: the heldAskAware 300 s fallback
+    assert.deepEqual(ids, (w.ep === 'ca14' ? ['done', 'done_out', 'tail', 'there', 'unseen'] : w.ep === 'ca07' ? ['done', 'tail', 'there'] : ['done', 'done_out', 'tail', 'there']), `${name}: the timers`);
   });
 });
 
@@ -2158,8 +2167,8 @@ test('wave 5: ca14 seen gate: two object_interacted host mappings, close needs s
   assert.ok(seenMaps.every((m) => m.onceOnly === true && JSON.stringify(m.setGlobal) === '{"kit_ca14_seen":true}'), 'seen mappings are onceOnly and set only seen');
   const lm = w5CM(sc, w);
   // the three game_loaded re-arm mappings are appended after it (the server keys a mapping by index), so it is the last of the rest
-  assert.deepEqual(lm.slice(-3).map((m) => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded'], 'the re-arm mappings are last');
-  const last = lm.filter((m) => m.eventPattern !== 'game_loaded').slice(-1)[0];
+  assert.deepEqual(lm.filter((m) => !isReminderMap(m)).slice(-3).map((m) => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded'], 'the re-arm mappings are last');
+  const last = lm.filter((m) => m.eventPattern !== 'game_loaded' && !isReminderMap(m)).slice(-1)[0];
   assert.deepEqual([last.eventPattern, last.condition, last.onceOnly, last.setGlobal], ['conversation_closed:kit_lorna_easton', `globalVars.${w.choice} === 'asked' && ${c.O} && globalVars.kit_ca14_seen !== true`, true, { kit_ca14_closed_unseen: true }], 'the unseen close is last in Lorna\'s list');
   const tu = (sc.timers || []).find((t) => t.id === 'kit_ca14_t_unseen');
   assert.deepEqual([tu.startOnGlobal, tu.delayMs, tu.condition, tu.setGlobal], ['kit_ca14_closed_unseen', 60000, `globalVars.${w.choice} === 'asked' && globalVars.kit_ca14_seen !== true`, { [w.choice]: 'silent' }], 't_unseen');

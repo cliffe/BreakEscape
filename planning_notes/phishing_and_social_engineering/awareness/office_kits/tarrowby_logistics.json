@@ -163,6 +163,7 @@
       }
     },
     "ca06_notice": {
+      "heldAskAware": true,
       "rearmGuard": "globalVars.kit_ca06_debriefed !== true",
       "leadInNoDone": true,
       "tailFromChoice": true,
@@ -408,6 +409,7 @@
       }
     },
     "ca09_note_on_screen": {
+      "heldAskAware": "kit_ca09_note_up",
       "globals": {
         "kit_ca09_note_up": false,
         "kit_ca09_note_seen": false,
@@ -798,6 +800,7 @@
       }
     },
     "ca15_found_stick": {
+      "heldAskAware": true,
       "leadInNoDone": true,
       "replyMs": 90000,
       "globals": {
@@ -1220,6 +1223,7 @@
       }
     },
     "ca02_enable_editing": {
+      "heldAskAware": true,
       "leadInNoDone": true,
       "_note": "ca02 colleague request (WAVE5_BUILD.md s7). Chidi, the fleet coordinator, has opened a CV for the driver job. The page is blank except for a box telling him to enable editing, then content. Word's yellow bar shows on any file from email, so the lure is the document's own text. Wrong or no answer: Fatima, the host, says IT have cut Chidi's machine off (row 8, a host mapping), and the PC shows the isolated look (moved). Right answer (report): done after 4 s. Chidi is frozen on needs and never suspended. Zainab is suspended on out and resumed on done, with no lines and no walk, so she cannot talk over Chidi. D290: Trusting Liam's look-alike careers link (e2_portfolio_lookalike) leaves kit_ca02_portal_caught false (the engine writes the caught side only: Report, Delete or Verify sets it); 9 s after Chidi's ask Fatima says the password line, once, whenPerceivable, and only if Chidi's choice has not already started the enable reaction (enable or silent), so her two lines can never overlap.",
       "globals": {

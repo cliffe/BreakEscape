@@ -110,7 +110,7 @@ module BreakEscape
     # Cache keys of the person-chat batch: the extractor's entries outside chatter pools, barks and
     # office-life knots.
     def person_chat_keys(knots)
-      stories = @extractor.hosts.to_h { |h| [h['id'], h['storyPath']] }
+      stories = (@extractor.hosts + @extractor.narration_hosts).to_h { |h| [h['id'], h['storyPath']] }
       @extractor.entries.reject do |e|
         CHATTER_PATHS.include?(e.path) ||
           knots.key?([stories[e.source], TtsLineExtractor.line_knot(e.path.to_s.split(':', 2).last)])

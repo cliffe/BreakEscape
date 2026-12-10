@@ -113,6 +113,7 @@ module ValidateSocial
         done = done_global(ep, set)
         issues.concat(result_global_checks(ctx, ep, set))
         issues.concat(player_sent_auth_checks(ctx, ep, set)) if full?(ep)
+        issues.concat(desk_mode_checks(ctx, ep, set))
       end
       issues.concat(conclusion_checks(ctx, ep, done)) if done
       issues.concat(state_global_checks(ctx, id))
@@ -1327,9 +1328,44 @@ module ValidateSocial
 
     SD_FIND_KINDS = %w[oneSlip bothStopped visitThrough].freeze
     SD_TEXT_KEYS = %w[heading intro unsetLabel stripLabel runLabel runHint carryLabel carryHint repliesLabel visitsLabel findsLabel
-                      pointsLabel stillLabel earliestLabel stateOpen stateStopped statePassed].freeze
+                      pointsLabel stillLabel earliestLabel stateOpen stateStopped statePassed rerunLabel findShownLabel findNotShownLabel chipSetLabel chipUnsetLabel replyHeldTag replySlipTag].freeze
     SD_WEEK_KEYS = (%w[mode week visits finds minRuns points pickGlobals] + SD_TEXT_KEYS).freeze
     SD_MAX_CALLS = 10
+
+    SD_MAX_SHORT = 6
+    SD_FIND_PLACEHOLDERS = %w[held slips].freeze
+
+    # A find's near / none text: a plain string, or { zero?, one?, many } with many present. Any {word} must be
+    # {held} or {slips}: a typo such as {slipz} would show its braces to the learner.
+    def self.sd_count_text_checks(value, label, issues)
+      if value.is_a?(Hash)
+        unknown = value.keys - %w[zero one many]
+        issues << err("#{label} has unknown keys #{unknown.inspect}; use zero, one and many") unless unknown.empty?
+        issues << err("#{label}.many is empty or missing; it is the wording for any other count") unless sd_str?(value['many'])
+        value.each do |k, v|
+          next unless %w[zero one many].include?(k)
+
+          issues << err("#{label}.#{k} is empty or not a string") unless sd_str?(v)
+          sd_placeholder_check(issues, "#{label}.#{k}", v, SD_FIND_PLACEHOLDERS) if v.is_a?(String)
+        end
+      elsif !sd_str?(value)
+        issues << err("#{label} is empty or not a string (or a { zero?, one?, many } object)")
+      else
+        sd_placeholder_check(issues, label, value, SD_FIND_PLACEHOLDERS)
+      end
+    end
+
+    # Reports a {word} that is not in `allowed`, or a stray brace. Returns true when clean.
+    def self.sd_placeholder_check(issues, label, text, allowed)
+      return true unless text.is_a?(String)
+
+      bad = text.scan(/\{[^{}]*\}/).reject { |t| allowed.include?(t[1..-2]) }
+      bad << '{' if text.gsub(/\{[^{}]*\}/, '').match?(/[{}]/)
+      return true if bad.empty?
+
+      issues << err("#{label} has #{bad.map { |b| "'#{b}'" }.join(', ')}; the only placeholders are #{allowed.empty? ? 'none (no braces here)' : allowed.map { |a| "{#{a}}" }.join(' and ')}")
+      false
+    end
 
     def self.sd_str?(value)
       value.is_a?(String) && !Mail.blank?(value)
@@ -1459,7 +1495,7 @@ module ValidateSocial
     end
 
     def self.sd_options_checks(options, label, issues)
-      return sd_bad(issues, "#{label}.options must be an array of { id, label, holds, reply? }") unless options.is_a?(Array)
+      return sd_bad(issues, "#{label}.options must be an array of { id, label, holds, reply?, result? }") unless options.is_a?(Array)
 
       ok = true
       options.each_with_index do |o, j|
@@ -1468,6 +1504,9 @@ module ValidateSocial
 
         %w[id label].each { |k| ok = sd_bad(issues, "#{ol}.#{k} is empty or missing") unless sd_str?(o[k]) }
         ok = sd_bad(issues, "#{ol}.holds must be true or false") unless [true, false].include?(o['holds'])
+        ok = sd_bad(issues, "#{ol}.result is empty or not a plain string") if o.key?('result') && !sd_str?(o['result'])
+        ok = sd_bad(issues, "#{ol}.short is empty, not a plain string or longer than #{SD_MAX_SHORT} characters (it sits on a day chip)") if o.key?('short') && !(sd_str?(o['short']) && o['short'].length <= SD_MAX_SHORT)
+        ok = sd_placeholder_check(issues, "#{ol}.result", o['result'], []) && ok if o['result'].is_a?(String)
         next unless o.key?('reply')
 
         ok = sd_bad(issues, "#{ol}.reply is empty or not a plain string") unless sd_str?(o['reply'])
@@ -1575,7 +1614,8 @@ module ValidateSocial
         next issues << err("#{label} must be an object") unless f.is_a?(Hash)
 
         %w[id ask shown].each { |k| issues << err("#{label}.#{k} is empty or missing") unless sd_str?(f[k]) }
-        issues << err("#{label}.near is empty or not a string") if f.key?('near') && !sd_str?(f['near'])
+        %w[near none].each { |k| sd_count_text_checks(f[k], "#{label}.#{k}", issues) if f.key?(k) }
+        sd_placeholder_check(issues, "#{label}.shown", f['shown'], []) if f['shown'].is_a?(String)
         test = f['test']
         next issues << err("#{label}.test must be one of { kind: #{SD_FIND_KINDS.join(' | ')} }") unless test.is_a?(Hash) && SD_FIND_KINDS.include?(test['kind'])
         next issues << err("#{label}.test.visit #{test['visit'].inspect} is not a visit id (#{visit_ids.join(', ')})") if test['kind'] == 'visitThrough' && !visit_ids.include?(test['visit'])
@@ -3498,6 +3538,76 @@ module ValidateSocial
 
     PRIVACY_STATES = %w[open tight].freeze
     PRIVACY_SECRET_KEY = /pass(word)?|secret|credential|token/i.freeze
+
+    # ---- the reception desk (ca12 walk-in, E1c) ------------------------------------
+
+    DESK_ITEM_KEYS = %w[verdict flags done].freeze
+    DESK_COMPANIONS = %w[practice sortDrill concernForm privacyPanel].freeze
+
+    # `defend.deskMode` { startGlobal, items: { <messageId>: { verdict, flags, done } } } makes the defend
+    # stage a status panel: the learner's calls happen in the scenario's own conversations, which write
+    # the named globals. The runner scores and saves the round when every `done` global is true. It
+    # means nothing outside a defendOnly episode, and every name it reads must be a declared global
+    # (an undeclared name is not saved, so the round would never finish).
+    def self.desk_mode_checks(ctx, ep, set)
+      desk = ep.dig('defend', 'deskMode')
+      return [] if desk.nil?
+      return [err('defend.deskMode must be an object { startGlobal, items }')] unless desk.is_a?(Hash)
+
+      issues = []
+      issues << err("defend.deskMode needs a defendOnly episode (variant 'defendOnly'); the full episode's defend stage opens the triage round") unless ep['variant'] == 'defendOnly'
+      desk_start = desk['startGlobal']
+      if Mail.blank?(desk_start)
+        issues << err('defend.deskMode.startGlobal is empty or missing; it is the global the runner writes when the desk opens (it starts the first visitor)')
+      elsif !ctx.all_globals.key?(desk_start)
+        issues << err("defend.deskMode.startGlobal '#{desk_start}' is not declared in globalVariables; an undeclared name is not saved (declare it false)")
+      end
+      items = desk['items']
+      unless items.is_a?(Hash) && !items.empty?
+        issues << err('defend.deskMode.items must be an object { <messageId>: { verdict, flags, done } } with at least one item')
+        return issues
+      end
+
+      ids = Array(set['messages']).filter_map { |m| m['id'] if m.is_a?(Hash) } +
+            Array(ep.dig('defend', 'calls')).filter_map { |c| c['id'] if c.is_a?(Hash) }
+      seen = {}
+      items.each do |mid, item|
+        at = "defend.deskMode.items.#{mid}"
+        issues << err("#{at} is not a message id of the defend set (#{ids.join(', ')})") unless ids.include?(mid)
+        unless item.is_a?(Hash)
+          issues << err("#{at} must be an object { verdict, flags, done }")
+          next
+        end
+        DESK_ITEM_KEYS.each do |key|
+          name = item[key]
+          if Mail.blank?(name)
+            issues << err("#{at}.#{key} is empty or missing; name the global the desk writes (#{key})")
+            next
+          end
+          issues << err("#{at}.#{key} '#{name}' is not declared in globalVariables; an undeclared name is not saved") unless ctx.all_globals.key?(name)
+          issues << err("#{at}.#{key} '#{name}' is also used by #{seen[name]}; each desk global belongs to one item and one role") if seen.key?(name)
+          seen[name] = "#{at}.#{key}"
+          default = ctx.all_globals[name]
+          if key == 'done' && ctx.all_globals.key?(name) && default != false
+            issues << warn_("#{at}.done '#{name}' is declared #{default.inspect}; the desk counts an item done when it is true, so declare it false")
+          elsif key != 'done' && ctx.all_globals.key?(name) && default != ''
+            issues << warn_("#{at}.#{key} '#{name}' is declared #{default.inspect}; the desk reads text here, so declare it \"\"")
+          end
+        end
+      end
+      issues << err("defend.deskMode.startGlobal '#{desk_start}' is also a desk item global (#{seen[desk_start]})") if seen.key?(desk_start)
+      missing = ids - items.keys
+      issues << warn_("defend.deskMode has no item for #{missing.join(', ')}; the desk never answers #{missing.length == 1 ? 'it' : 'them'}, so the round scores #{missing.length == 1 ? 'it' : 'them'} as unanswered") unless missing.empty?
+      DESK_COMPANIONS.each do |key|
+        has = key == 'practice' ? ep.dig('defend', 'practice') : ep[key]
+        issues << warn_("defend.deskMode is set with #{key}; a desk-mode episode opens no triage round, so #{key} never runs") unless has.nil?
+      end
+      issues << warn_('defend.deskMode is set with facilitated: true; the desk finish does not pause for the group, so the facilitator pause never shows') if ep['facilitated'] == true
+      post_defend = ep['stepAway'] == true ||
+                    (ep['stepAways'].is_a?(Array) && ep['stepAways'].any? { |b| b.is_a?(Hash) && b['after'] == 'defend' })
+      issues << warn_('defend.deskMode is set with a step-away beat after defend; the desk finish does not open it, so the beat panel never shows') if post_defend
+      issues
+    end
 
     # `privacyPanel` runs in the defend stage and closes found facts in its own view (unscored,
     # view-only). Each setting must name facts the scenario declares, so it can never close a fact

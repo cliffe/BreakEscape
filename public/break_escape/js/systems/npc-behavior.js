@@ -5,7 +5,7 @@
  * - Face Player: Turn to face player when nearby
  * - Patrol: Random movement within area (using EasyStar.js pathfinding)
  * - Personal Space: Back away if player too close
- * - Hostile: Red tint, future chase/flee behaviors
+ * - Hostile: a red-rimmed health bar with a skull marker (npc-health-bars.js), chase/flee behaviours
  *
  * Architecture:
  * - NPCBehaviorManager: Singleton manager for all NPC behaviors
@@ -451,9 +451,24 @@ export class NPCBehaviorManager {
         }
     }
 
+    /** True while the NPC's hostile.wakeHoldGlobal is on: it is dormant and cannot be hurt (player-combat, npc-hostile). */
+    isWakeHeld(npcId) {
+        return this.behaviors.get(npcId)?._wakeHeld?.() === true;
+    }
+
     /** Stop an in-flight goToAndStay without an arrival (npc-needs.js aborts). */
     cancelMove(npcId) {
         this.behaviors.get(npcId)?.cancelMove();
+    }
+
+    /**
+     * The room the scenario lists the NPC in. A walk-out moves npc.roomId and behavior.roomId
+     * to the room she walked to; the server's update_npc_state! refuses a room that does not
+     * list her (npc_in_room?, access control), so state syncs name her scenario room.
+     */
+    scenarioRoomOf(npcId) {
+        const b = this.behaviors.get(npcId);
+        return b?.homeRoomId || window.npcManager?.getNPC(npcId)?.roomId || null;
     }
 
     /**
@@ -498,8 +513,9 @@ export class NPCBehaviorManager {
         const sprite = behavior?.sprite;
         if (!behavior || !sprite) {
             console.warn(`⚠️ setNPCVisible: no ${behavior ? 'sprite' : 'behavior'} for ${npcId} yet, recorded isVisible=${visible} for when it is created`);
-            if (npcData && window.RoomStateSync && npcData.roomId) {
-                window.RoomStateSync.updateNpcState(npcData.roomId, npcId, {
+            const syncRoom = this.scenarioRoomOf(npcId);
+            if (npcData && window.RoomStateSync && syncRoom) {
+                window.RoomStateSync.updateNpcState(syncRoom, npcId, {
                     isVisible: visible
                 }).catch(err => {
                     console.error('Failed to sync NPC visibility state to server:', err);
@@ -535,8 +551,9 @@ export class NPCBehaviorManager {
         
         // Sync NPC visibility state to server for persistence (like KO state)
         const npc = window.npcManager?.getNPC(npcId);
-        if (npc && window.RoomStateSync && npc.roomId) {
-            window.RoomStateSync.updateNpcState(npc.roomId, npcId, {
+        const syncRoom = this.scenarioRoomOf(npcId);
+        if (npc && window.RoomStateSync && syncRoom) {
+            window.RoomStateSync.updateNpcState(syncRoom, npcId, {
                 isVisible: visible
             }).catch(err => {
                 console.error('Failed to sync NPC visibility state to server:', err);
@@ -681,13 +698,12 @@ export class NPCBehavior {
             // combat numbers whatever its state (a KO or calm NPC is never announced)
             window.npcHostileSystem?.applyRestoredStats?.(npcId, this.config.hostile);
             // Read the hostile system, not the saved flag: a suspect calmed after the close
-            // (deduction stand-down) has live state calm, so no stale red tint or hostile flag
+            // (deduction stand-down) has live state calm, so no stale hostile flag
             const stillHostile = restored.hostile
                 && window.npcHostileSystem?.isNPCHostile?.(npcId) !== false;
             if (stillHostile) {
                 this.hostile = true;
                 if (!restored.ko) {
-                    this.sprite?.setTint?.(0xff6666);
                     // A hostile a mapping hid can't attack: announce it when it is revealed
                     // (setNPCVisible), not now, or the fight music would start for nobody
                     // (or whose sprite starts hidden, a restored initiallyHidden hostile)
@@ -1108,6 +1124,9 @@ export class NPCBehavior {
             this.checkAndHandleHomePush();
 
             // Main behavior update logic
+            // The wake hold turning on: drop any wind-up and walk home (M1)
+            this._syncWakeHold();
+
             // 1. Determine highest priority state
             const state = this.determineState(playerPos);
 
@@ -1202,7 +1221,7 @@ export class NPCBehavior {
         // its patrol; an unleashed one follows the player anywhere
         // A static NPC (a patient in a bed) never enters chase, so it neither walks nor swings
         // at the player; a punch still damages it, plays its hit reaction and can knock it out.
-        if (isHostile && !this._isStaticSprite() && distanceSq < this.config.hostile.aggroDistanceSq) {
+        if (isHostile && !this._isStaticSprite() && !this._wakeHeld() && distanceSq < this.config.hostile.aggroDistanceSq) {
             if (!this._chaseAnchor) this._chaseAnchor = this._chasePost();
             if (!this.config.hostile.leash || hostileMayChase({
                 playerPos,
@@ -1276,6 +1295,7 @@ export class NPCBehavior {
         if (!isHostile || Date.now() - this._lastChaseAt > 8000) {
             this._chaseAnchor = null;
             this._gaveUpChase = false;
+            window.npcCombat?.resetArrival?.(this.npcId); // back from a leash: the next first wind-up waits again
         }
     }
 
@@ -1482,6 +1502,7 @@ export class NPCBehavior {
                             console.log(`✅ [${this.npcId}] Recalculated path with ${path.length} waypoints after collision`);
                         } else {
                             console.warn(`⚠️ [${this.npcId}] Path recalculation failed after collision`);
+                            this._haltNoPath();   // no path: stand, never glide
                         }
                     }
                 );
@@ -1545,8 +1566,13 @@ export class NPCBehavior {
             (intervalElapsed && (!this._isWaypointPatrol() || this._patrolStalled(time)))) {
             // Don't fire another findWorldPath while one is already in flight, and
             // respect the retry backoff set after a failed path request.
-            if (this._pathfindingInProgress) return;
-            if (this._pathRetryAfter > 0 && time < this._pathRetryAfter) return;
+            // With no path to follow she stands: a body left at its last walking velocity
+            // glides through anything with no collider, a shut gate included (live game 19876)
+            if (this._pathfindingInProgress) { if (this.currentPath.length === 0) this._haltNoPath(); return; }
+            if (this._pathRetryAfter > 0 && time < this._pathRetryAfter) {
+                this._haltNoPath();   // in back-off the body follows nothing: stand, live path or not
+                return;
+            }
             this.chooseNewPatrolTarget(time);
             return;
         }
@@ -1622,6 +1648,13 @@ export class NPCBehavior {
                 return; // Let next frame handle the new waypoint
             }
 
+            // The next step takes her onto a gate doorway that is shut and held against her
+            // (door-gates heldGateAhead)? Wait at its edge: the guard clocks run while she
+            // does, the turn-back fails a needs trip as gate_held, and she walks on when the
+            // gate is no longer held. Without this a needs path planned straight through the
+            // carved doorway crosses the shut gate (nothing collides with it).
+            if (this._waitAtHeldGate(nextWaypoint, pnx, pny)) return;
+
             // Wedged on the way (a corner, a prop, another NPC)? Recover rather
             // than push at it for ever.
             if (this._checkPathStuck(time)) return;
@@ -1650,6 +1683,23 @@ export class NPCBehavior {
             // No path found, choose new target
             this.chooseNewPatrolTarget(time);
         }
+    }
+
+    /**
+     * Halt before a held shut gate (see the call in updatePatrol). Only an NPC whose move
+     * wants this very gate (wantsToCrossGate) waits: door-gates times that wait, so it always
+     * ends in a turn-back or a release. Re-arms the stuck watch so the wait is not read as
+     * a wedge.
+     * @returns {boolean} true when she is waiting this frame
+     */
+    _waitAtHeldGate(nextWaypoint, x, y) {
+        const gates = window.doorGates;
+        if (typeof gates?.heldGateAhead !== 'function') return false;
+        const gate = gates.heldGateAhead(this.npcId, { x, y }, nextWaypoint);
+        if (!gate || !this.wantsToCrossGate(gate)) return false;
+        this._stuckWatch = null;
+        this._haltForRoute();
+        return true;
     }
 
     /**
@@ -1788,6 +1838,7 @@ export class NPCBehavior {
                 this.pathFollowingActive = true;
             } else {
                 this._keepRouteLeg(target);
+                this._haltNoPath();
                 this.currentPath = [];
                 this.patrolTarget = null;
                 this.pathFollowingActive = false;
@@ -1969,7 +2020,7 @@ export class NPCBehavior {
         if (!hit && held?.yieldTo && time < held.yieldUntil) {
             hit = ahead(blockers.filter(b => b.id === held.yieldTo && coming(b)), AVOID_YIELD_HOLD_PX);
         }
-        if (!hit) { this._avoid = null; this._notePlayerBlock(time, false); return false; }
+        if (!hit) { this._avoid = null; this._playerDetour = null; this._notePlayerBlock(time, false); return false; }
 
         // A needs walk that may not pass (opted out with squeezePastPlayer: false, hostile or KO'd) keeps the older bounded squeeze for
         // a player at its pickup or use cell (games 1099 to 1124): the errand only fires there, so a
@@ -1982,6 +2033,15 @@ export class NPCBehavior {
         // The player's body in the way of a needs walk: after AVOID_PLAYER_PASS_MS (AVOID_WAIT_MS
         // when the player stands at the walk's target, games 1099 to 1124) walk on through the
         // player instead of holding or detouring for ever (games 8412 to 8420).
+        // A scripted walk-in/out held by the player's body: plan round the player before any
+        // squeeze through them (a walker that ends inside the player's body leaves the next tap
+        // landing on the walker). With no way round, the squeeze below is the last resort.
+        if (hit.isPlayer && this._moveOwner === 'walk') {
+            const held = this._holdForPlayerDetour(time);
+            if (held === 'follow') return false;   // a route round the player was just found: walk it
+            if (held) return true;
+        }
+        if (!hit.isPlayer) this._playerDetour = null;
         if (hit.isPlayer && this._notePlayerBlock(time, true, hit)) {
             this._avoid = null;
             return false;
@@ -2245,6 +2305,81 @@ export class NPCBehavior {
         search(held ? 'held' : 'moving');
     }
 
+    /**
+     * The player's body has held this walker still on its path (npc-walk.js watches for it):
+     * plan again round every moving body, the player's included, and follow that path. Unlike
+     * _requestDetour it does not depend on the look-ahead lane seeing the player, so a body
+     * pressed against the player from the side or at an angle is covered too. With no path round
+     * the player nothing changes: the walk's own stall and squeeze rules go on. Never opens the
+     * player's collider: the walker still cannot pass through the player.
+     * @returns {boolean} true when a re-plan was asked for
+     */
+    repathAroundPlayer(done = null) {
+        const pfm = this.pathfindingManager || window.pathfindingManager;
+        const target = this.patrolTarget;
+        if (!target || typeof pfm?.findWorldPath !== 'function' || this._pathfindingInProgress) return false;
+        const pos = this.npcBodyPos();
+        const from = pfm.findNearestWalkableStartCell?.(pos.x, pos.y) || pos;
+        const dest = this._goToStayDest;
+        this._pathfindingInProgress = true;
+        pfm.findWorldPath(from.x, from.y, target.x, target.y, (path) => {
+            this._pathfindingInProgress = false;
+            // re-targeted, or the move was cancelled or replaced meanwhile (cancelMove keeps patrolTarget)
+            if (this.patrolTarget !== target || !this._stopOnArrival || this._goToStayDest !== dest) { done?.(false); return; }   // re-targeted meanwhile
+            done?.(!!(path && path.length > 0));
+            if (path && path.length > 0) {
+                this.currentPath = path;
+                this.pathIndex = 0;
+                this.pathFollowingActive = true;
+                this._avoid = null;
+                console.log(`↪️ [${this.npcId}] Re-pathed round the player (${path.length} waypoints)`);
+            }
+        }, false, { avoidDynamic: { exceptSprite: this.sprite, includeHeld: false } });
+        return true;
+    }
+
+    /**
+     * Walk held by the player's body: stand for AVOID_WAIT_MS, then ask for a route round the
+     * player (repathAroundPlayer). Found: it is followed (the block clears); asked again, at
+     * most WALK_PLAYER_DETOUR_TRIES times if the player steps back into the way. None: returns
+     * false for good while the block lasts, so the squeeze past the player (last resort) runs.
+     * @returns {boolean|'follow'} true while the walker should hold still for the answer;
+     *   'follow' for AVOID_REPATH_MS after a route was found (walk it, whatever is still in the lane)
+     */
+    _holdForPlayerDetour(time) {
+        const d = this._playerDetour || (this._playerDetour = { since: time, blockStart: time, asked: false, pending: false, failed: false, tries: 0 });
+        // No route round the player: the squeeze clock counts from when the block began, not from now
+        if (d.failed && !d.pending) {
+            if (!this._playerPass) this._playerPass = { since: d.blockStart ?? d.since, lastSeen: time, active: false };
+            return false;
+        }
+        if (!d.pending && d.followUntil && time < d.followUntil) return 'follow';
+        if (d.pending) { this._stopHere(); return true; }
+        if (!d.asked) {
+            if (time - d.since < AVOID_WAIT_MS) { this._stopHere(); return true; }
+            if (d.tries >= 3) { d.failed = true; return this._holdForPlayerDetour(time); }
+            d.asked = true;
+            d.tries++;
+            d.pending = true;   // before the call: a synchronous answer clears it
+            const asked = this.repathAroundPlayer((found) => {
+                d.pending = false;
+                if (found) { d.asked = false; d.since = time + AVOID_REPATH_MS; d.followUntil = time + AVOID_REPATH_MS; }   // followed; looked at again if still held
+                else d.failed = true;
+            });
+            if (!asked) {
+                d.pending = false;
+                d.asked = false;
+                if (this._pathfindingInProgress) return true;   // a search already in flight: next frame
+                d.failed = true;                                  // cannot plan at all: squeeze as before
+                return this._holdForPlayerDetour(time);
+            }
+            if (d.failed) return this._holdForPlayerDetour(time);
+            this._stopHere();
+            return true;
+        }
+        return true;
+    }
+
     /** Options for the tight held-aware search (npc-pathfinding.js), with the needs room leash. */
     _tightOpts(rooms) {
         const o = { avoidDynamic: { exceptSprite: this.sprite, includeHeld: true, tight: true, laneHalf: AVOID_LANE_HALF_PX } };
@@ -2403,12 +2538,13 @@ export class NPCBehavior {
                 } else {
                     // A stop beyond a shut gate of his own (E4 R2 M1): walk back to the gate first,
                     // as the route branch does, or he retries from where he stands for ever
-                    if (this._stopOnArrival && this._approachRouteGate(pathfindingManager, null)) return;
+                    if (this._stopOnArrival && this._approachRouteGate(pathfindingManager, this._moveDestRoom ? [this.roomId, this._moveDestRoom] : null)) return;
                     // Waypoint is unreachable — back off before retrying so we don't flood
                     // the pathfinding queue every 50ms. 2 s gives the scene time to settle
                     // (e.g. an NPC or object that was blocking a tile may have moved).
                     this._pathRetryAfter = this.clockNow() + 2000;
                     console.warn(`⚠️ [${this.npcId}] No path found to waypoint, will retry in 2s`);
+                    this._haltNoPath();   // no path: stand, never glide
                     this.currentPath = [];
                     this.patrolTarget = null;
                     this.pathFollowingActive = false;
@@ -2575,6 +2711,7 @@ export class NPCBehavior {
                     if (this._approachRouteGate(pathfindingManager, [currentSegment.room])) return;
                     console.warn(`⚠️ [${this.npcId}] Waypoint (${nextWaypoint.x}, ${nextWaypoint.y}) in ${currentSegment.room} unreachable, retrying in 2s`);
                     this._pathRetryAfter = this.clockNow() + 2000;
+                    this._haltNoPath();   // no path: stand, never glide
                     this.currentPath = [];
                     this.patrolTarget = null;
                     this.pathFollowingActive = false;
@@ -2626,6 +2763,7 @@ export class NPCBehavior {
                 this.pathIndex = 0;
                 this.pathFollowingActive = true;
             } else {
+                this._haltNoPath();
                 this._pathRetryAfter = this.clockNow() + 2000;
                 this.currentPath = [];
                 this.patrolTarget = null;
@@ -2655,6 +2793,18 @@ export class NPCBehavior {
             this._routeWallRooms.add(roomId);
             console.log(`🧱 [${this.npcId}] Wall collisions added for room ${roomId}`);
         }
+    }
+
+    /**
+     * No path to follow, for any NPC: zero the body. A body left on its last walking velocity
+     * glides through anything with no collider (a shut gate, a closed door) for the 2 s retry
+     * back-off (GATE_HOLD review m4). Replaces the held-gate-only halt.
+     */
+    _haltNoPath() {
+        // The wall escape and a knockback set their own velocity this frame: not ours to cancel
+        if (this.stuckInWall || this.sprite?.knockbackTimer) return false;
+        this._haltForRoute();
+        return true;
     }
 
     /** Stop walking and idle (waiting on a route action or an unloaded room). */
@@ -2802,13 +2952,16 @@ export class NPCBehavior {
     wantsToCrossGate(gate) {
         // A walk-in/walk-out walker (npc-walk.js) wants to cross a gate between the room he
         // is in and the walk's far room.
-        const walk = this._walk;
-        if (walk) {
-            const here = this.roomId;
-            const far = walk.farRoom;
-            if (!here || !far || here === far) return false;
+        // They are scripted story movement and are excluded from the gate hold (owner call,
+        // GATE_HOLD review M1): they never wait at a held gate and behave as on main.
+        if (this._walk) return false;
+        // A needs trip (E-Gate item 3) wants to cross the gate joining the room it is in and the
+        // room the trip ends in. Runs though _stopOnArrival is set (the needs move is in flight).
+        if (this._moveOwner === 'needs' && this._stopOnArrival && this._moveDestRoom) {
+            const here = this.roomId, dest = this._moveDestRoom;
+            if (!here || here === dest) return false;
             const rooms = [gate?.roomId, gate?.connectedRoom];
-            return rooms.includes(here) && rooms.includes(far);
+            return rooms.includes(here) && rooms.includes(dest);
         }
         const patrol = this.config?.patrol;
         if (!patrol?.enabled || !patrol.multiRoom || !patrol.route?.length) return false;
@@ -2832,6 +2985,12 @@ export class NPCBehavior {
         // A walker waits at the gate and falls back on the walk's timeoutMs instead
         if (this._walk) return false;
         if (!this.wantsToCrossGate(gate)) return false;
+        // A needs trip has no patrol route to resume: the needs system fails the job (gate_held)
+        // and walks her home, which resets _moveDestRoom so she stops wanting the gate (item 3).
+        if (this._moveOwner === 'needs') {
+            const ns = window.npcNeedsSystem;
+            return !!(ns?.onGateHeld && ns.onGateHeld(this.npcId));
+        }
         return this._resumeOnThisSide(`Gate to ${this.config.patrol.route[this.config.patrol.currentSegmentIndex].room} held shut`);
     }
 
@@ -3000,8 +3159,46 @@ export class NPCBehavior {
         return true; // Personal space behavior active
     }
 
+    /** True while hostile.wakeHoldGlobal names a global that is true: the NPC stays dormant past its aggroDistance. */
+    _wakeHeld() {
+        const g = this.config?.hostile?.wakeHoldGlobal;
+        return !!g && window.gameState?.globalVariables?.[g] === true;
+    }
+
+    /**
+     * The frame wakeHoldGlobal turns on: a held NPC is dormant, so call off a ring wind-up that has
+     * started (it would still land on its own timer) and send it back to its post, rather than
+     * freezing wherever the chase left it. Returns true on that frame.
+     */
+    _syncWakeHold() {
+        const held = this._wakeHeld();
+        const began = held && !this._wasWakeHeld;
+        this._wasWakeHeld = held;
+        if (!began) return false;
+        // a KO'd NPC is already down: do not leave returningHome / patrol flags on it
+        if (window.npcHostileSystem?.isNPCKO?.(this.npcId)) return false;
+        if (window.npcAreaAttacks?.isWindingUp?.(this.npcId)) window.npcAreaAttacks.cancel(this.npcId, this.sprite);
+        this._chaseAnchor = null;
+        this._gaveUpChase = false;
+        this.chasePath = [];
+        this.chasePathIndex = 0;
+        // wakeHoldGlobal is for stationary NPCs: a patrolling one keeps its route (the hold still
+        // stops the chase) rather than having its waypoints replaced by a walk home
+        if (!(this.config.patrol.enabled && !this.returningHome)) this._beginReturnHome();
+        // the walk home does not pause to face a player standing close by (the player is by the font)
+        if (this.returningHome) this.config.patrol.pauseForPlayer = false;
+        return true;
+    }
+
     updateHostileBehavior(playerPos, delta) {
         if (!playerPos) return false;
+
+        // A staggered NPC (poise break) stands still with no wind-up; a push already under way is left to run
+        if (window.npcCombat?.isStaggered?.(this.npcId)) {
+            if (!this.sprite.knockbackTimer) this.sprite.body.setVelocity(0, 0);
+            this.isMoving = false;
+            return true;
+        }
 
         // Don't move if currently attacking (punch animation playing) - only if pauseToAttack is enabled
         if (this.config.hostile.pauseToAttack && window.npcCombat && window.npcCombat.npcAttacking && window.npcCombat.npcAttacking.has(this.npcId)) {
@@ -3040,6 +3237,43 @@ export class NPCBehavior {
         // In range by distance, but a wall (or the strip behind a back wall) stands between: keep
         // chasing, so the path takes it round to the player instead of freezing it in place
         const reachable = window.npcCombat?.canReachPlayer ? window.npcCombat.canReachPlayer(this.sprite) : true;
+
+        // Attack tokens (slice 5): with every token held by others, a fighter waits at attackRange + 32 px facing the
+        // player (never in a door gap) instead of crowding in
+        const hold = distance > 0 && !style.flees && window.npcCombat?.holdPlan
+            ? window.npcCombat.holdPlan(this.npcId, { x: hnx, y: hny }, playerPos, attackRange, this.roomId,
+                (x, y) => pathfindingManager?.hasWorldPhysicsLineOfSight ? !pathfindingManager.hasWorldPhysicsLineOfSight(hnx, hny, x, y) : false)
+            : null;
+        if (hold && (hold.atSpot || hold.spot)) {
+            this.chasePath = [];
+            this.chasePathIndex = 0;
+            // It waits facing the player, and steps back facing the player too (a back-pedal), so its guard covers him
+            this.direction = this.calculateDirection(dx, dy);
+            const guarding = () => window.npcCombat?.isGuarding?.(this.npcId);
+            // A back-pedal in the hold is not "moving" for guard purposes: a guarded style keeps its guard and the
+            // reactive guard can still rise
+            this.isMoving = false;
+            let sx = 0, sy = 0, sd = 0;
+            if (!hold.atSpot) {
+                sx = hold.spot.x - hnx; sy = hold.spot.y - hny;
+                sd = Math.hypot(sx, sy);
+            }
+            if (hold.atSpot || sd < 6) {
+                this.sprite.body.setVelocity(0, 0);
+            } else {
+                this.sprite.body.setVelocity((sx / sd) * chaseSpeed, (sy / sd) * chaseSpeed);
+            }
+            // Still in reach: the guard clock and any counter owed run as in range. A counter takes no token, so only
+            // a counter can start from here
+            if (distance <= attackRange && reachable && window.npcCombat) {
+                window.npcCombat.attemptAttack(this.npcId, this.sprite);
+                if (window.npcCombat.npcAttacking?.has(this.npcId)) this.sprite.body.setVelocity(0, 0);
+            }
+            if (guarding()) this.showGuardPose();
+            else if (hold.atSpot || sd < 6) this.playAnimation('idle', this.direction);
+            else this.playAnimation('walk', this.direction);
+            return true;
+        }
 
         // If in attack range, try to attack
         if (distance <= attackRange && reachable) {
@@ -3470,7 +3704,11 @@ export class NPCBehavior {
         if (!this.sprite || !this.sprite.body) return;
 
         // Calculate depth based on bottom Y position (same as player)
-        const spriteBottomY = this.sprite.y + (this.sprite.displayHeight / 2);
+        // An atlas whose padding under the feet differs from the 80px cast's 6 (deep_one: -1, dagon: 5)
+        // shifts by the difference, so the depth line sits the same distance below the feet as for the
+        // 80px sprites (extra is 0 for those, and for sprites with no _paddingBottom).
+        const extraPadding = Number.isFinite(this.sprite._paddingBottom) ? this.sprite._paddingBottom - 6 /* 6 = the 80px atlas padding */ : 0; // unclamped: a snug atlas (deep_one, padding -1) sits 7px nearer its feet than the 80px cast
+        const spriteBottomY = this.sprite.y + (this.sprite.displayHeight / 2) - extraPadding;
         const depth = spriteBottomY + 0.5; // World Y + sprite layer offset
 
         // Always update depth - no caching
@@ -3590,6 +3828,32 @@ export class NPCBehavior {
         }
     }
 
+    /** Walk back to the home spot as a one-waypoint patrol (checkAndHandleHomePush ends it on arrival). */
+    _beginReturnHome() {
+        if (this._isStaticSprite() || !this.homePosition || this.returningHome) return;
+        const { x: hx, y: hy } = this.npcBodyPos();
+        if (Math.hypot(hx - this.homePosition.x, hy - this.homePosition.y) < 12) return;
+        this.returningHome = true;
+        this.config.patrol.enabled = true;
+
+        // Set home as a single waypoint
+        this.config.patrol.waypoints = [{
+            tileX: Math.floor(this.homePosition.x / TILE_SIZE),
+            tileY: Math.floor(this.homePosition.y / TILE_SIZE),
+            worldX: this.homePosition.x,
+            worldY: this.homePosition.y,
+            dwellTime: 0
+        }];
+        this.config.patrol.waypointMode = 'sequential';
+        this.config.patrol.waypointIndex = 0;
+
+        // Clear any existing patrol state to force re-pathing
+        this.patrolTarget = null;
+        this.currentPath = [];
+        this.pathIndex = 0;
+        this.lastPatrolChange = 0;
+    }
+
     /**
      * Check if NPC has been pushed away from home and trigger return if needed
      * For stationary NPCs (no patrol configured), automatically return home if pushed
@@ -3630,26 +3894,8 @@ export class NPCBehavior {
         if (distanceFromHome > this.homeReturnThreshold) {
             // NPC has been pushed away! Enable temporary patrol mode to return home
             console.log(`🔄 [${this.npcId}] Pushed ${distanceFromHome.toFixed(0)}px from home, returning...`);
-            this.returningHome = true;
-            this.config.patrol.enabled = true;
-            
-            // Set home as a single waypoint
-            this.config.patrol.waypoints = [{
-                tileX: Math.floor(this.homePosition.x / TILE_SIZE),
-                tileY: Math.floor(this.homePosition.y / TILE_SIZE),
-                worldX: this.homePosition.x,
-                worldY: this.homePosition.y,
-                dwellTime: 0
-            }];
-            this.config.patrol.waypointMode = 'sequential';
-            this.config.patrol.waypointIndex = 0;
-            
-            // Clear any existing patrol state to force re-pathing
-            this.patrolTarget = null;
-            this.currentPath = [];
-            this.pathIndex = 0;
-            this.lastPatrolChange = 0;
-            
+            this._beginReturnHome();
+
             return true;
         }
 
@@ -3695,7 +3941,7 @@ export class NPCBehavior {
         // new walk starts afresh (code review R1 m1, m2)
         const od = this._goToStayDest;
         const sameDest = !!od && Math.hypot(od.x - worldX, od.y - worldY) < 1;
-        if (opts?.owner !== 'needs' || !sameDest) this._playerPass = null;
+        if (opts?.owner !== 'needs' || !sameDest) { this._playerPass = null; this._playerDetour = null; }
         else if (this._playerPass) { this._playerPass.reissued = true; this._playerPass.reissuedAt = null; }
         this._moveOwner = opts?.owner;
         if (opts?.owner !== 'needs' && opts?.owner !== 'walk') this._patrolOverridden = true;
@@ -3709,6 +3955,10 @@ export class NPCBehavior {
         // any other move drops it (scripts ignore the leash).
         if (opts?.owner !== 'needs') this._moveAvoidRooms = undefined;
         else if (Array.isArray(opts.avoidRooms)) this._moveAvoidRooms = opts.avoidRooms.slice();
+        // The room a needs trip ends in (E-Gate item 2). Heads the gate approach for the gate that
+        // joins this room and the destination, and gates the needs branch of wantsToCrossGate. A
+        // go-home move carries no destRoom, so it resets to undefined and never wants a gate.
+        this._moveDestRoom = (opts?.owner === 'needs' && opts?.destRoom) ? opts.destRoom : undefined;
         // Walk-home moves pause for a nearby player like a patrol does.
         this._moveYieldsToPlayer = !!opts?.yieldToPlayer;
         // A needs re-issue after a stall plans round other bodies (OFFICE_LIFE_STUCK_RETURN.md)
@@ -3790,7 +4040,9 @@ export class NPCBehavior {
         this._moveArrivalData = null;
         this._moveSilent = false;
         this._playerPass = null;
+        this._playerDetour = null;
         this._moveAvoidRooms = undefined;
+        this._moveDestRoom = undefined;
         this._moveYieldsToPlayer = false;
         this._moveReroute = false;
         this.config.patrol.enabled = false;
@@ -3828,7 +4080,9 @@ export class NPCBehavior {
         this._avoid = null;
         this._moveOwner = undefined;
         this._playerPass = null;
+        this._playerDetour = null;
         this._moveAvoidRooms = undefined;
+        this._moveDestRoom = undefined;
         this._moveYieldsToPlayer = false;
         this._moveReroute = false;
         this._stopOnArrival = false;
@@ -3948,15 +4202,10 @@ export class NPCBehavior {
             });
         }
 
-        if (hostile) {
-            // Red tint (0xff0000 with 50% strength)
-            this.sprite.setTint(0xff6666);
-            console.log(`🔴 ${this.npcId} is now hostile`);
-        } else {
-            // Clear tint
-            this.sprite.clearTint();
-            console.log(`✅ ${this.npcId} is no longer hostile`);
-        }
+        // No sprite tint for hostility (owner, 9 Dec): the NPC keeps its own colours and the
+        // overhead health bar (ui/npc-health-bars.js) wears the hostile marker instead. That
+        // bar is removed on calm or KO, so there is nothing to clear here.
+        console.log(hostile ? `🔴 ${this.npcId} is now hostile` : `✅ ${this.npcId} is no longer hostile`);
     }
 
     setInfluence(influence) {

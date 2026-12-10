@@ -12,6 +12,10 @@ both couplings are silent when broken.
 |------|------|
 | SecGen VM definition | `SecGen/scenarios/break_escape/safetynet/m02_ransomed_trust.xml` |
 | Break Escape scenario | `scenarios/m02_ransomed_trust/scenario.json.erb` |
+| Copy of the SecGen XML | `scenarios/m02_ransomed_trust/secgen/m02_ransomed_trust.xml` |
+
+The SecGen XML is the source; `secgen/m02_ransomed_trust.xml` is a byte-identical copy.
+Refresh it with `cp` after any XML change and check with `diff` (no output).
 
 The mission's `secgen_scenario` field points at the SecGen XML path; Hacktivity
 builds the VMs from it and matches them to the mission via
@@ -21,7 +25,7 @@ builds the VMs from it and matches them to the mission via
 
 1. The SecGen XML declares two `<system>`s, each with a **`system_name`**:
    - `attack_vm` — the Kali attack box (172.16.0.2). The player's console. Holds **no flags**.
-   - `hospital_backup_server` — the Debian target (172.16.0.3 in the default build; the in-game notes take the real address from the VM set, or say "backup01.stcatherines.local"). Holds **all four flags**.
+   - `hospital_backup_server` — the Debian target (172.16.0.3 in the default build; the in-game notes take the real address from the VM set, or say "backup01.stcatherines.local"). Its hostname and domain (`backup01`, `stcatherines.local`) come from the `utilities/unix/system/hostname` module. Holds **all four flags**.
 2. On build, SecGen emits a marker file (`flag_hints.xml`). Break Escape parses it
    in `mission.rb#parse_flag_hints_xml`, producing `flags_by_vm = { system_name => [flag, …] }`.
    **The key is the SecGen `system_name`, verbatim.**
@@ -69,15 +73,16 @@ is stable across every build.
 
 | Flag | SecGen XML source (document order) | Acquisition | Content | Break Escape label |
 |------|-----------------------------------|-------------|---------|--------------------|
-| `flag_1` | `gary` account `strings_to_leak`, `concatenate` encoder | Log in as `gary` (SSH, password `Hospital1987` — the in-game password-list hint; or autologin) | BACKUP AND RECOVERY PROCEDURES — recovery-key layout, `/var/backups/hospital_db/`, restore catalogue, escrow safe (PIN = founding year) | `flag{ssh_access_granted}` — foothold |
-| `flag_2` | `proftpd_133c_backdoor` `strings_to_leak` | Post-exploitation (backdoor gives **root** directly) | EQUIPMENT DEPLOYMENT LOG — unpaid grievance-driven inside contact, internal override badge (no number) that ran the drill six weeks ago when the bridge went in and held the doors again on Friday, PIN cracker in the sealed case in the server-room rack, ransom **£150,000**, BTC wallet | `flag{proftpd_backdoor_exploited}` |
-| `flag_3` | `proftpd_133c_backdoor` `strings_to_pre_leak` | Pre-exploitation, anonymous FTP | BACKUP SERVER notice — anonymous-FTP banner, restricted paths, `/root/.ghost_ops/` pointer | `flag{database_backup_located}` |
-| `flag_4` | `proftpd_133c_backdoor` `strings_to_pre_leak`, `ascii/alpha_reversible` encoder | Pre-exploitation, anonymous FTP, then **decode** (CyberChef) | GHOST'S OPERATIONAL LOG — names override badge **SC-4471** as the badge that held Friday's 02:30–03:00 drill window (estate dark at 02:47) and ran the drill six weeks earlier when the bridge was placed (not the person), unpaid grievance contact, key material + restore-catalogue override in the staging cache | `flag{ghost_operational_log}` — opens the ENTROPY Staging Cache |
+| `flag_1` | `gary` account `strings_to_leak`, `concatenate` encoder | Log in as `gary` over SSH (the password is on Gary's list, the in-game hint; or autologin) | Gary's home holds three files: the warning email, the crib sheet and the procedures. Flag 1 ends BACKUP AND RECOVERY PROCEDURES (recovery-key layout, `/var/backups/hospital_db/`, restore catalogue, escrow safe, PIN = founding year) | `flag{ssh_access_granted}` - foothold |
+| `flag_2` | first `strings_to_leak` of `proftpd_133c_backdoor`, a `concatenate`; file `/root/.ghost_ops/equipment_deployment_log` | Post-exploitation (the backdoor gives **root**) | EQUIPMENT DEPLOYMENT LOG: unpaid grievance-driven inside contact, internal override badge (no number) that ran the drill six weeks ago and held the doors again on Friday, PIN cracker in the sealed case in the server-room rack, ransom **£150,000**, BTC wallet | `flag{proftpd_backdoor_exploited}` |
+| `flag_3` | `strings_to_pre_leak` of `proftpd_133c_backdoor`, a `concatenate`; the anonymous-FTP `note` | Pre-exploitation, anonymous FTP | BACKUP SERVER notice: anonymous-FTP banner, restricted paths, the snapshot catalogue index and the `/root/.ghost_ops/` pointer. Nothing in it is encoded | `flag{database_backup_located}` |
+| `flag_4` | second `strings_to_leak` of `proftpd_133c_backdoor`, a reversible encoder over a `concatenate`; file `/root/.ghost_ops/operational_log` | Post-exploitation (root), then **decode** (CyberChef). The flag follows "LOCKBOX CODE:" | GHOST'S OPERATIONAL LOG: names override badge **SC-4471** as the badge that held Friday's 02:30-03:00 drill window (estate dark at 02:47) and ran the drill six weeks earlier (the badge, not the person), unpaid grievance contact, key material + restore-catalogue override in the staging cache | `flag{ghost_operational_log}` - opens the ENTROPY Staging Cache |
+| (none) | `/root/.ghost_ops/zds_invoice`, no flag | Post-exploitation (root) | Zero Day Syndicate invoice ZDS-2024-0847 to Ghost, in the same folder as flags 2 and 4. In game it is the reward of flag 2 | - |
 
 Notes on the mapping:
 
 - The labels gate by **acquisition method**, and positionally they line up: foothold →
-  backdoor → database → the encoded operational document.
+  backdoor (root) → backup catalogue notice → encoded operational log.
 - flag_2 and flag_4 are *both* "Ghost operational" documents. flag_4 (the encoded one)
   is what the **ENTROPY Lockbox** wants (`"requires": "hospital_backup_server:flag_4"`)
   and what unlocks `lore_ghosts_manifesto_found`. The badge number **SC-4471** is in
@@ -96,6 +101,7 @@ Notes on the mapping:
   correct but *implicit* — nothing pins flag_N to a document by name. After any such
   edit, re-derive the table above and update the `submit_flags` `targetFlags` and the
   `flag_4` gate accordingly.
+- **The three `.ghost_ops/` filenames pair with the `strings_to_leak` entries in order** (through `zip` in `leak_files`), and no bare `<value>` may sit directly in either `strings_to_leak`. Check both after any edit.
 - **Renaming a SecGen `system_name`** requires updating every matching key on the Break
   Escape side (`vm_flags_json`, `flags_for_vm`, `acceptsVms`, all `:flag_N` references,
   and — for the console — `vm_object`).

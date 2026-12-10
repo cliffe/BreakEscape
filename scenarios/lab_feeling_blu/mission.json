@@ -1,5 +1,6 @@
 {
   "display_name": "Feeling Blu",
+  "playtest": "not_ready",
   "description": "A comprehensive Capture The Flag challenge that brings together everything you've learned. Exploit a web server, gain access, escalate privileges, and hunt for flags. This simulates a real-world penetration test from start to finish.",
   "difficulty_level": 2,
   "secgen_scenario": "labs/introducing_attacks/9_feeling_blu.xml",

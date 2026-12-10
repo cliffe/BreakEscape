@@ -506,6 +506,7 @@ def load(ekey):
 def meta_for(display, desc, minutes, cybok, organiser_note=None):
     m = {
         'display_name': display,
+        'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
         'description': desc,
     }
     if organiser_note:

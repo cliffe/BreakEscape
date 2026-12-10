@@ -7,19 +7,29 @@
    "talk": "kofi",
    "knot": "laptop_open",
    "picks": [
-    "Leave it"
+    "Leave it",
+    "flat white",
+    "Tap the card",
+    "That's all"
    ]
   },
   {
    "said": [
     "screen's still lit",
-    "Your call"
+    "Your call",
+    "what can I get you",
+    "There you go"
    ]
   },
   {
    "notSaid": [
     "Sensible"
    ]
+  },
+  {
+   "expect": {
+    "ca20_ordered": true
+   }
   },
   {
    "expect": {

@@ -66,13 +66,12 @@ Agent HaX: And the ransom note reads like an invoice. Same signature we flagged 
 ~ asked_ransomware = true
 Agent HaX: An ENTROPY cell called Ransomware Incorporated. They buy their way in from the Zero Day Syndicate and go after whoever will pay fastest.
 Agent HaX: Their operator calls themselves Ghost. Ghost set the ransom by working out how many patients die for every hour the systems stay down.
-Agent HaX: If you find anything that ties this back to the Syndicate, bring it home.
 -> briefing_hub
 
 === q_zds ===
 #speaker:agent_0x99
 ~ asked_zds = true
-Agent HaX: Through the hospital's backup server. It runs FTP software with a backdoor in its source code, and a clean version has been out since 2010. Nobody installed it.
+Agent HaX: Through the hospital's backup server. It runs FTP software with a backdoor in its source code, and a clean version has been out since 2010. The vendor never shipped it.
 -> briefing_hub
 
 === briefing_hub ===
@@ -92,6 +91,11 @@ Agent HaX: Through the hospital's backup server. It runs FTP software with a bac
     Agent HaX: The people behind this are an ENTROPY cell. Their operator calls themselves Ghost.
 }
 Agent HaX: Get to the hospital's backup server, go in the way Ghost did, and find a way to bring the wards back without paying.
+{asked_ransomware:
+    Agent HaX: Zero Day sold Ghost this hospital, I'd bet on it. Find me the proof.
+- else:
+    Agent HaX: Somebody sold Ghost this hospital. Find me the proof.
+}
 Agent HaX: Their CTO, Dr Sarah Kim, asked for an emergency security consultant just after three. We made sure it was you. She doesn't know about SAFETYNET, and she doesn't need to.
 * [Where do I start?]
     -> first_step
@@ -140,6 +144,7 @@ Background[assets/backgrounds/st_catherines_hospital.png]:
 Narrator[none]: St. Catherine's Regional, in the small hours. It's raining.
 Narrator: Most of the windows are dark. A few glow red where the emergency lighting has come on, and a generator thuds in the car park.
 #unlock_aim:infiltrate_hospital
+#unlock_aim:trace_the_sale
 #start_gameplay
 #exit_conversation
 Narrator: Your name should be on the visitor log at reception.

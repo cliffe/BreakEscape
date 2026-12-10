@@ -37,6 +37,7 @@ const COMPACT_QUERIES = [
   ['objectives.css', '.objectives-panel.collapsed .objectives-title-text', `(min-width: ${MINW}px) and (min-height: ${HP1}px)`],
   ['objectives.css', null, `(max-width: ${W}px), (max-height: ${H}px)`],
   ['objectives.css', null, `(max-width: ${W}px) and (min-height: ${HP1}px) and (orientation: portrait)`],
+  ['ui-themes.css', '[data-ui-theme] .objectives-panel.collapsed', `(min-width: ${MINW}px) and (min-height: ${HP1}px)`],
   ['ui-themes.css', '[data-ui-theme] .objectives-panel.collapsed', `(max-width: ${W}px), (max-height: ${H}px)`],
   ['ui-themes.css', '[data-ui-theme] .objectives-panel.collapsed', `(max-width: ${W}px) and (min-height: ${HP1}px) and (orientation: portrait)`],
   ['hud.css', 'html .game-display-dialog', `(max-height: ${H}px)`],

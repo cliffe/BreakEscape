@@ -13,12 +13,23 @@
       "label": "Foyer",
       "kind": "room",
       "optional": false
+    },
+    {
+      "id": "cellar",
+      "label": "Cellar",
+      "kind": "room",
+      "optional": false
     }
   ],
   "edges": [
     {
       "from": "porch",
       "to": "foyer",
+      "soft": false
+    },
+    {
+      "from": "foyer",
+      "to": "cellar",
       "soft": false
     }
   ]

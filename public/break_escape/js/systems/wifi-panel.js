@@ -61,8 +61,20 @@ function rowOf(sprite) {
 const portalDone = (portal) => [portal?.submitGlobals, portal?.closeGlobals]
     .some((m) => m && typeof m === 'object' && Object.keys(m).some((k) => globals()[k] === true));
 
+export const WIFI_OPEN_GLOBAL = 'wifi_panel_open';
+
 export const wifiPanel = {
     inRange,
+
+    /**
+     * Mirror "the panel or its sign-in page is open" into the one boolean `wifi_panel_open`, so a
+     * scenario can hold a bark back while the player is in it. Only written when the scenario
+     * declares the global; the minigame sets it on init and clears it on cleanup (X, Esc, pick).
+     */
+    setOpen(open) {
+        if (!(WIFI_OPEN_GLOBAL in globals())) return;
+        writeGlobal(WIFI_OPEN_GLOBAL, !!open);
+    },
 
     /** Forget the current network (tests). */
     _resetCurrent() { current = null; },
@@ -95,6 +107,18 @@ export const wifiPanel = {
         if (!sprite) return { action: 'none' };
         await this._closePanel();
         return w.networkLinks?.interactWifiAp?.(sprite) ?? { action: 'none' };
+    },
+
+    /**
+     * After X on a sign-in page: show the list again, as "back". Only when the list had been
+     * opened with a config (a join made from an in-world access point click has no list to return to).
+     */
+    async reopenList() {
+        if (!this._config) return null;
+        const mg = win().MinigameFramework;
+        for (let i = 0; i < 120 && mg?.currentMinigame; i++) await new Promise((r) => setTimeout(r, 16));
+        if (mg?.currentMinigame) return null;
+        return this.open(this._config, { objectId: this._objectId });
     },
 
     /** An extra row: write its one global, post nothing. */
@@ -148,6 +172,7 @@ export const wifiPanel = {
         if (!d?.on) return;
         this._attached = true;
         current = null; // a new game or re-attach starts with no joined network
+        this.setOpen(false); // a save taken with the panel open must not reload as open
         d.on('network_joined', (data) => {
             if (data?.apId) current = { apId: data.apId };
             this.maybeOpenPortal(data);

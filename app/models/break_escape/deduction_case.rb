@@ -36,6 +36,12 @@ module BreakEscape
       d.is_a?(Hash) ? d : nil
     end
 
+    # The case's `stakes` block, or {} when it is absent or not a Hash (a malformed scenario must not raise here).
+    def deduction_stakes
+      st = deduction_config.is_a?(Hash) ? deduction_config['stakes'] : nil
+      st.is_a?(Hash) ? st : {}
+    end
+
     def deduction_case?
       !deduction_config.nil?
     end
@@ -164,6 +170,8 @@ module BreakEscape
       end
       { 'suspects' => suspects, 'notes' => notes.map(&:deep_dup), 'favours' => favours,
         'closingLine' => config.dig('debrief', 'closingLine'),
+        # MCI B R2 (M1): the past-tense line of a hearsay item that proved false travels only here
+        'hearsayLines' => BreakEscape::DeductionRoutes.hearsay_debrief_lines(scenario_data),
         # EQ19: every cell, missed ones included, so the debrief names the clues the player missed
         'facts' => deduction_cell_entries(deduction_cell_ids, all: true) }
     end
@@ -190,6 +198,7 @@ module BreakEscape
       social = filtered['social']
       social['deduction'] = deduction_public_view(config)
       facts = social['intelFacts']
+      facts.each_value { |e| BreakEscape::DeductionRoutes.strip_debrief_text!(e) } if facts.is_a?(Hash)
       if facts.is_a?(Hash)
         earned = deduction_earned_cells
         (deduction_cell_ids - earned).each { |id| facts.delete(id) }
@@ -280,6 +289,7 @@ module BreakEscape
 
         entry = facts[id].deep_dup
         BreakEscape::AuthorNotes.strip_notes!(entry, BreakEscape::ScenarioSchema.at('#/definitions/socialIntelFact'))
+        BreakEscape::DeductionRoutes.strip_debrief_text!(entry)
         out[id] = entry
       end
     end
@@ -340,7 +350,7 @@ module BreakEscape
         return [] unless config.is_a?(Hash)
 
         ids = deduction_actions_of_type(config, 'complete_task').map { |a| a['taskId'].to_s }
-        solved = config.dig('stakes', 'solvedTask')
+        solved = config['stakes'].is_a?(Hash) ? config['stakes']['solvedTask'] : nil
         ids << solved.to_s if solved.present?
         ids.reject(&:empty?).uniq.sort
       end
@@ -799,7 +809,7 @@ module BreakEscape
     def run_escalation!(timing)
       rec = deduction_record!
       effects = []
-      Array(deduction_config.dig('stakes', 'escalation')).each_with_index do |step, n|
+      Array(deduction_stakes['escalation']).each_with_index do |step, n|
         next unless step.is_a?(Hash) && rec['wrongCount'].to_i >= step['wrongCount'].to_i
 
         token = "e:#{n}:#{timing == 'verdict' ? 'v' : 'c'}"
@@ -813,7 +823,7 @@ module BreakEscape
 
     def deduction_retry_due?
       rec = deduction_record
-      return false unless deduction_config.dig('stakes', 'retry') == 1 && (rec['retry'] || 'none') == 'none'
+      return false unless deduction_stakes['retry'] == 1 && (rec['retry'] || 'none') == 'none'
 
       wrong = rec['verdicts'].values.select { |v| v.is_a?(Hash) && WRONG_OUTCOMES.include?(v['outcome']) }
       wrong.any? && wrong.all? { |v| v['kind'] == 'final' }
@@ -862,7 +872,7 @@ module BreakEscape
       end
       return true if closes_aim
 
-      sets = Array(deduction_config.dig('stakes', 'onClose')).select { |a| a.is_a?(Hash) && a['type'] == 'set_global' }
+      sets = Array(deduction_stakes['onClose']).select { |a| a.is_a?(Hash) && a['type'] == 'set_global' }
       sets.any? { |a| music_ending_keys_on?(a['key'].to_s) }
     end
 
@@ -1087,10 +1097,10 @@ module BreakEscape
         r.is_a?(Hash) && r['via'] == via && (%w[osint mail].include?(via) || r['id'] == id)
       end
       return false unless route
-      return false if route['closedBy'].is_a?(String) && global_true?(route['closedBy'])
+      return false if Array(route['closedBy']).any? { |g| g.is_a?(String) && global_true?(g) }
 
       case via
-      when 'npc' then npc_encountered?(id)
+      when 'npc' then npc_encountered?(id) && !npc_claim_closed?(id)
       when 'object', 'trigger'
         room = BreakEscape::DeductionRoutes.room_of(scenario_data, route, story_texts: deduction_story_texts)
         room.is_a?(String) && player_reached_room?(room)
@@ -1098,6 +1108,29 @@ module BreakEscape
       when 'ops' then technique_finding_used?(route['id'])
       else true
       end
+    end
+
+    # MCI slice K: with stakes.wrongNameClosesTalk (opt-in per case), an NPC the player accused and was wrong
+    # about (a guilty-valued verdict graded wrong_guilty) gives no more cells by talk. It closes only once the
+    # player has been told the grade (reveal "now", or the case disclosed), so a hidden grade is not an oracle.
+    # Read from the server's own verdict record, never a client flag. A suspect id is its NPC's id. Physical
+    # routes are unaffected.
+    def npc_claim_closed?(npc_id)
+      return false unless wrong_name_closes_talk? && npc_wrongly_named?(npc_id)
+
+      Rails.logger.info("[deduction] refused via npc claim: #{npc_id} was wrongly named (game #{id})")
+      true
+    end
+
+    def wrong_name_closes_talk?
+      deduction_stakes['wrongNameClosesTalk'] == true
+    end
+
+    def npc_wrongly_named?(npc_id)
+      return false unless reveal_now? || deduction_record&.dig('disclosed') == true
+
+      verdict = deduction_record&.dig('verdicts', npc_id)
+      verdict.is_a?(Hash) && verdict['outcome'] == 'wrong_guilty'
     end
 
     def global_true?(name)

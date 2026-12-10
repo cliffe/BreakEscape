@@ -70,7 +70,7 @@ Front desk. Call any time.
     -> claim_alarm
 + { not lodge_alarm_firm_seen && not eh_called_alarm && not deduction_closed } [I'm calling from your alarm company.]
     -> generic_claim
-+ { eh_called_alarm && not code_given && not deduction_closed } [My engineer's at the panel; he needs the spare card to test the loop.]
++ { eh_called_alarm && not code_given && not deduction_closed } [My engineer's on site. They need the spare card to test the loop.]
     -> give_code
 + { eh_called_alarm && not code_given && not deduction_closed } [Head office wants you to read the key-safe code back to me.]
     -> refuse_pushy
@@ -97,9 +97,9 @@ I don't pass anything to a company I can't name. I'll ring ours and check. #set_
 // lint: call-knot
 ~ code_given = true
 The loop test. They did say someone might come round tonight.
-I shouldn't read codes down the phone, but your man's at our panel.
+I shouldn't read codes down the phone, but if it's for your engineer's test...
 { eh_called_alarm:
-    The key-safe code is 3917. Have him change it once he's tested the card. #set_global:lodge_desk_code_given:true
+    The key-safe code is 3-9-1-7. Have them change it once they've tested the card. #set_global:lodge_desk_code_given:true
 }
 -> desk_hub
 
@@ -126,5 +126,5 @@ No bother. Night, now.
 === no_answer ===
 // lint: call-knot
 // Narration, so TTS leaves it unspoken (dialog R1 F1). The line rings out while the desk is wary (lodge_desk_wary: call.when false; a trigger clears the flag when the player changes room). The call entry's `unavailable` names this knot (LODGE_REDRESS_PLAN T0, S0d).
-Narrator: The line rings and rings. Nobody picks up. #exit_conversation
+Narrator: The line rang on and on into the fog. Nobody picked up. #exit_conversation
 -> DONE

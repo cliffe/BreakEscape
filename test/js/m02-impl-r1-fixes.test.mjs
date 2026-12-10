@@ -36,7 +36,7 @@ function play(file, knot, globals = {}, { pick = null } = {}) {
 }
 
 // ---- finding 1: the press terminal holds while Ward 3 is busy
-const GATES = { backdoor_fully_exploited: true, ransom_decision_made: true, restore_aftermath_shown: true };
+const GATES = { backdoor_fully_exploited: true, flag_proftpd_submitted: true, ransom_decision_made: true, restore_aftermath_shown: true };
 for (const knot of ['start', 'decision_menu']) {
     test(`press terminal (${knot}): held while bed2_ward_busy, with a short plain reason that points to Ward 3`, () => {
         const p = play('m02_object_press_terminal', knot, { ...GATES, bed2_ward_busy: true });
@@ -62,7 +62,7 @@ test('press terminal: the hold lifts on a reopen once the ward is clear, and the
     assert.ok(held.choices.some(c => /Send it\. The trusts/.test(c)), 'the check sends a clear ward back to start');
     const early = play('m02_object_press_terminal', 'start', { backdoor_fully_exploited: false, ransom_decision_made: true, bed2_ward_busy: true });
     assert.match(early.text, /LOCKED|FAILED AUTHENTICATION/);
-    const undecided = play('m02_object_press_terminal', 'start', { backdoor_fully_exploited: true, ransom_decision_made: false, bed2_ward_busy: true });
+    const undecided = play('m02_object_press_terminal', 'start', { backdoor_fully_exploited: true, flag_proftpd_submitted: true, ransom_decision_made: false, bed2_ward_busy: true });
     assert.match(undecided.text, /Ward 3/, 'busy ward holds before the incident gate');
 });
 test('press terminal: mission_complete is only set below the gates (no other path sets it in this file)', () => {

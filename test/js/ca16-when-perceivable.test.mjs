@@ -52,7 +52,7 @@ function realRig(globals, { perceivable = () => true } = {}) {
     window.eventDispatcher = dispatcher;
     window.gameState = { globalVariables: { ...globals } };
     const cues = [];
-    window.askCue = { perceivable: () => perceivable(), fire: (id, o) => cues.push({ id, ...o }) };
+    window.askCue = { perceivable: () => perceivable(), inView: () => true, fire: (id, o) => cues.push({ id, ...o }) };
     const barks = [];
     const m = new NPCManager(dispatcher, { showBark: (o) => barks.push(o), answersInView: () => true });
     m.npcs.set(ID, { id: ID, npcType: 'person', displayName: 'Samira Nawaz', storyPath: 'x' });

@@ -1,0 +1,39 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {},
+  "steps": [
+    {
+      "note": "v5 trust: the verdict is the verdict form; a late click replays the after line"
+    },
+    {
+      "set": {
+        "ca12d_v5_there": true
+      }
+    },
+    {
+      "talk": "v5",
+      "knot": "start",
+      "picks": [
+        "Go on up"
+      ]
+    },
+    {
+      "expect": {
+        "ca12d_v5_verdict": "trust",
+        "ca12d_v5_flags": ""
+      }
+    },
+    {
+      "talk": "v5",
+      "knot": "start"
+    },
+    {
+      "said": [
+        "on my way"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

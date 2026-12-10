@@ -299,6 +299,10 @@ module BreakEscape
     # atomic per-path writes — see the FUTURE IMPROVEMENT note above. (The new
     # Game record created afterward needs no locking — it doesn't exist yet.)
     def new_session
+      # new_session? asks the host's can_play_game too: a game the player may no longer play (an
+      # unreleased mission whose playtest access ended) is refused here, before anything is
+      # abandoned or created. Past this point the host has said yes, so a slot that
+      # can_continue_in_slot refuses (an event that has ended) still gets an unlinked practice game.
       authorize @game if defined?(Pundit)
 
       preserved_keys = %w[vm_set_id vm_ips flags_by_vm standalone_flags]
@@ -814,7 +818,7 @@ module BreakEscape
       # zero-width or bidi marks) can't add words to a clip or replace the clip
       # every player hears. An NPC voices only its own lines (TtsLineResolver).
       resolved = TtsLineResolver.new(
-        scenario_name: @game.mission&.name,
+        scenario_name: tts_scenario_name,
         scenario_data: tts_scenario_data,
         story_file: method(:resolve_and_compile_ink),
         player_name: tts_player_name
@@ -832,8 +836,9 @@ module BreakEscape
       # Voice from the scenario as it is now, so games started before a voice was
       # restyled still hit the regenerated cache. The snapshot is the fallback.
       snapshot_voice = voice_config
-      voice_config = @game.mission&.current_voice_configs&.dig(npc_id) || snapshot_voice
-      scenario_name = @game.mission&.name
+      # A swapped test game (tts_swapped?) has no template of its own: the game's own voices stand.
+      voice_config = (tts_swapped? ? nil : @game.mission&.current_voice_configs&.dig(npc_id)) || snapshot_voice
+      scenario_name = tts_scenario_name
 
       # A clip on the current model, else one from the previous model (missions
       # not yet regenerated), else generate. Old clips are served before
@@ -929,7 +934,7 @@ module BreakEscape
       # as notSaved so the client does not mark them confirmed and resends them.
       @not_saved = []
       Game.transaction do
-        @game = Game.lock.select(*SYNC_STATE_COLUMNS).find(params[:id])
+        @game = Game.lock.select(*sync_state_columns).find(params[:id])
         authorize @game if defined?(Pundit)
 
         # Step 7: refuse a game stored above current (or with an unreadable formatVersion) before any
@@ -1378,6 +1383,17 @@ module BreakEscape
       # S8c unit 14: the gate, before the transaction (nothing is written for a refusal)
       return if lock_step_gate_rendered?(target_type, target_id, method, resolved)
 
+      # E-Gate R2 M2: an NPC's door unlock says whether the run already holds the room (unlocked, or
+      # recorded as a route room), judged before this call writes. The needs client stays quiet on a
+      # repeat after a reload from this, so it survives a second device and Start over (which wipes
+      # player_state). Read from state the game already keeps; nothing new is stored.
+      # Asked for, never volunteered: only the needs client sends reportRepeat, so every other NPC
+      # door unlock (event mappings, lock-step gates, the ops goldens) answers exactly as before.
+      report_repeat = method == 'npc' && target_type == 'door' && target_id.is_a?(String) &&
+                      ActiveModel::Type::Boolean.new.cast(params[:reportRepeat]) == true
+      npc_repeat_unlock = report_repeat &&
+                          (@game.room_unlocked?(target_id) || @game.in_npc_route_room?(target_id))
+
       # Use transaction to ensure atomic update
       flag_not_recorded = false
       route_room_unpromoted = false
@@ -1418,6 +1434,7 @@ module BreakEscape
           door_answer[:routeRoom] = true if route_room_unpromoted # K1: served, not earned
           # Open before this request: say so, and name no card (R2 m2)
           door_answer[:alreadyOpen] = true if already_open
+          door_answer[:alreadyUnlocked] = npc_repeat_unlock if report_repeat
           # Globals and tasks a viaCredential credit wrote during this unlock
           @game.add_server_writes_to_answer!(door_answer)
           render json: door_answer
@@ -1643,6 +1660,8 @@ module BreakEscape
           else
             body = { success: false, reason: result[:reason], message: result[:message] }
             body[:hidden] = result[:hidden] if result[:hidden]
+            # Say why in the log: a retired hide is a deliberate 403, and the request line alone does not show it
+            Rails.logger.info "[BreakEscape] inventory hide refused: #{log_safe(result[:reason])} (item #{log_safe(item.respond_to?(:[]) ? item['id'] : nil)})"
             render json: body, status: result[:reason] == 'retired' ? :forbidden : :unprocessable_entity
           end
 
@@ -2185,7 +2204,7 @@ module BreakEscape
       status = :no_content
       format_refusal = nil
       Game.transaction do
-        @game = Game.lock.select(*SYNC_STATE_COLUMNS).find(params[:id])
+        @game = Game.lock.select(*sync_state_columns).find(params[:id])
         authorize @game, :show? if defined?(Pundit)
         format_refusal = sync_format_refusal
         raise ActiveRecord::Rollback if format_refusal
@@ -3039,6 +3058,12 @@ module BreakEscape
 
     def set_game
       @game = Game.find(params[:id])
+      # Refuse a caller who may not see this game (GamePolicy#show?, which asks the host's
+      # can_play_game) before the format upgrade below can write to it. Every predicate an action
+      # under set_game authorises with is show? or show? and more, except new_session?, which is
+      # owner and the hook; an owner the hook allows passes show? too. So this refuses nobody the
+      # action would have let in; the policy (and the hook's answer) is cached for its authorize.
+      authorize @game, :show? if defined?(Pundit)
       # Step 7: bring the stored game up to the current format at load, under its row lock. A game
       # stored above current, or with an unreadable formatVersion, is refused before any other work.
       @game.ensure_current_format!
@@ -3078,13 +3103,22 @@ module BreakEscape
       raise ActiveRecord::RecordNotFound, "Game #{@game.id} is not in event #{event_id}"
     end
 
-    # What sync_state reads or writes. scenario_data is left out (it is fetched
-    # only for the rare paths that need it). Reading an attribute not listed
-    # here raises ActiveModel::MissingAttributeError; reload_persistence_test
-    # saves every section on this load to catch that. player_type / player_id
-    # are for the policy, updated_at for the save. The after_commit completion
-    # checks read saved_changes only, and nothing here changes their columns.
-    SYNC_STATE_COLUMNS = %i[id player_type player_id player_state updated_at].freeze
+    # What sync_state (and doom_tick) reads or writes. scenario_data is left out
+    # (60-150 KB; fetched only for the rare paths that need it). Reading an
+    # attribute not listed here raises ActiveModel::MissingAttributeError;
+    # reload_persistence_test saves every section on this load to catch that.
+    # player_type / player_id are for the policy, updated_at for the save. The
+    # after_commit completion checks read saved_changes only, and nothing here
+    # changes their columns. mission_id, status and the host's game_slot_id
+    # (sync_state_columns adds it when the column exists) are small keys for the
+    # host's can_play_game hook, so it can read game.mission, game.game_slot and
+    # game.status on the narrow row.
+    SYNC_STATE_COLUMNS = %i[id player_type player_id mission_id status player_state updated_at].freeze
+
+    def sync_state_columns
+      @sync_state_columns ||=
+        Game.column_names.include?('game_slot_id') ? SYNC_STATE_COLUMNS + [:game_slot_id] : SYNC_STATE_COLUMNS
+    end
 
     # Off switch for the per-contact phone delta (PHONE_STATE_DELTA_SYNC plan 3.6). While true the
     # bootstrap states a cursor per stored contact (savedPhoneSeq) and sync answers list the
@@ -4779,7 +4813,20 @@ module BreakEscape
     # The game's scenario for the /tts line checks: rooms in the template's order,
     # which the jsonb column does not keep (TtsLineResolver.in_template_order).
     def tts_scenario_data
-      @tts_scenario_data ||= TtsLineResolver.in_template_order(@game.scenario_data, @game.mission&.template_room_order)
+      @tts_scenario_data ||= TtsLineResolver.in_template_order(@game.scenario_data, tts_swapped? ? nil : @game.mission&.template_room_order)
+    end
+
+    # The folder name clips are cached under: the mission's, or for a swapped test game
+    # the swapped scenario's (TtsService.scenario_folder checks the stored value).
+    # Memoised: one answer per request, whatever the filesystem does meanwhile.
+    def tts_scenario_name
+      return @tts_scenario_name if defined?(@tts_scenario_name)
+
+      @tts_scenario_name = TtsService.scenario_folder(@game.mission&.name, @game.scenario_data)
+    end
+
+    def tts_swapped?
+      tts_scenario_name != @game.mission&.name
     end
 
     # The player name the server holds for this game: the only value a
@@ -4801,7 +4848,7 @@ module BreakEscape
       return nil unless client_note.is_a?(String) && client_note.length <= 1000
 
       wanted = TtsService.clean_delivery(client_note)
-      scenario_name = @game.mission&.name
+      scenario_name = tts_scenario_name
       return nil unless wanted && scenario_name
 
       note = TtsLineExtractor.cached(scenario_name, tts_scenario_data).delivery_for(npc_id, text, wanted)

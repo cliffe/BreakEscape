@@ -41,7 +41,7 @@ test('KO pose: facing direction first, then down, then anything it has', () => {
 test('npc-sprites uses them for a restored KO and lowers the body as the live animation does', () => {
   assert.match(spritesSrc, /from '\.\/npc-direction\.js'/);
   assert.match(spritesSrc, /koPoseAnimKey\(npc\.id, direction, \(k\) => scene\.anims\.exists\(k\)\)/);
-  assert.match(spritesSrc, /setOrigin\(sprite\.originX, sprite\.originY - KO_ORIGIN_SHIFT\)/);
+  assert.match(spritesSrc, /setOrigin\(sprite\.originX, sprite\.originY - koOriginShiftFor\(sprite\)\)/);
   assert.match(spritesSrc, /directionFromAnimKey\(sprite\.anims\.currentAnim\.key\)/);
   assert.doesNotMatch(spritesSrc, /const parts = animKey\.split\('-'\)/);
 });

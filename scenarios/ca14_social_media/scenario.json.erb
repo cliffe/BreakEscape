@@ -166,7 +166,16 @@
       "id": "kit_ca14_t_done_out",
       "startOnGlobal": "kit_ca14_out",
       "delayMs": 145000,
-      "condition": "!globalVars.kit_ca14_done && globalVars.kit_ca14_asked !== true",
+      "condition": "!globalVars.kit_ca14_done && globalVars.kit_ca14_asked !== true && globalVars.kit_ca14_there !== true",
+      "setGlobal": {
+        "kit_ca14_done": true
+      }
+    },
+    {
+      "id": "kit_ca14_t_done_late",
+      "startOnGlobal": "kit_ca14_out",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca14_done",
       "setGlobal": {
         "kit_ca14_done": true
       }
@@ -618,6 +627,7 @@
         "noBlameLine": "A convincing profile of a person is built from scraps anyone could find. Nobody is foolish for having posted them; the fix is a setting and a pause, not shame.",
         "defendIntro": "Now the inbox: mark each message Trust, Report or Delete, and tick what gave it away. Look at what a message asks you to do; a friendly tone tells you nothing either way. There's no clock on you here.",
         "mondayCard": "On Monday: tighten one privacy setting today, and check what's behind you before your next post or video call. And if a stranger asks about your firm's systems or who runs IT, share nothing and report it using the route in the box below.",
+        "endCardHabit": "Tighten one privacy setting today, and share nothing when a stranger asks about work systems.",
         "defendOnly": "A well-made message is built from scraps anyone could find online, and anyone can be pulled in by one. The ones you were caught out by are shown below, with what gave each one away.",
         "flipDefenderLineByChoice": {
           "df_pretext_access_now": "Yasmin read it between two things. It named Dani's leave, the new system and Thandiwe, so it fitted the week, and the rush left no room to check. When a message fits the week, a colleague acting on it is the ordinary thing to do.",
@@ -1328,6 +1338,17 @@
               "askCueUntil": "kit_ca14_photo_choice",
               "askCueMs": 45000,
               "askCueQuiet": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca14_asked",
+              "condition": "value === true && globalVars.kit_ca14_asked === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && !globalVars.kit_ca14_done",
+              "onceOnly": true,
+              "delayMs": 30000,
+              "askCue": true,
+              "fireDuringMinigame": true,
+              "whenInView": true,
+              "askCueUntil": "kit_ca14_photo_choice",
+              "askCueMs": 15000
             }
           ]
         },
@@ -1546,8 +1567,7 @@
           "position": {
             "x": 2.46875,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         },
         {
           "type": "hce_art_canvas",

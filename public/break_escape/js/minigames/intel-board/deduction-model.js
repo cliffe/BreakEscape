@@ -14,7 +14,8 @@
 // Reveal shape this reads (`social.deduction.reveal`, sent at disclosure, §5.14):
 //   { suspects: { <s>: { outcome, decided, deciders: [fact], settling: [fact], byCount: [{ clue, how }] } },
 //     notes: [{ suspect, condition?, text }], favours: { <s>: { debriefLine } | 'text' },
-//     closingLine }
+//     closingLine, hearsayLines: { <factId>: line } }   (hearsayLines: the past-tense debrief line of a hearsay item
+//     that proved false; sent only with the reveal, never in the bootstrap intel fact)
 // Closed routes (`closedBy` globals) and destroyed cells are judged on the CURRENT globals, not on a
 // snapshot taken at close: a route that closed after the call reads as closed (plan §6.2).
 // `social.intelFacts` then holds every cell entry with its `deduction.routes` and `place`.
@@ -107,6 +108,33 @@ function whoseText(S, hiddenBy) {
 /** True when two labels read the same, so the profile need not repeat the verdict word in brackets. */
 function sameWord(a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
 
+const HEARSAY_VIEW = { T: 'inked', F: 'struck', U: 'pencil' };
+
+/**
+ * The hearsay the player holds on each suspect (mistakes-cost plan 6.3): one entry per held item, in fact order. Its state
+ * comes from the confirmed cells alone (D.hearsayState), never from the solution, so a guilty and an innocent subject read
+ * the same: 'pencil' (unconfirmed), 'inked' (a confirmed cell backs it), 'struck' (a confirmed cell contradicts it).
+ */
+export function hearsayView(ded, intel, S, people, held, ctx) {
+    const out = {};
+    for (const item of D.hearsayOf(ded, intel)) {
+        if (!held.has(item.fact)) continue;
+        const fact = intel[item.fact] || {};
+        const p = people[item.source];
+        const sourceName = (p && p.name) || item.source;
+        const state = HEARSAY_VIEW[D.hearsayState(item, ctx)];
+        const stateWord = { inked: S.hearsayInked, struck: S.hearsayStruck, pencil: S.hearsayPencil }[state];
+        const heard = fillString(S.hearsayHeard, { source: sourceName });
+        const text = typeof fact.text === 'string' ? fact.text : '';
+        (out[item.suspect] = out[item.suspect] || []).push({
+            fact: item.fact, clue: item.clue, slot: item.slot, source: item.source, sourceName,
+            label: fact.label || (ded.clues[item.clue] || {}).label || '', text, state, stateWord, heard,
+            aria: `${heard}: ${text} ${stateWord}.`.replace(/\s+/g, ' ')
+        });
+    }
+    return out;
+}
+
 export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false, iconSession = null, lastVerdicts = null, doomView = null } = {}) {
     const g = globals || {};
     const cv = caseView || {};
@@ -135,6 +163,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const held = new Set(D.heldFromGlobals(g, intel));
     const evals = D.evaluateAll(held, ded, intel);
     const cellList = D.cellsOf(ded, intel);
+    const hearsayBy = hearsayView(ded, intel, S, peopleOf(social), held, D.buildContext(held, ded, intel));
     const heldCells = cellList.filter((c) => held.has(c.fact));
 
     const recovered = cellList.filter((c) => held.has(c.fact) && isFaded(g, c.fact)).map((c) => c.fact);
@@ -246,6 +275,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         return {
             id: s, name, role: info[s].role,
             slots: cellsBySlot,
+            hearsay: hearsayBy[s] || [],
             found: foundN, total: own.length, destroyed: destroyedN,
             progressLine: fillString(own.length === 1 ? S.progressOne : S.progressMany, { n: foundN, total: own.length }) + '.' + (destroyedN > 0 ? fillString(S.cardDestroyed, { k: destroyedN }) : ''),
             mark, profile, because, locked, verdict, lockedText, verdictLine, confirmations,
@@ -363,12 +393,19 @@ function routePlace(S, route, ctx, suspectId) {
     return S.placeUnknown;
 }
 
+/** A route's `closedBy` as a list of global names: a string, or a list of up to two (any one true closes it). */
+export function closedByList(route) {
+    const cb = route && route.closedBy;
+    if (typeof cb === 'string') return cb ? [cb] : [];
+    return Array.isArray(cb) ? cb.filter((g) => typeof g === 'string' && g) : [];
+}
+
 /** The place of a fact's first open route, else of its first route (then closed: true), §4.2. */
 function placeOf(ctx, fact) {
     const entry = ctx.intel[fact];
     const suspectId = entry && entry.deduction ? entry.deduction.suspect : null;
     const routes = (entry && entry.deduction && Array.isArray(entry.deduction.routes)) ? entry.deduction.routes : [];
-    const isOpen = (r) => !(r.closedBy && ctx.globals[r.closedBy] === true);
+    const isOpen = (r) => !closedByList(r).some((g) => ctx.globals[g] === true);
     const open = routes.find(isOpen);
     if (!routes.length) {
         const fav = ctx.ded.favours && suspectId && ctx.ded.favours[suspectId];
@@ -376,7 +413,7 @@ function placeOf(ctx, fact) {
     }
     const chosen = open || routes[0];
     const closed = !open;
-    const note = closed ? (String(chosen.closedBy || '').startsWith('deduction_faded_') ? ctx.S.cellDestroyed : ctx.S.closedRoute) : null;
+    const note = closed ? (closedByList(chosen).some((g) => g.startsWith('deduction_faded_') && ctx.globals[g] === true) ? ctx.S.cellDestroyed : ctx.S.closedRoute) : null;
     return { place: routePlace(ctx.S, chosen, ctx, suspectId), closed, note };
 }
 
@@ -663,6 +700,15 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         .filter((s) => info[s] && truthAll[s] && truthAll[s].status === D.STATUS.GUILTY)
         .map((s) => ({ name: info[s].name, line: favourLine(s) }));
 
+    // hearsay the player held that the full truth contradicts: one line each, with its source (mistakes-cost plan 6.3)
+    // the authored past-tense line comes with the reveal only (MCI B R2): the bootstrap's facts never carry it
+    const authoredLines = isObj(reveal.hearsayLines) ? reveal.hearsayLines : {};
+    const lies = D.hearsayOf(ded, intel).filter((item) => heldNow.has(item.fact) && D.hearsayState(item, rctx) === 'F').map((item) => {
+        const fact = intel[item.fact] || {};
+        const p = people[item.source];
+        const text = typeof fact.text === 'string' ? fact.text : '';
+        return { fact: item.fact, suspect: item.suspect, source: item.source, sourceName: (p && p.name) || item.source, text, line: typeof authoredLines[item.fact] === 'string' && authoredLines[item.fact].trim() ? authoredLines[item.fact] : fillString(S.hearsayLie, { text }) };
+    });
     const destroyed = cellList.filter((c) => isFaded(g, c.fact)).map((c) => {
         const p = placed(ctx, c.fact);
         const recovered = heldNow.has(c.fact);
@@ -676,9 +722,9 @@ export function buildDebriefModel(social, globals, caseView, opts) {
 
     return {
         heading: (isObj(ded.debrief) && ded.debrief.heading) || S.debriefHeading,
-        headings: { held: S.headingHeld, why: S.headingWhy, note: S.headingNote, alreadyHeld: S.headingAlreadyHeld, settling: S.headingSettling, finish: S.finish, from: S.fromWord },
+        headings: { hearsay: S.hearsayHeading, held: S.headingHeld, why: S.headingWhy, note: S.headingNote, alreadyHeld: S.headingAlreadyHeld, settling: S.headingSettling, finish: S.finish, from: S.fromWord },
         cards: cards.map(({ _decided, _none, ...card }) => card),
-        favoursBackfired, destroyed, saved,
+        favoursBackfired, destroyed, saved, lies,
         closingLine: typeof reveal.closingLine === 'string' && reveal.closingLine ? reveal.closingLine : null,
         noBlame, noBlameLine,
         summary,
@@ -860,7 +906,8 @@ function buildIconBoard(a) {
         const newlyFull = full && baseline !== null && !baseline.has(s);
         const row = {
             suspect: s, tiles, full, newlyFull, fullText: full ? fillString(S.rowFull, { k: tiles.length }) : null,
-            fits: null, result: null
+            fits: null, result: null,
+            hearsay: (sx.hearsay || []).map((x) => ({ ...x, icon: (clues[x.clue] || {}).icon, short: (clues[x.clue] && clues[x.clue].short) || x.label }))
         };
         // the Sherlock click: a mark with a picked line, still open, and the line holds on found tiles alone
         const picked = sx.mark === 'guilty' && !sx.locked && !closed && sx.profile && profileById[sx.profile] ? profileById[sx.profile] : null;

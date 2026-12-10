@@ -45,6 +45,7 @@ import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverri
     genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, caughtHow, notCaughtText } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
+import { buildTriageResult } from './triage-result.js';
 import {
     FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, redFlagString, skillName, messageScoreLine
 } from './triage-flags.js';
@@ -1860,56 +1861,16 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         });
     }
 
-    /** The completion result (05 "Completion"), plus the scorer's detail. */
+    /** The completion result (05 "Completion"), plus the scorer's detail (built by triage-result.js). */
     _buildResult() {
-        const s = this._score();
-        return {
+        return buildTriageResult(this._score(), this.answers, {
             setId: this.set.id,
             stage: this.stage,
-            scoringProfile: this.profile,
-            percent: s.percent,
-            headline: s.headline,
-            pass: s.pass === true,
+            profile: this.profile,
             passPercent: this.passPercent,
-            phishCaught: s.phishCaught,
-            phishTotal: s.phishTotal,
-            reportCount: s.reportCount,
-            reportRate: s.reportRate,
-            verifyCount: s.verifyCount,
-            falseAlarms: s.falseAlarms,
-            flagRecall: s.flagRecall,
-            perFactor: s.perFactor,
-            falseByFactor: s.falseByFactor,
-            realHandledRight: s.realHandledRight,
-            realTotal: s.realTotal,
-            criticalMisses: s.criticalMisses,
-            criticalKinds: s.criticalKinds,
-            criticalLabels: s.criticalLabels,
-            criticalPenalty: s.criticalPenalty,
-            criticalPenaltyPer: s.criticalPenaltyPer,
-            criticalPenaltyCapped: s.criticalPenaltyCapped,
-            clamped: s.clamped,
-            phishVerified: s.phishVerified,
             total: this.messages.length,
-            skipped: this.skipped.map((x) => x.id),
-            // Per-answer ms stays in memory (05): the starter writes only the four globals.
-            answers: s.perMessage.map((pm) => {
-                const a = this.answers.get(pm.id) || {};
-                // isPhish rides along for the measurement store's discrimination figure (aw3).
-                const out = { id: pm.id, verdict: pm.verdict, flags: a.flags || [], score: pm.score, ms: a.ms ?? 0, isPhish: pm.isPhish === true };
-                if (a.action) out.action = a.action;
-                // batch-12 item 3: "Nothing looks wrong" is a graded answer, so the debrief can tell
-                // it apart from a learner who named no flags (the "nothing to grade" case).
-                if (a.none === true) out.none = true;
-                // outcome.messageCaughtVerdicts: a Delete the set does not count as a catch for this message.
-                if (pm.notCaught === true) out.notCaught = true;
-                // D227 A3: a Trust with no sheet, so the debrief names its tells neutrally.
-                if (a.sheetless === true) out.sheetless = true;
-                if (pm.tellsCredited === true) out.tellsCredited = true;
-                if (Array.isArray(a.rang) && a.rang.length) out.rang = [...a.rang];
-                return out;
-            })
-        };
+            skipped: this.skipped
+        });
     }
 
     _renderResult() {
@@ -2201,10 +2162,64 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                     li.appendChild(el('p', 'tri-item-why', line));
                 }
             }
+            // Card 22: the authored per-sign notes for what this item missed, so the last screen of a
+            // check says which sign each answer overlooked, not only that it was worth another look.
+            const signs = this._itemSigns(m, ans, this._isRight(m, ans.verdict),
+                why ? `${why.why || ''} ${why.cost || ''}` : '', !right);
+            if (signs) li.appendChild(signs);
             ol.appendChild(li);
         }
         box.appendChild(ol);
         return box;
+    }
+
+    /**
+     * Card 22: short per-sign notes under an item the learner got wrong or only partly right, for
+     * the result screen of an end-of-round set (a pre/post check). Only authored text is shown: a
+     * missed sign that has a truth.perFlagNote, and a sign claimed wrongly that has a truth.whyFine
+     * entry of its own. The rows are the review card's own (_flagRow), so the wording is the same
+     * as in a scored round's card. An item with no such text gets no list (null), as does a
+     * choice item (its card has its own wording) and one the learner answered fully right.
+     * R22: when the verdict itself was wrong (`wrong`), the signs the learner did name also show
+     * their note ("Caught:"), because the note carries what to do about it, which a wrong call
+     * got wrong. An item with a right verdict lists only the signs it missed.
+     */
+    _itemSigns(rec, ans, right, shownText = '', wrong = false) {
+        if (!rec?.truth || kindOf(rec) === 'choice') return null;
+        const per = this._scoreOne(rec);
+        if (!per) return null;
+        const truth = rec.truth;
+        const notes = isObj(truth.perFlagNote) ? truth.perFlagNote : {};
+        const why = isObj(truth.whyFine) ? truth.whyFine : {};
+        const softMiss = ans.sheetless === true ? 'gave' : right;
+        const ul = el('ul', 'tri-flags tri-item-signs');
+        ul.setAttribute('aria-label', 'Signs on this item');
+        let gaveHeadingShown = false;
+        if (truth.isPhish) {
+            for (const u of Array.isArray(per.units) ? per.units : []) {
+                if (u.caught) {
+                    const cn = notes[u.shown] || notes[u.note];
+                    if (wrong && isStr(cn) && cn.trim()) ul.appendChild(this._flagRow(rec, u.shown, true, cn));
+                    continue;
+                }
+                if (!isStr(notes[u.note]) || !notes[u.note].trim()) continue;
+                ul.appendChild(this._flagRow(rec, u.note, false, notes[u.note], softMiss, softMiss === 'gave' && gaveHeadingShown));
+                if (softMiss === 'gave') gaveHeadingShown = true;
+            }
+        }
+        for (const id of Array.isArray(per.falseClaims) ? per.falseClaims : []) {
+            if (!isStr(why[id]) || !why[id].trim()) continue;
+            // The item's "what made it safe" line can be this very sentence (no whyFine.default, so
+            // genuineFeedback falls back to the first entry): show it once, as the review card does.
+            if (shownText && shownText.includes(why[id].trim())) continue;
+            const li = el('li', 'tri-false-flag');
+            li.dataset.flag = id;
+            li.append(icon('mark-question'), el('span', 'tri-flag-word', 'Not a flag here:'),
+                el('span', 'tri-flag-label', `${chipLabel(this.set, id)}.`),
+                el('span', 'tri-flag-text', why[id]));
+            ul.appendChild(li);
+        }
+        return ul.children.length ? ul : null;
     }
 
     /** genuineFeedback() for this round, or null (no answered real item, or the set opts out). */

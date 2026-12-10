@@ -1,0 +1,13 @@
+{
+  "key": "cf3bb23d47b64e9856420f2f86a442c2",
+  "npc": "opening_briefing_cutscene",
+  "text": "Zero Day sold Ghost this hospital, I'd bet on it. Find me the proof.",
+  "voice": "Aoede",
+  "style": "Professional intelligence handler giving a mission briefing. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. A seasoned professional who has done this a hundred times. Quick, clipped and businesslike because time is short, yet completely unflustered; the urgency is in the pace, never in the voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T14:12:31Z"
+}

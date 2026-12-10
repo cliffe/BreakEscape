@@ -19,13 +19,16 @@
  * The only import is constants.js (no imports of its own), so node tests load this file
  * straight from the repo.
  */
-import { TILE_SIZE, PATHFINDING_STEP } from '../utils/constants.js';
+import { TILE_SIZE, PATHFINDING_STEP, VISUAL_TOP_TILES } from '../utils/constants.js';
 
 export const WALK_DEFAULT_TIMEOUT_MS = 20000;
 export const WALK_FADE_MS = 400;
 export const WALK_VIEW_MARGIN = TILE_SIZE;
 export const WALK_LOAD_WAIT_MS = 3000;
 export const WALK_STALL_MS = 3000;       // no movement for this long: re-plan, then fall back to the fade
+export const WALK_PLAYER_BLOCK_MS = 800;   // held still this long with the player against it: re-path round the player
+export const WALK_PLAYER_REPATH_MAX = 3;   // re-paths per walk; then the stall rule takes over
+export const WALK_PLAYER_BLOCK_PX = 44;    // centre to centre: the player's body is what holds it
 export const WALK_MAX_REPLANS = 4;        // walk-out re-plans after arriving in view
 export const WALK_RESPAWN_GAP_PX = 48;     // a stall re-spawn lands at least this far from the spawns already tried
 export const WALK_ARRIVE_PX = 10;         // a walk-in ends within this of its position (goToAndStay stops at 1 tile otherwise)
@@ -128,6 +131,13 @@ export function inRoomBounds(b, x, y) {
         && y >= b.worldY && y <= b.worldY + b.mapHeight * TILE_SIZE;
 }
 
+/** Is a point on a room's floor: inside its bounds and clear of the wall bands (top VISUAL_TOP_TILES rows, one tile elsewhere)? */
+export function inRoomFloor(b, x, y) {
+    if (!b) return false;
+    return x >= b.worldX + TILE_SIZE && x <= b.worldX + (b.mapWidth - 1) * TILE_SIZE
+        && y >= b.worldY + VISUAL_TOP_TILES * TILE_SIZE && y <= b.worldY + (b.mapHeight - 1) * TILE_SIZE;
+}
+
 /** The room id whose bounds hold (x, y), or null. roomBounds: Map id -> bounds. */
 export function roomAt(roomBounds, x, y) {
     if (!roomBounds?.entries) return null;
@@ -146,8 +156,11 @@ export function roomAt(roomBounds, x, y) {
  * clear (cells): only accept a cell whose neighbours within that many cells are walkable too, so
  * the NPC's whole body fits there (the body is wider than one grid cell). skip(x, y): refuse cells
  * it returns true for (spawns already tried).
+ * avoidWalls: only accept a cell on the room's floor, clear of its wall bands (VISUAL_TOP_TILES rows
+ * along the north edge, one tile along the other three). The grid has walkable cells inside those
+ * bands (the north wall's collider is a strip on its south edge), and a body spawned there stalls.
  */
-export function bfsOutOfView({ grid, gridBounds, start, roomBounds = null, isOutOfView, depthOf = null, preferDepth = 0, clear = 0, skip = null, slackPx = 2 * TILE_SIZE, maxCells = 40000 }) {
+export function bfsOutOfView({ grid, gridBounds, start, roomBounds = null, isOutOfView, depthOf = null, preferDepth = 0, clear = 0, skip = null, avoidWalls = false, slackPx = 2 * TILE_SIZE, maxCells = 40000 }) {
     if (!grid || !gridBounds || !start || typeof isOutOfView !== 'function') return null;
     const step = gridBounds.step || PATHFINDING_STEP;
     const cols = gridBounds.cols;
@@ -159,6 +172,7 @@ export function bfsOutOfView({ grid, gridBounds, start, roomBounds = null, isOut
         return true;
     };
     const inRoom = (p) => !roomBounds || inRoomBounds(roomBounds, p.x, p.y);
+    const onFloor = (p) => !avoidWalls || !roomBounds || inRoomFloor(roomBounds, p.x, p.y);
     const allowed = (p) => inRoom(p) || (Math.abs(p.x - start.x) <= slackPx && Math.abs(p.y - start.y) <= slackPx);
     const sx = Math.floor((start.x - gridBounds.minX) / step);
     const sy = Math.floor((start.y - gridBounds.minY) / step);
@@ -169,7 +183,7 @@ export function bfsOutOfView({ grid, gridBounds, start, roomBounds = null, isOut
     for (let qi = 0; qi < queue.length && qi < maxCells; qi++) {
         const [cx, cy] = queue[qi];
         const p = toWorld(cx, cy);
-        if (walkable(cx, cy) && inRoom(p) && isOutOfView(p.x, p.y) && (!clear || fits(cx, cy)) && !(skip && skip(p.x, p.y))) {
+        if (walkable(cx, cy) && inRoom(p) && onFloor(p) && isOutOfView(p.x, p.y) && (!clear || fits(cx, cy)) && !(skip && skip(p.x, p.y))) {
             if (typeof depthOf !== 'function') return p;
             const d = depthOf(p.x, p.y);
             if (d >= preferDepth) return p;
@@ -185,6 +199,69 @@ export function bfsOutOfView({ grid, gridBounds, start, roomBounds = null, isOut
         }
     }
     return best;
+}
+
+/**
+ * The walkable grid cell nearest (x, y) that lies on roomBounds' floor (inRoomFloor: the wall bands, where the seam pockets are, are out), or null within radiusPx.
+ * A shut door or gate blocks its lane on the grid, so the nearest walkable cell to the doorway is
+ * often the dead-end seam between the two rooms' walls (ca12 Camila: (308,108), walled in on both
+ * sides, 6 s until the stall rule moved her). The spawn search starts from the far room's side
+ * instead, where the search can reach floor.
+ */
+export function nearestWalkableInRoom({ grid, gridBounds, x, y, roomBounds, radiusPx = (VISUAL_TOP_TILES + 3) * TILE_SIZE }) {
+    if (!grid || !gridBounds || !roomBounds) return null;
+    const step = gridBounds.step || PATHFINDING_STEP;
+    const r = Math.ceil(radiusPx / step);
+    const cx0 = Math.floor((x - gridBounds.minX) / step), cy0 = Math.floor((y - gridBounds.minY) / step);
+    let best = null, bestD = Infinity;
+    for (let cy = cy0 - r; cy <= cy0 + r; cy++) {
+        for (let cx = cx0 - r; cx <= cx0 + r; cx++) {
+            if (cx < 0 || cy < 0 || cx >= gridBounds.cols || cy >= gridBounds.rows || grid[cy]?.[cx] !== 0) continue;
+            const px = gridBounds.minX + cx * step + step / 2, py = gridBounds.minY + cy * step + step / 2;
+            if (!inRoomFloor(roomBounds, px, py)) continue;
+            const d = Math.hypot(px - x, py - y);
+            if (d < bestD && d <= radiusPx) { best = { x: px, y: py }; bestD = d; }
+        }
+    }
+    return best;
+}
+
+/**
+ * Is start a pocket: a walkable region (the seam between two rooms' wall bands, behind a shut
+ * door's blocked lane) that reaches the floor of none of floors? An open door joins the seam to
+ * the near room, so a mouth on the far side of an obstacle is not a pocket. The search stays inside
+ * the two rooms' bounds plus a doorway slack (as bfsOutOfView does), so a seam that leaks into the
+ * void is still a pocket and the search is bounded by the rooms, not a cell count.
+ */
+export function mouthIsPocket({ grid, gridBounds, start, floors }) {
+    if (!grid || !gridBounds || !start) return false;
+    const step = gridBounds.step || PATHFINDING_STEP;
+    const cols = gridBounds.cols, rows = gridBounds.rows;
+    const sx = Math.floor((start.x - gridBounds.minX) / step), sy = Math.floor((start.y - gridBounds.minY) / step);
+    if (sx < 0 || sy < 0 || sx >= cols || sy >= rows) return false;
+    const list = (floors || []).filter(Boolean);
+    if (!list.length) return false;
+    const slack = 2 * TILE_SIZE;
+    const lo = { x: Math.min(...list.map(b => b.worldX)) - slack, y: Math.min(...list.map(b => b.worldY)) - slack };
+    const hi = { x: Math.max(...list.map(b => b.worldX + b.mapWidth * TILE_SIZE)) + slack, y: Math.max(...list.map(b => b.worldY + b.mapHeight * TILE_SIZE)) + slack };
+    const inBox = (cx, cy) => {
+        const px = gridBounds.minX + cx * step + step / 2, py = gridBounds.minY + cy * step + step / 2;
+        return px >= lo.x && px <= hi.x && py >= lo.y && py <= hi.y;
+    };
+    const seen = new Set([sy * cols + sx]);
+    const queue = [[sx, sy]];
+    for (let qi = 0; qi < queue.length; qi++) {
+        const [cx, cy] = queue[qi];
+        const px = gridBounds.minX + cx * step + step / 2, py = gridBounds.minY + cy * step + step / 2;
+        if (list.some(b => inRoomFloor(b, px, py))) return false;
+        for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
+            const key = ny * cols + nx;
+            if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || seen.has(key) || grid[ny]?.[nx] !== 0 || !inBox(nx, ny)) continue;
+            seen.add(key);
+            queue.push([nx, ny]);
+        }
+    }
+    return true;
 }
 
 /**
@@ -282,6 +359,7 @@ function makeEnv(manager, env) {
         hostile: () => w.npcHostileSystem || null,
         loadRoom: (id, opts) => w.loadRoom?.(id, opts),
         openDoorForNpc: (sprite, id, o) => w.openDoorForNpc?.(sprite, id, o),
+        openRoomForNpc: (sprite, id, o) => w.openRoomForNpc?.(sprite, id, o),
         requestSync: () => w.stateSync?.requestSoon?.(),
         now: () => Date.now(),
         wait: (ms) => new Promise(r => setTimeout(r, ms)),
@@ -323,6 +401,20 @@ export function installNpcWalk(manager, env = {}) {
     });
     const snap = (x, y) => E.pfm()?.findNearestWalkableWorldCell?.(x, y) || { x, y };
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    /**
+     * Where a door's mouth really starts a search. The snapped mouth of a shut door can sit in the wall
+     * seam (a pocket: no route out). Then: far = the far room's floor beside the door (start the spawn or
+     * exit search there), fadeAt = the near room's floor beside the door (a fade-in that needs no door),
+     * else the mouth itself. Computed on demand, per door.
+     */
+    function doorStart(d, nearId) {
+        const p = E.pfm();
+        const nb = roomBounds(nearId), fb = roomBounds(d.far);
+        const base = { grid: p?.worldGrid, gridBounds: p?.worldGridBounds };
+        if (!mouthIsPocket({ ...base, start: d.mouth, floors: [nb, fb] })) return { pocket: false, far: null, fadeAt: d.mouth };
+        const at = { ...base, x: d.props.worldX, y: d.props.worldY };
+        return { pocket: true, far: nearestWalkableInRoom({ ...at, roomBounds: fb }), fadeAt: nearestWalkableInRoom({ ...at, roomBounds: nb }) || d.mouth };
+    }
     const emit = (name, data) => E.dispatcher()?.emit?.(name, data);
     const bodyPos = (behavior) => behavior?.npcBodyPos?.()
         || { x: behavior?.sprite?.body?.center?.x ?? behavior?.sprite?.x ?? 0, y: behavior?.sprite?.body?.center?.y ?? behavior?.sprite?.y ?? 0 };
@@ -512,7 +604,7 @@ export function installNpcWalk(manager, env = {}) {
         const skip = skipAt?.length ? (x, y) => skipAt.some(c => dist(c, { x, y }) < WALK_RESPAWN_GAP_PX) : null;
         const vo = { isOutOfView: (x, y) => !inView(x, y, sprite), skip };
         // A cell whose whole body fits (the body is wider than a grid cell), else any walkable one.
-        const pick = (args) => bfsOutOfView({ ...args, clear: 1 }) || bfsOutOfView(args);
+        const pick = (args) => bfsOutOfView({ ...args, clear: 1, avoidWalls: true }) || bfsOutOfView({ ...args, avoidWalls: true });
         if (from && typeof from === 'object') {
             const room = from.room || near;
             if (room !== near && !(await ensureLoaded(room))) return null;
@@ -534,15 +626,39 @@ export function installNpcWalk(manager, env = {}) {
             const pass = await doorPassable(w, d);
             if (w.done) return null;
             if (!pass) { log(`${w.id}: door to ${d.far} not usable (locked, or a gate without the NPC)`); continue; }
+            // An unlocked room the player has not opened yet is not served by GET /room (403): the
+            // lockless door's ordinary handshake is what lets the server serve it, and an NPC does it
+            // the way the needs system does (openRoomForNpc), so a customer can come in by the front door.
+            // Only for a room the walk names (opts.from): a from-less walk-in tries the nearest door, and
+            // must not open a side room the NPC never came from. loadOnly: the door stays shut here and the
+            // walker opens it as it walks through (openWalkerDoor), so a cancelled walk or one with no spawn
+            // cell never swings a door, and it opens with the NPC in sight. The room is granted by the
+            // handshake, as for a click on the same door. A gate defined only in the far room is learned
+            // after the grant (the door is then left shut), as in the needs system.
+            if (pass === true && d.props?.locked === false && typeof from === 'string' && d.far === from
+                && !E.rooms()[d.far] && typeof E.openRoomForNpc === 'function') {
+                if (w.done) return null;
+                try {
+                    const r = await E.openRoomForNpc(d.sprite, w.id, { loadOnly: true });
+                    if (!r?.ok && r?.why !== 'gate' && r?.why !== 'step') log(`${w.id}: could not open ${d.far} (${r?.why || 'no answer'})`);
+                } catch (e) { log(`${w.id}: opening ${d.far} failed: ${e?.message || e}`); }
+                if (w.done) return null;
+            }
             const ok = await ensureLoaded(d.far);
             if (w.done) return null;
             if (!ok) { log(`${w.id}: ${d.far} did not load (refused, or not there in ${WALK_LOAD_WAIT_MS} ms)`); continue; }
             if (pass === 'hook') openByHook(w, d);
             const p2 = E.pfm();
-            const cell = pick({ grid: p2?.worldGrid, gridBounds: p2?.worldGridBounds, start: d.mouth, roomBounds: roomBounds(d.far), ...vo });
+            const farB = roomBounds(d.far);
+            let cell = pick({ grid: p2?.worldGrid, gridBounds: p2?.worldGridBounds, start: d.mouth, roomBounds: farB, ...vo });
+            // The snapped mouth can sit in a pocket (the seam between two walls behind a shut door's blocked lane)
+            if (!cell) {
+                const farSide = doorStart(d, near).far;
+                if (farSide) cell = pick({ grid: p2?.worldGrid, gridBounds: p2?.worldGridBounds, start: farSide, roomBounds: farB, ...vo });
+            }
             if (cell) return { ...cell, how: 'walked', farRoom: d.far, door: d };
         }
-        if (fallback) { log(`${w.id}: doorway fade at the door to ${fallback.far}`); return { ...fallback.mouth, how: 'faded', fade: true, door: fallback }; }
+        if (fallback) { log(`${w.id}: doorway fade at the door to ${fallback.far}`); return { ...doorStart(fallback, near).fadeAt, how: 'faded', fade: true, door: fallback }; }
         return null;
     }
 
@@ -587,7 +703,7 @@ export function installNpcWalk(manager, env = {}) {
         for (let i = 0; spawn && spawn.how === 'walked' && !spawn.fade && inView(spawn.x, spawn.y, sprite); i++) {
             if (i >= 2) {
                 log(`${w.id}: spawn cell came into view, fading in at the doorway`);
-                const at = spawn.door?.mouth || spawn;
+                const at = (spawn.door && doorStart(spawn.door, w.homeRoom).fadeAt) || spawn;
                 return { ...at, how: 'faded', fade: true, farRoom: spawn.farRoom || null, door: spawn.door || null };
             }
             log(`${w.id}: spawn cell came into view, choosing again (${i + 1})`);
@@ -714,12 +830,15 @@ export function installNpcWalk(manager, env = {}) {
             if (!ok) continue;
             if (pass === 'hook') openByHook(w, d);
             const p2 = E.pfm();
-            const cell = bfsOutOfView({ grid: p2?.worldGrid, gridBounds: p2?.worldGridBounds, start: d.mouth, roomBounds: roomBounds(d.far), ...vo });
+            const search = (start) => bfsOutOfView({ grid: p2?.worldGrid, gridBounds: p2?.worldGridBounds, start, roomBounds: roomBounds(d.far), ...vo });
+            let cell = search(d.mouth);
+            let ds = null;   // doorStart only when the mouth finds nothing
+            if (!cell) { ds = doorStart(d, near); cell = ds.far && search(ds.far); }
             if (cell) return { ...cell, how: 'walked', farRoom: d.far, door: d };
             // The far room is all in view: walk through the door and fade there
-            return { ...d.mouth, how: 'faded', farRoom: null, door: d };
+            return { ...(ds || doorStart(d, near)).fadeAt, how: 'faded', farRoom: null, door: d };
         }
-        if (fallback) return { ...fallback.mouth, how: 'faded', door: fallback };
+        if (fallback) return { ...doorStart(fallback, near).fadeAt, how: 'faded', door: fallback };
         return { fadeInPlace: true };
     }
 
@@ -892,6 +1011,38 @@ export function installNpcWalk(manager, env = {}) {
         onTimeout(w);   // the fade, reported as 'faded'
     }
 
+    /**
+     * A walker held still by the player's body (parked on its path) re-plans round the player
+     * after WALK_PLAYER_BLOCK_MS instead of waiting out the stall timer: otherwise the player's
+     * next tap lands on the visitor. The player's tile is avoided by the search; nobody passes
+     * through the player. Rate limited to one re-plan per WALK_PLAYER_BLOCK_MS and WALK_PLAYER_REPATH_MAX per walk.
+     */
+    /** Only a walker walking normally is re-pathed: not a hostile, KO'd, staggered or fighting one,
+     *  not one already handled by the hold-for-detour or backing off a non-player blocker. */
+    function canRepathRound(w, b) {
+        if ((w.playerRepaths || 0) >= WALK_PLAYER_REPATH_MAX) return false;
+        if (b.currentState !== 'patrol' || b._moveOwner !== 'walk') return false;
+        const hs = E.hostile();
+        if (hs?.isNPCHostile?.(w.id) || hs?.isNPCKO?.(w.id)) return false;
+        if (window.npcCombat?.isStaggered?.(w.id)) return false;
+        if (b._playerDetour && !b._playerDetour.failed) return false;   // _holdForPlayerDetour has it
+        if (b._avoid) return false;                                      // backing off or squeezing past an NPC
+        return true;
+    }
+
+    function watchPlayerBlock(w, here, now) {
+        const b = w.behavior;
+        const pl = E.player();
+        const moving = b?.currentPath?.length > 0 || b?.pathFollowingActive;
+        if (!pl || !moving || !canRepathRound(w, b) || typeof b.repathAroundPlayer !== 'function' || dist(here, pl) > WALK_PLAYER_BLOCK_PX) { w.blockRef = null; return; }
+        if (!w.blockRef || dist(here, w.blockRef.pos) > 3) { w.blockRef = { pos: here, since: now }; return; }
+        if (now - w.blockRef.since < WALK_PLAYER_BLOCK_MS) return;
+        w.blockRef.since = now;
+        w.playerRepaths = (w.playerRepaths || 0) + 1;
+        log(`${w.id}: held by the player for ${WALK_PLAYER_BLOCK_MS} ms, re-pathing round them (${w.playerRepaths})`);
+        b.repathAroundPlayer();
+    }
+
     function tick() {
         if (!walks.size) return;
         const now = E.now();
@@ -901,6 +1052,7 @@ export function installNpcWalk(manager, env = {}) {
             if (w.phase !== 'walking') continue;
             openDoorsNear(w);
             const here = bodyPos(w.behavior);
+            watchPlayerBlock(w, here, now);
             if (!w.lastPos || dist(here, w.lastPos) > 3) { w.lastPos = here; w.lastMoveAt = now; }
             else if (now - w.lastMoveAt > WALK_STALL_MS) { w.lastMoveAt = now; onStall(w); continue; }
             if (w.dir !== 'out') continue;

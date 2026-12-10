@@ -17,7 +17,7 @@ module BreakEscape
 
   class Configuration
     attr_accessor :standalone_mode, :demo_user_handle, :on_game_complete, :on_flag_submit, :on_task_complete,
-                  :can_continue_in_slot, :can_create_game, :shell_links, :shell_picker, :awareness_settings, :game_page_path
+                  :can_continue_in_slot, :can_create_game, :can_play_game, :shell_links, :shell_picker, :awareness_settings, :game_page_path
 
     def initialize
       @standalone_mode      = false
@@ -27,6 +27,13 @@ module BreakEscape
       @on_task_complete     = nil  # callable: ->(game) { ... }, or nil — fires after any task is successfully completed
       @can_continue_in_slot = nil  # callable: ->(user, game_slot) -> bool, or nil
       @can_create_game      = nil  # callable: ->(user, mission) -> bool, or nil. Gates creating a game directly (games#new/create); nil = any user who can see the mission
+      # callable: ->(user, game) -> bool, or nil. Whether this user may still play (open, sync, act in,
+      # or start a new session of) this existing game. Asked by GamePolicy#show? and #new_session?, so
+      # every game route, after the engine's own rule (owner, admin or managing account manager) has
+      # passed: it can only narrow access, and it decides for admins and managers too. false refuses
+      # as any Pundit refusal does (HTML redirect, JSON 403). A hook that raises refuses (logged).
+      # nil = the engine's own rule alone.
+      @can_play_game        = nil
       # callable: ->(game) -> Hash or nil. A host that wraps missions in its own game
       # shell returns where the in-game links go: { menu_url:, return_url:,
       # return_label:, walkthrough_url:, icon_url: } (any may be nil; icon_url is a PNG for the

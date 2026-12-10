@@ -39,7 +39,7 @@ function withWindow(win, fn) {
 test('knownRoomDoor: a shut, unlocked, plain door to the room gives its descriptor and the cell one tile in', () => {
     const { win } = fakeWindow();
     const d = withWindow(win, () => createEngineWorld().knownRoomDoor('ann', 'kitchen'));
-    assert.deepEqual(d, { fromRoom: 'office', roomId: 'kitchen', x: 160, y: 32, cell: { x: 160, y: 64 } });
+    assert.deepEqual(d, { fromRoom: 'office', roomId: 'kitchen', x: 160, y: 32, gate: false, lockedRoom: false, cell: { x: 160, y: 64 } });
 });
 
 test('knownRoomDoor: null for a locked, open, stepped, gated or unreachable door and for another room', () => {

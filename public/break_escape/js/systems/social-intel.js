@@ -175,6 +175,8 @@ export function subjectLabel(social, fact, grantedId, globals) {
  * with neither the neutral "a colleague" (shot 04 showed "Evidence: a colleague").
  */
 export function evidenceNoteTitle(subject, fact) {
+    // hearsay is what someone said, not evidence: its own heading, so the notebook never grades it as proof
+    if (fact && fact.hearsay) return `Hearsay: ${(subject && subject !== 'a colleague') ? subject : ((typeof fact.label === 'string' && fact.label.trim()) || 'a colleague')}`;
     if (subject && subject !== 'a colleague') return `Evidence: ${subject}`;
     const label = typeof fact?.label === 'string' ? fact.label.trim() : '';
     return `Evidence: ${label || subject || 'a colleague'}`;
@@ -242,7 +244,9 @@ export function grantFact(id, { scenario = null, engine = null, npcId = null, so
     const readiness = board?.readinessSlots
         ? evaluateReadiness(board.readinessSlots, globals, { people: board.people, engine, npcId })
         : null;
-    return { granted: true, id: bare, label, subject, readiness };
+    // the Noted toast shows `label`: a hearsay item shows its reported-speech text, never a bare label
+    const shown = (fact?.hearsay && typeof fact.text === 'string' && fact.text) ? fact.text : label;
+    return { granted: true, id: bare, label: shown, subject, readiness };
 }
 
 // How to act on a ready target, per channel (the keys of social.characters.<id>.channels).

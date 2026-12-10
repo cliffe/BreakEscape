@@ -398,3 +398,15 @@ test('the board files call-granted facts under From the call, not as recon finds
     assert.deepEqual(model.company.factIds, ['email_pattern']);
     assert.deepEqual(model.company.fromCallIds, []);
 });
+
+test('_hostile reads the hostile system fields isHostile and isKO', () => {
+    const p = Object.create(NPCInfluencePips.prototype);
+    const saved = globalThis.window;
+    try {
+        for (const [state, want] of [[{ isHostile: true, isKO: false }, true], [{ isHostile: true, isKO: true }, false],
+                                     [{ isHostile: false, isKO: false }, false], [null, false]]) {
+            globalThis.window = { npcHostileSystem: { getState: () => state } };
+            assert.equal(p._hostile('x'), want, JSON.stringify(state));
+        }
+    } finally { globalThis.window = saved; }
+});

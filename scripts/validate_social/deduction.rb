@@ -5,6 +5,7 @@ require_relative '../../lib/break_escape/deduction_routes' unless defined?(Break
 require_relative '../../lib/break_escape/action_condition' unless defined?(BreakEscape::ActionCondition)
 require_relative '../../lib/break_escape/network_model' unless defined?(BreakEscape::NetworkModel)
 require_relative '../../lib/break_escape/credential_model' unless defined?(BreakEscape::CredentialModel)
+require_relative '../../lib/break_escape/declared_grants' unless defined?(BreakEscape::DeclaredGrants)
 
 # The deduction board lints (deduction plan §8, §5.10). Called as its own hook beside Exercises.check, before
 # ValidateSocial.check's `social` early return, so DL20 fires on a scenario with a deduction board and no `social`
@@ -62,6 +63,7 @@ module ValidateSocial
 
       issues = dl20(ded, boards)
       issues.concat(dl24(boards))
+      issues.concat(dl_carried_mode(boards))
       issues.concat(dl_x10(ctx)) if ded
       return issues.concat(task_keys_without_case(ctx)) unless ded
 
@@ -112,6 +114,7 @@ module ValidateSocial
       issues.concat(dl42(d))
       issues.concat(dl43(d))
       issues.concat(dl44(d))
+      issues.concat(dl47(d))
       issues
     end
 
@@ -255,8 +258,19 @@ module ValidateSocial
             next unless [o['mode'], md['mode']].include?('deduction')
 
             out << { kind: :object, where: o['id'] || o['name'], data: md.merge(o.slice('mode', 'allowSubmit')) }
+            # A takeable placed board ends up in the tray, where a carried casebook never submits: it gets the
+            # carried checks as well (DL24). `placed` keeps DL20 and the top-level `mode` warning (DL20b) to one report.
+            out << { kind: :item, placed: true, where: o['id'] || o['name'], data: md.merge(o.slice('mode', 'allowSubmit')) } if o['takeable'] == true
           end
         end
+      end
+      # A held board (start items, an NPC's itemsHeld, a declared give_item grant) is a carried casebook. A board
+      # inside a placed container's `contents` stays :object above (it is a placed object until taken).
+      carried_items(ctx).each do |label, item|
+        md = item['minigameData'].is_a?(Hash) ? item['minigameData'] : {}
+        next unless item['type'] == 'case-file' && [item['mode'], md['mode']].include?('deduction')
+
+        out << { kind: :item, where: label, top_mode: item['mode'], md_mode: md['mode'], data: md.merge(item.slice('mode', 'allowSubmit')) }
       end
       ValidateSocial.npc_records(ctx.json).each do |npc|
         Array(npc['eventMappings']).each do |m|
@@ -271,6 +285,21 @@ module ValidateSocial
         out << { kind: :tag, where: story, data: data } if data['mode'] == 'deduction'
       end
       out
+    end
+
+    # [[label, item]] for every item the player can carry: startItemsInInventory, each NPC's itemsHeld and the
+    # scenario's declared give_item grants. One entry per item id (an item an NPC holds and also grants is one item).
+    def self.carried_items(ctx)
+      out = []
+      Array(ctx.json['startItemsInInventory']).each { |i| out << [i['id'] || i['name'], i] if i.is_a?(Hash) }
+      ValidateSocial.npc_records(ctx.json).each do |npc|
+        Array(npc['itemsHeld']).each { |i| out << [i['id'] || i['name'], i] if i.is_a?(Hash) }
+      end
+      BreakEscape::DeclaredGrants.for(ctx.json).each do |g|
+        i = g['item']
+        out << [i['id'] || i['name'], i] if i.is_a?(Hash)
+      end
+      out.uniq(&:first)
     end
 
     def self.walk_objects(obj, &block)
@@ -339,9 +368,10 @@ module ValidateSocial
     def self.dl20(ded, boards)
       issues = []
       if ded.nil?
-        boards.each do |b|
+        boards.reject { |b| b[:placed] }.each do |b|
           issues << case b[:kind]
           when :object then err("DL20: case-file '#{b[:where]}' is a deduction board but the scenario has no social.deduction")
+          when :item then err("DL20: case-file item '#{b[:where]}' is a deduction board but the scenario has no social.deduction")
           when :tag then err("DL20: #trigger_minigame:case-file mode=deduction in '#{b[:where]}' but the scenario has no social.deduction")
           else err("DL20: openMinigame on '#{b[:where]}' opens a deduction board but the scenario has no social.deduction")
           end
@@ -376,6 +406,18 @@ module ValidateSocial
       issues
     end
 
+    # A carried casebook opens from the tray with the item's own minigameData (startIntelBoardMinigame reads
+    # sprite.scenarioData.minigameData.mode and nothing at the item's top level), so a top-level `mode` alone opens
+    # it in recon mode. Placed objects with this slip are DL20b's errors.
+    def self.dl_carried_mode(boards)
+      boards.filter_map do |b|
+        next unless b[:kind] == :item && !b[:placed] && b[:top_mode] == 'deduction' && b[:md_mode] != 'deduction'
+
+        warn_("DL20b: carried case-file '#{b[:where]}' has `mode` at the item's top level: the engine reads only " \
+              "minigameData.mode, so it opens in recon mode; move it into minigameData (\"minigameData\": { \"mode\": \"deduction\" })")
+      end
+    end
+
     def self.dl24(boards)
       boards.filter_map do |b|
         next unless b[:data].key?('allowSubmit')
@@ -385,6 +427,10 @@ module ValidateSocial
           err("DL24: allowSubmit on #trigger_minigame:case-file in '#{b[:where]}' is ignored: the final call lives only on a placed case-file object")
         when :mapping
           err("DL24: openMinigame on '#{b[:where]}' sets allowSubmit: put the final call on a case-file object")
+        when :item
+          next unless b[:data]['allowSubmit'] == true
+
+          err("DL24: allowSubmit on a carried case-file '#{b[:where]}' is ignored: the final call lives only on a placed case-file object")
         end
       end
     end
@@ -1513,6 +1559,14 @@ module ValidateSocial
         issues << err('DL14: stakes.solvedTaskLost needs stakes.solvedTask') unless text?(solved)
         issues << warn_('DL14: stakes.solvedTaskLost needs verdicts.reveal "now"; it does nothing otherwise') unless d.hash_at('verdicts')['reveal'] == 'now'
       end
+      closes = d.hash_at('stakes')['wrongNameClosesTalk']
+      unless closes.nil?
+        if ![true, false].include?(closes)
+          issues << err('DL14: stakes.wrongNameClosesTalk must be true or false')
+        elsif closes && d.cells.values.flat_map { |c| Array(c['routes']).grep(Hash) }.none? { |r| r['via'] == 'npc' && d.suspects.include?(r['id']) }
+          issues << warn_('DL14: stakes.wrongNameClosesTalk is set but no cell has a via npc route naming a suspect; it does nothing')
+        end
+      end
       d.hash_at('favours').each do |s, f|
         next unless f.is_a?(Hash)
 
@@ -2080,7 +2134,7 @@ module ValidateSocial
       d.cells.each do |f, cell|
         routes = Array(cell['routes']).grep(Hash)
         issues.concat(dl7_fade(d, f, routes)) if d.fadable.include?(f)
-        routes.select { |r| text?(r['closedBy']) }.each { |r| issues.concat(dl7_gate(d, f, r)) }
+        routes.each { |r| closed_by_list(r).each { |g| issues.concat(dl7_gate(d, f, r, g)) } }
       end
       issues
     end
@@ -2089,8 +2143,8 @@ module ValidateSocial
       faded = "deduction_faded_#{fact}"
       issues = []
       issues << err("DL7: fact '#{fact}' can be destroyed but '#{faded}' is not declared as false") unless d.ctx.own_globals[faded] == false
-      closed = routes.select { |r| r['closedBy'] == faded }
-      open = routes.reject { |r| text?(r['closedBy']) }
+      closed = routes.select { |r| closed_by_list(r).include?(faded) }
+      open = routes.select { |r| closed_by_list(r).empty? }
       issues << err("DL7: fact '#{fact}' can be destroyed but no route is closedBy '#{faded}'") if closed.empty?
       issues << err("DL7: fact '#{fact}' can be destroyed but has no other route") if open.empty?
       open.each do |r|
@@ -2102,9 +2156,16 @@ module ValidateSocial
       issues
     end
 
-    # A closedBy route is gated on its global: a trigger's or timer's condition names it, an NPC's ink tests it
-    def self.dl7_gate(d, fact, route)
-      g = route['closedBy']
+    # A route's `closedBy` as a list of global names: a string, or a list of up to two (any one true closes it)
+    def self.closed_by_list(route)
+      cb = route['closedBy']
+      return [cb] if text?(cb)
+
+      cb.is_a?(Array) ? cb.select { |g| text?(g) } : []
+    end
+
+    # A closedBy route is gated on each of its globals: a trigger's or timer's condition names it, an NPC's ink tests it
+    def self.dl7_gate(d, fact, route, g = closed_by_list(route).first)
       via = route['via']
       id = route['id']
       issues = []
@@ -2970,8 +3031,7 @@ module ValidateSocial
         fav = d.hash_at('favours')[route['id']] || {}
         return nil unless held&.include?(fav['unlockFact'])
       end
-      cb = route['closedBy']
-      return nil if cb.is_a?(String) && (d.fadable.any? { |f| cb == "deduction_faded_#{f}" } || w&.dig(:set)&.include?(cb))
+      return nil if closed_by_list(route).any? { |cb| d.fadable.any? { |f| cb == "deduction_faded_#{f}" } || w&.dig(:set)&.include?(cb) }
 
       room = route_room(d, route)
       return nil if room.is_a?(String) && beyond_close(d).include?(room)
@@ -4273,6 +4333,154 @@ module ValidateSocial
                 'Keep every name and divert an already-called one to a line that says so, or gate the other channel after this menu.')
         end
       end
+    end
+
+    # ---- DL47: hearsay (mistakes-cost plan 6.1) --------------------------------------------------------------------
+
+    # An intel fact with a `hearsay` block is what one person says about a suspect: client-held and never graded. The
+    # block names a suspect of the case and a clue (and, when given, that clue's slot); the fact has no `deduction`
+    # block (the evaluator must never count it); the source is a social.people id; and the text is reported speech, so a
+    # false item never reads as plain fact: it opens with the source's name (full, or its first word) and a reporting verb.
+    HEARSAY_VERBS = %w[says said tells told claims claimed reckons reckoned thinks thought heard hears mentions mentioned
+                       swears swore reports reported insists insisted whispers whispered remembers remembered recalls
+                       recalled believes believed suspects suspected maintains maintained adds added].freeze
+
+    def self.dl47(d)
+      out = []
+      d.intel_facts.each do |id, f|
+        next unless f.is_a?(Hash)
+
+        if f.key?('hearsay')
+          out.concat(dl47_fact(d, id, f))
+        elsif f.key?('debriefText')
+          # The server only reads debriefText from a hearsay fact (deduction_routes.rb), so here it is silently dropped
+          # (MCI B R3 m3). A fact whose `hearsay` key is mistyped lands in this branch too.
+          out << warn_("DL47: intel fact '#{id}' has `debriefText` but no valid `hearsay` block; the debrief ignores it and shows the default line")
+        end
+      end
+      out
+    end
+
+    def self.dl47_fact(d, id, fact)
+      h = fact['hearsay']
+      return [err("DL47: hearsay fact '#{id}' must have a `hearsay` object")] unless h.is_a?(Hash)
+
+      out = []
+      out << err("DL47: hearsay fact '#{id}' also has a `deduction` block; hearsay is never a cell (the evaluator would count it)") if fact.key?('deduction')
+      out << err("DL47: hearsay fact '#{id}' names suspect '#{h['suspect']}', which is not in social.deduction.suspects") unless d.suspects.include?(h['suspect'])
+      clue = d.clues[h['clue']]
+      if clue.nil?
+        out << err("DL47: hearsay fact '#{id}' names clue '#{h['clue']}', which is not in social.deduction.clues")
+      elsif h.key?('slot') && h['slot'] != clue['slot']
+        out << err("DL47: hearsay fact '#{id}' says slot '#{h['slot']}' but clue '#{h['clue']}' sits in slot '#{clue['slot']}'")
+      end
+      out << err("DL47: hearsay fact '#{id}' slot '#{h['slot']}' is not in social.deduction.slots") if h.key?('slot') && !d.slot_ids.include?(h['slot'])
+      source = d.people[h['source']]
+      if source.nil?
+        out << err("DL47: hearsay fact '#{id}' source '#{h['source']}' is not a social.people id")
+      end
+      out << err("DL47: hearsay fact '#{id}' subject '#{fact['subject']}' differs from hearsay.suspect '#{h['suspect']}'") if fact['subject'].is_a?(String) && fact['subject'] != h['suspect']
+      out << err("DL47: hearsay fact '#{id}' source '#{fact['source']}' differs from hearsay.source '#{h['source']}'") if fact['source'].is_a?(String) && fact['source'] != h['source']
+      out << err("DL47: hearsay fact '#{id}' has no se_intel_#{id} in globalVariables") unless d.declared?("se_intel_#{id}")
+      forms = source ? dl47_forms(source, d.npcs.find { |n| n['id'] == h['source'] }) : []
+      { 'text' => fact['text'], 'label' => fact['label'] }.each do |field, val|
+        if field == 'text' && (!val.is_a?(String) || val.strip.empty?)
+          out << err("DL47: hearsay fact '#{id}' needs a `text` in reported speech")
+        elsif val.is_a?(String) && !val.strip.empty? && source && !dl47_reported?(val, forms)
+          out << err("DL47: hearsay fact '#{id}' #{field} #{val.inspect} is a bare statement or has one in a later sentence (the label shows in the Noted toast). Write reported speech in one sentence: open with #{source['name'].to_s.inspect} (or its first name, surname or title and surname) and a reporting verb (#{HEARSAY_VERBS.first(6).join(', ')}, ...)")
+        end
+      end
+      if d.suspects.include?(h['suspect']) && clue && dl47_empty_state(d, h) != 'U'
+        out << warn_("DL47: hearsay fact '#{id}' is already #{dl47_empty_state(d, h) == 'T' ? 'inked' : 'struck'} with no cell held (#{h['suspect']} has #{dl47_empty_state(d, h) == 'T' ? 'a clue count that pigeonhole settles' : "no cell in slot '#{clue['slot']}'"}); the player gets a free answer when it is heard")
+      end
+      if d.ded['boardView'] != 'icons'
+        # TODO(slice C): raise this to an error when no grid hearsay view is planned (MCI B R2 m6). EH and the lodge are
+        # icon boards; the warning names the cause and fires once per hearsay fact.
+        out << warn_("DL47: hearsay fact '#{id}' is granted but boardView is not \"icons\" and only the icon board draws hearsay; the pencils never show")
+      end
+      out
+    end
+
+    TITLES = %w[Prof Professor Dr Doctor Mr Mrs Ms Miss Mx Revd Rev Sir Dame Lord Lady Capt Captain Col Major Sgt].freeze
+    TITLE_RE = /\A(?:#{TITLES.join('|')})\.?\s+/i.freeze
+
+    # The ways a line may name its source: the person's name (and displayName, aliases and `forms` values) with the title
+    # dropped, then the first word, the last word, the first two words, the full name, and "Professor <last>".
+    def self.dl47_forms(person, npc = nil)
+      raws = [person['name'], person['displayName'], npc && npc['displayName']] + Array(person['aliases'])
+      forms = person['forms'].is_a?(Hash) ? person['forms'].values : []
+      out = forms.grep(String)
+      raws.grep(String).each do |raw|
+        full = raw.strip.sub(TITLE_RE, '')
+        toks = full.split(/\s+/)
+        next if toks.empty?
+
+        out.concat([raw.strip, full, toks.first, toks.last, toks.first(2).join(' ')])
+        out << "Professor #{toks.last}" if toks.size > 1
+      end
+      out.map(&:strip).reject(&:empty?).uniq
+    end
+
+    # Known gap (MCI B R2 m4): a surname that is also a reporting verb or common word ("Ada Mark" with "Mark added the
+    # totals.", "Ben Will" with "Will told nobody.") passes as a source. The lint only stops bare labels; if a cast gets
+    # such a name, add `hearsay.sourceForms` or require a claim of three or more words after the verb.
+    # Reported speech: the source's name in one of its forms (an optional title before it), then a reporting verb as the
+    # next word, then the claim in the same sentence: no bare statement after a sentence break, outside quoted speech.
+    def self.dl47_reported?(text, forms)
+      forms = Array(forms)
+      t = text.strip.sub(TITLE_RE, '')
+      verb_end = nil
+      forms.sort_by { |f| -f.size }.each do |f|
+        m = t.match(/\A#{Regexp.escape(f.sub(TITLE_RE, ''))}\s+(\w+)/i)
+        next unless m && HEARSAY_VERBS.include?(m[1].downcase)
+
+        verb_end = m.end(0)
+        break
+      end
+      return false unless verb_end
+
+      rest = dl47_unbreak(t[verb_end..])
+      !rest.match?(/[.!?]\s+[A-Z]/)
+    end
+
+    ABBREVIATIONS = %w[St Mt Jr Sr vs etc approx Ltd Inc Co Ave Rd].freeze
+    # A full stop after an abbreviation, title, initial or "p.m." is not a break, unless a sentence-starting word follows
+    # ("at 9 p.m. He hid it", "Ward B. He hid it", "a laptop etc. He hid them"), which is (MCI B R3 m1). Titles count
+    # only when capitalised ("the doctor. He hid it" is a break). A lint, not a proof: "9 p.m. Okoro hid it" passes.
+    SENTENCE_STARTERS = '(?:He|She|It|They|We|I|You|The|This|That|There|These|Those|His|Her|Their|Then|Now|A|An)'
+    NOT_BEFORE_STARTER = "(?!\\s+#{SENTENCE_STARTERS}\\b)".freeze
+
+    # The claim with everything that is not a sentence break taken out of the break test (MCI B R2 m2): quoted speech in
+    # double or single (UK) quotes, an ellipsis, a title or common abbreviation, "9 p.m." and a single-letter initial.
+    # Apostrophes inside a word ("Ben's") never open a single-quoted span.
+    def self.dl47_unbreak(rest)
+      ns = NOT_BEFORE_STARTER
+      rest.gsub(/["\u201c][^"\u201d]*["\u201d]/, ' ')
+          .gsub(/(?<![[:alnum:]])['\u2018][^'\u2018\u2019]*['\u2019](?![[:alnum:]])/, ' ')
+          .gsub(/\.{2,}|\u2026/, ',')
+          .gsub(/\b([ap])\.m\.#{ns}/i, '\\1m')
+          .gsub(/\b(?:#{TITLES.join('|')})\.(?=\s+[A-Z])#{ns}/) { |x| x.chomp('.') }
+          .gsub(/\b(?:#{ABBREVIATIONS.join('|')})\.#{ns}/) { |x| x.chomp('.') }
+          .gsub(/\b([A-Z])\.#{ns}/, '\\1')
+    end
+
+    # What the hearsay state would be with no cell held (the D.hearsayState rules on an empty held set): 'F' when the
+    # suspect has no cell in the clue's slot, 'T' when pigeonhole inks it at once, else 'U'.
+    def self.dl47_empty_state(d, hs)
+      clue = d.clues[hs['clue']]
+      return 'U' unless clue
+
+      slot = clue['slot']
+      total = Hash.new(0)
+      d.cells.each_value do |c|
+        cl = d.clues[c['clue']]
+        total[c['suspect']] += 1 if cl && cl['slot'] == slot
+      end
+      others = d.suspects.sum { |s| s == hs['suspect'] ? 0 : total[s] }
+      return 'T' if clue['count'].is_a?(Integer) && clue['count'] > others && total[hs['suspect']].positive?
+      return 'F' if total[hs['suspect']].zero?
+
+      'U'
     end
 
     # [{ suspect:, call:, where: }] for each JSON `verdict` action in a trigger or event mapping

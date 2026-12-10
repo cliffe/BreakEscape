@@ -1,0 +1,13 @@
+{
+  "key": "4cf8a1543ab7a6de47e2b4fa10d2a726",
+  "npc": "kit_julian_sallow",
+  "text": "Someone was in the comms room earlier. That's where the building's network lives.",
+  "voice": "Rasalgethi",
+  "style": "Merrin & Sallow's co-founding partner, in his mid 60s, calm, measured and a little wry; sits on planning panels. Speak with a consistent southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca04_exec_whaling",
+  "source": "generate",
+  "generated": "2026-12-10",
+  "recorded_at": "2026-12-10T01:34:00Z"
+}

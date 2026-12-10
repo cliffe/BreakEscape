@@ -105,7 +105,7 @@ def room_lodge_foyer():
     2x2 GU (10x10) the foyer (lodge_foyer, the start room; Gwen): the chapel porch turned members'
     lobby. Marble chequer with a brass tide-chart medallion at the spawn tile (160,160): not a
     star (nothing public may look cult-marked). Oak and sea-green walls.
-    Back wall: the case board (baize and cork) by the N door, the portraits and clock, the tide
+    Back wall: the portraits and clock (the case board moved into the carried casebook), the tide
     board over the porter's desk, the notice board. The porter's desk (placeholder
     lodge_gb_porter_desk1) against the back wall, Gwen (5.0, 3.6; frame x 120-200, y 44-124)
     in front of it, the lodge phone at its east end, outside her frame (x >= 201).
@@ -122,7 +122,6 @@ def room_lodge_foyer():
     """
     r = G._Uni()
     # back wall
-    _slot(r, "case-file", 2.2, 0.8)                                # Case board (sprite lw_baize_board1)
     _deco(r, "uni_portrait1", 116, 24)
     _deco(r, "wall_clock1", 182, 24)
     _slot(r, "notes5", 7.1, 0.8)                                  # Notice board (sprite notice_board1)
