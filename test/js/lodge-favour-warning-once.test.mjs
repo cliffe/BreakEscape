@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
-const WARNING = 'A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.';
+const WARNING = 'A warning, before you handed it over. Down below, a favour for one of the circle weighed as much as a wrong name.';
 const SUSPECTS = ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves'];
 
 /** Plays <s>_favour_ask on a fresh story, with the synced global set as given; returns the text and the global afterwards. */

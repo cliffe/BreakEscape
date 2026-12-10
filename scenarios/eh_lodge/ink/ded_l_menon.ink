@@ -142,7 +142,7 @@ Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. No
     Ravi Menon: Grab it before slide nine dies, would you? The speaker will call it an omen.
 }
 { not lodge_favour_warned:
-    Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
+    Narrator: A warning, before you handed it over. Down below, a favour for one of the circle weighed as much as a wrong name.
 }
 ~ lodge_favour_warned = true
 -> hub.topics
@@ -160,7 +160,7 @@ Ravi Menon: Legend. Right, one good turn. Keep this to yourself.
 #give_item:cable:lodge_keepsake_menon
 Ravi Menon: Oh, and have my spare charger. Tonight's going to be a long one.
 { deduction_verdict_ded_l_menon == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
-    Narrator: Doing him a favor was not a verdict. Your call on him was still open.
+    Narrator: Doing him a favour was not a verdict. Your call on him was still open.
 }
 -> hub.topics
 

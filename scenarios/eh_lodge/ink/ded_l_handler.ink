@@ -204,10 +204,10 @@ Half a line proves nothing, unless everyone else's tiles leave its missing sign 
 
 = favours
 { favours > 1:
-    You've had all my wisdom. Favors only for the cleared. The rest is on your board, and in their pockets.
+    You've had all my wisdom. Favours only for the cleared. The rest is on your board, and in their pockets.
     -> hub.choices
 }
-Members will ask favors. A favor earns you a tip or a tool, never an answer about them.
+Members will ask favours. A favour earns you a tip or a tool, never an answer about them.
 Don't do one for anyone you haven't cleared. Help one of the circle, and you've helped the rite.
 Hold each of them up against the key. That's all my wisdom.
 -> hub.choices
