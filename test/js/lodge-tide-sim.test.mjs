@@ -7,6 +7,7 @@
 // closed, so every guarded list is skipped. The tide's opening level is the owner-provisional START below (L6 R1 M5):
 // change it in the scenario's one `doom_start` value, then here, and re-read the plan's 10.1 table (a test checks it).
 // Run with: bin/test-js test/js/lodge-tide-sim.test.mjs
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -24,7 +25,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const erbSource = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
 function renderLodge(replace) {
     const src = replace ? erbSource.replace(replace[0], replace[1]) : erbSource;
-    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8' });
+    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8', env: plainRubyEnv() });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout);
 }

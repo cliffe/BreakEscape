@@ -1,6 +1,7 @@
 // ASK_ABOUT_PLAN slice 4: the ask-about knots in the five lodge suspect inks, played from the compiled JSON.
 // Each pair (asker, subject) reads its own rendered value lodge_ask_<a>_<s> (0..5999): roll = v mod 100 + 1, pick = (v / 100) mod n + 1.
 // Run with: bin/test-js test/js/lodge-ask-about.test.mjs
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -247,7 +248,7 @@ test('rendered through the real ScenarioBinding, two seeds give different ask va
     const script = `require 'json'\nrequire '${join(root, 'lib/break_escape/scenario_binding.rb')}'\nt = File.read('${join(root, 'scenarios/eh_lodge/scenario.json.erb')}')\n`
         + `out = [11, 22].map { |sd| srand(sd); JSON.parse(BreakEscape::ScenarioBinding.render(t))['globalVariables'] }\n`
         + `puts JSON.generate(out.map { |g| g.select { |k, _| k.start_with?('lodge_ask_') } })`;
-    const r = spawnSync('/usr/bin/ruby', ['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    const r = spawnSync('/usr/bin/ruby', ['-e', script], { encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 1 << 26 });
     assert.equal(r.status, 0, r.stderr);
     const [a, b] = JSON.parse(r.stdout);
     assert.equal(Object.keys(a).length, 20);
@@ -264,7 +265,7 @@ test('independence on random seeds: per-pair values from the ERB behave as 20 in
     const seeds = []; let x = 0x9e3779b9;
     for (let i = 0; i < 4000; i++) { x = (Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) + 0x297a2d39) >>> 0; x ^= x >>> 12; x >>>= 0; seeds.push(x); }
     const script = `require 'json'\nseeds = JSON.parse(STDIN.read)\n${namesLine}\nout = seeds.map { |sd| srand(sd); ${line}; ask_values.values }\nputs JSON.generate(out)`;
-    const r = spawnSync('/usr/bin/ruby', ['-e', script], { input: JSON.stringify(seeds), encoding: 'utf8', maxBuffer: 1 << 26 });
+    const r = spawnSync('/usr/bin/ruby', ['-e', script], { input: JSON.stringify(seeds), encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 1 << 26 });
     assert.equal(r.status, 0, r.stderr);
     const games = JSON.parse(r.stdout);
     assert.equal(games.length, 4000); assert.equal(games[0].length, 20);

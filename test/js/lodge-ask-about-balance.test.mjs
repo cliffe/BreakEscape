@@ -4,6 +4,7 @@
 // onEarn set_global actions open found mail accounts whose mailbox highlights add more cells, until nothing new.
 // Also pins: the ask-about knots grant no cell, no tide source or trigger exists for asking, no ask line emits doom_add.
 // Run with: bin/test-js test/js/lodge-ask-about-balance.test.mjs
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
@@ -24,7 +25,7 @@ for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js'
 const D = await import(pathToFileURL(join(dir, 'systems/social-deduction.js')).href);
 
 const erbSource = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
-const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: erbSource, encoding: 'utf8' });
+const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: erbSource, encoding: 'utf8', env: plainRubyEnv() });
 assert.equal(r.status, 0, r.stderr);
 const sc = JSON.parse(r.stdout);
 const facts = sc.social.intelFacts;
