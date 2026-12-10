@@ -4370,7 +4370,7 @@ module ValidateSocial
     end
 
     # Reported speech: starts with the source's name (full or first word), then a reporting verb as the next word
-    # (an optional adverb or "me" in between is not allowed: keep it a plain "Harriet says ...").
+    # (a plain "Harriet says ..." or "Harriet told me ..."; anything else before the verb fails).
     def self.dl47_reported?(text, name)
       names = [name, name.split(/\s+/).first].compact.reject(&:empty?).uniq
       names.any? do |n|
