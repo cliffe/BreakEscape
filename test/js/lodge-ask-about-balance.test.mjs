@@ -39,6 +39,8 @@ const inkText = (f) => readFileSync(join(inkDir, f), 'utf8');
 const ALLOWED_UNGATED = {
     // The notice board in the foyer: no gate, and the same cell is already in the talk set through Wrona's show-me.
     lodge_wrona_have_1: 'lodge_notice_board',
+    // MCI H R1 M1(b): the second photo on the same board, Quayle's tattoo. Same reasoning: ungated, and her show-me already puts the cell in the talk set. Tidemarked still needs her whereabouts, so it decides nothing alone.
+    lodge_quayle_have_1: 'lodge_notice_board',
 };
 
 function inkGrantedCells() {

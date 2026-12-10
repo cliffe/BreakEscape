@@ -783,13 +783,14 @@
           "triggerOnInteract": [
             {"type": "set_global", "key": "lodge_alarm_firm_seen", "value": true},
             {"type": "grant_fact", "fact": "lodge_wrona_have_1"},
-            {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\n\nPinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm."}
+            {"type": "grant_fact", "fact": "lodge_quayle_have_1"},
+            {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\n\nPinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm.\n\nPinned below it: the Tidemark Chapter spring supper, Prof. Quayle raising a glass, her cuff slipped back from a wave tattooed on her wrist."}
           ],
           "sprite": "notice_board1",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\n\nPinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm."
+          "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\n\nPinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm.\n\nPinned below it: the Tidemark Chapter spring supper, Prof. Quayle raising a glass, her cuff slipped back from a wave tattooed on her wrist."
         },
         {
           "type": "notes",
@@ -1458,6 +1459,14 @@
               "takeable": true,
               "readable": true,
               "text": "A sandwich in foil."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_47",
+              "name": "Website proof",
+              "takeable": true,
+              "readable": true,
+              "text": "A printed proof of the chapter's officers page for the website. Chair: Prof. H. Quayle, photographed with the chapter ring, a star sinking under three wavy lines."
             }
           ]
         }
@@ -1963,7 +1972,7 @@
               "name": "Forum printout",
               "takeable": true,
               "readable": true,
-              "text": "A printed forum thread, 'Dealer numbers on loose leaves'. Three replies, every one signed 'Mei Lin Hargreaves', her real name. The posts ask which dealer sold a numbered leaf."
+              "text": "A printed forum thread, 'Reading list for new members'. Three replies, every one signed 'Mei Lin Hargreaves', her real name."
             }
           ]
         },
@@ -2045,7 +2054,7 @@
               "name": "Bar receipt",
               "takeable": true,
               "readable": true,
-              "text": "A receipt for one pint and a pipe tobacco refill, paid by T. Wrona at 21:14. Served at the terrace hatch."
+              "text": "A bar receipt: one pint of bitter, paid by T. Wrona, 21:14. Table: terrace."
             }
           ]
         },
@@ -2470,7 +2479,7 @@
               "name": "Chapter summons",
               "takeable": true,
               "readable": true,
-              "text": "TIDEMARK CHAPTER. Summons to Prof. H. Quayle, who holds the Tidemark degree: attend the chapter meeting in the vestry after Members' Night."
+              "text": "TIDEMARK CHAPTER. To Prof. H. Quayle, Tidemark degree: you are summoned to the chapter meeting after Members' Night."
             }
           ]
         },
@@ -2553,6 +2562,14 @@
               "takeable": true,
               "readable": true,
               "text": "\"creepy door!!\" A dark door with a brass plate, stamped 21:14."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_46",
+              "name": "Earlier photo",
+              "takeable": true,
+              "readable": true,
+              "text": "A photo of the vestry corridor, stamped 21:13: Prof. Quayle in her grey jacket, her hand on the vestry door's reader."
             },
             {
               "type": "notes",
@@ -4133,6 +4150,13 @@ CREDITS
               "id": "t_lodge_05",
               "place": "the vestry reader's panel",
               "room": "lodge_vestry"
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_33",
+              "place": "the second photo on Hargreaves's phone",
+              "room": "lodge_library",
+              "_why": "MCI H R1 M1(c): a third whereabouts route for Quayle on a phone in the open library, outside the office and vestry gates, that no tamper fades. The same phone already carries Hargreaves's own whereabouts photo, so this adds no route kind (a phone photo) the other suspects lack"
             }
           ]
         }
@@ -4182,6 +4206,13 @@ CREDITS
             {
               "via": "npc",
               "id": "ded_l_barman"
+            },
+            {
+              "via": "object",
+              "id": "lodge_notice_board",
+              "place": "the Tidemark Chapter supper photo on the foyer notice board",
+              "room": "lodge_foyer",
+              "_why": "MCI H R1 M1(b): a second figure in the notice-board photos, so Quayle's tattoo has a route that needs no talk and no key. No tamper fades it. The board already carries Wrona's tattoo the same way, so this adds no route kind the other suspects lack"
             }
           ]
         }
@@ -4207,6 +4238,13 @@ CREDITS
             "id": "t_lodge_10",
             "place": "the robing chest in the vestry",
             "room": "lodge_vestry"
+          },
+          {
+            "via": "trigger",
+            "id": "t_lodge_34",
+            "place": "the website proof in Menon's laptop bag",
+            "room": "lodge_hall",
+            "_why": "MCI H R1 M1(c): a third physical sigil route that no tamper fades. The handbag fades under word_out and the robing chest needs the vestry lock. A plain page proof of the chapter's officers' page, in the webmaster's bag, showing the Chair's ring. It sits in a locked bag so it is not an opening-room fact (DL8: the sigil alone makes Sworn). Parity: Oduya's codex leaf and Hargreaves's own-name posting each have four routes, so a third route does not single Quayle out"
           }
         ]
         }
@@ -4260,8 +4298,8 @@ CREDITS
             {
               "via": "mail",
               "room": "lodge_foyer",
-              "place": "Menon's mailbox, which opens after signing in as him on the members' portal PC",
-              "_why": "the mailbox is read on the foyer guest PC; DL8 infers no room for mail"
+              "place": "Menon's mailbox on the foyer guest PC, which opens once you know where he was at 21:13",
+              "_why": "the mailbox is read on the foyer guest PC, with no sign-in; it opens when lodge_menon_where is held (onEarn sets acct_lodge_menon). DL8 reaches it through the mailbox walks, not through this room"
             },
             {"via": "trigger", "id": "t_lodge_21", "place": "Ravi Menon's profile on the members' portal PC, after a raffle card is scanned", "room": "lodge_foyer"},
             {"via": "trigger", "id": "t_lodge_25", "place": "the moderation printout on the library copier", "room": "lodge_library"}
@@ -4374,9 +4412,9 @@ CREDITS
           },
           {
             "via": "mail",
-            "room": "lodge_office",
-            "place": "Oduya's mailbox, which opens after signing in as her on the foyer guest PC",
-            "_why": "the mailbox is read on the foyer guest PC (lodge_guest_pc), and the route audit prices it from that terminal's room, not from this field. `room` stays lodge_office on purpose: the DL8 walk takes a mail route in an opening room as open without its onEarn gate (oduya_where must be held first), which would wrongly make Oduya guilty from the opening rooms (slice H, MCI_A m2)"
+            "room": "lodge_foyer",
+            "place": "Oduya's mailbox on the foyer guest PC, which opens once you know where she was at 21:13",
+            "_why": "the mailbox is read on the foyer guest PC (lodge_guest_pc), with no sign-in; it opens when lodge_oduya_where is held (onEarn sets acct_lodge_oduya). DL8 reaches it through the mailbox walks, which honour that gate, so the room can be the true one (MCI H R1 m1)"
           }
         ]
         }
@@ -4568,7 +4606,7 @@ CREDITS
         }
       },
       "lodge_quayle_have_3": {
-        "text": "Prof. Quayle holds the Tidemark degree. Her member file says so.",
+        "text": "Prof. Quayle holds the Tidemark degree.",
         "label": "Quayle: the Tidemark degree",
         "subject": "ded_l_quayle",
         "source": "lodge_siobhan_pc",
@@ -4607,7 +4645,7 @@ CREDITS
               "id": "t_lodge_28",
               "place": "the restricted-shelf loan register at the library desk",
               "room": "lodge_library",
-              "_why": "slice D second clue (rule 1a): a record in a different object from her briefcase, phone and mailbox"
+              "_why": "slice D second clue (rule 1a): a record in a different object from her briefcase, phone and mailbox. Duplication kept on purpose (H R1 m6): the register and the slip in Hargreaves's tote both pay both loan cells; the register is a separate object so Oduya's Scribe call keeps a second independent set, not a payoff of its own."
             },
             {
               "via": "trigger",
@@ -4632,7 +4670,7 @@ CREDITS
               "id": "t_lodge_28",
               "place": "the restricted-shelf loan register at the library desk",
               "room": "lodge_library",
-              "_why": "slice D second clue (rule 1a): she holds half of Scribe, which keeps the red-herring parity"
+              "_why": "slice D second clue (rule 1a): she holds half of Scribe, which keeps the red-herring parity. Duplication kept on purpose (H R1 m6): the register and the slip in Hargreaves's tote both pay both loan cells; the register is a separate object so Oduya's Scribe call keeps a second independent set, not a payoff of its own."
             },
             {
               "via": "trigger",
@@ -7285,6 +7323,36 @@ CREDITS
         {
           "type": "grant_fact",
           "fact": "lodge_wrona_where"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_33",
+      "_why": "MCI H R1 M1(c): the 21:13 photo on Hargreaves's phone, a third route on Quayle's whereabouts. No fade.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_46"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_quayle_where"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_34",
+      "_why": "MCI H R1 M1(c): the officers' page proof in Menon's laptop bag, a third route on Quayle's sigil. No fade.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_47"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_quayle_have_2"
         }
       ]
     },

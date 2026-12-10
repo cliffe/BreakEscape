@@ -2780,6 +2780,11 @@ module ValidateSocial
         fav = d.hash_at('favours')[route['id']] || {}
         return held && held.include?(fav['unlockFact']) && rooms.include?(route_room(d, route))
       end
+      # A mail route opens by the mailbox walks (onearn_mail_facts, lure_mail_facts), which honour the account's
+      # `unlockedBy` and the owner's onEarn gate; its `room` only says where the terminal is, so the room alone
+      # never opens it.
+      return false if route['via'] == 'mail'
+
       room, box = route_place(d, route, open_ids, rooms)
       return false unless room.is_a?(String)
       return containers.include?(box['id']) if box
