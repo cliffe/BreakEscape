@@ -138,7 +138,7 @@ Delphine Oduya: My briefcase? Trade. A dealer never opens her case at the bar.
     Delphine Oduya: The mist off the harbour soaks you through, and the shop is three streets away.
 }
 { not lodge_favour_warned:
-    Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
+    Narrator: A warning, before you handed it over. Down below, a favour for one of the circle weighed as much as a wrong name.
 }
 ~ lodge_favour_warned = true
 -> hub.topics
@@ -156,7 +156,7 @@ Delphine Oduya: Wonderful. Fair's fair, so let me pay you back.
 #give_item:book:lodge_keepsake_oduya
 Delphine Oduya: Have a catalogue too, with my card. Every good customer starts somewhere.
 { deduction_verdict_ded_l_oduya == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
-    Narrator: Doing her a favor was not a verdict. Your call on her was still open.
+    Narrator: Doing her a favour was not a verdict. Your call on her was still open.
 }
 -> hub.topics
 

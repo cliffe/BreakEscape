@@ -3081,7 +3081,13 @@ module BreakEscape
 
       # The fight difficulty over the whole scenario (the NPCs are stripped below, so the browser
       # cannot work it out from rooms it has not loaded). A plain word, never in player_state.
-      filtered['combat'] = (filtered['combat'].is_a?(Hash) ? filtered['combat'] : {}).merge('resolvedFightDifficulty' => resolved_fight_difficulty)
+      # Sent only when it is not "story": the client's own fallback (no hostile authored, or the explicit
+      # combat.fightDifficulty already in this hash) also gives "story", so a scenario with no hostiles
+      # keeps a byte-identical bootstrap (the ops goldens compare it).
+      resolved = resolved_fight_difficulty
+      unless resolved == 'story'
+        filtered['combat'] = (filtered['combat'].is_a?(Hash) ? filtered['combat'] : {}).merge('resolvedFightDifficulty' => resolved)
+      end
 
       # Character atlases the client should preload. NPCs are stripped below, so
       # send only their sprite keys (see public/break_escape/js/systems/character-textures.js).

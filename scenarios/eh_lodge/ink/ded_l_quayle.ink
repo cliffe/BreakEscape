@@ -152,7 +152,7 @@ Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinc
     Prof. Harriet Quayle: Bring it here, would you? The chair of the Society does not wait on her own cloakroom.
 }
 { not lodge_favour_warned:
-    Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
+    Narrator: A warning, before you handed it over. Down below, a favour for one of the circle weighed as much as a wrong name.
 }
 ~ lodge_favour_warned = true
 -> hub.topics
@@ -170,7 +170,7 @@ Prof. Harriet Quayle: Thank you. One good turn deserves another, so here it is.
 #give_item:id_badge:lodge_keepsake_quayle
 Prof. Harriet Quayle: And take this, a Society badge. Every new member should have one.
 { deduction_verdict_ded_l_quayle == "" and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
-    Narrator: Doing her a favor was not a verdict. Your call on her was still open.
+    Narrator: Doing her a favour was not a verdict. Your call on her was still open.
 }
 -> hub.topics
 

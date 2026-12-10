@@ -1,6 +1,9 @@
 VAR kit_defend_done = false
 VAR kit_ep = ""
 VAR kit_key_caught = false
+// Default true on purpose: a save made before this global existed never declares it, so the story keeps the
+// default and the let-in lines stay off. A new game declares it false, and the round save sets it.
+VAR kit_ca12_hivis_caught = true
 VAR kit_ca12_screen_asked = false
 VAR kit_ca12_screen_choice = ""
 VAR kit_ca12_screen_seen = false
@@ -19,7 +22,13 @@ Thandiwe Moyo: Head down on a plan set.
 -> bye
 
 === ca12 ===
-Thandiwe Moyo: {kit_key_caught: Sounds like the front desk had a good morning.|Long morning on the plan sets. Bet the desk's been busy.}
+// The hi-vis "inspector" (kit_ca12_hivis_caught, written when the round is saved): let in, the cost shows here.
+// The let-in lines play only once the round is saved (kit_defend_done); before that the answer is unset, not "let in".
+{ kit_defend_done && not kit_ca12_hivis_caught:
+    Thandiwe Moyo: Someone in hi-vis was in the comms room earlier. Nobody here booked an inspector.
+- else:
+    Thandiwe Moyo: {kit_key_caught: Sounds like the front desk had a good morning.|Long morning on the plan sets. Bet the desk's been busy.}
+}
 -> bye
 
 // Reached from the return bark (C1). A bark's knot sticks, so a second entry never re-answers.

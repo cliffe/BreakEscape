@@ -138,7 +138,7 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
     Tomasz Wrona: A pipe on the terrace before the night tide. That is all I ask of this evening.
 }
 { not lodge_favour_warned:
-    Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
+    Narrator: A warning, before you handed it over. Down below, a favour for one of the circle weighed as much as a wrong name.
 }
 ~ lodge_favour_warned = true
 -> hub.topics
@@ -156,7 +156,7 @@ Tomasz Wrona: Good. A pilot pays his debts. Mark this down.
 #give_item:lamp:lodge_harbour_lamp
 Tomasz Wrona: And take my old harbour lamp. It has brought in more ships than I have. Keep it.
 { deduction_verdict_ded_l_wrona == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_hargreaves:
-    Narrator: Doing him a favor was not a verdict. Your call on him was still open.
+    Narrator: Doing him a favour was not a verdict. Your call on him was still open.
 }
 -> hub.topics
 
