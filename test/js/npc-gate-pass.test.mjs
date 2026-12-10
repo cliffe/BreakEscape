@@ -56,6 +56,7 @@ test('shutGatesFor drops a gate that is open', () => {
 // 40x40 cells of 8 px. A wall of blocked rows 20..24 across the whole grid; the only opening is the
 // gate's doorway (tile x 3..4 at world (96,160), the door's 2x1 tiles) -- blocked until carved.
 function wallManager() {
+    globalThis.window = globalThis.window || {};
     const pm = new NPCPathfindingManager({ time: { delayedCall() {} } });
     pm.roomBounds.set('lobby', { x: 0, y: 0, width: 10, height: 10, mapWidth: 10, mapHeight: 10, worldX: 0, worldY: 0 });
     const cols = 40, rows = 40;
@@ -135,7 +136,7 @@ test('findWorldPath: no doorGates, or no shut gate for the NPC: unchanged behavi
 
 // ---- the engine world ---------------------------------------------------------------------------
 
-function fakeWindow({ npcExtra = {}, gate = null, doorLocked = false, scenarioRooms = {}, bridge, loadRoom } = {}) {
+function fakeWindow({ npcExtra = {}, gate = null, gateCfg = { playerMayPassIf: 'visitor_pass' }, doorLocked = false, scenarioRooms = {}, bridge, loadRoom } = {}) {
     const sprite = { x: 160, y: 32, doorProperties: { roomId: 'office', connectedRoom: 'vault', direction: 'north', worldX: 160, worldY: 32, open: false, locked: doorLocked } };
     const body = { x: 160, y: 200, body: { center: { x: 160, y: 200 } } };
     const searches = [];
@@ -145,7 +146,7 @@ function fakeWindow({ npcExtra = {}, gate = null, doorLocked = false, scenarioRo
         npcManager: { npcs: new Map([['clerk', { id: 'clerk', _sprite: body, ...npcExtra }], ['intern', { id: 'intern', _sprite: body }]]) },
         npcBehaviorManager: { getBehavior: () => ({ roomId: 'office', sprite: body }) },
         doorGates: gate
-            ? { isGate: () => true, groupAtPosition: () => ({ cfg: { openFor: gate } }), shutGatesFor: () => [] }
+            ? { isGate: () => true, groupAtPosition: () => ({ cfg: { openFor: gate, ...gateCfg } }), shutGatesFor: () => [] }
             : { isGate: () => false, groupAtPosition: () => null, shutGatesFor: () => [] },
         pathfindingManager: {
             gridSeq: 3,
@@ -169,31 +170,43 @@ function withWindow(win, fn) {
 }
 const door = (win, who) => withWindow(win, () => createEngineWorld().knownRoomDoor(who, 'vault'));
 
-test('knownRoomDoor: a gated doorway is kept for the openFor NPC (tagged gate) and skipped for another', () => {
-    const { win } = fakeWindow({ gate: ['clerk'] });
-    const d = door(win, 'clerk');
+const BOTH = { gate: ['clerk'], doorLocked: true, npcExtra: { unlockable: ['vault'] } };
+
+test('knownRoomDoor: both halves and a splitting gate: kept for the openFor NPC (tagged gate, lockedRoom), skipped for another', () => {
+    const d = door(fakeWindow(BOTH).win, 'clerk');
     assert.ok(d, 'the clerk gets the door');
     assert.equal(d.gate, true);
-    assert.equal(d.lockedRoom, false);
+    assert.equal(d.lockedRoom, true);
     assert.equal(d.roomId, 'vault');
-    assert.equal(door(fakeWindow({ gate: ['clerk'] }).win, 'intern'), null, 'the second needs NPC does not');
+    assert.equal(door(fakeWindow({ ...BOTH, npcExtra: { unlockable: ['vault'] } }).win, 'intern'), null, 'the second needs NPC does not');
+});
+
+test('knownRoomDoor: refused halves. Gate only (unlocked room), lock only (no gate), no permission, gate that does not split', () => {
+    assert.equal(door(fakeWindow({ gate: ['clerk'], doorLocked: false, npcExtra: { unlockable: ['vault'] } }).win, 'clerk'), null, 'gate over an unlocked room');
+    assert.equal(door(fakeWindow({ doorLocked: true, npcExtra: { unlockable: ['vault'] } }).win, 'clerk'), null, 'locked room, no gate (would open for the player for good)');
+    assert.equal(door(fakeWindow({ gate: ['clerk'], doorLocked: true }).win, 'clerk'), null, 'gate and locked room but no permission');
+    assert.equal(door(fakeWindow({ ...BOTH, gateCfg: {} }).win, 'clerk'), null, 'gate with no playerMayPassIf and no cloner does not split');
+    assert.equal(door(fakeWindow({ ...BOTH, gate: ['intern'] }).win, 'clerk'), null, 'locked + permitted but the gate is for someone else');
+});
+
+test('knownRoomDoor: a scenario rfid_cloner makes a gate without playerMayPassIf split', () => {
+    const rooms = { lobby: { objects: [{ type: 'desk', contents: [{ type: 'rfid_cloner' }] }] } };
+    assert.ok(door(fakeWindow({ ...BOTH, gateCfg: {}, scenarioRooms: rooms }).win, 'clerk'));
 });
 
 test('knownRoomDoor: the route search carries passGatesFor: the NPC id', () => {
-    const { win, searches } = fakeWindow({ gate: ['clerk'] });
+    const { win, searches } = fakeWindow(BOTH);
     door(win, 'clerk');
     assert.ok(searches.length > 0 && searches.every(o => o && o.passGatesFor === 'clerk'));
 });
 
-test('knownRoomDoor: a locked doorway is kept only for an NPC that may unlock the room', () => {
-    assert.equal(door(fakeWindow({ doorLocked: true }).win, 'clerk'), null, 'no permission');
-    const viaList = door(fakeWindow({ doorLocked: true, npcExtra: { unlockable: ['vault'] } }).win, 'clerk');
+test('knownRoomDoor: permission is per NPC and per room, from unlockable or an eventMappings array', () => {
+    const viaList = door(fakeWindow(BOTH).win, 'clerk');
     assert.equal(viaList?.lockedRoom, true);
-    assert.equal(viaList?.gate, false);
-    const viaMap = door(fakeWindow({ doorLocked: true, npcExtra: { eventMappings: [{ unlockDoor: ['vault'] }] } }).win, 'clerk');
+    const viaMap = door(fakeWindow({ ...BOTH, npcExtra: { eventMappings: [{ unlockDoor: ['vault'] }] } }).win, 'clerk');
     assert.equal(viaMap?.lockedRoom, true, 'unlockDoor mapping');
-    assert.equal(door(fakeWindow({ doorLocked: true, npcExtra: { unlockable: ['elsewhere'] } }).win, 'clerk'), null, 'permission for another room');
-    assert.equal(door(fakeWindow({ doorLocked: true, npcExtra: { unlockable: ['vault'] } }).win, 'intern'), null, 'permission is per NPC');
+    assert.equal(door(fakeWindow({ ...BOTH, npcExtra: { unlockable: ['elsewhere'] } }).win, 'clerk'), null, 'permission for another room');
+    assert.equal(door(fakeWindow({ ...BOTH, npcExtra: { eventMappings: { x: { unlockDoor: ['vault'] } } } }).win, 'clerk'), null, 'hash-shaped eventMappings are refused (the server reads arrays only)');
 });
 
 test('knownRoomDoor: a plain unlocked door is unchanged (no tags set)', () => {
@@ -202,14 +215,17 @@ test('knownRoomDoor: a plain unlocked door is unchanged (no tags set)', () => {
     assert.equal(d.lockedRoom, false);
 });
 
-test('npcMayUnlock: unlockable, array and hash eventMappings, scalar unlockDoor, unknown NPC', () => {
-    const { win } = fakeWindow({ npcExtra: { unlockable: ['a'], eventMappings: { x: { unlockDoor: 'b' } } } });
+test('npcMayUnlock: unlockable, array eventMappings (scalar unlockDoor), never a hash, unknown NPC', () => {
+    const { win } = fakeWindow({ npcExtra: { unlockable: ['a'], eventMappings: [{ unlockDoor: 'b' }] } });
     withWindow(win, () => {
         const w = createEngineWorld();
         assert.equal(w.npcMayUnlock('clerk', 'a'), true);
         assert.equal(w.npcMayUnlock('clerk', 'b'), true);
         assert.equal(w.npcMayUnlock('clerk', 'c'), false);
         assert.equal(w.npcMayUnlock('ghost', 'a'), false);
+    });
+    withWindow(fakeWindow({ npcExtra: { eventMappings: { x: { unlockDoor: 'b' } } } }).win, () => {
+        assert.equal(createEngineWorld().npcMayUnlock('clerk', 'b'), false, 'hash-shaped eventMappings');
     });
 });
 
@@ -281,5 +297,61 @@ test('unlockRoomForNpc: an unlocked (gate-only) room skips the unlock; an alread
         assert.deepEqual([h2.state, h2.why], ['opened', 'already_open']);
         const h3 = w.unlockRoomForNpc({}, 'clerk');
         assert.deepEqual([h3.state, h3.why], ['refused', 'no_door']);
+    });
+});
+
+// ---- R1 fixes -----------------------------------------------------------------------------------
+
+test('findWorldPath (m1): a throw between the carve point and the search leaves no cell carved', () => {
+    const pm = wallManager();
+    window.doorGates = { shutGatesFor: () => [GATE] };
+    const before = JSON.stringify(pm.worldGrid);
+    // a seated NPC whose body getter throws: seatedAvoidBodies() runs after the old carve point
+    window.npcBehaviorManager = { behaviors: new Map([['x', { _seat: true, get sprite() { throw new Error('boom'); } }]]) };
+    assert.throws(() => search(pm, { passGatesFor: 'clerk' }), /boom/);
+    assert.equal(JSON.stringify(pm.worldGrid), before, 'grid untouched');
+    // and a throw after the carve (inside the search) still restores
+    window.npcBehaviorManager = undefined;
+    pm.worldPathfinder.findPath = () => { throw new Error('late'); };
+    assert.throws(() => search(pm, { passGatesFor: 'clerk' }), /late/);
+    assert.equal(JSON.stringify(pm.worldGrid), before, 'restored after a late throw');
+});
+
+test('findWorldPath (m2): the N/S carve keeps the south-edge outer corners blocked, as a real open does', () => {
+    const pm = wallManager();
+    window.doorGates = { shutGatesFor: () => [GATE] };
+    let inside;
+    pm.worldPathfinder.findPath = () => { inside = JSON.stringify(pm.worldGrid); };
+    pm.worldPathfinder.calculate = () => {};
+    search(pm, { passGatesFor: 'clerk' });
+    const carved = JSON.parse(inside);
+    const cells = pm._gateOpeningCells(GATE);
+    const cy2 = Math.max(...cells.map(c => c.cy)), xs = cells.map(c => c.cx);
+    const cx1 = Math.min(...xs), cx2 = Math.max(...xs);
+    assert.equal(carved[cy2][cx1], 1, 'left corner re-blocked');
+    assert.equal(carved[cy2][cx2], 1, 'right corner re-blocked');
+    assert.equal(carved[cy2][cx1 + 1], 0, 'interior still open');
+    assert.equal(carved[cy2 - 1][cx1], 0, 'upper rows open');
+});
+
+test('unlockRoomForNpc (m3): a room announced before is unlocked quietly and the handle is a repeat', async () => {
+    const calls = [];
+    const { win } = fakeWindow({
+        scenarioRooms: { annex: { locked: true } },
+        bridge: async (room, npc, o) => { calls.push(o?.quiet === true); return { success: true }; },
+        loadRoom: async room => { win.rooms[room] = {}; }
+    });
+    win.breakEscapeConfig = { gameId: 'm3-game' };
+    await withWindow(win, async () => {
+        const w = createEngineWorld();
+        const h1 = w.unlockRoomForNpc({ roomId: 'annex' }, 'clerk');
+        await new Promise(r => setTimeout(r, 450));
+        assert.equal(h1.repeat, undefined, 'first time: announced');
+        delete win.rooms.annex;   // a reload: the room is shut again, the memory stays
+        win.gameScenario.rooms.annex.locked = true;
+        const h2 = w.unlockRoomForNpc({ roomId: 'annex' }, 'clerk');
+        await new Promise(r => setTimeout(r, 450));
+        assert.equal(h2.repeat, true, 'second time: a repeat');
+        assert.deepEqual(calls, [false, true], 'the repeat unlock asks the bridge to stay quiet');
     });
 });

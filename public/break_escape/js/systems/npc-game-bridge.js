@@ -109,9 +109,11 @@ export class NPCGameBridge {
      * @param {string} roomId - The ID of the room to unlock
      * @param {string|null} [npcIdOverride] - the NPC to unlock as, when no conversation
      *   is open (an eventMapping's unlockDoor); defaults to the conversation's NPC
+     * @param {{quiet?: boolean}} [opts] - quiet: the door_unlocked_by_npc event is not emitted
+     *   (a repeat unlock of a room the needs system already announced, after a reload)
      * @returns {Promise<Object>} Result object with success status
      */
-    async unlockDoor(roomId, npcIdOverride = null) {
+    async unlockDoor(roomId, npcIdOverride = null, opts = null) {
         if (!roomId) {
             const result = { success: false, error: 'No roomId provided' };
             this._logAction('unlockDoor', { roomId }, result);
@@ -172,7 +174,7 @@ export class NPCGameBridge {
                 // apiClient.unlock above already cleared the room's load-refusal memo
 
                 // Emit event
-                if (window.eventDispatcher) {
+                if (window.eventDispatcher && !opts?.quiet) {
                     window.eventDispatcher.emit('door_unlocked_by_npc', { 
                         roomId,
                         npcId,

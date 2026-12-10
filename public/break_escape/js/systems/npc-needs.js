@@ -2329,7 +2329,7 @@ export class NPCNeedsSystem {
                 this._log(id, 'open_room_done', { room: roomId, need: job.need });
                 this._emit(`npc_visit_done:${id}`, { npcId: id, kind: v.kind, at: { ...v.at }, data: v.data });
                 // only when this NPC opened the door: already_open and player_opened were someone else's doing
-                if (h.why === 'opened' && !h.announced) { h.announced = true; this._emit(`npc_opened_room:${id}`, { npcId: id, roomId, need: job.need, why: h.why }); }
+                if (h.why === 'opened' && !h.announced && !h.repeat) { h.announced = true; this._emit(`npc_opened_room:${id}`, { npcId: id, roomId, need: job.need, why: h.why }); }
                 this._clearBackoffs();
                 s.job = null;
                 this._nextOrHome(s);
@@ -5650,6 +5650,24 @@ const conversationOpenIn = conversationOpen;
  */
 /** Cap on an engine-world open handle (doors.js has unbounded waits); longer than the core's door hold. */
 const OPEN_ROOM_HANDLE_CAP_MS = 25000;
+// Rooms an NPC's bridged open has announced (door_unlocked_by_npc, npc_opened_room), kept per game
+// in localStorage so a reload does not announce them again (E-Gate R1 m3); the Set is the fallback
+// where there is no storage.
+const _openedRooms = new Set();
+function _openedKey() { return `be_npc_opened:${(typeof window !== 'undefined' && window.breakEscapeConfig?.gameId) || ''}`; }
+function openedBefore(roomId) {
+    if (_openedRooms.has(`${_openedKey()}:${roomId}`)) return true;
+    try { return JSON.parse(globalThis.localStorage?.getItem(_openedKey()) || '[]').includes(roomId); } catch (e) { return false; }
+}
+function rememberOpened(roomId) {
+    _openedRooms.add(`${_openedKey()}:${roomId}`);
+    try {
+        const ls = globalThis.localStorage;
+        if (!ls) return;
+        const list = JSON.parse(ls.getItem(_openedKey()) || '[]');
+        if (!list.includes(roomId)) { list.push(roomId); ls.setItem(_openedKey(), JSON.stringify(list)); }
+    } catch (e) { /* storage full or blocked: the Set still dedupes this session */ }
+}
 
 export function createEngineWorld() {
     const W = () => (typeof window !== 'undefined' ? window : {});
@@ -6040,17 +6058,25 @@ export function createEngineWorld() {
                     const grp = W().doorGates?.groupAtPosition?.(wx, wy, p.direction) || null;
                     const gated = !!(p.gate || W().doorGates?.isGate?.(sp) || grp);
                     let gate = false;
+                    let gateCfg = null;
                     if (gated) {
                         const rawOpenFor = grp?.cfg?.openFor
                             ?? (Array.isArray(p.gate?.openFor) ? p.gate.openFor
                                 : (typeof p.gate?.openFor === 'string' ? [p.gate.openFor] : []));
                         if (!Array.isArray(rawOpenFor) || !rawOpenFor.includes(id)) continue;
                         gate = true;
+                        gateCfg = grp?.cfg || p.gate || null;
                     }
-                    // A locked room is kept only for an NPC with permission to unlock it (unlockable
-                    // or an unlockDoor mapping naming it); the unlock+load bridge opens it (item 4).
+                    // The gate/locked-room route takes BOTH halves, and a gate that splits the rooms:
+                    // the NPC on the gate's openFor, the room locked and the NPC allowed to unlock it
+                    // (unlockable or an unlockDoor mapping), and the gate between her room and the
+                    // target. Either half alone is refused: a gate over an unlocked room fails the room
+                    // load (403 until the player opens it), and a locked room with no splitting gate
+                    // would open for the player for good on her first trip (E-Gate R1 M1).
                     const lockedRoom = p.locked !== false;
-                    if (lockedRoom && !this.npcMayUnlock(id, roomId)) continue;
+                    if (gate || lockedRoom) {
+                        if (!(gate && lockedRoom && this.npcMayUnlock(id, roomId) && this.gateSplits(gateCfg))) continue;
+                    }
                     const b = back[p.direction] || [0, 0];
                     const cell = pm.findNearestWalkableWorldCell(wx + b[0] * TILE, wy + b[1] * TILE, 1);
                     if (!cell) continue;
@@ -6108,6 +6134,16 @@ export function createEngineWorld() {
             }, () => settle(false, 'error'));
             return h;
         },
+        // Does this gate split the rooms (so an NPC's unlock never opens the room for the player)?
+        // Mirrors the server's gate_splits?: a playerMayPassIf global (the validator checks it is
+        // server-owned) or an rfid_cloner among the scenario's room objects. Best effort: the server
+        // makes the real call; this only stops the client planning a trip it would refuse.
+        gateSplits(cfg) {
+            if (typeof cfg?.playerMayPassIf === 'string' && cfg.playerMayPassIf) return true;
+            const hasCloner = o => !!o && typeof o === 'object'
+                && (o.type === 'rfid_cloner' || (Array.isArray(o.contents) && o.contents.some(hasCloner)));
+            return Object.values(W().gameScenario?.rooms || {}).some(r => Array.isArray(r?.objects) && r.objects.some(hasCloner));
+        },
         // Does the NPC have scenario permission to unlock `roomId`? True when the record's
         // `unlockable` names it, or an `unlockDoor` eventMapping does. The record carries both
         // (registerNPC keeps the whole scenario def); gameScenario.npcs is a fallback.
@@ -6117,8 +6153,8 @@ export function createEngineWorld() {
             if (!rec) return false;
             const list = v => Array.isArray(v) ? v : (v != null ? [v] : []);
             if (list(rec.unlockable).includes(roomId)) return true;
-            const maps = Array.isArray(rec.eventMappings) ? rec.eventMappings
-                : (rec.eventMappings && typeof rec.eventMappings === 'object' ? Object.values(rec.eventMappings) : []);
+            // arrays only: the server reads Array(eventMappings), so a pattern->config hash never matches there
+            const maps = Array.isArray(rec.eventMappings) ? rec.eventMappings : [];
             for (const m of maps) if (m && list(m.unlockDoor).includes(roomId)) return true;
             return false;
         },
@@ -6153,7 +6189,10 @@ export function createEngineWorld() {
             (async () => {
                 const locked = !!W().gameScenario?.rooms?.[roomId]?.locked;
                 if (locked) {
-                    const res = await W().NPCGameBridge?.unlockDoor?.(roomId, id);
+                    // After a reload her trip starts over and the server write repeats harmlessly; the
+                    // events must not (E-Gate R1 m3): a room announced before is unlocked quietly.
+                    const repeat = openedBefore(roomId);
+                    const res = await W().NPCGameBridge?.unlockDoor?.(roomId, id, repeat ? { quiet: true } : null);
                     if (!res?.success) {
                         const ns = W().npcNeedsSystem;
                         if (ns && typeof ns._warnUnlockRefusedOnce === 'function') ns._warnUnlockRefusedOnce(id, roomId);
@@ -6165,6 +6204,8 @@ export function createEngineWorld() {
                 await W().loadRoom(roomId);
                 if (!W().rooms?.[roomId]) return settle(false, 'open_refused');
                 await new Promise(r => setTimeout(r, 300));
+                if (openedBefore(roomId)) h.repeat = true;
+                else rememberOpened(roomId);
                 settle(true, 'opened');
             })().catch(() => settle(false, 'open_refused'));
             return h;

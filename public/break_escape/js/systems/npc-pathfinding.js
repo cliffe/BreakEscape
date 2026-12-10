@@ -683,7 +683,9 @@ export class NPCPathfindingManager {
         // Let an openFor NPC plan through his own shut gate: carve the doorway cells to walkable
         // for this search only. EasyStar reads the grid by reference during calculate(), so the
         // in-place edit is seen without a setGrid(); the finally restores every cell's prior value.
-        const passed = opts?.passGatesFor ? this._carveGatesForPass(opts.passGatesFor) : null;
+        // The carve itself happens inside the try (just before findPath), so nothing between here
+        // and the search can throw with the cells left carved (E-Gate R1 m1).
+        let passed = null;
         // Seated chairs are out of the grid (rebuildWorldGrid), so every search avoids them while
         // seated. A search that then finds nothing runs again without them (opts.ignoreSeated), so
         // no home or seat becomes unreachable; in sync mode the callback runs inside calculate(),
@@ -722,6 +724,7 @@ export class NPCPathfindingManager {
         const again = () => this.findWorldPath(startX, startY, endX, endY, callback, avoidNPCs, { ...(opts || {}), ignoreSeated: true });
         this._calcDepth = (this._calcDepth || 0) + 1;
         try {
+            if (opts?.passGatesFor) passed = this._carveGatesForPass(opts.passGatesFor);
             this.worldPathfinder.findPath(sx, sy, toCX(endX), toCY(endY), (tilePath) => {
                 if (avoidNPCs || avoidDyn) this.worldPathfinder.stopAvoidingAllAdditionalPoints();
                 if (!(tilePath?.length > 0) && seatCells.length && probe.touched) { if (this._calcDepth > 0) retry = true; else again(); return; }
@@ -769,7 +772,33 @@ export class NPCPathfindingManager {
                 row[cx] = 0;
             }
         }
+        // A real open keeps the outer corners of a N/S doorway's south edge blocked
+        // (applyNSDoorCornerBlocks); so does this carve, or planning could pass a corner the walk
+        // cannot use (E-Gate R1 m2). Cells the carve changed back to blocked are re-saved as 'prev'.
+        for (const gate of gates) {
+            if (gate.side) continue;
+            for (const roomId of [gate.roomId, gate.connectedRoom]) {
+                const rb = this.roomBounds.get(roomId);
+                if (!rb) continue;
+                const doorWorldX = rb.worldX + Math.floor((gate.x - rb.worldX) / TILE_SIZE) * TILE_SIZE;
+                const doorWorldY = rb.worldY + Math.floor((gate.y - rb.worldY) / TILE_SIZE) * TILE_SIZE;
+                const c = this._nsCornerCells(doorWorldX, doorWorldY);
+                for (const { cx, cy } of c) {
+                    const row = this.worldGrid[cy];
+                    if (!row) continue;
+                    if (!seen.has(cx + ',' + cy)) { seen.add(cx + ',' + cy); saved.push({ cx, cy, prev: row[cx] }); }
+                    row[cx] = 1;
+                }
+            }
+        }
         return saved.length ? saved : null;
+    }
+
+    /** The two corner cells applyNSDoorCornerBlocks blocks for a N/S doorway at this door origin. */
+    _nsCornerCells(doorWorldX, doorWorldY) {
+        const scratch = this.worldGrid.map(r => r.slice());
+        const c = applyNSDoorCornerBlocks(scratch, this.worldGridBounds, doorWorldX, doorWorldY);
+        return [{ cx: c.cx1, cy: c.cy2 }, { cx: c.cx2, cy: c.cy2 }];
     }
 
     /**
