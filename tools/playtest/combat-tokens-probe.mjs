@@ -62,7 +62,7 @@ if (makeHostile.length) {
 await page.evaluate(async () => {
   try {
     const url = performance.getEntriesByType('resource').map((e) => e.name).find((n) => /systems\/interaction-walls\.js/.test(n));
-    window.__gapMod = url ? await import(url) : null;
+    window.__gapMod = await import(url || '/break_escape/js/systems/interaction-walls.js');
   } catch (e) { window.__gapMod = null; }
 });
 
