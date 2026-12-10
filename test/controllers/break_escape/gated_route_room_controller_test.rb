@@ -104,5 +104,43 @@ module BreakEscape
       refute body['contents'].present?, 'no contents are served for a gated object'
       refute_includes Array(game.reload.player_state['unlockedObjects']), 'records_cabinet'
     end
+
+    # E-Gate R2 M2: the NPC unlock answer says whether the run already held the room, so the needs
+    # client stays quiet on a repeat (reload, second device) and speaks again after Start over.
+    test 'an NPC door unlock answers alreadyUnlocked false first, true on a repeat, false after reset' do
+      game = build
+      npc_unlock = -> { post unlock_game_url(game), params: { targetType: 'door', targetId: 'secure_area', attempt: 'len', method: 'npc' }, as: :json }
+
+      npc_unlock.call
+      assert_response :success
+      assert_equal false, response.parsed_body['alreadyUnlocked'], 'the first unlock is news'
+
+      npc_unlock.call
+      assert_response :success
+      assert_equal true, response.parsed_body['alreadyUnlocked'], 'a repeat (route room already recorded) is not'
+
+      post reset_game_url(game), as: :json
+      assert_response :success
+      game.reload
+      game.player_state['currentRoom'] = 'lobby'
+      game.player_state['encounteredNPCs'] = %w[len]
+      game.save!
+      npc_unlock.call
+      assert_response :success
+      assert_equal false, response.parsed_body['alreadyUnlocked'], 'after Start over the run is new again'
+    end
+
+    test 'an NPC door unlock of an already promoted room answers alreadyUnlocked true' do
+      game = build('unlockedRooms' => %w[lobby secure_area])
+      post unlock_game_url(game), params: { targetType: 'door', targetId: 'secure_area', attempt: 'len', method: 'npc' }, as: :json
+      assert_response :success
+      assert_equal true, response.parsed_body['alreadyUnlocked']
+    end
+
+    test 'a non-NPC door unlock carries no alreadyUnlocked field' do
+      game = build('unlockedRooms' => %w[lobby secure_area])
+      post unlock_game_url(game), params: { targetType: 'door', targetId: 'secure_area', attempt: 'badge', method: 'key' }, as: :json
+      refute response.parsed_body.key?('alreadyUnlocked')
+    end
   end
 end
