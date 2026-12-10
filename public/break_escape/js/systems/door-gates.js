@@ -1088,6 +1088,22 @@ export class DoorGates {
     }
 
     /**
+     * Is a shut gate held against this openFor NPC within reach of `at` (openRadius plus
+     * GUARD_REACH_EXTRA_PX, the reach the guard clocks use)? NPCBehavior asks when it has no
+     * path to follow, to stand rather than glide on its last velocity.
+     * @returns {boolean}
+     */
+    heldGateNear(npcId, at, now = Date.now()) {
+        if (!at) return false;
+        for (const g of this.groups.values()) {
+            if (!g.cfg || g.open || !g.sprites.size || !g.cfg.openFor.includes(npcId)) continue;
+            if (Math.hypot(at.x - g.cx, at.y - g.cy) > g.cfg.openRadius + GUARD_REACH_EXTRA_PX) continue;
+            if (now < g.forcedUntil || (this._playerBarred(g) && !this._heldUpCapped(g, now))) return true;
+        }
+        return false;
+    }
+
+    /**
      * Held-up clock, once per tick: how long the undisguised player has kept this gate barred
      * (playerMayPassIf false, not a careful guard's refusal) with a guard waiting. A bar that lapses for more than
      * HELD_UP_GAP_MS starts over.

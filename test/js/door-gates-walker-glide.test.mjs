@@ -209,3 +209,24 @@ test('reach: the same distance with the player away is no wait at all (gate not 
     assert.equal(s.failed.length, 0);
     assert.equal(s.events.filter(e => e[0] === 'door_gate_guard_turned_back').length, 0);
 });
+
+test('scoped: with no held gate near (player away) a no-path replan leaves the body exactly as before', () => {
+    const s = setup(FAR);
+    s.trip();
+    s.pf.noPathNearGate = true;
+    s.vel.x = 0; s.vel.y = -80;
+    s.b.patrolTarget = null; s.b.currentPath = [];
+    quiet(() => s.b.chooseWaypointTarget(0));
+    assert.equal(s.vel.y, -80, 'gate not held: velocity untouched (general no-path behaviour unchanged)');
+    s.b._pathRetryAfter = 5000;
+    quiet(() => s.b.updatePatrol(1000, 50));
+    assert.equal(s.vel.y, -80, 'back-off return: untouched too');
+});
+
+test('scoped: a walker who is not on the gate\'s openFor is never halted by it', () => {
+    const s = setup(NEAR);
+    s.b.npcId = 'bystander';
+    assert.equal(s.gates.heldGateNear('bystander', { x: 100, y: 150 }), false);
+    assert.equal(s.gates.heldGateNear('priya', { x: 100, y: 150 }), true);
+    assert.equal(s.gates.heldGateNear('priya', { x: 100, y: 230 }), false, 'beyond openRadius + reach');
+});
