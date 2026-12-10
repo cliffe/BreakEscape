@@ -242,6 +242,7 @@ const GAP_HALF = { x: 12, y: 16 };
 export function doorCatchVelocity(body, vel, blocked, doorways, latch = null, dt = 1 / 60) {
     const speed = Math.hypot(vel.x, vel.y);
     if (!speed || !blocked || !doorways?.length) return null;
+    const dc = doorContact(body.halfW, body.halfH);
     let best = null;
     for (const d of doorways) {
         if (d.shut) continue;
@@ -254,7 +255,6 @@ export function doorCatchVelocity(body, vel, blocked, doorways, latch = null, dt
         if (!hit && d !== latch) continue;
         // At the wall itself: distance of the line ahead, in the push direction
         const ahead = (ew ? d.cx - body.x : d.cy - body.y) * Math.sign(vAlong);
-        const dc = doorContact(body.halfW, body.halfH);
         const contact = ew ? dc.x : (vAlong < 0 ? dc.up : dc.down);
         if (Math.abs(ahead - contact) > DOOR_CONTACT_TOL) continue;
         const across = ew ? d.cy - body.y : d.cx - body.x;

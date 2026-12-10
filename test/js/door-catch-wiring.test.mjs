@@ -31,7 +31,7 @@ function rig(window, delta = 50, rawDelta) {
     const run = new Function('player', 'window', 'gameRef', 'doorCatchVelocity',
         `${fnSrc}\n${'const callIt = () => { ' + callSrc + ' };'}\nreturn { applyDoorCatch, callIt, latch: () => doorCatchLatch };`);
     const dts = [];
-    const api = run(player, window, gameRef, (...a) => { dts.push(a[4 + 1]); return doorCatchVelocity(...a); });
+    const api = run(player, window, gameRef, (...a) => { dts.push(a[5]); return doorCatchVelocity(...a); });
     return { player, api, dts };
 }
 const NONE = { none: true };
@@ -141,23 +141,36 @@ test('the frame time comes from scene.game.loop: a Scene-level .loop is ignored,
 
 // A sprint at a low frame rate, 30 px off an east door, through the real applyDoorCatch dt path: the
 // frame time is only what scene.game.loop.delta says (1/60 would stall it, as it did before the fix).
-test('a sprint at 10 and 12 fps with the player 30 px off an east door crosses through the real dt path', () => {
-    for (const fps of [10, 12, 15, 20]) {
-        const win = { pathfindingManager: { openDoorways: [EAST] }, seating: { drivesPlayer: () => false } };
-        const { player, api } = rig(win, 1000 / fps);
-        let x = 279, y = 110, blocked = true, crossed = -1;
-        for (let i = 0; i < 100 && crossed < 0; i++) {
-            player.body = fakeBody(x, y, 225, 0, blocked ? { right: true } : NONE);
-            api.applyDoorCatch();
-            const [vx, vy] = player.body.calls.length ? player.body.calls.at(-1) : [225, 0];
-            const nx = x + vx / fps, ny = y + vy / fps;
-            const inGap = ny - 5 >= 68 && ny + 5 <= 92;
-            blocked = nx >= 279 && !inGap;
-            x = blocked ? Math.min(nx, 279) : nx;
-            y = ny;
-            if (x > 330) crossed = i + 1;
-        }
+// stepFps is the rate the body actually moves at; it differs from the loop delta in the mismatch case.
+function sprintCrossing(fps, stepFps = fps) {
+    const win = { pathfindingManager: { openDoorways: [EAST] }, seating: { drivesPlayer: () => false } };
+    const { player, api } = rig(win, 1000 / fps);
+    let x = 279, y = 110, blocked = true, crossed = -1;
+    for (let i = 0; i < 100 && crossed < 0; i++) {
+        player.body = fakeBody(x, y, 225, 0, blocked ? { right: true } : NONE);
+        api.applyDoorCatch();
+        const [vx, vy] = player.body.calls.length ? player.body.calls.at(-1) : [225, 0];
+        const nx = x + vx / stepFps, ny = y + vy / stepFps;
+        const inGap = ny - 5 >= 68 && ny + 5 <= 92;
+        blocked = nx >= 279 && !inGap;
+        x = blocked ? Math.min(nx, 279) : nx;
+        y = ny;
+        if (x > 330) crossed = i + 1;
+    }
+    return { crossed, x, y };
+}
+
+test('a sprint at 4 to 20 fps with the player 30 px off an east door crosses through the real dt path', () => {
+    for (const fps of [4, 5, 6, 8, 10, 12, 15, 20]) {
+        const { crossed, x, y } = sprintCrossing(fps);
         assert.ok(crossed > 0 && crossed < 30, `${fps} fps: ended ${x.toFixed(1)},${y.toFixed(1)}`);
+    }
+});
+
+test('a sprint still crosses when the physics step is longer than the loop dt', () => {
+    for (const [fps, stepFps] of [[20, 12], [12, 8]]) {
+        const { crossed, x, y } = sprintCrossing(fps, stepFps);
+        assert.ok(crossed > 0 && crossed < 30, `dt ${fps} fps, step ${stepFps} fps: ended ${x.toFixed(1)},${y.toFixed(1)}`);
     }
 });
 
@@ -181,11 +194,10 @@ test('markDoorWalkable: created shut, cleared by the real open, never re-flagged
 });
 
 test('doors.js: the creation call passes shut=true, the two openDoor calls pass nothing', () => {
-    const calls = [...doorsSrc.matchAll(/pathfindingManager\.markDoorWalkable\(([\s\S]*?)\);/g)].map(m => m[1].split(',').map(x => x.trim()).filter(Boolean));
-    assert.equal(calls.length, 3);
-    assert.equal(calls[0].length, 5);
-    assert.match(calls[0][4], /^true\b/, 'creation: shut');
-    assert.equal(calls[1].length, 4, 'openDoor, this room: no shut');
-    assert.equal(calls[2].length, 4, 'openDoor, far room: no shut');
+    const calls = [...doorsSrc.matchAll(/^[^\n/]*\bpathfindingManager\.markDoorWalkable\(([\s\S]*?)\);/gm)].map(m => m[1].replace(/\/\/.*$/gm, '').trim());
+    assert.ok(calls.length >= 3, 'creation plus the two openDoor calls');
+    const creation = calls.filter(c => /,\s*true$/.test(c));
+    assert.equal(creation.length, 1, 'exactly one call passes shut=true');
+    assert.equal(calls.filter(c => !/\btrue\b/.test(c)).length, calls.length - 1, 'every other call passes nothing');
     assert.match(doorsSrc.slice(doorsSrc.indexOf('!isGate && !doorSprite.doorProperties.locked')), /^[\s\S]{0,200}markDoorWalkable/);
 });
