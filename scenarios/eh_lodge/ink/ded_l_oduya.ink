@@ -175,7 +175,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
         }
         Delphine Oduya: I'd prefer a little less attention, if it's all the same to you. #delivery: dry, pointed
     - else:
-        { ded_l_oduya_show_refused or ded_l_oduya_gossip_refused:
+        { ded_l_oduya_show_refused or ded_l_oduya_gossip_refused or ded_l_oduya_cascade_heard:
             Delphine Oduya: You again. Make it quick. #delivery: dry, clipped
         - else:
             Delphine Oduya: I watch my stock very closely, you know. And my stool. #delivery: dry, pointed

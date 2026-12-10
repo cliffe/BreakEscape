@@ -192,6 +192,8 @@ test('M1: the Cool greeting is neutral once a push loss set a refusal flag (any 
             assert.ok(!CATCH[s].test(r.text), `${s} ${flag} at ${infl}: no catch line: ${r.text}`);
             assert.ok(/quick/i.test(r.text), `${s} ${flag} at ${infl}: ${r.text}`);
         }
+        const cascade = play(s, 'hub', { ...common, [`ded_l_${s}_cascade_heard`]: true, [`${s}_cascade_noted`]: true, [`ded_l_${s}_influence`]: -20 });
+        assert.ok(!CATCH[s].test(cascade.text) && /quick/i.test(cascade.text), `${s}: neutral line after a friend's cascade: ${cascade.text}`);
         for (const infl of [0, -15, -20]) assert.ok(CATCH[s].test(play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: infl }).text), `${s}: catch line with no refusal at ${infl}`);
     }
 });

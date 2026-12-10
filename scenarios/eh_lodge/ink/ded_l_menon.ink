@@ -176,7 +176,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
         }
         Ravi Menon: I'd rather have a bit less attention tonight, if that's all right. #delivery: wary, polite
     - else:
-        { ded_l_menon_show_refused or ded_l_menon_gossip_refused:
+        { ded_l_menon_show_refused or ded_l_menon_gossip_refused or ded_l_menon_cascade_heard:
             Ravi Menon: Oh. You again. Is this going to be quick? #delivery: wary, polite
         - else:
             Ravi Menon: Oh. You. I've counted my cables, just so you know. #delivery: wary, trying to joke
