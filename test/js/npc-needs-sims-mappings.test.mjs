@@ -6,6 +6,7 @@
 // setGlobal writes the real window.gameState.globalVariables.
 // Run with: node test/js/npc-needs-sims-mappings.test.mjs
 
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

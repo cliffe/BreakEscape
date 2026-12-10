@@ -2,6 +2,7 @@
 // colleague. A walkable side the visitor cannot reach (the gap behind Ruth's desk in
 // test_access_work's open_office, browser run H, game 1222) is passed over; Sam's share_login
 // visit stood still there until it timed out.
+import './helpers/phaser-alive-fs.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEngineWorld } from '../../public/break_escape/js/systems/npc-needs.js';

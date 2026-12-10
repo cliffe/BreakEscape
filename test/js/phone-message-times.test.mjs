@@ -1,6 +1,7 @@
 // Phone threads: each message shows the time it arrived (game time), not the time
 // the thread was opened. Every bubble used to read the current time (all "12:29").
 // Run with: node --test test/js/phone-message-times.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

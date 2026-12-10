@@ -1,5 +1,6 @@
 // Receptacles ("Put in <label>", ca16 desk boxes): which receptacles are in reach of the
 // player for an item, nearest first. Run with: node test/js/receptacle-drop.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -50,7 +51,7 @@ test('hidden, inactive or removed receptacles are ignored; so are objects with n
         hidden: { ...rec('hidden', 100, 100, { label: 'H' }), visible: false },
         off: { ...rec('off', 100, 100, { label: 'O' }), active: false },
         dataOff: rec('dataOff', 100, 100, { label: 'D' }, { active: false }),
-        gone: { ...rec('gone', 100, 100, { label: 'G' }), destroyed: true },
+        gone: { ...rec('gone', 100, 100, { label: 'G' }), active: false, scene: undefined },
         plain: rec('plain', 100, 100, undefined),
         bad: rec('bad', 100, 100, { label: '  ' }),
         ok: rec('ok', 100, 100, { label: 'Ok' })

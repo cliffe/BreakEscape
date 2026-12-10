@@ -4,6 +4,7 @@
 // null and approachCell finds no cell, so every source read as unreachable and a need at or below
 // urgentAt parked `no_source` for the full defer (needsDeferMin, 4 minutes). The needs layer now
 // waits while world.pathReady() is false, and selects as soon as the grid is there.
+import './helpers/phaser-alive-fs.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NPCNeedsSystem, NEEDS_TICK_MS, createEngineWorld } from '../../public/break_escape/js/systems/npc-needs.js';

@@ -1243,7 +1243,7 @@
         "properties": {
           "id": {"type": "string", "description": "Unique trigger id; its fired state is the boolean global trig_fired:<id>."},
           "on": {"type": "string", "description": "An event name; a trailing * matches a prefix."},
-          "where": {"type": "object", "x-free-data": true, "description": "Equality checks on payload fields."},
+          "where": {"type": "object", "x-free-data": true, "description": "Checks on payload fields. A plain value is an equality check. In the browser a value may also be a matcher, {\"prefix\": \"...\"} or {\"present\": true}. The server (pickup_holds?, the route readers) and the validator's reachability readers compare with == and ignore a matcher, so a trigger that grants a fact or feeds a deduction route must use plain values."},
           "condition": {"type": "string", "description": "Globals only, the strict action-condition grammar."},
           "once": {"type": "boolean", "description": "Default true."},
           "actions": {

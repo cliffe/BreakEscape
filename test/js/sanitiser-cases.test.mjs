@@ -8,6 +8,7 @@
 // the same inputs and asserts the same outputs. Neither test writes the fixture;
 // scratchpad/gen_sanitiser_fixture.rb generated it once from the server.
 // Run with: node --test test/js/sanitiser-cases.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

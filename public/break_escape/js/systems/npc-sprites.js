@@ -10,6 +10,7 @@
 import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, atlasBodyMetrics } from '../utils/constants.js';
 import { directionFromAnimKey, koPoseAnimKey, koOriginShiftFor } from './npc-direction.js';
 import { applySpriteStyle } from './npc-sprite-style.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 /**
  * Create an NPC sprite in the game world
@@ -1116,7 +1117,7 @@ export function returnNPCToIdle(sprite, npcId) {
  * @param {Phaser.Sprite} sprite - NPC sprite to destroy
  */
 export function destroyNPCSprite(sprite) {
-    if (sprite && !sprite.destroyed) {
+    if (sprite && !isGone(sprite)) {
         sprite.destroy();
     }
 }
@@ -1132,7 +1133,7 @@ export function updateNPCDepths(sprites) {
     if (!sprites || !Array.isArray(sprites)) return;
     
     sprites.forEach(sprite => {
-        if (sprite && !sprite.destroyed) {
+        if (sprite && !isGone(sprite)) {
             updateNPCDepth(sprite);
         }
     });
@@ -1604,7 +1605,7 @@ export function settleOnContact(npcBehavior, npcSprite, otherNPC) {
  * @private exported for unit tests
  */
 export function handleNPCCollision(npcSprite, otherNPC) {
-    if (!npcSprite || !otherNPC || npcSprite.destroyed || otherNPC.destroyed) {
+    if (!npcSprite || !otherNPC || isGone(npcSprite) || isGone(otherNPC)) {
         return;
     }
 
@@ -1801,7 +1802,7 @@ export function handleNPCCollision(npcSprite, otherNPC) {
  * @private exported for unit tests
  */
 export function handleNPCPlayerCollision(npcSprite, player) {
-    if (!npcSprite || !player || npcSprite.destroyed || player.destroyed) {
+    if (!npcSprite || !player || isGone(npcSprite) || isGone(player)) {
         return;
     }
 
@@ -1987,7 +1988,7 @@ export function handleNPCPlayerCollision(npcSprite, player) {
  */
 export function relocateNPCSprite(sprite, fromRoomId, toRoomId, npcId) {
     try {
-        if (!sprite || sprite.destroyed) {
+        if (!sprite || isGone(sprite)) {
             console.warn(`⚠️ Cannot relocate ${npcId}: sprite is invalid`);
             return;
         }

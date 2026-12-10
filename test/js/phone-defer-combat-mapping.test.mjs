@@ -4,6 +4,7 @@
 // old saved repeatable hold is dropped on resume (a onceOnly one is kept and its condition re-read). The m10 breach call is the model: a voiced onceOnly
 // mapping guarded by `!globalVars.hax_jammed`, whose knot sets breach_call_done.
 // Run with: node test/js/phone-defer-combat-mapping.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, endCall } from './phone-ring-harness.mjs';

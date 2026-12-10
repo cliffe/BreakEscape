@@ -60,6 +60,7 @@ import { throttleFps, unthrottleFps } from './throttle.js';
 // never assigns it globally. Used only by moveTo's documented off-screen
 // exception — see moveTo below.
 import { movePlayerToPoint } from '../../core/player.js';
+import { isGone } from '../../utils/phaser-alive.js';
 
 const TILE_SIZE = 32;
 
@@ -109,7 +110,7 @@ function interactableNear(x, y) {
             }
         }
         for (const s of (room.npcSprites || [])) {
-            if (!s || s.destroyed || !s.visible || !s._isNPC) continue;
+            if (!s || isGone(s) || !s.visible || !s._isNPC) continue;
             if (ko && s.npcId && ko.isNPCKO(s.npcId)) continue;
             if (inBounds(s) || (inReach(s) && near(s))) return { id: s.npcId || null, name: s.npcId || null, x: s.x, y: s.y };
         }
@@ -566,7 +567,7 @@ function otherClaimants(target) {
             out.push(claimantOf(o, 'object'));
         }
         for (const s of (room.npcSprites || [])) {
-            if (!s || s === target || s.destroyed || !s.visible || !s._isNPC) continue;
+            if (!s || s === target || isGone(s) || !s.visible || !s._isNPC) continue;
             if (ko && s.npcId && ko.isNPCKO(s.npcId)) continue;
             out.push(claimantOf(s, 'npc'));
         }

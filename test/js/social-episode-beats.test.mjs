@@ -5,6 +5,7 @@
 // chat delay, another open), the load-time restart from saved state, facilitated skip, and
 // world-play's returnPlayerTo.
 // Run with: node --test test/js/social-episode-beats.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
@@ -826,7 +827,8 @@ test('E3 world-play: leaveWorld still returns the learner to its origin through 
     assert.equal(wp.worldActive(), false);
 });
 
-const flush = () => new Promise((r) => setImmediate(r));
+// A short timer, not setImmediate: with the phaser-alive resolve hook registered, a dynamic import() (even of a loaded module) answers from the hooks thread a little later.
+const flush = () => new Promise((r) => setTimeout(r, 25));
 const { readFileSync: readSrc } = await import('node:fs');
 
 test('E3 watcher: closing the kiosk from the waiting panel re-arms the return; the beat ending then brings the learner back', async () => {

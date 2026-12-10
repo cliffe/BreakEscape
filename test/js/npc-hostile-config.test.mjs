@@ -3,6 +3,7 @@
 // npc-behavior.js parseConfig keeps them; npc-hostile.js setNPCHostile builds
 // the state from them, falling back to combat-config.js.
 // Run with: node --test test/js/npc-hostile-config.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

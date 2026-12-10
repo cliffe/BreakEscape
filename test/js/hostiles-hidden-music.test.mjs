@@ -2,6 +2,7 @@
 // fight music going (anyHostilesAlive in music/scenario-music-events.js). A hostile that
 // merely starts hidden has no recorded visibility and still counts, as before.
 // Real sources in jsdom. Run with: node --max-old-space-size=2048 --test test/js/hostiles-hidden-music.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';

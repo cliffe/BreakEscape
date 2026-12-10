@@ -1,8 +1,9 @@
 // E-Gate gate-hold review R1 fixes (GATEHOLD_R1): the side check is local (B1), scripted walkers
 // are outside the hold (M1), side memory follows the centre line (m1), put-back re-syncs the body
 // (m2), the put-back log is rate-limited (m3), and the check works on a side (east/west) door (m5).
-// door-gates.js is loaded by data URL, so it must keep no static imports.
+// door-gates.js is loaded by data URL, so it keeps no static imports but the phaser-alive helper (helpers/phaser-alive-fs.mjs).
 // Run with: NODE_PATH=<repo>/node_modules node test/js/door-gates-hold-r1-fixes.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

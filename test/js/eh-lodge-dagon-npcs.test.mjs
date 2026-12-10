@@ -3,6 +3,7 @@
 // tiers are unpushable (behavior.pushable:false) but never immovable: an immovable chaser walks through walls.
 // The stationary fed stage is immovable.
 // Run with: bin/test-js test/js/eh-lodge-dagon-npcs.test.mjs
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -12,7 +13,7 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
-    { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8' });
+    { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8', env: plainRubyEnv() });
 assert.equal(r.status, 0, r.stderr);
 const sc = JSON.parse(r.stdout);
 const npcs = Object.values(sc.rooms).flatMap((room) => room.npcs || []);
@@ -67,7 +68,7 @@ test('the deep ones keep their own damage and cooldown whatever the crowd keys a
     const flip = (pairs) => {
         let src = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
         for (const [a, b] of pairs) { assert.ok(src.includes(a), a); src = src.replace(a, b); }
-        const q = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8' });
+        const q = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8', env: plainRubyEnv() });
         assert.equal(q.status, 0, q.stderr);
         return Object.values(JSON.parse(q.stdout).rooms).flatMap((room) => room.npcs || []);
     };

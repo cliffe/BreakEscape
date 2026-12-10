@@ -2,6 +2,7 @@
 // shows only in a dim room. npcTorchStrength maps the room's current ambient to the
 // beam's strength.
 // Run with: node --test test/js/lighting-npc-torch.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';

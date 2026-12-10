@@ -2,6 +2,7 @@
 // recognition, per-NPC limits, seated precedence, blockers, and the postupdate pass with a
 // stub scene: a pose shows only when the atlas has its frames, and the idle comes back after.
 // Run with: node test/js/npc-poses.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { wantedPose, isMachine, npcAllows, poseBlocked, poseAnimKey, NpcPoses, USE_LEAD_MS, SETTLE_MS, POSE_RECHECK_MS,
@@ -339,7 +340,7 @@ test('pass: officeVisuals false, hostility, KO, chat, leaving states and a destr
     assert.equal(r.b.sprite.anims.currentAnim.key, 'npc-ana-idle-down');
     r = rig({ poseKeys: keys });
     r.poses.update();
-    r.b.sprite.destroyed = true;
+    r.b.sprite.active = false; r.b.sprite.scene = undefined;
     r.poses.update();
     assert.equal(r.poses.active.size, 0);
 });

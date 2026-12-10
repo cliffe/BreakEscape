@@ -1,5 +1,6 @@
 // Physical pentest A1 (4.3): the wifiTwin branch in interactions.js, the rogue-ap registry
 // entry and the schema keys wifiTwin, apScan, apPortal and apCaptureLog.
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';

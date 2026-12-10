@@ -2,6 +2,7 @@
 // (ui/info-label.js) before anything else, so the caption can latch off the door a keypad opened
 // from. Removing that call must fail this test.
 // Run with: node test/js/info-label-source-doors.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

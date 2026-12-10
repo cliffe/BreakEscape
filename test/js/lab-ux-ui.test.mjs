@@ -11,6 +11,7 @@
 // - a pickup toast waits for the tool the pickup opens (notifications.js expectPanelWithin).
 // The text file returning to its container is in container-shares.test.mjs.
 // Run with: node test/js/lab-ux-ui.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
@@ -704,7 +705,7 @@ test('pending gate walk: dropped when he stops short, after the time limit, for 
     g.update(t + 500); assert.equal(g.get(), null, 'stopped short');
     env.moving = true;
     g.arm(door, t); g.update(t + PENDING_GATE_WALK_MS + 1); assert.equal(g.get(), null, 'time limit, even while moving');
-    g.arm({ ...door, destroyed: true }, t); g.update(t + 100); assert.equal(g.get(), null, 'destroyed door');
+    g.arm({ ...door, active: false, scene: undefined }, t); g.update(t + 100); assert.equal(g.get(), null, 'destroyed door');
     g.arm(door, t); g.clear(); assert.equal(g.get(), null, 'a new click');
     assert.deepEqual(env.moves, []);
 });

@@ -2,6 +2,7 @@
 // stored catch state, and the immediate sync of a negative change.
 // Run with: node --test test/js/social-influence-mci.test.mjs
 
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -273,6 +274,14 @@ test('a negative change syncs at once (microtask); a positive one does not', asy
     assert.equal(s.calls.syncs, before + 1);
 });
 
+test('a windowed, capped negative push sends one sync, not two', async () => {
+    const s = setup();
+    const before = s.calls.syncs;
+    push(s, 'ada', -10, { window: 60, cap: 2 });
+    await flush();
+    assert.equal(s.calls.syncs, before + 1);
+});
+
 test('fail a push, reload at once: influence and _refused are both kept', async () => {
     const sc = scenario();
     sc.globalVariables.ada_show_refused = false;
@@ -326,7 +335,7 @@ test('fail a push through the ink se_influence external, reload at once: influen
 
 const renderLodge = () => {
     const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
-        { input: readFileSync(join(js, '../../../scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8' });
+        { input: readFileSync(join(js, '../../../scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8', env: plainRubyEnv() });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout);
 };
@@ -357,7 +366,7 @@ test('eh_lodge: no Cool band owns a flag that a catch mapping sets directly, so 
             if (e.type === 'setGlobal' && e.clearOnRearm === true && mapped.has(e.global)) owned.push(`${id}:${e.global}`);
         }
     }
-    assert.deepEqual(owned, [], 'a mapping-set flag must not be band-owned until slice G converts the catch');
+    assert.deepEqual(owned, [], 'a mapping-set flag must not be band-owned until slice F converts the catch');
     const wary = [...mapped].filter(k => /^ded_l_.+_wary$/.test(k));
     assert.ok(wary.length >= 6, `found the six catch flags (${wary.length})`);
     // Construction over a state with the flag true and influence 0, per suspect with a character entry

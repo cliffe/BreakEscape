@@ -3,6 +3,7 @@
 // it is not loaded yet, and the neutral `dropped_item` picture only when its file is
 // missing; never the key. The saved drop carries no texture.
 // Run with: node test/js/item-drop.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';

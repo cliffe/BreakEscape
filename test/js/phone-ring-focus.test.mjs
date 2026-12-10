@@ -1,6 +1,7 @@
 // Focus follows the ring layer: when the focused ring button is removed (banner to pill, or the
 // ring taken down) keyboard focus must not drop to <body>, and a mouse-focused button must not
 // pass focus on (focus trap R2 m4, R3 M1/m1/m2/m3/n4).
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';

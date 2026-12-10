@@ -1,6 +1,7 @@
 // The talk icon shows only when a talk would succeed (plan npc-talk-reach, part 2): real interactions.js,
 // interaction-reach.js and npc-reach.js; the rest of interactions.js's imports are stubbed.
 // Run: bin/test-js test/js/npc-talk-icon.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

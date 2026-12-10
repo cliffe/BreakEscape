@@ -5,6 +5,7 @@
 // at the player (npc-chase-leash.js shouldCloseInDirectly, npc-behavior.js
 // updateHostileBehavior), and attacks again once in range.
 // Run with: node --test test/js/npc-chase-close-in.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

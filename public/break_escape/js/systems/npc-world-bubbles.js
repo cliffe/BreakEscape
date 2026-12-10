@@ -51,6 +51,7 @@
 import { iconShown, roomIsDark, npcIconAnchor } from './npc-office-visuals.js';
 import { loadCanvasFonts } from '../utils/canvas-fonts.js';
 import { LIGHT_DEPTH } from '../utils/constants.js';
+import { isGone } from '../utils/phaser-alive.js';
 import { pixelText, setPixelText, placePixelText, pixelTextBox, pixelFontReady, preloadPixelFont, pixelFontData, setPixelScale,
     measurePixelText, pixelSafe, PIXEL_FONT_SIZE } from '../utils/pixel-text.js';
 
@@ -826,7 +827,7 @@ export class NpcWorldBubbles {
     /** The facts npc-barks.js routeBark() needs for this NPC, read now. */
     viewFacts(npcId) {
         const { sprite, roomId } = this._spriteAndRoom(npcId);
-        const live = !!(sprite && sprite.active !== false && sprite.visible !== false && !sprite.destroyed);
+        const live = !!(sprite && sprite.active !== false && sprite.visible !== false && !isGone(sprite));
         return {
             hasSprite: live,
             npcRoom: roomId,
@@ -1069,7 +1070,7 @@ export class NpcWorldBubbles {
                 if (st.talking.line && this.chatterSkipped.get(id) === st.talking.line) continue;   // skipped: not shown later
                 const b = mgr.getBehavior?.(id);
                 const sprite = b?.sprite;
-                if (!sprite || !sprite.active || !sprite.visible || sprite.destroyed) continue;
+                if (!sprite || !sprite.active || !sprite.visible || isGone(sprite)) continue;
                 if (!speechShown({ npcRoom: b.roomId, playerRoom, dark: roomIsDark(b.roomId), minigameOpen })) continue;
                 // Off camera: no bubble to place, so no candidate; its voice plays from the end
                 // loop below, as for another room (R5 n2)

@@ -1,6 +1,7 @@
 // F2 (casebook playtest C3): the favour warning plays on the first favour ask of the evening only, and the C6 charger flag.
 // Plays the compiled inks. lodge_favour_warned is a synced scenario global, so a second NPC's story starts with it as the first left it.
 // Run with: bin/test-js test/js/lodge-favour-warning-once.test.mjs
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -55,7 +56,7 @@ test('the per-NPC confirm before the hand-over is untouched', () => {
 
 test('C6: Menon\'s spare charger is droppable, so the handler\'s "leave something of theirs" can be tried with it', () => {
     const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
-        { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8' });
+        { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8', env: plainRubyEnv() });
     assert.equal(r.status, 0, r.stderr);
     const sc = JSON.parse(r.stdout);
     const npcs = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []);
