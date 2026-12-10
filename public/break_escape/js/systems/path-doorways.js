@@ -208,9 +208,11 @@ const GAP_HALF = { x: 12, y: 16 };
  * @param {{x:number,y:number}} vel - the velocity movement has just chosen
  * @param {{left?:boolean,right?:boolean,up?:boolean,down?:boolean}} blocked - last step's contacts
  * @param {Array<{axis:'x'|'y',cx:number,cy:number}>} doorways - open doorways (canonicalDoorway)
- * @returns {{x:number,y:number}|null} the velocity to use instead, or null to leave it
+ * @param {object|null} latch - the doorway the last frame slid towards: the slide carries on
+ *   without contact (a pure slide leaves the wall, so blocked clears)
+ * @returns {{x:number,y:number,doorway:object}|null} the velocity to use instead, or null to leave it
  */
-export function doorCatchVelocity(body, vel, blocked, doorways) {
+export function doorCatchVelocity(body, vel, blocked, doorways, latch = null) {
     const speed = Math.hypot(vel.x, vel.y);
     if (!speed || !blocked || !doorways?.length) return null;
     let best = null;
@@ -221,7 +223,7 @@ export function doorCatchVelocity(body, vel, blocked, doorways) {
         if (!vAlong) continue;
         // Blocked on the side the push goes towards
         const hit = ew ? (vAlong > 0 ? blocked.right : blocked.left) : (vAlong > 0 ? blocked.down : blocked.up);
-        if (!hit) continue;
+        if (!hit && d !== latch) continue;
         const along = ew ? d.cx - body.x : d.cy - body.y;
         if (Math.abs(along) > DOOR_CATCH_ALONG) continue;
         // The opening is ahead, or the body is already in its depth (one tile each side of the line)
@@ -232,15 +234,13 @@ export function doorCatchVelocity(body, vel, blocked, doorways) {
         // Mostly into the wall, or already steering towards the opening: a player sliding
         // away along the wall on purpose keeps the walk they chose.
         if (Math.abs(vAcross) > Math.abs(vAlong) && Math.sign(vAcross) !== Math.sign(across)) continue;
-        if (!best || Math.abs(across) < Math.abs(best.across)) best = { ew, across, vAlong };
+        if (!best || Math.abs(across) < Math.abs(best.across)) best = { ew, across, d };
     }
     if (!best) return null;
-    // Keep pushing into the wall (so the contact holds) and slide towards the centre line,
-    // slowing over the last few pixels so it settles instead of overshooting.
-    const slide = Math.sign(best.across) * Math.min(1, Math.abs(best.across) / 6);
-    const a = Math.sign(best.vAlong) * 0.5;
-    const n = Math.hypot(a, slide);
-    const along = (a / n) * speed;
-    const across = (slide / n) * speed;
-    return best.ew ? { x: along, y: across } : { x: across, y: along };
+    // Slide straight along the wall, not into it: a push into the wall while sliding snags on
+    // the corner of the doorway's 8px bar (with no gravity, arcade physics separates Y first).
+    // Slow over the last few pixels so it settles on the line instead of overshooting; then
+    // the walk's own push carries the body through.
+    const across = Math.sign(best.across) * Math.min(1, Math.abs(best.across) / 6) * speed;
+    return best.ew ? { x: 0, y: across, doorway: best.d } : { x: across, y: 0, doorway: best.d };
 }

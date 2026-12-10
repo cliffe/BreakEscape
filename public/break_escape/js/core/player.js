@@ -1159,13 +1159,15 @@ export function updatePlayerMovement() {
     updateFootstepSound(actuallyMoving);
 }
 
+let doorCatchLatch = null; // the doorway the last frame slid towards
 function applyDoorCatch() {
     const b = player.body;
-    if (!b || (b.velocity.x === 0 && b.velocity.y === 0) || b.blocked.none) return;
     const doorways = window.pathfindingManager?.openDoorways;
-    if (!doorways?.length) return;
+    if (!b || (b.velocity.x === 0 && b.velocity.y === 0) || !doorways?.length
+        || (b.blocked.none && !doorCatchLatch)) { doorCatchLatch = null; return; }
     const v = doorCatchVelocity({ x: b.center.x, y: b.center.y, halfW: b.halfWidth, halfH: b.halfHeight },
-        { x: b.velocity.x, y: b.velocity.y }, b.blocked, doorways);
+        { x: b.velocity.x, y: b.velocity.y }, b.blocked, doorways, doorCatchLatch);
+    doorCatchLatch = v ? v.doorway : null;
     if (v) {
         b.setVelocity(v.x, v.y);
         window.__doorCatchFrames = (window.__doorCatchFrames || 0) + 1; // live proofs read this

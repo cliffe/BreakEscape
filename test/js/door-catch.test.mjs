@@ -32,15 +32,16 @@ test('keyboard Right pinned below a side door slides up towards the gap', () => 
     const v = doorCatchVelocity(feet(279, 100), { x: SPEED, y: 0 }, R, [EAST]);
     assert.ok(v, 'caught');
     assert.ok(v.y < 0, 'slides up');
-    assert.ok(v.x > 0, 'keeps pushing into the wall so the contact holds');
-    assert.ok(Math.abs(hyp(v) - SPEED) < 1e-6, 'same speed');
+    assert.equal(v.x, 0, 'slides along the wall, not into it (a push snags on the bar corner)');
+    assert.ok(Math.abs(hyp(v) - SPEED) < 1e-6, 'walking speed while far from the line');
+    assert.equal(v.doorway, EAST);
 });
 
 test('above the gap it slides down; works from the far side (pushing left) too', () => {
     const v = doorCatchVelocity(feet(279, 62), { x: SPEED, y: 0 }, R, [EAST]);
     assert.ok(v.y > 0);
     const w = doorCatchVelocity(feet(361, 100), { x: -SPEED, y: 0 }, L, [EAST]);
-    assert.ok(w.x < 0 && w.y < 0);
+    assert.ok(w.x === 0 && w.y < 0);
 });
 
 test('touch steer aimed below the door (diagonal, mostly into the wall) is caught', () => {
@@ -67,6 +68,14 @@ test('out of range: too far along the wall or too far from the wall', () => {
     assert.equal(doorCatchVelocity(feet(200, 100), { x: SPEED, y: 0 }, R, [EAST]), null);
 });
 
+test('latch: the slide carries on once the pure slide has left the wall (blocked cleared)', () => {
+    const v = doorCatchVelocity(feet(278, 96), { x: SPEED, y: 0 }, {}, [EAST], EAST);
+    assert.ok(v && v.y < 0);
+    assert.equal(doorCatchVelocity(feet(278, 96), { x: SPEED, y: 0 }, {}, [EAST], null), null, 'no latch, no contact: no catch');
+    assert.equal(doorCatchVelocity(feet(278, 96), { x: SPEED, y: 0 }, {}, [], EAST), null, 'a doorway that shut is dropped from the list');
+    assert.equal(doorCatchVelocity(feet(278, 96), { x: -SPEED, y: 0 }, {}, [EAST], EAST), null, 'turned away from the door');
+});
+
 test('aligned but still blocked (an NPC in the doorway) leaves the velocity alone', () => {
     assert.equal(doorCatchVelocity(feet(279, 81), { x: SPEED, y: 0 }, R, [EAST]), null);
 });
@@ -79,9 +88,9 @@ test('no open doorways (a locked or shut door is never listed): no catch', () =>
 test('N/S door: pushing Up beside the opening slides sideways onto it', () => {
     // feet 20px right of the line, against the wall under the opening
     const v = doorCatchVelocity(feet(68, 70), { x: 0, y: -SPEED }, U, [NORTH]);
-    assert.ok(v && v.x < 0 && v.y < 0);
+    assert.ok(v && v.x < 0 && v.y === 0);
     const w = doorCatchVelocity(feet(30, -6), { x: 0, y: SPEED }, D, [NORTH]);
-    assert.ok(w && w.x > 0 && w.y > 0);
+    assert.ok(w && w.x > 0 && w.y === 0);
     // a side push does not trigger the N/S door
     assert.equal(doorCatchVelocity(feet(68, 70), { x: SPEED, y: 0 }, R, [NORTH]), null);
     // reach: 16 (half gap) + 9 (half body) + 16
@@ -93,9 +102,12 @@ test('settles on the line: across speed shrinks near it and the step never overs
     // simulate 60 Hz steps against a wall at x = 288 (body right edge), gap y 68..92
     let p = { x: 279, y: 100 };
     let crossed = false;
+    let latch = null;
     for (let i = 0; i < 120; i++) {
         const blockedRight = p.x >= 279 && !(p.y - 5 >= 68 && p.y + 5 <= 92);
-        const v = doorCatchVelocity(feet(p.x, p.y), { x: SPEED, y: 0 }, blockedRight ? R : {}, [EAST]) || { x: SPEED, y: 0 };
+        const c = doorCatchVelocity(feet(p.x, p.y), { x: SPEED, y: 0 }, blockedRight ? R : {}, [EAST], latch);
+        latch = c ? c.doorway : null;
+        const v = c || { x: SPEED, y: 0 };
         const nx = p.x + v.x / 60;
         p = { x: blockedRight ? Math.min(nx, 279) : nx, y: p.y + v.y / 60 };
         if (p.x > 330) { crossed = true; break; }
