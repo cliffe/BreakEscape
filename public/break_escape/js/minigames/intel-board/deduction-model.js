@@ -693,11 +693,13 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         .map((s) => ({ name: info[s].name, line: favourLine(s) }));
 
     // hearsay the player held that the full truth contradicts: one line each, with its source (mistakes-cost plan 6.3)
+    // the authored past-tense line comes with the reveal only (MCI B R2): the bootstrap's facts never carry it
+    const authoredLines = isObj(reveal.hearsayLines) ? reveal.hearsayLines : {};
     const lies = D.hearsayOf(ded, intel).filter((item) => heldNow.has(item.fact) && D.hearsayState(item, rctx) === 'F').map((item) => {
         const fact = intel[item.fact] || {};
         const p = people[item.source];
         const text = typeof fact.text === 'string' ? fact.text : '';
-        return { fact: item.fact, suspect: item.suspect, source: item.source, sourceName: (p && p.name) || item.source, text, line: typeof fact.debriefText === 'string' && fact.debriefText.trim() ? fact.debriefText : fillString(S.hearsayLie, { text }) };
+        return { fact: item.fact, suspect: item.suspect, source: item.source, sourceName: (p && p.name) || item.source, text, line: typeof authoredLines[item.fact] === 'string' && authoredLines[item.fact].trim() ? authoredLines[item.fact] : fillString(S.hearsayLie, { text }) };
     });
     const destroyed = cellList.filter((c) => isFaded(g, c.fact)).map((c) => {
         const p = placed(ctx, c.fact);

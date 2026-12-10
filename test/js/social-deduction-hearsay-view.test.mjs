@@ -143,7 +143,12 @@ test('the debrief draws a heading over the lie lines, then one .ded-lie line per
     assert.equal(r2.querySelector('.ded-lies-heading'), null);
 });
 
-test('an item may carry its own debriefText for the past-tense line', () => {
-    const s = social((x) => { x.intelFacts[H_FALSE].debriefText = 'Ada told you Ben was in the hall. He was not.'; });
-    assert.equal(M.buildDebriefModel(s, g(H_FALSE), { closed: true }).lies[0].line, 'Ada told you Ben was in the hall. He was not.');
+test('an item may carry its own debriefText for the past-tense line, read from the reveal only (MCI B R2 M1)', () => {
+    const line = 'Ada told you Ben was in the hall. He was not.';
+    // in the reveal: used
+    const s = social((x) => { x.deduction.reveal = Object.assign(x.deduction.reveal || {}, { hearsayLines: { [H_FALSE]: line } }); });
+    assert.equal(M.buildDebriefModel(s, g(H_FALSE), { closed: true }).lies[0].line, line);
+    // on the fact itself (the old, leaking place): ignored
+    const s2 = social((x) => { x.intelFacts[H_FALSE].debriefText = line; });
+    assert.notEqual(M.buildDebriefModel(s2, g(H_FALSE), { closed: true }).lies[0].line, line);
 });

@@ -4414,8 +4414,22 @@ module ValidateSocial
       end
       return false unless verb_end
 
-      rest = t[verb_end..].gsub(/["\u201c][^"\u201d]*["\u201d]/, ' ').gsub(/\b(?:#{TITLES.join('|')})\./i) { |x| x.chomp('.') }
+      rest = dl47_unbreak(t[verb_end..])
       !rest.match?(/[.!?]\s+[A-Z]/)
+    end
+
+    ABBREVIATIONS = %w[St Mt Jr Sr vs etc approx Ltd Inc Co Ave Rd Mr Mrs Ms Dr Prof Capt Col Sgt].freeze
+
+    # The claim with everything that is not a sentence break taken out of the break test (MCI B R2 m2): quoted speech in
+    # double or single (UK) quotes, an ellipsis, a title or common abbreviation, "9 p.m." and a single-letter initial.
+    # Apostrophes inside a word ("Ben's") never open a single-quoted span.
+    def self.dl47_unbreak(rest)
+      rest.gsub(/["\u201c][^"\u201d]*["\u201d]/, ' ')
+          .gsub(/(?<![[:alnum:]])['\u2018][^'\u2018\u2019]*['\u2019](?![[:alnum:]])/, ' ')
+          .gsub(/\.{2,}|\u2026/, ',')
+          .gsub(/\b([ap])\.m\./i, '\\1m')
+          .gsub(/\b(?:#{(TITLES + ABBREVIATIONS).join('|')})\./i) { |x| x.chomp('.') }
+          .gsub(/\b([A-Z])\./, '\\1')
     end
 
     # What the hearsay state would be with no cell held (the D.hearsayState rules on an empty held set): 'F' when the

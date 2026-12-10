@@ -110,6 +110,30 @@ test('reported speech: a bare statement in a later sentence fails; quoted speech
   assert.deepEqual(errs(r[3]), []);
 });
 
+test('reported speech: initials, abbreviations, times, ellipses and UK single quotes are not sentence breaks (MCI B R2 m2)', { skip }, () => {
+  const mk = (text) => withHearsay((j, f) => { f.text = text; });
+  const pass = [
+    'Samira says Okoro left at 9 p.m. Okoro was seen on the stairs.',
+    'Samira says J. Smith was in the hall.',
+    'Samira says St. John was in the hall.',
+    'Samira says... Okoro was in the hall.',
+    'Samira says\u2026 Okoro was in the hall.',
+    "Samira says 'Okoro was in the hall. He left.'",
+    'Samira says \u2018Okoro was in the hall. He left.\u2019',
+    "Samira says Okoro's device was on the desk."
+  ];
+  const fail = [
+    'Samira says Okoro had a device. He hid it.',
+    'Samira says Okoro left at 9 p.m. Okoro was seen. He hid it.',
+    "Samira says 'Okoro had a device' and left. Okoro lied.",
+    'Samira says J. Smith left. Okoro lied.',
+    'Samira heard the clock strike. Okoro had a device on the network.'
+  ];
+  const r = lintAll([...pass, ...fail].map(mk));
+  pass.forEach((t, i) => assert.deepEqual(errs(r[i]), [], t));
+  fail.forEach((t, i) => has(errs(r[pass.length + i]), 'bare statement'));
+});
+
 test('the label is linted too, since it shows in the Noted toast', { skip }, () => {
   const [bad, good] = lintAll([
     withHearsay((j, f) => { f.label = 'Okoro: own name'; }),

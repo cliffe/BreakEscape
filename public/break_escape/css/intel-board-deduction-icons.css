@@ -495,7 +495,7 @@
 .ded-root .ded-hs { display: inline-flex; flex-direction: column; align-items: center; align-self: flex-start; gap: 2px; padding: 2px; margin: 2px; border: 2px dashed #7a7a7a; border-radius: 0; background: transparent; font-family: 'VT323', monospace; font-size: 16px; line-height: 1; color: #3a3a3a; }
 .ded-root .ded-hs-icon { width: calc(var(--ded-art-px) / 2); height: calc(var(--ded-art-px) / 2); image-rendering: pixelated; }
 .ded-root .ded-hs-cap { max-width: 72px; text-align: center; color: #3a3a3a; }
-.ded-root .ded-hs-word { max-width: 72px; padding: 0 3px; text-align: center; text-transform: uppercase; letter-spacing: 1px; color: #3a3a3a; border-top: 2px dashed #7a7a7a; }
+.ded-root .ded-hs-word { white-space: nowrap; padding: 0 3px; text-align: center; text-transform: uppercase; letter-spacing: 1px; color: #3a3a3a; border-top: 2px dashed #7a7a7a; }
 .ded-root .ded-hs-pencil { border-style: dashed; border-color: #7a7a7a; }
 .ded-root .ded-hs-pencil .ded-hs-word { color: #4a4a4a; }
 .ded-root .ded-hs-inked { border-style: solid; border-color: #1f1f1f; background: #dcebcf; color: #1a1a1a; }

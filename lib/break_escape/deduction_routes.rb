@@ -88,6 +88,23 @@ module BreakEscape
       f.is_a?(Hash) ? f : {}
     end
 
+    # MCI slice B R2 (M1): `debriefText` is the past-tense line for a hearsay item that proved false, so it states
+    # the answer. It leaves every entry the browser gets during play and ships with the reveal (hearsay_debrief_lines).
+    def strip_debrief_text!(entry)
+      entry.delete('debriefText') if entry.is_a?(Hash)
+      entry
+    end
+
+    # fact id => authored debriefText, for the hearsay facts that carry one. Reveal-only.
+    def hearsay_debrief_lines(scenario)
+      intel_facts(scenario).each_with_object({}) do |(id, entry), out|
+        next unless entry.is_a?(Hash) && entry['hearsay'].is_a?(Hash)
+
+        line = entry['debriefText']
+        out[id] = line if line.is_a?(String) && !line.strip.empty?
+      end
+    end
+
     def deduction(scenario)
       d = scenario.is_a?(Hash) ? scenario.dig('social', 'deduction') : nil
       d.is_a?(Hash) ? d : {}

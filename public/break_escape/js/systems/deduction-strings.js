@@ -193,7 +193,7 @@ const TABLE = {
     hearsayStruck: 'Wrong',
     hearsayHeading: 'What you were told',
     // the debrief reads in the past tense: <text> is the item's reported-speech line, so it reads "Ada Quill says ... That was wrong."
-    // (an item may carry its own `debriefText` to say it in the past: "Harriet told you Delphine posts under her own name. She doesn't.")
+    // (an item may carry its own `debriefText`, which ships with the reveal only, to say it in the past: "Harriet told you Delphine posts under her own name. She doesn't.")
     hearsayLie: '<text> That was wrong.',
     heldNone: 'Nothing on <name>.',
     headingWhy: 'Why',

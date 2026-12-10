@@ -53,5 +53,46 @@ module BreakEscape
         assert_not facts.key?(id), "unearned cell #{id} stays out of the payload"
       end
     end
+
+    # MCI B R2 (M1): debriefText states the answer, so it reaches the browser only with the reveal.
+    LIE_LINE = 'Ded A told you ded_b had the motive. He did not.'
+
+    def with_debrief_text
+      s = with_hearsay
+      s['social']['intelFacts'][HEARSAY_ID]['debriefText'] = LIE_LINE
+      s
+    end
+
+    test 'the bootstrap carries no debriefText and no truth flag on hearsay, even once the item is earned' do
+      game = create(with_debrief_text)
+      game.player_state['deduction'] = { 'v' => 1, 'earned' => [HEARSAY_ID] }
+      game.player_state['globalVariables'] = { "se_intel_#{HEARSAY_ID}" => true }
+      body = game.filtered_scenario_for_bootstrap
+      facts = body['social']['intelFacts']
+      assert facts.key?(HEARSAY_ID), 'hearsay reaches the client'
+      assert_not facts[HEARSAY_ID].key?('debriefText')
+      %w[false truth lie true correct].each { |k| assert_not facts[HEARSAY_ID].key?(k), "no #{k} flag" }
+      assert_not_includes body.to_json, LIE_LINE
+      assert_not game.deduction_bootstrap_keys.key?('deductionReveal'), 'no reveal before disclosure'
+      assert_not_includes game.deduction_bootstrap_keys.to_json, LIE_LINE
+    end
+
+    test 'earned_fact_entries strips debriefText' do
+      game = create(with_debrief_text)
+      game.player_state['earnedFacts'] = [HEARSAY_ID]
+      entries = game.earned_fact_entries([HEARSAY_ID])
+      assert entries.key?(HEARSAY_ID) && !entries[HEARSAY_ID].key?('debriefText')
+    end
+
+    test 'the reveal ships the debrief line once the case is disclosed, in hearsayLines' do
+      game = create(with_debrief_text)
+      rec = game.send(:deduction_record!)
+      rec['disclosed'] = true
+      rec['closed'] = true
+      reveal = game.deduction_reveal
+      assert_equal({ HEARSAY_ID => LIE_LINE }, reveal['hearsayLines'])
+      assert_not reveal['facts'].key?(HEARSAY_ID), 'the line is not smuggled in a cell entry'
+      assert_equal LIE_LINE, game.deduction_bootstrap_keys['deductionReveal']['hearsayLines'][HEARSAY_ID]
+    end
   end
 end
