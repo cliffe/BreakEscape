@@ -1,7 +1,7 @@
 // Summarise combat-live-probe JSON against the combo slice's live gates (SLICE_COMBO_PLAN.md, "Gates" G1 to G5).
 //
 //   node tools/playtest/combo-gate-summary.mjs --table <json> [--table <json> ...]       one row per cell (npc, policy)
-//     [--pair <name>=<json>]       G1 pair: needs policies mash and read on a --chain group (R >= 0.9 and D >= 1.5)
+//     [--pair <name>=<json>[,<json>]]  G1 pair: needs policies mash and read on a --chain group (R >= 0.9 and D >= 1.5)
 //     [--trio <name>=<json>]       G1 trio: same, with R >= 1.25 and D >= 2
 //     [--guarded <json>]           G2: arena_guarded read takes 0 damage, KO ratio read/mash <= 1.27
 //     [--single <json> --base <json>]   G3: read, block-combo and block-hold times against a stored before file (+10%, +10%, +15%)
@@ -76,8 +76,10 @@ function printTable(label, json) {
 
 const verdict = (ok) => (ok ? 'PASS' : 'FAIL');
 const cell = (json, policy, npc = null) => cells(json).find((c) => c.policy === policy && (npc ? c.npc === npc : true));
+// A file argument may be several files joined by commas (mash and read cells run apart); their measured cells are merged
+const loadMerged = (files) => files.split(',').map(load).reduce((a, j) => { for (const [npc, pols] of Object.entries(j.measured || {})) a.measured[npc] = { ...(a.measured[npc] || {}), ...pols }; return a; }, { measured: {} });
 function pair(name, file, minR, minD) {
-  const j = load(file); const m = cell(j, 'mash'), r = cell(j, 'read');
+  const j = loadMerged(file); const m = cell(j, 'mash'), r = cell(j, 'read');
   if (!m || !r) { console.log(`G1 ${name}: no data (needs mash and read cells)`); return; }
   const R = m.ko / r.ko, D = m.swingsLanded - r.swingsLanded;
   console.log(`G1 ${name}: R (mash time over read time) ${f(R, 2)} (needs >= ${minR}), D (mash swings landed minus read) ${f(D, 1)} (needs >= ${minD}): ${verdict(R >= minR && D >= minD)}`
