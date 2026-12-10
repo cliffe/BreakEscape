@@ -261,6 +261,13 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
+    "ca12d_holder",
+    "ca12d_v1",
+    "ca12d_v2",
+    "ca12d_v3",
+    "ca12d_v4",
+    "ca12d_v5",
+    "ca12d_v6",
     "kit_julian_sallow",
     "kit_thandiwe_moyo",
     "lorna_easton"

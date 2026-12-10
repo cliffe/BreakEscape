@@ -15,8 +15,13 @@
 //     awarenessEpisode.scopeNote is compared with the fragment's _defendOnly.scopeNote, which the
 //     generator substitutes.
 //
+// awarenessEpisode.defend is compared with the fragment's, minus setId and stage (the generator rewrites
+// both) and deskMode (hand-added to the twin by the walk-in build).
+//
 // Known, accepted gap (the same one ca13 carries): the deployment-wide blocks (music, lighting,
-// social.awareness rule block) are not compared here.
+// social.awareness rule block) are not compared here. So are the other generator-written episode keys:
+// id, variant, stages, durationTargetMin and conclusionTaskId (they come from the generator's episode
+// config, not from the fragment, so there is nothing in the fragment to compare them with).
 //
 // Run with: node --test test/js/social-ca12-twin-set-parity.test.mjs
 
@@ -124,4 +129,14 @@ test('ca12 defend twin: awarenessEpisode debrief, strings and copy blocks equal 
   for (const k of keys) {
     assert.deepEqual(twin.strings[k], frag.strings[k], `awarenessEpisode.strings.${k}`);
   }
+});
+
+test('ca12 defend twin: awarenessEpisode.defend equals the fragment\'s apart from setId, stage and deskMode', () => {
+  const frag = stripNotes(readEpisode(FRAGMENT)).defend;
+  const twin = stripNotes(readEpisode(TWIN)).defend;
+  assert.ok(frag && twin, 'both have a defend block');
+  assert.ok('reportAlwaysVisible' in frag, 'the fragment defend block carries reportAlwaysVisible');
+  const rest = (d) => { const { setId, stage, deskMode, ...r } = d; return r; };
+  assert.deepEqual(rest(twin), rest(frag), 'awarenessEpisode.defend');
+  assert.equal(twin.setId, SET_ID, 'the twin defend block names the set');
 });

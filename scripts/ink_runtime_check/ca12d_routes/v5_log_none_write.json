@@ -1,0 +1,29 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {},
+  "steps": [
+    {
+      "note": "v5 Nothing writes none"
+    },
+    {
+      "set": {
+        "ca12d_v5_verdict": "report"
+      }
+    },
+    {
+      "talk": "lorna",
+      "knot": "log_v5",
+      "picks": [
+        "above board"
+      ]
+    },
+    {
+      "expect": {
+        "ca12d_v5_flags": "none"
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {},
+  "steps": [
+    {
+      "note": "That's it with no pick: the skip sentinel"
+    },
+    {
+      "set": {
+        "ca12d_v2_verdict": "delete"
+      }
+    },
+    {
+      "talk": "lorna",
+      "knot": "log_v2",
+      "picks": [
+        "That's it"
+      ]
+    },
+    {
+      "expect": {
+        "ca12d_v2_flags": "-"
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}
