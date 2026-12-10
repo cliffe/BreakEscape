@@ -165,7 +165,29 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     console.error('reveal', JSON.stringify(await page.evaluate((ids) => { window.applyActions([{ type: 'reveal_hostiles', npcs: ids }]); return ids; }, revealIds)));
     await page.waitForTimeout(1500);
   }
-  await page.evaluate((id) => { window.npcCombat?.resetOutcomes?.(id); window.__test.combat.observe?.(id); }, npcId);
+  // Group fights (--chain): the counters, KO times and damage are tracked per NPC for the whole group from the first frame, in the page, so an NPC that
+  // is cleaved down by the first target's punches keeps its real KO time and the swings it made meanwhile, and a hit is charged to whoever struck it.
+  // (Resetting a chain member's counters when its own fight starts, and charging the HP lost to whichever fight was running, were slice 6's m2.)
+  const grpIds = chainIds.length ? [npcId, ...chainIds] : null;
+  const grpFollow = !!(grpIds && reuseGame);
+  if (grpIds && !reuseGame) await page.evaluate((ids) => {
+    for (const id of ids) window.npcCombat?.resetOutcomes?.(id);
+    const g = (window.__grp = { t0: performance.now(), ids, ko: {}, dmg: {}, hits: {}, hp: {}, other: 0 });
+    const hp = window.playerHealth; const orig = hp.damage.bind(hp);
+    hp.damage = (amount, source, ...rest) => { const before = hp.getHP(); const r = orig(amount, source, ...rest); const lost = Math.max(0, before - hp.getHP()); if (source && ids.includes(source.npcId)) g.dmg[source.npcId] = (g.dmg[source.npcId] || 0) + lost; else g.other += lost; return r; };
+    const tick = () => {
+      for (const id of ids) {
+        const st = window.npcHostileSystem?.getState?.(id); if (!st) continue;
+        if (g.hp[id] !== undefined && st.currentHP < g.hp[id]) g.hits[id] = (g.hits[id] || 0) + 1;
+        g.hp[id] = st.currentHP;
+        if (st.isKO && g.ko[id] === undefined) g.ko[id] = Math.round(performance.now() - g.t0);
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }, grpIds);
+  if (!grpFollow && !grpIds) await page.evaluate((id) => { window.npcCombat?.resetOutcomes?.(id); }, npcId);
+  await page.evaluate((id) => { window.__test.combat.observe?.(id); }, npcId);
   if (enterRoom) console.error('enterRoom', JSON.stringify(await page.evaluate(async (r) => { const x = await window.__test.enterRoom(r, { timeoutMs: 60000 }); return { ok: x?.ok ?? null, reason: x?.reason ?? null, room: window.currentPlayerRoom }; }, enterRoom).catch((e) => String(e))));
   if (walkFirst) await page.evaluate((id) => window.__test.moveToNear(id, { timeoutMs: 40000 }).catch(() => null), npcId);
   if (makeHostile) await page.evaluate((id) => window.npcBehaviorManager.getBehavior(id).setHostile(true), npcId);
@@ -205,7 +227,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     const now = Date.now();
     const s = await look(npcId);
     if (s.nx == null) { res.stoppedBecause = 'lost-sprite'; break; }
-    if (s.nKo) { res.stoppedBecause = 'npc-ko'; res.timeToKoMs = now - t0; break; }
+    if (s.nKo) { res.stoppedBecause = 'npc-ko'; res.timeToKoMs = now - t0; break; } // (a group fight's real KO times come from the page tracker below)
     if (s.pKo) { res.stoppedBecause = 'player-ko'; break; }
     if (now - t0 >= maxMs) break;
     const dist = Math.hypot(s.nx - s.px, s.ny - s.py);
@@ -316,6 +338,15 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   const obs = await page.evaluate((id) => { const o = window.__test.combat.observeStop?.() || {}; return { fps: o.fps ?? null, frames: o.frames ?? null, rows: o.rows ?? null, counters: window.__test.combat.outcomes?.(id) ?? null }; }, npcId);
   const end = await look(npcId);
   res.playerDamage = Math.max(0, (startHp ?? 0) - (end.pHp ?? 0));
+  if (grpIds) {
+    const g = await page.evaluate(() => window.__grp);
+    res.groupT0Ms = Math.round(g.t0);
+    res.timeToKoMs = g.ko[npcId] ?? res.timeToKoMs;               // from the start of the group, not of this NPC's own fight
+    res.playerDamage = g.dmg[npcId] || 0;                         // HP this NPC took off the player, whoever's fight was running
+    res.punchesLanded = g.hits[npcId] || 0;                       // punches that hit this NPC, including the cleave
+    res.fromGroupTracker = true;
+    res.damageFromOthers = Math.round(g.other);
+  }
   res.counters = obs.counters;
   res.events = await page.evaluate((id) => window.__test.combat.events?.(id) ?? null, npcId);
   if (kite) res.kitePunches = kite.punches || 0;
@@ -343,8 +374,9 @@ try {
           row.chain = [];
           for (const c of chainIds) { if (row.chain.length ? row.chain[row.chain.length - 1].stoppedBecause !== 'npc-ko' : row.stoppedBecause !== 'npc-ko') break; row.chain.push(await fight(c, policy, i, row.game)); }
           const all = [row, ...row.chain];
-          row.groupDamage = all.reduce((a, x) => a + x.playerDamage, 0);
-          row.groupTimeMs = all.every((x) => x.timeToKoMs != null) ? all.reduce((a, x) => a + x.timeToKoMs, 0) : null;
+          row.groupDamage = all.reduce((a, x) => a + x.playerDamage, 0);                    // the sum of what each NPC did, now charged to the right NPC
+          row.groupTimeMs = all.every((x) => x.timeToKoMs != null) ? Math.max(...all.map((x) => x.timeToKoMs)) : null; // time to clear the whole group from its start
+          row.cleavedWithFirst = all.slice(1).filter((x) => x.timeToKoMs != null && row.timeToKoMs != null && x.timeToKoMs <= row.timeToKoMs + 100).map((x) => x.npcId); // KO'd in the same punch (within one frame step)
         }
         rows.push(row);
       }

@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { freshState, levelOf, driftOf, applySource, tick, readout } from '../../public/break_escape/js/systems/doom-model.js';
 import { COMBAT_CONFIG } from '../../public/break_escape/js/config/combat-config.js';
+import { resolveFightStyle, restAfterSwing, blockedDamage } from '../../public/break_escape/js/systems/fight-styles.js';
 import { evaluateActionCondition } from '../../public/break_escape/js/utils/global-condition.js';
 import { hostileMayChase, resolveChaseRange } from '../../public/break_escape/js/systems/npc-chase-leash.js';
 import { resolveObjectField } from '../../public/break_escape/js/utils/conditional-text.js';
@@ -24,7 +25,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 // `solved_wave` locals are evaluated, not guessed. `renderLodge(from, to)` renders with one local flipped (the O1 flip test).
 const erbSource = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
 function renderLodge(replace) {
-    const src = replace ? erbSource.replace(replace[0], replace[1]) : erbSource;
+    const pairs = !replace ? [] : Array.isArray(replace[0]) ? replace : [replace]; // one [from, to] or a list of them
+    const src = pairs.reduce((t, [from, to]) => t.replace(from, to), erbSource);
     const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout);
@@ -742,8 +744,8 @@ test('worst-case fallbacks: every switch renders, defaults match the plan, and e
     assert.ok(Object.values(MANIFEST).every((id) => npcOf(near, id).behavior.hostile.aggroDistance === 160));
     assert.deepEqual(one('<% fb_doormen = 2 %>', '<% fb_doormen = 0 %>').triggers.filter((t) => /stage_door/.test(t.id)), []);
     assert.deepEqual(rowsOf(one('<% fb_doormen = 2 %>', '<% fb_doormen = 0 %>')).filter((id) => /doorman/.test(id)), []);
-    const crowd = one('<% fb_crowd_damage = 3 %>', '<% fb_crowd_damage = 5 %>').rooms.lodge_undercroft.npcs.filter((n) => /doorman|robed_figure/.test(n.id));
-    assert.ok(crowd.length === 4 && crowd.every((n) => n.behavior.hostile.attackDamage === 5));
+    const crowd = one('<% fb_crowd_damage = 5 %>', '<% fb_crowd_damage = 7 %>').rooms.lodge_undercroft.npcs.filter((n) => /doorman|robed_figure/.test(n.id));
+    assert.ok(crowd.length === 4 && crowd.every((n) => n.behavior.hostile.attackDamage === 7));
     const fired = one('<% fb_backfire_damage = 4 %>', '<% fb_backfire_damage = 6 %>');
     assert.deepEqual(['ded_l_backfire_a', 'ded_l_backfire_b'].map((id) => npcOf(fired, id).behavior.hostile.attackDamage), [6, 6]);
     const fast = one('<% fb_crowd_speed = 100 %>', '<% fb_crowd_speed = 145 %>');
@@ -1076,76 +1078,190 @@ test('undercroft leash: every hostile is leashed to its room (stepping out to th
 });
 // The arithmetic in the plan's "Worst-case fallbacks" table, from the rendered data. Player: 100 HP; a press throws the combo (combat-config.js
 // interactionModes: jab 10, jab 10, cross 25, then again), about one press a second for a player who steps back in after each knockback, and 70 % of
-// presses land. Every NPC swings once per 2 s (defaultAttackCooldown 2000). The Dreamer's wave lands at the start and then once per (cooldown + wind-up).
-// The ceiling assumes every wave hits (no ward, no stepping out) and no blocking; the stages are fought in order, each pair killed weakest-hitter first.
+// presses land. The Dreamer's wave lands at the start and then once per (cooldown + wind-up). The ceilings assume every wave hits (no ward, no
+// stepping out) and no blocking; the stages are fought in order, each group killed weakest-hitter first.
 const COMBO = [10, 10, 25];
 const DAGON_MULT = 1.875; // every Dreamer tier's HP over the old 45/80/140/160 (now 85/150/260/300)
 const pressesFor = (hp) => { let d = 0, n = 0; while (d < hp) { d += COMBO[n % 3]; n++; } return n; };
 const ttk = (hp) => pressesFor(hp) / 0.7;
-const hostileOf = (id) => UNDER.npcs.find((n) => n.id === id).behavior.hostile;
-// Slice 6: each NPC swings once per its own attackCooldown (engine default 2000), and at most the scenario's `combat.maxAttackers` (the dial's
-// standard value, 2, when the scenario sets none) hold a melee wind-up at once (attack-tokens.js). The group is killed weakest-hitter first, so
-// while one dies the attackers are the hardest hitters still standing, capped at maxAttackers. A lone NPC's dps is damage per cooldown second.
 const DEFAULT_COOLDOWN_MS = 2000;
-const MAX_ATTACKERS = (sc.combat && sc.combat.maxAttackers) || COMBAT_CONFIG.fightDifficulty.standard.maxAttackers;
-const dpsOf = (id) => hostileOf(id).attackDamage / ((hostileOf(id).attackCooldown || DEFAULT_COOLDOWN_MS) / 1000);
-function burstOf(ids) { // the most HP/s that can land at once: the hardest hitters, capped at maxAttackers
-    return ids.map(dpsOf).sort((a, b) => b - a).slice(0, MAX_ATTACKERS).reduce((s, d) => s + d, 0);
-}
-function groupCost(ids) { // killed one by one, the weakest hitter first; only maxAttackers of those still up are swinging
-    const alive = ids.map((id) => ({ dps: dpsOf(id), t: ttk(hostileOf(id).startHP || hostileOf(id).maxHP) })).sort((a, b) => a.dps - b.dps);
-    let cost = 0;
-    while (alive.length) {
-        const f = alive.shift(); // this one dies after f.t seconds; the rest of the group still swings meanwhile
-        const swinging = [f, ...alive].sort((a, b) => b.dps - a.dps).slice(0, MAX_ATTACKERS);
-        cost += swinging.reduce((s, x) => s + x.dps, 0) * f.t;
+// npc-combat.js DEFAULT_SWING_MS (not exported, so pinned by reading the source below)
+const SWING_MS = 750;
+assert.match(readFileSync(join(root, 'public/break_escape/js/systems/npc-combat.js'), 'utf8'), /const DEFAULT_SWING_MS = 750;/, 'the sim mirrors the engine swing length');
+// Slice 6 R2 (the review's B1, M1, M3, n1). The model of one rendered scenario `x`; `legacy` is the first cut of slice 6 (a hard cap on attackers, no
+// defence, nominal cooldown, no deep ones), kept only to print the "before" column of the table.
+//
+// Cadence (n1): a swing starts, winds up, lands, then the NPC rests restAfterSwing(), so start to start is max(windup + swing + floor, attackCooldown):
+// the engine's own function, so a guarded style's rest floor (recovery + 600) and a slugger's 400 ms floor are in it.
+// Tokens (M3): a token is held for the open attack record (wind-up plus swing) and given back at the landing, so tokens cap how many wind-ups overlap, not
+// how many NPCs swing. Each NPC wants record/cycle of a token on average; when the group wants more than maxAttackers, every swing rate is scaled by
+// maxAttackers over that demand (throughput), and nobody is dropped from the fight.
+// Cleave: the player's punch hits every NPC in the cone (player-combat.js, the hits loop), so presses aimed at one foe also take CLEAVE of their damage
+// off the others. Live doormen pair: the second one was KO'd at t=0 in 4 of 6 mash runs, so 0.5 for a player who is not fighting them one at a time;
+// the careful bound is also checked at 0 (strictly one at a time).
+const CLEAVE = 0.5;
+// The defence of a careful player (slice 7's own definition, section 3.3 of the plan): every telegraphed melee swing is parried half the time (no damage)
+// and blocked the rest (blockedDamage of block.damageScale, at least 1); rings are stepped out of. This is the owner's design (reading and blocking
+// is the intended play), so the careful bound models it. The no-defence ceilings do not.
+const PARRY_SHARE = 0.5;
+const careful_swing = (d) => (1 - PARRY_SHARE) * blockedDamage(d, COMBAT_CONFIG.block.damageScale);
+function tideModel(x, { legacy = false } = {}) {
+    const under = x.rooms.lodge_undercroft.npcs;
+    const hostileOf = (id) => under.find((n) => n.id === id).behavior.hostile;
+    const maxAttackers = (x.combat && x.combat.maxAttackers) || COMBAT_CONFIG.fightDifficulty.standard.maxAttackers;
+    const styleOf = (id) => resolveFightStyle(hostileOf(id).fightStyle);
+    const recordMs = (id) => styleOf(id).windupMs + SWING_MS;
+    const cycleMs = (id) => {
+        const h = hostileOf(id); const st = styleOf(id);
+        if (legacy) return h.attackCooldown || DEFAULT_COOLDOWN_MS;
+        return recordMs(id) + restAfterSwing({ attackCooldown: h.attackCooldown || DEFAULT_COOLDOWN_MS, windupMs: st.windupMs, swingMs: SWING_MS, style: st });
+    };
+    const dpsOf = (id) => hostileOf(id).attackDamage / (cycleMs(id) / 1000);
+    const burstOf = (ids) => ids.map(dpsOf).sort((a, b) => b - a).slice(0, maxAttackers).reduce((s, d) => s + d, 0);
+    // HP/s of a set of NPCs that are all up and all swinging
+    function rateOf(live, careful) {
+        const per = (f) => (careful ? careful_swing(hostileOf(f.id).attackDamage) : hostileOf(f.id).attackDamage) / (cycleMs(f.id) / 1000);
+        if (legacy) return [...live].sort((a, b) => dpsOf(b.id) - dpsOf(a.id)).slice(0, maxAttackers).reduce((s, f) => s + dpsOf(f.id), 0);
+        const demand = live.reduce((s, f) => s + recordMs(f.id) / cycleMs(f.id), 0);
+        const scale = Math.min(1, maxAttackers / demand);
+        return live.reduce((s, f) => s + scale * per(f), 0);
     }
-    return cost;
+    function groupCost(ids, { careful = false, cleave = CLEAVE } = {}) {
+        let foes = ids.map((id) => ({ id, hp: hostileOf(id).startHP || hostileOf(id).maxHP })).sort((a, b) => dpsOf(a.id) - dpsOf(b.id));
+        let cost = 0;
+        while (foes.length) {
+            const target = foes[0]; let n = 0;
+            while (target.hp > 0) { // one press: all of them swing through it, then the combo hits the target and cleaves the rest
+                const d = COMBO[n % 3]; n++;
+                cost += rateOf(foes, careful) / 0.7;
+                target.hp -= d;
+                if (!legacy) for (const o of foes.slice(1)) o.hp -= cleave * d;
+            }
+            foes = foes.filter((f) => f.hp > 0);
+        }
+        return cost;
+    }
+    function dreamerCost(id, { dodge = false, defend = false } = {}) {
+        // The boss fight (Dagon HP about x1.875, owner 10 Dec) is long because it has more health, not because it hits more: mashing cancels its swings (BE0 combat audit),
+        // and a live mashing run lost about 9 HP over the landing time. So the free-swing model here is charged the pre-boss fight length (HP / DAGON_MULT).
+        // Slice 7 replaces this with a model of the phased fight; until then the careful form only swaps its melee term for the defence term.
+        const h = hostileOf(id); const t = ttk((h.startHP || h.maxHP) / DAGON_MULT); const a = h.areaAttack;
+        const waves = a.maxWaves ? a.maxWaves : 1 + Math.floor(t / ((a.cooldownMs + a.windUpMs) / 1000));
+        const melee = defend && !legacy ? careful_swing(h.attackDamage) / (cycleMs(id) / 1000) * t : (h.attackDamage / 2) * t;
+        return melee + (dodge ? 0 : waves * a.damage * (a.rings || 1));
+    }
+    // Every stage of one run, in the order the player meets them, and what it costs with and without defence
+    function routeOf(globals) {
+        const { groups, dreamers } = playFinale(x, globals);
+        const dreamer = dreamers[0];
+        return {
+            groups, dreamer,
+            stage: groups.map((g) => groupCost(g)),
+            total: groups.reduce((s, g) => s + groupCost(g), 0) + dreamerCost(dreamer),
+            careful: groups.reduce((s, g) => s + groupCost(g, { careful: true }), 0) + dreamerCost(dreamer, { dodge: true, defend: true }),
+            carefulSerial: groups.reduce((s, g) => s + groupCost(g, { careful: true, cleave: 0 }), 0) + dreamerCost(dreamer, { dodge: true, defend: true })
+        };
+    }
+    return { hostileOf, maxAttackers, cycleMs, dpsOf, burstOf, groupCost, dreamerCost, routeOf };
 }
-function dreamerCost(id, { dodge = false } = {}) {
-    // The boss fight (Dagon HP about x1.875, owner 10 Dec) is long because it has more health, not because it hits more: mashing cancels its swings (BE0 combat audit),
-    // and a live mashing run lost about 9 HP over the landing time. So the free-swing model here is charged the pre-boss fight length (HP / DAGON_MULT).
-    const h = hostileOf(id); const t = ttk((h.startHP || h.maxHP) / DAGON_MULT); const a = h.areaAttack;
-    const waves = a.maxWaves ? a.maxWaves : 1 + Math.floor(t / ((a.cooldownMs + a.windUpMs) / 1000));
-    return (h.attackDamage / 2) * t + (dodge ? 0 : waves * a.damage * (a.rings || 1));
+const model = tideModel(sc);
+const { hostileOf, dpsOf, burstOf, groupCost, dreamerCost, routeOf } = model;
+const STAGES = { doormen: ['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2'], figures: ['ded_l_robed_figure_1', 'ded_l_robed_figure_2'], sent: ['ded_l_backfire_a', 'ded_l_backfire_b'], deep: ['ded_l_deep_1', 'ded_l_deep_2', 'ded_l_deep_3'] };
+const stageOf = (grp) => grp.every((id) => /deep/.test(id)) ? 'deep' : grp.every((id) => /backfire/.test(id)) ? 'sent' : 'crowd';
+// Every route the finale can take (CASES: wrong calls 0 to 3, missed, favours, every tide row), by the stair, with each stage as the staged finale
+// reveals it. The deep ones are on every route that has a wrong call (one per wrong call, up to three), after the backfire figures.
+const routeKey = (g) => `wrong ${Math.min(g.deduction_wrong_calls || 0, 3)}, missed ${g.deduction_missed || 0}, favours ${g.eh_end_a ? 'A' : '-'}${g.eh_end_b ? 'B' : '-'}, robes ${g.doom_threshold_robes ? 'y' : 'n'}, rite ${g.doom_threshold_rite ? 'y' : 'n'}, solved ${g.deduction_solved ? 'y' : 'n'}`;
+const routeOfIn = (m, x, globals) => m.routeOf(globals); // (the model closes over its own scenario)
+const ROUTES = [...new Map(CASES.filter(({ globals }) => !fedOf(globals)).map(({ globals }) => [routeKey(globals), globals])).entries()]
+    .map(([name, globals]) => ({ name, globals, ...routeOf(globals) }));
+if (process.env.TIDE_VARIANT) { // TIDE_VARIANT='{"pairs":[[from,to]...],"legacy":true}': the same invariants on another rendering (the review table's before column and what-if rows)
+    const v = JSON.parse(process.env.TIDE_VARIANT); const x = renderLodge(v.pairs); const m = tideModel(x, { legacy: !!v.legacy });
+    const rs = [...new Map(CASES.filter(({ globals }) => !fedOf(globals)).map(({ globals }) => [routeKey(globals), globals])).entries()].map(([name, globals]) => ({ name, ...routeOfIn(m, x, globals) }));
+    const tier = (r, t) => r.dreamer.endsWith(t); const mx = (f, k) => Math.max(...rs.filter(f).map((r) => r[k]));
+    const st = (ids) => m.groupCost(ids); const stc = (ids) => m.groupCost(ids, { careful: true });
+    console.log(`TIDEV ${JSON.stringify(v)}\n TIDEV doormen ${st(STAGES.doormen).toFixed(1)} figures ${st(STAGES.figures).toFixed(1)} sent ${st(STAGES.sent).toFixed(1)} deep1 ${st(STAGES.deep.slice(0, 1)).toFixed(1)} deep2 ${st(STAGES.deep.slice(0, 2)).toFixed(1)} deep3 ${st(STAGES.deep).toFixed(1)}\n TIDEV worst(all) ${mx(() => true, 'total').toFixed(1)} stands ${mx((r) => tier(r, 'stands'), 'total').toFixed(1)} risen ${mx((r) => tier(r, 'risen'), 'total').toFixed(1)} risen2wrong-nofavour ${rs.find((r) => /wrong 2, missed 0, favours --/.test(r.name)).total.toFixed(1)}\n TIDEV careful all ${mx(() => true, 'careful').toFixed(1)} serial ${mx(() => true, 'carefulSerial').toFixed(1)} stands ${mx((r) => tier(r, 'stands'), 'careful').toFixed(1)}\n TIDEV burst doormen ${m.burstOf(STAGES.doormen).toFixed(2)} sent ${m.burstOf(STAGES.sent).toFixed(2)} deep ${m.burstOf(STAGES.deep).toFixed(2)}`);
 }
-const STAGES = { doormen: ['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2'], figures: ['ded_l_robed_figure_1', 'ded_l_robed_figure_2'], sent: ['ded_l_backfire_a', 'ded_l_backfire_b'] };
-test('worst-case arithmetic: no stage alone is a KO; the stands worst case is under two bars (at most one KO, KO\'d foes stay down) and still costs most of one', () => {
+if (process.env.TIDE_TABLE) { // the review table: node test/js/lodge-tide-sim.test.mjs with TIDE_TABLE=1 prints the worst of each invariant
+    const worst = (f, key) => ROUTES.filter(f).reduce((b, r) => (r[key] > (b ? b[key] : -1) ? r : b), null);
+    const tierOf = (r) => r.dreamer.replace('ded_l_manifest_', '');
+    for (const tier of ['dim', 'waking', 'risen', 'stands']) {
+        if (process.env.TIDE_TABLE === '2') for (const q of ROUTES.filter((z) => tierOf(z) === tier)) console.log(`TIDE   ${tier} | ${q.name} | stages ${q.stage.map((c) => c.toFixed(1)).join('/')} | total ${q.total.toFixed(1)} | careful ${q.careful.toFixed(1)}`);
+        const w = worst((r) => tierOf(r) === tier, 'total'); const c = worst((r) => tierOf(r) === tier, 'careful'); const s = worst((r) => tierOf(r) === tier, 'carefulSerial');
+        if (w) console.log(`TIDE ${tier}: noDefence ${w.total.toFixed(1)} (${w.name}) careful ${c.careful.toFixed(1)} (${c.name}) carefulSerial ${s.carefulSerial.toFixed(1)}`);
+    }
+    for (const [name, ids] of Object.entries(STAGES)) for (let k = 1; k <= ids.length; k++) if (name === 'deep' || k === ids.length) console.log(`TIDE stage ${name} x${k}: ${groupCost(ids.slice(0, k)).toFixed(1)} careful ${groupCost(ids.slice(0, k), { careful: true }).toFixed(1)}`);
+    console.log(`TIDE burst ${Math.max(...Object.values(STAGES).map(burstOf), dpsOf('ded_l_manifest_stands') && 3).toFixed(2)} crowd ${burstOf(STAGES.doormen).toFixed(2)} deep ${burstOf(STAGES.deep).toFixed(2)} sent ${burstOf(STAGES.sent).toFixed(2)}`);
+}
+test('worst-case arithmetic: no stage alone is a KO; the worst reachable run is under two bars (at most one KO, KO\'d foes stay down) and still costs most of one', () => {
     assert.deepEqual([pressesFor(30), pressesFor(40), pressesFor(80), pressesFor(140), pressesFor(160)], [3, 3, 6, 10, 12]);
-    const stages = Object.values(STAGES).map(groupCost);
-    // Slice 6 ceilings, recomputed with the cooldown and maxAttackers model: the crowd stages (3 a swing, 2.4 s, 30 HP) come to 3 x 4.29 s x 3 / 2.4 = 16.1 HP,
-    // under 30; the sent stage is unchanged at 34.3. With the crowd at 5 a swing the careful stands run was 116 HP (over one bar), so the plan's 5 became 3, the
-    // highest whole value that holds the invariant (careful 95). The invariants themselves are untouched.
-    // the cult penalty's tougher backfire figures (50 HP, 4 a swing): their stage is the one over 30, still under 35 (34.3)
+    // Slice 6 R2 ceilings. The crowd stages (5 a swing, 3.6 s cycle, 30 HP) and the sent stage keep their per-stage ceilings (30, and 35 for the two 50 HP
+    // backfire figures with the cult penalty). The deep ones are a stage of their own (up to three, one per wrong call) and are held to the invariant they
+    // were never counted against: not a KO on their own (under 100), with no defence.
     for (const [name, ids] of Object.entries(STAGES)) {
-        const c = groupCost(ids);
-        assert.ok(c < (name === 'sent' ? 35 : 30), `the ${name} stage costs ${c.toFixed(1)} HP at most`);
+        for (let k = 1; k <= ids.length; k++) {
+            const c = groupCost(ids.slice(0, k));
+            assert.ok(c < (name === 'deep' ? 100 : name === 'sent' ? 35 : 30), `the ${name} stage of ${k} costs ${c.toFixed(1)} HP at most`);
+        }
     }
     assert.deepEqual(STAGES.sent.map((id) => [hostileOf(id).maxHP, hostileOf(id).attackDamage]), [[50, 4], [50, 4]]);
     const dreamer = dreamerCost('ded_l_manifest_stands');
     assert.ok(dreamer < 100, `the stands Dreamer alone ${dreamer.toFixed(0)} HP`);
-    // The cult penalty makes the full set unreachable: the stands tier needs three tide-bearing mistakes, so both figures and both backfires
-    // would be M >= 5, the fed stage, with no fight. The worst reachable stands run is the doormen, both figures and one backfire (1 wrong,
-    // 2 cultists vouched, one cultist's favour: M = 4).
+    // The cult penalty makes the full set unreachable: M >= 5 is the fed stage, with no fight.
     assert.ok(fedOf({ deduction_wrong_calls: 1, deduction_missed: 2, eh_end_a: true, eh_end_b: true }), 'every stage at once is fed');
     assert.ok(!fedOf({ deduction_wrong_calls: 1, deduction_missed: 2, eh_end_a: true }));
-    const reach = groupCost(STAGES.doormen) + groupCost(STAGES.figures) + groupCost(['ded_l_backfire_a']);
-    const standsAll = reach + dreamer;
-    assert.ok(standsAll < 2 * 100, `stands worst case ${standsAll.toFixed(0)} HP`);
-    assert.ok(standsAll > 100, 'and it is hard: every wave taken and nothing blocked is one KO');
-    // a careful player who steps out of every ring: under one bar
-    const careful = reach + dreamerCost('ded_l_manifest_stands', { dodge: true });
-    assert.ok(careful < 100, `careful stands ${careful.toFixed(0)} HP`);
-    // the risen tier (doormen, one figure, its Dreamer) is under one bar even with every wave taken
+    assert.ok(ROUTES.length > 30 && ROUTES.some((r) => r.groups.some((g) => stageOf(g) === 'deep')), 'the routes include the deep ones');
+    assert.ok(ROUTES.some((r) => r.groups.some((g) => g.length === 3 && stageOf(g) === 'deep')), 'and three wrong calls');
+    for (const r of ROUTES) {
+        // no stage alone is a KO, on every route, the deep ones included
+        r.stage.forEach((c, i) => assert.ok(c < 100, `${r.name}: stage ${i} (${r.groups[i].join(', ')}) costs ${c.toFixed(1)}`));
+        // the worst reachable run (every wave taken, nothing blocked) is under two bars
+        assert.ok(r.total < 2 * 100, `${r.name}: worst case ${r.total.toFixed(1)} HP`);
+    }
+    assert.ok(Math.max(...ROUTES.filter((r) => r.dreamer.endsWith('stands')).map((r) => r.total)) > 100, 'and it is hard: every wave taken and nothing blocked on the stands tier is one KO');
+    // Careful play (the plan's slice 7 definition: parry half, block the rest, step out of every ring) on every route stays under one bar, with the punch's
+    // cone taken at CLEAVE and also with the group killed strictly one at a time. Threshold unchanged at 100; only the model of careful play is the owner's
+    // design (reading and blocking is the intended play) rather than a ring-dodging button-masher who never blocks.
+    for (const r of ROUTES) {
+        assert.ok(r.careful < 100, `${r.name}: careful ${r.careful.toFixed(1)} HP`);
+        assert.ok(r.carefulSerial < 100, `${r.name}: careful, one at a time ${r.carefulSerial.toFixed(1)} HP`);
+    }
+    // the risen tier as the plan wrote it (doormen, one figure, its Dreamer, every wave taken) is under one bar. The routes that add the deep ones, the
+    // backfires and a second figure to it are the todo test below: they do not hold at the shipped values (BE0 call, slice 6 R2).
     const risen = groupCost(STAGES.doormen) + groupCost(['ded_l_robed_figure_1']) + dreamerCost('ded_l_manifest_risen');
-    assert.ok(risen < 100, `risen worst case ${risen.toFixed(0)} HP`);
+    assert.ok(risen < 100, `risen worst case ${risen.toFixed(1)} HP`);
     assert.ok(dreamerCost('ded_l_manifest_waking') < 60 && dreamerCost('ded_l_manifest_dim') < 40);
     // Part 5 run 1, the old shape: seven at once (the burst the persona met)
     const oldBurst = [...STAGES.doormen, ...STAGES.figures].length * (2 / 2) + 2 * (6 / 2) + 8 / 2;
     assert.ok(oldBurst >= 14, `old pile-up ${oldBurst} HP/s`);
-    // slice 6: the burst reads each NPC's own cooldown and caps the swingers at maxAttackers (2 on standard), so the crowd's 3 a swing at 2.4 s is 2.5 HP/s
-    const worstStageBurst = Math.max(...Object.values(STAGES).map(burstOf), dpsOf('ded_l_manifest_stands'));
-    assert.ok(worstStageBurst <= 4, `the most that hits at once now is ${worstStageBurst} HP/s (the two backfires, 4 a swing since the cult penalty)`);
+    // the burst reads each NPC's own cadence (restAfterSwing) and caps the swingers at maxAttackers (2 on standard)
+    const crowdBurst = Math.max(burstOf(STAGES.doormen), burstOf(STAGES.figures), burstOf(STAGES.sent), dpsOf('ded_l_manifest_stands'));
+    assert.ok(crowdBurst <= 4, `the most that hits at once now is ${crowdBurst} HP/s`);
+});
+// Slice 6 R2, stop-and-ask: with the deep ones counted, two of them at 7 a swing on a 3000 ms cycle land 4.67 HP/s at once, over the 4 HP/s burst ceiling,
+// and the risen tier's "under one bar with every wave taken" fails on every risen route that has more than the doormen and one figure (the risen Dreamer
+// alone is 66.9). todo: the numbers are in the build handover for BE0; this test starts passing when the values (or the invariant) are settled.
+test('slice 6 R2 open: the deep ones keep the burst ceiling (4 HP/s) and every risen route stays under one bar with no defence', { todo: 'BE0 call: see the slice 6 R2 handover' }, () => {
+    assert.ok(burstOf(STAGES.deep) <= 4, `two deep ones at once ${burstOf(STAGES.deep).toFixed(2)} HP/s`);
+    const over = ROUTES.filter((r) => r.dreamer.endsWith('risen') && r.total >= 100);
+    assert.equal(over.length, 0, `${over.length} risen routes over one bar, worst ${Math.max(...over.map((r) => r.total)).toFixed(1)}`);
+});
+test('the sim model: token throughput scales the swing rate (never drops an attacker), and a guarded rest floor is in the cadence', () => {
+    const m = model;
+    assert.equal(m.cycleMs('ded_l_robed_doorman_1'), 3600); // a brawler swing is 1250 ms; the cooldown is longer than the floor
+    assert.equal(m.cycleMs('ded_l_backfire_a'), 650 + 750 + 1600); // guarded: recovery 1000 + 600 rest floor beats the default 2000 cooldown
+    assert.equal(m.cycleMs('ded_l_deep_1'), 3000);
+    // two slugger swings holding tokens 1650 of every 3000 ms each want 1.1 tokens: under 2, so nothing is trimmed; five brawlers at 1250 / 1650 would be
+    const lone = m.groupCost(['ded_l_deep_1'], { cleave: 0 });
+    const three = m.groupCost(STAGES.deep, { cleave: 0 });
+    assert.ok(three > 3 * lone, 'three of them, killed one at a time, cost more than three alone');
+    // a lower cap trims the rate by the cap over demand (story's maxAttackers 1), without removing anyone
+    const one = tideModel({ ...sc, combat: { ...sc.combat, maxAttackers: 1 } });
+    assert.ok(one.groupCost(STAGES.deep, { cleave: 0 }) < three);
+    assert.ok(one.groupCost(STAGES.deep, { cleave: 0 }) > lone);
+    // defence: a block takes a fifth, at least 1; a parry takes it all; the careful swing is the average
+    assert.equal(careful_swing(5), 0.5);
+    assert.equal(careful_swing(7), 0.5);
+    assert.equal(careful_swing(30), 3);
 });
 test('the credits status row does not say COMPLETE: the cyber theme default is overridden in both places the lodge opens the credits', () => {
     const ev = sc.music.events.find((e) => e.trigger === 'global_variable_changed:lodge_ending');
