@@ -1,12 +1,15 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.3, §5.1, §6.2, §9 T1, §10.1).
-// Kwame Mensah, barman. A witness (koImmune) and the one pressable witness. Two witness topics, both free
-// and both gated only on their own se_intel global (DL8 counts them): Quayle's tattoo and Wrona on the
-// terrace. A wary Kwame still answers them (a fumbled approach never shuts a route, M5). The dusting tip
+// Kwame Mensah, barman. A witness (koImmune) and the one pressable witness. MCI F3: he keeps his own model (wary -20,
+// refuses -40, reports -60), no Cool/Cold stages. Two witness topics, both free and gated only on their own se_intel
+// global: hearsay H1 (Quayle has a wave tattoo, true, first-hand) and H2 (Tomasz was on the terrace, true). The press now
+// pays in hearsay: the first push grants H14 (Delphine and Ravi share the DeepOne sign-in), the second H15 (the professor
+// went down the vestry corridor twice, an honest mistake: Kwame took the tide-bell timing for one trip), and the third
+// reports him as before. A wary Kwame still answers the witness topics (a fumbled approach never shuts a route, M5). The dusting tip
 // names three glasses alike and grants nothing (§6.2, condition 7). Lost property: one lever item per
 // member and Siobhan, given once each (L5's itemsHeld, lodge_lv_<owner>_3).
 // The press beat (L2_R1 M2; d16, truth only): the hub choice only asks; Kwame says what pressing costs,
-// then "Not yet" first. Each push costs 20 influence (se_influence) and gets a true, vague line about the
-// room, never a grant. Bands (social.characters, scenario data): wary at -20, refuses at -40, reports at
+// then "Not yet" first. Each push costs 20 influence (se_influence) and, for the first two, gives hearsay
+// (H14, H15), never a confirmed clue. Bands (social.characters, scenario data): wary at -20, refuses at -40, reports at
 // -60 (the third push), whose trigger runs the T1 tamper (and, from L6, doom_add word_out). Before that
 // push he warns plainly (influence <= -40); after it his greeting owns the report. The kind word
 // gives +20 once (the recovery). Once he has reported, the press choice leaves the hub (dialog R1 E2). Resting point: hub.topics.
@@ -20,8 +23,11 @@ VAR doom_threshold_robes = false // Synced scenario global (c3r1 J1)
 VAR ded_l_barman_wary = false
 VAR ded_l_barman_reported = false
 VAR ded_l_barman_kind_given = false
-VAR se_intel_lodge_quayle_have_1 = false // Synced scenario global
-VAR se_intel_lodge_wrona_where = false
+VAR se_intel_lodge_hs_kwame_quayle_tattoo = false // Synced scenario global (hearsay H1)
+VAR se_intel_lodge_hs_kwame_wrona_terrace = false // Synced scenario global (hearsay H2)
+VAR se_intel_lodge_hs_kwame_oduya_deepone = false // Synced scenario global (hearsay H14)
+VAR se_intel_lodge_hs_kwame_quayle_vestry = false // Synced scenario global (hearsay H15)
+VAR lodge_nar_hs_heard = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
 VAR kwame_lp_quayle = false
 VAR kwame_lp_menon = false
 VAR kwame_lp_oduya = false
@@ -60,8 +66,8 @@ Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. 
 
 = topics
 + {not kwame_talk_bar} [Busy night?] -> kwame_talk_bar
-+ {not se_intel_lodge_quayle_have_1} [Seen any tattoos tonight?] -> kwame_tattoo
-+ {not se_intel_lodge_wrona_where} [Who stepped out when the tide bell went?] -> kwame_terrace
++ {not se_intel_lodge_hs_kwame_quayle_tattoo} [Seen any tattoos tonight?] -> kwame_tattoo
++ {not se_intel_lodge_hs_kwame_wrona_terrace} [Who stepped out when the tide bell went?] -> kwame_terrace
 + [Anything here worth a closer look?] -> kwame_glasses
 + [Has anything been handed in?] -> kwame_lost_property
 + {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
@@ -74,15 +80,23 @@ Kwame Mensah: The fridge is full, too. Gwen's orders.
 -> hub.topics
 
 === kwame_tattoo ===
-Kwame Mensah: Tomasz's arms you can see for yourself. The professor's is the surprise: a little blue wave, on her wrist. #grant_fact:lodge_quayle_have_1
-~ se_intel_lodge_quayle_have_1 = true
+Kwame Mensah: Tomasz's arms you can see for yourself. The professor's is the surprise: a little blue wave, on her wrist. #grant_fact:lodge_hs_kwame_quayle_tattoo
+~ se_intel_lodge_hs_kwame_quayle_tattoo = true
 Kwame Mensah: Saw it when she reached for her sherry.
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+}
 -> hub.topics
 
 === kwame_terrace ===
-Kwame Mensah: Tomasz was out on the terrace with his pipe when the bell rang, just after ten past. #grant_fact:lodge_wrona_where
-~ se_intel_lodge_wrona_where = true
+Kwame Mensah: Tomasz was out on the terrace with his pipe when the bell rang, just after ten past. #grant_fact:lodge_hs_kwame_wrona_terrace
+~ se_intel_lodge_hs_kwame_wrona_terrace = true
 Kwame Mensah: I could see his smoke from here. He came back in smelling like a bonfire, same as always.
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+}
 -> hub.topics
 
 === kwame_glasses ===
@@ -124,10 +138,19 @@ Kwame Mensah: Forgotten already.
     Kwame Mensah: That's it. The committee hears who's asking, tonight. #delivery: cold, final
     -> hub.topics
 }
-{ stopping:
-- Kwame Mensah: Everyone here is a bit odd. That's why they joined. The sea gets into people.
-- Kwame Mensah: The members whisper about the undercroft. Ask what's kept down there, and the whole bar goes quiet. I stopped asking.
-- Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it
+{
+- ded_l_barman_questions == 1:
+    Kwame Mensah: Fine. Delphine and Ravi sign in on the bar tablet as the same name. DeepOne, both of them. #grant_fact:lodge_hs_kwame_oduya_deepone #delivery: low, reluctant
+    ~ se_intel_lodge_hs_kwame_oduya_deepone = true
+- ded_l_barman_questions == 2:
+    Kwame Mensah: The professor's been down the vestry corridor twice tonight. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
+    ~ se_intel_lodge_hs_kwame_quayle_vestry = true
+- else:
+    Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it
+}
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
 }
 -> hub.topics
 

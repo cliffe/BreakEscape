@@ -128,40 +128,31 @@ test('H8 and H10 name slice H corrections: the bar receipt and the forum printou
     assert.ok(routes('lodge_hargreaves_online').includes('t_lodge_31'), 'forum printout');
 });
 
-// Slice F deletes this test and the osint.rb downgrade it pins (MISTAKES_COST_INFO_PLAN slice F checklist).
-test('hearsay grants are only the F slices already built (F1: Quayle H6, Hargreaves H12 and H13; F2: Menon H7 and H8, Oduya H9 and H10); slice F3 restores all-fifteen-or-none', () => {
+// MCI F3 landed the last grants: every hearsay item is granted by an ink tag, and the osint.rb downgrade is gone.
+test('all fifteen hearsay items are granted by an ink grant tag, each exactly once', () => {
     const ids = items.map((i) => i.id);
     const inkDir = join(root, 'scenarios/eh_lodge/ink');
-    // only `#grant_fact:<id>` tags in the ink source count (a VAR declaration or compiled json does not); data grants are grant_fact actions
-    const granted = new Set();
+    // only `#grant_fact:<id>` tags in the ink source count (a VAR declaration or compiled json does not)
+    const counts = {};
     for (const f of readdirSync(inkDir).filter((f) => /\.ink$/.test(f))) {
-        for (const m of readFileSync(join(inkDir, f), 'utf8').matchAll(/#grant_fact:(lodge_hs_\w+)/g)) granted.add(m[1]);
+        for (const m of readFileSync(join(inkDir, f), 'utf8').replace(/\/\/.*$/gm, '').matchAll(/#grant_fact:(lodge_hs_\w+)/g)) counts[m[1]] = (counts[m[1]] || 0) + 1;
     }
-    const dataGrants = JSON.stringify({ triggers: sc.triggers, rooms: sc.rooms, mappings: sc.eventMappings });
-    for (const m of dataGrants.matchAll(/"fact":\s*"(lodge_hs_\w+)"/g)) granted.add(m[1]);
-    for (const id of granted) assert.ok(ids.includes(id), `${id} is not a hearsay item`);
-    // Exactly the F slices built so far (F1 and F2: H6 to H10, H12, H13). Extend this set as F3 lands; F3 makes it all fifteen.
-    const BUILT = ['lodge_hs_hargreaves_menon_codex', 'lodge_hs_hargreaves_menon_deepone', 'lodge_hs_menon_wrona_flask', 'lodge_hs_menon_wrona_vestry', 'lodge_hs_oduya_hargreaves_codex', 'lodge_hs_oduya_hargreaves_deepone', 'lodge_hs_quayle_oduya_own_name'];
-    assert.deepEqual([...granted].sort(), BUILT, 'hearsay granted must equal the built F slices exactly');
+    for (const id of Object.keys(counts)) assert.ok(ids.includes(id), `${id} is not a hearsay item`);
+    assert.equal(ids.length, 15);
+    assert.deepEqual(Object.keys(counts).sort(), [...ids].sort(), 'every hearsay item is granted');
+    for (const [id, n] of Object.entries(counts)) assert.equal(n, 1, `${id} has one award path`);
 });
 
-test('pinning the osint.rb downgrade: ungranted eh_lodge hearsay warns, never errors (slice F reverts the downgrade and deletes this)', () => {
+test('an ungranted hearsay fact is a validator error again (the slice C downgrade is reverted)', () => {
     const rb = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       j = JSON.parse(STDIN.read)
       one = ->(doc) { ValidateSocial.check(doc, repo_root: ${JSON.stringify(root)}, valid_item_types: nil, scenario_dir: ${JSON.stringify(join(root, 'scenarios/eh_lodge'))}) }
-      plain = Marshal.load(Marshal.dump(j))
-      plain['social']['intelFacts']['lodge_hs_kwame_quayle_tattoo'].delete('hearsay')
-      puts JSON.generate([one.(j), one.(plain)])`;
+      puts JSON.generate(one.(j))`;
     const v = spawnSync('ruby', ['-e', rb], { input: r.stdout, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     assert.equal(v.status, 0, v.stderr);
-    const [issues, plainIssues] = JSON.parse(v.stdout.trim().split('\n').pop());
-    const isErr = (i) => i.startsWith('\u274c');
-    const hs = (i) => i.includes('lodge_hs_');
-    assert.equal(issues.filter((i) => hs(i) && i.includes('hearsay that nothing grants yet') && !isErr(i)).length, 15, 'fifteen warnings');
-    assert.deepEqual(issues.filter((i) => hs(i) && isErr(i)), [], 'no hearsay error');
-    assert.deepEqual(issues.filter((i) => i.includes('is granted by nothing')), [], 'no granted-by-nothing error on the scenario');
-    // the downgrade is scoped to hearsay: the same fact without its hearsay block is still an error
-    assert.ok(plainIssues.some((i) => isErr(i) && i.includes("'lodge_hs_kwame_quayle_tattoo' is granted by nothing")), 'a plain ungranted fact still errors');
+    const issues = JSON.parse(v.stdout.trim().split('\n').pop());
+    assert.deepEqual(issues.filter((i) => i.includes('lodge_hs_')), [], 'no hearsay warning or error: all fifteen are granted');
+    assert.deepEqual(issues.filter((i) => i.includes('is granted by nothing')), []);
 });
 
 test('the old truth rule is reworded in the lodge ink headers: confirmed sources and the narrator only', () => {
