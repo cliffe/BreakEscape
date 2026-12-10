@@ -216,3 +216,27 @@ test('bfsOutOfView skip: refuses the cells it names and takes the next', () => {
     assert.ok(b);
     assert.ok(Math.hypot(b.x - a.x, b.y - a.y) >= 48);
 });
+
+test('spawn search: avoidWalls skips the wall bands (north two rows, one tile elsewhere)', async () => {
+    const { inRoomFloor } = await import('../../public/break_escape/js/systems/npc-walk.js');
+    const room = { worldX: 320, worldY: 0, mapWidth: 10, mapHeight: 10 };
+    assert.equal(inRoomFloor(room, 596, 20), false, 'north band');
+    assert.equal(inRoomFloor(room, 596, 60), false, 'still the second north row');
+    assert.equal(inRoomFloor(room, 596, 68), true, 'first floor row');
+    assert.equal(inRoomFloor(room, 330, 100), false, 'west band');
+    assert.equal(inRoomFloor(room, 630, 100), false, 'east band');
+    assert.equal(inRoomFloor(room, 500, 310), false, 'south band');
+    // Door side search seeded at the dock's west edge, whole room walkable: without the option the
+    // first accepted cell is a band cell, with it the cell is on the floor
+    const g = grid(80, 40);
+    const view2 = { x: 0, y: 0, width: 300, height: 320 };
+    const start = { x: 322, y: 20 };
+    const plain = bfsOutOfView({ grid: g, gridBounds, start, roomBounds: room, isOutOfView: outOf(view2) });
+    assert.ok(plain && !inRoomFloor(room, plain.x, plain.y), 'control: the plain search picks a band cell');
+    const cell = bfsOutOfView({ grid: g, gridBounds, start, roomBounds: room, isOutOfView: outOf(view2), avoidWalls: true });
+    assert.ok(cell && inRoomFloor(room, cell.x, cell.y), 'floor cell');
+    const clear = bfsOutOfView({ grid: g, gridBounds, start, roomBounds: room, isOutOfView: outOf(view2), avoidWalls: true, clear: 1 });
+    assert.ok(clear && inRoomFloor(room, clear.x, clear.y));
+    const none = bfsOutOfView({ grid: grid(80, 40, (cx, cy) => cy >= 8), gridBounds, start, roomBounds: room, isOutOfView: outOf(view2), avoidWalls: true });
+    assert.equal(none, null, 'a room whose only reachable cells are band cells gives none (the caller fades in)');
+});
