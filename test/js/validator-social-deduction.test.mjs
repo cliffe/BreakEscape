@@ -139,6 +139,75 @@ test('DL24: allowSubmit on a launch route, in every tag form and on a mapping', 
   assert.deepEqual(r[4], [], 'a launch tag with no allowSubmit is clean');
 });
 
+test('DL20/DL24: a carried casebook (start item) is a board; allowSubmit true on it is DL24, false is silent', { skip }, () => {
+  const carry = (md) => (j) => {
+    j.rooms.b_office.objects = j.rooms.b_office.objects.filter((o) => o.id !== 'b_board');
+    j.startItemsInInventory = [...(j.startItemsInInventory || []), { type: 'case-file', id: 'b_casebook', name: 'Casebook', takeable: true, minigameData: { mode: 'deduction', ...md } }];
+  };
+  const r = lintAll([
+    { json: mut(carry({})) },
+    { json: mut(carry({ allowSubmit: true })) },
+    { json: mut(carry({ allowSubmit: false })) },
+    { json: mut((j) => { carry({})(j); delete j.social.deduction; }) },
+  ]);
+  assert.deepEqual(r[0], [], 'a carried casebook with no allowSubmit is clean');
+  expectOnly(r[1], 24, "allowSubmit on a carried case-file 'b_casebook' is ignored");
+  assert.deepEqual(r[2].filter((s) => s.includes('DL24')), [], 'allowSubmit false is silent');
+  expectOnly(r[3], 20, "case-file item 'b_casebook' is a deduction board but the scenario has no social.deduction");
+});
+
+test('DL20/DL24: a board an NPC holds (itemsHeld) counts as a carried board too', { skip }, () => {
+  const held = (md) => (j) => {
+    j.rooms.b_office.objects = j.rooms.b_office.objects.filter((o) => o.id !== 'b_board');
+    j.rooms.b_office.npcs.find((n) => n.id === 'ded_b_okoro').itemsHeld = [{ type: 'case-file', id: 'b_held_casebook', name: 'Casebook', takeable: true, minigameData: { mode: 'deduction', ...md } }];
+  };
+  const r = lintAll([
+    { json: mut(held({})) },
+    { json: mut(held({ allowSubmit: true })) },
+    { json: mut((j) => { held({})(j); delete j.social.deduction; }) },
+  ]);
+  assert.deepEqual(r[0].filter((s) => /DL20|DL24/.test(s)), [], 'a held casebook with no allowSubmit is clean');
+  assert.ok(r[1].some((s) => s.includes('DL24') && s.includes("'b_held_casebook'")), 'allowSubmit on a held board is DL24');
+  assert.ok(r[2].some((s) => s.includes('DL20') && s.includes("'b_held_casebook'")), 'a held board with no social.deduction is DL20');
+});
+
+test('DL24: a takeable placed case-file gets the carried checks too (allowSubmit true is flagged; a fixed board is not)', { skip }, () => {
+  const r = lintAll([
+    { json: mut((j) => { j.rooms.b_office.objects.find((o) => o.id === 'b_board').takeable = true; }) },
+    { json: mut((j) => { const o = j.rooms.b_office.objects.find((o) => o.id === 'b_board'); o.takeable = true; o.minigameData.allowSubmit = true; ded(j).verdicts.allowed = [...new Set([...ded(j).verdicts.allowed, 'final'])]; }) },
+    { json: mut((j) => { const o = j.rooms.b_office.objects.find((o) => o.id === 'b_board'); o.minigameData.allowSubmit = true; ded(j).verdicts.allowed = [...new Set([...ded(j).verdicts.allowed, 'final'])]; }) },
+  ]);
+  assert.deepEqual(r[0].filter((s) => s.includes('DL24')), [], 'a takeable board with no allowSubmit is clean');
+  expectOnly(r[1], 24, "allowSubmit on a carried case-file 'b_board' is ignored");
+  assert.deepEqual(r[2].filter((s) => s.includes('DL24')), [], 'a fixed board may submit');
+});
+
+test('DL20b: a carried casebook with `mode` at its top level is warned, naming the item and minigameData', { skip }, () => {
+  const carry = (extra) => (j) => {
+    j.rooms.b_office.objects = j.rooms.b_office.objects.filter((o) => o.id !== 'b_board');
+    j.startItemsInInventory = [...(j.startItemsInInventory || []), { type: 'case-file', id: 'b_casebook', name: 'Casebook', takeable: true, ...extra }];
+  };
+  const r = lintAll([
+    { json: mut(carry({ mode: 'deduction' })) },
+    { json: mut(carry({ minigameData: { mode: 'deduction' } })) },
+    { json: mut(carry({ mode: 'deduction', minigameData: { mode: 'deduction' } })) },
+  ]);
+  assert.ok(r[0].some((s) => s.includes('DL20b') && s.includes("'b_casebook'") && s.includes('minigameData')), r[0].join('\n'));
+  assert.deepEqual(r[1].filter((s) => s.includes('DL20b')), [], 'mode inside minigameData is clean');
+  assert.deepEqual(r[2].filter((s) => s.includes('DL20b')), [], 'both set: the engine reads minigameData, so clean');
+});
+
+test('DL24: an item both held by an NPC and granted by give_item is reported once', { skip }, () => {
+  const casebook = { type: 'case-file', id: 'b_casebook', name: 'Casebook', takeable: true, minigameData: { mode: 'deduction', allowSubmit: true } };
+  const r = lintAll([{ json: mut((j) => {
+    j.rooms.b_office.objects = j.rooms.b_office.objects.filter((o) => o.id !== 'b_board');
+    const npc = j.rooms.b_office.npcs.find((n) => n.id === 'ded_b_okoro');
+    npc.itemsHeld = [...(npc.itemsHeld || []), { ...casebook }];
+    j.rooms.b_office.objects.push({ type: 'phone', id: 'b_desk_phone', name: 'Desk phone', takeable: false, triggerOnInteract: [{ type: 'give_item', item: { ...casebook } }] });
+  }) }]);
+  assert.equal(r[0].filter((s) => s.includes('DL24') && s.includes("'b_casebook'")).length, 1, r[0].join('\n'));
+});
+
 // ---- DL1 to DL4 ---------------------------------------------------------------------------------------------
 
 test('DL1: shape, suspects and names', { skip }, () => {
@@ -263,6 +332,32 @@ test('DL12: verdictBeat "ink" warns about a #verdict line with no deduction_outc
   assert.ok(!r[0].some((s) => s.includes('verdictBeat')), r[0].join('\n'));
   assert.ok(r[1].some((s) => rule(s) === 12 && s.includes('verdictBeat "ink" silences the outcome toast') && s.includes('has no branch on deduction_outcome_')), r[1].join('\n'));
   assert.ok(r[2].some((s) => s.includes('stakes.solvedTaskLost needs stakes.solvedTask')), r[2].join('\n'));
+});
+
+test('DL14: stakes.wrongNameClosesTalk must be a boolean, and warns when no cell has a via npc route naming a suspect', { skip }, () => {
+  const r = lintAll([
+    { json: mut((j) => {
+      ded(j).stakes.wrongNameClosesTalk = true;
+      j.social.intelFacts.b_okoro_device.deduction.routes.push({ via: 'npc', id: ded(j).suspects[0] });
+    }) },
+    { json: mut((j) => { ded(j).stakes.wrongNameClosesTalk = 'yes'; }) },
+    { json: mut((j) => {
+      ded(j).stakes.wrongNameClosesTalk = true;
+      for (const c of Object.values(j.social.intelFacts)) {
+        if (c.deduction && Array.isArray(c.deduction.routes)) c.deduction.routes = c.deduction.routes.filter((x) => x.via !== 'npc');
+      }
+    }) },
+    { json: mut((j) => {
+      ded(j).stakes.wrongNameClosesTalk = true;
+      for (const c of Object.values(j.social.intelFacts)) {
+        if (c.deduction && Array.isArray(c.deduction.routes)) c.deduction.routes.forEach((x) => { if (x.via === 'npc') x.id = 'not_a_suspect'; });
+      }
+    }) },
+  ]);
+  assert.ok(!r[0].some((s) => s.includes('wrongNameClosesTalk')), r[0].join('\n'));
+  assert.ok(r[1].some((s) => s.includes('stakes.wrongNameClosesTalk must be true or false')), r[1].join('\n'));
+  assert.ok(r[2].some((s) => s.includes('wrongNameClosesTalk is set but no cell has a via npc route naming a suspect')), r[2].join('\n'));
+  assert.ok(r[3].some((s) => s.includes('wrongNameClosesTalk is set but no cell has a via npc route naming a suspect')), r[3].join('\n'));
 });
 
 test('DL12: onClose opens a room whose object starts the call that writes the ending', { skip }, () => {
@@ -1195,6 +1290,27 @@ test('R1 F11: a DL7 closedBy gate must close on the global, not merely name it',
   ]);
   assert.ok(r[0].some((s) => rule(s) === 7 && s.includes('is closedBy \'deduction_faded_b_okoro_access\' but its condition does not name it as a closing term')), r[0].join('\n'));
   assert.deepEqual(r[1].filter((s) => rule(s) === 7 && s.includes('closing term')), []);
+});
+
+test('DL7: a list closedBy closes on either global; each listed global needs its own closing condition', { skip }, () => {
+  const faded = (cond, closedBy) => (j) => {
+    j.timers = [{ id: 'b_t_wipe', delayMs: 60000, actions: [{ type: 'deduction_tamper', facts: ['b_okoro_access'] }] }];
+    j.globalVariables.deduction_faded_b_okoro_access = false;
+    j.globalVariables.b_okoro_cold = false;
+    j.triggers.push({ id: 't_b_badge_copy', on: 'global_variable_changed:b_badge_log_done', condition: cond,
+      actions: [{ type: 'grant_fact', fact: 'b_okoro_access' }] });
+    j.social.intelFacts.b_okoro_access.deduction.routes.push({ via: 'trigger', id: 't_b_badge_copy', place: 'a copy of the badge log', closedBy });
+  };
+  const both = '!globalVars.deduction_faded_b_okoro_access && !globalVars.b_okoro_cold';
+  const onlyFade = '!globalVars.deduction_faded_b_okoro_access';
+  const r = lintAll([
+    { json: mut(faded(both, ['deduction_faded_b_okoro_access', 'b_okoro_cold'])) },
+    { json: mut(faded(onlyFade, ['deduction_faded_b_okoro_access', 'b_okoro_cold'])) },
+    { json: mut(faded(onlyFade, 'deduction_faded_b_okoro_access')) },
+  ]);
+  assert.deepEqual(r[0].filter((s) => rule(s) === 7), [], r[0].join('\n'));
+  assert.ok(r[1].some((s) => rule(s) === 7 && s.includes("closedBy 'b_okoro_cold' but its condition does not name it")), r[1].join('\n'));
+  assert.deepEqual(r[2].filter((s) => rule(s) === 7), [], 'a string closedBy still works');
 });
 
 test('R1 F13: victory words in a header are caught in any case', { skip }, () => {

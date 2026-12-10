@@ -1,5 +1,6 @@
 {
   "display_name": "Help desk password resets: spot it",
+  "playtest": "draft",
   "description": "An awareness episode of about 9 minutes for anyone who answers a phone at work, on the defending side only. Sit in the service desk seat at Quayholt Insurance: three callers want a password reset or remote access, and a sign-in prompt turns up on your own phone. Each answer is explained, and ringing back when you're unsure is always fine and never marked down.",
   "difficulty_level": 1,
   "scoring": "completion",

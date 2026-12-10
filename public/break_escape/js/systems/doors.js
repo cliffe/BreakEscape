@@ -916,7 +916,12 @@ function gateHintSource(props, gateGroup) {
  */
 function refuseAtGate(props, gateGroup) {
     const hintSource = gateHintSource(props, gateGroup);
-    const denied = 'Access denied: this door only opens for authorised staff.';
+    // The gate's own line (gate.deniedText) in place of the staff-only default; the lockedHint
+    // still follows either one
+    const own = gateGroup?.cfg?.deniedText ?? props?.gate?.deniedText;
+    const denied = typeof own === 'string' && own.trim()
+        ? own.trim()
+        : 'Access denied: this door only opens for authorised staff.';
     const data = { roomId: props.roomId, connectedRoom: props.connectedRoom, direction: props.direction };
     const hint = hintSource.doorProperties.lockedHint;
     if (typeof hint === 'string' && hint.trim()) data.answerFollowUp = hint.trim();
@@ -1312,8 +1317,10 @@ const doorIsOpen = (s) => s.doorProperties?.open === true || s.active === false;
  * An NPC opens a closed, unlocked, ungated, single-step room's door so the room loads, then
  * opens the door. Resolves { ok, why }: ok with 'opened', 'already_open'; not ok with 'locked',
  * 'step', 'gate', 'server', 'load', 'no_door'. Reuses loadRoomBehindDoor and openDoorForNpc.
+ * opts.loadOnly: stop after the handshake and load (ok, why 'loaded'); the door stays shut, for a
+ * walker that opens it itself as it walks through (npc-walk.js walk-in).
  */
-export async function openRoomForNpc(doorSprite, npcId) {
+export async function openRoomForNpc(doorSprite, npcId, { loadOnly = false } = {}) {
     const props = doorSprite?.doorProperties;
     if (!props) return { ok: false, why: 'no_door' };
     // 1. already open
@@ -1363,6 +1370,7 @@ export async function openRoomForNpc(doorSprite, npcId) {
             console.log(`[open-hold] NPC open parked at after_handshake for ${room}`);
             await hold.promise;
         }
+        if (loadOnly) return { ok: true, why: 'loaded' };
         // 8. open
         if (!openDoorForNpc(doorSprite, npcId)) {
             return doorIsOpen(doorSprite) ? { ok: true, why: 'already_open' } : { ok: false, why: 'no_door' };

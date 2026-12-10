@@ -178,7 +178,7 @@ test('gameConfirm with { html: true } keeps deliberate markup', () => {
 // interactions.js, with every static import stubbed, drives the real notifications
 // ---------------------------------------------------------------------------
 const stubs = {
-    '../utils/constants.js': 'export const INTERACTION_RANGE=0, INTERACTION_RANGE_SQ=0, INTERACTION_CHECK_INTERVAL=0, DOOR_INTERACTION_RANGE_SQ=0; export function overlayDepth(){return 0;}',
+    '../utils/constants.js': 'export const INTERACTION_RANGE=0, INTERACTION_RANGE_SQ=0, INTERACTION_CHECK_INTERVAL=0, DOOR_INTERACTION_RANGE_SQ=0; export function overlayDepth(){return 0;} export function overheadLift(){return 0;}',
     '../core/rooms.js': 'export const rooms={};',
     '../core/player.js': 'export function facePlayerToward(){}',
     './unlock-system.js': 'export function handleUnlock(){}',

@@ -38,7 +38,7 @@ const registry = await import(pathToFileURL(join(dir, 'minigame-registry.mjs')).
 // ── interactions.js with its imports stubbed (as examine-minigame.test.mjs does) ──
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 const stubs = {
-    '../utils/constants.js': dataUrl('export const INTERACTION_RANGE = 64, INTERACTION_RANGE_SQ = 4096, INTERACTION_CHECK_INTERVAL = 100, DOOR_INTERACTION_RANGE_SQ = 4096; export const overlayDepth = (d) => d;'),
+    '../utils/constants.js': dataUrl('export const INTERACTION_RANGE = 64, INTERACTION_RANGE_SQ = 4096, INTERACTION_CHECK_INTERVAL = 100, DOOR_INTERACTION_RANGE_SQ = 4096; export const overlayDepth = (d) => d; export const overheadLift = () => 0;'),
     '../core/rooms.js': dataUrl('export const rooms = {};'),
     '../core/player.js': dataUrl('export function facePlayerToward() {}'),
     './unlock-system.js': dataUrl('export function handleUnlock() {}'),

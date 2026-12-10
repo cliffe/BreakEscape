@@ -169,3 +169,16 @@ export function directWalkStall(st, { blocked, dist, now }, { windowMs = DIRECT_
     if (elapsed >= windowMs && h[0].d - dist < share * speed * elapsed / 1000) { st.replanned = true; return 'replan'; }
     return blocked ? 'wait' : 'ok';
 }
+
+/**
+ * The tight arrival's no-progress stop (movePlayerToPoint opts.arrival, R2 m2). A walk with an arrival radius
+ * under the normal one can sit inside one frame step at 30 fps or less (7.5px a frame at the 20 fps headless
+ * throttle), so the feet overshoot and re-aim for ever. It ends once the distance to the FINAL target stops
+ * shrinking while the feet are inside the normal radius.
+ *
+ * @param {{arrival:number, threshold:number, closing:boolean, moreWaypoints:boolean, distSq:number}} o
+ * @returns {boolean} true when the walk should count as arrived
+ */
+export function walkNoProgressArrived({ arrival, threshold, closing, moreWaypoints, distSq }) {
+    return arrival < threshold && !closing && !moreWaypoints && distSq < threshold * threshold;
+}

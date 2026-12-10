@@ -203,3 +203,24 @@ test('ca07 flags its target ticksOnSend and the result panel drops the reply-tic
     const mail = readFileSync(join(js, 'minigames/mail-client/mail-bridge.js'), 'utf8');
     assert.match(mail, /target\?\.ticksOnSend === true/);
 });
+
+// ca12 persona R1209 (M1/m3): "Objective Complete!" covered the result headline. While the kiosk shows its debrief
+// the completion waits, and shows once the kiosk has closed; every earlier stage still shows it at once.
+test('showsOverEpisode holds a completion while the kiosk debrief is on screen, and not on any other stage', () => {
+    const w = (m) => ({ MinigameFramework: { currentMinigame: m } });
+    const opt = { overEpisode: true };
+    assert.equal(showsOverEpisode(opt, w({ _sceneType: 'episode-runner', _debriefShown: false })), true);
+    assert.equal(showsOverEpisode(opt, w({ _sceneType: 'episode-runner' })), true);
+    assert.equal(showsOverEpisode(opt, w({ _sceneType: 'episode-runner', _debriefShown: true })), false);
+});
+
+test('a task toast raised over the debrief is held, and is shown once the kiosk is gone', async () => {
+    const appended = [];
+    stubDocument(appended);
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'episode-runner', _debriefShown: true } };
+    assert.equal(showNotification('✓ Work reception', 'success', 'Task Complete', 0, { overEpisode: true }), null, 'held over the debrief');
+    assert.equal(appended.length, 0);
+    window.MinigameFramework.currentMinigame = null;
+    assert.notEqual(showNotification('✓ Work reception', 'success', 'Task Complete', 0, { overEpisode: true }), null, 'shown with no kiosk open');
+    assert.equal(appended.length, 1);
+});

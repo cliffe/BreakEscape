@@ -136,7 +136,16 @@
       "id": "kit_ca13_t_done_out",
       "startOnGlobal": "kit_ca13_out",
       "delayMs": 145000,
-      "condition": "!globalVars.kit_ca13_done && globalVars.kit_ca13_asked !== true",
+      "condition": "!globalVars.kit_ca13_done && globalVars.kit_ca13_asked !== true && globalVars.kit_ca13_there !== true",
+      "setGlobal": {
+        "kit_ca13_done": true
+      }
+    },
+    {
+      "id": "kit_ca13_t_done_late",
+      "startOnGlobal": "kit_ca13_out",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca13_done",
       "setGlobal": {
         "kit_ca13_done": true
       }
@@ -517,6 +526,7 @@
         "sendOff": "Thanks for working through this one. Before you go, Gwen has an optional extra: a short faked call, so you can hear what one is like. Talk to her if you'd like it, or leave it.",
         "assistantRecapHeading": "In the assistant window: what to check next time",
         "mondayCard": "On Monday: an assistant can't reliably tell an instruction in what it reads (an email, an attachment, a web page) from a request from a colleague. Before you act on anything it suggests or drafts, and before you approve anything it wants to send, check it against what you asked for and what the message says as you'd read it. If you use an assistant yourself, keep passwords and personal details out of what you give it, and check the figures and claims in what it writes against the source.",
+        "endCardHabit": "Check anything an AI assistant suggests or wants to send before you approve it.",
         "defendOnly": "These messages were built to look right, a real supplier's address, a voice you know, a face you trust. Any you were caught out by are shown below, with what gave each one away and why checking another way works whoever is speaking.",
         "conceptPanel": [
           {
@@ -1372,6 +1382,17 @@
               "askCueUntil": "kit_ca13_send_choice",
               "askCueMs": 45000,
               "askCueQuiet": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca13_asked",
+              "condition": "value === true && globalVars.kit_ca13_asked === true && globalVars.kit_ca13_out === true && globalVars.kit_ca13_send_choice === '' && !globalVars.kit_ca13_done",
+              "onceOnly": true,
+              "delayMs": 30000,
+              "askCue": true,
+              "fireDuringMinigame": true,
+              "whenInView": true,
+              "askCueUntil": "kit_ca13_send_choice",
+              "askCueMs": 15000
             }
           ]
         }

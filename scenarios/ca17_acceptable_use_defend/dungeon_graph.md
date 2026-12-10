@@ -2,7 +2,7 @@
 
 # ca17_acceptable_use_defend — Scenario Graph Reference
 
-You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.
+You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week and make five everyday calls: pause the antivirus or not, install the free converter or not, sign in as a colleague or not, where to keep the customer export, and whether to lock the screen. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.
 
 ## Scenario Statistics
 

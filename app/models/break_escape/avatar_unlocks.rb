@@ -208,8 +208,14 @@ module BreakEscape
         atlas = dir.join("#{sprite}.json")
         return false unless atlas.file? && dir.join("#{sprite}_headshot.png").file?
 
-        animations = JSON.parse(atlas.read)['animations']
+        data = JSON.parse(atlas.read)
+        animations = data['animations']
         return false unless animations.is_a?(Hash)
+
+        # A large atlas (frameSize/feetY in its meta, e.g. dagon) is not an 80px body: player.js
+        # hard-codes the 80px body and padding, so such a sprite cannot be a player avatar yet.
+        meta = data['meta']
+        return false if meta.is_a?(Hash) && (meta.key?('frameSize') || meta.key?('feetY'))
 
         REQUIRED_ANIMATIONS.all? do |anim|
           DIRECTIONS.all? { |dir_name| animations.key?("#{anim}_#{dir_name}") }

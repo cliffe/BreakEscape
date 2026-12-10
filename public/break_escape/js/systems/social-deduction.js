@@ -56,6 +56,32 @@ export function cellsOf(deduction, intelFacts) {
     return out;
 }
 
+/**
+ * The hearsay items (mistakes-cost plan 6): intel facts with a `hearsay` block and no `deduction` block, whose suspect
+ * and clue are declared. [{ fact, suspect, clue, slot, source }] in fact order. Never a cell: cellsOf does not read them,
+ * so no evaluation, count or grade ever sees one. A fact that has both blocks is a cell, not hearsay.
+ */
+export function hearsayOf(deduction, intelFacts) {
+    const suspects = new Set(Array.isArray(deduction?.suspects) ? deduction.suspects : []);
+    const clues = cluesOf(deduction);
+    const out = [];
+    for (const [fact, entry] of Object.entries(intelFacts || {})) {
+        const hs = entry && entry.hearsay;
+        if (!hs || entry.deduction || !suspects.has(hs.suspect) || !Object.prototype.hasOwnProperty.call(clues, hs.clue)) continue;
+        out.push({ fact, suspect: hs.suspect, clue: hs.clue, slot: clues[hs.clue].slot, source: typeof hs.source === 'string' ? hs.source : '' });
+    }
+    return out;
+}
+
+/**
+ * What the confirmed cells say about one hearsay item: 'T' (the claim is confirmed), 'F' (a confirmed cell contradicts it)
+ * or 'U' (nothing settles it). Read from the held cells alone, with the same counting as the board's tiles, and the same
+ * answer for a guilty or an innocent subject: no profile, verdict or solution is read.
+ */
+export function hearsayState(item, ctx) {
+    return evalNode({ has: item.clue }, item.suspect, ctx, null, null);
+}
+
 /** Shape check of a rule (§4.3). Returns error strings; empty when the rule is well formed. */
 export function validateRule(rule, clueIds) {
     const known = asSet(clueIds);

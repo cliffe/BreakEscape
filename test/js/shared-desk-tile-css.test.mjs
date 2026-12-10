@@ -23,14 +23,31 @@ test('.shd-tileday never wraps inside a word', () => {
     assert.deepEqual(decl('.shd-tileday', 'overflow-wrap'), ['normal']);
 });
 
-test('.shd-tilecell is wide enough for "Wednesday" and still shrinks no further', () => {
-    const minW = decl('.shd-tilecell', 'min-width');
-    assert.equal(minW.length, 1);
-    assert.ok(parseInt(minW[0], 10) >= 112, `min-width ${minW[0]}`);
+test('.shd-tilecell is a short chip: a day abbreviation fits, and the dock stays one low row', () => {
+    const minW = decl('.shd-tilecell', 'min-width');   // the base rule first, then the narrow-screen override
+    assert.equal(minW.length, 2);
+    assert.ok(parseInt(minW[0], 10) >= 48, `min-width ${minW[0]}`);
     assert.ok(/^1 1 \d+px$/.test(decl('.shd-tilecell', 'flex')[0]));
+    assert.ok(parseInt(decl('.shd-tile', 'min-height')[0], 10) <= 48, 'chips are two short lines high: the day over the pick');
+    assert.deepEqual(decl('.shd-tilecall', 'white-space'), ['nowrap'], 'a pick label never wraps or splits');
+    assert.deepEqual(decl('.shd-tilecall', 'overflow-wrap'), ['normal']);
+});
+test('the desk look and summary action rows stick to the bottom of the frame', () => {
+    for (const sel of ['.shd-look .shd-actions', '.shd-summary .shd-actions']) assert.deepEqual(decl(sel, 'position'), ['sticky']);
 });
 
 test('pixel rules still hold on the tile: 2px border, no radius', () => {
     assert.ok(decl('.shd-tile', 'border').every((b) => /^2px solid/.test(b)));
     assert.deepEqual(decl('.shd-tile', 'border-radius'), []);
+});
+
+test('a narrow-screen rule (max 380px) lets a chip size to its label, with the font, border and radius untouched', () => {
+    const blocks = [...css.matchAll(/@media\s*\(max-width:\s*(\d+)px\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)];
+    const m = blocks.find((b) => b[2].includes('.shd-tilecell'));
+    assert.ok(m, 'a max-width media block styles .shd-tilecell');
+    const w = parseInt(m[1], 10);
+    assert.ok(w >= 360 && w <= 380, `breakpoint ${w}px covers a 360px screen and stays under the 420px look`);
+    assert.ok(/\.shd-tilecell\s*\{[^}]*flex:\s*1 0 auto/.test(m[2]), 'the chip grows to its label, never shrinks below it');
+    assert.ok(/\.shd-tilecell\s*\{[^}]*min-width:\s*0/.test(m[2]), 'the fixed 52px floor is lifted');
+    assert.ok(!/font|border|radius|letter-spacing|padding/.test(m[2]), 'the rule leaves font, border, radius and padding alone');
 });

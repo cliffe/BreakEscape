@@ -718,6 +718,12 @@ const vmSteps = createVmSteps({
       }
       // Read the target before a type so the echo of a flag value can be redacted.
       const typeState = c.action === 'type' ? await page.evaluate(() => window.__test.minigame.getState()) : null;
+      // {"cmd":"mg","action":"take","name":"Officer's robe"}: testers put the item in a field,
+      // not args. Map it, so the take is not sent with no item (no-item-matching:undefined).
+      if (c.action === 'take' && !(c.args && c.args.length)) {
+        const item = c.name ?? c.item ?? c.index;
+        if (item !== undefined) c = { ...c, args: [item] };
+      }
       let r = await page.evaluate(([action, cargs]) => {
         const m = window.__test.minigame;
         if (typeof m[action] !== 'function') return { ok: false, reason: `no-such-action:${action}` };

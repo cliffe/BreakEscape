@@ -18,13 +18,13 @@ const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'social-episode-runner-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
-    'minigames/episode-runner/episode-runner-minigame.js', 'minigames/pretext-prep/pretext-hint.js', 'minigames/episode-runner/episode-model.js',
+    'minigames/episode-runner/episode-runner-minigame.js', 'minigames/pretext-prep/pretext-hint.js', 'minigames/episode-runner/episode-model.js', 'minigames/episode-runner/desk-mode.js',
     'minigames/helpers/step-stepper.js',
     'minigames/episode-runner/step-strip.js', 'minigames/episode-runner/flip-view.js',
     'utils/global-condition.js', 'minigames/episode-runner/debrief-view.js', 'minigames/episode-runner/role-swap.js', 'systems/episode-starter.js',
     'systems/awareness-measure.js', 'systems/global-writer.js',
     'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js',
-    'minigames/inbox-triage/triage-flags.js', 'minigames/inbox-triage/triage-scoring.js', 'systems/phish-rules.js',
+    'minigames/inbox-triage/triage-flags.js', 'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js', 'systems/phish-rules.js',
     'minigames/mail-client/mail-reader.js', 'minigames/mail-client/mail-data.js',
     'ui/influence-bar.js', 'systems/social-influence.js',
     'minigames/framework/minigame-manager.js', 'minigames/framework/base-minigame.js',
@@ -1376,6 +1376,12 @@ test('D227 A1: foldedHeadline prefers the live headline, then the set band for t
     assert.equal(foldedHeadline({ percent: 10 }, set), 'Low band');
     assert.equal(foldedHeadline(null, set), null);
     assert.equal(foldedHeadline({}, set), null);
+    // CA20 R3 M1: with no live headline, the band key saved with the round wins when its percent matches
+    const capped = { bands: [{ min: 0, headline: 'Low band' }, { min: 50, headline: 'Mid band' }, { min: 85, headline: 'Top band' }] };
+    assert.equal(foldedHeadline({ percent: 90 }, capped, { p_percent: 90, p_band: '90:50' }, 'p_'), 'Mid band');
+    assert.equal(foldedHeadline({ percent: 90 }, capped, { p_percent: 90, p_band: '93:50' }, 'p_'), 'Top band', 'another percent: ignored');
+    assert.equal(foldedHeadline({ percent: 90 }, capped, {}, 'p_'), 'Top band', 'an older save: the band for the percent');
+    assert.equal(foldedHeadline({ percent: 90, headline: 'Live one' }, capped, { p_band: '90:50' }, 'p_'), 'Live one');
 });
 
 test('D227 A1: the weakest-skill fallback is the set resultCopy line, else the generic next step for its kinds', () => {

@@ -21,7 +21,7 @@ class ValidateDeclaredFieldsTest < ActiveSupport::TestCase
   test 'the schema declares the five ask-cue eventMapping keys with the engine types' do
     schema = JSON.parse(File.read(File.join(ROOT, 'scripts/scenario-schema.json')))
     props = schema.dig('definitions', 'eventMapping', 'properties')
-    { 'whenPerceivable' => 'boolean', 'askCue' => 'boolean', 'askCueQuiet' => 'boolean',
+    { 'whenPerceivable' => 'boolean', 'whenInView' => 'boolean', 'askCue' => 'boolean', 'askCueQuiet' => 'boolean',
       'askCueUntil' => 'string', 'askCueMs' => 'number' }.each do |key, type|
       assert_equal type, props.dig(key, 'type'), "eventMapping.#{key}"
     end

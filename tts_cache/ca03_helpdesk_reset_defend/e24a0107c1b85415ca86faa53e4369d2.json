@@ -1,0 +1,13 @@
+{
+  "key": "e24a0107c1b85415ca86faa53e4369d2",
+  "npc": "kit_anjali_rao",
+  "text": "I'm just going over to the spare desk. Come and find me there in a minute.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset_defend",
+  "source": "generate",
+  "generated": "2026-12-09",
+  "recorded_at": "2026-12-09T02:15:40Z"
+}

@@ -2814,6 +2814,13 @@ module BreakEscape
       sd
     end
 
+    # Removes the other tooling-only marker, ttsScenario (TtsService.scenario_folder): only
+    # tools/playtest/swap-scenario-game.rb sets it, after rendering. Template output never carries it.
+    def self.strip_tts_scenario!(sd)
+      sd.delete('ttsScenario') if sd.is_a?(Hash)
+      sd
+    end
+
     # Why games#show must send the player to the configuration screen before this game: nil when it
     # need not (a pinned game wears its pin whatever the saved choice is), else :not_selected or
     # :invalid. games#show and tools/playtest/lib/avatar_swap.rb both ask this one method.
@@ -3018,11 +3025,69 @@ module BreakEscape
       card.is_a?(Hash) ? card : nil
     end
 
+    # The ids of room objects (contents included) that something else in the full scenario names
+    # (see ReferencedObjects). Memoised per scenario content and ink mtimes across requests.
+    def referenced_object_ids
+      BreakEscape::ReferencedObjects.ids(scenario_data)
+    end
+
+    # Marks each object in a room copy (contents included) whose id is named elsewhere with
+    # `referenced: true`. The client keeps a scenario object with no text or action of its own live
+    # when it is referenced (card 20b). Runs after the filtering, so a stripped container's
+    # contents are not marked and no id from a room not yet served leaves the server.
+    def mark_referenced_objects!(room)
+      return unless room.is_a?(Hash)
+
+      referenced = referenced_object_ids
+      mark = lambda do |list|
+        Array(list).each do |obj|
+          next unless obj.is_a?(Hash)
+
+          obj['referenced'] = true if obj['id'].is_a?(String) && referenced.include?(obj['id'])
+          mark.call(obj['contents'])
+        end
+      end
+      mark.call(room['objects'])
+    end
+
+    FIGHT_DIFFICULTIES = %w[story standard hard].freeze
+
+    # The fight difficulty the scenario itself calls for, decided over the whole scenario (every room's
+    # NPCs, which the bootstrap strips): an explicit combat.fightDifficulty wins, else "standard" when any
+    # NPC authors a behavior.hostile block, else "story". The browser adds only the player's Story toggle
+    # on top (hostile-config.js resolveFightDifficulty). One word from a fixed set: it says nothing about
+    # which room holds a hostile. Mirrors scenarioAuthorsHostiles in systems/hostile-config.js.
+    # The client learns one bit from it: whether any NPC is hostile-capable. Account-only NPCs (no person
+    # behind them) are skipped.
+    def resolved_fight_difficulty
+      combat = scenario_data['combat']
+      dial = combat.is_a?(Hash) ? combat['fightDifficulty'] : nil
+      return dial if FIGHT_DIFFICULTIES.include?(dial)
+
+      lists = [scenario_data['npcs']]
+      rooms = scenario_data['rooms']
+      lists.concat(rooms.values.map { |room| room.is_a?(Hash) ? room['npcs'] : nil }) if rooms.is_a?(Hash)
+      authors = lists.any? do |list|
+        list.is_a?(Array) && list.any? { |n| n.is_a?(Hash) && !AccessIdentities.account_only?(n) && n['behavior'].is_a?(Hash) && n['behavior']['hostile'].is_a?(Hash) }
+      end
+      authors ? 'standard' : 'story'
+    end
+
     def filtered_scenario_for_bootstrap
       # Returns scenario data without room contents for lazy-loading
       # This significantly reduces initial payload by only sending metadata
       filtered = scenario_data.deep_dup
       self.class.strip_pinned_sprite!(filtered) # tooling state, not for the browser
+
+      # The fight difficulty over the whole scenario (the NPCs are stripped below, so the browser
+      # cannot work it out from rooms it has not loaded). A plain word, never in player_state.
+      # Sent only when it is not "story": the client's own fallback (no hostile authored, or the explicit
+      # combat.fightDifficulty already in this hash) also gives "story", so a scenario with no hostiles
+      # keeps a byte-identical bootstrap (the ops goldens compare it).
+      resolved = resolved_fight_difficulty
+      unless resolved == 'story'
+        filtered['combat'] = (filtered['combat'].is_a?(Hash) ? filtered['combat'] : {}).merge('resolvedFightDifficulty' => resolved)
+      end
 
       # Character atlases the client should preload. NPCs are stripped below, so
       # send only their sprite keys (see public/break_escape/js/systems/character-textures.js).
@@ -3436,6 +3501,9 @@ module BreakEscape
 
       # P10-S1 (deduction plan §4.1): in a case, no item, object or hook in the room ties to a cell
       withhold_case_ties!(room)
+
+      # Card 20b: which objects something else in the scenario names (rooms.js keeps those live)
+      mark_referenced_objects!(room)
 
       room
     end
@@ -9265,6 +9333,7 @@ module BreakEscape
       # player.pinnedSprite is tooling-only (see pinned_sprite): template output never carries it,
       # whatever was interpolated into the template. tools/playtest stamps it after create.
       self.class.strip_pinned_sprite!(scenario_data)
+      self.class.strip_tts_scenario!(scenario_data)
 
       # Inject player preferences into scenario
       inject_player_preferences(self.scenario_data)

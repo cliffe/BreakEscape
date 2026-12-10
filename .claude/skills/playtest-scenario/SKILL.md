@@ -566,7 +566,7 @@ Two need judgement:
 
   - `keySelection: [...]` present → the player holds more than one key, so a *selection* screen is showing first. `clickCanvas` the chosen entry's `x`/`y` (each has a `label`), then re-read state; `keyTarget` appears afterwards.
   - `keyMode: true` with `keyTarget` → one `{"cmd":"mg","action":"clickCanvas","args":[keyTarget.x, keyTarget.y]}` inserts the key, checks the cuts and completes the lock by itself. Report a plain **PASS**.
-  - pick mode → picking is dexterity and cannot be driven. Use `{"cmd":"mg","action":"completeLockpick"}`, which refuses unless the player is genuinely carrying a lockpick kit, and report **PASS (assisted)**.
+  - pick mode → picking is dexterity and cannot be driven. Use `{"cmd":"mg","action":"completeLockpick"}`, which refuses unless the player is genuinely carrying a lockpick kit, and report **PASS (assisted)**. Prefer `{"cmd":"eval","fn":"() => window.__test.pickLock('<door or object id>')"}`: it walks up, opens the lock, switches from key mode and waits for the unlock event. `completeLockpick` now also waits (up to 8 s) until the lock reads open and returns `unlockApplied`, so an `enter` straight after it no longer reads `door-locked`.
   - Mark **BLOCKED** only when the player has no lockpick and no key — i.e. when a real player could not open it either. That is a scenario finding worth reporting.
 - **`flag-station`** reports `requiresExternalVm: true`. See Step 4.
 

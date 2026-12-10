@@ -2,7 +2,7 @@
 
 > Rewritten 2026-12-05 from `scenario.json.erb` and `ink/*.ink` at head `32e072ac16` (branch `feat/m02-story-rework`), then brought up to date on 2026-12-06 for the playtest 2 story rework (field kit and Spare Network Port, lockbox for flag 4, relay hold, port 17 lead hidden until the strike, new route names and death totals). The first-version doc (5 objectives, 15 tasks, SSH-hint flags, the Emma2018 password) is gone. Where this file and `scenario.json.erb` disagree, the scenario wins. Step-by-step play is in `TESTING_WALKTHROUGH.md`.
 
-**Total:** 8 aims, 30 tasks (5 optional). Every task id below is the `taskId` in the scenario.
+**Total:** 9 aims, 31 tasks (5 optional). The ninth aim is `trace_the_sale` ("Who Sold Ghost This Hospital"): unlocked by the briefing's `#unlock_aim`, one task `find_zds_invoice` (type `custom`), completed by the `lore_zds_invoice_found` mapping when flag 2 is accepted. It is not part of `concludeRequires`, and the Emergency Comms Relay needs flag 2 as well as flag 4. Every task id below is the `taskId` in the scenario.
 
 **Status** is the state at the start of the mission. **Completes when** is the in-world trigger: a scenario event mapping, an `onRead`/`onPickup` handler, or an ink `#complete_task` tag. "KO fallback" means the NPC's `taskOnKO` ticks the task if the player knocks them out instead of talking.
 

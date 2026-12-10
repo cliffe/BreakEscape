@@ -163,6 +163,18 @@ def get_frame_size(frames):
 DEFAULT_CANVAS = 80
 DEFAULT_FEET_Y = 69
 
+# canvas="auto" (a large, non-humanoid character such as dagon: 128 to 176 px frames) keeps
+# every frame at native size. The cell is the largest frame; each frame size is centred
+# horizontally (PixelLab grows a canvas symmetrically round the same centre, so the figure
+# does not move between sizes) and its first, standing, frame is put on one shared feet row.
+# The cell size and feet row go into the atlas meta (frameSize, feetY) for npc-sprites.js.
+AUTO_CANVAS = "auto"
+
+
+def canvas_setting(entry):
+    """The converter canvas for a pixellab_characters.json entry: 80 unless it says "auto"."""
+    return AUTO_CANVAS if (entry or {}).get("canvas") == AUTO_CANVAS else DEFAULT_CANVAS
+
 
 def placement_ref(path):
     """
@@ -176,7 +188,7 @@ def placement_ref(path):
     return orig if orig.exists() else path
 
 
-def frame_offsets(character_data, canvas, feet_y):
+def frame_offsets(character_data, canvas, feet_y, info=None):
     """
     Where to paste each frame on the canvas, keyed by source frame size.
 
@@ -188,7 +200,8 @@ def frame_offsets(character_data, canvas, feet_y):
     shared, so animations don't jitter.
 
     Returns ({(w, h): (x, y)}, (canvas_w, canvas_h)). With canvas=0, or when
-    every frame already is canvas-sized, frames are pasted unchanged.
+    every frame already is canvas-sized, frames are pasted unchanged. With canvas="auto" see
+    auto_layout; the feet row it settled on is stored in info["feet_y"] when a dict is given.
     """
     anims = character_data['animations']
     # Every animation starts from a standing pose, so the first frame of each strip gives a
@@ -217,6 +230,11 @@ def frame_offsets(character_data, canvas, feet_y):
             for f in frames[1:]:
                 with Image.open(placement_ref(f)) as img:
                     samples.setdefault(img.size, [])
+    if canvas == AUTO_CANVAS:
+        offsets, cell, auto_feet = auto_layout(samples, pose_samples)
+        if info is not None:
+            info["feet_y"] = auto_feet
+        return offsets, (cell, cell)
     if not canvas or all(size == (canvas, canvas) for size in samples):
         return {size: (0, 0) for size in samples}, next(iter(samples))
     offsets = {}
@@ -229,6 +247,36 @@ def frame_offsets(character_data, canvas, feet_y):
         centre_x = sorted((b[0] + b[2]) // 2 for b in boxes)[len(boxes) // 2]
         offsets[(w, h)] = (canvas // 2 - centre_x, feet_y - feet)
     return offsets, (canvas, canvas)
+
+
+def auto_layout(samples, pose_samples):
+    """
+    Layout for canvas="auto": ({(w, h): (x, y)}, cell, feet_y).
+
+    The cell is the largest frame side. Every size is centred horizontally. The most common
+    frame size (the standing animations) is centred vertically too, which fixes the feet row
+    (its median feet line plus the centring shift); every other size is moved so the feet of
+    its standing first frames land on that row. Offsets are clamped so no frame is cropped.
+    """
+    cell = max(max(w, h) for (w, h) in samples)
+    boxes_by_size = {}
+    for size, boxes in samples.items():
+        boxes = [b for b in boxes if b] or [b for b in pose_samples.get(size, []) if b]
+        boxes_by_size[size] = boxes
+
+    def feet(size):
+        boxes = boxes_by_size[size]
+        return sorted(b[3] for b in boxes)[len(boxes) // 2] if boxes else None
+
+    base = max(samples, key=lambda s: (len(boxes_by_size[s]), s))
+    base_x, base_y = (cell - base[0]) // 2, (cell - base[1]) // 2
+    feet_y = (feet(base) + base_y) if feet(base) is not None else cell - 11
+    offsets = {}
+    for (w, h) in samples:
+        ox = (cell - w) // 2
+        oy = (cell - h) // 2 if (w, h) == base or feet((w, h)) is None else feet_y - feet((w, h))
+        offsets[(w, h)] = (ox, max(0, min(oy, cell - h)))
+    return offsets, cell, feet_y
 
 
 POSE_FEET_MAX_SHIFT = 4
@@ -268,11 +316,12 @@ def pose_feet_shifts(character_data):
 
 
 def create_sprite_sheet(character_data, output_path, padding=2,
-                        canvas=DEFAULT_CANVAS, feet_y=DEFAULT_FEET_Y):
+                        canvas=DEFAULT_CANVAS, feet_y=DEFAULT_FEET_Y, info=None, anim_alias=None):
     """
     Create a sprite sheet from all animation frames.
 
-    Frames smaller than `canvas` are padded up to it (see frame_offset).
+    Frames smaller than `canvas` are padded up to it (see frame_offset). `info`, when a dict,
+    receives "feet_y" for canvas="auto".
     Returns metadata about frame positions for the atlas JSON.
     """
     # Collect all frames in order
@@ -295,7 +344,7 @@ def create_sprite_sheet(character_data, output_path, padding=2,
         raise ValueError("No frames found!")
     
     # Get frame dimensions (assume all frames are same size)
-    offsets, (frame_width, frame_height) = frame_offsets(character_data, canvas, feet_y)
+    offsets, (frame_width, frame_height) = frame_offsets(character_data, canvas, feet_y, info)
     padded = set(offsets.values()) != {(0, 0)}
     shifts = pose_feet_shifts(character_data) if padded else {}
     for (anim_type, direction), dy in sorted(shifts.items()):
@@ -318,6 +367,7 @@ def create_sprite_sheet(character_data, output_path, padding=2,
     
     # Place frames on sprite sheet
     atlas_frames = {}
+    num_aliased = 0
     
     for idx, (frame_path, metadata) in enumerate(zip(all_frames, frame_metadata)):
         col = idx % cols
@@ -360,17 +410,31 @@ def create_sprite_sheet(character_data, output_path, padding=2,
             'direction': metadata['direction']
         }
     
+    # Aliased animations (a character with no death animation plays another one's frames
+    # under that name): same cell on the sheet, so no extra pixels.
+    for alias, source in sorted((anim_alias or {}).items()):
+        if alias in character_data['animations']:
+            continue
+        if source not in character_data['animations']:
+            raise ValueError(f"animation alias {alias} -> {source}: no such animation")
+        for name, entry in sorted(atlas_frames.items()):
+            if entry['animation'] != source:
+                continue
+            atlas_frames[alias + name[len(source):]] = dict(entry, animation=alias)
+            num_aliased += 1
+
     # Save sprite sheet
     sprite_sheet.save(output_path)
     print(f"✓ Created sprite sheet: {output_path}")
     print(f"  Dimensions: {sheet_width}x{sheet_height}")
-    print(f"  Frames: {num_frames}")
+    print(f"  Frames: {num_frames}" + (f" (+{num_aliased} aliased)" if num_aliased else ""))
     print(f"  Frame size: {frame_width}x{frame_height}")
     
     return atlas_frames, frame_width, frame_height, offsets
 
 
-def create_phaser_atlas(character_data, atlas_frames, sprite_sheet_filename, output_path, frame_width, frame_height):
+def create_phaser_atlas(character_data, atlas_frames, sprite_sheet_filename, output_path, frame_width, frame_height,
+                        meta_extra=None):
     """
     Create a Phaser.js-compatible JSON atlas file.
     
@@ -407,6 +471,11 @@ def create_phaser_atlas(character_data, atlas_frames, sprite_sheet_filename, out
         'animations': animations
     }
     
+    # canvas="auto" atlases say how big a cell is and where the feet are (npc-sprites.js builds
+    # the collision body and depth from them). Atlases on the 80x80 canvas get no extra keys.
+    if meta_extra:
+        atlas['meta'].update(meta_extra)
+
     # Add frame data
     for frame_name, frame_data in sorted(atlas_frames.items()):
         atlas['frames'][frame_name] = {
@@ -438,7 +507,7 @@ def create_phaser_atlas(character_data, atlas_frames, sprite_sheet_filename, out
 
 
 def process_character(character_dir, output_dir, key=None, padding=2,
-                      canvas=DEFAULT_CANVAS, feet_y=DEFAULT_FEET_Y):
+                      canvas=DEFAULT_CANVAS, feet_y=DEFAULT_FEET_Y, anim_alias=None):
     """
     Process a single character directory into <key>.png, <key>.json and
     <key>_headshot.png in output_dir.
@@ -492,13 +561,25 @@ def process_character(character_dir, output_dir, key=None, padding=2,
     # Also update headshot filename to use clean_name
     
     # Create sprite sheet
+    layout = {}
     atlas_frames, frame_width, frame_height, offsets = create_sprite_sheet(
         character_data,
         sprite_sheet_path,
         padding=padding,
         canvas=canvas,
         feet_y=feet_y,
+        info=layout,
+        anim_alias=anim_alias,
     )
+    if canvas == AUTO_CANVAS:
+        feet_y = layout["feet_y"]
+        meta_extra = {'frameSize': {'w': frame_width, 'h': frame_height}, 'feetY': feet_y}
+        if anim_alias and 'falling-back-death' in anim_alias:
+            # The death animation is the hit-reaction frames, which already show the body
+            # reeling, so the engine must not also lower a tall sprite by half its height.
+            meta_extra['koDrop'] = 0
+    else:
+        meta_extra = None
 
     # Create atlas JSON
     create_phaser_atlas(
@@ -507,7 +588,8 @@ def process_character(character_dir, output_dir, key=None, padding=2,
         sprite_sheet_filename,
         atlas_path,
         frame_width,
-        frame_height
+        frame_height,
+        meta_extra
     )
 
     # Extract headshot from south direction image (center top 32x32)
@@ -553,6 +635,10 @@ def process_character(character_dir, output_dir, key=None, padding=2,
                 headshot_size = 32
                 left = (img_width - headshot_size) // 2
                 upper = 16
+                if canvas == AUTO_CANVAS:
+                    # A large cell: take the 32px square from the top of the figure instead
+                    bb = south_img.getbbox() or (0, 16, img_width, img_height)
+                    upper = min(bb[1], img_height - headshot_size)
                 right = left + headshot_size
                 lower = upper + headshot_size
                 headshot = south_img.crop((left, upper, right, lower))
@@ -589,9 +675,9 @@ def main():
     )
     parser.add_argument(
         '--canvas',
-        type=int,
+        type=lambda v: v if v == AUTO_CANVAS else int(v),
         default=DEFAULT_CANVAS,
-        help=f'Pad smaller frames up to this square size, 0 to disable (default: {DEFAULT_CANVAS})'
+        help=f'Pad smaller frames up to this square size, 0 to disable, or "{AUTO_CANVAS}" for the largest frame (default: {DEFAULT_CANVAS})'
     )
     parser.add_argument(
         '--feet-y',

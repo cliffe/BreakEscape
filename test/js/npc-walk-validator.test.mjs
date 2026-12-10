@@ -30,6 +30,7 @@ function run(fn, scenario) {
 }
 const walk = (sc) => run('check_npc_walk', sc);
 const pop = (sc) => run('check_npc_pop', sc);
+const reach = (sc) => run('check_walk_target_rooms_reachable', sc);
 const has = (list, frag) => list.some((s) => s.includes(frag));
 const errors = (list) => list.filter((s) => s.startsWith('❌'));
 
@@ -106,10 +107,29 @@ test('a gate that does not name the NPC is an error; one that does is fine', { s
     assert.deepEqual(walk(scenario({ walkIn: { from: 'gate_room' } })), []);
 });
 
-test('a locked, non-gate room is a warning (fades at the doorway)', { skip }, () => {
-    const out = walk(scenario({ walkOut: { to: 'locked_room' } }));
-    assert.deepEqual(errors(out), []);
-    assert.ok(out.some((s) => s.startsWith('⚠️') && s.includes('fade at the doorway')), out.join('\n'));
+test('a locked walk target warns that the NPC only fades at the doorway', { skip }, () => {
+    for (const mapping of [{ walkOut: { to: 'locked_room' } }, { walkIn: { from: 'locked_room' } },
+                           { walkOut: { to: { room: 'locked_room', x: 3, y: 3 } } }]) {
+        const sc = scenario(mapping);
+        assert.deepEqual(errors(walk(sc)), []);
+        const out = reach(sc);
+        assert.equal(out.length, 1, out.join('\n'));
+        assert.ok(out[0].startsWith('⚠️') && out[0].includes('lock is solved') && out[0].includes('fade in at the doorway'), out[0]);
+    }
+});
+
+test('a lockless walk target, the start room and the awareness world room do not warn', { skip }, () => {
+    assert.deepEqual(reach(scenario({ walkIn: { from: 'north_room' } })), []);
+    assert.deepEqual(reach(scenario({ walkIn: { from: 'offscreen' } })), []);
+    assert.deepEqual(reach(scenario({ walkIn: true })), []);
+    // the start room, even when it is locked
+    const sc = scenario({ walkOut: { to: 'locked_room' } });
+    sc.startRoom = 'locked_room';
+    assert.deepEqual(reach(sc), []);
+    // the awareness world room
+    const aw = scenario({ walkOut: { to: 'locked_room' } });
+    aw.social = { awarenessEpisode: { world: { room: 'locked_room' } } };
+    assert.deepEqual(reach(aw), []);
 });
 
 test('a tile outside the room is an error', { skip }, () => {

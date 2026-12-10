@@ -16,7 +16,7 @@ Review round 1 added two more pieces so the music follows the count at the momen
 
 - Hide: `NPCBehaviorManager.setNPCVisible(id, false)` emits `npc_hidden { npcId, wasHostile: true }` when the NPC is hostile and not KO'd (after recording the state, before any sprite work, so it also fires when the sprite does not exist yet). The `all_hostiles_ko` handler listens to `npc_hidden` as well as `npc_ko`, so hiding the last conscious hostile ends the fight with no later KO. A peaceful or KO'd NPC emits nothing.
 - Reveal: `setNPCVisible(id, true)` on a hostile, not KO'd NPC that was hidden (by a mapping record, `isVisible === false`, or a hidden sprite) calls `announceRestoredHostile`, which emits `npc_hostile_state_changed { isHostile: true, restored: true }`. The fight music returns, and a mission that wants to ignore a restored announcement can test `restored`.
-- Reload: `NPCBehavior`'s constructor keeps `hostile = true` and the tint for a restored hostile but skips `announceRestoredHostile` while `isHiddenByMapping` is true. It is announced when revealed instead. A hostile no mapping hid is announced as before.
+- Reload: `NPCBehavior`'s constructor keeps `hostile = true` (the hostile health-bar marker shows once announced) for a restored hostile but skips `announceRestoredHostile` while `isHiddenByMapping` is true. It is announced when revealed instead. A hostile no mapping hid is announced as before.
 
 Why not skip every hidden NPC: an NPC that starts hidden (`behavior.initiallyHidden`) has no record, so it keeps counting, exactly as on main. A reveal records `true`, so it counts as before; hiding it again records `false`.
 

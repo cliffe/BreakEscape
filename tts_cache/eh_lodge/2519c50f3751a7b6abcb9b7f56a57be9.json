@@ -1,0 +1,13 @@
+{
+  "key": "2519c50f3751a7b6abcb9b7f56a57be9",
+  "npc": "ded_l_handler",
+  "text": "Five members are under suspicion. Your casebook lists the signs of a cultist, and what you've found on each.",
+  "voice": "Charon",
+  "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-09",
+  "recorded_at": "2026-12-09T11:20:01Z"
+}

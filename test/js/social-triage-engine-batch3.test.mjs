@@ -30,7 +30,7 @@ const dir = mkdtempSync(join(tmpdir(), 'social-triage-batch3-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
     'minigames/helpers/step-stepper.js',
-    'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/triage-scoring.js',
+    'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js',
     'utils/global-condition.js', 'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-flags.js',
     'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/inbox-triage/triage-comparison.js',
     'minigames/inbox-triage/header-panel.js',
@@ -331,7 +331,7 @@ test('the CA-12 reception-desk sets show no phone wording on their visitor cards
         const start = txt.indexOf('"id": "e12_reception_desk"');
         assert.ok(start > 0, f);
         const set = txt.slice(start);
-        assert.match(set, /"kind": \{ "call": "Visitor" \}/, f);
+        assert.match(set, /"kind":\s*\{\s*"call":\s*"Visitor"\s*\}/, f); // whitespace-tolerant: the generator pretty-prints it over three lines
         assert.match(set, /"callHeading": "Visitor at reception"/, f);
         const calls = set.match(/"kind": "call",/g) || [];
         assert.equal(calls.length, 6, f);

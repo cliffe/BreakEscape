@@ -135,6 +135,30 @@ export function setDoorwayProvider(fn) { doorwayProvider = typeof fn === 'functi
 
 const DOOR_HALF_WIDTH = 16;  // a door tile
 const DOOR_DEPTH = 32;       // along the wall: its two wall rows / the wall tile either side
+const GAP_FLOOR_REACH = 24;  // a body length of floor in front of a doorway that a waiting fighter must keep clear
+
+/**
+ * The door gaps of a room as padded rects ({ left, right, top, bottom }): where the doorway sits in its wall,
+ * plus `pad` px on every side. Used to keep a waiting fighter out of a doorway (attack tokens, slice 5).
+ */
+export function doorGapRects(roomId, pad = 0) {
+    if (!doorwayProvider || !roomId) return [];
+    let doors;
+    try { doors = doorwayProvider(roomId) || []; } catch (e) { return []; }
+    return doors.map(d => {
+        const side = d.direction === 'east' || d.direction === 'west';
+        const hw = side ? DOOR_DEPTH : DOOR_HALF_WIDTH;
+        const hh = side ? DOOR_HALF_WIDTH : DOOR_DEPTH;
+        const r = { left: d.x - hw, right: d.x + hw, top: d.y - hh, bottom: d.y + hh };
+        // The rect must reach a body length onto the floor on the room side: a north door sits in a two-row back wall, so its
+        // plain rect ends where the floor begins (measured live: 0 px of floor, slice 5 R1 m5); an east or west door's covers 14 px.
+        // A south door's already reaches 32 px up into the room.
+        if (d.direction === 'north') r.bottom += GAP_FLOOR_REACH;
+        else if (d.direction === 'east') r.left -= GAP_FLOOR_REACH - 14;
+        else if (d.direction === 'west') r.right += GAP_FLOOR_REACH - 14;
+        return { left: r.left - pad, right: r.right + pad, top: r.top - pad, bottom: r.bottom + pad };
+    });
+}
 
 /** Does the segment a-b touch the axis-aligned rect (Liang-Barsky)? */
 function segmentHitsRect(a, b, r) {
@@ -300,7 +324,9 @@ export function interactionLineClear(player, target, opts = {}) {
  * A feet position the player can walk to and use `target` from: within `range`
  * of it (sprite centre to target centre, as interactions.js measures) and with
  * no wall between. Shortest straight walk wins. pfm: the pathfinding manager
- * (findNearestWalkableWorldCell). Null when nothing fits.
+ * (findNearestWalkableWorldCell). Null when nothing fits. opts.centre: the point
+ * the rings (and the default reach) centre on, when it is not the target's own
+ * x/y (a tall NPC's reach centre sits _reachDy below her sprite centre).
  */
 export function findClearStandPoint(target, player, pfm, range, opts = {}) {
     if (!target || !player || !pfm?.findNearestWalkableWorldCell) return null;
@@ -308,7 +334,8 @@ export function findClearStandPoint(target, player, pfm, range, opts = {}) {
     if (!feet) return null;
     const footDx = feet.x - player.x, footDy = feet.y - player.y;
     const room = opts.room;
-    const reachOf = opts.reachOf || ((c) => Math.hypot(c.x - footDx - target.x, c.y - footDy - target.y));
+    const ctr = opts.centre || target;
+    const reachOf = opts.reachOf || ((c) => Math.hypot(c.x - footDx - ctr.x, c.y - footDy - ctr.y));
     // Walkable cells are coarse (a desk in front of the target can leave the
     // nearest one ~28px off), so allow up to 1px short of the full range
     const maxReach = opts.maxReach ?? range - 1;
@@ -319,12 +346,13 @@ export function findClearStandPoint(target, player, pfm, range, opts = {}) {
         for (let a = 0; a < steps; a++) {
             const ang = (a / steps) * Math.PI * 2;
             const c = pfm.findNearestWalkableWorldCell(
-                target.x + Math.cos(ang) * r + footDx, target.y + Math.sin(ang) * r + footDy, 3);
+                ctr.x + Math.cos(ang) * r + footDx, ctr.y + Math.sin(ang) * r + footDy, 3);
             if (!c) continue;
             const key = `${Math.round(c.x)},${Math.round(c.y)}`;
             if (seen.has(key)) continue;
             seen.add(key);
             if (reachOf(c) > maxReach) continue;
+            if (opts.accept && !opts.accept(c)) continue;   // a caller's own test (the retry wants a clear straight line from the feet)
             if (!wallClearFrom({ x: c.x, y: c.y, half: feet.half }, target, { room, occ: opts.occ })) continue;
             const walk = Math.hypot(c.x - feet.x, c.y - feet.y);
             if (walk < bestWalk) { best = { x: c.x, y: c.y }; bestWalk = walk; }

@@ -1,0 +1,52 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {},
+  "steps": [
+    {
+      "note": "v3 report: the visitor answers, then Lorna's log writes the flags once"
+    },
+    {
+      "set": {
+        "ca12d_v3_there": true
+      }
+    },
+    {
+      "talk": "v3",
+      "knot": "start",
+      "picks": [
+        "get facilities"
+      ]
+    },
+    {
+      "expect": {
+        "ca12d_v3_verdict": "report"
+      }
+    },
+    {
+      "talk": "lorna",
+      "knot": "log_v3",
+      "picks": [
+        "hi-vis",
+        "left to wander",
+        "That's it"
+      ]
+    },
+    {
+      "expect": {
+        "ca12d_v3_flags": "uniform_pretext,no_escort"
+      }
+    },
+    {
+      "talk": "lorna",
+      "knot": "log_v3"
+    },
+    {
+      "notSaid": [
+        "Already in the book"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

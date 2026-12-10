@@ -1254,7 +1254,8 @@ export function startIntelBoardMinigame(sprite, options = {}) {
     // `view` and `allowSubmit` only when given, so a launch without them passes today's params.
     // allowSubmit only from a placed object (it carries objectId); a tag or mapping launch never closes the case.
     if (options.view) params.view = options.view;
-    if (data.allowSubmit) params.allowSubmit = !!sprite?.objectId;
+    // A carried casebook never submits: tray items carry objectId 'inventory_' + id (systems/inventory.js).
+    if (data.allowSubmit) params.allowSubmit = !!sprite?.objectId && !String(sprite.objectId).startsWith('inventory_');
     window.MinigameFramework.startMinigame('intel-board', null, socialOverlayParams(params));
 }
 window.startIntelBoardMinigame = startIntelBoardMinigame;

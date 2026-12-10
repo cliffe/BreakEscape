@@ -26,7 +26,7 @@ if (mode === 'path2') {
   await sleep(2500);
   await snap('porch');
   await ringBack('porch');
-  await talk('Read out the alarm code', 'porchRead');
+  await talk('Go on then', 'porchRead');
   R.afterPorch = await GV();
 }
 const seed = JSON.parse(seedJson);

@@ -37,13 +37,13 @@
     {
       "aimId": "attacker_morning_aim",
       "title": "The attacker's morning",
-      "description": "Partway through the kiosk it sends you to the café as the attacker, with a box that copies Wi-Fi.",
+      "description": "Before the café opens the kiosk sends you in as the attacker, with a box that copies Wi-Fi. You can skip this part.",
       "status": "active",
       "order": -1,
       "tasks": [
         {
           "taskId": "plant_the_box",
-          "title": "When the kiosk sends you: plant the box in the big leafy plant in the corner, past the tables, and copy its Wi-Fi",
+          "title": "Plant the box in the big leafy plant in the far corner of the café (not the fig by the door), then copy its Wi-Fi",
           "type": "custom",
           "optional": true,
           "status": "active"
@@ -130,6 +130,8 @@
     "ca20_copy_closed": false,
     "ca20_hotspot_used": false,
     "ca20_wifi_nudge": false,
+    "ca20_wifi_nudge_held": false,
+    "wifi_panel_open": false,
     "ca20_laptop_read": false,
     "ca20_ordered": false,
     "ca20_call_due": false,
@@ -151,6 +153,8 @@
     "ca20_wifi_pick": "",
     "ca20_laptop_pick": "",
     "ca20_laptop_left_lit": false,
+    "ca20_laptop_hold": false,
+    "ca20_laptop_offered": false,
     "ca20_call_pick": "",
     "ca20_cap_hit": false
   },
@@ -210,11 +214,12 @@
         "bands": [
           {
             "min": 85,
-            "headline": "Well done: you spotted the traps and knew why"
+            "headline": "Every trap caught: well done",
+            "zeroCapHeadline": "Every trap caught: check you can name what gave each one away"
           },
           {
             "min": 60,
-            "headline": "Getting there: a few traps slipped past"
+            "headline": "Getting there: check the traps again and name what gave each one away"
           },
           {
             "min": 0,
@@ -659,6 +664,7 @@
         "noBlameLine": "Reading a screen over someone's shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
         "teamLine": "By reporting or checking {n} of these rather than acting on them, you kept a trap away from the rest of your team.",
         "mondayCard": "On Monday, three things: turn on the screen lock and auto-lock on your own phone if they're not on already; set your devices to forget public Wi-Fi networks and turn off auto-join, so they don't rejoin a look-alike by themselves; and save the 24/7 service desk number in your phone, so if you lose a work device you can report it on the spot. Report anything at work using the route in the box below.",
+        "endCardHabit": "Use the VPN when working away; never type your work password on a Wi-Fi page.",
         "habitLine": "When you work away from the office, connect through the VPN and never type your work password into a Wi-Fi sign-in page.",
         "defendOnly": "A look-alike network, or a page after your work password, catches careful people on the road. Any you were caught out by are shown below, with what gives each one away.",
         "conceptPanel": [
@@ -905,11 +911,11 @@
             {"eventPattern": "room_entered:cafe_porch", "setGlobal": {"ca20_outside": true, "ca20_in_cafe": false}, "cooldown": 0},
             {"eventPattern": "room_entered:cafe", "setGlobal": {"ca20_outside": false, "ca20_in_cafe": true}, "cooldown": 0},
             {"eventPattern": "room_entered:training_room", "setGlobal": {"ca20_outside": false, "ca20_in_cafe": false}, "cooldown": 0},
-            {"eventPattern": "global_variable_changed:ca20_wifi_pick", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
-            {"eventPattern": "global_variable_changed:ca20_ordered", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
-            {"eventPattern": "global_variable_changed:ca20_call_ended", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
+            {"eventPattern": "global_variable_changed:ca20_wifi_pick", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done && !globalVars.ca20_laptop_hold", "setGlobal": {"ca20_cafe_done": true}},
+            {"eventPattern": "global_variable_changed:ca20_ordered", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done && !globalVars.ca20_laptop_hold", "setGlobal": {"ca20_cafe_done": true}},
+            {"eventPattern": "global_variable_changed:ca20_call_ended", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done && !globalVars.ca20_laptop_hold", "setGlobal": {"ca20_cafe_done": true}},
             {"eventPattern": "global_variable_changed:ca20_cafe_done", "condition": "value === true && globalVars.ca20_cafe_open === true", "bark": "That's your day. Back to the kiosk when you're ready."},
-            {"eventPattern": "global_variable_changed:ca20_wifi_nudge", "condition": "value === true && !globalVars.ca20_cafe_done && globalVars.ca20_wifi_pick === '' && !globalVars.ca20_hotspot_used && !globalVars.ca20_venue_accepted && !globalVars.ca20_copy_closed && !globalVars.ca20_copy_signed_in", "bark": "You still haven't got online. Your laptop's on your table."},
+            {"eventPattern": "global_variable_changed:ca20_wifi_nudge", "condition": "value === true && !globalVars.wifi_panel_open && !globalVars.ca20_cafe_done && globalVars.ca20_wifi_pick === '' && !globalVars.ca20_hotspot_used && !globalVars.ca20_venue_accepted && !globalVars.ca20_copy_closed && !globalVars.ca20_copy_signed_in", "bark": "You still haven't got online. Your laptop's on your table."},
             {"eventPattern": "global_variable_changed:ca20_cafe_warn", "condition": "value === true && !globalVars.ca20_cafe_done", "bark": "Time's nearly up. Finish what you're doing and head back."},
             {"eventPattern": "global_variable_changed:ca20_twin_guest", "condition": "value === true", "onceOnly": true, "completeTask": "plant_the_box"},
             {"eventPattern": "global_variable_changed:ca20_trap_done", "condition": "value === true && !globalVars.ca20_twin_guest", "onceOnly": true, "skipTask": "plant_the_box"},
@@ -924,7 +930,15 @@
             {"eventPattern": "global_variable_changed:ca20_cap_hit", "condition": "value === true && globalVars.ca20_call_due === true && !globalVars.ca20_call_ended", "bark": "Lorna still needs that call finished. Answer if she's ringing, or ring her back, then finish up at the kiosk."},
             {"eventPattern": "global_variable_changed:ca20_hotspot_used", "condition": "value === true && globalVars.ca20_cafe_open === true && globalVars.ca20_copy_closed === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "joined_copy_moved"}},
             {"eventPattern": "global_variable_changed:ca20_venue_accepted", "condition": "value === true && globalVars.ca20_cafe_open === true && globalVars.ca20_copy_closed === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "joined_copy_moved"}},
-            {"eventPattern": "network_joined", "condition": "data.apId === 'cafe_guest_ap' && globalVars.ca20_cafe_open === true && globalVars.ca20_copy_closed === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "joined_copy_moved"}}
+            {"eventPattern": "network_joined", "condition": "data.apId === 'cafe_guest_ap' && globalVars.ca20_cafe_open === true && globalVars.ca20_copy_closed === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "joined_copy_moved"}},
+            {"eventPattern": "global_variable_changed:ca20_wifi_nudge", "condition": "value === true && globalVars.wifi_panel_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_wifi_pick === '' && !globalVars.ca20_hotspot_used && !globalVars.ca20_venue_accepted && !globalVars.ca20_copy_closed && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_nudge_held": true}},
+            {"eventPattern": "global_variable_changed:wifi_panel_open", "condition": "value === false && globalVars.ca20_wifi_nudge_held === true && !globalVars.ca20_cafe_done && globalVars.ca20_wifi_pick === '' && !globalVars.ca20_hotspot_used && !globalVars.ca20_venue_accepted && !globalVars.ca20_copy_closed && !globalVars.ca20_copy_signed_in", "onceOnly": true, "barkDelay": 2500, "bark": "You still haven't got online. Your laptop's on your table."},
+            {"eventPattern": "global_variable_changed:ca20_laptop_read", "condition": "value === true && !globalVars.ca20_cafe_done", "onceOnly": true, "delayMs": 2500, "bark": "That man is reading your screen. You left it unlocked."},
+            {"_comment": "Laptop hold release, kept on this always-loaded host: Kofi's own mappings only listen once the café has loaded, so after a reload they miss a call that ends in the training room. The call ended and the player had already settled the laptop (took it, or locked it): nothing left to offer. Two mappings (no || in conditions).", "eventPattern": "global_variable_changed:ca20_call_ended", "condition": "value === true && globalVars.ca20_laptop_hold === true && globalVars.ca20_laptop_pick !== '' && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_laptop_hold": false}, "cooldown": 0},
+            {"eventPattern": "global_variable_changed:ca20_call_ended", "condition": "value === true && globalVars.ca20_laptop_hold === true && globalVars.ca20_laptop_pick === '' && globalVars.player_laptop_screen_locked === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_laptop_hold": false}, "cooldown": 0},
+            {"_comment": "Hold released (here or by Kofi's chat closing): close the café day if everything else is already done (the same test as the cafe_done mappings above).", "eventPattern": "global_variable_changed:ca20_laptop_hold", "condition": "value === false && globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}, "cooldown": 0},
+            {"_comment": "The call ended, the laptop is still lit and unanswered, and Kofi's chat has not opened (his café has not loaded since a reload, or it was queued out): after a few seconds release the hold without the chat, so the day closes. When Kofi's chat did fire it has set ca20_laptop_offered, so this does nothing.", "eventPattern": "global_variable_changed:ca20_call_ended", "condition": "value === true && globalVars.ca20_laptop_hold === true && !globalVars.ca20_laptop_offered && !globalVars.ca20_cafe_done", "delayMs": 6000, "setGlobal": {"ca20_laptop_hold": false}, "cooldown": 0},
+            {"_comment": "The player came back to the laptop before the call ended: Kofi's 'that your laptop?' line would be said to someone sitting at it, so release the hold without the chat. Leaving it lit again sets the hold again.", "eventPattern": "workstation_owner_returned:player_laptop", "condition": "globalVars.ca20_laptop_hold === true && !globalVars.ca20_call_ended && !globalVars.ca20_laptop_offered && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_laptop_hold": false}, "cooldown": 0}
           ]
         },
         {
@@ -1242,7 +1256,8 @@
             },
             {
               "eventPattern": "workstation_owner_left:player_laptop",
-              "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''",
+              "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === '' && !globalVars.ca20_laptop_offered && !globalVars.ca20_call_due",
+              "setGlobal": { "ca20_laptop_offered": true },
               "onceOnly": true,
               "conversationMode": "person-chat",
               "targetKnot": "laptop_open",
@@ -1253,6 +1268,65 @@
               "condition": "value === true && !globalVars.ca20_cafe_done",
               "onceOnly": true,
               "bark": "Is that your phone going, love?"
+            },
+            {
+              "_comment": "Twin of the laptop_open mapping above for after Lorna's call: the validator's conditions take no || so '!call_due || call_ended' is two mappings. Appended last so eventMappings indexes stay put.",
+              "eventPattern": "workstation_owner_left:player_laptop",
+              "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === '' && globalVars.ca20_call_due === true && globalVars.ca20_call_ended === true && !globalVars.ca20_laptop_offered",
+              "setGlobal": { "ca20_laptop_offered": true },
+              "onceOnly": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "laptop_open",
+              "cooldown": 0
+            },
+            {
+              "_comment": "Left the lit laptop while Lorna's call was pending: the laptop_open mappings above are gated off, so note it here. ca20_laptop_hold keeps ca20_cafe_done from closing the day until Kofi's beat has resolved after the call.",
+              "eventPattern": "workstation_owner_left:player_laptop",
+              "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === '' && !globalVars.ca20_laptop_offered && globalVars.ca20_call_due === true && !globalVars.ca20_call_ended",
+              "setGlobal": { "ca20_laptop_hold": true },
+              "cooldown": 0
+            },
+            {
+              "_comment": "The call has ended and the laptop was left lit during it: Kofi's laptop_open chat opens now, once.",
+              "eventPattern": "global_variable_changed:ca20_call_ended",
+              "condition": "value === true && globalVars.ca20_laptop_hold === true && globalVars.ca20_laptop_pick === '' && !globalVars.player_laptop_screen_locked && !globalVars.ca20_laptop_offered && !globalVars.ca20_cafe_done",
+              "fireOnlyWhenLoaded": true,
+              "setGlobal": { "ca20_laptop_offered": true },
+              "onceOnly": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "laptop_open",
+              "cooldown": 0
+            },
+            {
+              "_comment": "Moved to Zainab Hussain in this commit; neutralised here so the landed mapping index stays put (the condition can never be true). Original: The call ended and the player had already settled the laptop (locked it or took it): nothing left to offer, release the hold. Two mappings (no || in conditions) that exclude the chat mapping above.",
+              "eventPattern": "global_variable_changed:ca20_call_ended",
+              "condition": "globalVars.ca20_moved_never === true",
+              "fireOnlyWhenLoaded": true,
+              "setGlobal": { "ca20_laptop_hold": false },
+              "cooldown": 0
+            },
+            {
+              "_comment": "Moved to Zainab Hussain in this commit; neutralised here so the landed mapping index stays put (the condition can never be true). ",
+              "eventPattern": "global_variable_changed:ca20_call_ended",
+              "condition": "globalVars.ca20_moved_never === true",
+              "fireOnlyWhenLoaded": true,
+              "setGlobal": { "ca20_laptop_hold": false },
+              "cooldown": 0
+            },
+            {
+              "_comment": "Kofi's laptop_open chat has closed (answered or closed with X): release the hold.",
+              "eventPattern": "conversation_closed:cafe_barista",
+              "condition": "globalVars.ca20_laptop_hold === true && globalVars.ca20_laptop_offered === true && globalVars.ca20_call_ended === true",
+              "setGlobal": { "ca20_laptop_hold": false },
+              "cooldown": 0
+            },
+            {
+              "_comment": "Moved to Zainab Hussain in this commit; neutralised here so the landed mapping index stays put (the condition can never be true). Original: Hold released: close the café day if everything else is already done (the same test as the cafe_done mappings in the training-room block).",
+              "eventPattern": "global_variable_changed:ca20_laptop_hold",
+              "condition": "globalVars.ca20_moved_never === true",
+              "fireOnlyWhenLoaded": true,
+              "setGlobal": { "ca20_cafe_done": true },
+              "cooldown": 0
             }
           ]
         },
@@ -1526,8 +1600,7 @@
           "name": "Cups",
           "sprite": "coffee_cups1",
           "position": { "x": 5.1, "y": 2.1, "elevation": 30 },
-          "takeable": false,
-          "observations": "A stack of paper cups by the till."
+          "takeable": false
         },
         {
           "type": "chalkboard",
@@ -1668,8 +1741,7 @@
           "name": "Planter",
           "sprite": "planter_fig1",
           "position": { "x": 1.2, "y": 4.9 },
-          "takeable": false,
-          "observations": "A fig in a planter by the door."
+          "takeable": false
         },
         {
           "type": "laptop",
@@ -1729,8 +1801,7 @@
           "name": "Bench",
           "sprite": "aw_chair_w_slate1",
           "position": { "x": 7.5, "y": 2.2 },
-          "takeable": false,
-          "observations": "The other end of the bench."
+          "takeable": false
         }
       ]
     }

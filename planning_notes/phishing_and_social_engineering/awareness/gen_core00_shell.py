@@ -344,6 +344,7 @@ TASK = 'complete_brief'
 
 META = {
     'display_name': 'Before you start: how this works',
+    'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
     'description': "A short brief shown before your first episode at Quayholt Insurance. It covers how the course works, that nothing real is asked for, what is recorded and who sees it, the habit to keep, and how to report. There is nothing to get wrong.",
     'organiser_note': "place this as the opening mission so a learner meets it before their first episode.",
     'difficulty_level': 1,

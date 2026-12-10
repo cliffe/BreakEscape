@@ -165,6 +165,7 @@ test('CA: keep looking around raises one pointer toast back to the kiosk and the
     assert.equal(toasts.length, 1);
     assert.equal(toasts[0][0], E.CA_KEEP_HINT);
     assert.match(toasts[0][0], /kiosk/);
+    assert.deepEqual(toasts[0][4], { whole: true });
     // ending the episode raises no pointer
     setup(true);
     toasts.length = 0;

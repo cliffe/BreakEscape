@@ -110,7 +110,8 @@
           "portrait": null,
           "avatar": null
         }
-      ]
+      ],
+      "referenced": true
     },
     {
       "id": "store_note",

@@ -83,7 +83,8 @@ import { deskBoxModeFor, tableBodyBox, isFixedChair, chairMotion } from '../syst
 import { blockFor, bodyOfBlock } from '../systems/seat-box.js';
 import { chooseAmbient } from '../systems/ambient-choice.js';
 import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.js';
-import { describeDecor, decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
+import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
+import { dropHandCursorIfInert, isInertScenarioObject } from '../utils/inert-object.js';
 
 // True when the saved inventory (restored on reload) holds this room-map item
 function heldInSavedInventory(id) {
@@ -386,6 +387,11 @@ function applyScenarioProperties(sprite, scenarioObj, roomId, index) {
     // removeItemFromRoom sends the correct id when the player picks it up.
     sprite.objectId = scenarioObj.id || `${roomId}_${scenarioObj.type}_${index}`;
     sprite.setInteractive({ useHandCursor: true });
+    sprite.inertDecor = false;   // authored data: the decor default (dropHandCursorIfInert) no longer applies
+    // A scenario object with no observation, text or action is undressed decor: no highlight, no hand
+    // cursor, no use pose, nothing on click (utils/inert-object.js). The Object.keys copy below can
+    // still set interactable from the data, so the verdict is applied after it.
+    const inertScenario = isInertScenarioObject(scenarioObj);
     
     // Store all scenario properties for interaction system
     // IMPORTANT: Skip Phaser-internal / placement-reserved properties:
@@ -402,6 +408,12 @@ function applyScenarioProperties(sprite, scenarioObj, roomId, index) {
     // Ensure phones are always interactable (override scenario data if needed)
     if (scenarioObj.type === 'phone') {
         sprite.interactable = true;
+    }
+
+    if (inertScenario) {
+        sprite.interactable = false;
+        sprite.inertDecor = true;
+        if (sprite.input) sprite.input.cursor = undefined;   // the zone stays; only the hand goes
     }
     
     // Log applied data for debugging
@@ -2358,8 +2370,9 @@ export function createRoom(roomId, roomData, position) {
                             type: 'table',
                             takeable: false,
                             readable: false,
-                            observations: scenarioObj.observations || describeDecor(textureKey)
+                            observations: scenarioObj.observations || ''
                         };
+                        dropHandCursorIfInert(tableSprite);   // no text and no action: no hand cursor
 
                         // Depth: same formula as regular objects (bottom-Y + 0.5)
                         const tableDepth = (tableSprite.y + tableSprite.height) + 0.5;
@@ -2947,7 +2960,7 @@ export function createRoom(roomId, roomData, position) {
                             type: 'table',  // Mark explicitly as table type
                             takeable: false,
                             readable: false,
-                            observations: describeDecor(imageName)
+                            observations: ''   // undressed decor has no authored description: clicking it shows nothing
                         };
                         console.log(`Applied table properties to ${imageName}`);
                     }
@@ -2961,7 +2974,7 @@ export function createRoom(roomId, roomData, position) {
                             type: cleanName,
                             takeable: false,
                             readable: false,
-                            observations: describeDecor(imageName)
+                            observations: ''   // undressed decor has no authored description: clicking it shows nothing
                         };
                         console.log(`Applied default properties to ${type} ${imageName} -> ${cleanName}`);
 
@@ -3006,6 +3019,10 @@ export function createRoom(roomId, roomData, position) {
                     // Note: Click handling is now done by the main scene's pointerdown handler
                     // which checks for all objects at the clicked position
                     
+                    // Undressed decor (no authored text, no action) gets no hand cursor; a scenario object
+                    // applied to this sprite later sets its own cursor again (applyScenarioProperties)
+                    dropHandCursorIfInert(sprite);
+
                     console.log(`Created Tiled object: ${sprite.objectId} at (${sprite.x}, ${sprite.y})`);
                     
                     return { sprite, type };
@@ -3527,6 +3544,8 @@ export function unloadNPCSprites(roomId) {
         
         roomData.npcSprites.forEach(sprite => {
             if (sprite && !sprite.destroyed) {
+                // A swing on a destroyed sprite never completes: close its record and give back its attack token now
+                if (sprite.npcId) { window.npcCombat?.cancelAttack?.(sprite.npcId, 'phase'); window.npcCombat?.clearHold?.(sprite.npcId); }
                 NPCSpriteManager.destroyNPCSprite(sprite);
             }
         });

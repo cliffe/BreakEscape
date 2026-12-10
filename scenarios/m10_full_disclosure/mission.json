@@ -1,5 +1,6 @@
 {
   "display_name": "Full Disclosure",
+  "playtest": "not_ready",
   "description": "Tomb Gamma, a Cold War bunker under Montana. At six o'clock the man behind ENTROPY's plan releases every weakness SAFETYNET ever catalogued to every city at once. Raid the bunker with Task Force Null, take his systems one host at a time, find the sleeper on your own team, and decide at his console what happens to the database, and to him.",
   "difficulty_level": 3,
   "secgen_scenario": "break_escape/safetynet/m10_full_disclosure.xml",

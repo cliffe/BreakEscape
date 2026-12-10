@@ -1,0 +1,68 @@
+{
+  "note": "Bystander baseline with real F presses (R1 M2, 10 Dec 2026, port 3742, fps throttle 20). Small: one run each, not a statistical baseline. A bystander has no behavior.hostile block; its damage is never scaled.",
+  "lab_scanning_reconnaissance_specialist_mash": {
+    "presses": 28,
+    "hostileAfterPress": 2,
+    "counters": {
+      "started": 2,
+      "landed": 0,
+      "blocked": 0,
+      "parried": 0,
+      "cancelledByHit": 0,
+      "cancelledByPoise": 0,
+      "cancelledByGuardBreak": 0,
+      "cancelledByPhase": 0,
+      "missedRange": 2,
+      "missedWall": 0,
+      "pausedByUI": 0,
+      "timeout": 0
+    },
+    "npcKo": true,
+    "damage": 10,
+    "difficulty": "story"
+  },
+  "m02_receptionist_mash": {
+    "presses": 27,
+    "hostileAfterPress": 2,
+    "counters": {
+      "started": 2,
+      "landed": 0,
+      "blocked": 0,
+      "parried": 0,
+      "cancelledByHit": 0,
+      "cancelledByPoise": 0,
+      "cancelledByGuardBreak": 0,
+      "cancelledByPhase": 0,
+      "missedRange": 2,
+      "missedWall": 0,
+      "pausedByUI": 0,
+      "timeout": 0
+    },
+    "npcKo": true
+  },
+  "m02_receptionist_stand_after_first_punch": {
+    "hostileAfterPress": 2,
+    "damagePerHit": [
+      10,
+      10,
+      10
+    ],
+    "counters": {
+      "started": 4,
+      "landed": 3,
+      "blocked": 0,
+      "parried": 0,
+      "cancelledByHit": 0,
+      "cancelledByPoise": 0,
+      "cancelledByGuardBreak": 0,
+      "cancelledByPhase": 0,
+      "missedRange": 1,
+      "missedWall": 0,
+      "pausedByUI": 0,
+      "timeout": 0
+    },
+    "difficulty": "story",
+    "scenarioValue": "story",
+    "bystander": true
+  }
+}

@@ -270,6 +270,30 @@
     "imported": "2026-12-03",
     "sit_from": "5fbc5b17-5462-47bb-8f29-e1070926d79f"
   },
+  "dagon": {
+    "character_id": "4ad27e6a-48a0-45e3-95b6-a6a31a444ef7",
+    "name": "Dagon, lovecraftian deep one, fish man.",
+    "size": {
+      "width": 128,
+      "height": 128
+    },
+    "imported": "2026-12-09",
+    "anim_map": {
+      "v3:idle breathing": "breathing-idle"
+    },
+    "anim_crop": {
+      "breathing-idle": {
+        "cell": 128,
+        "shift": {
+          "west": [
+            6,
+            0
+          ]
+        }
+      }
+    },
+    "canvas": "auto"
+  },
   "dani_okonkwo": {
     "character_id": "767f499f-074f-4067-bdb4-6f2b84789e48",
     "name": "Make portrait for Dani Okonkwo\nA lean British-Nige...",
@@ -359,6 +383,16 @@
       "phone": "7531e01b-47fc-4d0a-8216-8810187710e1",
       "use": "302bf1a8-f41c-4e82-aad1-ee3b87c6b9dd"
     }
+  },
+  "deep_one": {
+    "character_id": "323dd670-7db8-4cf6-a5d9-3ac64b069106",
+    "name": "lovecraftian deep one, fish man.",
+    "size": {
+      "width": 80,
+      "height": 80
+    },
+    "imported": "2026-12-09",
+    "canvas": "auto"
   },
   "delphine_arvanitis": {
     "character_id": "50493701-fdae-49b5-9190-db9ffeaefd5c",
@@ -828,6 +862,17 @@
       "use": "45751e8e-a4e2-4e53-800a-3fa421f21c52"
     },
     "white_bg": true,
+    "white_threshold": 185
+  },
+  "hodan_warsame_bedpack": {
+    "character_id": "1c8a9acf-c502-44d2-ad89-cdce7e2631d5",
+    "name": "Make portrait for Hodan Warsame\nA British-Somali w...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-07",
+    "idle_from_rotations": true,
     "white_threshold": 185
   },
   "ibrahim_diallo": {

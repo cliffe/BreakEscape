@@ -344,6 +344,22 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         };
     }
 
+    /**
+     * The queue head is a ring that is due and still blocked: sent back by row 23 or 24, or one that
+     * fell due while a conversation was already open (it never rang, so `waiting` was never set and
+     * the player saw nothing until the chat closed). A ring still inside its own delay is not owed yet.
+     */
+    function waitingBehindBlock() {
+        const head = queue[0];
+        if (!head || closed || suspended || now() < head.notBefore || !call('ringBlocked', head.npcId)) return false;
+        // A ring whose ringWhile condition has gone false (or a forced recheckOnStart one) is about to be
+        // dropped quietly: the pill must not promise a call that will not ring. Read-only here.
+        if (ringStale(head)) return false;
+        if (head.disableClose && head.recheckOnStart && head.ringCondition
+            && call('ringConditionHolds', head.ringCondition) === false) return false;
+        return true;
+    }
+
     function render() {
         const o = active;
         let want = null;
@@ -357,6 +373,11 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 v: view(o, { overMinigame: false, inPhone: true, connecting: true, canHangUp: o.state === 'held' && !o.disableClose }) };
         } else if (o && pillShowing(o)) {
             want = { kind: 'pill', key: `p:${o.npcId}:${o.knot}`, v: view(o, { canHangUp: !o.disableClose }) };
+        } else if (!o && waitingBehindBlock()) {
+            // A ring sent back behind a conversation, a fight or a knock-out (rows 23, 24) is still owed:
+            // the same pill look says so, with no buttons, until it rings again or goes.
+            const head = queue[0];
+            want = { kind: 'pill', key: `w:${head.npcId}:${head.knot}`, v: view(head, { waiting: true, canHangUp: false }) };
         }
         // ui is updated before the adapter is called, so a re-entrant render sees the new state.
         const prev = ui;
@@ -380,6 +401,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
 
     function startRinging(o) {
         o.state = 'ringing';
+        o.waiting = false;
         active = o;
         if (o.rering) {
             // Row 26: a forced call rings again after a hit; answerSeconds is kept.
@@ -838,6 +860,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             } else if (call('ringBlocked', o.npcId) || tutorialHold(o)) {
                 // Rows 23 and 24: a conversation opened, or the player was knocked out. Sweep item 9:
                 // a tutorial step that came up while it rang holds it too (it rings again within 20 s).
+                // `waiting` (memory only) lets render() show the waiting pill while the block lasts.
+                o.waiting = !!call('ringBlocked', o.npcId);
                 requeueHead(o);
             } else if (!o.disableClose && o.untilAnswered && queue.some((x) => x.disableClose)) {
                 // R3 m2: a forced offer waiting in the queue pre-empts an unforced call that rings until

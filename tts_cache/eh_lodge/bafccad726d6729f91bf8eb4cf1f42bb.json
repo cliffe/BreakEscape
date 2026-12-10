@@ -1,0 +1,13 @@
+{
+  "key": "bafccad726d6729f91bf8eb4cf1f42bb",
+  "npc": "narrator",
+  "text": "Vouching for Harriet would be final. Were she one of them, she would walk into the circle, and the tide would come in harder than for a wrong name.",
+  "voice": "Charon",
+  "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-10",
+  "recorded_at": "2026-12-10T01:07:58Z"
+}

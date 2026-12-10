@@ -149,6 +149,37 @@ test('clicking Sarah from the main office walks round to her side', () => {
     assert.ok(Math.hypot(stand.x - 0 - sarah.x, stand.y - 31 - sarah.y) <= 28, 'and within reach');
 });
 
+test('findClearStandPoint: an accept filter skips cells the caller rejects (retry round a desk)', () => {
+    const { sarah } = m01();
+    const player = playerAt(128, 80);
+    const pfm = { findNearestWalkableWorldCell: (x, y) => ({ x, y }) };
+    const any = findClearStandPoint(sarah, player, pfm, 32);
+    assert.ok(any);
+    // Reject every cell left of Sarah's x (a desk on that side): the answer must be on the other side
+    const right = findClearStandPoint(sarah, player, pfm, 32, { accept: (c) => c.x >= sarah.x });
+    assert.ok(right && right.x >= sarah.x, 'the accepted side');
+    assert.equal(findClearStandPoint(sarah, player, pfm, 32, { accept: () => false }), null, 'nothing accepted, nothing found');
+});
+
+test('findClearStandPoint: opts.centre moves the rings to a tall NPC\'s reach centre (build R2 m3)', () => {
+    // A tall atlas: her reach centre sits _reachDy (25) below her sprite centre. Only a band well south of her
+    // is walkable (her body and a desk fill the rest). Rings on the raw centre reach feet y 363 at most and never
+    // touch the band; rings on the reach centre do, and the cell found is within 22px of that centre.
+    const saved = window.npcSightOcclusion; delete window.npcSightOcclusion;
+    try {
+        const npc = { x: 300, y: 300, _isNPC: true, _reachDy: 25 };
+        const centre = { x: 300, y: 325 };
+        const player = playerAt(300, 520);
+        const pfm = { findNearestWalkableWorldCell: (x, y) => (y >= 372 ? { x, y } : null) };
+        assert.equal(findClearStandPoint(npc, player, pfm, 32, { maxReach: 22 }), null, 'raw-centre rings miss the band');
+        const stand = findClearStandPoint(npc, player, pfm, 32, { maxReach: 22, centre });
+        assert.ok(stand, 'reach-centre rings find a cell');
+        assert.ok(Math.hypot(stand.x - centre.x, stand.y - 31 - centre.y) <= 22, `within 22px of the reach centre (${stand.x},${stand.y})`);
+        // A caller's own reachOf still decides reach; centre only moves the rings
+        assert.ok(findClearStandPoint(npc, player, pfm, 32, { centre, reachOf: () => 0 }), 'custom reachOf with centre');
+    } finally { if (saved) window.npcSightOcclusion = saved; }
+});
+
 test('sight grid: the back wall no longer hides someone at the foot of the room to the north', () => {
     const { reception, office, occ } = m01();
     // A guard in the main office looking at the player standing on its south row,

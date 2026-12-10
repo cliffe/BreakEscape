@@ -1,0 +1,13 @@
+{
+  "key": "d5e04cdd48f35d564a135e915b5ce245",
+  "npc": "ded_l_handler",
+  "text": "Three warnings on your tide gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite's begun.",
+  "voice": "Charon",
+  "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T20:52:53Z"
+}

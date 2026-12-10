@@ -119,7 +119,8 @@ const HAS = [
     ["S56 hub choice (gate)", "H", "+ {flag_database_submitted and not offline_keys_recovered and not ransom_decision_made} [I need the offline backup keys]"],
     ["S57", "H", "No code on file and nobody to ask. There's a sealed case behind the server rack that isn't hospital kit. Pick its latch."],
     ["S58 choice", "H", "[How many flags am I after?]"],
-    ["S58 flags", "H", "Four flags on that box. Gary's login finds the first. The rest come from getting further in and reading what Ghost left there."],
+    ["S58 flags", "H", "Four flags on that box. One is in its public files, no login needed. Gary's login gets the next."],
+    ["S58 flags 2", "H", "The last two are Ghost's own logs, and only root can read them."],
     ["S58 first three", "H", "The first three flags go in at the drop-site."],
     ["S58 log", "H", "The exploit gets you root on the backup server. Ghost's operational log is in there."],
     ["S59 tier 1, cut", "H", "Their line into the ward is cut, but the pump keeps the rate they set. Get to Bed 2."],
@@ -138,7 +139,7 @@ const HAS = [
     ["D1 reply", "H", "They say so. What Ghost wants is this hospital made an example, so the next one pays the day the note lands."],
     ["D1 board", "H", "Ghost's right about the board. Ghost also costed the dead first."],
     ["D1 choice", "H", "[What do we do about ENTROPY's cells?]"],
-    ["D2", "H", "A clean release shipped days later, in 2010. Their backup appliance was built from the poisoned one, and nobody can patch it. Your target."],
+    ["D2", "H", "A clean release shipped days later, in 2010. Their backup appliance was built from the poisoned one, and the vendor won't patch it. Your target."],
     ["S62 gate (HaX)", "H", "{cover_burned and not insider_advice_given and not insider_identified} [Who pulls"],
     ["S63 intro", "H", "Ward 3, Bed 4, Mr Pryce. His ventilator's out of sync and nothing carries the alarm to the desk."],
     ["S63 general", "H", "Bed 4 is alarming and nobody's coming for him. Ward 3, now. Talk to Mr Pryce and bag him by hand."],
@@ -153,7 +154,7 @@ const HAS = [
     ["S67 pointer", "H", "The boardroom's on a keypad. Somebody senior will have written the code down."],
     ["S67 plain", "H", "Kim's desk diary has the keypad code."],
     ["S67 cracker", "H", "Or clamp the cracker on it."],
-    ["S69", "H", "The server room card, and the shared admin login for the backup box. Its password can't be changed. Gary knows where it's written down."],
+    ["S69", "H", "The server room card, and the shared admin login for the backup box. Gary knows where its password is written down."],
     ["S70", "H", "Their own tool. Go."],
     ["S55", "H", "Put the badge number from Ghost's log next to the boardroom post log."],
     ["S71", "S", "First monitors are coming back. Thank God."],
@@ -192,7 +193,7 @@ test('GONE: every string the rework removed is absent from its file', () => {
 });
 
 test('HAS: every string the rework put in is present in its file', () => {
-    assert.equal(HAS.length, 75);
+    assert.equal(HAS.length, 76);
     for (const [row, f, s] of HAS) assert.ok(FILES[f].includes(s), `${row} (${f}) missing: ${s}`);
 });
 

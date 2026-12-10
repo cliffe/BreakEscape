@@ -247,6 +247,7 @@
     "npcThoughts": { "type": "boolean", "description": "NPC thoughts and action icons (systems/npc-action-icons.js, D77). Default true. false: no NPC action icon (doing, queue, phone, workaround, barrier, noticed, blocked) and no thought bubble (pressing need, avoidance, parked need) is drawn for any NPC, whatever showPressingNeeds says. Picture chat (icon-only chatter bubbles: grumbles, news, workaround starts, failure mutters, unheard chat turns, the desk-phone picture) is off too. Barks, speech bubbles, spoken chatter lines, conversation UI and held items (officeVisuals) are not affected. Set false in the campaign missions m01 to m10 and the sis missions." },
     "showPressingNeeds": { "type": "boolean", "description": "Pressing-need thought bubbles (systems/npc-action-icons.js, OFFICE_LIFE_PLAN 9.2). Default false. true: beside a needs NPC's head, a thought bubble shows its most pressing need that it is not acting on yet (at or below urgentAt; lowest level/urgentAt, ties by name), pulsing slowly below half urgentAt; it goes when a job for that need starts. Also turns on the no-job action icons 'noticed' (after npc_caught_at_post) and 'blocked' (urgent need, nothing permitted). Same room/dark rule as the action icons. Off by default because it telegraphs when someone is about to leave the desk." },
     "ttsPregenerateChatter": { "type": "boolean", "description": "TTS batch (OFFICE_LIFE_PLAN 11.3): true lists every chatter line (NPC and scenario pools) under each voiced NPC, so tts:batch_generate pre-generates them. Default false: they are generated on first play and cached." },
+    "ttsNarrateUnvoicedStories": { "type": "boolean", "description": "TTS batch: true also walks the stories of person NPCs and start-room objects with no voice, for their Narrator: lines only, so tts:batch_generate pre-generates them in the narrator voice (person-chat voices narration in any conversation). The NPCs' own lines stay unvoiced. The /tts endpoint then also voices those lines' #delivery: notes, as for voiced hosts (without the flag it accepts them untagged). Default false." },
     "chatter": { "description": "NPC needs system, social pairing (OFFICE_LIFE_PLAN 2.4): chatter pools by topic name, each a list of one-line speech bubbles (at most 40 characters) or { lines, hush, overhearRadius, requireGlobal }. Slice 15: every line is voiced (TTS, on first play) in the speaking NPC's voice, and no line may print a { } variable. The engine has no spoken lines of its own: a topic with no lines here or in an NPC's pool (the built-in names coffee, cooler, greet, grumble) is picture chat, a bubble holding an icon. false turns picture chat off too. An object's affordance.chatter names the pool its pairs use.", "oneOf": [ { "type": "boolean", "enum": [false] }, { "type": "object", "additionalProperties": { "oneOf": [ { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 40 } }, { "type": "object", "properties": { "lines": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 40 } }, "hush": { "type": "boolean", "description": "Stop after the current line when the player comes within 96 px (gossip). Default false." }, "overhearRadius": { "type": "number", "minimum": 1, "description": "px for npc_chatted overheard (default 160)" }, "requireGlobal": { "description": "Optional gate. The pool is spoken only while this holds: a global name (truthy) or { name: value } where every entry matches by strict equality. Read each time a line is drawn, so it reacts live and survives a reload. A closed pool says nothing (the pair still chats, trips and use timing are unchanged); other pools under the same key still speak. Plain array pools have no gate.", "oneOf": [ { "type": "string", "minLength": 1 }, { "x-id-map": true, "type": "object" } ] }, "_comment": { "type": "string" } }, "required": ["lines"], "additionalProperties": false } ] } } ] },
     "showNpcIntentBubbles": { "type": "boolean", "description": "Old name of showPressingNeeds, no longer read. The validator warns; rename it." },
     "disguises": {
@@ -587,6 +588,8 @@
       "description": "Opt-in combat tuning (systems/player-combat.js). Absent: unchanged behaviour.",
       "properties": {
         "punchKnockbackPx": { "type": "number", "minimum": 0, "maximum": 62, "description": "How far a landed player punch pushes the foe back, in pixels. Default is about 62, past the 32 px punch reach; 24 keeps the foe in reach for a follow-up punch. 0 means no push." },
+        "fightDifficulty": { "type": "string", "enum": ["story", "standard", "hard"], "description": "Fight difficulty dial (combat rework, slice 1). Scales the damage of NPCs that author a behavior.hostile block with an attackDamage (story x0.6, standard x1, hard x1.4); never HP, never a punched bystander. Absent: story when no NPC authors a hostile block, else standard. A player's Story toggle (display settings) overrides it." },
+        "maxAttackers": { "type": "integer", "minimum": 1, "maximum": 8, "description": "Attack tokens (combat rework, slice 5): how many authored fighters may be in a melee wind-up or swing at once. The rest wait at their attack range + 32 px, facing the player, never in a door gap. Bystanders (no behavior.hostile block), area attacks and counter-jabs take no token. Absent: the fight difficulty's value (story 1, standard 2, hard 2). Story means story: the player's Story toggle and a scenario whose fightDifficulty is \"story\" both give 1, whatever this says; standard and hard honour it." },
         "holdWhileConfirm": { "type": "boolean", "description": "When true, hostile NPCs hold their attacks (no new windup, a running one does not land) while a blocking game confirm dialog is open, so the player cannot be knocked out behind it. Default false: attacks carry on (systems/npc-attack-guard.js)." },
         "respawnCheckpoint": {
           "description": "Opt-in (core/respawn-checkpoint.js): after a KO Respawn, boot into this room at tile x,y instead of startRoom/startPosition, so a finale fight is not a long walk away. The room is built, revealed and its NPCs loaded as if the player had walked in; other rooms load as the save has them. May be a list of {room, x, y, whenGlobal}: the last entry whose whenGlobal holds wins (no whenGlobal always holds). Absent: the usual spawn.",
@@ -1612,7 +1615,7 @@
         "revealsOutcome": {"type": "boolean", "description": "doom_add: the author accepts that this rise's timing gives away a hidden outcome (turns DB10's error into a warning). The server and browser ignore it."},
         "type": {
           "type": "string",
-          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "open_wifi_panel", "lock_screen", "doom_add", "start_patrol", "resume_patrol"]
+          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "influence", "open_wifi_panel", "lock_screen", "doom_add", "start_patrol", "resume_patrol"]
         },
         "pc": { "type": "string", "description": "grant_foothold (slice 9.3b I): the sign-in PC whose own network the implant foothold reaches. Never the sign-in PC's own actions (it sits on a separate prop or a timer)." },
         "needsDropped": { "type": "string", "description": "grant_foothold dropped shape: the item id the player must have dropped (an NPC then uses it). One of needsDropped or needsSession, never both." },
@@ -1659,7 +1662,13 @@
         "npc": { "type": "string", "description": "lose_ally: the NPC who turns away." },
         "global": { "type": "string", "description": "lose_ally: an optional global set true as they go." },
         "leave": { "type": "boolean", "description": "lose_ally: false keeps the NPC in place (default true)." },
-        "reason": { "type": "string", "description": "fail_mission: written to mission_failed." },
+        "reason": { "type": "string", "description": "fail_mission: written to mission_failed. influence: the log reason." },
+        "delta": { "type": "number", "description": "influence: the change (one of delta and set)." },
+        "set": { "type": "number", "description": "influence: the new value (one of delta and set)." },
+        "once": { "type": ["string", "boolean"], "description": "influence: a bool global that guards it (set true after the first run), or true for a derived one." },
+        "window": { "type": "number", "minimum": 1, "description": "influence: seconds; a counted change within this of the stored <base>_caught_at (Date.now()/1000) moves nothing." },
+        "cap": { "type": "integer", "minimum": 1, "description": "influence: at most this many counted changes (stored <base>_caught_n)." },
+        "oneStage": { "type": "boolean", "description": "influence: a drop passes at most one stage boundary." },
         "roomId": { "type": "string", "x-ref": "room" },
         "roomIds": { "type": "array", "items": { "type": "string", "x-ref": "room" }, "description": "remove_world_item: the rooms to take the dropped item back from (roomId for one)." },
         "textureKey": { "type": "string" },
@@ -1699,7 +1708,9 @@
       "description": "A threshold effect (social-influence.js _runEffect). setGlobal: global, value, clearOnRearm; toast: text; lockout: until, scope, recoverTo, alternativeRoute",
       "required": ["type"],
       "properties": {
-        "type": {"type": "string", "enum": ["setGlobal", "endConversation", "lockout", "combatHostile", "toast"]},
+        "type": {"type": "string", "enum": ["setGlobal", "endConversation", "lockout", "combatHostile", "toast", "cascade"]},
+        "friend": {"type": "string", "description": "cascade: the character that hears (default the character's own `friend`)."},
+        "delta": {"type": "number", "description": "cascade: the change (default -20)."},
         "global": {"type": "string"},
         "value": {"x-free-data": true},
         "clearOnRearm": {"type": "boolean"},
@@ -1762,6 +1773,7 @@
           "additionalProperties": false
         },
         "thresholds": {"type": "array", "items": {"$ref": "#/definitions/socialThreshold"}},
+        "friend": {"type": "string", "description": "The character that hears when this one turns Burned (the cascade effect, MCI plan 4.6). A character with no friend is never a cascade target."},
         "mirrorToBehavior": {
           "type": "boolean",
           "description": "true copies the influence to the person NPC's behaviour state (social-influence.js _mirror). Linted by validate_social/options.rb"
@@ -1840,7 +1852,7 @@
               "via": {"type": "string", "enum": ["npc", "object", "trigger", "timer", "osint", "mail", "ops", "favour"]},
               "id": {"type": "string"},
               "place": {"type": "string"},
-              "closedBy": {"type": "string"},
+              "closedBy": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 2}]},
               "room": {"type": "string", "x-ref": "room"}
             },
             "patternProperties": {"^_": {}},
@@ -2007,6 +2019,7 @@
             },
             "solvedTask": {"type": "string"},
             "solvedTaskLost": {"type": "string", "enum": ["verdict"], "description": "Opt-in. \"verdict\": a wrong_guilty or missed_guilty outcome skips stakes.solvedTask on the server at once (needs verdicts.reveal \"now\"), instead of only at Finish. Pair with a task skippedLabel such as \"lost\"."},
+            "wrongNameClosesTalk": {"type": "boolean", "description": "Opt-in, default false. true: an NPC the player named guilty and was wrong about (wrong_guilty) gives no more cells by talk once the player has been told the grade (reveal \"now\", or the case disclosed). Physical routes stay open. Needs at least one via npc route whose id is a suspect."},
             "scoreLine": {"type": "boolean"},
             "onClose": {"$ref": "#/definitions/socialDeductionActions"},
             "retry": {"type": "integer", "minimum": 0, "maximum": 1}
@@ -2072,6 +2085,12 @@
             "headingHeld": {"type": "string", "minLength": 1, "description": "The debrief heading over the clues the player held on a suspect"},
             "headingWhy": {"type": "string", "minLength": 1, "description": "The debrief heading over the profile lines from the whole evidence (not only what was held)"},
             "heldNone": {"type": "string", "minLength": 1, "description": "The debrief line under headingHeld when nothing was held on a suspect; <name> is the suspect"},
+            "hearsayHeard": {"type": "string", "minLength": 1, "description": "The caption on a hearsay pencil; <source> is the speaker's name"},
+            "hearsayPencil": {"type": "string", "minLength": 1, "description": "The word for a hearsay item nothing confirmed or contradicted yet"},
+            "hearsayInked": {"type": "string", "minLength": 1, "description": "The word for a hearsay item a confirmed clue backs"},
+            "hearsayStruck": {"type": "string", "minLength": 1, "description": "The word for a hearsay item a confirmed clue contradicts"},
+            "hearsayHeading": {"type": "string", "minLength": 1, "description": "The debrief heading over the hearsay that proved false"},
+            "hearsayLie": {"type": "string", "minLength": 1, "description": "The debrief line for a false hearsay item; <text> is the item's own reported-speech line"},
             "notesHow": {"type": "string", "minLength": 1, "description": "How a call is made, on a board whose marks are only notes (no allowSubmit, or calls made in the world); default by verdicts.allowed"},
             "keyHeading": {"type": "string", "minLength": 1, "description": "Icon board: the key's heading (default \"Key\")"},
             "keyGuilty": {"type": "string", "minLength": 1, "description": "Icon board: the guilty-count chip line; <k> is the number to find"},
@@ -2144,8 +2163,22 @@
         "reduceNote": {"type": "string"},
         "label": {"type": "string"},
         "stale": {"type": "boolean"},
+        "debriefText": {"type": "string", "description": "A hearsay fact only: the debrief line when the item proved false, in the past tense. Defaults to the text plus strings.hearsayLie. It states the answer, so the server strips it from the bootstrap and every fact the browser receives in play and ships it only with the reveal at debrief; never write the truth anywhere else."},
         "timeline": {"type": "string", "description": "A deduction cell: the line a case display's fact-form timeline entry shows (defaults to text)."},
-        "deduction": {"$ref": "#/definitions/socialDeductionCell"}
+        "deduction": {"$ref": "#/definitions/socialDeductionCell"},
+        "hearsay": {
+          "type": "object",
+          "description": "Mistakes-cost plan 6: what one person says about a suspect. Client-held, best-effort, never graded: the evaluator ignores it. Never together with `deduction`. The `text` is reported speech that starts with the source's name and a reporting verb (validator lint).",
+          "required": ["suspect", "clue", "source"],
+          "properties": {
+            "suspect": {"type": "string", "description": "A social.deduction.suspects id."},
+            "clue": {"type": "string", "description": "A social.deduction.clues id: the claim is that the suspect has this clue."},
+            "slot": {"type": "string", "description": "Optional: the clue's slot (a social.deduction.slots id), checked against the clue."},
+            "source": {"type": "string", "description": "A social.people id: who said it. The text opens with their name."}
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        }
       },
       "patternProperties": {"^_": {}},
       "additionalProperties": false
@@ -4139,6 +4172,33 @@
             "stage": {"type": ["string", "null"], "enum": ["pre", "post", null], "description": "Set on a check mission only"},
             "reportAlwaysVisible": {"type": "boolean", "description": "Reserved, not read: accepted but nothing reads it."},
             "callsFrom": {"type": "string", "description": "A social.pretextNpcs callId whose knows ids the calls' claims resolve to. Omitted: any pretextNpcs entry's knows"},
+            "deskMode": {
+              "type": "object",
+              "description": "ca12 walk-in (E1c): the defend stage is played in the scenario's own conversations, so the kiosk shows a plain status panel instead of the triage round. The runner writes startGlobal true once, when the defend stage first renders. Each item names the globals the conversations write: verdict (trust, verify, delete or report), flags (a tell id list joined by commas, '-' for none picked, or 'none') and done (true when that item is finished). When every done global is true the runner scores the answers, saves the round and opens the debrief. defendOnly only. Linted by awareness.rb",
+              "required": ["startGlobal", "items"],
+              "properties": {
+                "startGlobal": {"type": "string", "minLength": 1, "description": "A declared global; the runner writes it true when the desk opens"},
+                "items": {
+                  "type": "object",
+                  "x-id-map": false,
+                  "minProperties": 1,
+                  "description": "{ <defend set message id>: { verdict, flags, done } }",
+                  "additionalProperties": {
+                    "type": "object",
+                    "required": ["verdict", "flags", "done"],
+                    "properties": {
+                      "verdict": {"type": "string", "minLength": 1},
+                      "flags": {"type": "string", "minLength": 1},
+                      "done": {"type": "string", "minLength": 1}
+                    },
+                    "patternProperties": {"^_": {}},
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "patternProperties": {"^_": {}},
+              "additionalProperties": false
+            },
             "practice": {
               "type": "object",
               "description": "caepfix: the shared practice slot (ca11 sender task, ca17 week). A registered scene that runs FIRST in the defend stage, ahead of the sort drill, concern form, privacy panel and inbox, in a defendOnly twin too. The scene reports { finished: true } when the learner is through; the runner then keeps only practice: { done: true }, so a reopen or reload skips it. X keeps nothing and the slot restarts. The scene gets `params` plus variant, playLanded and unsafeBeats. Linted by awareness.rb",
@@ -4357,8 +4417,10 @@
             "noBlameLineCritical": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The no-blame line after a critical miss (the result has just said what it cost), so it must not claim nobody is marked down. Default: the engine's own line"},
             "mondayCard": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
             "habitLine": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "Launch pick (2026-11-01): a short per-episode habit line drawn under the shared rule-of-thumb box (debrief-view.js .aw-habit-line). One action in plain English. Set only on episodes whose lesson is not an incoming message (E15, E17, E20, E11), where the shared money-and-codes rule reads off-topic; absent elsewhere, so the shared line stands alone"},
+            "endCardHabit": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The single habit line shown on a debrief episode's end card (ending-check.js showCaConclusion, via episode-starter.js episodeEndRecap). One concrete action in plain English, 8 to 15 words. Falls back to habitLine where only that is set; the long mondayCard is never machine-truncated onto the card"},
             "debriefCardsFold": {"type": "boolean", "description": "ca19 m3 (opt-in): a debrief card whose verdict earned full points keeps its title, 'You chose' line, any route line and every missed 'Look for:' row, and folds the caught rows, the score and any why-right line into a closed details (debrief-view.js .aw-card-fold; no details when nothing is left to fold). Cards with a wrong or unknown verdict stay open. For an episode whose immediate feedback already showed the same text. Absent or false: cards are drawn in full"},
             "debriefCardsFoldLabel": {"type": "string", "description": "The summary text of a folded debrief card (default 'Why'); only read with debriefCardsFold"},
+            "weakestFirst": {"type": "boolean", "description": "ca12 m4 (opt-in): true puts the weakest-skill line ('The tell most often missed ...') straight after the score summary, before the per-item cards (debrief-view.js). Absent or false: it follows the cards"},
             "sandboxRecapReason": {"type": "boolean", "description": "ca19 m3 (opt-in): false leaves the 'where it led' line (flipMontageByChoice) out of the sandbox recap in the debrief, for an episode whose flip already showed it. Absent or true: the line is drawn"},
             "defendOnly": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
             "allRight": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The debrief line on a round with nothing to review (default 'You read every one of these the right way. Nothing to pick over here.'). Honoured by debrief-view.js; add here so an episode can set it (E19 B1)"},
@@ -4405,6 +4467,7 @@
             "flipCallIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip's intro when it shows a pretext call"},
             "flipHaulHeading": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "CA R5: the heading over the haul block (default: What you walked away with)"},
             "flipGuessIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "ENG-02: the flip's intro after a landed password guess (the guess stage), before flipAftermath"},
+            "desk": {"type": "object", "description": "ca12 walk-in: the reception desk panel of a defend.deskMode episode (desk-mode.js DESK_COPY); each line replaces its default", "properties": {"heading": {"type": "string"}, "status": {"type": "string", "description": "{n} items done of {total}; default 'Visitors seen: {n} of {total}'"}, "unscored": {"type": "string", "description": "Shown when every item is done but the round cannot be scored; default 'The desk round could not be scored. Tell your facilitator.'"}}, "patternProperties": {"^_": {}}, "additionalProperties": false},
             "flipPageIntroByHost": {"type": "object", "additionalProperties": {"type": "string"}, "description": "A fake-check flip's page intro per chosen host option id (check.hosts[].id), used instead of flipPageIntro when the id matches; any other host keeps flipPageIntro"},
             "debriefHostLineByHost": {"type": "object", "additionalProperties": {"type": "string"}, "description": "D286: one debrief line per chosen fake-check host option id (check.hosts[].id), drawn after the concept panels; no chosen host, or an id with no entry, draws nothing"},
             "flipDefenderLineByHost": {"type": "object", "additionalProperties": {"type": "string"}, "description": "A fake-check flip's defender line per chosen host option id (check.hosts[].id); any other host keeps flipDefenderLine"},
@@ -4923,7 +4986,7 @@
           "items": {
             "type": "object",
             "required": ["min", "headline"],
-            "properties": {"min": {"type": "integer", "minimum": 0, "maximum": 100}, "headline": {"type": "string"}},
+            "properties": {"min": {"type": "integer", "minimum": 0, "maximum": 100}, "headline": {"type": "string"}, "zeroCapHeadline": {"type": "string"}},
             "patternProperties": {"^_": {}},
             "additionalProperties": false
           }
@@ -5579,6 +5642,7 @@
                   "openRadius": { "type": "number", "minimum": 0, "description": "Pixels from the door centre at which an openFor NPC opens it (default 56)" },
                   "holdMs": { "type": "number", "minimum": 0, "description": "ms it stays open after the last NPC leaves (default 2500)" },
                   "playerMayPassIf": { "type": "string", "description": "A global. While false, the open gate is solid for a player outside the secured room, and one within openRadius keeps it shut (or shuts it as soon as nobody is in the doorway)" },
+                  "deniedText": { "type": "string", "description": "The gate's own refusal sentence, shown as the toast on a refused click and on a bump in place of the default 'Access denied: this door only opens for authorised staff.' Plain text (never markup), one short sentence. The door's lockedHint still follows it. For a gate that is not about staff (a one-way door, a barred porch)" },
                   "noHold": { "type": "array", "items": { "type": "string" }, "description": "Written by the loader (slice 9.1): the openFor NPCs whose holdsDoors habit is false. While every guard the gate opened for (or, shut, every guard near it) is listed, it bars the player as a false playerMayPassIf does. Not written on a gate with playerMayPassIf; an authored noHold wins and is never changed" },
                   "creditOnPass": {
                     "type": "object",
@@ -5953,6 +6017,10 @@
               "type": "boolean",
               "description": "If true, sets Phaser.Physics.Arcade.Components.Immovable on the NPC body -- the NPC cannot be pushed by player or other collision forces. Use for stationary bed/chair NPCs."
             },
+            "pushable": {
+              "type": "boolean",
+              "description": "false: the player cannot shove this NPC, but its body still collides with walls and furniture (unlike immovable, which lets a moving NPC pass through them). Use for a chasing boss. Do not combine with immovable."
+            },
             "hostile": {
               "description": "Hostile configuration. Set to true (boolean) for default settings, or an object with chaseSpeed/attackDamage/pauseToAttack for custom values.",
               "oneOf": [
@@ -5968,6 +6036,7 @@
                     "fleeSpeed": {"type": "number", "description": "Speed when fleeing (default 180)."},
                     "aggroDistance": {"type": "number", "description": "Pixels at which a hostile NPC starts the chase (default 160)."},
                     "maxHP": {"type": "number", "description": "Hit points (default from combat-config.js)."},
+                    "startHP": {"type": "number", "description": "HP the NPC starts a fight with when below maxHP (hostile-config.js); the bar still fills to maxHP."},
                     "attackCooldown": {"type": "number", "description": "Milliseconds between attacks (default from combat-config.js)."},
                     "attackRange": {"type": "number", "description": "Attack reach in pixels (default from combat-config.js)."},
                     "statsWhen": {
@@ -5986,10 +6055,15 @@
                         }
                       }
                     },
+                    "wakeHoldGlobal": {"type": "string", "description": "Name of a global variable: while it is true the NPC stays dormant even inside aggroDistance (npc-behavior.js)."},
                     "leash": {"type": "boolean", "description": "true limits the chase to chaseRange from the NPC's post (npc-chase-leash.js)."},
                     "chaseRange": {"type": "number", "description": "With leash: how far from its post, in pixels, the NPC chases."},
                     "chaseAcrossRooms": {"type": "boolean", "description": "With leash: the NPC still follows the player out of its room."},
                     "fightStyle": {"type": "string", "description": "How it fights (fight-styles.js): brawler (default), guarded, slugger or cower."},
+                    "poise": {"type": "number", "minimum": 0, "maximum": 200, "description": "Poise damage its melee wind-up can take before it breaks (a jab adds 10, a cross 30). Style default: brawler 25, slugger 30, cower 0. 0 means every hit in the wind-up flinches it. No effect on a guarded NPC, whose wind-up is armoured. Scaled by the fight difficulty."},
+                    "staggerMs": {"type": "number", "minimum": 200, "maximum": 2000, "description": "How long a poise break staggers it (default by style: brawler 700, slugger 1000, cower 400, guarded 900)."},
+                    "guardReactivity": {"type": "number", "minimum": 0, "maximum": 1, "description": "Chance that a second hit within 1.2 s raises a reactive guard (takes 25% of a punch for up to 0.7 s, then an armoured counter-jab for twice its damage). Style default: brawler 0.5, guarded 1, slugger 0, cower 0. The Story dial sets it to 0."},
+                    "guardBreakAt": {"type": "number", "minimum": 20, "maximum": 400, "description": "Guard strain that breaks its guard (a jab adds 10, a cross 40; held 4 s, then drains 10 a second). Default 30 for a reactive guard, 50 for a guarded style."},
                     "areaAttack": {
                       "type": "object",
                       "description": "Opt-in telegraphed area attack (npc-area-attack.js, EP3): a ring on the floor fills in for windUpMs, then the player takes damage if still inside radius tiles of it. Walls stop it; it reaches through an open doorway; furniture does not block it. Out-of-range values are clamped, and the wind-up is never shorter than the walk out of the ring plus 500 ms. The validator checks blockedBy and the room fit.",
@@ -6200,6 +6274,10 @@
         "taskOnKO": {
           "type": "string",
           "description": "Task ID to complete when this NPC is knocked out. Must exist in objectives."
+        },
+        "unlockableAvatar": {
+          "type": "boolean",
+          "description": "false: this NPC's sprite sheet is never offered as a player avatar (AvatarUnlocks). Atlases with a large frameSize/feetY (dagon, deep_one) are refused regardless, because the player body is built for 80px."
         },
         "koImmune": {
           "type": "boolean",
@@ -6470,6 +6548,10 @@
         "whenPerceivable": {
           "type": "boolean",
           "description": "With delayMs: when the delay is up, also wait until the player could notice the NPC (systems/ask-cue.js perceivable) before the mapping runs."
+        },
+        "whenInView": {
+          "type": "boolean",
+          "description": "With delayMs: when the delay is up, wait until the NPC is on camera or in the player's room (systems/ask-cue.js inView) before the mapping runs. Unlike whenPerceivable it ignores an open minigame, so use it with fireDuringMinigame (the second ask cue)."
         },
         "askCue": {
           "type": "boolean",

@@ -1,5 +1,6 @@
 {
   "display_name": "Meridian Cyber Insurance: Coverage Determination",
+  "playtest": "not_ready",
   "description": "May 2026, seven weeks after the Albion Battery Hall incident and two days after Albion filed its claim. As the Meridian Claims Team, you must verify the forensic causal chain of the £8.2M cyber insurance claim, assess warranty compliance, and navigate the tension between technical forensics and insurance policy coverage — all while pressured to minimise payout.",
   "difficulty_level": 4,
   "secgen_scenario": "meridian_insurance",

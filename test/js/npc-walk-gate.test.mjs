@@ -35,13 +35,13 @@ function stub() {
 const gateHallDock = { roomId: 'hall', connectedRoom: 'dock' };
 const gateHallYard = { roomId: 'yard', connectedRoom: 'hall' };
 
-test('a walker wants to cross the gate between its room and the far room only', () => {
+test('a walk-in/walk-out walker never wants a gate: scripted walks are excluded from the hold (GATE_HOLD M1)', () => {
     const b = stub();
     b._walk = { farRoom: 'dock' };
-    assert.equal(b.wantsToCrossGate(gateHallDock), true);
-    assert.equal(b.wantsToCrossGate(gateHallYard), false, 'another gate of the same room');
+    assert.equal(b.wantsToCrossGate(gateHallDock), false);
+    assert.equal(b.wantsToCrossGate(gateHallYard), false);
     b.roomId = 'dock';
-    assert.equal(b.wantsToCrossGate(gateHallDock), false, 'already in the far room');
+    assert.equal(b.wantsToCrossGate(gateHallDock), false);
 });
 
 test('no walk and no route: no gate wanted; a walker is never turned back', () => {

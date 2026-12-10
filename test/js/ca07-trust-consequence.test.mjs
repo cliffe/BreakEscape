@@ -26,7 +26,8 @@ const fires = (n, pattern, g, value = true) => n.eventMappings.filter((m) => m.e
 const TRUST_BARK = /^Ravinder's on the line, from his mobile\. He says the Leeds deposit came through, and now he wants another payment made\.$/;
 const PLAIN_BARK = "Ravinder's on the line, from his mobile.";
 const TRUST_LINE = /^That was the bank\. They can't get the Leeds deposit back\. Eighteen thousand four hundred, moved on within the hour\.$/;
-const CAUGHT_LINE = /He never left that voicemail/;
+const CAUGHT_LINE = /He never left that voicemail, so the Leeds deposit didn't go\.$/;
+const MISSED_EMAIL_LINE = "IT reached Ravinder on the train. He never left that voicemail. The email asking for the same money got through, though, so the £18,400 went out and the bank is trying to pull it back.";
 
 // the three states: recorded trust, recorded caught, and no recorded outcome (a game past triage)
 const STATES = {
@@ -81,7 +82,9 @@ test('Graham: the Trust bark and the plain bark are mutually exclusive, and unre
     }
     const both = fires(graham, 'global_variable_changed:kit_ca07_out', { ...base, kit_ca07_vm_caught: true, kit_ca07_vm_trusted: true }).filter((m) => m.bark);
     assert.equal(both.filter((m) => TRUST_BARK.test(m.bark)).length, 0, 'both flags true: no Trust bark');
-    assert.match(graham.eventMappings.at(-3).bark, TRUST_BARK, 'the Trust bark and its two follow-up copies are appended last (server keys by index)');
+    // the second ask cue (reminder) goes after them, so no landed index moves
+    assert.match(graham.eventMappings.at(-4).bark, TRUST_BARK, 'the Trust bark and its two follow-up copies are appended last (server keys by index)');
+    assert.ok(graham.eventMappings.at(-1).askCue && !graham.eventMappings.at(-1).bark, 'the reminder is the very last');
 });
 
 test('Agnieszka: Trust line, caught line, neither when unrecorded, neither when the call was skipped', () => {
@@ -91,9 +94,12 @@ test('Agnieszka: Trust line, caught line, neither when unrecorded, neither when 
         const t = done(STATES.trust, choice), c = done(STATES.caught, choice), u = done(STATES.unrecorded, choice);
         assert.equal(t.length, 1, `trust/${choice}`); assert.match(t[0].bark, TRUST_LINE);
         assert.equal(c.length, 1, `caught/${choice}`); assert.match(c[0].bark, CAUGHT_LINE);
-        // caught the voicemail but trusted the email (which pays the same deposit): she says nothing
-        assert.equal(done({ ...STATES.caught, kit_key_caught: false }, choice).length, 0, `caught voicemail, trusted email/${choice}`);
-        assert.equal(done({ ...STATES.caught, kit_key_caught: undefined }, choice).length, 0, `caught voicemail, email unrecorded/${choice}`);
+        // caught the voicemail but trusted (or never recorded) the email: the missed-email line, never the caught line
+        for (const key of [false, undefined]) {
+            const m = done({ ...STATES.caught, kit_key_caught: key }, choice);
+            assert.equal(m.length, 1, `caught voicemail, email ${key}/${choice}`);
+            assert.equal(m[0].bark, MISSED_EMAIL_LINE);
+        }
         // both flags true: no Trust line
         assert.equal(done({ kit_ca07_vm_caught: true, kit_ca07_vm_trusted: true, kit_key_caught: true }, choice).filter((m) => TRUST_LINE.test(m.bark)).length, 0, `both flags/${choice}`);
         assert.equal(u.length, 0, `unrecorded/${choice}`);
@@ -104,11 +110,27 @@ test('Agnieszka: Trust line, caught line, neither when unrecorded, neither when 
     }
 });
 
+test('Agnieszka: voicemail caught but CEO email not caught gets its own line, same event and timing as the caught line', () => {
+    const host = npc(sc, 'agnieszka_duda');
+    const caught = host.eventMappings.find((m) => m.bark && CAUGHT_LINE.test(m.bark));
+    const missed = host.eventMappings.find((m) => m.bark === MISSED_EMAIL_LINE);
+    assert.ok(missed, 'the mapping exists');
+    for (const k of ['eventPattern', 'onceOnly', 'delayMs', 'whenPerceivable']) assert.equal(missed[k], caught[k], k);
+    assert.equal(missed.condition, caught.condition.replace('kit_key_caught === true', 'kit_key_caught !== true'));
+    const g = { kit_ca07_out: true, kit_ca07_call_choice: 'pay', kit_ca07_vm_caught: true };
+    for (const key of [false, undefined]) assert.equal(holds(missed, { ...g, kit_key_caught: key }), true, `email ${key}`);
+    assert.equal(holds(missed, { ...g, kit_key_caught: true }), false, 'email caught: the caught line only');
+    assert.equal(holds(missed, { ...g, kit_ca07_vm_caught: false, kit_key_caught: false }), false, 'voicemail trusted: not this line');
+    assert.equal(holds(missed, { ...g, kit_ca07_call_choice: '', kit_key_caught: false }), false, 'skipped call scene: silent');
+});
+
 test('new mappings are appended after every existing one (the server keys by index)', () => {
     const host = npc(sc, 'agnieszka_duda');
-    const tail = host.eventMappings.slice(-4);
+    // the payment-screen mappings (ca07-payment-screen.test.mjs) come after these five
+    const tail = host.eventMappings.slice(-7, -2);
     assert.ok(tail[0].setGlobal?.kit_ca07_vm_trusted === true && tail[1].setGlobal?.kit_ca07_vm_trusted === false);
     assert.match(tail[2].bark, TRUST_LINE); assert.match(tail[3].bark, CAUGHT_LINE);
+    assert.equal(tail[4].bark, MISSED_EMAIL_LINE, 'the missed-email line is the last bark mapping');
 });
 
 test('the step-away beat gives the line time to land (2.5 s delay, 10 s grace; engine clamps grace to 2-20 s)', () => {
@@ -154,7 +176,7 @@ test('fragment and kit carry the same text and conditions as the scenarios', () 
     const fragWire = JSON.stringify(frag).match(/£18,400 (went|would go) to an account the sender controls/);
     assert.equal(fragWire[1], 'went');
     const kitGraham = kit.setPieces.ca07_call_on_hold.staff.graham_whitfield.eventMappings.at(-3);
-    const scGraham = npc(sc, 'kit_graham_whitfield').eventMappings.at(-3);
+    const scGraham = npc(sc, 'kit_graham_whitfield').eventMappings.at(-4);   // the reminder is last
     assert.equal(kitGraham.bark, scGraham.bark);
     assert.equal(kitGraham.condition, scGraham.condition);
     assert.match(scGraham.condition, /kit_ca07_vm_caught !== true/);
@@ -272,5 +294,43 @@ test('the ask follows the long Trust bark: one eligible follow-up per event in e
         const re = fires(graham, 'game_loaded', { ...base, kit_ca07_vm_trusted: trusted, kit_ca07_asked: false }).filter((m) => m.bark || m.setGlobal);
         assert.equal(re.length, 2, `trusted=${trusted}: one reload ask bark and one reload cue`);
         for (const m of re) assert.equal(m.delayMs, 5500);
+    }
+});
+
+// Write order on each call outcome: Agnieszka's closing bark fires on kit_ca07_done and needs a choice already
+// recorded, so every writer of done must leave the choice set first (the backstop timer used to write done with '').
+test('the call choice is written before kit_ca07_done on every outcome, so the closing bark plays once', () => {
+    const graham = npc(sc, 'kit_graham_whitfield');
+    const host = npc(sc, 'agnieszka_duda');
+    const timer = (id) => sc.timers.find((t) => t.id === id);
+    const doneWriters = (n) => n.eventMappings.filter((m) => m.setGlobal && 'kit_ca07_done' in m.setGlobal);
+    // ringback: the choice change is the trigger, 4 s later done
+    const ringback = doneWriters(graham).find((m) => m.eventPattern === 'global_variable_changed:kit_ca07_call_choice');
+    assert.equal(holds(ringback, { kit_ca07_out: true, kit_ca07_call_choice: 'ringback' }, 'ringback'), true);
+    assert.equal(ringback.delayMs, 4000);
+    // pay / silent / any other answer, and closing the chat while 'asked': choice change, then moved (8 s), then done (5 s)
+    const moved = graham.eventMappings.find((m) => m.setGlobal?.kit_ca07_moved === true);
+    assert.equal(moved.eventPattern, 'global_variable_changed:kit_ca07_call_choice');
+    for (const v of ['pay', 'silent']) assert.equal(holds(moved, { kit_ca07_out: true, kit_ca07_call_choice: v }, v), true, v);
+    assert.equal(holds(moved, { kit_ca07_out: true, kit_ca07_call_choice: 'asked' }, 'asked'), false, 'asked is not an answer');
+    const close = graham.eventMappings.find((m) => m.eventPattern === 'conversation_closed:kit_graham_whitfield');
+    assert.deepEqual(close.setGlobal, { kit_ca07_call_choice: 'silent' });
+    // never answered: t_tail lapses the choice to silent 40 s before the ask-based done timer
+    const tail = timer('kit_ca07_t_tail'), done = timer('kit_ca07_t_done');
+    assert.equal(tail.startOnGlobal, done.startOnGlobal);
+    assert.ok(tail.delayMs < done.delayMs);
+    assert.deepEqual(tail.setGlobal, { kit_ca07_call_choice: 'silent' });
+    // an answer still 'asked' when done lands is turned into silent by the done mapping, and the bark accepts 'asked'
+    assert.equal(holds(graham.eventMappings.find((m) => m.setGlobal?.kit_ca07_call_choice === 'silent' && m.eventPattern === 'global_variable_changed:kit_ca07_done'), { kit_ca07_out: true, kit_ca07_call_choice: 'asked' }), true);
+    // no out-based backstop (noBackstop, 2026-12-09): done is only ever set after the ask, so the choice is always written first
+    assert.equal(timer('kit_ca07_t_done_out'), undefined);
+    for (const [name, st] of Object.entries({ trust: STATES.trust, caught: STATES.caught, caughtMissedEmail: { ...STATES.caught, kit_key_caught: false } })) {
+        for (const outcome of ['silent', 'ringback', 'pay', 'asked']) {
+            const g = { kit_ca07_out: true, ...st, kit_ca07_call_choice: outcome };
+            const barks = fires(host, 'global_variable_changed:kit_ca07_done', g).filter((m) => m.bark);
+            assert.equal(barks.length, 1, `${name}/${outcome}: one closing bark when done lands`);
+        }
+        const backstop = { kit_ca07_out: true, ...st, kit_ca07_call_choice: '' };
+        assert.equal(fires(host, 'global_variable_changed:kit_ca07_done', backstop).filter((m) => m.bark).length, 0, `${name}: backstop done with no choice stays silent`);
     }
 });

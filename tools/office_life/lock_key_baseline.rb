@@ -38,10 +38,16 @@ class BaselineBinding
   def vm_context
     nil
   end
+  def json_text(value)
+    value.to_s.to_json[1...-1]
+  end
   def vm_object(_t, fallback = {})
     fallback.to_json
   end
   def flags_for_vm(_vm, fallback = [])
+    fallback.to_json
+  end
+  def flags_for_vm_slice(_vm, _start, _count, fallback = [])
     fallback.to_json
   end
   def vm_flags_json(_vm, fallback = [])

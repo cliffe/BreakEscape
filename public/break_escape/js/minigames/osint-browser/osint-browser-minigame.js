@@ -164,7 +164,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (this._answerSpec()) {
             // Loaded only in answer mode, so no other use of the browser pulls them in
             this._answerLibP = Promise.all([import('../pretext-prep/pretext-card.js'), import('../mail-client/mail-composer.js')])
-                .then(([card, composer]) => { this._answerLib = { blankSlot: card.blankSlot, optionsForSlot: composer.optionsForSlot, heldProvides: composer.heldProvides }; })
+                .then(([card, composer]) => { this._answerLib = { blankSlot: card.blankSlot, optionsForSlot: composer.optionsForSlot, heldProvides: composer.heldProvides }; this._carryHeldNotes(); })
                 .catch((err) => { console.warn('[osint] answer mode could not load its slot helpers:', err?.message); });
         }
         this.gameContainer.classList.add('osint-browser-game-container');
@@ -989,15 +989,48 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 if (this.main) this._renderMain();
                 return;
             }
-            const pick = options[0];
-            this._answered = true;
-            this._last = { ...this._last, answer: 'right', blank: answer.blank, value: pick.value };
-            const back = this.params?.returnTo?.params;
-            if (back && typeof back === 'object') back.blanks = { [answer.blank]: { value: pick.value, label: pick.label } };
-            this.complete(true);
+            this._finishAnswer(answer, options[0]);
         };
         if (this._answerLib) run();
         else (this._answerLibP || Promise.resolve()).then(run);
+    }
+
+    /** Answer mode: write the picked option into the call's blank and close the browser. */
+    _finishAnswer(answer, pick) {
+        this._answered = true;
+        this._last = { ...this._last, answer: 'right', blank: answer.blank, value: pick.value };
+        const back = this.params?.returnTo?.params;
+        if (back && typeof back === 'object') back.blanks = { [answer.blank]: { value: pick.value, label: pick.label } };
+        this.complete(true);
+    }
+
+    /**
+     * Answer mode, notes carry across questions: when the browser opens for a question and the player
+     * already holds exactly one note that fills the blank (noted earlier, in the prep step or for an
+     * earlier question), use it, so it does not have to be picked again. Two or more different values
+     * (a real fact and a look-alike) are left for the player to choose between. A short line says what
+     * was used, then the call comes back.
+     */
+    _carryHeldNotes() {
+        const answer = this._answerSpec();
+        const lib = this._answerLib;
+        if (!answer || !lib || this._answered || this._carrying) return;
+        const social = this.social;
+        const specs = Array.isArray(social.pretextNpcs) ? social.pretextNpcs : [];
+        const spec = answer.spec || specs.find((c) => c && c.callId === answer.callId) || null;
+        const slot = spec ? lib.blankSlot(answer.blank, spec, social.intelFacts) : null;
+        if (!slot) return;
+        const facts = social.intelFacts && typeof social.intelFacts === 'object' ? Object.keys(social.intelFacts) : [];
+        const held = facts.filter((f) => isHeld(this.globals, f));
+        if (!held.length) return;
+        const options = lib.optionsForSlot({ type: slot.type, about: slot.about },
+            { entries: lib.heldProvides(held, social.intelFacts), people: social.people });
+        if (options.length !== 1) return;
+        this._carrying = true;
+        this._showNoteToast(`Already in your notes: ${options[0].label}`);
+        const t = setTimeout(() => { if (!this._answered && this._carrying) this._finishAnswer(answer, options[0]); }, 900);
+        t?.unref?.();
+        this._carryTimer = t;
     }
 
     /** A short line over the browser (osint.noteToast); replaced by the next, gone after 3.5 s or on close. */
@@ -1038,6 +1071,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
 
     complete(success) {
         clearTimeout(this._noteToastTimer);
+        clearTimeout(this._carryTimer);
         this._noteToastEl?.remove();
         // Only a call that really closes the browser (the framework ignores a stale instance's)
         if (!this._reminded && window.MinigameFramework?.currentMinigame === this) { this._reminded = true; this._remindUnnoted(); }

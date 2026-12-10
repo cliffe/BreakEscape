@@ -72,6 +72,30 @@ module BreakEscape
       assert_not ok?(g, 'c_ops', 'ops', REAL)
     end
 
+    test 'a list closedBy refuses on either global; a string closedBy still works' do
+      g = game([REAL])
+      route = g.scenario_data['social']['intelFacts']['c_ops']['deduction']['routes'].first
+      route['closedBy'] = %w[gate_cold gate_refused]
+      assert ok?(g, 'c_ops', 'ops', REAL)
+      g.player_state['globalVariables'] = { 'gate_cold' => true }
+      assert_not ok?(g, 'c_ops', 'ops', REAL)
+      g.player_state['globalVariables'] = { 'gate_refused' => true }
+      assert_not ok?(g, 'c_ops', 'ops', REAL)
+      g.player_state['globalVariables'] = { 'gate_cold' => false, 'gate_refused' => false }
+      assert ok?(g, 'c_ops', 'ops', REAL)
+      route['closedBy'] = 'gate_cold'
+      g.player_state['globalVariables'] = { 'gate_cold' => true }
+      assert_not ok?(g, 'c_ops', 'ops', REAL)
+    end
+
+    test 'a non-Hash stakes block reads as empty instead of raising' do
+      g = game([REAL])
+      g.scenario_data['social']['deduction']['stakes'] = 'oops'
+      assert_equal({}, g.send(:deduction_stakes))
+      assert_nothing_raised { g.send(:wrong_name_closes_talk?) }
+      assert_equal [], Game.deduction_task_ids_in(g.scenario_data)
+    end
+
     test 'claim_deduction_fact! grants and earns an ops cell with its fact, and refuses without fact' do
       g = game([REAL])
       body = g.claim_deduction_fact!('fact' => 'c_ops', 'via' => 'ops', 'id' => REAL)[:body]

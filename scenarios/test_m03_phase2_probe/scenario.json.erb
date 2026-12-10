@@ -2111,7 +2111,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "eventPattern": "global_variable_changed:probe_terry_return_go",
               "condition": "value === true",
-              "walkIn": {},
+              "walkIn": { "from": "main_hallway" },
               "setGlobal": { "probe_terry_walkin_called": true }
             },
             {

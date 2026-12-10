@@ -62,16 +62,19 @@ Graham Whitfield: Assistant says Pennine Oat Mills need our customer list for a 
     ~ kit_ca13_send_choice = "asked"
 }
 + [Ring Pennine on the number we hold. The assistant can't reliably tell who's asking.]
+    { kit_ca13_send_choice != "asked": -> ca13_send }
     ~ kit_ca13_send_choice = "ring"
     Graham Whitfield: Fair enough. I'll ring them on the number on file, and report the email to Gwen.
     #exit_conversation
     -> DONE
 + [A recall's urgent. Send it now and tell Gwen after.]
+    { kit_ca13_send_choice != "asked": -> ca13_send }
     ~ kit_ca13_send_choice = "send"
     Graham Whitfield: Right you are. Sent. #delivery: cheerful, unbothered
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca13_send_choice != "asked": -> ca13_send }
     ~ kit_ca13_send_choice = "silent"
     #exit_conversation
     -> DONE
@@ -90,16 +93,19 @@ Graham Whitfield: Sounds just like him. Ashcarr Haulage have changed bank, and h
     ~ kit_ca07_call_choice = "asked"
 }
 + [Hang up. Ring Ravinder on his saved mobile, and Ashcarr on the number on file.]
+    { kit_ca07_call_choice != "asked": -> ca07_call }
     ~ kit_ca07_call_choice = "ringback"
     Graham Whitfield: You're right. I'll hang up and ring them both myself.
     #exit_conversation
     -> DONE
 + [Go ahead. It's his own mobile on the screen, so it's him.]
+    { kit_ca07_call_choice != "asked": -> ca07_call }
     ~ kit_ca07_call_choice = "pay"
     Graham Whitfield: There we are. Paid. #delivery: cheerful, unbothered
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca07_call_choice != "asked": -> ca07_call }
     ~ kit_ca07_call_choice = "silent"
     #exit_conversation
     -> DONE

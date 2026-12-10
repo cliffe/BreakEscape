@@ -2970,7 +2970,7 @@ only the routes marked `closedBy` it, and a route without one still earns the ce
 only when knocked out, §8 *room of a route*) cannot pass, so DL30 makes it an error: a cell carried by
 such an item is awarded by the item's `revealsFacts` instead, which the server earns on the inventory add
 of the dropped item with no room check. `timer`, `osint`, `mail`, accepted (the last two match on `via` alone; DL30's `room` for them is for the author's own placing in DL8 and §6, the server never reads it). The favour route is granted only by
-`deduction/favour`. A refused claim answers `granted: false` and the browser logs it; an honest client
+`deduction/favour`. A case that sets `stakes.wrongNameClosesTalk: true` (opt-in, default false) also refuses an `npc` claim from an NPC whose own suspect verdict is `wrong_guilty` (any guilty-valued kind; a wrong vouch, `missed_guilty`, never closes), but only once the player has been told the grade: `verdicts.reveal: "now"`, or the case disclosed (`rec.disclosed`). It reads the server's verdict record, not a client flag. Physical routes, and cells already earned (replays), stay open. The refusal is the ordinary `granted: false` answer. A refused claim answers `granted: false` and the browser logs it; an honest client
 never hits it. This light check is best effort (§13.8): it stops reading
 the case out of the bootstrap, not a player who forges requests. Earned ids are kept in
 `player_state['deduction']['earned']` and unioned into `earned_fact_ids`, so the withholding steps and

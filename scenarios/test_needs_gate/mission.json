@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: a needs NPC crosses her own gate",
+  "description": "Throwaway engine test for E-Gate. A clerk's print need sends her through a gate that opens for her, into a locked card-reader room she unlocks and loads herself. Tailgate her, hold the gate to make her turn back, or clone her card. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "npc_needs",
+  "test_objective": "Verify a needs NPC on a gate's openFor plans through the shut gate, the gate opens for her, she unlocks and loads the room, the player can tailgate her, and holding the gate fails her job gate_held"
+}

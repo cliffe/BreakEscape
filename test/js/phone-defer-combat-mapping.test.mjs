@@ -33,7 +33,7 @@ function world(npcs, { fighting = true } = {}) {
 }
 const register = (w, id, mappings) => { w.nm.npcs.get(id).eventMappings = mappings; w.nm._setupEventMappings(id, mappings); };
 const breachOpens = (w) => w.dispatcher.emit('global_variable_changed:breach_open', { name: 'breach_open', value: true });
-const rings = (w) => w.win.document.querySelectorAll('#phone-ring-layer .incoming-call').length;
+const rings = (w) => w.win.document.querySelectorAll('#phone-ring-layer .incoming-call:not(.incoming-call-waiting)').length;
 
 test('voiced call held in a fight: the condition goes false during the fight, so it never rings', async () => {
     const w = world([phoneNpc]);

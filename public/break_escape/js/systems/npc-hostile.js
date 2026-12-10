@@ -3,7 +3,7 @@ import { roomIdAtFeet, roomFloorRect } from './interaction-walls.js';
 import { CombatEvents } from '../events/combat-events.js';
 import { getNPCDirection } from './npc-sprites.js';
 import { evaluateGlobalCondition } from '../utils/global-condition.js';
-import { startingHP, configuredHostileStats as resolveConfiguredHostileStats, createHostileState as buildHostileState } from './hostile-config.js';
+import { startingHP, configuredHostileStats as resolveConfiguredHostileStats, createHostileState as buildHostileState, resolveFightDifficulty, scenarioAuthorsHostiles, FIGHT_DIFFICULTIES } from './hostile-config.js';
 
 const npcHostileStates = new Map();
 const KO_FACINGS = new Set(['down', 'up', 'left', 'right', 'down-left', 'down-right', 'up-left', 'up-right']);
@@ -15,7 +15,7 @@ const KO_FACINGS = new Set(['down', 'up', 'left', 'right', 'down-left', 'down-ri
 // before any room's NPCs load.
 const hostilityRecord = new Map();
 // Restored as hostile (and not KO'd): the NPC's behavior announces it once its
-// sprite exists (takeRestoredHostility), so its tint and health bar come back.
+// sprite exists (takeRestoredHostility), so its hostile health bar (red rim and skull) comes back.
 const restoredPending = new Map();
 
 // Server trust S8: the KO POST of each NPC still in flight (npcId -> promise, settled either way),
@@ -62,13 +62,35 @@ function recordHostility(npcId, state) {
   hostilityRecord.set(npcId, entry);
 }
 
+/**
+ * The fight difficulty now in force: the Story toggle, then the server's whole-scenario answer
+ * (combat.resolvedFightDifficulty in the bootstrap: the explicit dial, else standard when any room's NPC authors
+ * a hostile block, else story). Without it (a test harness, an old server) the client works it out from the
+ * NPCs it has loaded so far, which is the fallback and can change as rooms load.
+ */
+export function currentFightDifficulty() {
+  const scenario = window.gameScenario;
+  const resolved = scenario?.combat?.resolvedFightDifficulty;
+  if (window.beStoryMode === true) return 'story';
+  if (FIGHT_DIFFICULTIES.includes(resolved)) return resolved;
+  return resolveFightDifficulty({
+    storyToggle: false,
+    scenarioValue: scenario?.combat?.fightDifficulty,
+    authorsHostiles: scenarioAuthorsHostiles(scenario, window.npcManager?.npcs?.values?.())
+  });
+}
+
 // Pure resolvers live in hostile-config.js; these wrappers pass the engine's own dependencies.
 function configuredHostileStats(npcId, config) {
-  return resolveConfiguredHostileStats(npcId, config, {
+  const preset = COMBAT_CONFIG.fightDifficulty?.[currentFightDifficulty()];
+  const stats = resolveConfiguredHostileStats(npcId, config, {
+    damageScale: preset?.damage,
     behaviorHostile: window.npcBehaviorManager?.getBehavior?.(npcId)?.config?.hostile,
     globals: window.gameState?.globalVariables,
     evaluateGlobalCondition
   });
+  // The poise scale is fixed with the damage, at the same moments (room load, respawn), so a menu toggle never changes it mid-fight
+  return { ...stats, poiseScale: preset?.poise, reactivityScale: preset?.guardReactivity };
 }
 
 /**
@@ -79,6 +101,9 @@ function configuredHostileStats(npcId, config) {
  */
 function applyHostileStats(state, stats) {
   if (stats.attackDamage) state.attackDamage = stats.attackDamage;
+  if (typeof stats.bystander === 'boolean') state.bystander = stats.bystander;
+  if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
+  if (typeof stats.reactivityScale === 'number') state.reactivityScale = stats.reactivityScale;
   if (stats.attackCooldown) state.attackCooldown = stats.attackCooldown;
   if (stats.attackRange) state.attackRange = stats.attackRange;
   if (stats.startHP) state.startHP = stats.startHP;
@@ -94,11 +119,15 @@ function applyHostileStats(state, stats) {
 }
 
 function createHostileState(npcId, config = {}) {
-  return buildHostileState(npcId, config, { combatConfig: COMBAT_CONFIG });
+  const state = buildHostileState(npcId, config, { combatConfig: COMBAT_CONFIG });
+  if (typeof config.poiseScale === 'number') state.poiseScale = config.poiseScale;
+  if (typeof config.reactivityScale === 'number') state.reactivityScale = config.reactivityScale;
+  return state;
 }
 
 export function initNPCHostileSystem() {
   console.log('✅ NPC hostile system initialized');
+  window.eventDispatcher?.on?.('room_entered', () => refreshHostileStats());
 
   return {
     setNPCHostile: (npcId, isHostile, config) => setNPCHostile(npcId, isHostile, config),
@@ -107,6 +136,7 @@ export function initNPCHostileSystem() {
     damageNPC: (npcId, amount) => damageNPC(npcId, amount),
     isNPCKO: (npcId) => isNPCKO(npcId),
     isNPCKOImmune: (npcId) => isNPCKOImmune(npcId),
+    isNPCWakeHeld: (npcId) => isNPCWakeHeld(npcId),
     getKOFacing: (npcId) => getKOFacing(npcId),
     exportHostility: () => exportHostility(),
     pendingKoSyncs: () => pendingKoSyncPromises(),
@@ -116,9 +146,34 @@ export function initNPCHostileSystem() {
     applyRestoredStats: (npcId, config) => applyRestoredStats(npcId, config),
     recordCalm: (npcId) => recordCalm(npcId),
     resetHostilesForRespawn: () => resetHostilesForRespawn(),
+    refreshStats: () => refreshHostileStats(),
+    fightDifficulty: () => currentFightDifficulty(),
     redropPending: (npcId) => redropPending(npcId),
     redropAfterRefusedGive: (npcId, item) => redropAfterRefusedGive(npcId, item)
   };
+}
+
+/**
+ * Re-read the fight difficulty into every live NPC's damage. Called at each room entry and at a respawn, so a
+ * Story toggle change applies at the next room load or respawn and never mid-fight. Only NPCs with a behavior
+ * (a config to read) are touched; KO'd ones are left alone. Damage, the poise scale and the guard reactivity scale
+ * are the only stats re-read (the two scales are the fight difficulty's, so they move with the damage): a `statsWhen`
+ * row's damage is re-evaluated against the current globals at every room entry (so an eh_lodge tier follows
+ * the globals at each door, not only at the turn), while cooldown and range keep the values from the turn.
+ */
+export function refreshHostileStats() {
+  let n = 0;
+  for (const [npcId, state] of npcHostileStates) {
+    if (state.isKO) continue;
+    const behavior = window.npcBehaviorManager?.getBehavior?.(npcId);
+    if (!behavior?.config?.hostile) continue;
+    const stats = configuredHostileStats(npcId);
+    if (stats.attackDamage) { state.attackDamage = stats.attackDamage; n++; }
+    // The poise scale follows the dial at the same moments as the damage (room entry, respawn), never mid-fight
+    if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
+    if (typeof stats.reactivityScale === 'number') state.reactivityScale = stats.reactivityScale;
+  }
+  return n;
 }
 
 /**
@@ -134,11 +189,14 @@ export function initNPCHostileSystem() {
  * @returns {string[]} the NPCs reset
  */
 export function resetHostilesForRespawn() {
+  refreshHostileStats();
   const reset = [];
   for (const [npcId, state] of npcHostileStates) {
     if (!state.isHostile || state.isKO) continue;
     const behavior = window.npcBehaviorManager?.getBehavior?.(npcId);
     state.isHostile = behavior?.config?.hostile?.startHostile === true;
+    window.npcCombat?.cancelAttack?.(npcId, 'phase'); // closes any open record and gives the token back
+    window.npcCombat?.clearHold?.(npcId);
     state.currentHP = startingHP(state.maxHP, state.startHP);
     if (behavior) behavior.hostile = state.isHostile;
     if (!state.isHostile) {
@@ -294,11 +352,15 @@ function setNPCHostile(npcId, isHostile, config) {
 
   const wasHostile = state.isHostile;
   state.isHostile = isHostile;
+  if (!isHostile) { // calm: an open wind-up is called off, which gives its attack token back (slice 5)
+    window.npcCombat?.cancelAttack?.(npcId, 'phase');
+    window.npcCombat?.clearHold?.(npcId);
+  }
   if (wasHostile !== isHostile) recordHostility(npcId, state);
 
   // A hostile turn while the NPC is still hidden (a mapping hid it, or its sprite is hidden)
   // is recorded but not announced: the threat cue would fire for nobody, and the reveal
-  // (setNPCVisible) announces it again. Re-arm the pending start so the reveal tints it and
+  // (setNPCVisible) announces it again. Re-arm the pending start so the reveal shows its hostile health bar and
   // gives exactly one cue. A visible NPC is unchanged.
   if (isHostile && wasHostile !== isHostile) {
     const hiding = window.npcBehaviorManager?.getBehavior?.(npcId);
@@ -351,7 +413,19 @@ export function isNPCKOImmune(npcId) {
   return window.npcManager?.getNPC?.(npcId)?.koImmune === true;
 }
 
+/**
+ * A boss held by hostile.wakeHoldGlobal (behavior.isWakeHeld) is dormant: it cannot be hurt or
+ * knocked out, so a punch cannot skip the wave that holds it (the deep ones before Dagon).
+ */
+export function isNPCWakeHeld(npcId) {
+  return window.npcBehaviorManager?.isWakeHeld?.(npcId) === true;
+}
+
 function damageNPC(npcId, amount) {
+  if (isNPCWakeHeld(npcId)) {
+    console.log(`💤 NPC ${npcId} is held asleep - no damage`);
+    return false;
+  }
   if (isNPCKOImmune(npcId)) {
     console.log(`🛡️ NPC ${npcId} is koImmune - no damage`);
     return false;
@@ -415,8 +489,11 @@ function damageNPC(npcId, amount) {
     // accepts a drop outside the NPC's own room only once the KO is recorded. Retried with a
     // bounded backoff (review R3 m2), so one failed request does not lose the drop.
     let koSynced = null;
-    if (window.RoomStateSync && npc?.roomId) {
-      koSynced = withSyncRetries(() => window.RoomStateSync.updateNpcState(npc.roomId, npcId, {
+    // Under the scenario room: a walker's npc.roomId is the room it stands in, which the server
+    // refuses for an NPC it does not list there (422)
+    const koRoom = window.npcBehaviorManager?.scenarioRoomOf?.(npcId) || npc?.roomId;
+    if (window.RoomStateSync && koRoom) {
+      koSynced = withSyncRetries(() => window.RoomStateSync.updateNpcState(koRoom, npcId, {
         isKO: true,
         currentHP: 0
       }, { reportRefusal: true }), 'NPC KO state').catch(err => {
@@ -540,7 +617,8 @@ function playNPCDeathAnimation(npcId, sprite) {
         // Shift sprite's visual display downward by adjusting origin
         // This moves the texture down without changing sprite.y (keeps depth constant)
         // Decrease originY by ~0.5 to shift texture down by half sprite height (~40px for 80px sprite)
-        const originOffset = progress * 0.5;
+        const originOffset = progress * (Number.isFinite(sprite._koDropPx) && sprite.displayHeight > 0 ? sprite._koDropPx / sprite.displayHeight : 0.5);
+        // (same rule as koOriginShiftFor in npc-direction.js; inlined to keep this module's imports unchanged)
         sprite.setOrigin(sprite.originX, originalOriginY - originOffset);
       }
     });

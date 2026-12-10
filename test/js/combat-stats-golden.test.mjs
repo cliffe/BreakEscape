@@ -28,4 +28,14 @@ test('the golden pins the m01 fighters the plan names', () => {
   assert.equal(m01.maya_chen.fightStyle, 'cower');
   assert.equal(golden.defaultNpc.attackDamage, 10);
   assert.equal(golden.defaultNpc.chaseSpeed, 145);
+  // Fight difficulty (slice 1): m01 and m02 are on story, so Derek's 30 resolves to 18; bystander defaults stay 10
+  assert.equal(golden.scenarios.m01_first_contact.fightDifficulty, 'story');
+  assert.equal(golden.scenarios.m02_ransomed_trust.fightDifficulty, 'story');
+  assert.equal(m01.derek_lawson.attackDamageResolved, 18);
+  assert.equal(m01.derek_lawson.bystander, false);
+  assert.equal(golden.defaultNpc.attackDamageResolved, 10);
+  assert.equal(golden.defaultNpc.bystander, true);
+  assert.equal(golden.defaultNpc.poise, null, 'a bystander has no poise');
+  assert.equal(golden.defaultNpc.restMs, null, 'a bystander rests from the swing start, not restAfterSwing');
+  assert.equal(golden.scenarios.test_combat_arena.fightDifficulty, 'standard');
 });

@@ -1,0 +1,13 @@
+{
+  "key": "bb74a1bab4f62b88f682ea34474290e3",
+  "npc": "narrator",
+  "text": "Professor Harriet Quayle was never one of them. The circle heard, and the tide leapt over a foot. She would have nothing more to do with you.",
+  "voice": "Charon",
+  "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-10",
+  "recorded_at": "2026-12-10T01:08:44Z"
+}

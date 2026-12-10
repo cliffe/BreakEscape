@@ -28,7 +28,7 @@ const sync = await import(dataUrl(read('systems/room-state-sync.js')));
 const dir = mkdtempSync(join(tmpdir(), 'ko-released-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 const stubs = {
-    '../utils/constants.js': 'export const INTERACTION_RANGE=32, INTERACTION_RANGE_SQ=1024, INTERACTION_CHECK_INTERVAL=0, DOOR_INTERACTION_RANGE_SQ=0; export function overlayDepth(){return 0;}',
+    '../utils/constants.js': 'export const INTERACTION_RANGE=32, INTERACTION_RANGE_SQ=1024, INTERACTION_CHECK_INTERVAL=0, DOOR_INTERACTION_RANGE_SQ=0; export function overlayDepth(){return 0;} export function overheadLift(){return 0;}',
     '../core/rooms.js': 'export const rooms = {};',
     '../core/player.js': 'export function facePlayerToward(){}',
     './unlock-system.js': 'export function handleUnlock(){}',

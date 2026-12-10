@@ -1,5 +1,6 @@
 {
   "display_name": "Encoding and Encryption Lab",
+  "playtest": "not_ready",
   "description": "Learn essential knowledge and skills related to encoding schemes, hash algorithms, and the use of tools like OpenSSL and Gnu Privacy Guard (GPG). Explore concepts like encoding data into different formats, encrypting and decrypting information, and managing keys. Complete CTF challenges in the VM to put your knowledge into practice.",
   "difficulty_level": 2,
   "secgen_scenario": "labs/cyber_security_landscape/4_encoding_encryption.xml",

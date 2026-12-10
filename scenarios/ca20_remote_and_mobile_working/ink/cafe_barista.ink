@@ -34,15 +34,26 @@ VAR ca20_laptop_pick = "" // Synced scenario global
 
 === laptop_open ===
 // The player walked away from the open laptop (workstation_owner_left). Both answers are real.
+// Asked once: a second entry (a stale jump into an open chat) skips the question.
+{ ca20_laptop_pick != "":
+    -> order_prompt
+}
 Kofi Mensah: That your laptop over on your table, love? The screen's still lit. #delivery: friendly, a quick heads-up across the counter
 + [Lock the screen before I queue.]
     ~ ca20_laptop_pick = "take_it"
     #set_global:player_laptop_screen_locked:true
     Kofi Mensah: Sensible. Queue's this way. #delivery: easy, approving
-    #exit_conversation
-    -> END
+    -> order_prompt
 + [It's two minutes. Leave it.]
     ~ ca20_laptop_pick = "leave_it"
     Kofi Mensah: Your call. Queue's this way. #delivery: easy, a little doubtful
-    #exit_conversation
-    -> END
+    -> order_prompt
+
+=== order_prompt ===
+// The player stepped to the counter, so the counter takes an order. Already ordered: just close.
+{ not ca20_ordered:
+    Kofi Mensah: Right, what can I get you? #delivery: warm, unhurried
+    -> hub
+}
+#exit_conversation
+-> END

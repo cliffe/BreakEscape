@@ -20,14 +20,26 @@ export const FIRED_PREFIX = 'trig_fired:';
 /** The boolean global that records a fired trigger. */
 export const firedKey = (id) => `${FIRED_PREFIX}${id}`;
 
-/** Pure: every key of `where` is === the same key of `data`. No `where` always matches. */
+/**
+ * One `where` value against one payload value. A plain value must be ===. A matcher object (never === a
+ * payload value, so it cannot clash with the old form) is one of { prefix: "x" } (a string starting with
+ * it) or { present: true | false } (a key set to a non-empty value, or not).
+ */
+function matchesValue(want, got) {
+    if (want === null || typeof want !== 'object' || Array.isArray(want)) return got === want;
+    if (typeof want.prefix === 'string') return typeof got === 'string' && got.startsWith(want.prefix);
+    if (typeof want.present === 'boolean') return (got !== undefined && got !== null && got !== '') === want.present;
+    return false;
+}
+
+/** Pure: every key of `where` matches the same key of `data` (===, or a matcher object). No `where` always matches. */
 export function matchesWhere(where, data) {
     if (where === undefined || where === null) return true;
     if (typeof where !== 'object' || Array.isArray(where)) return false;
     const keys = Object.keys(where);
     if (keys.length === 0) return true;
     if (data === undefined || data === null || typeof data !== 'object') return false;
-    return keys.every((k) => data[k] === where[k]);
+    return keys.every((k) => matchesValue(where[k], data[k]));
 }
 
 const isNotes = (type) => /^notes\d*$/.test(type);

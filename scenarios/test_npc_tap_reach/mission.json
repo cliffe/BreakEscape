@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: NPC tap reach",
+  "description": "Engine test for tap-to-talk reach: open-floor, nook, counter, seated, hostile and unreachable NPCs.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

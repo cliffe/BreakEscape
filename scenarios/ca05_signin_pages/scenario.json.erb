@@ -156,7 +156,16 @@
       "id": "kit_ca05_t_done_out",
       "startOnGlobal": "kit_ca05_out",
       "delayMs": 145000,
-      "condition": "!globalVars.kit_ca05_done && globalVars.kit_ca05_asked !== true",
+      "condition": "!globalVars.kit_ca05_done && globalVars.kit_ca05_asked !== true && globalVars.kit_ca05_there !== true",
+      "setGlobal": {
+        "kit_ca05_done": true
+      }
+    },
+    {
+      "id": "kit_ca05_t_done_late",
+      "startOnGlobal": "kit_ca05_out",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca05_done",
       "setGlobal": {
         "kit_ca05_done": true
       }
@@ -428,6 +437,7 @@
         "flipLandedNoTells": "The page passed without a slip this time, nothing in it to pull apart. Next, the same kind of page turns up behind a link in a Quayholt inbox, and you're the one deciding whether to sign in.",
         "noBlameLine": "A miss here is no reflection on you. Every one of these pages was built to pass for the real thing, and signing in to one says nothing about how careful a person is.",
         "mondayCard": "On Monday: before you type a password, read the address bar. Your real sign-in page sits on its own domain, and your password manager knows it. If a page asks you to sign in and the address is new to you, close it, reach the site the way you normally would, and report the link using the route below.",
+        "endCardHabit": "Read the address bar before typing a password; close any page whose address is new.",
         "defendOnly": "These pages were built to pass for the real sign-in, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
         "flipPageIntro": "This is the sign-in page you built, as Hana Novak, the claims handler you sent it to, would meet it after following the link. Anything that would give it away is picked out below.",
         "defendIntro": "Now you're the one reading your inbox. Five pages are open, each from a link. For each one, decide whether you'd sign in, then tick what you noticed.",
@@ -1439,6 +1449,17 @@
               "askCueUntil": "kit_ca05_prompt_choice",
               "askCueMs": 45000,
               "askCueQuiet": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca05_asked",
+              "condition": "value === true && globalVars.kit_ca05_asked === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+              "onceOnly": true,
+              "delayMs": 30000,
+              "askCue": true,
+              "fireDuringMinigame": true,
+              "whenInView": true,
+              "askCueUntil": "kit_ca05_prompt_choice",
+              "askCueMs": 15000
             }
           ]
         }
@@ -1551,8 +1572,7 @@
           "position": {
             "x": 1.125,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         }
       ]
     }

@@ -18,11 +18,14 @@
 # in the answers and the state, so two runs compare. See lib/tasks/ops_unchanged.rake for how to
 # add a fixture and capture or replay it.
 #
-# Two normalisations (plan 12, build item 1), both applied when comparing:
+# Three normalisations (plan 12, build item 1), all applied when comparing:
 #   1. every Game::ACCESS_STATE_DEFAULTS key that is empty in the live state and absent from the
 #      fixture's state is dropped from the live state, so a new empty key needs no registration;
 #   2. the clock is frozen (OpsGolden.play runs under travel_to), so server times and token
-#      clocks are the same on every run.
+#      clocks are the same on every run;
+#   3. the `referenced: true` mark Game#mark_referenced_objects! adds to a room object that something
+#      else in the scenario names (card 20b, a client-only hint) is dropped from both sides' answers, as the
+#      fixtures were captured before it existed.
 require 'json'
 
 module OpsGolden
@@ -97,6 +100,15 @@ module OpsGolden
     end
   end
 
+  # Normalisation 3: remove `referenced: true` from every hash in +value+ (a list of answers).
+  def strip_referenced_marks(value)
+    case value
+    when Hash then value.reject { |k, v| k == 'referenced' && v == true }.transform_values { |v| strip_referenced_marks(v) }
+    when Array then value.map { |v| strip_referenced_marks(v) }
+    else value
+    end
+  end
+
   def empty?(value)
     value.nil? || (value.respond_to?(:empty?) && value.empty?)
   end
@@ -106,6 +118,8 @@ module OpsGolden
   # once normalised.
   def compare(expected, actual, defaults:)
     actual = actual.merge('state' => strip_empty_defaults(actual['state'] || {}, expected['state'] || {}, defaults))
+    actual = actual.merge('answers' => strip_referenced_marks(actual['answers'])) if actual['answers']
+    expected = expected.merge('answers' => strip_referenced_marks(expected['answers'])) if expected['answers']
     diffs = []
     exp_answers = expected['answers'] || []
     act_answers = actual['answers'] || []

@@ -1095,6 +1095,11 @@ export default class NPCManager {
         pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
         return;
       }
+      // whenInView: the second ask cue ignores an open panel but still needs the colleague in view or in the room
+      if (config.whenInView && window.askCue && !window.askCue.inView(npcId)) {
+        pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
+        return;
+      }
       pending.delete(check.eventKey);
       const token = this._removeDueMark(npcId, check.eventKey) ? this._makeReactionToken(npcId) : null;
       try {
@@ -1669,6 +1674,7 @@ export default class NPCManager {
         delayMs: Number(mapping.delayMs) > 0 ? Number(mapping.delayMs) : 0,  // fire this long after the event, re-checking then
         fireDuringMinigame: mapping.fireDuringMinigame === true,   // with delayMs: fire at the delay even with a minigame open (only for a mapping that opens nothing)
         whenPerceivable: mapping.whenPerceivable === true,   // with delayMs: also wait until the player could notice it (ask-cue.js)
+        whenInView: mapping.whenInView === true,             // with delayMs: wait until the NPC is on camera or in the player's room, ignoring an open minigame (ask-cue.js inView)
         askCue: mapping.askCue === true,                     // show the colleague-is-asking cue (marker and toast) when it fires
         askCueMs: Number(mapping.askCueMs) > 0 ? Number(mapping.askCueMs) : 0,   // how long the marker stays: the reply window (0: the default)
         askCueQuiet: mapping.askCueQuiet === true,           // marker only, no toast (a reload restoring an ask already announced)
@@ -1987,6 +1993,14 @@ export default class NPCManager {
         if (isRing) ringSetGlobalRestore[varName] = { wrote: value, prev: oldValue };
         window.gameState.globalVariables[varName] = value;
         console.log(`🌐 Event setGlobal: ${varName} = ${value}`);
+        // The open chat's story too, so a choice still on screen reads the new value (a step-away beat that
+        // lapsed to 'silent' while its chat was open). Same value, so no second event is emitted. Not when the
+        // event came from that same story's own ink: inkjs reports its assignments after Continue(), and a
+        // write back here would beat a later assignment to this name in the same passage (R1 m2).
+        const openMg = window.MinigameFramework?.currentMinigame;
+        const fromOpenChat = !!eventData?.source && eventData.source === (openMg?.npcId ?? openMg?.currentNPCId ?? null)
+          && eventData.name === varName;   // only the very variable the ink set (a mapping's write of another one still lands, LATECLICK R2 m1)
+        if (!fromOpenChat) window.stateSync?.writeGlobal?.(varName, value, { openChat: true });
         if (window.npcConversationStateManager) {
           window.npcConversationStateManager.broadcastGlobalVariableChange(varName, value, null);
         }
@@ -4036,6 +4050,9 @@ export default class NPCManager {
    * Call this when removing an NPC or changing scenes
    */
   unregisterNPC(npcId) {
+    // A removed fighter's open wind-up and attack token go with it (combat slice 5)
+    window.npcCombat?.cancelAttack?.(npcId, 'phase');
+    window.npcCombat?.clearHold?.(npcId);
     if (!this.eventDispatcher) return;
 
     // Remove all event listeners for this NPC

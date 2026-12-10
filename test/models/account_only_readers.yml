@@ -196,6 +196,10 @@ app/models/break_escape/game.rb#released_npc_containers:
   action: keep
   why: walks objects or items held, not people; an account holds none that a player
     can reach
+app/models/break_escape/game.rb#resolved_fight_difficulty:
+  action: skip
+  why: an account-only NPC is left out of the hostile-capable check; the bootstrap gets one word (story,
+    standard, hard) and nothing about a person
 app/models/break_escape/game.rb#rfid_identity_passes?:
   action: keep
   why: reads accounts or cards from the NPC record; an account keeps it

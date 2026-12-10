@@ -5,6 +5,11 @@
 <%# The tide's opening level, in one place (L6 R1 M5, a provisional owner item): doom.start and the declared doom_level both read it.
     23 puts a lone mistake (+27) on 50, the first mark; 20 was the old value and puts it at 47. The sim (test/js/lodge-tide-sim.test.mjs) pins the tide table to 23. %>
 <% doom_start = 23 %>
+<%# Ask-about (ASK_ABOUT_PLAN 4.3): one independent value per (asker, subject) pair, 0..5999, rendered once per game.
+    Always Kernel#rand: no fallback stream, so no render path can hand every game the same values. scripts/lock_key_diff.rb seeds Kernel around
+    each render; the node tests srand before a bare ERB render. Never SecureRandom. %>
+<% ask_names = %w[quayle menon oduya wrona hargreaves] %>
+<% ask_values = ask_names.product(ask_names).reject { |a, s| a == s }.to_h { |a, s| ["lodge_ask_#{a}_#{s}", Kernel.rand(6000)] } %>
 <%# The brass tide board mirrors the HUD to the tenth (LODGE_FIX_PLAN P1; doom.display scale 0.05, decimals 1): one variant per run of levels that read alike, first match wins. Lowest reachable level 14. %>
 <%
   tide_ft = lambda { |l| tenths = (Rational(l * 0.05) * 10 + Rational(1, 2)).floor; "#{tenths / 10}.#{tenths % 10}" }
@@ -42,11 +47,13 @@
     within fb_dreamer_aggro, so it is met alone and its ring has room around it. %>
 <% fb_staged = true %>          <%# false: the old shape, every figure revealed at Finish and no stage triggers %>
 <% fb_figures = 2 %>            <%# robed figures for unnamed cultists, 0 to 2 (one per cultist missed): figure_1 at deduction_missed >= 1, figure_2 at >= 2 %>
+<% fb_deep = 3 %>              <%# deep ones that rise from the font before Dagon wakes, 0 to 3: deep_N is there only when eh_lodge_wrong_calls >= N (one per wrong call) %>
 <% fb_doormen = 2 %>            <%# doormen at the stair foot when the robes latch, 0 to 2 %>
 <% fb_crowd_damage = 2 %>       <%# attackDamage of every doorman and robed figure; was 5 before live run 2 %>
 <% fb_backfire_damage = 4 %>    <%# attackDamage of the two backfire figures (was 6; Part 5 run 1; 3 until the cult penalty, CULT_PENALTY_PLAN §2) %>
 <% fb_crowd_speed = 100 %>      <%# chaseSpeed of the doormen and figures (engine default 145; the player walks at 150): they can be seen coming and out-walked %>
-<% fb_stands_hp = 160 %>        <%# maxHP of the strongest Dreamer tier (was 200; live run 2) %>
+<% fb_dagon_hp = { 'dim' => 85, 'dim_start' => 55, 'waking' => 150, 'risen' => 260, 'stands' => 300 } %>  <%# Dagon boss fight (owner: "much more health, as a boss"; BE0 combat plan slice 5: 300 or more on the strongest tier for a 60-75 s fight with good play once the phases land). Old 45 (starts 30) / 80 / 140 / 160, now about x1.875 on every tier. Measured live under the current engine (tmp/handover/eh/proofs/dagon-hp): mashing F once punches land does about 20 HP/s to Dagon (jab 10, jab 10, cross 25; its swings are cancelled), so the strongest tier is about 15 s of landing punches until the phases, guarded style and poise arrive. %>
+<% fb_stands_hp = fb_dagon_hp['stands'] %>        <%# maxHP of the strongest Dreamer tier (was 160, 200 before live run 2; now 300) %>
 <% fb_stands_damage = 6 %>      <%# its attackDamage (12 before live run 2, then 8; 6 is every waking tier's melee since Part 5 run 1) %>
 <% fb_stands_rings = 1 %>       <%# rings per wave of that tier (was 2); 1 means one ward blocks the whole wave %>
 <% fb_ring_windup_ms = 2000 %>  <%# every tier's ring wind-up (was 1500): room for a slower reader to step out (an agent polls about once a second) %>
@@ -100,6 +107,16 @@
 %>
 {
   "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion. Look around, talk to people, and find out who serves Father Dagon. Then go below and send him back to the deep.\n\nThe key on your board shows the circle's three signs:\nSworn: Carries the Drowned Star sigil.\nScribe: Posts as DeepOne, and holds a leaf of the Codex, or a copy of one.\nTidemarked: Has a wave tattoo, and was at the vestry door when the tide bell rang (21:13).\nA member belongs to the circle only when their row shows a whole line of the key.\n\nStakes: Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in even faster. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Vouch for one of the circle, or do one of them a favour, and they will be stronger below. Get every call wrong and you may not stop Dagon. Watch the tide.",
+  "ttsNarrateUnvoicedStories": true,
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Charon",
+      "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent.",
+      "language": "en-US"
+    }
+  },
   "show_scenario_brief": "on_resume",
 <% if cp_fed %>  "skip_brief_popup_if_global": "lodge_fed_below",
 <% end %>
@@ -159,6 +176,18 @@
       "observations": "Your handler is on speed dial."
     },
     {
+      "type": "case-file",
+      "id": "lodge_casebook",
+      "name": "Casebook",
+      "sprite": "casebook",
+      "takeable": true,
+      "puzzle_graph_unlocks": "lodge_undercroft",
+      "observations": "Your notes on the five members: the signs of a cultist, and what you've found on each.",
+      "minigameData": {
+        "mode": "deduction"
+      }
+    },
+    {
       "type": "entropy_drive_case1",
       "id": "lodge_keylogger_a",
       "name": "Hardware keylogger",
@@ -216,12 +245,17 @@
           "phoneId": "player_phone",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_handler.json",
           "currentKnot": "start",
+          "voice": {
+            "name": "Charon",
+            "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+            "language": "en-US"
+          },
           "timedConversation": {
             "delay": 1500,
             "waitForEvent": "game_loaded",
             "targetKnot": "brief_call",
             "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.eh_briefing_done<% if cp_fed %> && !globalVars.lodge_fed<% end %>" },
-            "callLabel": "Lodge desk, secure",
+            "callLabel": "Field desk, secure",
             "skipIfGlobal": "eh_briefing_done"
           },
           "eventMappings": [
@@ -231,7 +265,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Bags, then. Picks work, but not with the owner watching. Leave a thing of theirs well inside their room. The kit menu has more.",
+                "message": "Bags, then. Picks work, but not with the owner watching. Leave a thing of theirs well inside their room. Ask me how the kit works.",
                 "targetKnot": "tool_bags"
               }
             },
@@ -241,7 +275,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Locked screens. People guard phones more closely than souls. A PIN is usually a date, day then month. The kit menu has more.",
+                "message": "Locked screens. People guard phones more closely than souls. A PIN is usually a date, day then month. Ask me how the kit works.",
                 "targetKnot": "tool_devices"
               }
             },
@@ -251,7 +285,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Raffle cards. Nobody refuses a raffle. Leave one well inside a member's room, and they'll scan it at the drum. The kit menu has more.",
+                "message": "Raffle cards. Nobody refuses a raffle. Leave one well inside a member's room. They'll scan it at the drum. Ask me how the kit works.",
                 "targetKnot": "tool_raffle"
               }
             },
@@ -261,7 +295,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "The vestry wants a fingerprint. Lift one from a glass or a cup; someone enrolled must have touched it. The kit menu has more.",
+                "message": "The vestry wants a fingerprint. Lift one from a glass or a cup; someone enrolled must have touched it. Ask me how the kit works.",
                 "targetKnot": "tool_vestry"
               }
             },
@@ -271,7 +305,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "The office is locked, and a spare card sits in the key safe. Siobhan set its code. People tell callers things. Try the notice board.",
+                "message": "Siobhan's office is locked to anyone without a card. Ask me how the kit works.",
                 "targetKnot": "tool_office"
               }
             },
@@ -281,8 +315,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "You're through the vestry door. Before you read anything into whose print opened it, a word.",
-                "targetKnot": "print_row"
+                "message": "You're through the vestry door. That new row on the log is you, under someone else's name. It says whose print, not whose hand."
               }
             },
             {
@@ -291,7 +324,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 8000,
-                "message": "They've started tidying up. I'd tell you not to panic, but I never do.",
+                "message": "They know someone's asking. I'd tell you not to panic, but I never do.",
                 "targetKnot": "circle_warned"
               }
             },
@@ -302,7 +335,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 20000,
-                "message": "That call didn't land. Open the board and hold that row up against the key. What it has, and what it lacks."
+                "message": "Before the next one, open the board and hold each row up against the key. What it has, and what it lacks."
               }
             },
             {
@@ -367,6 +400,16 @@
               "sendTimedMessage": {
                 "delay": 12000,
                 "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
+              }
+            },
+            {
+              "_why": "Playtest fix 6: the clicker lure worked but nothing said so. The first errand item any member carries off tells the player the owner is away. npc_picked_up data carries itemId (npc-needs.js).",
+              "eventPattern": "npc_picked_up:*",
+              "condition": "data.itemId.includes('lodge_lv_') && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "They've gone to put it away. Their things are on their own until they're back."
               }
             }
           ]
@@ -487,7 +530,8 @@
           ever sets, so from the foyer side the player is barred; the porch-side player (inside the secured room) is never barred, so the walk in works. %>
       "doors": [
         { "connectedRoom": "lodge_porch", "direction": "south",
-          "gate": { "openFor": [], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "lodge_porch_never" } }
+          "gate": { "openFor": [], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "lodge_porch_never",
+                    "deniedText": "The porch door is bolted behind you for the night." } }
       ],
       "npcs": [
         {
@@ -642,22 +686,6 @@
         }
       ],
       "objects": [
-        {
-          "type": "case-file",
-          "id": "lodge_board",
-          "name": "Case board",
-          "takeable": false,
-          "puzzle_graph_unlocks": "lodge_undercroft",
-          "position": {
-            "x": 2.2,
-            "y": 0.8
-          },
-          "observations": "Your notes on the five members.",
-          "sprite": "lw_baize_board1",
-          "minigameData": {
-            "mode": "deduction"
-          }
-        },
         {
           "type": "mail_terminal",
           "id": "lodge_guest_pc",
@@ -1054,7 +1082,7 @@
           "displayName": "Ravi Menon",
           "npcType": "person",
           "position": {
-            "x": 5.5,
+            "x": 7.4,
             "y": 3.4
           },
           "spriteSheet": "male_nerd_v2",
@@ -1068,6 +1096,7 @@
               "id": "lodge_keepsake_menon",
               "name": "Spare charger",
               "takeable": true,
+              "droppable": true,
               "observations": "A phone charger with RM on the tag. Ravi swears by it."
             }
           ],
@@ -1476,16 +1505,16 @@
           "displayName": "Kwame Mensah",
           "npcType": "person",
           "position": {
-            "x": 5.0,
-            "y": 3.0
+            "x": 2.9,
+            "y": 3.9
           },
           "spriteSheet": "male_office_worker_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
           "currentKnot": "start",
           "koImmune": true,
           "needsHome": {
-            "x": 5.0,
-            "y": 3.0,
+            "x": 2.9,
+            "y": 3.9,
             "room": "lodge_bar"
           },
           "itemsHeld": [
@@ -3198,7 +3227,7 @@
           The player arrives at about tile (1, 2.5) from the vestry stair (the door row); every hostile stands at least 4 tiles from that spot (the doormen 3.8, just outside their own wake; L7 follow-ups S2: with fb_sea_hold they hold the south-west stair foot, 4 or more tiles from the tide gate and the Dreamer fight, so a sea-door player never wakes them; S3: the circle's figures and the backfire figures stand 3 or more tiles from where the player is when they are revealed, and 3.5 or more from the Dreamer), and all of them are leashed to this room (a player who steps out is not followed or hit, live run 2). The finale is staged (fb_staged, plan 10.2 "Worst-case fallbacks"): the doormen (aggro 3.5 tiles) hold the stair foot and are met first; the circle's figures and then the backfire figures are revealed by the t_lodge_stage_* triggers and come for the player (aggro 6 tiles, chaseSpeed fb_crowd_speed, slower than the player); the Dreamer stands at the room's centre, dagon_post (10, 6), on the font (every tier's tier_post), at least 7 tiles from the hooks and the gate (live run 3: reading hook B woke it, in the old 10x10 room), and wakes only within fb_dreamer_aggro (3 tiles). Doormen stand west of the circle, robed figures in it; two backfire
           figures for the favours that went wrong (eh_end_a, eh_end_b). The Dreamer is four pre-placed variants (dim, waking, risen, stands), one revealed
           per run; EP3's numbers are plan G21's table (radius 3, wind-up 1500, at most 15 a ring, cooldown at least 6000). Stand-in sprites: the hood_down hacker sheets for the doormen and figures (A3), and
-          male_spy_v2 for the Dreamer (A1), tinted and made see-through by spriteStyle, until the art lands. blockedBy is lodge_ward_up, a client-writable mirror
+          the dagon sprite for the Dreamer (A1), tinted and made see-through by spriteStyle. blockedBy is lodge_ward_up, a client-writable mirror
           of eh_player_warded (AA2: a favour reward is server-written, so the ward's clear would not hold across a reload). The dim tier's wave is the
           solved case's one wave (plan 21 O1): flip `solved_wave` at the top of this file to cut it. Positions are a first draft for the live look. %>
       "npcs": [
@@ -3254,6 +3283,7 @@
           "spriteSheet": "male_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "backfire",
+          "globalVarOnKO": "lodge_ko_backfire_a",
           "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_backfire_damage %>, "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
         {
@@ -3264,23 +3294,56 @@
           "spriteSheet": "female_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "backfire",
+          "globalVarOnKO": "lodge_ko_backfire_b",
           "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_backfire_damage %>, "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
-        {
+<% if fb_staged && fb_deep >= 1 %><% if fb_deep >= 1 %>        {
+          "id": "ded_l_deep_1",
+          "displayName": "A deep one",
+          "npcType": "person",
+          "unlockableAvatar": false,
+          "position": { "x": 8.5, "y": 3.0 },
+          "spriteSheet": "deep_one",
+          "globalVarOnKO": "lodge_ko_deep_1",
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+        },
+<% end %><% if fb_deep >= 2 %>        {
+          "id": "ded_l_deep_2",
+          "displayName": "A deep one",
+          "npcType": "person",
+          "unlockableAvatar": false,
+          "position": { "x": 11.5, "y": 3.0 },
+          "spriteSheet": "deep_one",
+          "globalVarOnKO": "lodge_ko_deep_2",
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+        },
+<% end %><% if fb_deep >= 3 %>        {
+          "id": "ded_l_deep_3",
+          "displayName": "A deep one",
+          "npcType": "person",
+          "unlockableAvatar": false,
+          "position": { "x": 14.5, "y": 3.0 },
+          "spriteSheet": "deep_one",
+          "globalVarOnKO": "lodge_ko_deep_3",
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+        },
+<% end %><% end %>        {
           "id": "ded_l_manifest_dim",
           "displayName": "The shadow of Dagon",
           "npcType": "person",
+          "unlockableAvatar": false,
           "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
-          "spriteSheet": "male_spy_v2",
+          "spriteSheet": "dagon",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "dim",
           "globalVarOnKO": "lodge_dreamer_down",
           "spriteStyle": { "alpha": 0.5, "glow": "#4fbf9a", "glowStrength": 1.5, "flicker": true },
           "behavior": {
+            "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 5, "maxHP": 45, "startHP": 30, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if solved_wave %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 5, "maxHP": <%= fb_dagon_hp['dim'] %>, "startHP": <%= fb_dagon_hp['dim_start'] %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %><% if solved_wave %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "maxWaves": 1, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }<% end %>
             }
           }
@@ -3289,17 +3352,19 @@
           "id": "ded_l_manifest_waking",
           "displayName": "Dagon",
           "npcType": "person",
+          "unlockableAvatar": false,
           "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
-          "spriteSheet": "male_spy_v2",
+          "spriteSheet": "dagon",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "waking",
           "globalVarOnKO": "lodge_dreamer_down",
           "spriteStyle": { "alpha": 0.7, "glow": "#4fbf9a", "glowStrength": 2 },
           "behavior": {
+            "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": <%= fb_dagon_hp['waking'] %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 9000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
@@ -3308,17 +3373,19 @@
           "id": "ded_l_manifest_risen",
           "displayName": "Dagon of the Deep",
           "npcType": "person",
+          "unlockableAvatar": false,
           "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
-          "spriteSheet": "male_spy_v2",
+          "spriteSheet": "dagon",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "risen",
           "globalVarOnKO": "lodge_dreamer_down",
           "spriteStyle": { "alpha": 0.9, "glow": "#4fbf9a", "glowStrength": 3 },
           "behavior": {
+            "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": 140, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": <%= fb_dagon_hp['risen'] %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 7000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
@@ -3327,35 +3394,38 @@
           "id": "ded_l_manifest_stands",
           "displayName": "Father Dagon",
           "npcType": "person",
+          "unlockableAvatar": false,
           "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
-          "spriteSheet": "male_spy_v2",
+          "spriteSheet": "dagon",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "stands",
           "globalVarOnKO": "lodge_dreamer_down",
           "spriteStyle": { "glow": "#4fbf9a", "glowStrength": 4 },
           "behavior": {
+            "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_stands_damage %>, "maxHP": <%= fb_stands_hp %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_stands_damage %>, "maxHP": <%= fb_stands_hp %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 15, "cooldownMs": 7000, "rings": <%= fb_stands_rings %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
         }<% if cp_fed %>,
         <%# The cult penalty's fifth stage (CULT_PENALTY §3, route a): not hostile, no KO global, so the tide gate stays "NOT ARMED". Shown only by
-            t_lodge_fed_scene; its one mapping opens the cutscene (knot fed) when lodge_fed_speaks is set. Stand-in art until the Dagon sprite lands
-            (CP-A swaps spriteSheet and spriteTalk). %>
+            t_lodge_fed_scene; its one mapping opens the cutscene (knot fed) when lodge_fed_speaks is set. Walk sprite is the dagon sheet; spriteTalk is still the stand-in
+            until the Dagon talk portrait lands (CP-A swaps spriteTalk). %>
         {
           "id": "ded_l_manifest_fed",
           "displayName": "<%= fed_name %>",
           "npcType": "person",
+          "unlockableAvatar": false,
           "position": { "x": <%= dagon_post['x'] %>, "y": <%= dagon_post['y'] %> },
-          "spriteSheet": "male_spy_v2",
+          "spriteSheet": "dagon",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "fed",
           "spriteStyle": { "glow": "#4fbf9a", "glowStrength": 4, "flicker": true },
-          "behavior": { "initiallyHidden": true },
+          "behavior": { "initiallyHidden": true, "immovable": true },
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:lodge_fed_speaks",
@@ -3416,7 +3486,7 @@
             "interactionType": "esd_button",
             "label": "TIDE GATE",
             "authVar": "lodge_dreamer_down",
-            "unauthorizedText": "NOT ARMED. The gate will not answer while Dagon is in the circle.",
+            "unauthorizedText": "NOT ARMED. The gate will not answer while Dagon stands in the circle. Put him down first.",
             "confirmTitle": "CLOSE THE TIDE GATE?",
             "confirmDesc": "Closing it sends the sea through the circle, and Dagon goes back down with it. Nothing comes back up. Close this window with the × to wait.",
             "confirmButtonText": "CLOSE THE GATE",
@@ -3531,10 +3601,9 @@ CREDITS
           ]
         },
         "credits": [
-          { "text": "THE RITE WAS FINISHED", "style": "title" },
-          { "text": "MEMBERS' NIGHT", "style": "subtitle" },
+          { "text": "MEMBERS' NIGHT", "style": "title" },
+          { "text": "LOST", "style": "subtitle" },
           { "text": "" },
-          { "text": "Dagon fed on every mistake.", "style": "warning" },
 <%= member_credits.sub(/,\z/, '') %>
         ]
       }<% end %>
@@ -3858,6 +3927,83 @@ CREDITS
         ],
         "channels": { "person": "ded_l_barman" },
         "syncedVars": ["ded_l_barman_wary", "ded_l_barman_reported", "ded_l_barman_questions", "ded_l_barman_kind_given"]
+      },
+      "ded_l_quayle": {
+        "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
+        "influence": { "global": "ded_l_quayle_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
+        "friend": "ded_l_hargreaves",
+        "thresholds": [
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_wary", "value": true } ] },
+          { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_cold", "value": true, "clearOnRearm": true } ] },
+          { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_burned", "value": true }, { "type": "cascade" } ] }
+        ],
+        "syncedVars": ["ded_l_quayle_influence", "ded_l_quayle_cold", "ded_l_quayle_burned", "ded_l_quayle_recovered", "ded_l_quayle_cascade_heard", "ded_l_quayle_lure", "ded_l_quayle_caught_n", "ded_l_quayle_caught_at", "ded_l_quayle_show_refused", "ded_l_quayle_gossip_refused", "ded_l_quayle_wary"]
+      },
+      "ded_l_menon": {
+        "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
+        "influence": { "global": "ded_l_menon_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
+        "friend": "ded_l_oduya",
+        "thresholds": [
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_menon_wary", "value": true } ] },
+          { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_menon_cold", "value": true, "clearOnRearm": true } ] },
+          { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_menon_burned", "value": true }, { "type": "cascade" } ] }
+        ],
+        "syncedVars": ["ded_l_menon_influence", "ded_l_menon_cold", "ded_l_menon_burned", "ded_l_menon_recovered", "ded_l_menon_cascade_heard", "ded_l_menon_lure", "ded_l_menon_caught_n", "ded_l_menon_caught_at", "ded_l_menon_show_refused", "ded_l_menon_gossip_refused", "ded_l_menon_wary"]
+      },
+      "ded_l_oduya": {
+        "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
+        "influence": { "global": "ded_l_oduya_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
+        "friend": "ded_l_menon",
+        "thresholds": [
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_wary", "value": true } ] },
+          { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_cold", "value": true, "clearOnRearm": true } ] },
+          { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_burned", "value": true }, { "type": "cascade" } ] }
+        ],
+        "syncedVars": ["ded_l_oduya_influence", "ded_l_oduya_cold", "ded_l_oduya_burned", "ded_l_oduya_recovered", "ded_l_oduya_cascade_heard", "ded_l_oduya_lure", "ded_l_oduya_caught_n", "ded_l_oduya_caught_at", "ded_l_oduya_show_refused", "ded_l_oduya_gossip_refused", "ded_l_oduya_wary"]
+      },
+      "ded_l_wrona": {
+        "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
+        "influence": { "global": "ded_l_wrona_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
+        "friend": "ded_l_steward",
+        "thresholds": [
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_wrona_wary", "value": true } ] },
+          { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_wrona_cold", "value": true, "clearOnRearm": true } ] },
+          { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_wrona_burned", "value": true }, { "type": "cascade" } ] }
+        ],
+        "syncedVars": ["ded_l_wrona_influence", "ded_l_wrona_cold", "ded_l_wrona_burned", "ded_l_wrona_recovered", "ded_l_wrona_cascade_heard", "ded_l_wrona_lure", "ded_l_wrona_caught_n", "ded_l_wrona_caught_at", "ded_l_wrona_show_refused", "ded_l_wrona_gossip_refused", "ded_l_wrona_wary"]
+      },
+      "ded_l_hargreaves": {
+        "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
+        "influence": { "global": "ded_l_hargreaves_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
+        "friend": "ded_l_quayle",
+        "thresholds": [
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_wary", "value": true } ] },
+          { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_cold", "value": true, "clearOnRearm": true } ] },
+          { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_burned", "value": true }, { "type": "cascade" } ] }
+        ],
+        "syncedVars": ["ded_l_hargreaves_influence", "ded_l_hargreaves_cold", "ded_l_hargreaves_burned", "ded_l_hargreaves_recovered", "ded_l_hargreaves_cascade_heard", "ded_l_hargreaves_lure", "ded_l_hargreaves_caught_n", "ded_l_hargreaves_caught_at", "ded_l_hargreaves_show_refused", "ded_l_hargreaves_gossip_refused", "ded_l_hargreaves_wary"]
+      },
+      "ded_l_steward": {
+        "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
+        "influence": { "global": "ded_l_steward_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
+        "friend": "ded_l_secretary",
+        "thresholds": [
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_steward_wary", "value": true } ] },
+          { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_steward_cold", "value": true, "clearOnRearm": true } ] },
+          { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_steward_burned", "value": true }, { "type": "cascade" } ] }
+        ],
+        "syncedVars": ["ded_l_steward_influence", "ded_l_steward_cold", "ded_l_steward_burned", "ded_l_steward_recovered", "ded_l_steward_cascade_heard", "ded_l_steward_caught_n", "ded_l_steward_caught_at", "ded_l_steward_witness_refused", "ded_l_steward_wary"]
+      },
+      "ded_l_secretary": {
+        "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
+        "influence": { "global": "ded_l_secretary_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
+        "friend": "ded_l_steward",
+        "thresholds": [
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_secretary_wary", "value": true } ] },
+          { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_secretary_cold", "value": true, "clearOnRearm": true } ] },
+          { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_secretary_burned", "value": true }, { "type": "cascade" } ] }
+        ],
+        "syncedVars": ["ded_l_secretary_influence", "ded_l_secretary_cold", "ded_l_secretary_burned", "ded_l_secretary_recovered", "ded_l_secretary_cascade_heard", "ded_l_secretary_lure", "ded_l_secretary_caught_n", "ded_l_secretary_caught_at", "ded_l_secretary_menon_refused", "ded_l_secretary_oduya_refused", "ded_l_secretary_wary"]
       }
     },
     "intelFacts": {
@@ -3985,7 +4131,7 @@ CREDITS
         }
       },
       "lodge_menon_online": {
-        "text": "Ravi Menon posts on the forum as DeepOne.",
+        "text": "Ravi Menon posts on the forum as DeepOne, the administrator login.",
         "label": "Menon: posts as DeepOne",
         "subject": "ded_l_menon",
         "source": "lodge_catalogue_pc",
@@ -4383,6 +4529,66 @@ CREDITS
         "label": "Hargreaves: a lucky charm",
         "subject": "ded_l_hargreaves",
         "source": "ded_l_hargreaves"
+      },
+      "lodge_lead_quayle_ring": {
+        "text": "Prof. Quayle took a ring off before the lecture and put it in her handbag.",
+        "label": "Quayle: her ring",
+        "subject": "ded_l_quayle",
+        "source": "ask_about"
+      },
+      "lodge_lead_quayle_reader": {
+        "text": "Prof. Quayle is enrolled on the vestry reader, and the reader keeps a log of everyone it lets in.",
+        "label": "Quayle: the vestry reader",
+        "subject": "ded_l_quayle",
+        "source": "ask_about"
+      },
+      "lodge_lead_menon_keys": {
+        "text": "Ravi keeps a ring of keys in his laptop bag.",
+        "label": "Menon: his keys",
+        "subject": "ded_l_menon",
+        "source": "ask_about"
+      },
+      "lodge_lead_menon_laptop": {
+        "text": "Ravi records the lectures on the AV laptop.",
+        "label": "Menon: the AV laptop",
+        "subject": "ded_l_menon",
+        "source": "ask_about"
+      },
+      "lodge_lead_oduya_sleeve": {
+        "text": "Delphine has an old sheet of paper in a plastic sleeve in her briefcase.",
+        "label": "Oduya: her briefcase",
+        "subject": "ded_l_oduya",
+        "source": "ask_about"
+      },
+      "lodge_lead_oduya_phone": {
+        "text": "Delphine took photos on her phone during the lecture.",
+        "label": "Oduya: her phone",
+        "subject": "ded_l_oduya",
+        "source": "ask_about"
+      },
+      "lodge_lead_wrona_duffel": {
+        "text": "Tomasz has a spare flask in his duffel.",
+        "label": "Wrona: his duffel",
+        "subject": "ded_l_wrona",
+        "source": "ask_about"
+      },
+      "lodge_lead_wrona_bench": {
+        "text": "Tomasz keeps going out to the bench on the terrace.",
+        "label": "Wrona: the terrace bench",
+        "subject": "ded_l_wrona",
+        "source": "ask_about"
+      },
+      "lodge_lead_hargreaves_copies": {
+        "text": "Mei Lin has photocopies in her tote.",
+        "label": "Hargreaves: her tote",
+        "subject": "ded_l_hargreaves",
+        "source": "ask_about"
+      },
+      "lodge_lead_hargreaves_phone": {
+        "text": "Mei Lin has been taking pictures on her phone all evening.",
+        "label": "Hargreaves: her phone",
+        "subject": "ded_l_hargreaves",
+        "source": "ask_about"
       }
     },
     "deduction": {
@@ -4579,6 +4785,7 @@ CREDITS
       },
       "stakes": {
         "rigidity": "costly",
+        "wrongNameClosesTalk": true,
         "disclosure": "brief",
         "briefText": "Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in even faster. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Vouch for one of the circle, or do one of them a favour, and they will be stronger below. Get every call wrong and you may not stop Dagon. Watch the tide.",
         "_L6": "The tide (plan 10.1): each shared outcome list holds one server-run doom_add with the close guard (plan 8.2, condition 18). R2-m8 (orchestrator): a right vouch lowers the tide by 3 (right_clear). The close grades unnamed members too, which the guard skips at Finish.",
@@ -4726,8 +4933,8 @@ CREDITS
           { "type": "unlock_door", "room_id": "lodge_vestry" },
           { "type": "unlock_door", "room_id": "lodge_undercroft" },
           { "type": "unlock_door", "room_id": "lodge_sea_steps", "condition": "globalVars.eh_sea_door_known" },
-          { "type": "hint", "title": "The way down", "message": "Somewhere below the hall, a bolt draws back. The vestry stair is open." },
-          { "type": "hint", "title": "The sea door", "message": "And on the terrace, the sea door stands unbarred.", "condition": "globalVars.eh_sea_door_known" },
+          { "type": "hint", "title": "The way down", "message": "Somewhere below the hall, a bolt draws back. The vestry stair is open.", "condition": "globalVars.eh_sea_door_known !== true" },
+          { "type": "hint", "title": "The way down", "message": "Somewhere below the hall, a bolt draws back. The vestry stair is open, and so is the sea door.", "condition": "globalVars.eh_sea_door_known" },
           { "type": "hint", "title": "The sea door", "message": "The sea door stays barred. Someone upstairs could have shown you the way in from the water.", "condition": "globalVars.eh_sea_door_known !== true && globalVars.deduction_outcome_ded_l_wrona === 'right_clear'" },
 
 <% if cp_fed %><% fed_rows.each do |c| %>          { "type": "set_global", "key": "lodge_fed", "value": true, "condition": "<%= c %>" },
@@ -4736,7 +4943,6 @@ CREDITS
           { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_risen"], "condition": "<%= fedgate.call('globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true') %>" },
           { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_stands"], "condition": "<%= fedgate.call('globalVars.doom_threshold_rite === true') %>" },
           { "type": "lighting_dip", "level": 0.5, "ms": 3000, "condition": "globalVars.deduction_solved === true" },
-          { "type": "hint", "title": "Below", "message": "The chant is thin and ragged. There are gaps in the circle.", "condition": "<%= fedgate.call('globalVars.deduction_missed === 0') %>" },
           { "type": "hint", "title": "Below", "message": "Too few voices called. Only the shadow of Dagon came up.", "condition": "<%= fedgate.call('globalVars.deduction_solved === true') %>" },
           { "type": "hint", "title": "Below", "message": "Below, the font is brimming. Dagon is waking.", "condition": "<%= fedgate.call('globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true') %>" },
           { "type": "hint", "title": "Below", "message": "Dagon has risen out of the font. The stairs are wet.", "condition": "<%= fedgate.call('globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true') %>" },
@@ -5361,7 +5567,12 @@ CREDITS
     "lodge_ko_doorman_2": false,
     "lodge_ko_figure_1": false,
     "lodge_ko_figure_2": false,
-    "lodge_dreamer_down": false,
+<% if fb_staged && fb_deep >= 1 %>    "lodge_ko_backfire_a": false,
+    "lodge_ko_backfire_b": false,
+    "lodge_sent_clear": false,
+    "lodge_deep_hold": false,
+<% (1..fb_deep).each do |i| %>    "lodge_ko_deep_<%= i %>": false,
+<% end %><% end %>    "lodge_dreamer_down": false,
     "lodge_gate_closed": false,
     "lodge_rite_ended": false,
     "lodge_ending": false,
@@ -5403,6 +5614,100 @@ CREDITS
     "se_intel_lodge_oduya_laptop_tip": false,
     "se_intel_lodge_wrona_sea_door_tip": false,
     "se_intel_lodge_hargreaves_ward_tip": false,
+    "se_intel_lodge_lead_quayle_ring": false,
+    "se_intel_lodge_lead_quayle_reader": false,
+    "se_intel_lodge_lead_menon_keys": false,
+    "se_intel_lodge_lead_menon_laptop": false,
+    "se_intel_lodge_lead_oduya_sleeve": false,
+    "se_intel_lodge_lead_oduya_phone": false,
+    "se_intel_lodge_lead_wrona_duffel": false,
+    "se_intel_lodge_lead_wrona_bench": false,
+    "se_intel_lodge_lead_hargreaves_copies": false,
+    "se_intel_lodge_lead_hargreaves_phone": false,
+    "ded_l_quayle_heard": false,
+    "ded_l_menon_heard": false,
+    "ded_l_oduya_heard": false,
+    "ded_l_wrona_heard": false,
+    "ded_l_hargreaves_heard": false,
+    "ded_l_steward_wary": false,
+    "ded_l_quayle_influence": 0,
+    "ded_l_quayle_latched": "",
+    "ded_l_quayle_cold": false,
+    "ded_l_quayle_burned": false,
+    "ded_l_quayle_recovered": false,
+    "ded_l_quayle_cascade_heard": false,
+    "ded_l_quayle_lure": false,
+    "ded_l_quayle_caught_n": 0,
+    "ded_l_quayle_caught_at": 0,
+    "ded_l_quayle_show_refused": false,
+    "ded_l_quayle_gossip_refused": false,
+    "ded_l_menon_influence": 0,
+    "ded_l_menon_latched": "",
+    "ded_l_menon_cold": false,
+    "ded_l_menon_burned": false,
+    "ded_l_menon_recovered": false,
+    "ded_l_menon_cascade_heard": false,
+    "ded_l_menon_lure": false,
+    "ded_l_menon_caught_n": 0,
+    "ded_l_menon_caught_at": 0,
+    "ded_l_menon_show_refused": false,
+    "ded_l_menon_gossip_refused": false,
+    "ded_l_oduya_influence": 0,
+    "ded_l_oduya_latched": "",
+    "ded_l_oduya_cold": false,
+    "ded_l_oduya_burned": false,
+    "ded_l_oduya_recovered": false,
+    "ded_l_oduya_cascade_heard": false,
+    "ded_l_oduya_lure": false,
+    "ded_l_oduya_caught_n": 0,
+    "ded_l_oduya_caught_at": 0,
+    "ded_l_oduya_show_refused": false,
+    "ded_l_oduya_gossip_refused": false,
+    "ded_l_wrona_influence": 0,
+    "ded_l_wrona_latched": "",
+    "ded_l_wrona_cold": false,
+    "ded_l_wrona_burned": false,
+    "ded_l_wrona_recovered": false,
+    "ded_l_wrona_cascade_heard": false,
+    "ded_l_wrona_lure": false,
+    "ded_l_wrona_caught_n": 0,
+    "ded_l_wrona_caught_at": 0,
+    "ded_l_wrona_show_refused": false,
+    "ded_l_wrona_gossip_refused": false,
+    "ded_l_hargreaves_influence": 0,
+    "ded_l_hargreaves_latched": "",
+    "ded_l_hargreaves_cold": false,
+    "ded_l_hargreaves_burned": false,
+    "ded_l_hargreaves_recovered": false,
+    "ded_l_hargreaves_cascade_heard": false,
+    "ded_l_hargreaves_lure": false,
+    "ded_l_hargreaves_caught_n": 0,
+    "ded_l_hargreaves_caught_at": 0,
+    "ded_l_hargreaves_show_refused": false,
+    "ded_l_hargreaves_gossip_refused": false,
+    "ded_l_steward_influence": 0,
+    "ded_l_steward_latched": "",
+    "ded_l_steward_cold": false,
+    "ded_l_steward_burned": false,
+    "ded_l_steward_recovered": false,
+    "ded_l_steward_cascade_heard": false,
+    "ded_l_steward_caught_n": 0,
+    "ded_l_steward_caught_at": 0,
+    "ded_l_steward_witness_refused": false,
+    "ded_l_secretary_influence": 0,
+    "ded_l_secretary_latched": "",
+    "ded_l_secretary_cold": false,
+    "ded_l_secretary_burned": false,
+    "ded_l_secretary_recovered": false,
+    "ded_l_secretary_cascade_heard": false,
+    "ded_l_secretary_lure": false,
+    "ded_l_secretary_caught_n": 0,
+    "ded_l_secretary_caught_at": 0,
+    "ded_l_secretary_menon_refused": false,
+    "ded_l_secretary_oduya_refused": false,
+    <% ask_values.each do |k, v| %>
+    "<%= k %>": <%= v %>,
+    <% end %>
     "deduction_closed": false,
     "lodge_snacks_out": false,
     "deduction_wrong_calls": 0,
@@ -5633,7 +5938,7 @@ CREDITS
         },
         {
           "taskId": "lodge_read_profiles",
-          "title": "Read the profiles on the case board",
+          "title": "Read the profiles in your casebook",
           "type": "manual",
           "status": "active"
         },
@@ -5974,7 +6279,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Oduya and Wrona have both left the bar. Nobody is watching their bags for a little while: a good moment to pick one."
+          "message": "Oduya and Wrona have both left the bar. Their bags are on their own. I wouldn't take long."
         }
       ]
     },
@@ -5992,7 +6297,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Oduya and Wrona have both left the bar. Nobody is watching their bags for a little while: a good moment to pick one."
+          "message": "Oduya and Wrona have both left the bar. Their bags are on their own. I wouldn't take long."
         }
       ]
     },
@@ -6082,7 +6387,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Quayle and Hargreaves have both left the library. Nobody is watching their bags for a little while: a good moment to pick one."
+          "message": "Quayle and Hargreaves have both left the library. Their bags are on their own. I wouldn't take long."
         }
       ]
     },
@@ -6100,7 +6405,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Quayle and Hargreaves have both left the library. Nobody is watching their bags for a little while: a good moment to pick one."
+          "message": "Quayle and Hargreaves have both left the library. Their bags are on their own. I wouldn't take long."
         }
       ]
     },
@@ -6190,7 +6495,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Menon and Siobhan are both away from their desks. Nobody is watching the AV desk or her office for a little while: a good moment to look inside."
+          "message": "Menon's left the AV desk, and Siobhan's left her office. Neither's watching their things. I wouldn't take long."
         }
       ]
     },
@@ -6208,7 +6513,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Menon and Siobhan are both away from their desks. Nobody is watching the AV desk or her office for a little while: a good moment to look inside."
+          "message": "Menon's left the AV desk, and Siobhan's left her office. Neither's watching their things. I wouldn't take long."
         }
       ]
     },
@@ -6480,7 +6785,7 @@ CREDITS
       "condition": "!globalVars.lodge_inside",
       "actions": [
         { "type": "lighting_dip", "level": 0.2, "ms": 2500 },
-        { "type": "hint", "title": "The door", "message": "The door booms shut behind you. Members' night is in session." },
+        { "type": "hint", "title": "The door", "message": "The door booms shut behind you. Members' Night is in session." },
         { "type": "set_global", "key": "lodge_inside", "value": true, "syncSoon": true }
       ]
     },
@@ -6521,6 +6826,7 @@ CREDITS
       "id": "t_lodge_board_read",
       "on": "object_interacted",
       "where": { "objectType": "case-file" },
+      "condition": "globalVars.eh_briefing_done",
       "once": true,
       "actions": [ { "type": "complete_task", "taskId": "lodge_read_profiles" } ]
     },
@@ -6887,6 +7193,7 @@ CREDITS
       "once": true<%= fedcond.call(nil) %>,
       "_why": "Plan 10.2 staging, beat 2: the circle's own figures (one per unnamed cultist) step out only once the stair foot is clear. The dip is the telegraph that shows at once (a hint can wait behind the two toasts on screen).",
       "actions": [
+        { "type": "hint", "title": "The font", "message": "Something vast stands in the ring by the font. Its blows land heavy. Out of reach, you get your breath back." },
 <% if fb_figures >= 1 %>        { "type": "lighting_dip", "level": 0.6, "ms": 1200, "condition": "globalVars.deduction_missed >= 1" },
         { "type": "hint", "title": "The circle", "message": "Prof. Harriet Quayle steps out of the circle in a robe. You spoke for her upstairs.", "condition": "globalVars.deduction_outcome_ded_l_quayle === 'missed_guilty' && globalVars.deduction_verdict_ded_l_quayle === 'clear'" },
         { "type": "hint", "title": "The circle", "message": "Prof. Harriet Quayle steps out of the circle in a robe. Nobody named her upstairs.", "condition": "globalVars.deduction_outcome_ded_l_quayle === 'missed_guilty' && globalVars.deduction_verdict_ded_l_quayle !== 'clear'" },
@@ -6936,7 +7243,56 @@ CREDITS
         { "type": "reveal_hostiles", "npcs": ["ded_l_backfire_b"], "condition": "globalVars.eh_end_b" }
       ]
     },
-<% end %>    {
+<% if fb_deep >= 1 %>    {
+      "id": "t_lodge_stage_sent_none",
+      "on": "global_variable_changed:lodge_circle_clear",
+      "where": { "value": true },
+      "once": true,
+      "condition": "<%= fedgate.call('globalVars.eh_end_a !== true && globalVars.eh_end_b !== true') %>",
+      "_why": "Deep-ones wave, beat 4a: no favour backfired, so no backfire figure stands between the circle and the deep ones.",
+      "actions": [ { "type": "set_global", "key": "lodge_sent_clear", "value": true } ]
+    },
+    {
+      "id": "t_lodge_stage_sent_a",
+      "on": "global_variable_changed:lodge_ko_backfire_a",
+      "where": { "value": true },
+      "once": true,
+      "condition": "<%= fedgate.call('globalVars.eh_end_b !== true || globalVars.lodge_ko_backfire_b === true') %>",
+      "actions": [ { "type": "set_global", "key": "lodge_sent_clear", "value": true } ]
+    },
+    {
+      "id": "t_lodge_stage_sent_b",
+      "on": "global_variable_changed:lodge_ko_backfire_b",
+      "where": { "value": true },
+      "once": true,
+      "condition": "<%= fedgate.call('globalVars.eh_end_a !== true || globalVars.lodge_ko_backfire_a === true') %>",
+      "actions": [ { "type": "set_global", "key": "lodge_sent_clear", "value": true } ]
+    },
+    {
+      "id": "t_lodge_stage_deep",
+      "on": "global_variable_changed:lodge_sent_clear",
+      "where": { "value": true },
+      "once": true<%= fedcond.call(nil) %>,
+      "_why": "Deep-ones wave, beat 4b (owner: deep ones join the fight before Dagon, one per wrong call): after the circle and the backfire figures are down, ded_l_deep_N rises at the font and the tide gate when eh_lodge_wrong_calls >= N. lodge_deep_hold keeps every Dagon tier asleep (hostile.wakeHoldGlobal) until the last of them is knocked out. With no wrong call nothing is held and Dagon is as before.",
+      "actions": [
+        { "type": "set_global", "key": "lodge_deep_hold", "value": true, "condition": "globalVars.eh_lodge_wrong_calls >= 1" },
+        { "type": "lighting_dip", "level": 0.6, "ms": 1200, "condition": "globalVars.eh_lodge_wrong_calls >= 1" },
+        { "type": "hint", "title": "The deep ones", "message": "The font spills over. Fish-faced figures climb out of the water, one for every wrong call you made. Dagon stays asleep until they are down.", "condition": "globalVars.eh_lodge_wrong_calls >= 1" },
+<% (1..fb_deep).each do |i| %>        { "type": "reveal_hostiles", "npcs": ["ded_l_deep_<%= i %>"], "condition": "globalVars.eh_lodge_wrong_calls >= <%= i %>" }<%= i < fb_deep ? ',' : '' %>
+<% end %>      ]
+    },
+<% (1..fb_deep).each do |k| %>    {
+      "id": "t_lodge_stage_deep_<%= k %>",
+      "on": "global_variable_changed:lodge_ko_deep_<%= k %>",
+      "where": { "value": true },
+      "once": true,
+      "condition": "<%= fedgate.call((k..fb_deep).map { |w| (['globalVars.eh_lodge_wrong_calls ' + (w == fb_deep ? '>=' : '===') + ' ' + w.to_s] + (1..w).map { |j| "globalVars.lodge_ko_deep_#{j} === true" }).join(' && ') }.join(' || ')) %>",
+      "actions": [
+        { "type": "set_global", "key": "lodge_deep_hold", "value": false },
+        { "type": "hint", "title": "The deep ones", "message": "The last deep one goes down. The font heaves: Dagon is waking." }
+      ]
+    },
+<% end %><% end %><% end %>    {
       "id": "t_lodge_gate_found",
       "on": "object_interacted",
       "where": { "objectName": "Tide gate" },

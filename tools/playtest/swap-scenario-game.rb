@@ -52,6 +52,7 @@ end
 # player.pinnedSprite is tooling-only: a template or scenario file never supplies it (AvatarSwap.apply! stamps it below).
 # Kept as belt and braces: restore_pin_keys never puts a marker back, but the swapped data should not carry one either.
 BreakEscape::Game.strip_pinned_sprite!(sd)
+BreakEscape::Game.strip_tts_scenario!(sd) # then stamped below, after the strip
 rooms = sd['rooms'] || {}
 abort "--start-room: no room '#{start_room}' in #{dir}. Rooms: #{rooms.keys.join(', ')}" if start_room && !rooms.key?(start_room)
 sd['startRoom'] = start_room if start_room
@@ -64,6 +65,8 @@ sd['startRoom'] = start_room if start_room
 # only (900, far from any real format); normally it is current.
 stamped_version = format_override.nil? ? BreakEscape::FormatUpgrade.current : format_override
 sd['formatVersion'] = stamped_version
+# The TTS endpoint reads this to find the swapped scenario's clips (TtsService.scenario_folder).
+sd['ttsScenario'] = File.basename(File.expand_path(dir))
 
 g = BreakEscape::Game.new(player: BreakEscape::DemoUser.first || BreakEscape::DemoUser.create!(username: 'playtest'),
                           mission: host)

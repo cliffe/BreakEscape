@@ -272,6 +272,7 @@ export class Dispensers {
                 sprite.scenarioData = { name, type: name, takeable: false, readable: false };
             }
             sprite.interactable = true;
+            win().inertObject?.restoreInteractive?.(sprite);   // decor flagged inert at creation: hand cursor and use pose back
             sprite._dispenser = true;
             n++;
         }

@@ -92,6 +92,12 @@ test('a placed object with allowSubmit passes it; the tag and mapping wrapper pa
     assert.ok(!('allowSubmit' in launch(placed({ mode: 'deduction', allowSubmit: false }), {})));
 });
 
+test('a carried casebook (inventory_ objectId) never gets allowSubmit, even when authored true', () => {
+    const held = launch(placed({ mode: 'deduction', allowSubmit: true }, { objectId: 'inventory_lodge_casebook' }), {});
+    assert.equal(held.allowSubmit, false);
+    assert.equal(launch(placed({ mode: 'deduction', allowSubmit: true }), {}).allowSubmit, true, 'a placed one still gets it');
+});
+
 test('options.mode and options.view win over minigameData; returnTo passes through', () => {
     const p = launch(placed({ mode: 'recon', view: 'retry' }), { mode: 'deduction', view: 'debrief', returnTo: 'person-chat' });
     assert.equal(p.mode, 'deduction');

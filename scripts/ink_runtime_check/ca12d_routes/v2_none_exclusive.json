@@ -1,0 +1,31 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {
+    "ca12d_v2_verdict": "verify"
+  },
+  "steps": [
+    {
+      "note": "none is exclusive: offered only before any pick"
+    },
+    {
+      "talk": "lorna",
+      "knot": "log_v2",
+      "picks": [
+        "waved through"
+      ]
+    },
+    {
+      "choices": {
+        "lacks": [
+          "Nothing, she was above board"
+        ],
+        "has": [
+          "That's it"
+        ]
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

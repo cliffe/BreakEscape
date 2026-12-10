@@ -1,5 +1,6 @@
 {
   "display_name": "First Contact",
+  "playtest": "ready",
   "description": "Infiltrate Viral Dynamics Media to investigate suspected ENTROPY cell operations. Gather evidence of coordinated disinformation campaigns targeting local elections while maintaining your cover as an IT contractor. Your first mission to uncover the Social Fabric cell.",
   "difficulty_level": 1,
   "secgen_scenario": "break_escape/safetynet/m01_first_contact.xml",

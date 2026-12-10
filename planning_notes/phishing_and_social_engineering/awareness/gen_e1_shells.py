@@ -375,6 +375,7 @@ def defend_only(bare=False):
         tier=office_kit.tier_of(row), kit_row=row)
     meta = {
         'display_name': 'Invoice fraud: spot it',
+        'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
         'description': "An awareness episode of about 8 minutes for finance staff, on the inbox side only. Cover the payments inbox at Brightwell Foods, before the afternoon payment run: seven messages, some real and some built to trick you. Each answer is explained, and reporting when you're unsure is always fine, but on a routine item a report scores less than answering it or checking first.",
         'difficulty_level': 1,
         'scoring': 'completion',
@@ -457,6 +458,7 @@ def check(pair, stage):
                   tier='none')   # checks never carry the kit (plan 4.4)
     meta = {
         'display_name': display,
+        'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
         'description': desc,
         'organiser_note': awareness_deploy.CHECK_ORGANISER_NOTE,
         'difficulty_level': 1,

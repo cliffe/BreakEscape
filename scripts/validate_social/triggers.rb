@@ -11,6 +11,13 @@
 #   DL26  an unlocked object that has contents, a minigame or takeable: true and whose triggerOnInteract grants a
 #         fact: it runs and returns before the contents, scene or pickup. Warning.
 #
+#   DL48  the meaning of the `influence` action, the `cascade` threshold effect and the `friend` entry (mistakes-cost
+#         plan 4): `npc` names a social.characters entry (or one of its channel npc ids); exactly one of `delta` /
+#         `set`; `friend` names another character; a cascade has a target with its own friend; and the globals the
+#         engine writes (`once`, `<base>_caught_n`, `<base>_caught_at`, `<base>_cascade_heard`, `<base>_burned`) are
+#         declared, so synced player state does not grow outside the declared set. Runs over every action list in
+#         the scenario and over social.characters; needs no `triggers` key.
+#
 # DL25 and DL26 run over every scenario's objects and are warnings only (bar DL25's cell error); nothing shipped trips them. Errors print as
 # "❌ ERROR: TRIGGERS: DL<n>: ..." and warnings as "⚠️ TRIGGERS: DL<n>: ...". Neither needs a `social` block.
 module ValidateSocial
@@ -37,7 +44,127 @@ module ValidateSocial
       json = ctx.json
       issues.concat(trigger_list(ctx, json['triggers'])) if json.key?('triggers')
       issues.concat(grant_on_interact(json))
+      issues.concat(influence_checks(ctx))
       issues
+    end
+
+    # ---- DL48 ------------------------------------------------------------------------------------------------
+
+    def self.influence_checks(ctx)
+      json = ctx.json
+      social = json['social']
+      chars = social.is_a?(Hash) ? social['characters'] : nil
+      chars = {} unless chars.is_a?(Hash)
+      chars = chars.select { |_, c| c.is_a?(Hash) }
+      issues = []
+      issues.concat(friend_checks(ctx, chars))
+      each_influence_action(json) { |a| issues.concat(influence_action_checks(ctx, chars, a)) }
+      issues.concat(pickup_needs_warnings(json))
+      issues
+    end
+
+    # ⚠️ a trigger on npc_picked_up for an NPC with neither `needs` nor `needsHome`: the client lets an
+    # interests-only NPC pick things up, but the server (Game#carry_object!, needs_npc_ids) refuses its carry, so the
+    # event is never backed by a real pickup. A needs-less owner wants `"needs": {}`.
+    def self.pickup_needs_warnings(json)
+      records = ValidateSocial.npc_records(json).select { |n| n.is_a?(Hash) && n['id'].is_a?(String) }.to_h { |n| [n['id'], n] }
+      Array(json['triggers']).grep(Hash).filter_map do |t|
+        next unless t['on'].is_a?(String) && t['on'].start_with?('npc_picked_up') && t['where'].is_a?(Hash)
+
+        npc = records[t['where']['npcId']]
+        next if npc.nil? || npc.key?('needs') || npc.key?('needsHome')
+
+        warn_("DL48: trigger '#{t['id']}' relies on '#{npc['id']}' picking an item up, but '#{npc['id']}' has no `needs` or `needsHome`: " \
+              'the server refuses its carry, so the pickup never happens (add "needs": {})')
+      end
+    end
+
+    # Character id for a character key or a channel npc id; nil when it resolves to none
+    def self.character_for(chars, npc)
+      return nil unless npc.is_a?(String)
+      return npc if chars.key?(npc)
+
+      chars.each { |id, c| return id if c['channels'].is_a?(Hash) && c['channels'].values.include?(npc) }
+      nil
+    end
+
+    # The base the engine derives its per-character globals from: the influence global without `_influence`
+    def self.influence_base(id, char)
+      g = char.dig('influence', 'global')
+      (g.is_a?(String) && !g.empty? ? g : "#{id}_influence").sub(/_influence\z/, '')
+    end
+
+    def self.each_influence_action(node, &block)
+      case node
+      when Hash
+        yield node if node['type'] == 'influence'
+        node.each_value { |v| each_influence_action(v, &block) }
+      when Array
+        node.each { |v| each_influence_action(v, &block) }
+      end
+    end
+
+    def self.num?(v)
+      v.is_a?(Numeric)
+    end
+
+    def self.declared_or(ctx, name, what)
+      ctx.all_globals.key?(name) ? [] : [err("DL48: #{what} writes '#{name}', which is not declared in globalVariables (synced state must not grow outside the declared set)")]
+    end
+
+    def self.influence_action_checks(ctx, chars, action)
+      id = character_for(chars, action['npc'])
+      return [err("DL48: influence action npc '#{action['npc']}' is not a social.characters entry or one of its channel npc ids; the press would do nothing")] unless id
+
+      issues = []
+      delta = action.key?('delta') && !action['delta'].nil?
+      set = action.key?('set') && !action['set'].nil?
+      issues << err("DL48: influence action on '#{id}' needs exactly one of `delta` and `set` (it has #{delta && set ? 'both' : 'neither'})") if delta == set
+      issues << err("DL48: influence action on '#{id}' has a non-numeric `delta`") if delta && !num?(action['delta'])
+      issues << err("DL48: influence action on '#{id}' has a non-numeric `set`") if set && !num?(action['set'])
+      base = influence_base(id, chars[id])
+      issues.concat(declared_or(ctx, "#{base}_caught_n", "influence action on '#{id}' with `cap`")) if num?(action['cap']) && action['cap'] > 0
+      issues.concat(declared_or(ctx, "#{base}_caught_at", "influence action on '#{id}' with `window`")) if num?(action['window']) && action['window'] > 0
+      once = action['once']
+      if once.is_a?(String) && !once.empty?
+        issues.concat(declared_or(ctx, once, "influence action on '#{id}' with `once`"))
+      elsif once == true
+        reason = action['reason'].is_a?(String) ? action['reason'] : 'action'
+        issues.concat(declared_or(ctx, "#{base}_once_#{reason}", "influence action on '#{id}' with `once: true`"))
+      elsif action.key?('once') && once != false
+        issues << err("DL48: influence action on '#{id}' has `once` that is neither true, false nor a declared global name")
+      end
+      issues
+    end
+
+    def self.friend_checks(ctx, chars)
+      issues = []
+      chars.each do |id, c|
+        friend = c['friend']
+        if c.key?('friend')
+          if !friend.is_a?(String) || friend.empty? || !chars.key?(friend)
+            issues << err("DL48: social.characters.#{id}.friend '#{friend}' is not a social.characters entry")
+          elsif friend == id
+            issues << err("DL48: social.characters.#{id}.friend names the character itself")
+          end
+        end
+        base = influence_base(id, c)
+        cascades = Array(c['thresholds']).grep(Hash).flat_map { |t| Array(t['effects']).grep(Hash) }.select { |e| e['type'] == 'cascade' }
+        issues.concat(declared_or(ctx, "#{base}_burned", "a burned threshold on '#{id}'")) if Array(c['thresholds']).grep(Hash).any? { |t| t['id'] == 'burned' }
+        cascades.each do |e|
+          target = e['friend'] || friend
+          if !chars.key?(target) || target == id
+            issues << err("DL48: social.characters.#{id} has a cascade effect but no friend (give the character a `friend`, or the effect one) that is another social.characters entry")
+            next
+          end
+          t = chars[target]
+          issues << warn_("DL48: the cascade from '#{id}' reaches '#{target}', which has no `friend` of its own: the engine never lowers such a character (the Kwame rule)") unless t['friend'].is_a?(String)
+          tb = influence_base(target, t)
+          issues.concat(declared_or(ctx, "#{tb}_cascade_heard", "the cascade from '#{id}' to '#{target}'"))
+          issues.concat(declared_or(ctx, "#{tb}_burned", "the cascade from '#{id}' to '#{target}' (it checks the friend is not Burned)"))
+        end
+      end
+      issues.uniq
     end
 
     # ---- DL16 ------------------------------------------------------------------------------------------------
@@ -93,6 +220,12 @@ module ValidateSocial
       issues
     end
 
+    # The matcher forms scenario-triggers.js matchesWhere reads besides plain equality
+    def self.where_matcher?(value)
+      value.is_a?(Hash) && value.size == 1 &&
+        ((value['prefix'].is_a?(String) && !value['prefix'].empty?) || [true, false].include?(value['present']))
+    end
+
     def self.where_checks(trig, label)
       return [] unless trig.key?('where')
 
@@ -101,8 +234,10 @@ module ValidateSocial
 
       where.filter_map do |k, v|
         next if SCALARS.any? { |c| v.is_a?(c) }
+        next if where_matcher?(v)
 
-        err("DL16: #{label} `where.#{k}` must be a string, number, true, false or null (equality on one payload field)")
+        err("DL16: #{label} `where.#{k}` must be a string, number, true, false or null (equality on one payload field), " \
+            'or a matcher { "prefix": "text" } / { "present": true|false }')
       end
     end
 

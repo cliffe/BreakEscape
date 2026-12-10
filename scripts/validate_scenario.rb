@@ -241,6 +241,13 @@ def validate_json(json_data, schema_path)
   end
 
   schema = JSON.parse(File.read(schema_path))
+  # JSON Schema counts 2.0 as an integer (and so does the engine), but this gem's "integer" does not: give it the
+  # whole number, on a copy, so combat.maxAttackers 2.0 is judged as 2 (check_max_attackers does the range)
+  combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
+  if combat.is_a?(Hash) && combat['maxAttackers'].is_a?(Float) && combat['maxAttackers'].finite? &&
+     combat['maxAttackers'] == combat['maxAttackers'].floor
+    json_data = json_data.merge('combat' => combat.merge('maxAttackers' => combat['maxAttackers'].to_i))
+  end
   errors = JSON::Validator.fully_validate(schema, json_data, strict: false)
 
   errors + validate_grant_foothold_actions(schema, json_data)
@@ -485,6 +492,7 @@ def check_scenario_directory_structure(erb_path)
       if missing_fields.any?
         issues << "❌ ERROR: mission.json is missing required fields: #{missing_fields.join(', ')}"
       end
+      issues.concat(check_playtest_readiness(mission))
       # scoring and endingCheck are checked once, by the objective wiring check (with the rendered data)
     rescue JSON::ParserError => e
       issues << "❌ ERROR: mission.json contains invalid JSON: #{e.message}"
@@ -500,6 +508,23 @@ end
 # value is an error (the engine would silently fall back to "tasks"). With the
 # rendered scenario, warn when a mode that only reaches 100 on conclusion has no
 # missionConclusion aim, since such a mission can never score 100.
+# mission.json "playtest": how far playtesters may go with an unreleased listing of this mission
+# (Hacktivity reads it). not_ready hides it from playtesters; draft shows it with an "Early draft"
+# badge and a warning before the start; ready shows a "Ready for playtest" badge. Missing means
+# not_ready, which Hacktivity also assumes for any other value, so an unknown value is an error.
+# Only the owner moves a mission to ready (AGENTS.md "Playtest readiness").
+PLAYTEST_LEVELS = %w[not_ready draft ready].freeze
+
+def check_playtest_readiness(mission)
+  return [] unless mission.key?('playtest')
+
+  level = mission['playtest']
+  return [] if PLAYTEST_LEVELS.include?(level)
+
+  ["❌ ERROR: mission.json 'playtest' is #{level.inspect}; it must be one of #{PLAYTEST_LEVELS.join(', ')} " \
+   "(leave it out for not_ready)"]
+end
+
 SCORING_MODES = %w[tasks partial_then_complete completion].freeze
 
 def check_mission_scoring(mission, json_data = nil)
@@ -680,6 +705,72 @@ end
 def check_respawn_checkpoint(json_data, repo_root = nil)
   spec = json_data.is_a?(Hash) && json_data['combat'].is_a?(Hash) ? json_data['combat']['respawnCheckpoint'] : nil
   check_spawn_spec('combat.respawnCheckpoint', spec, json_data, repo_root, true)
+end
+
+# combat.fightDifficulty must be "story", "standard" or "hard" (systems/hostile-config.js resolveFightDifficulty).
+def check_fight_difficulty(json_data)
+  combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
+  return [] unless combat.is_a?(Hash) && combat.key?('fightDifficulty')
+
+  v = combat['fightDifficulty']
+  return [] if %w[story standard hard].include?(v)
+
+  ["❌ ERROR: combat.fightDifficulty must be \"story\", \"standard\" or \"hard\" (got #{v.inspect})"]
+end
+
+# combat.maxAttackers (attack tokens, slice 5) must be a whole number from 1 to 8 (systems/attack-tokens.js).
+def check_max_attackers(json_data)
+  combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
+  return [] unless combat.is_a?(Hash) && combat.key?('maxAttackers')
+
+  v = combat['maxAttackers']
+  # The schema accepts 2.0 as an integer, and so does the engine (Number.isInteger), so a whole Float passes here too
+  whole = v.is_a?(Integer) || (v.is_a?(Float) && v.finite? && v == v.floor)
+  return ["❌ ERROR: combat.maxAttackers must be a whole number from 1 to 8 (got #{v.inspect})"] unless whole && v.between?(1, 8)
+
+  # Story means story: a story dial forces one attacker, so a larger count is dead weight on the story dial
+  if v > 1 && combat['fightDifficulty'] == 'story'
+    return ["⚠️ WARNING: combat.maxAttackers #{v.inspect} has no effect while combat.fightDifficulty is \"story\" (story gives 1 attacker); it applies on standard and hard"]
+  end
+  []
+end
+
+# behavior.hostile.poise (0 to 200) and staggerMs (200 to 2000) of combat rework slice 2, and guardReactivity (0 to 1)
+# and guardBreakAt (20 to 400) of slice 3. A guarded NPC's
+# wind-up is armoured, so a poise value on it has no effect.
+def check_hostile_poise(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash) && json_data['rooms'].is_a?(Hash)
+
+  json_data['rooms'].each do |rid, room|
+    next unless room.is_a?(Hash)
+
+    Array(room['npcs']).each do |npc|
+      hostile = npc.is_a?(Hash) && npc['behavior'].is_a?(Hash) ? npc['behavior']['hostile'] : nil
+      next unless hostile.is_a?(Hash)
+
+      where = "rooms.#{rid} NPC #{npc['id']}"
+      if hostile.key?('poise')
+        v = hostile['poise']
+        issues << "❌ ERROR: #{where}: hostile.poise must be a number from 0 to 200 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 0 && v <= 200
+        issues << "⚠️ WARNING: #{where}: hostile.poise has no effect on a guarded NPC (its wind-up is armoured)" if hostile['fightStyle'] == 'guarded'
+      end
+      if hostile.key?('staggerMs')
+        v = hostile['staggerMs']
+        issues << "❌ ERROR: #{where}: hostile.staggerMs must be a number from 200 to 2000 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 200 && v <= 2000
+      end
+      # Slice 3: the reactive guard's chance (0 to 1) and the strain that breaks a guard (20 to 400)
+      if hostile.key?('guardReactivity')
+        v = hostile['guardReactivity']
+        issues << "❌ ERROR: #{where}: hostile.guardReactivity must be a number from 0 to 1 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 0 && v <= 1
+      end
+      next unless hostile.key?('guardBreakAt')
+
+      v = hostile['guardBreakAt']
+      issues << "❌ ERROR: #{where}: hostile.guardBreakAt must be a number from 20 to 400 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 20 && v <= 400
+    end
+  end
+  issues
 end
 
 def check_resume_spawn(json_data, repo_root = nil)
@@ -3804,15 +3895,69 @@ def check_npc_walk(json_data, repo_root = nil)
                   issues << "❌ ERROR: '#{fa}' goes through the gate to '#{far_room}', whose openFor does not list '#{npc['id']}'. " \
                             "The walk would wait at the gate until it times out."
                 end
-              elsif rooms[far_room].is_a?(Hash) && rooms[far_room]['locked']
-                issues << "⚠️ WARNING: '#{fa}' names '#{far_room}', which is locked and not a gate. " \
-                          "The NPC will fade at the doorway instead of walking through."
               end
             end
           end
         end
       end
     end
+  end
+  issues
+end
+
+# Rooms named as the far end of a walkIn (`from`) or walkOut (`to`), as {room, path, npc} entries.
+# Scans every walkIn/walkOut hash in the scenario, so a mapping outside rooms/*/npcs is covered
+# too. The far end is a room id or {room, x, y}; "offscreen" and an absent end name no room.
+def walk_target_rooms(json_data)
+  found = []
+  scan = lambda do |node, path, npc_id|
+    case node
+    when Hash
+      npc_id = node['id'] if node['id'].is_a?(String) && node.key?('eventMappings')
+      [['walkIn', 'from'], ['walkOut', 'to']].each do |field, far_key|
+        cfg = node[field]
+        next unless cfg.is_a?(Hash)
+
+        far = cfg[far_key]
+        room = far.is_a?(Hash) ? far['room'] : far
+        next unless room.is_a?(String) && !room.empty? && room != 'offscreen'
+
+        found << { room: room, path: "#{path}/#{field}/#{far_key}", npc: npc_id }
+      end
+      node.each { |k, v| scan.call(v, "#{path}/#{k}", npc_id) }
+    when Array
+      node.each_with_index { |v, i| scan.call(v, "#{path}[#{i}]", npc_id) }
+    end
+  end
+  scan.call(json_data['rooms'], 'rooms', nil)
+  found
+end
+
+# A walk to or from a room the player has not opened cannot load it. The engine opens a lockless
+# room through the NPC door handshake (commit 28a49f942f), but a locked one stays shut until its
+# lock is solved, so the NPC only fades in or out at the doorway. Exempt: the start room (open
+# from the first frame) and the awareness world room (social.awarenessEpisode.world.room).
+# A room is behind a lock when it is locked and no door into it is a gate that lists the NPC.
+def check_walk_target_rooms_reachable(json_data)
+  issues = []
+  rooms = json_data['rooms']
+  return issues unless rooms.is_a?(Hash)
+
+  exempt = [json_data['startRoom'], json_data.dig('social', 'awarenessEpisode', 'world', 'room')].compact.map(&:to_s)
+  walk_target_rooms(json_data).each do |t|
+    room = rooms[t[:room]]
+    next unless room.is_a?(Hash) && room['locked'] && !exempt.include?(t[:room])
+
+    gated_for_npc = rooms.any? do |_id, r|
+      r.is_a?(Hash) && Array(r['doors']).any? do |d|
+        d.is_a?(Hash) && d['connectedRoom'].to_s == t[:room] && d['gate'].is_a?(Hash) &&
+          Array(d['gate']['openFor']).map(&:to_s).include?(t[:npc].to_s)
+      end
+    end
+    next if gated_for_npc
+
+    issues << "⚠️ WARNING: '#{t[:path]}' names '#{t[:room]}', which is locked. The walk cannot load that room " \
+              "until its lock is solved, so the NPC will only fade in at the doorway instead of walking through."
   end
   issues
 end
@@ -3967,6 +4112,9 @@ def check_common_issues(json_data, valid_item_types = nil)
     end
     item['contents']&.each_with_index { |c, i| check_item_type.call(c, "#{item_path}/contents[#{i}]", true) }
     item['itemsHeld']&.each_with_index { |c, i| check_item_type.call(c, "#{item_path}/itemsHeld[#{i}]") }
+  end
+  if json_data.is_a?(Hash) && json_data.key?('ttsScenario')
+    issues << "❌ ERROR: 'ttsScenario' is a tooling-only key (tools/playtest/swap-scenario-game.rb stamps it on swapped test games); a scenario must not author it. Remove it."
   end
   start_room_id = json_data['startRoom']
   if json_data.dig('player', 'startRoom')
@@ -5248,9 +5396,58 @@ def check_common_issues(json_data, valid_item_types = nil)
   issues
 end
 
+# Room objects the engine treats as inert decor (no observation, text or action, and not named anywhere
+# else in the scenario), as "rooms/<room>/objects[<i>]" paths. The rule is the engine's own: this asks
+# js utils/inert-object.js isInertScenarioObject through node rather than copying its type list, and
+# sets `referenced: true` the way the server does (ReferencedObjects: an object id that appears as a
+# token in a string or key anywhere outside an "id" value; ink text is not read here). Empty when node
+# is not available, so the observations warning then stays on.
+INERT_OBJECT_JS = File.expand_path('../public/break_escape/js/utils/inert-object.js', __dir__)
+
+def inert_scenario_object_paths(json_data, node_finder: method(:dialogue_lint_node))
+  rooms = json_data['rooms']
+  return [] unless rooms.is_a?(Hash) && File.file?(INERT_OBJECT_JS)
+  tokens = Set.new
+  walk = lambda do |v|
+    case v
+    when String then v.scan(/[A-Za-z0-9_-]+/) { |t| tokens << t }
+    when Array then v.each { |x| walk.call(x) }
+    when Hash
+      v.each do |k, x|
+        next if k == 'id'
+        walk.call(k)
+        walk.call(x)
+      end
+    end
+  end
+  walk.call(json_data)
+  paths = []
+  datas = []
+  rooms.each do |room_id, room|
+    next unless room.is_a?(Hash) && room['objects'].is_a?(Array)
+    room['objects'].each_with_index do |obj, idx|
+      next unless obj.is_a?(Hash)
+      paths << "rooms/#{room_id}/objects[#{idx}]"
+      datas << (tokens.include?(obj['id']) ? obj.merge('referenced' => true) : obj)
+    end
+  end
+  return [] if paths.empty?
+  node, = node_finder.call
+  return [] unless node
+  script = "import(process.argv[1]).then(async m => { let b = ''; for await (const c of process.stdin) b += c; " \
+           "console.log(JSON.stringify(JSON.parse(b).map(d => m.isInertScenarioObject(d)))); })"
+  out, status = Open3.capture2(node, '--no-warnings', '-e', script, INERT_OBJECT_JS, stdin_data: JSON.generate(datas))
+  return [] unless status.success?
+  flags = JSON.parse(out)
+  paths.each_index.select { |i| flags[i] == true }.map { |i| paths[i] }
+rescue StandardError
+  []
+end
+
 # Check for recommended fields and return warnings
 def check_recommended_fields(json_data)
   warnings = []
+  inert_paths = inert_scenario_object_paths(json_data)
 
   # Top-level recommended fields
   warnings << "Missing recommended field: 'globalVariables' - useful for Ink dialogue state management" unless json_data.key?('globalVariables')
@@ -5276,6 +5473,8 @@ def check_recommended_fields(json_data)
           # Skip observations warning for readable items that already provide their content via 'text'
           # (the text is the description; observations would be redundant)
           skip_obs = obj['readable'] && obj['text'] && !obj['text'].empty?
+          # ...or for inert decor, which the engine leaves unclickable (no observation is wanted there)
+          skip_obs ||= inert_paths.include?(path)
           unless obj.key?('observations') || skip_obs
             warnings << "Missing recommended field: '#{path}/observations' - helps players understand what items are"
           end
@@ -7531,6 +7730,42 @@ def check_engine_limits(json_data)
   issues.concat(check_or_in_global_conditions(json_data))
   issues.concat(check_action_conditions(json_data))
   issues.concat(check_recovery_console_conditions(json_data))
+  issues.concat(check_wake_hold_globals(json_data))
+  issues
+end
+
+# hostile.wakeHoldGlobal (npc-behavior.js _wakeHeld) holds an NPC dormant while the named global is true.
+# A name that is not a declared global (a typo) never holds, and a declared one that nothing sets true
+# holds nothing: the first is an error, the second a warning (an ink tag may set it).
+def check_wake_hold_globals(json_data)
+  issues = []
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  holds = [] # [path, name]
+  setters = Set.new # keys a set_global action sets to true
+  walk = lambda do |node, path|
+    case node
+    when Hash
+      holds << [path, node['wakeHoldGlobal']] if node.key?('wakeHoldGlobal') && path.end_with?('/hostile')
+      setters << node['key'] if node['type'] == 'set_global' && node['key'].is_a?(String) && node['value'] != false
+      node.each { |k, v| walk.call(v, "#{path}/#{k}") }
+    when Array
+      node.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]") }
+    end
+  end
+  walk.call(json_data, '')
+  holds.each do |path, name|
+    unless name.is_a?(String) && !name.empty?
+      issues << "❌ ERROR: '#{path}/wakeHoldGlobal' must be the name of a global (got #{name.inspect})."
+      next
+    end
+    unless declared.key?(name)
+      issues << "❌ ERROR: '#{path}/wakeHoldGlobal' names '#{name}', which is not declared in globalVariables, so it can never hold the NPC. Declare it (usually false)."
+      next
+    end
+    unless setters.include?(name)
+      issues << "⚠️ WARNING: '#{path}/wakeHoldGlobal' names '#{name}', but no set_global action sets it true, so the NPC is never held (unless an ink tag sets it)."
+    end
+  end
   issues
 end
 
@@ -9641,6 +9876,23 @@ def check_access_model(json_data, repo_root = nil, scenario_dir = nil)
                  'list; gate doors open from requires alone, so use requires (or drop the gate).')
       end
 
+      # gate.deniedText: the gate's own refusal sentence (doors.js refuseAtGate), plain text
+      if door['gate'].key?('deniedText')
+        denied = door['gate']['deniedText']
+        if !denied.is_a?(String)
+          warn.call("'rooms/#{room_id}/doors[#{i}]/gate/deniedText' must be a string (plain text); the engine " \
+                    'ignores any other type and shows the default refusal.')
+        elsif denied.strip.empty?
+          warn.call("'rooms/#{room_id}/doors[#{i}]/gate/deniedText' is empty; the engine shows the default " \
+                    'refusal. Write the sentence or drop the key.')
+        elsif denied.length > 160
+          warn.call("'rooms/#{room_id}/doors[#{i}]/gate/deniedText' is #{denied.length} characters; a refusal " \
+                    'toast should be one short sentence (160 at most).')
+        elsif denied.match?(/[<>]/)
+          warn.call("'rooms/#{room_id}/doors[#{i}]/gate/deniedText' contains < or >; it is plain text, not markup.")
+        end
+      end
+
       # The live window (door-gates.js isInert): an optional condition in the action-condition
       # grammar. The engine treats an unparsable one as always live, so it is an error here.
       if door['gate'].key?('activeIf')
@@ -10498,6 +10750,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run = ->(name, &blk) { common_issues.concat(report.run_check('common', name, &blk)) }
   run.call('check_common_issues') { check_common_issues(json_data, valid_item_types) }
   run.call('check_npc_walk') { check_npc_walk(json_data, repo_root) }
+  run.call('check_walk_target_rooms_reachable') { check_walk_target_rooms_reachable(json_data) }
   run.call('check_fire_during_minigame') { check_fire_during_minigame(json_data) }
   run.call('check_npc_pop') { check_npc_pop(json_data) }
   run.call('check_references') { check_references(json_data, repo_root) }
@@ -10519,6 +10772,9 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_recurring_bugs') { check_recurring_bugs(json_data, repo_root) }
   run.call('check_retired_keys') { check_retired_keys(json_data) }
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
+  run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
+  run.call('check_max_attackers') { check_max_attackers(json_data) }
+  run.call('check_hostile_poise') { check_hostile_poise(json_data) }
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }

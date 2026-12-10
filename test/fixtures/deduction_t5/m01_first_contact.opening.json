@@ -684,6 +684,9 @@
         "hasPresentNpc": true
       }
     },
+    "combat": {
+      "fightDifficulty": "story"
+    },
     "player": {
       "id": "player",
       "spriteTalk": "assets/characters/hacker-talk.png",
