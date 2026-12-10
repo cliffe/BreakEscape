@@ -43,6 +43,8 @@ const walkFirst = process.argv.includes('--walk-first'); // walk to the NPC with
 const enterRoom = arg('enter-room', null);              // walk through real doors to this room first (bridge enterRoom, real-physics)
 const story = process.argv.includes('--story');       // switch the Story dial on (window.beSetStoryMode) for every fight, off again at the end
 const maxMs = Number(arg('max-ms', '60000'));
+const traceFile = arg('trace', null);                  // write one row per loop (time, distance, phase, rest, push cooldown, keys) for the first fight of each cell
+const traceRows = [];
 const pool = readFileSync(gamesFile, 'utf8').split(/\s+/).filter(Boolean);
 const usedGames = [];
 
@@ -100,6 +102,9 @@ const look = (npcId) => page.evaluate((id) => {
     nHp: st?.currentHP ?? null, nKo: !!st?.isKO, hostile: !!st?.isHostile,
     phase: rec?.phase ?? null, tele: !!window.attackTelegraph?.isActive?.(id),
     attacking: !!window.npcCombat?.npcAttacking?.has?.(id),
+    rest: (() => { const c = window.npcCombat; return c ? Math.round((c.restUntil.get(id) || 0) - c.sceneNow()) : null; })(),
+    sincePush: (() => { const c = window.npcCombat; const l = c?.lastPushAt?.get(id); return l === undefined ? null : Math.round(c.sceneNow() - l); })(),
+    staggered: !!window.npcCombat?.isStaggered?.(id), moving: window.npcBehaviorManager?.getBehavior?.(id)?.isMoving === true,
     sprite: window.breakEscapeConfig?.playerSprite || window.gameScenario?.player?.pinnedSprite || window.gameScenario?.player?.spriteSheet || null
   };
 }, npcId);
@@ -126,6 +131,13 @@ async function fight(npcId, policy) {
   await page.evaluate((id) => { window.npcCombat?.resetOutcomes?.(id); window.__test.combat.observe?.(id); }, npcId);
   if (enterRoom) console.error('enterRoom', JSON.stringify(await page.evaluate(async (r) => { const x = await window.__test.enterRoom(r, { timeoutMs: 60000 }); return { ok: x?.ok ?? null, reason: x?.reason ?? null, room: window.currentPlayerRoom }; }, enterRoom).catch((e) => String(e))));
   if (walkFirst) await page.evaluate((id) => window.__test.moveToNear(id, { timeoutMs: 40000 }).catch(() => null), npcId);
+  if (traceFile) await page.evaluate(() => {
+    const pc = window.playerCombat; const ev = (window.__traceEv = []); const T = () => Math.round(performance.now());
+    for (const name of ['attack', 'punch', 'checkForHits', 'applyDamage', 'startBlock', 'endBlock', 'finishPunch']) {
+      const orig = pc?.[name]; if (typeof orig !== 'function') continue;
+      pc[name] = function (...a) { const r = orig.apply(this, a); ev.push({ t: T(), fn: name, blocking: this.isBlocking, punching: this.isPunching, r: typeof r === 'boolean' ? r : undefined }); return r; };
+    }
+  });
   const first = await look(npcId);
   const t0 = Date.now(), startHp = first.pHp;
   const res = { npcId, policy, game: gid, sprite: first.sprite, stoppedBecause: 'duration', playerDamage: 0, punchesLanded: 0, swingsSeen: 0, timeToKoMs: null };
@@ -173,6 +185,7 @@ async function fight(npcId, policy) {
     if (s.attacking && !wasSeen) res.swingsSeen++;
     wasSeen = s.attacking;
     wasAttacking = attacking;
+    if (traceFile) traceRows.push({ t: now - t0, dist: Math.round(dist), phase: s.phase, rest: s.rest, sincePush: s.sincePush, stag: s.staggered, moving: s.moving, blocking, f: fDown, nHp: s.nHp, pHp: s.pHp });
     await sleep(35);
   }
   await setHeld(new Set());
@@ -187,6 +200,7 @@ async function fight(npcId, policy) {
   res.adjacentMs = adjacentMs;
   res.swingsPerMinAdjacent = adjacentMs > 2000 ? Math.round(((obs.counters?.started ?? res.swingsSeen) / (adjacentMs / 60000)) * 10) / 10 : null;
   console.log(JSON.stringify({ ...res, counters: undefined }), JSON.stringify(res.counters));
+  if (traceFile) { const ev = await page.evaluate(() => window.__traceEv || []); writeFileSync(traceFile, JSON.stringify({ npcId, policy, rows: traceRows.splice(0), events: ev })); }
   return res;
 }
 
