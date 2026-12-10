@@ -387,3 +387,108 @@ test('settling sets: a bounded search throws whenever it is cut short, even when
     assert.throws(() => A.settlingSets(ix, D, 'a', ix.cells.length - 1), /cut short/);
     assert.throws(() => A.settlingSets(ix, D, 'a', 1), /cut short/);
 });
+
+// ---- Follow-up to review R3 (m1 to m4 and the optional `object` field) ----
+
+test('m1 ambiguity: two PCs that admit one person throw, and a route `object` resolves it', () => {
+    const f = fixtureScenario();
+    f.accountProfiles = { prof_g: { for: { people: ['p1'] }, contents: [{ id: 'file1', onRead: { setVariable: 'prof_g' } }] } };
+    f.triggers.push({ id: 't_prof', on: 'global_variable_changed:prof_g', actions: [{ type: 'grant_fact', fact: 'f_a_where' }] });
+    f.social.intelFacts.f_a_where.deduction.routes.push({ via: 'trigger', id: 't_prof' });
+    const pc = (id) => ({ id, type: 'pc', access: { people: ['p1'] } });
+    f.rooms.r.objects.push(pc('pc1'));
+    const route = () => f.social.intelFacts.f_a_where.deduction.routes.at(-1);
+    let ix = A.indexScenario(f);
+    assert.equal(A.objectOf(ix, route(), ix.cellById.get('f_a_where')), 'pc1', 'one PC resolves');
+    f.rooms.r.objects.push(pc('pc2'));
+    ix = A.indexScenario(f);
+    assert.throws(() => A.objectOf(ix, route(), ix.cellById.get('f_a_where')), /2 PCs admit p1 \(pc1,pc2\)/);
+    route().object = 'pc2';
+    assert.equal(A.objectOf(ix, route(), ix.cellById.get('f_a_where')), 'pc2', 'an explicit object wins');
+});
+
+test('route `object`: preferred over the inferred object, and a name that is no room object throws', () => {
+    const f = fixtureScenario();
+    f.rooms.r.objects.push({ id: 'o1', type: 'osint-workstation' }, { id: 'o2', type: 'osint-workstation' });
+    let ix = A.indexScenario(f);
+    const cell = ix.cells[0];
+    assert.throws(() => A.objectOf(ix, { via: 'osint', room: 'r' }, cell), /2 osint-workstations/);
+    assert.equal(A.objectOf(ix, { via: 'osint', room: 'r', object: 'o2' }, cell), 'o2');
+    assert.equal(A.objectOf(ix, { via: 'object', id: 'board', object: 'c1' }, cell), 'c1', 'it wins even where the id resolves');
+    assert.equal(A.objectOf(ix, { via: 'trigger', id: 't_b', object: 'board' }, cell), 'board');
+    assert.throws(() => A.objectOf(ix, { via: 'osint', room: 'r', object: 'nope' }, cell), /"nope" is not a room object/);
+});
+
+test('m2 payoff: a gated-room route against a talk rival is credited the room output, and against a same-room route is not', () => {
+    const f = twinFixture();
+    f.triggers.push({ id: 't_print', on: 'biometric_scan', where: { targetId: 'r' }, actions: [{ type: 'set_global', key: 'the_print', value: 'a' }] });
+    f.rooms.r.objects.push({ id: 'disp', type: 'notes', observationVariants: [{ condition: 'globalVars.the_print === "a"', value: 'Last print: A' }] });
+    f.social.intelFacts.f_b_where.deduction.routes = [{ via: 'trigger', id: 't_b' }, { via: 'npc', id: 'w' }];
+    let ix = A.indexScenario(f);
+    const cell = ix.cellById.get('f_b_where');
+    const [vestry, talk] = cell.routes;
+    assert.deepEqual(A.routePayoff(ix, vestry, cell, undefined, [talk]).outputs, ['the_print'], 'a rival with no room carries no output');
+    assert.ok(!A.payoffGaps(ix).some((g) => g.key === 't_b@f_b_where'), 'the vestry route is not a gap against the talk rival');
+    f.social.intelFacts.f_b_where.deduction.routes = [{ via: 'trigger', id: 't_b' }, { via: 'trigger', id: 't_b2' }];
+    ix = A.indexScenario(f);
+    assert.ok(A.payoffGaps(ix).some((g) => g.key === 't_b@f_b_where'), 'against a second route in the same room it is still a gap');
+});
+
+test('m3 tamper: a trigger keyed on any event but <npc>_reported throws, with a message that says how to model it', () => {
+    const f = fixtureScenario();
+    f.triggers.push({ id: 't_other', on: 'item_picked_up:notes', where: { itemId: 'it1' }, actions: [{ type: 'deduction_tamper', facts: ['f_a_where'] }] });
+    assert.throws(() => A.tamperHands(A.indexScenario(f)), (e) => /t_other/.test(e.message) && /item_picked_up:notes/.test(e.message)
+        && /its own hand/.test(e.message) && /tamperFacts/.test(e.message));
+    // a report global of something that is not a talk route's NPC throws too
+    const g = fixtureScenario();
+    g.triggers.push({ id: 't_x', on: 'global_variable_changed:zed_reported', actions: [{ type: 'deduction_tamper', facts: ['f_a_where'] }] });
+    assert.throws(() => A.tamperHands(A.indexScenario(g)), /not "<npc>_reported" for a talk route's NPC/);
+});
+
+// A fake evaluator: a call settles once the held facts contain any one of the `sets` (so settling is monotone).
+function fakeSettling(n, sets) {
+    const ids = Array.from({ length: n }, (_, i) => `c${i}`);
+    const fakeD = {
+        truth: () => ({ s: { status: 'guilty' } }),
+        evaluateSuspect: (_s, held) => ({ status: sets.some((m) => m.every((x) => held.includes(x))) ? 'guilty' : 'open' }),
+    };
+    return { ix: { ded: {}, facts: {}, cells: ids.map((id) => ({ id })) }, fakeD };
+}
+const brute = (ids, sets) => {
+    // every subset by size: the old search, as the reference
+    const out = [];
+    const has = (cur) => sets.some((m) => m.every((x) => cur.includes(x)));
+    for (let mask = 1; mask < 1 << ids.length; mask++) {
+        const cur = ids.filter((_, i) => mask & (1 << i));
+        if (has(cur) && cur.every((x) => !has(cur.filter((y) => y !== x)))) out.push(cur);
+    }
+    const rank = new Map(ids.map((id, i) => [id, i]));
+    return out.sort((x, y) => x.length - y.length || x.map((c) => rank.get(c)).join() .localeCompare(y.map((c) => rank.get(c)).join(), undefined, { numeric: true }));
+};
+
+test('m4 settling sets: the pruned search gives the same sets as the exhaustive one, in the same order', () => {
+    let seed = 7;
+    const rnd = (k) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % k; };
+    for (let round = 0; round < 40; round++) {
+        const n = 6 + rnd(5);
+        const sets = Array.from({ length: 1 + rnd(5) }, () => Array.from(new Set(Array.from({ length: 1 + rnd(4) }, () => `c${rnd(n)}`))));
+        const { ix, fakeD } = fakeSettling(n, sets);
+        const ids = ix.cells.map((c) => c.id);
+        const want = brute(ids, sets);
+        const got = A.settlingSets(ix, fakeD, 's').sets;
+        assert.deepEqual(new Set(got.map((x) => x.join())), new Set(want.map((x) => x.join())), `round ${round}`);
+        assert.deepEqual(got.map((x) => x.length), want.map((x) => x.length), `round ${round}: sorted by size`);
+    }
+    const { ix, fakeD } = fakeSettling(4, [['c2', 'c3'], ['c0'], ['c1', 'c3']]);
+    assert.deepEqual(A.settlingSets(ix, fakeD, 's').sets, [['c0'], ['c1', 'c3'], ['c2', 'c3']]);
+});
+
+test('m4 timing guard: 22 cells settle in well under 5 s', () => {
+    const sets = [['c0', 'c1'], ['c2', 'c3', 'c4'], ['c5'], ['c6', 'c20'], ['c7', 'c8', 'c9', 'c10'], ['c11', 'c21'], ['c12', 'c13'], ['c14', 'c15', 'c16'], ['c17', 'c18', 'c19']];
+    const { ix, fakeD } = fakeSettling(22, sets);
+    const t0 = performance.now();
+    const got = A.settlingSets(ix, fakeD, 's').sets;
+    const ms = performance.now() - t0;
+    assert.equal(got.length, sets.length);
+    assert.ok(ms < 5000, `22 cells took ${Math.round(ms)} ms`);
+});

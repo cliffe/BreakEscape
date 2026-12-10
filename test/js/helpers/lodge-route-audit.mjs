@@ -117,7 +117,7 @@ function tamperFacts(ix) {
     })(ix.sc);
     // Every trigger with a deduction_tamper action is a word-out tamper (found by its action, not its id). One that fires on
     // `<npc>_reported` means that NPC has reported below his refusal point, so he is Cold in every such hand. A tamper
-    // trigger keyed on some other event is not modelled here: it would need its own hand.
+    // trigger keyed on any other event throws: it fires on its own event, so it needs its own hand (see the message).
     const npcIds = new Set();
     for (const c of ix.cells) for (const r of c.routes) if (r.via === 'npc') npcIds.add(r.id);
     const word = [];
@@ -127,7 +127,12 @@ function tamperFacts(ix) {
         if (!acts.length) continue;
         word.push(...acts.flatMap((a) => a.facts));
         const m = /^global_variable_changed:(.+)_reported$/.exec(String(t.on || ''));
-        if (m && npcIds.has(m[1])) cold.add(m[1]);
+        if (!m || !npcIds.has(m[1])) {
+            throw new Error(`trigger ${t.id}: a deduction_tamper fires on "${t.on}", which is not "<npc>_reported" for a talk route's NPC. `
+                + 'The audit would apply it in every word-out hand. Model it as its own hand: add a tamper entry for it in tamperFacts and tamperHands '
+                + '(its own facts, and the NPCs it leaves Cold if any), then cross it with the closures.');
+        }
+        cold.add(m[1]);
     }
     const wordCold = [...cold];
     return { wrong: [...new Set(wrong)], wordOut: [...new Set(word)], wordCold };
@@ -135,7 +140,14 @@ function tamperFacts(ix) {
 
 // The object a route reads from: a real room-object id (so one object is one id however it is reached), or `npc:<id>`
 // for a talk route. Same object for every cell the route carries (plan 7.1).
+// A route may carry an optional `object` (a real room-object id). It wins over every inference below, and is how a slice
+// resolves a route the audit would otherwise throw on (a second osint desk, two PCs, two setters of one global).
 export function objectOf(ix, route, cell) {
+    if (route.object !== undefined) {
+        const c = ix.containers.get(route.object);
+        if (!c) throw new Error(`route ${route.id}: object "${route.object}" is not a room object`);
+        return c.obj;
+    }
     switch (route.via) {
     case 'npc': return `npc:${route.id}`;
     case 'osint': {
@@ -276,16 +288,55 @@ export function settlingSets(ix, D, suspect, max = Infinity) {
     const ids = ix.cells.map((c) => c.id);
     const found = [];
     const settles = (held) => D.evaluateSuspect(suspect, held, ix.ded, ix.facts).status === truth;
-    const combo = (start, left, cur, onSet) => {
-        if (left === 0) return onSet(cur);
-        for (let i = start; i <= ids.length - left; i++) { cur.push(ids[i]); combo(i + 1, left - 1, cur, onSet); cur.pop(); }
+    // Dualize and advance, so the cost follows the number of minimal and maximal sets, not 2^cells. Like the superset skip
+    // before it, this assumes that more facts never unsettle a call.
+    //   - maxNon holds the maximal non-settling sets found so far. The minimal sets that hit the complement of every one of
+    //     them (minimal transversals, by Berge's product) are the only candidates for minimal settling sets.
+    //   - A candidate that settles is minimal: each subset of it lies inside some maxNon set, so it does not settle.
+    //   - A candidate that does not settle is grown cell by cell into a new maximal non-settling set, and the loop repeats.
+    // Measured on eh_lodge (17 cells, 5 suspects): about 2.5 s for the old search over every subset, doubling per cell.
+    const n = ids.length;
+    const maskOf = (mask) => ids.filter((_, i) => (mask >> BigInt(i)) & 1n);
+    const memo = new Map();
+    const settlesMask = (mask) => {
+        if (!memo.has(mask)) memo.set(mask, settles(maskOf(mask)));
+        return memo.get(mask);
     };
-    for (let size = 1; size <= Math.min(max, ids.length); size++) {
-        combo(0, size, [], (cur) => {
-            if (found.some((f) => f.every((x) => cur.includes(x)))) return;
-            if (settles(cur)) found.push(cur.slice());
-        });
+    const all = (1n << BigInt(n)) - 1n;
+    const maxNon = [];
+    const minimal = (list) => list.filter((a, i) => !list.some((b, j) => j !== i && (b & a) === b && (b !== a || j < i)));
+    const transversals = () => {
+        let ts = [0n];
+        for (const m of maxNon) {
+            const edge = all ^ m;
+            const next = [];
+            for (const t of ts) {
+                if (t & edge) { next.push(t); continue; }
+                for (let i = 0; i < n; i++) if ((edge >> BigInt(i)) & 1n) next.push(t | (1n << BigInt(i)));
+            }
+            ts = minimal(next);
+        }
+        return ts;
+    };
+    if (settlesMask(all)) {
+        for (;;) {
+            const cands = transversals();
+            const bad = cands.find((t) => !settlesMask(t));
+            if (bad === undefined) { cands.forEach((t) => found.push(maskOf(t))); break; }
+            let grown = bad;
+            for (let i = 0; i < n; i++) {
+                const b = 1n << BigInt(i);
+                if (!(grown & b) && !settlesMask(grown | b)) grown |= b;
+            }
+            maxNon.push(grown);
+        }
     }
+    const rank = new Map(ids.map((id, i) => [id, i]));
+    found.sort((x, y) => {
+        if (x.length !== y.length) return x.length - y.length;
+        for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return rank.get(x[k]) - rank.get(y[k]);
+        return 0;
+    });
     if (max < ids.length) {
         throw new Error(`${suspect}: the settling-set search was cut short at ${max} facts of ${ids.length}, so larger minimal sets may be missing. Enumerate to the cell count.`);
     }
