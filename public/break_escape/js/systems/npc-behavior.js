@@ -1489,6 +1489,7 @@ export class NPCBehavior {
                             console.log(`✅ [${this.npcId}] Recalculated path with ${path.length} waypoints after collision`);
                         } else {
                             console.warn(`⚠️ [${this.npcId}] Path recalculation failed after collision`);
+                            this._haltForRoute();   // no path: stand, never keep walking on the last velocity
                         }
                     }
                 );
@@ -1552,8 +1553,10 @@ export class NPCBehavior {
             (intervalElapsed && (!this._isWaypointPatrol() || this._patrolStalled(time)))) {
             // Don't fire another findWorldPath while one is already in flight, and
             // respect the retry backoff set after a failed path request.
-            if (this._pathfindingInProgress) return;
-            if (this._pathRetryAfter > 0 && time < this._pathRetryAfter) return;
+            // With no path to follow she stands: a body left at its last walking velocity
+            // glides through anything with no collider, a shut gate included (live game 19876)
+            if (this._pathfindingInProgress) { if (this.currentPath.length === 0) this._haltForRoute(); return; }
+            if (this._pathRetryAfter > 0 && time < this._pathRetryAfter) { this._haltForRoute(); return; }
             this.chooseNewPatrolTarget(time);
             return;
         }
@@ -1819,6 +1822,7 @@ export class NPCBehavior {
                 this.pathFollowingActive = true;
             } else {
                 this._keepRouteLeg(target);
+                this._haltForRoute();
                 this.currentPath = [];
                 this.patrolTarget = null;
                 this.pathFollowingActive = false;
@@ -2440,6 +2444,7 @@ export class NPCBehavior {
                     // (e.g. an NPC or object that was blocking a tile may have moved).
                     this._pathRetryAfter = this.clockNow() + 2000;
                     console.warn(`⚠️ [${this.npcId}] No path found to waypoint, will retry in 2s`);
+                    this._haltForRoute();   // no path: stand, never keep walking on the last velocity
                     this.currentPath = [];
                     this.patrolTarget = null;
                     this.pathFollowingActive = false;
@@ -2606,6 +2611,7 @@ export class NPCBehavior {
                     if (this._approachRouteGate(pathfindingManager, [currentSegment.room])) return;
                     console.warn(`⚠️ [${this.npcId}] Waypoint (${nextWaypoint.x}, ${nextWaypoint.y}) in ${currentSegment.room} unreachable, retrying in 2s`);
                     this._pathRetryAfter = this.clockNow() + 2000;
+                    this._haltForRoute();   // no path: stand, never keep walking on the last velocity
                     this.currentPath = [];
                     this.patrolTarget = null;
                     this.pathFollowingActive = false;
@@ -2657,6 +2663,7 @@ export class NPCBehavior {
                 this.pathIndex = 0;
                 this.pathFollowingActive = true;
             } else {
+                this._haltForRoute();
                 this._pathRetryAfter = this.clockNow() + 2000;
                 this.currentPath = [];
                 this.patrolTarget = null;

@@ -119,6 +119,15 @@ export const DEFAULT_GATE_HOLD_MS = 2500;
 // skips the leg and carries on with his route, so his patrol never stops and he
 // tries the door again on his next cycle. See NPC_NEEDS_SYSTEM.md 12.3.
 export const GUARD_TURN_BACK_MS = 5000;
+// While a gate is held shut, a guard who wants to cross counts as waiting from this far beyond
+// openRadius: the player's body can halt her short of the radius (live game 19884, 82 px out
+// against a radius of 56), where the turn-back clock never ran. The gate still opens only within
+// openRadius.
+export const GUARD_REACH_EXTRA_PX = 48;
+// _keepSides: how far outside the doorway rectangle a walker is put back, and how far beside it
+// she may still be taken to be crossing it.
+const SIDE_EDGE_PX = 3;
+const SIDE_LATERAL_PX = 4;
 // Held-up cap: an undisguised player who keeps a gate shut against a guard (playerMayPassIf
 // false, within openRadius) holds the guard up, and his turn-backs never end it while the
 // player stays. After this long of continuous barring the gate opens for the guard anyway:
@@ -915,7 +924,7 @@ export class DoorGates {
     }
 
     /** openFor guards near the shut gate whose route wants to take them across it. */
-    _guardsWaiting(g) {
+    _guardsWaiting(g, reach = g.cfg.openRadius) {
         const bm = W().npcBehaviorManager;
         const info = this._gateInfo(g);
         const ids = [];
@@ -923,7 +932,7 @@ export class DoorGates {
             const s = npcSprite(id);
             if (!s || s.visible === false) continue;
             const c = centreOf(s);
-            if (Math.hypot(c.x - g.cx, c.y - g.cy) > g.cfg.openRadius) continue;
+            if (Math.hypot(c.x - g.cx, c.y - g.cy) > reach) continue;
             const b = bm?.getBehavior?.(id);
             if (b?.wantsToCrossGate?.(info)) ids.push(id);
         }
@@ -935,8 +944,11 @@ export class DoorGates {
      * force-shut). After GUARD_TURN_BACK_MS of that, each waiting guard turns back
      * (door_gate_guard_turned_back) and the timer restarts for his next attempt.
      */
-    _holdGuards(g, now) {
-        const waiting = this._guardsWaiting(g);
+    _holdGuards(g, now, held = now < g.forcedUntil || (this._playerBarred(g) && !this._heldUpCapped(g, now))) {
+        // While the gate is held shut a guard just beyond the radius still counts (see
+        // GUARD_REACH_EXTRA_PX); otherwise only one within it. update() passes the tick's one
+        // barred value in `held`.
+        const waiting = this._guardsWaiting(g, g.cfg.openRadius + (held ? GUARD_REACH_EXTRA_PX : 0));
         if (!waiting.length) { this._guardWaitGap(g, now); return; }
         g.guardWaitLastSeen = now;
         if (g.guardBlockedSince < 0) { g.guardBlockedSince = now; return; }
@@ -1191,6 +1203,53 @@ export class DoorGates {
         return any;
     }
 
+    /**
+     * Side check, once per tick after physics: nothing collides an NPC with a door, so any
+     * mover (a glide on a stale velocity, a squeeze, a shove, a back-away, one long frame) can
+     * put an openFor walker into or across the doorway of a gate that is shut and held. Each
+     * tick remembers which side of the doorway she is on while she is clear of it; while the
+     * gate is held, one who is in the doorway, or has jumped to its other side, is put back
+     * at its edge on her remembered side with her velocity zeroed. Her own stop
+     * (heldGateAhead) is what normally keeps her there; this is the backstop, and it needs no
+     * step size. A walker seen for the first time inside the doorway is only recorded.
+     * @param {object} g - the gate group
+     * @param {boolean} held - the gate is shut and held now (barred player or a recent force-shut)
+     */
+    _keepSides(g, held) {
+        const rect = doorRect(g);
+        const alongY = rect.bottom - rect.top > rect.right - rect.left;   // crossed north-south
+        const lo = alongY ? rect.top : rect.left, hi = alongY ? rect.bottom : rect.right;
+        const llo = (alongY ? rect.left : rect.top) - SIDE_LATERAL_PX, lhi = (alongY ? rect.right : rect.bottom) + SIDE_LATERAL_PX;
+        const sides = (g.walkerSide ||= new Map());
+        for (const id of g.cfg.openFor) {
+            const s = npcSprite(id);
+            if (!s || s.visible === false) { sides.delete(id); continue; }
+            const c = centreOf(s);
+            const a = alongY ? c.y : c.x, lat = alongY ? c.x : c.y;
+            const inLine = lat >= llo && lat <= lhi;
+            const remembered = sides.get(id);
+            if (a < lo || a > hi) {
+                const side = a < lo ? -1 : 1;
+                // A held gate is not crossed: a jump to the far side along the doorway's line goes back
+                if (held && remembered && remembered !== side && inLine) this._putBack(s, c, alongY, remembered < 0 ? lo - SIDE_EDGE_PX : hi + SIDE_EDGE_PX);
+                else sides.set(id, side);
+                continue;
+            }
+            if (!remembered) { sides.set(id, a < (lo + hi) / 2 ? -1 : 1); continue; }
+            if (held && inLine) this._putBack(s, c, alongY, remembered < 0 ? lo - SIDE_EDGE_PX : hi + SIDE_EDGE_PX);
+        }
+    }
+
+    /** Move a walker's body centre to `a` along the crossing axis (the sprite follows), and stop her. */
+    _putBack(s, c, alongY, a) {
+        const dx = alongY ? 0 : a - c.x, dy = alongY ? a - c.y : 0;
+        s.x += dx; s.y += dy;
+        if (typeof s.body?.reset === 'function') s.body.reset(s.x, s.y);
+        else if (s.body?.center) { s.body.center.x += dx; s.body.center.y += dy; }
+        s.body?.setVelocity?.(0, 0);
+        console.log(`door-gates: ${s.npcId || 'a guard'} put back from a held doorway`);
+    }
+
     /** Game-loop tick. */
     update(now = Date.now()) {
         this._prunePending();
@@ -1209,6 +1268,7 @@ export class DoorGates {
             const capped = playerBarred && this._heldUpCapped(g, now);
             const barred = playerBarred && !capped;
             this._applyBodies(g, now);
+            this._keepSides(g, !g.open && (barred || now < g.forcedUntil));
 
             if (!g.open) {
                 // A barred player close by keeps it shut, even beside the guard.
@@ -1222,7 +1282,7 @@ export class DoorGates {
                     }
                     this.open(g, now);
                 }
-                else if (npcNear) this._holdGuards(g, now);
+                else if (npcNear || barred || now < g.forcedUntil) this._holdGuards(g, now, barred || now < g.forcedUntil);
                 else this._guardWaitGap(g, now);
                 continue;
             }
