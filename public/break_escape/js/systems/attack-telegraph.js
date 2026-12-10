@@ -11,9 +11,12 @@ import { pixelText, placePixelText, setPixelColour } from '../utils/pixel-text.j
 // re-centred the tag and read as a jitter)
 const MARK_SCALE = 3;
 export const PULSE_MS = 250;
+const HOLD_SAFETY_MS = 3000; // a held mark that nothing hid (a record that never closed) goes anyway
 export const PULSE_COLOURS = [0xff0000, 0xffd000];
 
 /** Pure: the mark's fill colour `elapsed` ms into the telegraph. */
+export const CUE_COLOUR = 0xffffff; // the white step: the parry window is open
+
 export function telegraphColour(elapsed) {
   return PULSE_COLOURS[Math.floor(Math.max(0, elapsed) / PULSE_MS) % PULSE_COLOURS.length];
 }
@@ -30,9 +33,13 @@ export class AttackTelegraphSystem {
    * Show telegraph indicator for an NPC about to attack
    * @param {string} npcId - NPC identifier
    * @param {Phaser.GameObjects.Sprite} npcSprite - NPC sprite
-   * @param {number} duration - Telegraph duration in ms
+   * @param {number|{holdUntilLanding: boolean}} durationOrOptions - a number hides the mark after that many ms;
+   *   { holdUntilLanding: true } holds it until hide() (the landing or a cancel) and steps it to white when the parry
+   *   window opens (the time left to the landing, from npcCombat.timeToLanding, is at most the player's parry window)
    */
-  show(npcId, npcSprite, duration = 500) {
+  show(npcId, npcSprite, durationOrOptions = 500) {
+    const hold = typeof durationOrOptions === 'object' && durationOrOptions?.holdUntilLanding === true;
+    const duration = hold ? HOLD_SAFETY_MS : (typeof durationOrOptions === 'number' ? durationOrOptions : 500);
     if (!npcSprite || !npcSprite.active) return;
 
     // Remove existing telegraph if any
@@ -72,7 +79,9 @@ export class AttackTelegraphSystem {
       dangerCircle,
       npcSprite,
       startTime: Date.now(),
-      duration
+      duration,
+      hold,
+      cue: false
     });
 
     // Auto-hide after duration. The timer is kept on the record and removed in hide(), so a stale
@@ -118,7 +127,12 @@ export class AttackTelegraphSystem {
       // Update positions to follow NPC
       if (telegraph.indicator) {
         // Stepped colour pulse, same size and place
-        setPixelColour(telegraph.indicator, telegraphColour(Date.now() - telegraph.startTime));
+        if (telegraph.hold) {
+          const left = window.npcCombat?.timeToLanding?.(npcId);
+          const win = window.playerCombat?.cueWindowMs?.() ?? 350;
+          if (left != null && left <= win) telegraph.cue = true;
+        }
+        setPixelColour(telegraph.indicator, telegraph.cue ? CUE_COLOUR : telegraphColour(Date.now() - telegraph.startTime));
         placePixelText(telegraph.indicator, telegraph.npcSprite.x, telegraph.npcSprite.y - 50 - overheadLift(telegraph.npcSprite));
       }
       if (telegraph.dangerCircle) {
@@ -135,6 +149,8 @@ export class AttackTelegraphSystem {
    * @param {string} npcId
    * @returns {boolean}
    */
+  isCue(npcId) { return this.activeTelegraphs.get(npcId)?.cue === true; }
+
   isActive(npcId) {
     return this.activeTelegraphs.has(npcId);
   }

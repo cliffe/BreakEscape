@@ -371,16 +371,17 @@ test('R1 m1: the poise scale follows the state, not the live difficulty, so a to
   assert.equal(combat.poiseLimit('n'), 12.5);
 });
 
-test('R1 M2: a bystander rest is stamped at the swing start, no jitter, no first-swing gate', () => {
+test('R1 M2: a bystander rest is stamped at the swing start with seeded jitter, no first-swing gate', () => {
   setup({ bystander: true, cooldown: 2000 });
   const sp = sprite; sp.x = 100;
   // no first-swing gate: the first attemptAttack starts a swing at once
   assert.equal(combat.attemptAttack('n', sp), true);
-  assert.equal(combat.restUntil.get('n'), 2000, 'cooldown counted from the start');
+  const due = Math.round(2000 * fs.restJitterFactor('n', 1, COMBAT_CONFIG.npc.restJitter));
+  assert.equal(combat.restUntil.get('n'), due, 'jittered cooldown counted from the start');
   scene.tick(100);
   combat.cancelAttack('n', 'hit'); // a punch cancels the swing at 100 ms
-  assert.equal(combat.restUntil.get('n'), 2000, 'cancel does not restart the rest');
-  scene.tick(1899);
+  assert.equal(combat.restUntil.get('n'), due, 'cancel does not restart the rest');
+  scene.tick(due - 101);
   assert.equal(combat.canAttack('n'), false);
   scene.tick(1);
   assert.equal(combat.canAttack('n'), true);

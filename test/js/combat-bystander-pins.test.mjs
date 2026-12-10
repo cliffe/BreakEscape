@@ -14,6 +14,7 @@ const read = (rel) => readFileSync(join(js, rel), 'utf8');
 const hc = await import(dataUrl(read('systems/hostile-config.js')));
 const { COMBAT_CONFIG } = await import(dataUrl(read('config/combat-config.js')));
 const { resolveChaseRange } = await import(dataUrl(read('systems/npc-chase-leash.js')));
+const FS = await import(dataUrl(read('systems/fight-styles.js')));
 const { evaluateGlobalCondition } = await import(dataUrl(read('utils/global-condition.js')));
 
 const caShaped = { rooms: { office: { npcs: [{ id: 'clerk', behavior: { facePlayer: true } }, { id: 'boss' }] } } };
@@ -48,7 +49,7 @@ test('a scenario with a hostile block anywhere resolves to standard, none to sto
   assert.equal(hc.resolveFightDifficulty({ authorsHostiles: hc.scenarioAuthorsHostiles(withGuard) }), 'standard');
 });
 
-// ---- Slice 2: a bystander's swing timing is today's (rest stamped at the swing start, no jitter, no first-swing delay)
+// ---- Slice 2: a bystander's swing timing is today's (rest stamped at the swing start, no first-swing delay; seeded +-15% jitter on the cooldown since Slice 4 R2 m3)
 {
   if (!process.env.POISE_DEBUG) ['log', 'warn', 'info'].forEach((k) => { console[k] = () => {}; });
   globalThis.window = globalThis;
@@ -81,14 +82,18 @@ test('a scenario with a hostile block anywhere resolves to standard, none to sto
     return { scene, sprite, combat: new NPCCombat(scene) };
   };
 
-  test('bystander swing timing: starts at once, next swing exactly one cooldown after the start, whatever cancels the swing', () => {
+  test('bystander swing timing: starts at once, next swing one seeded-jitter cooldown after the start, whatever cancels the swing', () => {
+    const { restJitterFactor } = FS;
+    const due = Math.round(2000 * restJitterFactor('n', 1, COMBAT_CONFIG.npc.restJitter));
+    assert.notEqual(due, 2000, 'the seed for swing 1 of n moves it off the flat 2000');
+    assert.ok(due >= 1700 && due <= 2300);
     for (const cancelAt of [100, 500, 900]) {
       const { scene, sprite, combat } = rig(true);
       assert.equal(combat.attemptAttack('n', sprite), true, 'no first-swing delay');
       scene.tick(cancelAt);
       combat.cancelAttack('n', 'hit');
-      assert.equal(combat.restUntil.get('n'), 2000, `cancel at ${cancelAt}: rest still ends at start + cooldown, no jitter`);
-      scene.tick(1999 - cancelAt);
+      assert.equal(combat.restUntil.get('n'), due, `cancel at ${cancelAt}: rest still ends at start + jittered cooldown`);
+      scene.tick(due - 1 - cancelAt);
       assert.equal(combat.canAttack('n'), false);
       scene.tick(1);
       assert.equal(combat.canAttack('n'), true);
