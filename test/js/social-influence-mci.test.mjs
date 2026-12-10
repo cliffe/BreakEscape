@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -16,11 +17,15 @@ const copy = (src, name, fix = s => s) => writeFileSync(join(dir, name), fix(rea
 copy('systems/npc-conversation-state.js', 'npc-conversation-state.mjs');
 copy('systems/global-writer.js', 'global-writer.mjs');
 copy('systems/social-influence.js', 'social-influence.mjs', s => s.replace("'./global-writer.js'", "'./global-writer.mjs'"));
+copy('utils/global-condition.js', 'global-condition.mjs');
+copy('systems/scenario-triggers.js', 'scenario-triggers.mjs',
+    s => s.replace("'../utils/global-condition.js'", "'./global-condition.mjs'").replace("'./global-writer.js'", "'./global-writer.mjs'"));
 
 globalThis.window = { gameState: { globalVariables: {} } };
 const { default: stateSingleton } = await import(pathToFileURL(join(dir, 'npc-conversation-state.mjs')).href);
 const StateManager = stateSingleton.constructor;
-const { installSocialInfluence } = await import(pathToFileURL(join(dir, 'social-influence.mjs')).href);
+const { installSocialInfluence, bandForLatched } = await import(pathToFileURL(join(dir, 'social-influence.mjs')).href);
+const { installScenarioTriggers } = await import(pathToFileURL(join(dir, 'scenario-triggers.mjs')).href);
 
 const quiet = (fn) => {
     const { log, warn } = console;
@@ -127,10 +132,23 @@ test('delta pushes and one-stage clamp', () => {
     assert.equal(s.g.ada_burned, false);
 });
 
-test('five taps of a push with a window move nothing past the first', () => {
+test('a push with a window counts once however often it is pressed inside it', () => {
     const s = setup();
     for (let i = 0; i < 5; i++) push(s, 'ada', -10, { window: 60 });
     assert.equal(s.service.getInfluence('ada'), -10);
+});
+
+test('five taps on one caught object move nothing: the catch event fired five times through a real trigger counts once', () => {
+    const s = setup();
+    const catchTrigger = { id: 't_catch', on: 'lockpick_used_in_view', once: false,
+        actions: [{ type: 'influence', npc: 'ada', delta: -10, reason: 'caught', window: 60, cap: 2 }] };
+    const applyActions = (actions) => actions.forEach(a => quiet(() => s.service.applyAction(a, {})));
+    const handle = installScenarioTriggers({ scenario: { triggers: [catchTrigger] }, dispatcher: s.dispatcher, applyActions });
+    assert.ok(handle, 'the trigger installed');
+    s.dispatcher.emit('game_loaded', {});
+    for (let i = 0; i < 5; i++) s.dispatcher.emit('lockpick_used_in_view', { lockable: { scenarioData: { id: 'bag' } } });
+    assert.equal(s.service.getInfluence('ada'), -10, 'one catch counted, the other four taps moved nothing');
+    assert.equal(s.g.ada_caught_n, 1);
 });
 
 test('a catch inside 60 s counts once; outside it counts again; cap stops at 2', () => {
@@ -219,7 +237,11 @@ test('cascade ends no chat: only the Burned NPC runs endConversation', () => {
     quiet(() => s.service.setInfluence('ada', -70, 'test'));
     assert.equal(s.calls.end.length, 1);
     const ended = s.dispatcher.emitted.filter(([e]) => e === 'social_conversation_ended');
-    assert.ok(ended.length <= 1);
+    const ofChar = (c) => ended.filter(([, d]) => d.character === c).length;
+    assert.equal(s.service.getInfluence('ben'), -20, 'the cascade did land on ben');
+    assert.equal(ofChar('ben'), 0, 'no end for the cascade side');
+    assert.equal(s.calls.end.length, 1);
+    assert.equal(s.calls.end[0].character, 'ada');
 });
 
 test('recovery: a rise from Cool or Cold works once, never from Burned', () => {
@@ -275,4 +297,101 @@ test('fail a push, reload at once: influence and _refused are both kept', async 
     const reloaded = setup({ sc, saved: server });
     assert.equal(reloaded.service.getInfluence('ada'), -20);
     assert.equal(reloaded.g.ada_show_refused, true);
+});
+
+test('fail a push through the ink se_influence external, reload at once: influence and _refused both kept', async () => {
+    const sc = scenario();
+    sc.globalVariables.ada_show_refused = false;
+    const s = setup({ sc });
+    const server = {};
+    window.stateSync.sync = () => { Object.assign(server, JSON.parse(JSON.stringify(window.gameState.globalVariables))); };
+    // The real binding path: bindInfluenceExternals hands inkjs the function it will call from the story
+    const bound = {};
+    s.service.bindInfluenceExternals({ bindExternalFunction: (name, fn) => { bound[name] = fn; } }, { characterId: 'ada', runId: 7 });
+    assert.equal(typeof bound.se_influence, 'function');
+    // One Continue(): the held `~ _refused = true` write, then se_influence(-20) from the failed push
+    const held = [['ada_show_refused', true]];
+    const band = quiet(() => bound.se_influence(-20, 'push failed'));
+    assert.equal(band, 1, 'the external returns the new band (Cool) for ink to branch on');
+    for (const [k, v] of held) window.gameState.globalVariables[k] = v; // Continue() ends: the held write lands
+    await flush();
+    assert.equal(server.ada_influence, -20, 'the external change reached the saved row');
+    assert.equal(server.ada_show_refused, true);
+    const reloaded = setup({ sc, saved: server });
+    assert.equal(reloaded.service.getInfluence('ada'), -20);
+    assert.equal(reloaded.g.ada_show_refused, true);
+});
+
+// ---- M1: a reload must not wipe a flag a scenario mapping set directly ---------------------------------------
+
+const renderLodge = () => {
+    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
+        { input: readFileSync(join(js, '../../../scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+};
+
+test('a band that owns a flag wipes a directly-set flag at construction; a band that does not own it keeps it', () => {
+    const owning = scenario(); // the test scenario's wary band owns ada_wary with clearOnRearm
+    const a = setup({ sc: owning, saved: { ada_wary: true } });
+    assert.equal(a.g.ada_wary, false, 'pins the engine rule: an owned band flag follows the influence number');
+    const free = scenario();
+    free.social.characters.ada.thresholds[0].effects[0] = { type: 'setGlobal', global: 'ada_wary', value: true };
+    const b = setup({ sc: free, saved: { ada_wary: true } });
+    assert.equal(b.g.ada_wary, true, 'no clearOnRearm: a mapping-set flag survives a reload');
+});
+
+test('eh_lodge: no Cool band owns a flag that a catch mapping sets directly, so a reload keeps every wary flag a mapping sets', () => {
+    const lodge = renderLodge();
+    const mapped = new Set();
+    const walk = (n) => {
+        if (Array.isArray(n)) return n.forEach(walk);
+        if (!n || typeof n !== 'object') return;
+        if (n.setGlobal && typeof n.setGlobal === 'object') Object.keys(n.setGlobal).forEach(k => mapped.add(k));
+        Object.values(n).forEach(walk);
+    };
+    walk(lodge.rooms);
+    const owned = [];
+    for (const [id, c] of Object.entries(lodge.social.characters)) {
+        for (const t of c.thresholds || []) for (const e of t.effects || []) {
+            if (e.type === 'setGlobal' && e.clearOnRearm === true && mapped.has(e.global)) owned.push(`${id}:${e.global}`);
+        }
+    }
+    assert.deepEqual(owned, [], 'a mapping-set flag must not be band-owned until slice G converts the catch');
+    const wary = [...mapped].filter(k => /^ded_l_.+_wary$/.test(k));
+    assert.ok(wary.length >= 6, `found the six catch flags (${wary.length})`);
+    // Construction over a state with the flag true and influence 0, per suspect with a character entry
+    const sc = { globalVariables: lodge.globalVariables, social: lodge.social };
+    for (const k of wary) {
+        const id = k.replace(/_wary$/, '');
+        if (!sc.social.characters[id] || !sc.social.characters[id].friend) continue;
+        const r = setup({ sc, saved: { [k]: true, [`${id}_influence`]: 0 } });
+        assert.equal(r.g[k], true, `${k} survives a reload`);
+    }
+});
+
+// ---- m3: a cascade queued from report() runs at once ----------------------------------------------------------
+
+test('a cascade effect on a reports threshold runs when report() returns, not at the next unrelated change', () => {
+    const sc = scenario();
+    sc.social.characters.ada.thresholds.push({ id: 'reports', at: -90, effects: [{ type: 'cascade' }] });
+    const s = setup({ sc });
+    const r = quiet(() => s.service.report('ada', 'test'));
+    assert.equal(r.reported, true);
+    assert.equal(s.service.getInfluence('ben'), -20, 'the friend dropped one step during report()');
+    assert.equal(s.g.ben_cascade_heard, true);
+    assert.equal(s.service.deferred.length, 0, 'nothing left queued');
+});
+
+// ---- m4: Burned is not "reported" -----------------------------------------------------------------------------
+
+test('Burned reads as band 2 (refusing), never 3 (reported), through getBand and bandForLatched; a lockout still makes it 4', () => {
+    const s = setup();
+    quiet(() => s.service.setInfluence('ada', -70, 'test'));
+    assert.equal(s.service.getBand('ada'), 2);
+    const t = (id, effects = []) => ({ id, effects });
+    assert.equal(bandForLatched([t('burned')], ['burned']), 2);
+    assert.equal(bandForLatched([t('cold')], ['cold']), 2);
+    assert.equal(bandForLatched([t('burned', [{ type: 'lockout' }])], ['burned']), 4);
+    assert.equal(bandForLatched([t('reports')], ['reports']), 3, 'a genuine report is still 3');
 });

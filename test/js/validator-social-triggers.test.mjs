@@ -398,7 +398,7 @@ test('DL48: friend names another character, not itself, not a stranger', { skip 
   const [stranger, self, ok] = lintAll([
     inf((j) => { j.social.characters.ben.friend = 'nobody'; }),
     inf((j) => { j.social.characters.ben.friend = 'ben'; }),
-    inf((j) => { delete j.social.characters.ben.friend; }),
+    inf((j) => { delete j.social.characters.ben.friend; j.social.characters.ada.thresholds[1].effects.pop(); }),
   ]);
   assert.ok(dl48(stranger).some((s) => s.includes("characters.ben.friend 'nobody' is not a social.characters entry")), stranger.join('\n'));
   assert.ok(dl48(self).some((s) => s.includes('characters.ben.friend names the character itself')), self.join('\n'));
@@ -422,8 +422,10 @@ test('DL48: once, caught_n, caught_at, cascade_heard and burned must be declared
 });
 
 test('DL48: a cascade needs a friend that is another character', { skip }, () => {
-  const [noFriend, ok] = lintAll([inf((j) => { delete j.social.characters.ada.friend; }), influenceBase()]);
+  const [noFriend, ok, kwame] = lintAll([inf((j) => { delete j.social.characters.ada.friend; }), influenceBase(),
+    inf((j) => { delete j.social.characters.ben.friend; })]);
   assert.ok(dl48(noFriend).some((s) => s.includes('has a cascade effect but no friend')), noFriend.join('\n'));
+  assert.ok(dl48(kwame).some((s) => s.includes("reaches 'ben', which has no `friend` of its own")), 'a friendless target is warned');
   assert.deepEqual(dl48(ok), []);
 });
 
