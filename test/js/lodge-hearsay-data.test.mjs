@@ -163,7 +163,7 @@ test('the old truth rule is reworded in the lodge ink headers: confirmed sources
     for (const f of readdirSync(inkDir).filter((f) => /^ded_l_.*\.ink$/.test(f))) {
         const src = readFileSync(join(inkDir, f), 'utf8');
         if (!/Truth rule/.test(src)) continue;
-        assert.match(src, /Truth rule \(S12 as amended by MCI 6\.1\): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false\./, f);
+        assert.match(src, /Truth rule \(S12 as amended by MISTAKES_COST_INFO_PLAN 6\.1\): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false\./, f);
     }
 });
 
