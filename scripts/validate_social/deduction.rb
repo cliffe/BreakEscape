@@ -1562,8 +1562,8 @@ module ValidateSocial
       unless closes.nil?
         if ![true, false].include?(closes)
           issues << err('DL14: stakes.wrongNameClosesTalk must be true or false')
-        elsif closes && d.cells.values.flat_map { |c| Array(c['routes']).grep(Hash) }.none? { |r| r['via'] == 'npc' }
-          issues << warn_('DL14: stakes.wrongNameClosesTalk is set but no cell has a via npc route; it does nothing')
+        elsif closes && d.cells.values.flat_map { |c| Array(c['routes']).grep(Hash) }.none? { |r| r['via'] == 'npc' && d.suspects.include?(r['id']) }
+          issues << warn_('DL14: stakes.wrongNameClosesTalk is set but no cell has a via npc route naming a suspect; it does nothing')
         end
       end
       d.hash_at('favours').each do |s, f|

@@ -334,7 +334,7 @@ test('DL12: verdictBeat "ink" warns about a #verdict line with no deduction_outc
   assert.ok(r[2].some((s) => s.includes('stakes.solvedTaskLost needs stakes.solvedTask')), r[2].join('\n'));
 });
 
-test('DL14: stakes.wrongNameClosesTalk must be a boolean, and warns when no cell has a via npc route', { skip }, () => {
+test('DL14: stakes.wrongNameClosesTalk must be a boolean, and warns when no cell has a via npc route naming a suspect', { skip }, () => {
   const r = lintAll([
     { json: mut((j) => { ded(j).stakes.wrongNameClosesTalk = true; }) },
     { json: mut((j) => { ded(j).stakes.wrongNameClosesTalk = 'yes'; }) },
@@ -344,10 +344,17 @@ test('DL14: stakes.wrongNameClosesTalk must be a boolean, and warns when no cell
         if (c.deduction && Array.isArray(c.deduction.routes)) c.deduction.routes = c.deduction.routes.filter((x) => x.via !== 'npc');
       }
     }) },
+    { json: mut((j) => {
+      ded(j).stakes.wrongNameClosesTalk = true;
+      for (const c of Object.values(j.social.intelFacts)) {
+        if (c.deduction && Array.isArray(c.deduction.routes)) c.deduction.routes.forEach((x) => { if (x.via === 'npc') x.id = 'not_a_suspect'; });
+      }
+    }) },
   ]);
   assert.ok(!r[0].some((s) => s.includes('wrongNameClosesTalk')), r[0].join('\n'));
   assert.ok(r[1].some((s) => s.includes('stakes.wrongNameClosesTalk must be true or false')), r[1].join('\n'));
-  assert.ok(r[2].some((s) => s.includes('wrongNameClosesTalk is set but no cell has a via npc route')), r[2].join('\n'));
+  assert.ok(r[2].some((s) => s.includes('wrongNameClosesTalk is set but no cell has a via npc route naming a suspect')), r[2].join('\n'));
+  assert.ok(r[3].some((s) => s.includes('wrongNameClosesTalk is set but no cell has a via npc route naming a suspect')), r[3].join('\n'));
 });
 
 test('DL12: onClose opens a room whose object starts the call that writes the ending', { skip }, () => {

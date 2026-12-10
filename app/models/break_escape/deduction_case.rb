@@ -1113,7 +1113,8 @@ module BreakEscape
     end
 
     def wrong_name_closes_talk?
-      deduction_config.dig('stakes', 'wrongNameClosesTalk') == true
+      stakes = deduction_config['stakes']
+      stakes.is_a?(Hash) && stakes['wrongNameClosesTalk'] == true
     end
 
     def npc_wrongly_named?(npc_id)

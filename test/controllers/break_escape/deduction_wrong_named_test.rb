@@ -33,14 +33,14 @@ module BreakEscape
       s
     end
 
-    def config(reveal: 'now', closes: true)
+    def config(reveal: 'now', closes: true, final: false, retry_count: 0)
       {
         'title' => 'Who', 'suspects' => %w[ded_a ded_b],
         'slots' => DeductionCaseScenario::SLOTS.map { |id| { 'id' => id, 'label' => id.capitalize, 'perSuspect' => 'oneOrMore' } },
         'clues' => DeductionCaseScenario.clues,
         'profiles' => [{ 'id' => 'insider', 'label' => 'Insider', 'text' => 'Has a motive.', 'rule' => { 'has' => 'clue_motive' } }],
-        'verdicts' => { 'allowed' => %w[accuse report trust ko final], 'when' => 'anytime', 'reveal' => reveal },
-        'stakes' => { 'retry' => 0, 'solvedTask' => 'solve_it', 'onRightGuilty' => [], 'onWrongGuilty' => [],
+        'verdicts' => { 'allowed' => %w[accuse report trust ko final], 'when' => final ? 'final' : 'anytime', 'reveal' => reveal },
+        'stakes' => { 'retry' => retry_count, 'solvedTask' => 'solve_it', 'onRightGuilty' => [], 'onWrongGuilty' => [],
                       'onMissedGuilty' => [], 'onRightClear' => [] }.merge(closes.nil? ? {} : { 'wrongNameClosesTalk' => closes })
       }
     end
@@ -63,6 +63,20 @@ module BreakEscape
       post deduction_verdict_game_url(game), params: { suspect: suspect, value: value, kind: kind }, as: :json
       assert_response :success
       response.parsed_body
+    end
+
+    # when "final": both calls go in at once through close, and a retry (stakes.retry 1) can be due afterwards
+    WRONG_FINAL = { verdicts: [{ suspect: 'ded_a', value: 'clear' }, { suspect: 'ded_b', value: 'guilty' }] }.freeze
+
+    def close_wrong(game)
+      post deduction_close_game_url(game), params: WRONG_FINAL, as: :json
+      assert_response :success
+      response.parsed_body
+    end
+
+    def choose_retry(game, choice)
+      post deduction_retry_game_url(game), params: { choice: choice }, as: :json
+      assert_response :success
     end
 
     def earned(game)
@@ -187,6 +201,60 @@ module BreakEscape
       accuse(game, 'ded_a')
       post deduction_close_game_url(game), params: {}, as: :json
       assert claim(game, fact: 'c_a_said', via: 'npc', id: 'ded_a')['granted']
+    end
+
+    test 'retry under reveal now: a wrong final call closes the NPC, retry reopens it, a second wrong call closes it again' do
+      game = new_game(reveal: 'now', final: true, retry_count: 1)
+      close_wrong(game)
+      assert_equal 'due', game.reload.player_state.dig('deduction', 'retry')
+      assert_equal 'wrong_guilty', game.player_state.dig('deduction', 'verdicts', 'ded_b', 'outcome')
+      assert_equal({ 'granted' => false, 'facts' => {} }, claim(game, NPC))
+
+      choose_retry(game, 'retry')
+      assert_nil game.reload.player_state.dig('deduction', 'verdicts', 'ded_b')
+      assert claim(game, NPC)['granted']
+      assert_includes earned(game), CELL
+
+      game = new_game(reveal: 'now', final: true, retry_count: 1)
+      close_wrong(game)
+      choose_retry(game, 'retry')
+      close_wrong(game)
+      assert_equal 'used', game.reload.player_state.dig('deduction', 'retry')
+      assert_equal 'wrong_guilty', game.player_state.dig('deduction', 'verdicts', 'ded_b', 'outcome')
+      assert_equal({ 'granted' => false, 'facts' => {} }, claim(game, NPC))
+      assert_empty earned(game)
+    end
+
+    test 'retry under reveal end: the NPC stays open while a retry is due, reopens after retry, closes after a second wrong call' do
+      game = new_game(reveal: 'end', final: true, retry_count: 1)
+      close_wrong(game)
+      rec = game.reload.player_state['deduction']
+      assert_equal 'due', rec['retry']
+      assert_not rec['disclosed']
+      assert claim(game, NPC)['granted']
+      assert_includes earned(game), CELL
+
+      game = new_game(reveal: 'end', final: true, retry_count: 1)
+      close_wrong(game)
+      choose_retry(game, 'retry')
+      assert_nil game.reload.player_state.dig('deduction', 'verdicts', 'ded_b')
+      assert claim(game, NPC)['granted']
+
+      game = new_game(reveal: 'end', final: true, retry_count: 1)
+      close_wrong(game)
+      choose_retry(game, 'retry')
+      close_wrong(game)
+      assert game.reload.player_state.dig('deduction', 'disclosed')
+      assert_equal({ 'granted' => false, 'facts' => {} }, claim(game, NPC))
+      assert_empty earned(game)
+    end
+
+    test 'a stakes value that is not a hash does not raise on a talk claim' do
+      game = new_game
+      scenario = game.scenario_data.deep_dup
+      scenario['social']['deduction']['stakes'] = 'oops'
+      game.update!(scenario_data: scenario)
+      assert claim(game, NPC)['granted']
     end
 
     test 'a caller the can_play_game hook refuses earns nothing from either route, and the record is untouched' do
