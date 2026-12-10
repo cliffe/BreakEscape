@@ -49,8 +49,10 @@ function makeSprite(scene) {
   return sprite;
 }
 
+let moving = false;
 let scene, combat, pc, sprite, state, dmg, hostileCfg, hp, pushes, tints, numbers;
 function setup({ style = 'brawler', hostile = {}, bystander = false, reactivityScale = 1 } = {}) {
+  moving = false;
   scene = makeScene();
   combat = new NPCCombat(scene);
   pc = new PlayerCombat(scene);
@@ -63,7 +65,7 @@ function setup({ style = 'brawler', hostile = {}, bystander = false, reactivityS
   window.playerHealth = { damage: (a) => dmg.push(a), isKO: () => false, getHP: () => 100, getMaxHP: () => 100 };
   window.playerCombat = {};
   window.npcHostileSystem = { getState: () => state, isNPCKO: () => hp <= 0, fightDifficulty: () => 'standard', damageNPC: (id, d) => { hp -= d; } };
-  window.npcBehaviorManager = { getBehavior: () => ({ direction: 'down', isMoving: false, config: { hostile: hostileCfg } }) };
+  window.npcBehaviorManager = { getBehavior: () => ({ direction: 'down', isMoving: moving, config: { hostile: hostileCfg } }) };
   window.npcManager = { getNPC: () => ({ displayName: 'N' }) };
   window.rooms = {};
   window.npcAreaAttacks = null;
@@ -246,7 +248,7 @@ test('a counter-jab owed but not started within the window is forgotten', () => 
   assert.equal(combat.counterDueAt.has('n'), false);
 });
 
-test('the counter-jab lands at 32 px (the absorbed hit did not push the NPC out of reach)', () => {
+test('the absorbed hit is not pushed, and the counter-jab then lands (player in range at 32 px)', () => {
   setup();
   window.player.x = 132; // 32 px from the NPC at 100, range 40
   hit('jab'); scene.tick(60); hit('jab'); scene.tick(60);
@@ -443,4 +445,48 @@ test('an ordinary swing is not armoured for a brawler (so the counter is the onl
   setup();
   combat.performAttack('n', sprite, state, {});
   assert.equal(combat.isArmoured('n'), false);
+});
+
+test('M1: a counter owed while the player was out of range for 5 s is forgotten, not thrown on re-engagement', () => {
+  setup();
+  hit('jab'); hit('jab');
+  combat.restUntil.set('n', scene.time.now + 20000);
+  scene.tick(5000); // the player stepped away; nothing called attemptAttack
+  assert.equal(combat.attemptAttack('n', sprite), false);
+  assert.equal(combat.counterDueAt.has('n'), false, 'the stale counter is gone');
+  assert.ok(!combat.attackRecord('n'));
+  // a counter owed from the real drop time, not from when it was noticed
+  setup();
+  hit('jab'); hit('jab');
+  const rec = scene.time.now;
+  scene.tick(5000);
+  combat.tickReactiveGuard('n');
+  assert.ok(combat.counterDueAt.get('n') <= rec + cfg.reactiveGuardMs, 'due at the drop, not at 5000 ms');
+});
+
+test('m2: a guarded style hit twice in its own open recovery window raises no reactive guard', () => {
+  setup({ style: 'guarded' });
+  combat.npcOpenUntil.set('n', scene.time.now + 1000);
+  hit('cross', 25); scene.tick(100); hit('jab'); scene.tick(100); hit('jab');
+  assert.equal(combat.eventsFor('n').guardsRaised, 0);
+  assert.equal(combat.reactiveGuardActive('n'), false);
+  assert.equal(hp, 1000 - 25 - 10 - 10, 'every hit lands in full while it is open');
+  // outside the window the same hits still raise it
+  setup({ style: 'guarded' });
+  combat.npcOpenUntil.set('n', 0);
+  hit('jab'); hit('jab');
+  assert.equal(combat.eventsFor('n').guardsRaised, 1);
+});
+
+test('m3: the reactive guard drops for good when the NPC starts walking, with no counter owed', () => {
+  setup();
+  hit('jab'); hit('jab');
+  assert.equal(combat.reactiveGuardActive('n'), true);
+  moving = true;
+  assert.equal(combat.reactiveGuardActive('n'), false);
+  assert.equal(combat.isGuarding('n'), false);
+  moving = false;
+  assert.equal(combat.reactiveGuardActive('n'), false, 'it does not come back when the walk ends');
+  combat.tickReactiveGuard('n');
+  assert.equal(combat.counterDueAt.has('n'), false);
 });

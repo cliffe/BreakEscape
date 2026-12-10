@@ -216,6 +216,11 @@ export class NPCCombat {
     if (until === undefined) return false;
     const now = this.sceneNow();
     if (this.npcAttacking.has(npcId) || this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId)) return false;
+    // Walking or repositioning drops the guard for good, so a guard is never up without the guard pose (which only shows standing)
+    if (window.npcBehaviorManager?.getBehavior?.(npcId)?.isMoving === true) {
+      this.reactiveGuardUntil.delete(npcId);
+      return false;
+    }
     const idle = now - (this.lastPunchAt.get(npcId) ?? -Infinity) > COMBAT_CONFIG.npc.reactiveGuardIdleMs;
     return now < until && !idle;
   }
@@ -298,6 +303,8 @@ export class NPCCombat {
     hits.push(now);
     this.hitHistory.set(npcId, hits);
     if (this.npcAttacking.has(npcId) || this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId)) return false;
+    // A guarded style's open recovery window is the reader's reward: no reactive guard inside it
+    if (this.styleFor(npcId).guards && now < (this.npcOpenUntil.get(npcId) || 0)) return false;
     const reactivity = this.reactivityFor(npcId);
     const n = this.guardRolls.get(npcId) || 0;
     const verdict = shouldReactGuard({ hits, now, afterHits: cfg.guardAfterHits, windowMs: cfg.guardHitWindowMs, reactivity,
@@ -338,7 +345,10 @@ export class NPCCombat {
     this.reactiveGuardUntil.delete(npcId);
     // Dropped by its own attack, a stagger or a ring wind-up: no counter. Dropped by time or the player stopping: counter.
     if (this.npcAttacking.has(npcId) || this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId)) return;
-    this.counterDueAt.set(npcId, this.sceneNow());
+    // The counter is owed from when the guard really dropped (time, or the player going idle), not from when this tick noticed,
+    // so counterWindowMs forgets a counter the NPC could not throw because the player was out of range
+    const dropAt = Math.min(until, (this.lastPunchAt.get(npcId) ?? -Infinity) + COMBAT_CONFIG.npc.reactiveGuardIdleMs);
+    this.counterDueAt.set(npcId, Number.isFinite(dropAt) ? dropAt : this.sceneNow());
   }
 
   /** Whether the NPC is winding up or swinging with armour: hits don't stop it. A counter-jab is always armoured once it starts. */
@@ -693,7 +703,7 @@ export class NPCCombat {
     this.endAttack(npcId);
     let outcome = 'cancelledByPhase';
     try {
-      // A counter-jab hits for a share of the NPC's damage
+      // A counter-jab hits for counterDamageScale (2.0) times the NPC's damage
       const dmg = rec?.kind === 'counter'
         ? Math.max(1, Math.round(state.attackDamage * COMBAT_CONFIG.npc.counterDamageScale)) : state.attackDamage;
       this.resolveAttackDamage(npcId, npcSprite, state, (key) => { outcome = key; }, dmg);
