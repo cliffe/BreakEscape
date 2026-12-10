@@ -14,7 +14,7 @@ import { parseHostileConfig } from '../../public/break_escape/js/systems/hostile
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const erbSrc = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
 function render(src) {
-    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8' });
+    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout);
 }

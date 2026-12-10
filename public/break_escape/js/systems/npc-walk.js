@@ -19,7 +19,7 @@
  * The only import is constants.js (no imports of its own), so node tests load this file
  * straight from the repo.
  */
-import { TILE_SIZE, PATHFINDING_STEP } from '../utils/constants.js';
+import { TILE_SIZE, PATHFINDING_STEP, VISUAL_TOP_TILES } from '../utils/constants.js';
 
 export const WALK_DEFAULT_TIMEOUT_MS = 20000;
 export const WALK_FADE_MS = 400;
@@ -128,6 +128,13 @@ export function inRoomBounds(b, x, y) {
         && y >= b.worldY && y <= b.worldY + b.mapHeight * TILE_SIZE;
 }
 
+/** Is a point on a room's floor: inside its bounds and clear of the wall bands (top VISUAL_TOP_TILES rows, one tile elsewhere)? */
+export function inRoomFloor(b, x, y) {
+    if (!b) return false;
+    return x >= b.worldX + TILE_SIZE && x <= b.worldX + (b.mapWidth - 1) * TILE_SIZE
+        && y >= b.worldY + VISUAL_TOP_TILES * TILE_SIZE && y <= b.worldY + (b.mapHeight - 1) * TILE_SIZE;
+}
+
 /** The room id whose bounds hold (x, y), or null. roomBounds: Map id -> bounds. */
 export function roomAt(roomBounds, x, y) {
     if (!roomBounds?.entries) return null;
@@ -146,8 +153,11 @@ export function roomAt(roomBounds, x, y) {
  * clear (cells): only accept a cell whose neighbours within that many cells are walkable too, so
  * the NPC's whole body fits there (the body is wider than one grid cell). skip(x, y): refuse cells
  * it returns true for (spawns already tried).
+ * avoidWalls: only accept a cell on the room's floor, clear of its wall bands (VISUAL_TOP_TILES rows
+ * along the north edge, one tile along the other three). The grid has walkable cells inside those
+ * bands (the north wall's collider is a strip on its south edge), and a body spawned there stalls.
  */
-export function bfsOutOfView({ grid, gridBounds, start, roomBounds = null, isOutOfView, depthOf = null, preferDepth = 0, clear = 0, skip = null, slackPx = 2 * TILE_SIZE, maxCells = 40000 }) {
+export function bfsOutOfView({ grid, gridBounds, start, roomBounds = null, isOutOfView, depthOf = null, preferDepth = 0, clear = 0, skip = null, avoidWalls = false, slackPx = 2 * TILE_SIZE, maxCells = 40000 }) {
     if (!grid || !gridBounds || !start || typeof isOutOfView !== 'function') return null;
     const step = gridBounds.step || PATHFINDING_STEP;
     const cols = gridBounds.cols;
@@ -159,6 +169,7 @@ export function bfsOutOfView({ grid, gridBounds, start, roomBounds = null, isOut
         return true;
     };
     const inRoom = (p) => !roomBounds || inRoomBounds(roomBounds, p.x, p.y);
+    const onFloor = (p) => !avoidWalls || !roomBounds || inRoomFloor(roomBounds, p.x, p.y);
     const allowed = (p) => inRoom(p) || (Math.abs(p.x - start.x) <= slackPx && Math.abs(p.y - start.y) <= slackPx);
     const sx = Math.floor((start.x - gridBounds.minX) / step);
     const sy = Math.floor((start.y - gridBounds.minY) / step);
@@ -169,7 +180,7 @@ export function bfsOutOfView({ grid, gridBounds, start, roomBounds = null, isOut
     for (let qi = 0; qi < queue.length && qi < maxCells; qi++) {
         const [cx, cy] = queue[qi];
         const p = toWorld(cx, cy);
-        if (walkable(cx, cy) && inRoom(p) && isOutOfView(p.x, p.y) && (!clear || fits(cx, cy)) && !(skip && skip(p.x, p.y))) {
+        if (walkable(cx, cy) && inRoom(p) && onFloor(p) && isOutOfView(p.x, p.y) && (!clear || fits(cx, cy)) && !(skip && skip(p.x, p.y))) {
             if (typeof depthOf !== 'function') return p;
             const d = depthOf(p.x, p.y);
             if (d >= preferDepth) return p;
@@ -513,7 +524,7 @@ export function installNpcWalk(manager, env = {}) {
         const skip = skipAt?.length ? (x, y) => skipAt.some(c => dist(c, { x, y }) < WALK_RESPAWN_GAP_PX) : null;
         const vo = { isOutOfView: (x, y) => !inView(x, y, sprite), skip };
         // A cell whose whole body fits (the body is wider than a grid cell), else any walkable one.
-        const pick = (args) => bfsOutOfView({ ...args, clear: 1 }) || bfsOutOfView(args);
+        const pick = (args) => bfsOutOfView({ ...args, clear: 1, avoidWalls: true }) || bfsOutOfView({ ...args, avoidWalls: true });
         if (from && typeof from === 'object') {
             const room = from.room || near;
             if (room !== near && !(await ensureLoaded(room))) return null;

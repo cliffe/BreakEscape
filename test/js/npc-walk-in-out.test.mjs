@@ -380,3 +380,30 @@ test('a walker near a closed unlocked door opens it', async () => {
     w.manager._walkTick(0, {});
     assert.deepEqual(w.opened, ['guard']);
 });
+
+// chooseSpawn passes avoidWalls (a spawn on the floor, not in a wall band) and falls back when a room has no floor cell
+test('walk-in through a door: the spawn is on the floor, past the dock\'s west wall band', async () => {
+    const w = world();
+    const b = w.addNpc('guard');
+    const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+    await flush();
+    const { inRoomFloor } = await import('../../public/break_escape/js/systems/npc-walk.js');
+    const c = b.sprite.body.center;
+    assert.ok(inRoomFloor({ worldX: 320, worldY: 0, mapWidth: 10, mapHeight: 10 }, c.x, c.y), `floor cell, got ${c.x},${c.y}`);
+    b.arrive();
+    assert.equal(await p, 'walked');
+});
+
+test('walk-in through a door to a room with no floor cell: the doorway fade', async () => {
+    const w = world();
+    const g = w.pfm.worldGrid;
+    for (let cy = 0; cy < g.length; cy++) for (let cx = 44; cx < g[cy].length; cx++) g[cy][cx] = 1;   // dock x >= 352 blocked: only the wall band is walkable
+    const b = w.addNpc('guard');
+    const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+    await flush();
+    assert.equal(b.moves.at(-1).opts.arrivalData.how, 'faded');
+    assert.deepEqual(w.fades, [1], 'fades in at the doorway');
+    assert.ok(b.sprite.body.center.x < 352, 'at the door mouth, not on the floor');
+    b.arrive();
+    assert.equal(await p, 'faded');
+});

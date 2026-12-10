@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { evaluateActionCondition } from '../../public/break_escape/js/utils/global-condition.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'puts ERB.new(STDIN.read).result(binding)'],
+const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
     { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8' });
 assert.equal(r.status, 0, r.stderr);
 const sc = JSON.parse(r.stdout);
