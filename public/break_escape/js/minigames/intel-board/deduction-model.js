@@ -14,7 +14,8 @@
 // Reveal shape this reads (`social.deduction.reveal`, sent at disclosure, §5.14):
 //   { suspects: { <s>: { outcome, decided, deciders: [fact], settling: [fact], byCount: [{ clue, how }] } },
 //     notes: [{ suspect, condition?, text }], favours: { <s>: { debriefLine } | 'text' },
-//     closingLine }
+//     closingLine, hearsayLines: { <factId>: line } }   (hearsayLines: the past-tense debrief line of a hearsay item
+//     that proved false; sent only with the reveal, never in the bootstrap intel fact)
 // Closed routes (`closedBy` globals) and destroyed cells are judged on the CURRENT globals, not on a
 // snapshot taken at close: a route that closed after the call reads as closed (plan §6.2).
 // `social.intelFacts` then holds every cell entry with its `deduction.routes` and `place`.
