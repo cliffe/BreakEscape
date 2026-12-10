@@ -50,6 +50,17 @@ export function attackerSource(npcId) {
   return src;
 }
 
+/** The fixed shape of the debug counters (the probe JSON is the same in every slice). */
+export const OUTCOME_KEYS = ['started', 'landed', 'blocked', 'parried', 'cancelledByHit', 'cancelledByPoise',
+  'cancelledByGuardBreak', 'cancelledByPhase', 'missedRange', 'missedWall', 'pausedByUI', 'timeout'];
+const CANCEL_REASON_KEYS = {
+  hit: 'cancelledByHit', poise: 'cancelledByPoise', guardBreak: 'cancelledByGuardBreak', phase: 'cancelledByPhase',
+  parry: 'parried', ko: 'cancelledByHit', ui: 'pausedByUI', timeout: 'timeout', range: 'missedRange', wall: 'missedWall'
+};
+export function emptyOutcomes() {
+  return Object.fromEntries(OUTCOME_KEYS.map((k) => [k, 0]));
+}
+
 export class NPCCombat {
   /** Can this NPC's blow land on the player now? (the chase code keeps closing in when it can't) */
   canReachPlayer(npcSprite) {
@@ -62,8 +73,97 @@ export class NPCCombat {
     this.npcAttacking = new Set(); // Track NPCs currently in attack animation
     this.lastMinigameOpenAt = 0; // When a minigame was last seen open (7.1b grace)
     this.npcOpenUntil = new Map(); // npcId -> time its recovery ends (guards again after)
+    // One record per attack in flight: npcId -> { id, kind, phase: 'windup' | 'swing', windupTimer,
+    // safetyTimer, landTimer, onComplete, animSprite, startedAt, landAt }. Every way an attack stops
+    // early goes through cancelAttack, so no timer or listener of a dead attack can land damage.
+    this.attacks = new Map();
+    this.attackSeq = 0;
+    // Debug counters: npcId -> one fixed shape, each attack counted once when its record closes.
+    this.outcomes = new Map();
 
     console.log('✅ NPC combat system initialized');
+  }
+
+  /** Scene time in ms (falls back to the wall clock for a scene with no clock). */
+  sceneNow() {
+    return this.scene?.time?.now ?? Date.now();
+  }
+
+  /** The attack record of an NPC, or null. */
+  attackRecord(npcId) {
+    return this.attacks.get(npcId) || null;
+  }
+
+  /** In the melee wind-up (the "!" is up, nothing has swung yet). A ring wind-up is not a melee wind-up. */
+  isInWindup(npcId) {
+    return this.attacks.get(npcId)?.phase === 'windup' && !window.npcAreaAttacks?.isWindingUp?.(npcId);
+  }
+
+  /** In the swing (the attack animation or its fallback is running). */
+  isInSwing(npcId) {
+    return this.attacks.get(npcId)?.phase === 'swing' && !window.npcAreaAttacks?.isWindingUp?.(npcId);
+  }
+
+  /** The counters of an NPC (a copy), with every key present. */
+  outcomesFor(npcId) {
+    return { ...(this.outcomes.get(npcId) || emptyOutcomes()) };
+  }
+
+  /** Zero the counters of one NPC, or of all with no id. */
+  resetOutcomes(npcId) {
+    if (npcId) this.outcomes.delete(npcId);
+    else this.outcomes.clear();
+  }
+
+  countOutcome(npcId, key) {
+    if (!OUTCOME_KEYS.includes(key)) return;
+    let c = this.outcomes.get(npcId);
+    if (!c) { c = emptyOutcomes(); this.outcomes.set(npcId, c); }
+    c[key] += 1;
+  }
+
+  /**
+   * Take the record out of the map and stop everything it scheduled: the wind-up timer, the safety
+   * timer, the fallback landing timer and the animationcomplete listener. Returns the record, or null.
+   */
+  detachAttack(npcId) {
+    const rec = this.attacks.get(npcId);
+    if (!rec) return null;
+    this.attacks.delete(npcId);
+    rec.windupTimer?.remove?.();
+    rec.safetyTimer?.remove?.();
+    rec.landTimer?.remove?.();
+    if (rec.onComplete && rec.animSprite?.off) rec.animSprite.off('animationcomplete', rec.onComplete);
+    rec.windupTimer = rec.safetyTimer = rec.landTimer = rec.onComplete = null;
+    return rec;
+  }
+
+  /**
+   * The single route for an attack that stops early (a punch that interrupts the swing, and later
+   * poise, guard breaks, parries, phase changes). Hides the telegraph, drops every timer and listener,
+   * counts the outcome under `reason` and opens the NPC's recovery.
+   * @param {string} npcId
+   * @param {string} reason 'hit' | 'ko' | 'poise' | 'guardBreak' | 'phase' | 'ui' | 'timeout' | 'range' | 'wall'
+   * @returns {boolean} whether there was an attack to cancel
+   */
+  cancelAttack(npcId, reason = 'phase') {
+    if (window.attackTelegraph && typeof window.attackTelegraph.hide === 'function') {
+      window.attackTelegraph.hide(npcId);
+    }
+    const rec = this.detachAttack(npcId);
+    if (rec) this.countOutcome(npcId, CANCEL_REASON_KEYS[reason] || 'cancelledByPhase');
+    this.endAttack(npcId);
+    return !!rec;
+  }
+
+  /**
+   * A punch interrupted a swing in progress (the hit animation replaced the attack animation).
+   * Intended (R1 m3): the NPC is free to move from the hit, not from the end of its flinch; the
+   * attack cooldown (counted from the wind-up start) is what keeps it from swinging again at once.
+   */
+  cancelSwingOnHit(npcId) {
+    if (this.attacks.get(npcId)?.phase !== 'swing') return false;
+    return this.cancelAttack(npcId, 'hit');
   }
 
   /**
@@ -119,7 +219,7 @@ export class NPCCombat {
     if (!state || !state.isHostile || state.isKO) {
       // If NPC is KO, make sure they're not stuck in attacking state
       if (state && state.isKO) {
-        this.endAttack(npcId);
+        this.cancelAttack(npcId, 'ko');
       }
       return false;
     }
@@ -216,8 +316,20 @@ export class NPCCombat {
       window.attackTelegraph.show(npcId, npcSprite, windup);
     }
 
-    // Play attack animation after windup
-    this.scene.time.delayedCall(windup, () => {
+    // A stale record (should not exist: canAttack refuses while attacking) is closed first, and counted
+    if (this.detachAttack(npcId)) {
+      console.warn(`⚠️ ${npcId} had a leftover attack record; closing it as cancelledByPhase`);
+      this.countOutcome(npcId, 'cancelledByPhase');
+    }
+    const id = ++this.attackSeq;
+    const rec = { id, kind: 'melee', phase: 'windup', windupTimer: null, safetyTimer: null, landTimer: null,
+      onComplete: null, animSprite: null, startedAt: this.sceneNow(), landAt: null };
+    this.attacks.set(npcId, rec);
+    this.countOutcome(npcId, 'started');
+
+    // Play attack animation after windup, unless the attack was called off meanwhile
+    rec.windupTimer = this.scene.time.delayedCall(windup, () => {
+      if (this.attacks.get(npcId)?.id !== id) return;
       this.startAttackAnimation(npcId, npcSprite, state);
     });
   }
@@ -230,40 +342,34 @@ export class NPCCombat {
    */
   startAttackAnimation(npcId, npcSprite, state) {
     if (!window.player || !window.playerHealth) {
-      this.endAttack(npcId);
+      this.cancelAttack(npcId, 'phase');
       return;
     }
 
     // Check if NPC is still valid and not destroyed
     if (!npcSprite || npcSprite.destroyed) {
       console.log(`${npcId} sprite destroyed during attack`);
-      this.endAttack(npcId);
+      this.cancelAttack(npcId, 'phase');
       return;
     }
 
     // The player was knocked out during the windup: stand down (CF-D)
     if (!playerCanBeAttacked()) {
-      if (window.attackTelegraph && typeof window.attackTelegraph.hide === 'function') {
-        window.attackTelegraph.hide(npcId);
-      }
-      this.endAttack(npcId);
+      this.cancelAttack(npcId, 'ui'); // one key for "the player cannot be attacked": pausedByUI (also at the landing)
       return;
     }
 
     // A conversation or a cutscene opened during the windup: the swing
     // doesn't land, so the hit doesn't close it (7.1b)
     if (attacksPausedByUI()) {
-      if (window.attackTelegraph && typeof window.attackTelegraph.hide === 'function') {
-        window.attackTelegraph.hide(npcId);
-      }
-      this.endAttack(npcId);
+      this.cancelAttack(npcId, 'ui');
       return;
     }
 
     // Check if NPC became KO during windup
     if (window.npcHostileSystem && window.npcHostileSystem.isNPCKO(npcId)) {
       console.log(`${npcId} became KO during attack windup`);
-      this.endAttack(npcId);
+      this.cancelAttack(npcId, 'ko');
       return;
     }
 
@@ -277,15 +383,19 @@ export class NPCCombat {
 
     if (distance > state.attackRange) {
       console.log(`${npcId} attack missed - player moved out of range`);
-      this.endAttack(npcId);
+      this.cancelAttack(npcId, 'range');
       return;
     }
 
     if (!npcReachesPlayer(npcSprite)) {
       console.log(`${npcId} attack missed - a wall is in the way`);
-      this.endAttack(npcId);
+      this.cancelAttack(npcId, 'wall');
       return;
     }
+
+    // The swing begins: a punch from here on cancels it
+    const rec = this.attacks.get(npcId);
+    if (rec) rec.phase = 'swing';
 
     // Play attack animation
     this.playAttackAnimation(npcSprite, npcId, state);
@@ -298,8 +408,20 @@ export class NPCCombat {
    * @param {Object} state - NPC hostile state
    */
   applyAttackDamage(npcId, npcSprite, state) {
-    // Clear attacking flag - must be first to ensure it's always cleared
+    // Clear attacking flag - must be first to ensure it's always cleared. The record is closed
+    // here (timers and listener gone) and counted once, under the outcome reached below.
+    const had = this.detachAttack(npcId) !== null;
     this.endAttack(npcId);
+    let outcome = 'cancelledByPhase';
+    try {
+      this.resolveAttackDamage(npcId, npcSprite, state, (key) => { outcome = key; });
+    } finally {
+      if (had) this.countOutcome(npcId, outcome);
+    }
+  }
+
+  /** The body of applyAttackDamage: sets the outcome through `setOutcome` as it learns it. */
+  resolveAttackDamage(npcId, npcSprite, state, setOutcome) {
     console.log(`🥊 ${npcId} applying attack damage, cleared attacking flag`);
     
     if (!window.player || !window.playerHealth) {
@@ -323,23 +445,27 @@ export class NPCCombat {
 
     if (distance > state.attackRange * 1.5) { // 1.5x range for leniency during animation
       console.log(`${npcId} attack missed - player moved away during animation`);
+      setOutcome('missedRange');
       return;
     }
 
     if (!npcReachesPlayer(npcSprite)) {
       console.log(`${npcId} attack missed - a wall is in the way`);
+      setOutcome('missedWall');
       return;
     }
 
     // The ending was committed mid-swing: no damage
     if (!playerCanBeAttacked()) {
       console.log(`${npcId} attack held - the player cannot be attacked now (KO or ending)`);
+      setOutcome('pausedByUI');
       return;
     }
 
     // A conversation or a cutscene opened mid-swing: no damage (7.1b)
     if (attacksPausedByUI()) {
       console.log(`${npcId} attack held - conversation or cutscene open`);
+      setOutcome('pausedByUI');
       return;
     }
 
@@ -353,10 +479,12 @@ export class NPCCombat {
       window.playerHealth.damage(through, attackerSource(npcId));
       window.playerCombat.showBlockedHit?.(player, through);
       console.log(`🛡️ Player blocked ${npcId}: ${through} of ${state.attackDamage} damage got through`);
+      setOutcome('blocked');
       return;
     }
 
     // Apply damage to player
+    setOutcome('landed');
     const damage = state.attackDamage;
     window.playerHealth.damage(damage, attackerSource(npcId));
 
@@ -452,9 +580,14 @@ export class NPCCombat {
    */
   playAttackAnimation(npcSprite, npcId, state) {
     if (!npcSprite || !npcId) {
-      this.endAttack(npcId);
+      this.cancelAttack(npcId, 'phase');
       return;
     }
+    // Everything scheduled below belongs to this record; a cancel removes it all, and a stale
+    // callback that still fires finds a different (or no) record and does nothing
+    const rec = this.attacks.get(npcId);
+    const id = rec?.id;
+    const current = () => !!rec && this.attacks.get(npcId)?.id === id;
 
     const direction = getNPCDirection(npcId, npcSprite);
     // 'attack' is the cross-punch; a jabbing style uses lead-jab when the sprite has it
@@ -462,51 +595,54 @@ export class NPCCombat {
     if (this.styleFor(npcId).attack === 'jab' && npcSprite.scene.anims.exists(`npc-${npcId}-jab-${direction}`)) {
       attackAnimKey = `npc-${npcId}-jab-${direction}`;
     }
-    
+
     console.log(`🥊 NPC ${npcId} attempting attack animation: ${attackAnimKey}`);
-    
+
     // Try to play cross-punch animation
     if (npcSprite.scene.anims.exists(attackAnimKey)) {
       // Stop any current animation
       if (npcSprite.anims.isPlaying) {
         npcSprite.anims.stop();
       }
-      
+
       npcSprite.play(attackAnimKey);
       console.log(`🥊 Playing NPC attack animation: ${attackAnimKey}`);
-      
+
       // Safety timeout to ensure flag is cleared even if animation doesn't complete
       const maxAttackDuration = 2000; // 2 seconds max
       const safetyTimeout = this.scene.time.delayedCall(maxAttackDuration, () => {
-        if (this.npcAttacking.has(npcId)) {
-          console.warn(`⚠️ Attack animation timeout for ${npcId}, clearing flag`);
-          this.endAttack(npcId);
-        }
+        // No record (a caller that never opened one): still free the NPC, as before records existed
+        if (!rec) { this.endAttack(npcId); return; }
+        if (!current()) return;
+        console.warn(`⚠️ Attack animation timeout for ${npcId}, clearing flag`);
+        this.cancelAttack(npcId, 'timeout');
       });
-      
+
       // Apply damage when animation completes, then return to idle
-      npcSprite.once('animationcomplete', (anim) => {
-        // Cancel safety timeout if animation completes properly
-        if (safetyTimeout) {
-          safetyTimeout.remove();
-        }
-        
+      const onComplete = (anim) => {
+        if (!current()) return; // a stale listener from a swing that was called off
         if (anim.key === attackAnimKey && !npcSprite.destroyed) {
-          // Apply damage on animation complete
+          // Apply damage on animation complete (closes the record, with the safety timer and listener)
           this.applyAttackDamage(npcId, npcSprite, state);
-          
+
           const idleAnimKey = `npc-${npcId}-idle-${direction}`;
           if (npcSprite.scene.anims.exists(idleAnimKey)) {
             npcSprite.play(idleAnimKey);
           }
-        } else if (this.npcAttacking.has(npcId)) {
-          // Animation was different or sprite destroyed, clear flag
-          this.endAttack(npcId);
+        } else {
+          // A different animation took over, or the sprite is gone: the swing is over
+          this.cancelAttack(npcId, 'phase');
         }
-      });
+      };
+      if (rec) {
+        rec.safetyTimer = safetyTimeout;
+        rec.onComplete = onComplete;
+        rec.animSprite = npcSprite;
+      }
+      npcSprite.once('animationcomplete', onComplete);
     } else {
       console.warn(`⚠️ Attack animation not found: ${attackAnimKey}, using fallback`);
-      
+
       // Fallback: red tint + delayed damage
       console.log(`🥊 Using fallback attack for ${npcId}`);
       if (window.spriteEffects) {
@@ -516,25 +652,28 @@ export class NPCCombat {
       // Safety timeout to ensure flag is cleared
       const maxAttackDuration = 2000;
       const safetyTimeout = this.scene.time.delayedCall(maxAttackDuration, () => {
-        if (this.npcAttacking.has(npcId)) {
-          console.warn(`⚠️ Fallback attack timeout for ${npcId}, clearing flag`);
-          this.endAttack(npcId);
-        }
+        // No record (a caller that never opened one): still free the NPC, as before records existed
+        if (!rec) { this.endAttack(npcId); return; }
+        if (!current()) return;
+        console.warn(`⚠️ Fallback attack timeout for ${npcId}, clearing flag`);
+        this.cancelAttack(npcId, 'timeout');
       });
 
       // Apply damage and remove tint after animation duration
-      this.scene.time.delayedCall(COMBAT_CONFIG.player.punchAnimationDuration, () => {
-        // Cancel safety timeout
-        if (safetyTimeout) {
-          safetyTimeout.remove();
-        }
-        
+      const landMs = COMBAT_CONFIG.player.punchAnimationDuration;
+      const landTimer = this.scene.time.delayedCall(landMs, () => {
+        if (!current()) return;
         this.applyAttackDamage(npcId, npcSprite, state);
-        
+
         if (window.spriteEffects && npcSprite && !npcSprite.destroyed) {
           window.spriteEffects.clearAttackTint(npcSprite);
         }
       });
+      if (rec) {
+        rec.safetyTimer = safetyTimeout;
+        rec.landTimer = landTimer;
+        rec.landAt = this.sceneNow() + landMs;
+      }
     }
   }
 

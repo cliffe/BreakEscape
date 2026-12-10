@@ -45,6 +45,7 @@ import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverri
     genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, caughtHow, notCaughtText } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
+import { buildTriageResult } from './triage-result.js';
 import {
     FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, redFlagString, skillName, messageScoreLine
 } from './triage-flags.js';
@@ -1860,57 +1861,16 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         });
     }
 
-    /** The completion result (05 "Completion"), plus the scorer's detail. */
+    /** The completion result (05 "Completion"), plus the scorer's detail (built by triage-result.js). */
     _buildResult() {
-        const s = this._score();
-        return {
+        return buildTriageResult(this._score(), this.answers, {
             setId: this.set.id,
             stage: this.stage,
-            scoringProfile: this.profile,
-            percent: s.percent,
-            headline: s.headline,
-            bandKey: s.bandKey,
-            pass: s.pass === true,
+            profile: this.profile,
             passPercent: this.passPercent,
-            phishCaught: s.phishCaught,
-            phishTotal: s.phishTotal,
-            reportCount: s.reportCount,
-            reportRate: s.reportRate,
-            verifyCount: s.verifyCount,
-            falseAlarms: s.falseAlarms,
-            flagRecall: s.flagRecall,
-            perFactor: s.perFactor,
-            falseByFactor: s.falseByFactor,
-            realHandledRight: s.realHandledRight,
-            realTotal: s.realTotal,
-            criticalMisses: s.criticalMisses,
-            criticalKinds: s.criticalKinds,
-            criticalLabels: s.criticalLabels,
-            criticalPenalty: s.criticalPenalty,
-            criticalPenaltyPer: s.criticalPenaltyPer,
-            criticalPenaltyCapped: s.criticalPenaltyCapped,
-            clamped: s.clamped,
-            phishVerified: s.phishVerified,
             total: this.messages.length,
-            skipped: this.skipped.map((x) => x.id),
-            // Per-answer ms stays in memory (05): the starter writes only the four globals.
-            answers: s.perMessage.map((pm) => {
-                const a = this.answers.get(pm.id) || {};
-                // isPhish rides along for the measurement store's discrimination figure (aw3).
-                const out = { id: pm.id, verdict: pm.verdict, flags: a.flags || [], score: pm.score, ms: a.ms ?? 0, isPhish: pm.isPhish === true };
-                if (a.action) out.action = a.action;
-                // batch-12 item 3: "Nothing looks wrong" is a graded answer, so the debrief can tell
-                // it apart from a learner who named no flags (the "nothing to grade" case).
-                if (a.none === true) out.none = true;
-                // outcome.messageCaughtVerdicts: a Delete the set does not count as a catch for this message.
-                if (pm.notCaught === true) out.notCaught = true;
-                // D227 A3: a Trust with no sheet, so the debrief names its tells neutrally.
-                if (a.sheetless === true) out.sheetless = true;
-                if (pm.tellsCredited === true) out.tellsCredited = true;
-                if (Array.isArray(a.rang) && a.rang.length) out.rang = [...a.rang];
-                return out;
-            })
-        };
+            skipped: this.skipped
+        });
     }
 
     _renderResult() {

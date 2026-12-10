@@ -3,7 +3,7 @@ import { roomIdAtFeet, roomFloorRect } from './interaction-walls.js';
 import { CombatEvents } from '../events/combat-events.js';
 import { getNPCDirection } from './npc-sprites.js';
 import { evaluateGlobalCondition } from '../utils/global-condition.js';
-import { startingHP, configuredHostileStats as resolveConfiguredHostileStats, createHostileState as buildHostileState } from './hostile-config.js';
+import { startingHP, configuredHostileStats as resolveConfiguredHostileStats, createHostileState as buildHostileState, resolveFightDifficulty, scenarioAuthorsHostiles, FIGHT_DIFFICULTIES } from './hostile-config.js';
 
 const npcHostileStates = new Map();
 const KO_FACINGS = new Set(['down', 'up', 'left', 'right', 'down-left', 'down-right', 'up-left', 'up-right']);
@@ -62,9 +62,29 @@ function recordHostility(npcId, state) {
   hostilityRecord.set(npcId, entry);
 }
 
+/**
+ * The fight difficulty now in force: the Story toggle, then the server's whole-scenario answer
+ * (combat.resolvedFightDifficulty in the bootstrap: the explicit dial, else standard when any room's NPC authors
+ * a hostile block, else story). Without it (a test harness, an old server) the client works it out from the
+ * NPCs it has loaded so far, which is the fallback and can change as rooms load.
+ */
+export function currentFightDifficulty() {
+  const scenario = window.gameScenario;
+  const resolved = scenario?.combat?.resolvedFightDifficulty;
+  if (window.beStoryMode === true) return 'story';
+  if (FIGHT_DIFFICULTIES.includes(resolved)) return resolved;
+  return resolveFightDifficulty({
+    storyToggle: false,
+    scenarioValue: scenario?.combat?.fightDifficulty,
+    authorsHostiles: scenarioAuthorsHostiles(scenario, window.npcManager?.npcs?.values?.())
+  });
+}
+
 // Pure resolvers live in hostile-config.js; these wrappers pass the engine's own dependencies.
 function configuredHostileStats(npcId, config) {
+  const preset = COMBAT_CONFIG.fightDifficulty?.[currentFightDifficulty()];
   return resolveConfiguredHostileStats(npcId, config, {
+    damageScale: preset?.damage,
     behaviorHostile: window.npcBehaviorManager?.getBehavior?.(npcId)?.config?.hostile,
     globals: window.gameState?.globalVariables,
     evaluateGlobalCondition
@@ -79,6 +99,7 @@ function configuredHostileStats(npcId, config) {
  */
 function applyHostileStats(state, stats) {
   if (stats.attackDamage) state.attackDamage = stats.attackDamage;
+  if (typeof stats.bystander === 'boolean') state.bystander = stats.bystander;
   if (stats.attackCooldown) state.attackCooldown = stats.attackCooldown;
   if (stats.attackRange) state.attackRange = stats.attackRange;
   if (stats.startHP) state.startHP = stats.startHP;
@@ -99,6 +120,7 @@ function createHostileState(npcId, config = {}) {
 
 export function initNPCHostileSystem() {
   console.log('✅ NPC hostile system initialized');
+  window.eventDispatcher?.on?.('room_entered', () => refreshHostileStats());
 
   return {
     setNPCHostile: (npcId, isHostile, config) => setNPCHostile(npcId, isHostile, config),
@@ -117,9 +139,30 @@ export function initNPCHostileSystem() {
     applyRestoredStats: (npcId, config) => applyRestoredStats(npcId, config),
     recordCalm: (npcId) => recordCalm(npcId),
     resetHostilesForRespawn: () => resetHostilesForRespawn(),
+    refreshStats: () => refreshHostileStats(),
+    fightDifficulty: () => currentFightDifficulty(),
     redropPending: (npcId) => redropPending(npcId),
     redropAfterRefusedGive: (npcId, item) => redropAfterRefusedGive(npcId, item)
   };
+}
+
+/**
+ * Re-read the fight difficulty into every live NPC's damage. Called at each room entry and at a respawn, so a
+ * Story toggle change applies at the next room load or respawn and never mid-fight. Only NPCs with a behavior
+ * (a config to read) are touched; KO'd ones are left alone. Damage is the only stat re-read: a `statsWhen`
+ * row's damage is re-evaluated against the current globals at every room entry (so an eh_lodge tier follows
+ * the globals at each door, not only at the turn), while cooldown and range keep the values from the turn.
+ */
+export function refreshHostileStats() {
+  let n = 0;
+  for (const [npcId, state] of npcHostileStates) {
+    if (state.isKO) continue;
+    const behavior = window.npcBehaviorManager?.getBehavior?.(npcId);
+    if (!behavior?.config?.hostile) continue;
+    const stats = configuredHostileStats(npcId);
+    if (stats.attackDamage) { state.attackDamage = stats.attackDamage; n++; }
+  }
+  return n;
 }
 
 /**
@@ -135,6 +178,7 @@ export function initNPCHostileSystem() {
  * @returns {string[]} the NPCs reset
  */
 export function resetHostilesForRespawn() {
+  refreshHostileStats();
   const reset = [];
   for (const [npcId, state] of npcHostileStates) {
     if (!state.isHostile || state.isKO) continue;

@@ -74,8 +74,8 @@ const RULE_OVERRIDES = {
   ca19_malware_and_updates: /restart the same day/,
   ca19_malware_and_updates_defend: /restart the same day/,
   ca17_acceptable_use_defend: /ask the service desk first/,
-  ca12_visitor_tailgater: /confirm they're expected/,
-  ca12_visitor_tailgater_defend: /confirm they're expected/,
+  ca12_visitor_tailgater: /waits at the desk while you call their host/,
+  ca12_visitor_tailgater_defend: /waits at the desk while you call their host/,
 };
 const registered = [
   ...FULL_EPISODES,

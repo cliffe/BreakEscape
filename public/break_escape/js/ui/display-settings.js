@@ -35,7 +35,9 @@ export const HEALTH_STYLES = [
     { value: 'bar', label: 'Health bar' },
 ];
 
-const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts' };
+// storyMode: force the Story fight difficulty (lighter enemy damage) whatever the scenario sets. It reaches the
+// engine as window.beStoryMode and applies at the next room load or respawn (npc-hostile.js refreshHostileStats).
+export const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false };
 
 function read() {
     try {
@@ -47,6 +49,7 @@ function read() {
 }
 
 let settings = read();
+if (typeof window !== 'undefined') window.beStoryMode = settings.storyMode === true;
 
 export function getDisplaySettings() {
     return { ...settings };
@@ -82,6 +85,10 @@ export function updateDisplaySettings(changes) {
     } catch (e) {
         // Private windows and blocked storage: the change still applies this session
     }
+    window.beStoryMode = settings.storyMode === true;
     applyTheme();
     window.dispatchEvent(new CustomEvent('be:display-settings-changed', { detail: getDisplaySettings() }));
 }
+
+// The KO card (ui/game-over-screen.js) turns Story mode on through this, without importing this module.
+if (typeof window !== 'undefined') window.beSetStoryMode = (on) => updateDisplaySettings({ storyMode: on === true });

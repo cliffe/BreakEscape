@@ -109,10 +109,14 @@
       "attack": true,
       "stepAway": true,
       "keyMessage": "e12_call_tailgater",
+      "messageGlobals": {
+        "e12_call_fire_inspector": "kit_ca12_hivis_caught"
+      },
       "hostLine": true
     },
     {
       "id": "ca12_visitor_tailgater_defend",
+      "handAuthored": true,
       "tier": "S",
       "company": "merrin_sallow",
       "ep": "ca12",
@@ -124,8 +128,11 @@
       "attack": false,
       "stepAway": false,
       "keyMessage": "e12_call_tailgater",
+      "messageGlobals": {
+        "e12_call_fire_inspector": "kit_ca12_hivis_caught"
+      },
       "hostLine": true,
-      "why": "Defend-only twin, tier S: kit room, ambient pair, pool, stubs; one host line; no lobby, no visitor, no screen beat, no panel, no step-away, no set piece."
+      "why": "Hand-authored from slice 2 of the walk-in plan: the twin gains a reception lobby, six scripted visitors and a holder who walk in one at a time, desk mode on the kiosk, and Lorna's hand ink and mappings; the generator's LINES entry is kept for reference only. Until the lobby slices land the shell is byte-identical to the old generator output."
     },
     {
       "id": "test_ca12_fallback",
@@ -141,6 +148,9 @@
       "attack": true,
       "stepAway": false,
       "keyMessage": "e12_call_tailgater",
+      "messageGlobals": {
+        "e12_call_fire_inspector": "kit_ca12_hivis_caught"
+      },
       "hostLine": true
     },
     {

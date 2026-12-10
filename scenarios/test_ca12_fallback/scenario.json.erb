@@ -95,7 +95,8 @@
     "kit_ca12_door_choice": "",
     "kit_ca12_visitor_there": false,
     "kit_ca12_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca12_hivis_caught": false
   },
   "chatter": {
     "kit_merrin": {
@@ -120,7 +121,7 @@
       {
         "id": "e12_reception_desk",
         "title": "Visitor and tailgater: the reception desk",
-        "brief": "You're on the Merrin & Sallow reception desk. Visitors come one at a time: some are expected, some are not, and one or two are trying to talk their way in. For each, choose Let them in, Report, Turn away or Check first, then tick what you noticed. Check first here means check the day's list or call the host. There's no clock, and checking or reporting when you're unsure is always fine and never marked down.",
+        "brief": "You're on the Merrin & Sallow reception desk. Visitors come one at a time: some are expected, some are not, and one or two are trying to talk their way in. For each, choose Let them in, Report, Turn away or Check first, then tick what you noticed. Check first here means check the day's list or call the host. There's no clock. Checking first is always safe.",
         "scoringProfile": "awareness",
         "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
         "verifyVerdict": true,
@@ -221,7 +222,8 @@
           "setGlobalPrefix": "episode_e12_visitor_tailgater_defend_",
           "passPercent": 0,
           "messageGlobals": {
-            "e12_call_tailgater": "kit_key_caught"
+            "e12_call_tailgater": "kit_key_caught",
+            "e12_call_fire_inspector": "kit_ca12_hivis_caught"
           }
         },
         "messages": [

@@ -464,7 +464,11 @@ export function reemitTriageComplete(ctx = {}, deps = {}) {
 
 // The episode runner reaches this through window (as it reaches startInboxTriageMinigame), so it
 // shares this module's save queue and in-flight slot without a static import of its own.
-if (typeof window !== 'undefined') window.reemitTriageComplete = reemitTriageComplete;
+if (typeof window !== 'undefined') {
+    window.reemitTriageComplete = reemitTriageComplete;
+    window.saveTriageResultFor = saveTriageResultFor;   // E1b: the episode runner's desk finish
+    window.effectivePassPercent = effectivePassPercent; // E1a: the pass mark the runner scores with
+}
 
 /**
  * Tell the open triage overlay about the save, or fall back to an alert when
@@ -480,6 +484,32 @@ function savingNotifier(params) {
         }
         if (state === 'saving') w.gameAlert?.(SAVING_NOTICE, 'info', 'Inbox triage', 3000);
     };
+}
+
+/**
+ * The context a round saves under: `{ set, stage, prefix, conclusionTaskId }`. The one place it is
+ * built, for the overlay's own saves and for saveTriageResultFor (E1b).
+ */
+function saveContextFor(set, launchStage, conclusionTaskId = null) {
+    const stage = effectiveStage(set, launchStage);
+    return { set, stage, prefix: resolvePrefix(set, stage), conclusionTaskId: conclusionTaskId || null };
+}
+
+/**
+ * Save a finished round that did not run in the triage overlay (E1b: the episode runner's desk
+ * finish scores the round itself). The same save as the overlay's: percent, reportRate, band, the
+ * message globals and complete go as one deferred batch, then a confirmed sync, then the events.
+ * The runner reaches it through window (as it reaches startInboxTriageMinigame).
+ *
+ * @param {Object} spec    { set, stage?, conclusionTaskId? }: stage is the launch stage, as `options.stage`
+ * @param {Object} result  the round's result (buildTriageResult)
+ * @param {Object} [deps]  test seams, as persistTriageResult's
+ */
+export function saveTriageResultFor(spec = {}, result, deps = {}) {
+    const ctx = saveContextFor(spec.set, spec.stage, spec.conclusionTaskId);
+    // No overlay is open on a desk finish, so the default is savingNotifier's alert fallback (a fresh
+    // params object never matches an open minigame).
+    return persistTriageResult(result, ctx, { ...deps, onSaving: deps.onSaving || savingNotifier({}) });
 }
 
 /**
@@ -521,18 +551,16 @@ export function startInboxTriageMinigame(lockable, options = {}) {
         return null;
     }
     const launchStage = options.stage || data.stage;
-    const stage = effectiveStage(set, launchStage);
-    const prefix = resolvePrefix(set, stage);
     const conclusionTaskId = options.conclusionTaskId || data.conclusionTaskId || null;
-    const ctx = { set, stage, prefix, conclusionTaskId };
+    const ctx = saveContextFor(set, launchStage, conclusionTaskId);
+    const { stage, prefix } = ctx;
     // "Try the other set" (training) finishes a round of the paired set, which
     // has its own outcome: save under that set's prefix
     const ctxFor = (result) => {
         if (!result?.setId || result.setId === set.id) return ctx;
         const other = findTriageSet(result.setId);
         if (!other) return ctx;
-        const otherStage = effectiveStage(other, launchStage);
-        return { set: other, stage: otherStage, prefix: resolvePrefix(other, otherStage), conclusionTaskId };
+        return saveContextFor(other, launchStage, conclusionTaskId);
     };
 
     const stored = readStoredResult(set, prefix);

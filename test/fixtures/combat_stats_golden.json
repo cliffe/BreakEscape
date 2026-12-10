@@ -16,14 +16,18 @@
   "startHP": null,
   "attackDamage": 10,
   "attackRange": 32,
-  "attackCooldown": 2000
+  "attackCooldown": 2000,
+  "attackDamageResolved": 10,
+  "bystander": true
  },
  "scenarios": {
   "biometric_breach": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "ca00_first_play": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "anjali_rao",
@@ -32,6 +36,7 @@
    ]
   },
   "ca01_invoice_fraud": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "adaeze_okafor",
@@ -40,6 +45,7 @@
    ]
   },
   "ca01_invoice_fraud_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "adaeze_okafor",
@@ -48,6 +54,7 @@
    ]
   },
   "ca02_cv_lures": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "fatima_begum",
@@ -56,6 +63,7 @@
    ]
   },
   "ca02_cv_lures_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "fatima_begum",
@@ -64,6 +72,7 @@
    ]
   },
   "ca03_helpdesk_reset": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "darren_price",
@@ -77,6 +86,7 @@
    ]
   },
   "ca03_helpdesk_reset_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "darren_price",
@@ -89,6 +99,7 @@
    ]
   },
   "ca04_exec_whaling": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kit_julian_sallow",
@@ -97,6 +108,7 @@
    ]
   },
   "ca04_exec_whaling_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kit_julian_sallow",
@@ -105,6 +117,7 @@
    ]
   },
   "ca05_signin_pages": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kit_anjali_rao",
@@ -113,6 +126,7 @@
    ]
   },
   "ca05_signin_pages_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kit_anjali_rao",
@@ -121,6 +135,7 @@
    ]
   },
   "ca06_texts_and_qr": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "chidi_okeke",
@@ -129,6 +144,7 @@
    ]
   },
   "ca06_texts_and_qr_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "chidi_okeke",
@@ -137,6 +153,7 @@
    ]
   },
   "ca07_voice_ceo": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "agnieszka_duda",
@@ -145,6 +162,7 @@
    ]
   },
   "ca07_voice_ceo_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "agnieszka_duda",
@@ -153,6 +171,7 @@
    ]
   },
   "ca08_after_the_click": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "anjali_rao",
@@ -161,6 +180,7 @@
    ]
   },
   "ca08_after_the_click_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "anjali_rao",
@@ -169,6 +189,7 @@
    ]
   },
   "ca09_passwords": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kit_chidi_okeke",
@@ -177,6 +198,7 @@
    ]
   },
   "ca09_passwords_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kit_chidi_okeke",
@@ -185,6 +207,7 @@
    ]
   },
   "ca10_downloads_and_fake_checks": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kit_anjali_rao",
@@ -193,6 +216,7 @@
    ]
   },
   "ca10_downloads_and_fake_checks_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kit_anjali_rao",
@@ -201,6 +225,7 @@
    ]
   },
   "ca11_misdirected_data": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kit_yusuf_demir",
@@ -208,6 +233,7 @@
    ]
   },
   "ca11_misdirected_data_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kit_yusuf_demir",
@@ -215,6 +241,7 @@
    ]
   },
   "ca12_visitor_tailgater": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ca12_jo",
@@ -228,6 +255,7 @@
    ]
   },
   "ca12_visitor_tailgater_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kit_julian_sallow",
@@ -236,6 +264,7 @@
    ]
   },
   "ca13_ai_assistant": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "gwen_pritchard",
@@ -244,6 +273,7 @@
    ]
   },
   "ca13_ai_assistant_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "gwen_pritchard",
@@ -252,6 +282,7 @@
    ]
   },
   "ca14_social_media": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "julian_sallow",
@@ -260,6 +291,7 @@
    ]
   },
   "ca14_social_media_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "julian_sallow",
@@ -268,6 +300,7 @@
    ]
   },
   "ca15_shadow_it": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ca15_joanne_pell",
@@ -278,6 +311,7 @@
    ]
   },
   "ca15_shadow_it_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kit_chidi_okeke",
@@ -286,6 +320,7 @@
    ]
   },
   "ca16_insider_risk": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "anjali_rao",
@@ -299,6 +334,7 @@
    ]
   },
   "ca16_insider_risk_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "anjali_rao",
@@ -307,6 +343,7 @@
    ]
   },
   "ca17_acceptable_use_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kit_chidi_okeke",
@@ -315,6 +352,7 @@
    ]
   },
   "ca18_credential_attacks_at_scale": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ama_owusu",
@@ -323,6 +361,7 @@
    ]
   },
   "ca18_credential_attacks_at_scale_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ama_owusu",
@@ -331,6 +370,7 @@
    ]
   },
   "ca19_malware_and_updates": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "anjali_rao",
@@ -339,6 +379,7 @@
    ]
   },
   "ca19_malware_and_updates_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "anjali_rao",
@@ -347,6 +388,7 @@
    ]
   },
   "ca20_remote_and_mobile_working": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "agnieszka_duda",
@@ -361,6 +403,7 @@
    ]
   },
   "ca20_remote_and_mobile_working_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kit_chidi_okeke",
@@ -369,180 +412,210 @@
    ]
   },
   "ca_annual_2027_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "graham_whitfield"
    ]
   },
   "ca_post_data_conduct_ab": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "tomasz_wisniewski"
    ]
   },
   "ca_post_data_conduct_ba": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "yusuf_demir"
    ]
   },
   "ca_post_executive_ab": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "yasmin_chaudhry"
    ]
   },
   "ca_post_executive_ba": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "julian_sallow"
    ]
   },
   "ca_post_finance_ab": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "graham_whitfield"
    ]
   },
   "ca_post_finance_ba": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "joanne_pell"
    ]
   },
   "ca_post_general_v2_ab": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "anjali_rao"
    ]
   },
   "ca_post_general_v2_ba": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "darren_price"
    ]
   },
   "ca_post_helpdesk_ab": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "anjali_rao"
    ]
   },
   "ca_post_helpdesk_ba": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "sofia_marchetti"
    ]
   },
   "ca_post_hr_ab": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "jun_watanabe"
    ]
   },
   "ca_post_hr_ba": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ibrahim_diallo"
    ]
   },
   "ca_post_mobile_ab": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "lerato_dlamini"
    ]
   },
   "ca_post_mobile_ba": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "jun_watanabe"
    ]
   },
   "ca_pre_data_conduct_ab": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "tomasz_wisniewski"
    ]
   },
   "ca_pre_data_conduct_ba": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "yusuf_demir"
    ]
   },
   "ca_pre_executive_ab": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "yasmin_chaudhry"
    ]
   },
   "ca_pre_executive_ba": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "julian_sallow"
    ]
   },
   "ca_pre_finance_ab": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "graham_whitfield"
    ]
   },
   "ca_pre_finance_ba": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "joanne_pell"
    ]
   },
   "ca_pre_general_v2_ab": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "anjali_rao"
    ]
   },
   "ca_pre_general_v2_ba": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "darren_price"
    ]
   },
   "ca_pre_helpdesk_ab": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "anjali_rao"
    ]
   },
   "ca_pre_helpdesk_ba": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "sofia_marchetti"
    ]
   },
   "ca_pre_hr_ab": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "jun_watanabe"
    ]
   },
   "ca_pre_hr_ba": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ibrahim_diallo"
    ]
   },
   "ca_pre_mobile_ab": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "lerato_dlamini"
    ]
   },
   "ca_pre_mobile_ba": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "jun_watanabe"
    ]
   },
   "ceo_exfil": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "gossip_girl",
@@ -551,6 +624,7 @@
    ]
   },
   "chat_minigame_demo": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "cipher",
@@ -560,26 +634,32 @@
    ]
   },
   "crypto1_captain_meow": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "crypto2_rsa_asymmetric": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "crypto3_aes_symmetric": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "crypto4_encoding_encryption": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "cybok_heist": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "demo_access_tour": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ama",
@@ -592,6 +672,7 @@
    ]
   },
   "demo_ops_passwords": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ama_owusu",
@@ -605,6 +686,7 @@
    ]
   },
   "demo_ops_recon": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "agnieszka_duda",
@@ -616,6 +698,7 @@
    ]
   },
   "demo_ops_second_step": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ama_owusu",
@@ -632,6 +715,7 @@
    ]
   },
   "demo_ops_terminal": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ama_owusu",
@@ -641,6 +725,7 @@
    ]
   },
   "eh_lodge": {
+   "fightDifficulty": "standard",
    "hostile": {
     "ded_l_menon": {
      "chaseSpeed": 90,
@@ -658,7 +743,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "ded_l_oduya": {
      "chaseSpeed": 90,
@@ -676,7 +763,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "ded_l_wrona": {
      "chaseSpeed": 90,
@@ -694,7 +783,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "ded_l_quayle": {
      "chaseSpeed": 90,
@@ -712,7 +803,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "ded_l_hargreaves": {
      "chaseSpeed": 90,
@@ -730,7 +823,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "ded_l_robed_doorman_1": {
      "chaseSpeed": 100,
@@ -748,7 +843,9 @@
      "startHP": null,
      "attackDamage": 2,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 2,
+     "bystander": false
     },
     "ded_l_robed_doorman_2": {
      "chaseSpeed": 100,
@@ -766,7 +863,9 @@
      "startHP": null,
      "attackDamage": 2,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 2,
+     "bystander": false
     },
     "ded_l_robed_figure_1": {
      "chaseSpeed": 100,
@@ -784,7 +883,9 @@
      "startHP": null,
      "attackDamage": 2,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 2,
+     "bystander": false
     },
     "ded_l_robed_figure_2": {
      "chaseSpeed": 100,
@@ -802,7 +903,9 @@
      "startHP": null,
      "attackDamage": 2,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 2,
+     "bystander": false
     },
     "ded_l_backfire_a": {
      "chaseSpeed": 100,
@@ -820,7 +923,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "ded_l_backfire_b": {
      "chaseSpeed": 100,
@@ -838,7 +943,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "ded_l_deep_1": {
      "chaseSpeed": 100,
@@ -856,7 +963,9 @@
      "startHP": null,
      "attackDamage": 2,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 2,
+     "bystander": false
     },
     "ded_l_deep_2": {
      "chaseSpeed": 100,
@@ -874,7 +983,9 @@
      "startHP": null,
      "attackDamage": 2,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 2,
+     "bystander": false
     },
     "ded_l_deep_3": {
      "chaseSpeed": 100,
@@ -892,7 +1003,9 @@
      "startHP": null,
      "attackDamage": 2,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 2,
+     "bystander": false
     },
     "ded_l_manifest_dim": {
      "chaseSpeed": 110,
@@ -911,6 +1024,8 @@
      "attackDamage": 5,
      "attackRange": 32,
      "attackCooldown": 2000,
+     "attackDamageResolved": 5,
+     "bystander": false,
      "areaAttack": {
       "radius": 2,
       "windUpMs": 2000,
@@ -937,6 +1052,8 @@
      "attackDamage": 6,
      "attackRange": 32,
      "attackCooldown": 2000,
+     "attackDamageResolved": 6,
+     "bystander": false,
      "areaAttack": {
       "radius": 2,
       "windUpMs": 2000,
@@ -963,6 +1080,8 @@
      "attackDamage": 6,
      "attackRange": 32,
      "attackCooldown": 2000,
+     "attackDamageResolved": 6,
+     "bystander": false,
      "areaAttack": {
       "radius": 2,
       "windUpMs": 2000,
@@ -989,6 +1108,8 @@
      "attackDamage": 6,
      "attackRange": 32,
      "attackCooldown": 2000,
+     "attackDamageResolved": 6,
+     "bystander": false,
      "areaAttack": {
       "radius": 2,
       "windUpMs": 2000,
@@ -1011,24 +1132,28 @@
    ]
   },
   "lab_encoding_encryption": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "crypto_instructor"
    ]
   },
   "lab_exploitation": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "exploitation_specialist"
    ]
   },
   "lab_feeling_blu": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ctf_challenge_coordinator"
    ]
   },
   "lab_intro_linux": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "locksmith",
@@ -1036,12 +1161,14 @@
    ]
   },
   "lab_malware_metasploit": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "malware_specialist"
    ]
   },
   "lab_physical_pentest": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "dev",
@@ -1058,18 +1185,21 @@
    ]
   },
   "lab_post_exploitation": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "advanced_tactics_instructor"
    ]
   },
   "lab_scanning": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "reconnaissance_specialist"
    ]
   },
   "lab_social_engineering": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "dev_service_desk",
@@ -1080,6 +1210,7 @@
    ]
   },
   "lab_tesseract_trials": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "agent_0x99",
@@ -1096,22 +1227,26 @@
    ]
   },
   "lab_vulnerabilities": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "tech_instructor"
    ]
   },
   "lab_vulnerability_analysis": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "vulnerability_assessment_specialist"
    ]
   },
   "lockpick_gauntlet": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "m01_first_contact": {
+   "fightDifficulty": "story",
    "hostile": {
     "sarah_martinez": {
      "chaseSpeed": 100,
@@ -1129,7 +1264,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 6,
+     "bystander": false
     },
     "fatima_begum": {
      "chaseSpeed": 145,
@@ -1147,7 +1284,9 @@
      "startHP": null,
      "attackDamage": 5,
      "attackRange": 32,
-     "attackCooldown": 1200
+     "attackCooldown": 1200,
+     "attackDamageResolved": 3,
+     "bystander": false
     },
     "graham_whitfield": {
      "chaseSpeed": 145,
@@ -1165,7 +1304,9 @@
      "startHP": null,
      "attackDamage": 5,
      "attackRange": 32,
-     "attackCooldown": 1200
+     "attackCooldown": 1200,
+     "attackDamageResolved": 3,
+     "bystander": false
     },
     "derek_lawson": {
      "chaseSpeed": 145,
@@ -1183,7 +1324,9 @@
      "startHP": null,
      "attackDamage": 30,
      "attackRange": 32,
-     "attackCooldown": 3200
+     "attackCooldown": 3200,
+     "attackDamageResolved": 18,
+     "bystander": false
     },
     "kevin_park": {
      "chaseSpeed": 145,
@@ -1201,7 +1344,9 @@
      "startHP": null,
      "attackDamage": 30,
      "attackRange": 32,
-     "attackCooldown": 2600
+     "attackCooldown": 2600,
+     "attackDamageResolved": 18,
+     "bystander": false
     },
     "maya_chen": {
      "chaseSpeed": 145,
@@ -1219,7 +1364,9 @@
      "startHP": null,
      "attackDamage": 5,
      "attackRange": 32,
-     "attackCooldown": 1200
+     "attackCooldown": 1200,
+     "attackDamageResolved": 3,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -1229,6 +1376,7 @@
    ]
   },
   "m02_ransomed_trust": {
+   "fightDifficulty": "story",
    "hostile": {
     "ernesto_bautista": {
      "chaseSpeed": 145,
@@ -1246,7 +1394,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "hodan_warsame": {
      "chaseSpeed": 145,
@@ -1264,7 +1414,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -1289,6 +1441,7 @@
    ]
   },
   "m03_ghost_in_the_machine": {
+   "fightDifficulty": "standard",
    "hostile": {
     "zainab_hussain": {
      "chaseSpeed": 145,
@@ -1306,7 +1459,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "yusuf_demir": {
      "chaseSpeed": 145,
@@ -1324,7 +1479,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "terry_mott": {
      "chaseSpeed": 100,
@@ -1342,7 +1499,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -1358,6 +1517,7 @@
    ]
   },
   "m04_critical_failure": {
+   "fightDifficulty": "standard",
    "hostile": {
     "security_guard": {
      "chaseSpeed": 100,
@@ -1375,7 +1535,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "ibrahim_diallo": {
      "chaseSpeed": 100,
@@ -1393,7 +1555,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "joanne_pell": {
      "chaseSpeed": 100,
@@ -1411,7 +1575,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "operative_cipher": {
      "chaseSpeed": 110,
@@ -1429,7 +1595,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "operative_relay": {
      "chaseSpeed": 100,
@@ -1447,7 +1615,9 @@
      "startHP": null,
      "attackDamage": 5,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 5,
+     "bystander": false
     },
     "voltage": {
      "chaseSpeed": 145,
@@ -1465,7 +1635,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "operative_static": {
      "chaseSpeed": 130,
@@ -1483,7 +1655,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -1497,6 +1671,7 @@
    ]
   },
   "m05_insider_trading": {
+   "fightDifficulty": "standard",
    "hostile": {
     "thandiwe_moyo": {
      "chaseSpeed": 145,
@@ -1514,7 +1689,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "niamh_doherty": {
      "chaseSpeed": 145,
@@ -1532,7 +1709,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "bernadette_lyons": {
      "chaseSpeed": 145,
@@ -1550,7 +1729,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "david_torres": {
      "chaseSpeed": 75,
@@ -1568,7 +1749,9 @@
      "startHP": null,
      "attackDamage": 3,
      "attackRange": 32,
-     "attackCooldown": 3000
+     "attackCooldown": 3000,
+     "attackDamageResolved": 3,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -1586,6 +1769,7 @@
    ]
   },
   "m06_follow_the_money": {
+   "fightDifficulty": "standard",
    "hostile": {
     "trader_npc": {
      "chaseSpeed": 145,
@@ -1603,7 +1787,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "lerato_dlamini": {
      "chaseSpeed": 145,
@@ -1621,7 +1807,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "tomasz_wisniewski": {
      "chaseSpeed": 145,
@@ -1639,7 +1827,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "satoshi_minder": {
      "chaseSpeed": 75,
@@ -1657,7 +1847,9 @@
      "startHP": null,
      "attackDamage": 3,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -1673,6 +1865,7 @@
    ]
   },
   "m07_architects_gambit": {
+   "fightDifficulty": "standard",
    "hostile": {
     "ray_hollis": {
      "chaseSpeed": 100,
@@ -1690,7 +1883,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "adaeze_okafor": {
      "chaseSpeed": 145,
@@ -1708,7 +1903,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "gwen_pritchard": {
      "chaseSpeed": 145,
@@ -1726,7 +1923,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "james_mercer": {
      "chaseSpeed": 70,
@@ -1744,7 +1943,9 @@
      "startHP": null,
      "attackDamage": 3,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false
     },
     "thomas_park": {
      "chaseSpeed": 80,
@@ -1762,7 +1963,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -1774,6 +1977,7 @@
    ]
   },
   "m08_the_mole": {
+   "fightDifficulty": "standard",
    "hostile": {
     "receptionist_ai": {
      "chaseSpeed": 70,
@@ -1791,7 +1995,9 @@
      "startHP": null,
      "attackDamage": 3,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false
     },
     "director_netherton": {
      "chaseSpeed": 75,
@@ -1809,7 +2015,9 @@
      "startHP": null,
      "attackDamage": 3,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false
     },
     "agent_vector": {
      "chaseSpeed": 70,
@@ -1827,7 +2035,9 @@
      "startHP": null,
      "attackDamage": 3,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false
     },
     "background_analyst": {
      "chaseSpeed": 70,
@@ -1845,7 +2055,9 @@
      "startHP": null,
      "attackDamage": 3,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false
     },
     "julian_sallow": {
      "chaseSpeed": 70,
@@ -1863,7 +2075,9 @@
      "startHP": null,
      "attackDamage": 3,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false
     },
     "agnieszka_duda": {
      "chaseSpeed": 70,
@@ -1881,7 +2095,9 @@
      "startHP": null,
      "attackDamage": 3,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false
     },
     "agent_phantom": {
      "chaseSpeed": 90,
@@ -1899,7 +2115,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "agent_nightshade": {
      "chaseSpeed": 100,
@@ -1917,7 +2135,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "nightshade_confrontation": {
      "chaseSpeed": 100,
@@ -1935,7 +2155,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "agent_0x99_person": {
      "chaseSpeed": 70,
@@ -1953,7 +2175,9 @@
      "startHP": null,
      "attackDamage": 3,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false
     },
     "background_agent": {
      "chaseSpeed": 80,
@@ -1971,7 +2195,9 @@
      "startHP": null,
      "attackDamage": 3,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -1981,6 +2207,7 @@
    ]
   },
   "m09_digital_archaeology": {
+   "fightDifficulty": "standard",
    "hostile": {
     "noor_haddad": {
      "chaseSpeed": 70,
@@ -1998,7 +2225,9 @@
      "startHP": null,
      "attackDamage": 3,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false
     },
     "old_coyote": {
      "chaseSpeed": 90,
@@ -2016,7 +2245,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "archive_guard": {
      "chaseSpeed": 85,
@@ -2034,7 +2265,9 @@
      "startHP": null,
      "attackDamage": 5,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 5,
+     "bystander": false
     },
     "jesse_tran": {
      "chaseSpeed": 90,
@@ -2052,7 +2285,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     },
     "sorensen": {
      "chaseSpeed": 60,
@@ -2070,7 +2305,9 @@
      "startHP": null,
      "attackDamage": 2,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 2,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -2093,6 +2330,7 @@
    ]
   },
   "m10_full_disclosure": {
+   "fightDifficulty": "standard",
    "hostile": {
     "arakawa_gate": {
      "chaseSpeed": 120,
@@ -2110,7 +2348,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "arakawa_blast": {
      "chaseSpeed": 120,
@@ -2128,7 +2368,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "minder_blast": {
      "chaseSpeed": 120,
@@ -2146,7 +2388,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "vector_post": {
      "chaseSpeed": 120,
@@ -2164,7 +2408,9 @@
      "startHP": null,
      "attackDamage": 6,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 6,
+     "bystander": false
     },
     "phantom_post": {
      "chaseSpeed": 120,
@@ -2182,7 +2428,9 @@
      "startHP": null,
      "attackDamage": 6,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 6,
+     "bystander": false
     },
     "minder_post": {
      "chaseSpeed": 120,
@@ -2200,7 +2448,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "darren_price": {
      "chaseSpeed": 145,
@@ -2218,7 +2468,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "sofia_marchetti": {
      "chaseSpeed": 145,
@@ -2236,7 +2488,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "tunnel_guard": {
      "chaseSpeed": 130,
@@ -2254,7 +2508,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "tunnel_guard_kettle": {
      "chaseSpeed": 130,
@@ -2272,7 +2528,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "duty_guard": {
      "chaseSpeed": 135,
@@ -2290,7 +2548,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "duty_guard_b": {
      "chaseSpeed": 130,
@@ -2308,7 +2568,9 @@
      "startHP": null,
      "attackDamage": 9,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 9,
+     "bystander": false
     },
     "vector_so": {
      "chaseSpeed": 120,
@@ -2326,7 +2588,9 @@
      "startHP": null,
      "attackDamage": 6,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 6,
+     "bystander": false
     },
     "kowalczyk_so": {
      "chaseSpeed": 120,
@@ -2344,7 +2608,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "arakawa_so": {
      "chaseSpeed": 120,
@@ -2362,7 +2628,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "quintero_so": {
      "chaseSpeed": 120,
@@ -2380,7 +2648,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "imran": {
      "chaseSpeed": 120,
@@ -2398,7 +2668,9 @@
      "startHP": null,
      "attackDamage": 6,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 6,
+     "bystander": false
     },
     "imran_watched": {
      "chaseSpeed": 120,
@@ -2416,7 +2688,9 @@
      "startHP": null,
      "attackDamage": 6,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 6,
+     "bystander": false
     },
     "gary_consultant": {
      "chaseSpeed": 110,
@@ -2434,7 +2708,9 @@
      "startHP": null,
      "attackDamage": 5,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 5,
+     "bystander": false
     },
     "gary_tech": {
      "chaseSpeed": 110,
@@ -2452,7 +2728,9 @@
      "startHP": null,
      "attackDamage": 5,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 5,
+     "bystander": false
     },
     "workshop_guard": {
      "chaseSpeed": 130,
@@ -2470,7 +2748,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "kowalczyk_ws": {
      "chaseSpeed": 120,
@@ -2488,7 +2768,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "arakawa_ws": {
      "chaseSpeed": 120,
@@ -2506,7 +2788,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "quintero_ws": {
      "chaseSpeed": 120,
@@ -2524,7 +2808,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "wendell": {
      "chaseSpeed": 90,
@@ -2542,7 +2828,9 @@
      "startHP": null,
      "attackDamage": 6,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 6,
+     "bystander": false
     },
     "wendell_far": {
      "chaseSpeed": 90,
@@ -2560,7 +2848,9 @@
      "startHP": null,
      "attackDamage": 6,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 6,
+     "bystander": false
     },
     "voltage_power": {
      "chaseSpeed": 140,
@@ -2578,7 +2868,9 @@
      "startHP": null,
      "attackDamage": 14,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 14,
+     "bystander": false
     },
     "static_power": {
      "chaseSpeed": 135,
@@ -2596,7 +2888,9 @@
      "startHP": null,
      "attackDamage": 12,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 12,
+     "bystander": false
     },
     "kowalczyk_pr": {
      "chaseSpeed": 120,
@@ -2614,7 +2908,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "arakawa_pr": {
      "chaseSpeed": 120,
@@ -2632,7 +2928,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "quintero_pr": {
      "chaseSpeed": 120,
@@ -2650,7 +2948,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "asante": {
      "chaseSpeed": 110,
@@ -2668,7 +2968,9 @@
      "startHP": null,
      "attackDamage": 5,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 5,
+     "bystander": false
     },
     "mercer": {
      "chaseSpeed": 125,
@@ -2686,7 +2988,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "hall_guard_a": {
      "chaseSpeed": 135,
@@ -2704,7 +3008,9 @@
      "startHP": null,
      "attackDamage": 11,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 11,
+     "bystander": false
     },
     "hall_guard_b": {
      "chaseSpeed": 135,
@@ -2722,7 +3028,9 @@
      "startHP": null,
      "attackDamage": 11,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 11,
+     "bystander": false
     },
     "kowalczyk_hall": {
      "chaseSpeed": 120,
@@ -2740,7 +3048,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "arakawa_hall": {
      "chaseSpeed": 120,
@@ -2758,7 +3068,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "quintero_hall": {
      "chaseSpeed": 120,
@@ -2776,7 +3088,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "victoria_gallery": {
      "chaseSpeed": 120,
@@ -2794,7 +3108,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "victoria_threat": {
      "chaseSpeed": 125,
@@ -2812,7 +3128,9 @@
      "startHP": null,
      "attackDamage": 12,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 12,
+     "bystander": false
     },
     "vos": {
      "chaseSpeed": 110,
@@ -2830,7 +3148,9 @@
      "startHP": null,
      "attackDamage": 6,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 6,
+     "bystander": false
     },
     "lock_guard": {
      "chaseSpeed": 125,
@@ -2848,7 +3168,9 @@
      "startHP": null,
      "attackDamage": 14,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 14,
+     "bystander": false
     },
     "monitor_guard": {
      "chaseSpeed": 130,
@@ -2866,7 +3188,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "farah_guard": {
      "chaseSpeed": 130,
@@ -2884,7 +3208,9 @@
      "startHP": null,
      "attackDamage": 9,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 9,
+     "bystander": false
     },
     "reinforcement_a": {
      "chaseSpeed": 140,
@@ -2902,7 +3228,9 @@
      "startHP": null,
      "attackDamage": 12,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 12,
+     "bystander": false
     },
     "reinforcement_b": {
      "chaseSpeed": 140,
@@ -2920,7 +3248,9 @@
      "startHP": null,
      "attackDamage": 12,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 12,
+     "bystander": false
     },
     "quintero_lock": {
      "chaseSpeed": 120,
@@ -2938,7 +3268,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "minder_lock": {
      "chaseSpeed": 120,
@@ -2956,7 +3288,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     },
     "quintero_core": {
      "chaseSpeed": 120,
@@ -2974,7 +3308,9 @@
      "startHP": null,
      "attackDamage": 8,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -3009,6 +3345,7 @@
    ]
   },
   "npc-hub-demo-ghost-protocol": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "dr_chen",
@@ -3020,6 +3357,7 @@
    ]
   },
   "npc-patrol-lockpick": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "patrol_with_face",
@@ -3027,6 +3365,7 @@
    ]
   },
   "npc-sprite-test2": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "container_test_npc",
@@ -3038,6 +3377,7 @@
    ]
   },
   "npc-sprite-test3": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "container_test_npc",
@@ -3049,6 +3389,7 @@
    ]
   },
   "office_life_showcase": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "agnieszka_duda",
@@ -3060,14 +3401,17 @@
    ]
   },
   "ransomware-test": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "secgen_vm_lab": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "showcase_deduction_board": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "sc1_cook",
@@ -3079,6 +3423,7 @@
    ]
   },
   "showcase_deduction_channels": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "sc6_admin",
@@ -3090,6 +3435,7 @@
    ]
   },
   "showcase_deduction_favours": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "sc3_bookkeeper",
@@ -3100,6 +3446,7 @@
    ]
   },
   "showcase_deduction_kit": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "sc5_cleaner",
@@ -3112,6 +3459,7 @@
    ]
   },
   "showcase_deduction_tamper": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "sc4_choir",
@@ -3123,6 +3471,7 @@
    ]
   },
   "showcase_deduction_verdicts": {
+   "fightDifficulty": "standard",
    "hostile": {
     "sc2_role_acolyte_1": {
      "chaseSpeed": 145,
@@ -3140,7 +3489,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "sc2_role_acolyte_2": {
      "chaseSpeed": 145,
@@ -3158,7 +3509,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "sc2_role_lamplighter": {
      "chaseSpeed": 130,
@@ -3176,7 +3529,9 @@
      "startHP": null,
      "attackDamage": 15,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 15,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -3189,6 +3544,7 @@
    ]
   },
   "showcase_doom_bar": {
+   "fightDifficulty": "standard",
    "hostile": {
     "sc7_warden": {
      "chaseSpeed": 145,
@@ -3206,7 +3562,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -3214,6 +3572,7 @@
    ]
   },
   "showcase_doom_bar_case": {
+   "fightDifficulty": "standard",
    "hostile": {
     "sc7c_warden": {
      "chaseSpeed": 145,
@@ -3231,7 +3590,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -3241,6 +3602,7 @@
    ]
   },
   "sis01_healthcare": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "bed2_patient",
@@ -3257,6 +3619,7 @@
    ]
   },
   "sis02_energy": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "helen_marsh",
@@ -3267,6 +3630,7 @@
    ]
   },
   "sis03_cyber_insurance": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "eleanor_vance",
@@ -3276,28 +3640,34 @@
    ]
   },
   "test-ble-scanner": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test-blockchain-explorer": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test-multiroom-npc": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "security_guard"
    ]
   },
   "test-network-architecture": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test-network-segmentation-plan": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test-npc-face-player": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "npc_center",
@@ -3314,6 +3684,7 @@
    ]
   },
   "test-npc-patrol": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "patrol_basic",
@@ -3328,6 +3699,7 @@
    ]
   },
   "test-npc-personal-space": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "no_personal_space",
@@ -3343,6 +3715,7 @@
    ]
   },
   "test-npc-waypoints": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "waypoint_fast",
@@ -3357,6 +3730,7 @@
    ]
   },
   "test-phone-terminal": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "handler",
@@ -3364,12 +3738,14 @@
    ]
   },
   "test-rfid": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "security_guard"
    ]
   },
   "test-rfid-multiprotocol": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "guard_custom",
@@ -3379,20 +3755,24 @@
    ]
   },
   "test-shredded-document": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test-siem": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test-terminal-voice": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ghost"
    ]
   },
   "test-tesseract-probes": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "hax_probe",
@@ -3401,6 +3781,7 @@
    ]
   },
   "test_access_devices": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kieran",
@@ -3408,6 +3789,7 @@
    ]
   },
   "test_access_doors": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "dana",
@@ -3419,6 +3801,7 @@
    ]
   },
   "test_access_habits": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "dana",
@@ -3436,6 +3819,7 @@
    ]
   },
   "test_access_keyring": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ian",
@@ -3445,6 +3829,7 @@
    ]
   },
   "test_access_networks": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ian",
@@ -3453,6 +3838,7 @@
    ]
   },
   "test_access_sessions": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "dana",
@@ -3466,6 +3852,7 @@
    ]
   },
   "test_access_signin": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ian",
@@ -3474,6 +3861,7 @@
    ]
   },
   "test_access_social": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "asha",
@@ -3496,6 +3884,7 @@
    ]
   },
   "test_access_work": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "amy",
@@ -3520,6 +3909,7 @@
    ]
   },
   "test_b1_reactions": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "b1_remote",
@@ -3530,6 +3920,7 @@
    ]
   },
   "test_bark_bubbles": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "amira",
@@ -3539,12 +3930,14 @@
    ]
   },
   "test_behind_wall_fade": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "fade_npc"
    ]
   },
   "test_ca01_panel": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "adaeze_okafor",
@@ -3553,6 +3946,7 @@
    ]
   },
   "test_ca12_fallback": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "delphine_reception",
@@ -3563,12 +3957,14 @@
    ]
   },
   "test_ca_end_route": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host"
    ]
   },
   "test_ca_flip_by_global": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host",
@@ -3576,6 +3972,7 @@
    ]
   },
   "test_ca_office_kit": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host",
@@ -3587,6 +3984,7 @@
    ]
   },
   "test_ca_office_kit_defend": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host",
@@ -3595,12 +3993,14 @@
    ]
   },
   "test_ca_step_away": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host"
    ]
   },
   "test_ca_step_aways": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host",
@@ -3608,12 +4008,14 @@
    ]
   },
   "test_ca_step_aways_legacy": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host"
    ]
   },
   "test_ca_world_hold": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host",
@@ -3622,6 +4024,7 @@
    ]
   },
   "test_capture_log": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "chris",
@@ -3631,6 +4034,7 @@
    ]
   },
   "test_casebook": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ded_b_haddad",
@@ -3642,6 +4046,7 @@
    ]
   },
   "test_chatter_pool_gate": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ann",
@@ -3649,6 +4054,7 @@
    ]
   },
   "test_clone_left_card": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "clerk",
@@ -3656,12 +4062,14 @@
    ]
   },
   "test_collect_wait": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "wait_locksmith"
    ]
   },
   "test_combat_arena": {
+   "fightDifficulty": "standard",
    "hostile": {
     "arena_brawler": {
      "chaseSpeed": 145,
@@ -3679,7 +4087,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "arena_guarded": {
      "chaseSpeed": 145,
@@ -3697,7 +4107,9 @@
      "startHP": null,
      "attackDamage": 30,
      "attackRange": 32,
-     "attackCooldown": 3200
+     "attackCooldown": 3200,
+     "attackDamageResolved": 30,
+     "bystander": false
     },
     "arena_slugger": {
      "chaseSpeed": 145,
@@ -3715,7 +4127,9 @@
      "startHP": null,
      "attackDamage": 30,
      "attackRange": 32,
-     "attackCooldown": 2600
+     "attackCooldown": 2600,
+     "attackDamageResolved": 30,
+     "bystander": false
     },
     "arena_cower": {
      "chaseSpeed": 145,
@@ -3733,34 +4147,88 @@
      "startHP": null,
      "attackDamage": 5,
      "attackRange": 32,
-     "attackCooldown": 1200
+     "attackCooldown": 1200,
+     "attackDamageResolved": 5,
+     "bystander": false
+    }
+   },
+   "defaultNpcs": []
+  },
+  "test_combat_doors": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "door_guard_a": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 40,
+     "chaseRange": 60,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 30,
+     "attackRange": 32,
+     "attackCooldown": 3200,
+     "attackDamageResolved": 30,
+     "bystander": false
+    },
+    "door_guard_b": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 40,
+     "chaseRange": 60,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 30,
+     "attackRange": 32,
+     "attackCooldown": 3200,
+     "attackDamageResolved": 30,
+     "bystander": false
     }
    },
    "defaultNpcs": []
   },
   "test_complex_multidirection": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_conclude_race": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "gate_npc"
    ]
   },
   "test_desk_seating": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_dispense_on_unlock": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_dispensers": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_dm_social": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "dom_dm",
@@ -3768,6 +4236,7 @@
    ]
   },
   "test_event_cascade": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "test_manager",
@@ -3776,12 +4245,14 @@
    ]
   },
   "test_exercise_station": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "reed"
    ]
   },
   "test_finale_calls_credits": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "agent_0x99",
@@ -3789,12 +4260,14 @@
    ]
   },
   "test_gate_tailgate": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "sam"
    ]
   },
   "test_hidden_hostiles": {
+   "fightDifficulty": "standard",
    "hostile": {
     "fight_guard": {
      "chaseSpeed": 60,
@@ -3812,7 +4285,9 @@
      "startHP": null,
      "attackDamage": 1,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 1,
+     "bystander": false
     },
     "standdown_guard": {
      "chaseSpeed": 60,
@@ -3830,7 +4305,9 @@
      "startHP": null,
      "attackDamage": 1,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 1,
+     "bystander": false
     },
     "reserve_guard": {
      "chaseSpeed": 60,
@@ -3848,7 +4325,9 @@
      "startHP": null,
      "attackDamage": 1,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 1,
+     "bystander": false
     },
     "post_guard": {
      "chaseSpeed": 1,
@@ -3866,7 +4345,9 @@
      "startHP": null,
      "attackDamage": 1,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 1,
+     "bystander": false
     },
     "day_guard": {
      "chaseSpeed": 60,
@@ -3884,7 +4365,9 @@
      "startHP": null,
      "attackDamage": 1,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 1,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -3896,20 +4379,24 @@
    ]
   },
   "test_horizontal_layout": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_ink_email": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "hax_phone"
    ]
   },
   "test_interaction_warning": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_ko_countdown": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "test_director",
@@ -3917,6 +4404,7 @@
    ]
   },
   "test_m03_phase2_probe": {
+   "fightDifficulty": "standard",
    "hostile": {
     "zainab_hussain": {
      "chaseSpeed": 145,
@@ -3934,7 +4422,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "yusuf_demir": {
      "chaseSpeed": 145,
@@ -3952,7 +4442,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "terry_mott": {
      "chaseSpeed": 100,
@@ -3970,7 +4462,9 @@
      "startHP": null,
      "attackDamage": 4,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -3987,14 +4481,17 @@
    ]
   },
   "test_mixed_room_sizes": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_multiple_connections": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_needs_attack": {
+   "fightDifficulty": "standard",
    "hostile": {
     "cal": {
      "chaseSpeed": 145,
@@ -4012,7 +4509,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -4025,6 +4524,7 @@
    ]
   },
   "test_needs_leash": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "maya",
@@ -4032,6 +4532,7 @@
    ]
   },
   "test_needs_open_room": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ann",
@@ -4039,6 +4540,7 @@
    ]
   },
   "test_needs_sims": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "amara",
@@ -4053,10 +4555,12 @@
    ]
   },
   "test_notes_counter": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_npc_avoidance": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "amy_walker",
@@ -4065,6 +4569,7 @@
    ]
   },
   "test_npc_give_gates": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "bea",
@@ -4072,6 +4577,7 @@
    ]
   },
   "test_npc_needs": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "bystander",
@@ -4081,6 +4587,7 @@
    ]
   },
   "test_npc_patrol_override": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "monitor_npc",
@@ -4088,6 +4595,7 @@
    ]
   },
   "test_npc_squeeze_past": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "opal",
@@ -4095,6 +4603,7 @@
    ]
   },
   "test_npc_tap_reach": {
+   "fightDifficulty": "standard",
    "hostile": {
     "hostile_guard": {
      "chaseSpeed": 145,
@@ -4112,7 +4621,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -4128,6 +4639,7 @@
    ]
   },
   "test_npc_thoughts_off": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ravi",
@@ -4135,6 +4647,7 @@
    ]
   },
   "test_npc_visibility": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "control_npc",
@@ -4142,6 +4655,7 @@
    ]
   },
   "test_npc_walk_in_out": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "walk_auditor",
@@ -4153,10 +4667,12 @@
    ]
   },
   "test_objectives": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_objectives_ink": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "alice",
@@ -4164,10 +4680,12 @@
    ]
   },
   "test_one_way_door": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_open_book": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host",
@@ -4175,12 +4693,14 @@
    ]
   },
   "test_ops_access": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ian"
    ]
   },
   "test_ops_crack": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "dana",
@@ -4191,12 +4711,14 @@
    ]
   },
   "test_ops_findings": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ian"
    ]
   },
   "test_ops_helpdesk": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "it_line",
@@ -4210,6 +4732,7 @@
    ]
   },
   "test_ops_lock_step": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "dana",
@@ -4219,12 +4742,14 @@
    ]
   },
   "test_ops_logs": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "dana"
    ]
   },
   "test_ops_mfa": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "cal",
@@ -4236,6 +4761,7 @@
    ]
   },
   "test_ops_privilege": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "adel",
@@ -4249,22 +4775,26 @@
    ]
   },
   "test_ops_scan": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ian"
    ]
   },
   "test_ops_skin": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ian"
    ]
   },
   "test_ops_wifi_panel": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_phone_call_notes": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "agent_0x99",
@@ -4272,6 +4802,7 @@
    ]
   },
   "test_phone_calls": {
+   "fightDifficulty": "standard",
    "hostile": {
     "brute": {
      "chaseSpeed": 70,
@@ -4289,7 +4820,9 @@
      "startHP": null,
      "attackDamage": 3,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -4318,28 +4851,33 @@
    ]
   },
   "test_pin_dust": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_play_stage": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host"
    ]
   },
   "test_play_stage_after": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host"
    ]
   },
   "test_practice_slot": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host"
    ]
   },
   "test_q53_wall_patrol": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "door_watcher",
@@ -4348,22 +4886,26 @@
    ]
   },
   "test_receptacle_drop": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "tr_host"
    ]
   },
   "test_remove_item": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_reply_board": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host"
    ]
   },
   "test_resume_foyer": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "test_rf_desk_line",
@@ -4372,12 +4914,14 @@
    ]
   },
   "test_s7_gated_task": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "s7_npc"
    ]
   },
   "test_seating": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "dale",
@@ -4394,6 +4938,7 @@
    ]
   },
   "test_secret_leaks": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "mara",
@@ -4402,42 +4947,50 @@
    ]
   },
   "test_shared_desk": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host"
    ]
   },
   "test_sheet_marker": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host"
    ]
   },
   "test_side_door_gate": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "opener"
    ]
   },
   "test_side_door_gate_east_start": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "opener"
    ]
   },
   "test_simple_success": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_simple_vm_flag": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_social_board_indicators": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_social_deduction_a": {
+   "fightDifficulty": "standard",
    "hostile": {
     "ded_a_doorman": {
      "chaseSpeed": 145,
@@ -4455,7 +5008,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "ded_a_lookout": {
      "chaseSpeed": 145,
@@ -4473,7 +5028,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "ded_a_acolyte": {
      "chaseSpeed": 145,
@@ -4491,7 +5048,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     },
     "ded_a_warden": {
      "chaseSpeed": 130,
@@ -4509,7 +5068,9 @@
      "startHP": null,
      "attackDamage": 15,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 15,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -4524,6 +5085,7 @@
    ]
   },
   "test_social_deduction_b": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ded_b_haddad",
@@ -4535,6 +5097,7 @@
    ]
   },
   "test_social_deduction_c": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ded_c_ahmed",
@@ -4544,6 +5107,7 @@
    ]
   },
   "test_social_deduction_d": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ded_d_chen",
@@ -4557,6 +5121,7 @@
    ]
   },
   "test_social_deduction_icons": {
+   "fightDifficulty": "standard",
    "hostile": {
     "c9_guard": {
      "chaseSpeed": 145,
@@ -4574,7 +5139,9 @@
      "startHP": null,
      "attackDamage": 10,
      "attackRange": 32,
-     "attackCooldown": 2000
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false
     }
    },
    "defaultNpcs": [
@@ -4587,24 +5154,28 @@
    ]
   },
   "test_social_docs_proof": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "mara_quill"
    ]
   },
   "test_social_episode": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host"
    ]
   },
   "test_social_freetext": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ft_host"
    ]
   },
   "test_social_m5_channels": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "pat_desk",
@@ -4612,16 +5183,19 @@
    ]
   },
   "test_social_p7_channels": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_social_p9": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "p9_host"
    ]
   },
   "test_social_slice": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "brandt_desk",
@@ -4630,16 +5204,19 @@
    ]
   },
   "test_table_items": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_takeover_clock": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ep_host"
    ]
   },
   "test_timer_system": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "hax_phone",
@@ -4647,34 +5224,40 @@
    ]
   },
   "test_triage_message_globals": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "tmg_checker"
    ]
   },
   "test_unlock_gaps": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "test_courier"
    ]
   },
   "test_unlock_silence": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "test_warden"
    ]
   },
   "test_vertical_layout": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "test_voice_fx": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "ghost"
    ]
   },
   "test_wearable": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "kim",
@@ -4682,10 +5265,12 @@
    ]
   },
   "timed_messages_example": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   },
   "title-screen-demo": {
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
   }

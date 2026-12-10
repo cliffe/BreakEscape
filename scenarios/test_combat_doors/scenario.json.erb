@@ -1,0 +1,78 @@
+{
+  "scenario_id": "test_combat_doors",
+  "scenario_name": "Test: combat doors",
+  "scenario_brief": "TEST: fight difficulty across a door.\n\nTwo unlocked rooms, one authored guard in each (attackDamage 30, standard difficulty). Turn Story mode on in the menu, walk through the door, and the damage in both rooms follows at the room change. Used by the combat rework live proof; nothing here unlocks anything.",
+  "endGoal": "Demo only: toggle Story mode, change room, read the guards' damage.",
+  "startRoom": "door_a",
+  "startPosition": {
+    "x": 5,
+    "y": 5
+  },
+  "globalVariables": {},
+  "rooms": {
+    "door_a": {
+      "type": "room_office",
+      "door_sign": "Room A",
+      "connections": {
+        "north": "door_b"
+      },
+      "npcs": [
+        {
+          "id": "door_guard_a",
+          "displayName": "Door Guard A",
+          "npcType": "person",
+          "position": {
+            "x": 1,
+            "y": 8
+          },
+          "spriteSheet": "derek_lawson",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": {
+              "startHostile": true,
+              "leash": true,
+              "chaseRange": 60,
+              "aggroDistance": 40,
+              "attackDamage": 30,
+              "attackCooldown": 3200
+            }
+          }
+        }
+      ],
+      "objects": []
+    },
+    "door_b": {
+      "type": "room_office",
+      "door_sign": "Room B",
+      "connections": {
+        "south": "door_a"
+      },
+      "npcs": [
+        {
+          "id": "door_guard_b",
+          "displayName": "Door Guard B",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 8
+          },
+          "spriteSheet": "derek_lawson",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": {
+              "startHostile": true,
+              "leash": true,
+              "chaseRange": 60,
+              "aggroDistance": 40,
+              "attackDamage": 30,
+              "attackCooldown": 3200
+            }
+          }
+        }
+      ],
+      "objects": []
+    }
+  }
+}

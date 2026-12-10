@@ -9,6 +9,34 @@
 // health bar opens part-full ("starts weakened"). Ignored unless it is a positive number below maxHP.
 export const HOSTILE_STAT_KEYS = ['attackDamage', 'maxHP', 'attackCooldown', 'attackRange', 'startHP'];
 
+export const FIGHT_DIFFICULTIES = ['story', 'standard', 'hard'];
+
+/**
+ * True when the scenario has at least one NPC with a raw behavior.hostile object (an authored fight).
+ * The live bootstrap scenario carries no room NPCs (each room's NPCs arrive with the room, through the lazy
+ * loader), so loadedNpcs (the NPC manager's records so far) is read as well.
+ */
+export function scenarioAuthorsHostiles(scenario, loadedNpcs) {
+  const lists = [];
+  if (loadedNpcs && typeof loadedNpcs[Symbol.iterator] === 'function') lists.push([...loadedNpcs]);
+  if (Array.isArray(scenario?.npcs)) lists.push(scenario.npcs);
+  for (const room of Object.values(scenario?.rooms || {})) {
+    if (Array.isArray(room?.npcs)) lists.push(room.npcs);
+  }
+  return lists.some(list => list.some(n => n?.behavior?.hostile && typeof n.behavior.hostile === 'object'));
+}
+
+/**
+ * The fight difficulty in force: the Story toggle first, then combat.fightDifficulty, then story when no
+ * NPC authors a hostile block (every ca* episode and lab), else standard.
+ * input: { storyToggle, scenarioValue, authorsHostiles }.
+ */
+export function resolveFightDifficulty({ storyToggle, scenarioValue, authorsHostiles } = {}) {
+  if (storyToggle === true) return 'story';
+  if (FIGHT_DIFFICULTIES.includes(scenarioValue)) return scenarioValue;
+  return authorsHostiles ? 'standard' : 'story';
+}
+
 /** The HP a fresh (unhurt) NPC begins with: startHP when it is a positive number below maxHP, else maxHP. */
 export function startingHP(maxHP, startHP) {
   return (typeof startHP === 'number' && startHP > 0 && startHP < maxHP) ? startHP : maxHP;
@@ -21,6 +49,11 @@ export function startingHP(maxHP, startHP) {
 export function parseHostileConfig(config, deps) {
   const { combatConfig, resolveChaseRange } = deps;
   return {
+    // The raw scenario had a behavior.hostile object: an authored NPC. Without it the NPC is a bystander
+    // (a calm NPC punched into a fight) and the fight difficulty dial leaves its numbers alone.
+    authored: !!config.hostile && typeof config.hostile === 'object',
+    // attackDamage was written in the scenario (attackDamage below is 10 by default for everyone)
+    attackDamageAuthored: typeof config.hostile?.attackDamage === 'number' && config.hostile.attackDamage > 0,
     startHostile: config.hostile?.startHostile || false,
     influenceThreshold: config.hostile?.influenceThreshold || -50,
     chaseSpeed: config.hostile?.chaseSpeed || 145,
@@ -68,7 +101,9 @@ export function parseHostileConfig(config, deps) {
  * The NPC's configured combat numbers: its behavior's hostile config first
  * (npc-behavior.js parseConfig), then the config passed to setNPCHostile.
  * Only positive numbers count; anything else is left out.
- * deps: { behaviorHostile (that parsed block, or undefined), globals, evaluateGlobalCondition }.
+ * deps: { behaviorHostile (that parsed block, or undefined), globals, evaluateGlobalCondition, damageScale }.
+ * damageScale (the fight difficulty's damage factor, default 1) scales only an authored attackDamage (min 1,
+ * never HP). stats.bystander is true unless the NPC's raw config had a hostile block.
  */
 export function configuredHostileStats(npcId, config, deps) {
   const fromBehavior = deps.behaviorHostile || {};
@@ -82,10 +117,21 @@ export function configuredHostileStats(npcId, config, deps) {
     if (row) matched = row;
   }
   const stats = {};
+  const authored = fromBehavior.authored === true || config?.authored === true;
   for (const key of HOSTILE_STAT_KEYS) {
-    const value = [matched[key], fromBehavior[key], config?.[key]].find(v => typeof v === 'number' && v > 0);
-    if (value !== undefined) stats[key] = value;
+    const sources = [matched[key], fromBehavior[key], config?.[key]];
+    const at = sources.findIndex(v => typeof v === 'number' && v > 0);
+    if (at < 0) continue;
+    let value = sources[at];
+    if (key === 'attackDamage' && authored) {
+      const written = at === 0 || (at === 1 && fromBehavior.attackDamageAuthored === true)
+        || (at === 2 && config?.attackDamageAuthored === true);
+      const scale = deps.damageScale;
+      if (written && typeof scale === 'number' && scale > 0 && scale !== 1) value = Math.max(1, Math.round(value * scale));
+    }
+    stats[key] = value;
   }
+  stats.bystander = !authored;
   return stats;
 }
 
@@ -103,6 +149,8 @@ export function createHostileState(npcId, config, deps) {
     attackDamage: cfg.attackDamage || npc.defaultPunchDamage,
     attackRange: cfg.attackRange || npc.defaultPunchRange,
     attackCooldown: cfg.attackCooldown || npc.defaultAttackCooldown,
-    lastAttackTime: 0
+    lastAttackTime: 0,
+    // No hostile block authored: today's behaviour under every fight difficulty (see COMBAT_PLAN slice 1)
+    bystander: cfg.bystander !== false
   };
 }

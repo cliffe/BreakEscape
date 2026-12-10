@@ -22,7 +22,7 @@ const js = join(root, 'public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'social-ca12-nudges-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
-    'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-messages.js',
+    'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js', 'minigames/inbox-triage/triage-messages.js',
     'minigames/inbox-triage/triage-flags.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js',
     'minigames/inbox-triage/triage-comparison.js', 'minigames/landing-page-builder/landing-page-render.js',
     'minigames/landing-page-builder/landing-page-model.js',

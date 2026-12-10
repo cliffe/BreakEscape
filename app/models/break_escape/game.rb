@@ -3050,11 +3050,44 @@ module BreakEscape
       mark.call(room['objects'])
     end
 
+    FIGHT_DIFFICULTIES = %w[story standard hard].freeze
+
+    # The fight difficulty the scenario itself calls for, decided over the whole scenario (every room's
+    # NPCs, which the bootstrap strips): an explicit combat.fightDifficulty wins, else "standard" when any
+    # NPC authors a behavior.hostile block, else "story". The browser adds only the player's Story toggle
+    # on top (hostile-config.js resolveFightDifficulty). One word from a fixed set: it says nothing about
+    # which room holds a hostile. Mirrors scenarioAuthorsHostiles in systems/hostile-config.js.
+    # The client learns one bit from it: whether any NPC is hostile-capable. Account-only NPCs (no person
+    # behind them) are skipped.
+    def resolved_fight_difficulty
+      combat = scenario_data['combat']
+      dial = combat.is_a?(Hash) ? combat['fightDifficulty'] : nil
+      return dial if FIGHT_DIFFICULTIES.include?(dial)
+
+      lists = [scenario_data['npcs']]
+      rooms = scenario_data['rooms']
+      lists.concat(rooms.values.map { |room| room.is_a?(Hash) ? room['npcs'] : nil }) if rooms.is_a?(Hash)
+      authors = lists.any? do |list|
+        list.is_a?(Array) && list.any? { |n| n.is_a?(Hash) && !AccessIdentities.account_only?(n) && n['behavior'].is_a?(Hash) && n['behavior']['hostile'].is_a?(Hash) }
+      end
+      authors ? 'standard' : 'story'
+    end
+
     def filtered_scenario_for_bootstrap
       # Returns scenario data without room contents for lazy-loading
       # This significantly reduces initial payload by only sending metadata
       filtered = scenario_data.deep_dup
       self.class.strip_pinned_sprite!(filtered) # tooling state, not for the browser
+
+      # The fight difficulty over the whole scenario (the NPCs are stripped below, so the browser
+      # cannot work it out from rooms it has not loaded). A plain word, never in player_state.
+      # Sent only when it is not "story": the client's own fallback (no hostile authored, or the explicit
+      # combat.fightDifficulty already in this hash) also gives "story", so a scenario with no hostiles
+      # keeps a byte-identical bootstrap (the ops goldens compare it).
+      resolved = resolved_fight_difficulty
+      unless resolved == 'story'
+        filtered['combat'] = (filtered['combat'].is_a?(Hash) ? filtered['combat'] : {}).merge('resolvedFightDifficulty' => resolved)
+      end
 
       # Character atlases the client should preload. NPCs are stripped below, so
       # send only their sprite keys (see public/break_escape/js/systems/character-textures.js).

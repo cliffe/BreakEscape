@@ -588,6 +588,7 @@
       "description": "Opt-in combat tuning (systems/player-combat.js). Absent: unchanged behaviour.",
       "properties": {
         "punchKnockbackPx": { "type": "number", "minimum": 0, "maximum": 62, "description": "How far a landed player punch pushes the foe back, in pixels. Default is about 62, past the 32 px punch reach; 24 keeps the foe in reach for a follow-up punch. 0 means no push." },
+        "fightDifficulty": { "type": "string", "enum": ["story", "standard", "hard"], "description": "Fight difficulty dial (combat rework, slice 1). Scales the damage of NPCs that author a behavior.hostile block with an attackDamage (story x0.6, standard x1, hard x1.4); never HP, never a punched bystander. Absent: story when no NPC authors a hostile block, else standard. A player's Story toggle (display settings) overrides it." },
         "holdWhileConfirm": { "type": "boolean", "description": "When true, hostile NPCs hold their attacks (no new windup, a running one does not land) while a blocking game confirm dialog is open, so the player cannot be knocked out behind it. Default false: attacks carry on (systems/npc-attack-guard.js)." },
         "respawnCheckpoint": {
           "description": "Opt-in (core/respawn-checkpoint.js): after a KO Respawn, boot into this room at tile x,y instead of startRoom/startPosition, so a finale fight is not a long walk away. The room is built, revealed and its NPCs loaded as if the player had walked in; other rooms load as the save has them. May be a list of {room, x, y, whenGlobal}: the last entry whose whenGlobal holds wins (no whenGlobal always holds). Absent: the usual spawn.",
@@ -4140,6 +4141,33 @@
             "stage": {"type": ["string", "null"], "enum": ["pre", "post", null], "description": "Set on a check mission only"},
             "reportAlwaysVisible": {"type": "boolean", "description": "Reserved, not read: accepted but nothing reads it."},
             "callsFrom": {"type": "string", "description": "A social.pretextNpcs callId whose knows ids the calls' claims resolve to. Omitted: any pretextNpcs entry's knows"},
+            "deskMode": {
+              "type": "object",
+              "description": "ca12 walk-in (E1c): the defend stage is played in the scenario's own conversations, so the kiosk shows a plain status panel instead of the triage round. The runner writes startGlobal true once, when the defend stage first renders. Each item names the globals the conversations write: verdict (trust, verify, delete or report), flags (a tell id list joined by commas, '-' for none picked, or 'none') and done (true when that item is finished). When every done global is true the runner scores the answers, saves the round and opens the debrief. defendOnly only. Linted by awareness.rb",
+              "required": ["startGlobal", "items"],
+              "properties": {
+                "startGlobal": {"type": "string", "minLength": 1, "description": "A declared global; the runner writes it true when the desk opens"},
+                "items": {
+                  "type": "object",
+                  "x-id-map": false,
+                  "minProperties": 1,
+                  "description": "{ <defend set message id>: { verdict, flags, done } }",
+                  "additionalProperties": {
+                    "type": "object",
+                    "required": ["verdict", "flags", "done"],
+                    "properties": {
+                      "verdict": {"type": "string", "minLength": 1},
+                      "flags": {"type": "string", "minLength": 1},
+                      "done": {"type": "string", "minLength": 1}
+                    },
+                    "patternProperties": {"^_": {}},
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "patternProperties": {"^_": {}},
+              "additionalProperties": false
+            },
             "practice": {
               "type": "object",
               "description": "caepfix: the shared practice slot (ca11 sender task, ca17 week). A registered scene that runs FIRST in the defend stage, ahead of the sort drill, concern form, privacy panel and inbox, in a defendOnly twin too. The scene reports { finished: true } when the learner is through; the runner then keeps only practice: { done: true }, so a reopen or reload skips it. X keeps nothing and the slot restarts. The scene gets `params` plus variant, playLanded and unsafeBeats. Linted by awareness.rb",
@@ -4361,6 +4389,7 @@
             "endCardHabit": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The single habit line shown on a debrief episode's end card (ending-check.js showCaConclusion, via episode-starter.js episodeEndRecap). One concrete action in plain English, 8 to 15 words. Falls back to habitLine where only that is set; the long mondayCard is never machine-truncated onto the card"},
             "debriefCardsFold": {"type": "boolean", "description": "ca19 m3 (opt-in): a debrief card whose verdict earned full points keeps its title, 'You chose' line, any route line and every missed 'Look for:' row, and folds the caught rows, the score and any why-right line into a closed details (debrief-view.js .aw-card-fold; no details when nothing is left to fold). Cards with a wrong or unknown verdict stay open. For an episode whose immediate feedback already showed the same text. Absent or false: cards are drawn in full"},
             "debriefCardsFoldLabel": {"type": "string", "description": "The summary text of a folded debrief card (default 'Why'); only read with debriefCardsFold"},
+            "weakestFirst": {"type": "boolean", "description": "ca12 m4 (opt-in): true puts the weakest-skill line ('The tell most often missed ...') straight after the score summary, before the per-item cards (debrief-view.js). Absent or false: it follows the cards"},
             "sandboxRecapReason": {"type": "boolean", "description": "ca19 m3 (opt-in): false leaves the 'where it led' line (flipMontageByChoice) out of the sandbox recap in the debrief, for an episode whose flip already showed it. Absent or true: the line is drawn"},
             "defendOnly": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
             "allRight": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The debrief line on a round with nothing to review (default 'You read every one of these the right way. Nothing to pick over here.'). Honoured by debrief-view.js; add here so an episode can set it (E19 B1)"},
@@ -4407,6 +4436,7 @@
             "flipCallIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip's intro when it shows a pretext call"},
             "flipHaulHeading": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "CA R5: the heading over the haul block (default: What you walked away with)"},
             "flipGuessIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "ENG-02: the flip's intro after a landed password guess (the guess stage), before flipAftermath"},
+            "desk": {"type": "object", "description": "ca12 walk-in: the reception desk panel of a defend.deskMode episode (desk-mode.js DESK_COPY); each line replaces its default", "properties": {"heading": {"type": "string"}, "status": {"type": "string", "description": "{n} items done of {total}; default 'Visitors seen: {n} of {total}'"}, "unscored": {"type": "string", "description": "Shown when every item is done but the round cannot be scored; default 'The desk round could not be scored. Tell your facilitator.'"}}, "patternProperties": {"^_": {}}, "additionalProperties": false},
             "flipPageIntroByHost": {"type": "object", "additionalProperties": {"type": "string"}, "description": "A fake-check flip's page intro per chosen host option id (check.hosts[].id), used instead of flipPageIntro when the id matches; any other host keeps flipPageIntro"},
             "debriefHostLineByHost": {"type": "object", "additionalProperties": {"type": "string"}, "description": "D286: one debrief line per chosen fake-check host option id (check.hosts[].id), drawn after the concept panels; no chosen host, or an id with no entry, draws nothing"},
             "flipDefenderLineByHost": {"type": "object", "additionalProperties": {"type": "string"}, "description": "A fake-check flip's defender line per chosen host option id (check.hosts[].id); any other host keeps flipDefenderLine"},

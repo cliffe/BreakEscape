@@ -232,7 +232,7 @@ test('live path: episode runner _rescoreDefend carries the map and the flag', as
     const { EpisodeRunnerMinigame } = await mod('minigames/episode-runner/episode-runner-minigame.js');
     const { messages } = buildTriageMessages(ca19, { globals: {} });
     const kept = deleteRansom(messages);
-    const rescore = (set) => EpisodeRunnerMinigame.prototype._rescoreDefend.call({ defendSet: set, globals: {}, mailState: null, social: { triageSets: [set] } }, kept);
+    const rescore = (set) => EpisodeRunnerMinigame.prototype._rescoreDefend.call({ defendSet: set, globals: {}, _scoreAnswers: EpisodeRunnerMinigame.prototype._scoreAnswers, deps: { passPercent: () => 0 }, mailState: null, social: { triageSets: [set] } }, kept);
     const on = rescore(ca19);
     assert.equal(on.phishCaught, 3);
     assert.equal(on.answers.find((a) => a.id === 'e19_ransom_note').notCaught, true);
