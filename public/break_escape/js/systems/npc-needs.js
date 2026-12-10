@@ -6173,7 +6173,9 @@ export function createEngineWorld() {
                     // After a reload her trip starts over and the server write repeats harmlessly; the
                     // events must not. The server answers alreadyUnlocked when this run already held the
                     // room before the call (survives a second device; Start over wipes it, so a new run
-                    // announces again), and the bridge then stays quiet (E-Gate R2 M2).
+                    // announces again), and the bridge then stays quiet (E-Gate R2 M2). A retry of this
+                    // page's own unlock (lost answer, or the room failed to load) is not a repeat: the
+                    // bridge's repeat says so, and the events still fire once (E-Gate R3 m1).
                     const res = await W().NPCGameBridge?.unlockDoor?.(roomId, id, { quietIfRepeat: true });
                     if (!res?.success) {
                         const ns = W().npcNeedsSystem;
@@ -6181,7 +6183,7 @@ export function createEngineWorld() {
                         else if (typeof console !== 'undefined') console.warn(`[needs] unlock refused for ${id} → ${roomId}`);
                         return settle(false, 'open_refused');
                     }
-                    repeat = res.alreadyUnlocked === true;
+                    repeat = typeof res.repeat === 'boolean' ? res.repeat : res.alreadyUnlocked === true;
                 }
                 if (typeof W().loadRoom !== 'function') return settle(false, 'no_door');
                 await W().loadRoom(roomId);
