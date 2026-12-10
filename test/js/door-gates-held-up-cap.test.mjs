@@ -247,3 +247,47 @@ test('two guards on one gate: the clock runs while either is near', () => {
 test('heldUpCapMs: true means the default cap, not 1 ms', () => {
     assert.equal(normaliseGate({ openFor: ['guard'], heldUpCapMs: true }).heldUpCapMs, HELD_UP_CAP_MS);
 });
+
+// Lap round the player's body: the guard is waiting for `nearMs`, then out of range for `awayMs`,
+// over and over. Every gap is one the held-up clock rides over (under 1.5 s).
+const lap = (s, from, to, nearMs, awayMs) => {
+    for (let t = from, phase = 0; t <= to; t += 100) {
+        phase = (t - from) % (nearMs + awayMs);
+        const near = phase < nearMs;
+        s.guard.x = near ? GUARD_NEAR.x : 300; s.guard.y = near ? GUARD_NEAR.y : 300;
+        s.behaviour.wantsCross = true;
+        s.gates.update(t);
+        if (s.behaviour.turnBacks.length) return t;
+    }
+    return null;
+};
+
+test('lap round the body: gaps under 1.5 s keep the turn-back clock, which fires before the cap', () => {
+    const s = setup({ player: NEAR });
+    const at = lap(s, 0, HELD_UP_CAP_MS + 1000, 1200, 800);
+    assert.ok(at !== null, 'turned back');
+    assert.ok(at >= GUARD_TURN_BACK_MS && at < GUARD_TURN_BACK_MS + 1500, `turn-back near 5 s, got ${at}`);
+    assert.ok(at < HELD_UP_CAP_MS, 'before the cap');
+    assert.equal(s.events.filter(e => e[0] === 'npc_held_up_released').length, 0, 'the cap never released her');
+    assert.equal(s.events.filter(e => e[0] === 'door_gate_guard_turned_back').length, 1);
+    assert.equal(s.g.open, false);
+});
+
+test('a gap over 1.5 s resets the turn-back clock', () => {
+    const s = setup({ player: NEAR });
+    // 2 s near, 2 s away: each gap is over the tolerance, so no wait ever reaches 5 s
+    const at = lap(s, 0, GUARD_TURN_BACK_MS + 2500, 2000, 2000);
+    assert.equal(at, null, 'no turn-back while the clock keeps restarting');
+    // A single long gap midway also starts it over
+    // (cap raised so only the turn-back clock is in play)
+    const s2 = setup({ gate: { openFor: ['guard'], openRadius: 56, holdMs: 2500, playerMayPassIf: 'disguised', heldUpCapMs: 60000 }, player: NEAR });
+    s2.guard.x = GUARD_NEAR.x; s2.guard.y = GUARD_NEAR.y;
+    tick(s2.gates, 0, 3000);
+    s2.guard.x = 300; s2.guard.y = 300;
+    tick(s2.gates, 3100, 5200);
+    s2.guard.x = GUARD_NEAR.x; s2.guard.y = GUARD_NEAR.y;
+    tick(s2.gates, 5300, 5300 + GUARD_TURN_BACK_MS - 200);
+    assert.equal(s2.behaviour.turnBacks.length, 0, 'five seconds counted from the return, not from the first wait');
+    tick(s2.gates, 5300 + GUARD_TURN_BACK_MS - 100, 5300 + GUARD_TURN_BACK_MS + 300);
+    assert.equal(s2.behaviour.turnBacks.length, 1);
+});

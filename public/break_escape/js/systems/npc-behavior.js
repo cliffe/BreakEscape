@@ -1490,6 +1490,7 @@ export class NPCBehavior {
                             console.log(`✅ [${this.npcId}] Recalculated path with ${path.length} waypoints after collision`);
                         } else {
                             console.warn(`⚠️ [${this.npcId}] Path recalculation failed after collision`);
+                            this._haltNearHeldGate();   // no path: stand if a held gate is near (door-gates heldGateNear)
                         }
                     }
                 );
@@ -1553,8 +1554,10 @@ export class NPCBehavior {
             (intervalElapsed && (!this._isWaypointPatrol() || this._patrolStalled(time)))) {
             // Don't fire another findWorldPath while one is already in flight, and
             // respect the retry backoff set after a failed path request.
-            if (this._pathfindingInProgress) return;
-            if (this._pathRetryAfter > 0 && time < this._pathRetryAfter) return;
+            // With no path to follow she stands: a body left at its last walking velocity
+            // glides through anything with no collider, a shut gate included (live game 19876)
+            if (this._pathfindingInProgress) { if (this.currentPath.length === 0) this._haltNearHeldGate(); return; }
+            if (this._pathRetryAfter > 0 && time < this._pathRetryAfter) { this._haltNearHeldGate(); return; }
             this.chooseNewPatrolTarget(time);
             return;
         }
@@ -1630,6 +1633,13 @@ export class NPCBehavior {
                 return; // Let next frame handle the new waypoint
             }
 
+            // The next step takes her onto a gate doorway that is shut and held against her
+            // (door-gates heldGateAhead)? Wait at its edge: the guard clocks run while she
+            // does, the turn-back fails a needs trip as gate_held, and she walks on when the
+            // gate is no longer held. Without this a needs path planned straight through the
+            // carved doorway crosses the shut gate (nothing collides with it).
+            if (this._waitAtHeldGate(nextWaypoint, pnx, pny)) return;
+
             // Wedged on the way (a corner, a prop, another NPC)? Recover rather
             // than push at it for ever.
             if (this._checkPathStuck(time)) return;
@@ -1658,6 +1668,23 @@ export class NPCBehavior {
             // No path found, choose new target
             this.chooseNewPatrolTarget(time);
         }
+    }
+
+    /**
+     * Halt before a held shut gate (see the call in updatePatrol). Only an NPC whose move
+     * wants this very gate (wantsToCrossGate) waits: door-gates times that wait, so it always
+     * ends in a turn-back or a release. Re-arms the stuck watch so the wait is not read as
+     * a wedge.
+     * @returns {boolean} true when she is waiting this frame
+     */
+    _waitAtHeldGate(nextWaypoint, x, y) {
+        const gates = window.doorGates;
+        if (typeof gates?.heldGateAhead !== 'function') return false;
+        const gate = gates.heldGateAhead(this.npcId, { x, y }, nextWaypoint);
+        if (!gate || !this.wantsToCrossGate(gate)) return false;
+        this._stuckWatch = null;
+        this._haltForRoute();
+        return true;
     }
 
     /**
@@ -1796,6 +1823,7 @@ export class NPCBehavior {
                 this.pathFollowingActive = true;
             } else {
                 this._keepRouteLeg(target);
+                this._haltNearHeldGate();
                 this.currentPath = [];
                 this.patrolTarget = null;
                 this.pathFollowingActive = false;
@@ -2417,6 +2445,7 @@ export class NPCBehavior {
                     // (e.g. an NPC or object that was blocking a tile may have moved).
                     this._pathRetryAfter = this.clockNow() + 2000;
                     console.warn(`⚠️ [${this.npcId}] No path found to waypoint, will retry in 2s`);
+                    this._haltNearHeldGate();   // no path: stand if a held gate is near (door-gates heldGateNear)
                     this.currentPath = [];
                     this.patrolTarget = null;
                     this.pathFollowingActive = false;
@@ -2583,6 +2612,7 @@ export class NPCBehavior {
                     if (this._approachRouteGate(pathfindingManager, [currentSegment.room])) return;
                     console.warn(`⚠️ [${this.npcId}] Waypoint (${nextWaypoint.x}, ${nextWaypoint.y}) in ${currentSegment.room} unreachable, retrying in 2s`);
                     this._pathRetryAfter = this.clockNow() + 2000;
+                    this._haltNearHeldGate();   // no path: stand if a held gate is near (door-gates heldGateNear)
                     this.currentPath = [];
                     this.patrolTarget = null;
                     this.pathFollowingActive = false;
@@ -2634,6 +2664,7 @@ export class NPCBehavior {
                 this.pathIndex = 0;
                 this.pathFollowingActive = true;
             } else {
+                this._haltNearHeldGate();
                 this._pathRetryAfter = this.clockNow() + 2000;
                 this.currentPath = [];
                 this.patrolTarget = null;
@@ -2663,6 +2694,27 @@ export class NPCBehavior {
             this._routeWallRooms.add(roomId);
             console.log(`🧱 [${this.npcId}] Wall collisions added for room ${roomId}`);
         }
+    }
+
+    /**
+     * No path to follow: stand still if a shut gate held against this openFor walker is near
+     * (door-gates heldGateNear). A body left on its last walking velocity glides through the
+     * gate, which has no collider for an NPC (live game 19876). Any other walker, or a gate
+     * that is not held, is left exactly as before.
+     * @returns {boolean} true when she was halted
+     */
+    _haltNearHeldGate() {
+        const gates = window.doorGates;
+        if (typeof gates?.heldGateNear !== 'function') return false;
+        // A scripted walk (walk-in/walk-out) is not held: it behaves as it did before gate-hold
+        if (this._walk) return false;
+        // Known limit (GATE_HOLD review m4): only a held gate halts a no-path glide. Everywhere
+        // else a failed replan still keeps the last velocity for the retry back-off; BE0's
+        // re-path fix covers the general case.
+        const { x, y } = this.npcBodyPos();
+        if (!gates.heldGateNear(this.npcId, { x, y })) return false;
+        this._haltForRoute();
+        return true;
     }
 
     /** Stop walking and idle (waiting on a route action or an unloaded room). */
@@ -2810,14 +2862,9 @@ export class NPCBehavior {
     wantsToCrossGate(gate) {
         // A walk-in/walk-out walker (npc-walk.js) wants to cross a gate between the room he
         // is in and the walk's far room.
-        const walk = this._walk;
-        if (walk) {
-            const here = this.roomId;
-            const far = walk.farRoom;
-            if (!here || !far || here === far) return false;
-            const rooms = [gate?.roomId, gate?.connectedRoom];
-            return rooms.includes(here) && rooms.includes(far);
-        }
+        // They are scripted story movement and are excluded from the gate hold (owner call,
+        // GATE_HOLD review M1): they never wait at a held gate and behave as on main.
+        if (this._walk) return false;
         // A needs trip (E-Gate item 3) wants to cross the gate joining the room it is in and the
         // room the trip ends in. Runs though _stopOnArrival is set (the needs move is in flight).
         if (this._moveOwner === 'needs' && this._stopOnArrival && this._moveDestRoom) {
