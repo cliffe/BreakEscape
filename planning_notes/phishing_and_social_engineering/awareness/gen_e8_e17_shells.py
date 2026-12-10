@@ -706,7 +706,7 @@ EPISODES = {
                    'keywords': ['Physical security', 'Social engineering', 'Security awareness', 'Tailgating']}],
         'defend': {
             'name': 'Visitor and tailgater: the reception desk',
-            'brief': "You're on a training day at Merrin & Sallow Architects. You're covering the reception desk, and visitors arrive one at a time: some are expected, some are not, and one or two are trying to talk their way in. Handle each one, and check or report anyone who pushes past a check. Checking or reporting when you're unsure is always fine and never marked down.",
+            'brief': "You're on a training day at Merrin & Sallow Architects. You're covering the reception desk, and visitors arrive one at a time: some are expected, some are not, and one or two are trying to talk their way in. Handle each one, and check or report anyone who pushes past a check. Checking first is always safe.",
             'endGoal': 'Work the reception desk at the training kiosk.',
             'aim': ('reception_desk_aim', 'Cover the reception desk', 'Work through the visitors at the reception desk at the training kiosk.'),
             'task': ('work_reception_desk', 'Work through the reception desk'),

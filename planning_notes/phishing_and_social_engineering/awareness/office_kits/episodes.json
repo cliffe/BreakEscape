@@ -109,6 +109,9 @@
       "attack": true,
       "stepAway": true,
       "keyMessage": "e12_call_tailgater",
+      "messageGlobals": {
+        "e12_call_fire_inspector": "kit_ca12_hivis_caught"
+      },
       "hostLine": true
     },
     {
@@ -124,6 +127,9 @@
       "attack": false,
       "stepAway": false,
       "keyMessage": "e12_call_tailgater",
+      "messageGlobals": {
+        "e12_call_fire_inspector": "kit_ca12_hivis_caught"
+      },
       "hostLine": true,
       "why": "Defend-only twin, tier S: kit room, ambient pair, pool, stubs; one host line; no lobby, no visitor, no screen beat, no panel, no step-away, no set piece."
     },
@@ -141,6 +147,9 @@
       "attack": true,
       "stepAway": false,
       "keyMessage": "e12_call_tailgater",
+      "messageGlobals": {
+        "e12_call_fire_inspector": "kit_ca12_hivis_caught"
+      },
       "hostLine": true
     },
     {
