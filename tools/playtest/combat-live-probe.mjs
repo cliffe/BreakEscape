@@ -50,7 +50,7 @@ const cueTraceFile = arg('cue-trace', null);           // write per-frame cue/la
 const pool = readFileSync(gamesFile, 'utf8').split(/\s+/).filter(Boolean);
 const usedGames = [];
 
-const KNOWN = ['mash', 'mash-approach', 'stand', 'block-hold', 'read', 'read-human', 'q-mash', 'q-mash-slow', 'q-mash-steady', 'guess-early', 'q-hold', 'kite', 'retreat', 'combo'];
+const KNOWN = ['mash', 'mash-approach', 'stand', 'block-hold', 'read', 'read-human', 'q-mash', 'q-mash-slow', 'q-mash-steady', 'guess-early', 'read-punch', 'q-hold', 'kite', 'retreat', 'combo'];
 const touch = process.argv.includes('--touch');       // 390x844 with touch: Q taps become CDP touchStart/touchEnd on the Block button
 const tapMs = Number(arg('tap-ms', '1800'));           // q-mash-steady period: the top lock step plus 50 ms (standard key 1750 + 50; story key 2625 + 50 = 2675)
 const shotPrefix = arg('shots', null);                 // screenshot prefix: first PARRY on screen, and the strain pips when two are lit
@@ -219,7 +219,7 @@ async function fight(npcId, policy, run = 0) {
 
     // walking: toward the NPC whenever out of reach (every policy walks in; stand then stands)
     // block-hold and read close to punch range (32 px) before they jab: an idle NPC at 35 to 40 px is inside 'adj' but outside the punch reach
-    const approaching = (policy === 'block-hold' || policy === 'read' || policy === 'read-human' || policy === 'guess-early' || policy === 'q-hold') ? dist > 32 : !adj;
+    const approaching = (policy === 'block-hold' || policy === 'read' || policy === 'read-human' || policy === 'guess-early' || policy === 'read-punch' || policy === 'q-hold') ? dist > 32 : !adj;
     if (policy === 'kite') {
       // Plan kite: step in, punch once, step out. After each punch (or whenever the NPC is winding up or swinging inside 70 px) retreat to
       // 70 px and wait out its swing and rest; step back in only once the NPC is idle and its rest is over, then punch once more.
@@ -252,7 +252,7 @@ async function fight(npcId, policy, run = 0) {
       // jab, jab, cross at the combo's own pace (450 ms apart), then a pause, whenever adjacent: the cross that breaks a guard
       if (adj && now >= nextF) { comboLeft = comboLeft > 0 ? comboLeft - 1 : 2; nextF = now + (comboLeft === 0 ? 1100 : 450); await pressF(); }
     }
-    else if (policy === 'read' || policy === 'read-human' || policy === 'guess-early') {
+    else if (policy === 'read' || policy === 'read-human' || policy === 'guess-early' || policy === 'read-punch') {
       // Slice 4: tap Q on the white step (read: at once, the ceiling; read-human and guess-early: a human latency after it), then throw
       // jab, jab, cross in the stagger a parry opens (or in the ordinary recovery). The latency is drawn per swing (seeded by run and swing,
       // centred on 250 ms, clipped to 250 +/- 100) and counted from the frame the page first showed the cue, minus the loop's own delay.
@@ -260,11 +260,11 @@ async function fight(npcId, policy, run = 0) {
       if (policy === 'guess-early' && s.phase === 'windup' && s.recId !== null && guessed !== s.recId && !qDown) { guessed = s.recId; await tapQ(60); }
       if (s.cue && s.recId !== null && tapped !== s.recId) {
         if (tapDueAt === 0) {
-          const lat = policy === 'read' ? 0 : humanLatency(run, s.recId);
+          const lat = (policy === 'read' || policy === 'read-punch') ? 0 : humanLatency(run, s.recId);
           lats.push(Math.round(lat));
           tapDueAt = (s.cueSeen ?? s.pn) + lat; // page clock
         }
-        if (s.pn >= tapDueAt - 20) { tapped = s.recId; tapDueAt = 0; await tapQ(80); } // 20 ms: the key goes down about one round trip after the check
+        if (s.pn >= tapDueAt - 20) { tapped = s.recId; tapDueAt = 0; await tapQ(80); if (policy === 'read-punch') setTimeout(() => pressF().catch(() => {}), 150); } // read-punch: a punch into the swing 150 ms after the tap, a hit-stop between the cue and the landing // 20 ms: the key goes down about one round trip after the check
       }
       if (attacking && !wasAttacking) comboLeft = 0;
       if (!attacking && wasAttacking) { comboLeft = 3; nextF = now + 100; }
