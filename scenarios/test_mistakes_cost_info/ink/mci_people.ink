@@ -28,7 +28,7 @@ Ada Quill: Evening, Inspector. Ask away.
 Ada Quill: I will not discuss that.
 ~ mci_ada_refused = true
 ~ mci_ada_press = true
--> ada_topics
++ [Fine.] -> ada_topics
 
 = ada_ben
 Ada Quill: Ben was in the hall all evening, I'm sure of it. #grant_fact:mci_hs_ben_hall
@@ -72,7 +72,7 @@ Ben Rowe: Inspector. I've been on the terrace most of the night.
 Ben Rowe: Not a word about that.
 ~ mci_ben_refused = true
 ~ mci_ben_press = true
--> ben_topics
++ [Fine.] -> ben_topics
 
 = ben_ada
 Ben Rowe: Ada has a wave tattoo on her wrist, if that helps. #grant_fact:mci_hs_ada_tattoo

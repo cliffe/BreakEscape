@@ -28,7 +28,7 @@ Gwen Pritchard: Ben Rowe, out on the terrace. #grant_fact:mci_ben_where
 Gwen Pritchard: I'm not saying anything about that.
 ~ mci_gwen_refused = true
 ~ mci_gwen_press = true
--> gwen_topics
++ [Fine.] -> gwen_topics
 
 = gwen_leave
 Gwen Pritchard: Mind how you go. #exit_conversation
