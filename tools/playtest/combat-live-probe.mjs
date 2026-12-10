@@ -1,0 +1,196 @@
+// Real-input combat probe (combat rework, Step 0c). Fights one NPC per fresh game under a fixed
+// policy and reports time to KO, damage taken and the attack outcome counters.
+//
+// Every input is a real key press through Playwright (page.keyboard.down / up: arrows to walk, F to punch,
+// Q to block), never a bridge shortcut. Reads come from window.__test.combat (observe, outcomes) and the
+// live systems. Needs a server on --port (tools/playtest/start-keyless-server.sh <port>; use a port from
+// 3700 to 3799, never 3000, 3001, 3085, 3086, 3098 or 3099) and a games file with one fresh game id
+// per fight (tools/playtest/new-game.sh <mission>; a fight is one game, because a KO'd NPC and the player's
+// HP are saved on the server).
+//
+//   node tools/playtest/combat-live-probe.mjs --port 3742 --games <file> \
+//     [--npcs arena_brawler,arena_guarded,arena_slugger,arena_cower] \
+//     [--policies mash,mash-approach,stand,block-hold,read] [--runs 3] [--out <json>] [--sprite <key>]
+//
+// BE_SPRITE: games are made with BE_SPRITE=<key> (new-game.sh pins it on the game's own row); pass the same
+// key as --sprite so the output records it, and the probe runs tools/playtest/restore-sprite.sh for every
+// game it used (a quiet no-op unless an older swap left a restore file), so the owner's own pick is never left changed.
+// Punch and swing lengths depend on the atlas, so the sprite is part of the result.
+//
+// Policies in this build: mash, mash-approach, stand, block-hold, read (before the parry slice: it blocks
+// like block-hold and throws jab, jab, cross in each NPC recovery). The slice 2 and 4 policies (kite, read-human,
+// guess-early, q-mash, q-mash-slow) are added by those slices.
+// fps is throttled to 20 with fixed steps on (window.__test.throttleFps(20)), so the timings quantise to 50 ms.
+import { createRequire } from 'node:module';
+import { readdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { homedir } from 'node:os';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
+const port = arg('port');
+const gamesFile = arg('games');
+if (!port || !gamesFile) { console.error('usage: combat-live-probe.mjs --port <n> --games <file> [--npcs a,b] [--policies p,q] [--runs N] [--out file] [--sprite key]'); process.exit(2); }
+if ([3000, 3001, 3085, 3086, 3098, 3099].includes(Number(port))) { console.error('refusing to use port', port); process.exit(2); }
+const npcs = arg('npcs', 'arena_brawler,arena_guarded,arena_slugger,arena_cower').split(',');
+const policies = arg('policies', 'mash,mash-approach,stand,block-hold,read').split(',');
+const runs = Number(arg('runs', '3'));
+const out = arg('out');
+const spriteKey = arg('sprite', process.env.BE_SPRITE || null);
+const maxMs = Number(arg('max-ms', '60000'));
+const pool = readFileSync(gamesFile, 'utf8').split(/\s+/).filter(Boolean);
+const usedGames = [];
+
+const KNOWN = ['mash', 'mash-approach', 'stand', 'block-hold', 'read'];
+for (const p of policies) if (!KNOWN.includes(p)) { console.error('unknown policy', p, 'known:', KNOWN.join(',')); process.exit(2); }
+
+const require = createRequire(join(root, 'package.json'));
+const { chromium } = require('playwright-core');
+const cache = join(process.env.PLAYWRIGHT_BROWSERS_PATH || join(homedir(), '.cache/ms-playwright'));
+const shell = readdirSync(cache).find((d) => d.startsWith('chromium_headless_shell'));
+const exe = process.env.PLAYWRIGHT_EXEC || join(cache, shell,
+  readdirSync(join(cache, shell)).find((d) => existsSync(join(cache, shell, d, 'chrome-headless-shell'))), 'chrome-headless-shell');
+
+const hash = (() => { try { return execFileSync('git', ['-C', root, 'rev-parse', '--short', 'HEAD']).toString().trim(); } catch { return null; } })();
+const browser = await chromium.launch({ headless: true, executablePath: exe, args: ['--autoplay-policy=no-user-gesture-required'] });
+let page = null;
+let lastThrottle = null;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function openGame() {
+  if (page) await page.close();
+  const id = pool.shift();
+  if (!id) throw new Error('--games ran out of game ids');
+  usedGames.push(id);
+  page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+  page.on('pageerror', (e) => console.error('page error:', e.message.slice(0, 200)));
+  await page.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch (e) {} });
+  await page.goto(`http://127.0.0.1:${port}/break_escape/games/${id}?skip_resume=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForFunction(() => window.gameScenario && window.rooms && window.__test?.combat && window.player?.body, null, { timeout: 120000 });
+  await page.waitForTimeout(3000);
+  // The title screen and the Mission Brief notes open on every load and block walking: close each with a real Escape
+  for (let i = 0; i < 12; i++) {
+    const open = await page.evaluate(() => window.__test?.minigame?.which?.()?.id ?? null);
+    if (!open) { await page.waitForTimeout(1000); if (!(await page.evaluate(() => window.__test?.minigame?.which?.()?.id ?? null))) break; continue; }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(1000);
+  }
+  const th = await page.evaluate(() => window.__test.throttleFps?.(20));
+  if (!th?.ok) console.error('throttleFps failed:', JSON.stringify(th));
+  lastThrottle = th;
+  return id;
+}
+
+// One read of everything a policy needs, in one round trip
+const look = (npcId) => page.evaluate((id) => {
+  let sp = null;
+  for (const r of Object.values(window.rooms || {})) { const s = (r.npcSprites || []).find((x) => x && x.npcId === id && !x.destroyed); if (s) { sp = s; break; } }
+  const pl = window.player;
+  const st = window.npcHostileSystem?.getState?.(id);
+  const rec = window.npcCombat?.attackRecord?.(id) || null;
+  return {
+    px: pl.x, py: pl.y, nx: sp?.x ?? null, ny: sp?.y ?? null,
+    pHp: window.playerHealth?.getHP?.(), pKo: !!window.playerHealth?.isKO?.(),
+    nHp: st?.currentHP ?? null, nKo: !!st?.isKO, hostile: !!st?.isHostile,
+    phase: rec?.phase ?? null, tele: !!window.attackTelegraph?.isActive?.(id),
+    attacking: !!window.npcCombat?.npcAttacking?.has?.(id),
+    sprite: window.breakEscapeConfig?.playerSprite || window.gameScenario?.player?.pinnedSprite || window.gameScenario?.player?.spriteSheet || null
+  };
+}, npcId);
+
+// Real keys. Arrows are held and swapped as the target moves; F and Q go down and up as a player's would.
+const held = new Set();
+async function setHeld(want) {
+  for (const k of [...held]) if (!want.has(k)) { await page.keyboard.up(k); held.delete(k); }
+  for (const k of want) if (!held.has(k)) { await page.keyboard.down(k); held.add(k); }
+}
+const steer = (s, stopPx) => {
+  const dx = s.nx - s.px, dy = s.ny - s.py, d = Math.hypot(dx, dy);
+  if (d <= stopPx) return new Set();
+  const want = new Set();
+  if (Math.abs(dx) > 14) want.add(dx > 0 ? 'ArrowRight' : 'ArrowLeft');
+  if (Math.abs(dy) > 14 || want.size === 0) want.add(dy > 0 ? 'ArrowDown' : 'ArrowUp');
+  return want;
+};
+let fDown = false;
+async function pressF() { if (fDown) return; fDown = true; await page.keyboard.down('f'); setTimeout(async () => { await page.keyboard.up('f').catch(() => {}); fDown = false; }, 60); }
+
+async function fight(npcId, policy) {
+  const gid = await openGame();
+  await page.evaluate((id) => { window.npcCombat?.resetOutcomes?.(id); window.__test.combat.observe?.(id); }, npcId);
+  const first = await look(npcId);
+  const t0 = Date.now(), startHp = first.pHp;
+  const res = { npcId, policy, game: gid, sprite: first.sprite, stoppedBecause: 'duration', playerDamage: 0, punchesLanded: 0, swingsSeen: 0, timeToKoMs: null };
+  let adjacentMs = 0, lastTick = t0, lastNpcHp = first.nHp, adjacentSeen = false;
+  let wasSeen = false, blocking = false, qUpAt = 0, comboLeft = 0, nextF = 0, wasAttacking = false, recoveryAt = 0;
+  const ADJ = 28;
+  for (;;) {
+    const now = Date.now();
+    const s = await look(npcId);
+    if (s.nx == null) { res.stoppedBecause = 'lost-sprite'; break; }
+    if (s.nKo) { res.stoppedBecause = 'npc-ko'; res.timeToKoMs = now - t0; break; }
+    if (s.pKo) { res.stoppedBecause = 'player-ko'; break; }
+    if (now - t0 >= maxMs) break;
+    const dist = Math.hypot(s.nx - s.px, s.ny - s.py);
+    const adj = dist <= ADJ + 12;
+    if (adj) { adjacentSeen = true; adjacentMs += now - lastTick; }
+    lastTick = now;
+    if (lastNpcHp != null && s.nHp != null && s.nHp < lastNpcHp) res.punchesLanded++;
+    lastNpcHp = s.nHp;
+    const attacking = s.phase !== null;
+
+    // walking: toward the NPC whenever out of reach (every policy walks in; stand then stands)
+    const approaching = !adj;
+    await setHeld(approaching ? steer(s, ADJ) : new Set());
+
+    if (policy === 'mash') { if (adjacentSeen) { if (now >= nextF) { nextF = now + 140; await pressF(); } } }
+    else if (policy === 'mash-approach') { if (now >= nextF) { nextF = now + 140; await pressF(); } }
+    else if (policy === 'block-hold' || policy === 'read') {
+      if (attacking && !blocking) { await page.keyboard.down('q'); blocking = true; }
+      if (blocking && !attacking && wasAttacking) { qUpAt = now + 100; }
+      if (blocking && !attacking && qUpAt && now >= qUpAt) {
+        await page.keyboard.up('q'); blocking = false; qUpAt = 0;
+        comboLeft = policy === 'read' ? 3 : 2; nextF = now + 100;
+      }
+      if (!blocking && !attacking && adj && comboLeft > 0 && now >= nextF) {
+        comboLeft--; nextF = now + (policy === 'read' ? 300 : 260); await pressF();
+      }
+    }
+    if (s.attacking && !wasSeen) res.swingsSeen++;
+    wasSeen = s.attacking;
+    wasAttacking = attacking;
+    await sleep(35);
+  }
+  await setHeld(new Set());
+  if (blocking) await page.keyboard.up('q');
+  const obs = await page.evaluate((id) => { const o = window.__test.combat.observeStop?.() || {}; return { fps: o.fps ?? null, frames: o.frames ?? null, counters: window.__test.combat.outcomes?.(id) ?? null }; }, npcId);
+  const end = await look(npcId);
+  res.playerDamage = Math.max(0, (startHp ?? 0) - (end.pHp ?? 0));
+  res.counters = obs.counters;
+  res.fps = lastThrottle?.after ?? null; // game steps per second under the throttle (the rAF rate stays near 60)
+  res.rafFps = obs.fps;
+  res.elapsedMs = Date.now() - t0;
+  res.adjacentMs = adjacentMs;
+  res.swingsPerMinAdjacent = adjacentMs > 2000 ? Math.round(((obs.counters?.started ?? res.swingsSeen) / (adjacentMs / 60000)) * 10) / 10 : null;
+  console.log(JSON.stringify({ ...res, counters: undefined }), JSON.stringify(res.counters));
+  return res;
+}
+
+const result = { source: 'combat-live-probe', commit: hash, port: Number(port), sprite: spriteKey, runs, fpsThrottle: 20, measured: {} };
+try {
+  for (const npc of npcs) {
+    result.measured[npc] = {};
+    for (const policy of policies) {
+      const rows = [];
+      for (let i = 0; i < runs; i++) rows.push(await fight(npc, policy));
+      result.measured[npc][policy] = rows;
+    }
+  }
+} finally {
+  await setHeld(new Set()).catch(() => {});
+  await browser.close();
+  for (const id of usedGames) { if (!existsSync(join(root, `tools/playtest/sprite-restore-${id}.txt`))) continue; try { execFileSync(join(root, 'tools/playtest/restore-sprite.sh'), [id], { stdio: 'ignore' }); } catch (e) { /* no restore file: nothing to do */ } }
+  if (out) { writeFileSync(out, JSON.stringify(result, null, 1) + '\n'); console.log('wrote', out); }
+}

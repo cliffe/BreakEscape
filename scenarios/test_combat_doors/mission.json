@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: combat doors",
+  "description": "Engine check for the fight difficulty dial across a room change: two unlocked rooms with one authored guard each.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

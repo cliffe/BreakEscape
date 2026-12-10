@@ -181,6 +181,10 @@ export class GameMenu {
                 <select data-setting="healthStyle">${optionList(HEALTH_STYLES, s.healthStyle)}</select>
             </label>
             <label class="game-menu-field">
+                <span>Story mode (lighter fights)</span>
+                <input type="checkbox" data-setting="storyMode" ${s.storyMode ? 'checked' : ''}>
+            </label>
+            <label class="game-menu-field">
                 <span>HUD size</span>
                 <select data-setting="hudStep">${optionList(SIZE_STEPS, s.hudStep)}</select>
             </label>
@@ -188,9 +192,12 @@ export class GameMenu {
                 <span>Game zoom</span>
                 <select data-setting="zoomStep">${optionList(SIZE_STEPS, s.zoomStep)}</select>
             </label>
-            <p class="game-menu-note">Saved in this browser. Auto sizes follow the window.</p>
+            <p class="game-menu-note">Saved in this browser. Auto sizes follow the window. Story mode applies from the next room or respawn.</p>
             <button type="button" class="game-menu-reset">Reset to defaults</button>
         `;
+        page.querySelectorAll('input[data-setting="storyMode"]').forEach(box => {
+            box.addEventListener('change', () => updateDisplaySettings({ storyMode: box.checked }));
+        });
         page.querySelectorAll('select[data-setting]').forEach(sel => {
             sel.addEventListener('change', () => {
                 const key = sel.dataset.setting;
@@ -201,7 +208,7 @@ export class GameMenu {
             });
         });
         page.querySelector('.game-menu-reset').addEventListener('click', () => {
-            updateDisplaySettings({ theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts' });
+            updateDisplaySettings({ theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false });
             this._renderDisplay();
         });
     }

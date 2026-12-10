@@ -40,3 +40,36 @@ test('fightProbe answers unknown policy and missing sprite as JSON', async () =>
     assert.equal((await combatBridge.fightProbe('a', 'dance')).reason, 'unknown-policy');
     assert.equal((await combatBridge.fightProbe('a', 'stand-still')).reason, 'no-sprite');
 });
+
+test('outcomes and resetOutcomes read the live NPCCombat counters; null when there is none', () => {
+    delete window.npcCombat;
+    assert.equal(combatBridge.outcomes('a'), null);
+    const counts = { started: 2, landed: 1 };
+    let reset = null;
+    window.npcCombat = { outcomesFor: (id) => (id === 'a' ? counts : null), resetOutcomes: (id) => { reset = id; } };
+    assert.deepEqual(combatBridge.outcomes('a'), counts);
+    assert.deepEqual(combatBridge.resetOutcomes('a'), { ok: true });
+    assert.equal(reset, 'a');
+});
+
+test('observe records one row per frame and observeStop returns them with the fps', async () => {
+    assert.deepEqual(combatBridge.observeStop(), { ok: false, reason: 'not-observing' });
+    const frames = [];
+    let t = 1000;
+    globalThis.performance = { now: () => (t += 50) };
+    globalThis.requestAnimationFrame = (fn) => { frames.push(fn); return frames.length; };
+    globalThis.cancelAnimationFrame = () => {};
+    window.npcCombat = { outcomesFor: () => ({ started: 1 }), attackRecord: () => ({ phase: 'swing' }) };
+    window.attackTelegraph = { isActive: () => true };
+    combatBridge.observe('a');
+    frames.shift()(); frames.shift()(); frames.shift()();
+    const out = combatBridge.observeStop();
+    assert.equal(out.ok, true);
+    assert.equal(out.frames, 3);
+    assert.deepEqual(Object.keys(out.rows[0]), ['t', 'dt', 'playerHp', 'npcHp', 'phase', 'telegraph', 'counters']);
+    assert.equal(out.rows[0].phase, 'swing');
+    assert.equal(out.rows[0].playerHp, 90);
+    assert.equal(out.rows[0].npcHp, 60);
+    assert.equal(out.rows[0].telegraph, true);
+    assert.deepEqual(combatBridge.observeStop(), { ok: false, reason: 'not-observing' });
+});

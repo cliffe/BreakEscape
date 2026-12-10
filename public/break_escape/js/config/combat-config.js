@@ -74,6 +74,14 @@ export const COMBAT_CONFIG = {
     chaseRange: 400,
     attackStopDistance: 32
   },
+  // Fight difficulty presets (slice 1 of the combat rework). `damage` scales an authored NPC attackDamage only
+  // (never HP, never a bystander). The other columns are data for the slices that add their knobs and have no
+  // effect until then.
+  fightDifficulty: {
+    story:    { damage: 0.6, poise: 0.5, guardReactivity: 0,   parryWindow: 1.5,  parryLockoutMs: [400, 600, 900],  playerStrain: 0.5, maxAttackers: 1 },
+    standard: { damage: 1,   poise: 1,   guardReactivity: 1,   parryWindow: 1,    parryLockoutMs: [600, 900, 1350], playerStrain: 1,   maxAttackers: 2 },
+    hard:     { damage: 1.4, poise: 1.3, guardReactivity: 1.3, parryWindow: 0.85, parryLockoutMs: [600, 900, 1350], playerStrain: 1.2, maxAttackers: 2 }
+  },
   ui: {
     maxHearts: 5,
     healthBarWidth: 60,
