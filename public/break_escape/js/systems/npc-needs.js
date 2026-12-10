@@ -2190,7 +2190,7 @@ export class NPCNeedsSystem {
             if (this._openRoomOpener(s, roomId)) { this._selectSearched = true; return { wait: true }; }
             const d = this.world.knownRoomDoor(s.npcId, roomId, { avoidRooms: this._avoidRooms(s) });
             if (!d) continue;
-            const door = { fromRoom: d.fromRoom, roomId: d.roomId || roomId, x: d.x, y: d.y };
+            const door = { fromRoom: d.fromRoom, roomId: d.roomId || roomId, x: d.x, y: d.y, ...(d.gate ? { gate: true } : {}), ...(d.lockedRoom ? { lockedRoom: true } : {}) };
             const cell = d.cell ? { x: d.cell.x, y: d.cell.y } : null;
             if (!cell) continue;
             return { cand: { kind: 'visit', targetId: `open_room:${roomId}`, visit: { kind: 'open_room', at: { room: roomId }, data: { need, roomId, door }, cell } } };
