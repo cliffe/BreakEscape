@@ -4727,7 +4727,7 @@ A case lives in four places:
 }
 ```
 
-A route says how the fact is earned: `via` is `npc` (the NPC's ink has `#grant_fact:<id>`), `object` (its `triggerOnInteract` or `revealsFacts`), `trigger` (a top-level trigger's `id`), `timer`, `osint`, `mail` or `favour`. The server grants a claim only for a declared route, and only once the player has reached its room. It works the room out for `npc`, `object` and `trigger`; add `room` when it cannot (DL30, DL38). Add `closedBy: "<global>"` on a route that a fade closes (DL7), and give the fact a second route. Each cell's clue count must match the clue's `count` (DL3).
+A route says how the fact is earned: `via` is `npc` (the NPC's ink has `#grant_fact:<id>`), `object` (its `triggerOnInteract` or `revealsFacts`), `trigger` (a top-level trigger's `id`), `timer`, `osint`, `mail` or `favour`. The server grants a claim only for a declared route, and only once the player has reached its room. It works the room out for `npc`, `object` and `trigger`; add `room` when it cannot (DL30, DL38). Add `closedBy: "<global>"` (or a list of up to two globals, any one of which closes the route) on a route that a fade closes (DL7), and give the fact a second route. Each cell's clue count must match the clue's `count` (DL3).
 
 **The case** (`social.deduction`):
 
@@ -4936,7 +4936,7 @@ A scenario may carry a top-level `triggers` array. It is engine-wide and works w
 ```
 
 - `on` is any event name. A trailing `*` matches a prefix.
-- `where` is equality on payload fields. `condition` reads globals only (`globalVars.x`, `!`, `===`, `!==`, comparisons, `&&`, `||`, no brackets).
+- `where` is equality on payload fields. In the browser a value may also be a matcher, `{ "prefix": "…" }` or `{ "present": true }`. The server (its pickup checks) and the validator's reachability readers ignore matchers and compare with `==`, so a trigger that grants a fact or feeds a deduction route must use plain values; a matcher there can never be honoured or traced. `condition` reads globals only (`globalVars.x`, `!`, `===`, `!==`, comparisons, `&&`, `||`, no brackets).
 - `once` defaults to true. The fired state is saved.
 - `actions` is an ordinary action list. It cannot hold `give_item`.
 - A door that an NPC's ink opens with `#unlock_door` fires `door_unlocked_by_npc`, not `door_unlocked`. Listen for both when either may open it (`door_unlocked_by_npc` carries the opened room as `roomId`).

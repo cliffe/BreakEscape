@@ -1313,6 +1313,56 @@ test('DL7: a list closedBy closes on either global; each listed global needs its
   assert.deepEqual(r[2].filter((s) => rule(s) === 7), [], 'a string closedBy still works');
 });
 
+test('DL7: an npc route with a list closedBy needs each listed global tested in the ink', { skip }, () => {
+  const line = 'Tomás Rivera: Okoro keeps her own phone on the staff network. #grant_fact:b_okoro_device';
+  const closer = (...globals) => appendInk('ded_b_tomas', { after: line, add: globals.map((g) => `\n{ not ${g}:\n    Tomás Rivera: Go on.\n}`).join('') });
+  const listed = (j) => {
+    j.globalVariables.b_okoro_cold = false;
+    j.globalVariables.b_okoro_x = false;
+    j.social.intelFacts.b_okoro_device.deduction.routes.find((r) => r.via === 'npc').closedBy = ['b_okoro_cold', 'b_okoro_x'];
+  };
+  const r = lintAll([
+    { json: mut(listed), inkEdit: closer('b_okoro_cold', 'b_okoro_x') },
+    { json: mut(listed), inkEdit: closer('b_okoro_cold') },
+    { json: mut(listed) },
+  ]);
+  assert.deepEqual(r[0].filter((s) => rule(s) === 7), [], r[0].join('\n'));
+  const dl7 = (i) => r[i].filter((s) => rule(s) === 7);
+  assert.equal(dl7(1).length, 1, r[1].join('\n'));
+  assert.ok(dl7(1)[0].includes("route npc 'ded_b_tomas' of fact 'b_okoro_device' is closedBy 'b_okoro_x' but its ink tests it in no condition"), dl7(1)[0]);
+  assert.equal(dl7(2).length, 2, 'neither global is tested: one error each');
+});
+
+test('reach_room: a route with a list closedBy is closed when any listed global is a fade or set after a wrong call', { skip }, () => {
+  const j = mut((x) => {
+    x.timers = [{ id: 'b_t_wipe', delayMs: 60000, actions: [{ type: 'deduction_tamper', facts: ['b_okoro_access'] }] }];
+    x.globalVariables.deduction_faded_b_okoro_access = false;
+    x.globalVariables.b_okoro_cold = false;
+  });
+  const out = rubyEval(`
+    j = JSON.parse(${JSON.stringify(JSON.stringify(j))})
+    ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(root)}, social: j['social'], imports: [], scenario_dir: nil)
+    d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+    route = ->(cb) { { 'via' => 'trigger', 'id' => 't_b_device_list', 'closedBy' => cb } }
+    w = { set: Set['b_okoro_cold'], removed: [], gone: [], accused: nil }
+    wnone = { set: Set.new, removed: [], gone: [], accused: nil }
+    reach = ->(cb, wr) { ValidateSocial::Deduction.reach_room(d, 'b_okoro_device', route.(cb), wr, nil) }
+    puts JSON.generate([
+      reach.(['b_other', 'deduction_faded_b_okoro_access'], nil),
+      reach.('deduction_faded_b_okoro_access', nil),
+      reach.(['b_okoro_cold', 'b_other'], w),
+      reach.(['b_okoro_cold', 'b_other'], wnone),
+      reach.(['b_okoro_cold', 'b_other'], nil),
+      reach.(nil, nil)
+    ].map { |v| v.nil? ? nil : v.to_s })`);
+  assert.equal(out[0], null, 'a fade global anywhere in the list closes the route');
+  assert.equal(out[1], null, 'a string fade global still closes it');
+  assert.equal(out[2], null, 'a listed global set after a wrong call closes it');
+  assert.notEqual(out[3], null, 'no listed global set: open');
+  assert.notEqual(out[4], null, 'no wrong call: open');
+  assert.notEqual(out[5], null, 'no closedBy: open');
+});
+
 test('R1 F13: victory words in a header are caught in any case', { skip }, () => {
   const out = rubyEval(`
     V = ValidateSocial::Deduction::VICTORY_WORDS
