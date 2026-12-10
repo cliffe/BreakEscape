@@ -90,7 +90,7 @@ test('each lie\'s debriefText states the true clue of the correcting cell, match
         lodge_hs_quayle_oduya_own_name: [/DeepOne/, /Delphine posts as DeepOne/],
         lodge_hs_menon_wrona_vestry: [/terrace/, /out on the terrace/],
         lodge_hs_oduya_hargreaves_deepone: [/own name/, /Delphine was the one posting as DeepOne, on Ravi's login/],
-        lodge_hs_hargreaves_menon_codex: [/doesn't/, /Mei Lin was mistaken/],
+        lodge_hs_hargreaves_menon_codex: [/doesn't/, /Mei Lin was mistaken/, /officers' page/],
     };
     for (const [id, pats] of Object.entries(must)) for (const p of pats) assert.match(facts[id].debriefText, p, id);
     assert.doesNotMatch(facts.lodge_hs_oduya_hargreaves_deepone.debriefText, /account was Delphine's own/);
@@ -129,14 +129,20 @@ test('H8 and H10 name slice H corrections: the bar receipt and the forum printou
 });
 
 // Slice F deletes this test and the osint.rb downgrade it pins (MISTAKES_COST_INFO_PLAN slice F checklist).
-test('all fifteen hearsay items are ungranted, or all fifteen are granted: a half-granted state fails (slice F adds the grants)', () => {
+test('hearsay grants are only the F slices already built (F1: Quayle H6, Hargreaves H12 and H13); slice F3 restores all-fifteen-or-none', () => {
     const ids = items.map((i) => i.id);
     const inkDir = join(root, 'scenarios/eh_lodge/ink');
-    const blobs = [JSON.stringify({ triggers: sc.triggers, rooms: sc.rooms, deduction: sc.social.deduction, mappings: sc.eventMappings })];
-    for (const f of readdirSync(inkDir).filter((f) => /\.(ink|json)$/.test(f))) blobs.push(readFileSync(join(inkDir, f), 'utf8'));
-    const granted = ids.filter((id) => blobs.some((b) => b.includes(id)));
-    assert.ok(granted.length === 0 || granted.length === 15,
-        `${granted.length} of 15 hearsay items are granted; the osint.rb downgrade only allows none, so grant all fifteen or none (granted: ${granted.join(', ')})`);
+    // only `#grant_fact:<id>` tags in the ink source count (a VAR declaration or compiled json does not); data grants are grant_fact actions
+    const granted = new Set();
+    for (const f of readdirSync(inkDir).filter((f) => /\.ink$/.test(f))) {
+        for (const m of readFileSync(join(inkDir, f), 'utf8').matchAll(/#grant_fact:(lodge_hs_\w+)/g)) granted.add(m[1]);
+    }
+    const dataGrants = JSON.stringify({ triggers: sc.triggers, rooms: sc.rooms, mappings: sc.eventMappings });
+    for (const m of dataGrants.matchAll(/"fact":\s*"(lodge_hs_\w+)"/g)) granted.add(m[1]);
+    for (const id of granted) assert.ok(ids.includes(id), `${id} is not a hearsay item`);
+    // Exactly the F slices built so far. Extend this set as F2 and F3 land; F3 makes it all fifteen.
+    const BUILT = ['lodge_hs_hargreaves_menon_codex', 'lodge_hs_hargreaves_menon_deepone', 'lodge_hs_quayle_oduya_own_name'];
+    assert.deepEqual([...granted].sort(), BUILT, 'hearsay granted must equal the built F slices exactly');
 });
 
 test('pinning the osint.rb downgrade: ungranted eh_lodge hearsay warns, never errors (slice F reverts the downgrade and deletes this)', () => {

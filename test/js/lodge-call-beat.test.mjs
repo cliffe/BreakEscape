@@ -32,9 +32,11 @@ const OUTCOMES = (kind) => (kind === 'trust' ? ['right_clear', 'missed_guilty'] 
 function walk(n, knot) {
     const found = [];
     const base = new Story(load(n));
+    base.allowExternalFunctionFallbacks = true; // MCI F1: se_influence has an ink fallback
     base.ChoosePathString(knot);
     const visit = (json, depth, trail) => {
         const story = new Story(load(n));
+        story.allowExternalFunctionFallbacks = true; // MCI F1: se_influence has an ink fallback
         story.state.LoadJson(json);
         const lines = [];
         while (true) {
@@ -48,6 +50,7 @@ function walk(n, knot) {
                     const here = story.state.toJson();
                     for (const outcome of OUTCOMES(kind)) {
                         const s2 = new Story(load(n));
+                        s2.allowExternalFunctionFallbacks = true; // MCI F1: se_influence has an ink fallback
                         s2.state.LoadJson(here);
                         s2.variablesState[`deduction_outcome_${suspect}`] = outcome;
                         const after = [];
@@ -56,6 +59,7 @@ function walk(n, knot) {
                     }
                     // and the race: outcome still unknown
                     const s3 = new Story(load(n));
+                    s3.allowExternalFunctionFallbacks = true; // MCI F1: se_influence has an ink fallback
                     s3.state.LoadJson(here);
                     const blank = [];
                     while (s3.canContinue) blank.push(s3.Continue().trim());
@@ -72,6 +76,7 @@ function walk(n, knot) {
         choices.forEach((c, i) => {
             if (/^(not yet|never mind|back|leave)/i.test(c.text.trim()) && /not yet/i.test(c.text)) return;
             const s = new Story(load(n));
+            s.allowExternalFunctionFallbacks = true; // MCI F1: se_influence has an ink fallback
             s.state.LoadJson(saved);
             s.ChooseChoiceIndex(i);
             visit(s.state.toJson(), depth + 1, [...trail, c.text]);

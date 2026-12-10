@@ -19,6 +19,7 @@ const SUSPECTS = ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves'];
 function ask(s, warned) {
     const json = readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8');
     const story = new inkjs.Story(json);
+    story.allowExternalFunctionFallbacks = true; // MCI F1: se_influence has an ink fallback
     story.variablesState.lodge_favour_warned = warned;
     story.ChoosePathString(`${s}_favour_ask`);
     let text = '';
