@@ -325,7 +325,11 @@ export class PlayerCombat {
   consumeParry(landAt) {
     const bp = this.blockPress;
     if (!bp || bp.used || !bp.canParry || this.isStunned()) return false;
-    if (!inParryWindow(bp.at, landAt, this.parryWindow(bp.source))) return false;
+    const win = this.parryWindow(bp.source);
+    // A press the cue called a candidate (time to landing already inside the window) keeps that call through a hit-stop: the freeze
+    // delays the landing without moving the cue, so the real lead may exceed the window by the frozen time (probe cue trace, 10 Dec)
+    const slack = bp.kind === 'candidate' ? 2 * COMBAT_CONFIG.block.parryHitStopMs : 0;
+    if (!inParryWindow(bp.at, landAt, win + slack)) return false;
     bp.used = true;
     return true;
   }

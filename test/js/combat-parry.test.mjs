@@ -303,3 +303,26 @@ test('BE0 decision: the cue window is the touch window whenever the touch HUD bu
   window.playerHUD = null;
   assert.equal(pc.cueWindowMs(), 350);
 });
+
+test('a hit-stop between the white cue and the landing delays the landing, and a press made when the cue turned white still parries', () => {
+  setup();
+  const at = swing();
+  pressAt(at, 350); // the press the cue called a candidate (time to landing inside the window)
+  assert.equal(pc.blockPress.kind, 'candidate');
+  land(at + 110);   // the swing froze for 110 ms: the real lead is 460 ms
+  assert.deepEqual(dmg, [], 'parried');
+  assert.equal(combat.outcomesFor('n').parried, 1);
+  // a miss is not helped: an early press (outside the window at press time) stays a miss through the same delay
+  setup();
+  const at2 = swing();
+  pressAt(at2, 450);
+  assert.notEqual(pc.blockPress.kind, 'candidate');
+  land(at2 + 110);
+  assert.deepEqual(dmg, [6]);
+  // the slack is bounded: a lead more than two hit-stops over the window is still a miss
+  setup();
+  const at3 = swing();
+  pressAt(at3, 350);
+  land(at3 + 2 * B.parryHitStopMs + 20);
+  assert.deepEqual(dmg, [6]);
+});
