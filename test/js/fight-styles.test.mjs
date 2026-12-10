@@ -145,14 +145,16 @@ test('wiring: NPC combat uses the style and the player block', () => {
 
     const pc = readFileSync(join(js, 'systems/player-combat.js'), 'utf8');
     assert.match(pc, /npcCombat\?\.isGuarding\?\.\(npcId\)/);
-    // Armoured or KO'd foes get no knockback; the guard wraps the punchKnockbackFor routing, and both
-    // the configured and the default knockback sit inside it.
-    const kbBlock = pc.match(/window\.player && !isKO && !armoured\) \{([\s\S]*?)\n    \}/);
-    assert.ok(kbBlock, 'knockback is guarded by !isKO && !armoured');
+    // Armoured or KO'd foes get no knockback, nor one that holds its swing (a 'flash'); the push runs in
+    // one closure (so it can start when the hit-stop ends), and both the configured and the default
+    // knockback sit inside it.
+    assert.match(pc, /const pushes = !!npcSprite && !isKO && mode !== 'flash'/);
+    const kbBlock = pc.match(/const push = \(\) => \{([\s\S]*?)\n    \};/);
+    assert.ok(kbBlock, 'the push is one closure, started only when pushes is true');
     assert.match(kbBlock[1], /punchKnockbackFor\(window\.gameScenario\)/);
     assert.match(kbBlock[1], /applyKnockback\(npcSprite, window\.player\.x, window\.player\.y, kb\.strength, kb\.duration\)/);
     assert.match(kbBlock[1], /else applyKnockback\(npcSprite, window\.player\.x, window\.player\.y\)/);
-    assert.equal(pc.match(/applyKnockback\(npcSprite/g).length, 2, 'no unguarded applyKnockback on the punch path');
+    assert.equal(pc.match(/applyKnockback\(npcSprite/g).length, 3, 'no applyKnockback on the punch path outside the push closure (break, configured, default)');
 });
 
 test('wiring: a punch waits out the recovery of the one before it, so the cross is reachable', () => {

@@ -149,6 +149,8 @@ const combatSrc = readFileSync(join(js, 'systems/player-combat.js'), 'utf8')
     .split("'../utils/constants.js'").join(`'${dataUrl('export const overheadLift = () => 0;')}'`)
     .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {} export function punchKnockbackFor() { return null; }')}'`)
     .split("'./fight-styles.js'").join(`'${rd('systems/fight-styles.js')}'`)
+    .split("'./combat-feedback.js'").join(`'${rd('systems/combat-feedback.js')}'`)
+    .split("'./npc-attack-guard.js'").join(`'${rd('systems/npc-attack-guard.js')}'`)
     .split("'./interaction-walls.js'").join(`'${rd('systems/interaction-walls.js')}'`);
 const { PlayerCombat, landPunch } = await import(dataUrl(combatSrc));
 

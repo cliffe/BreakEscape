@@ -39,6 +39,8 @@ const combatSrc = readFileSync(join(js, 'systems/player-combat.js'), 'utf8')
     .split("'../utils/constants.js'").join(`'${dataUrl('export const overheadLift = () => 0;')}'`)
     .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {} export function punchKnockbackFor() { return null; }')}'`)
     .split("'./fight-styles.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/fight-styles.js'), 'utf8'))}'`)
+    .split("'./combat-feedback.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/combat-feedback.js'), 'utf8'))}'`)
+    .split("'./npc-attack-guard.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/npc-attack-guard.js'), 'utf8'))}'`)
     .split("'./interaction-walls.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/interaction-walls.js'), 'utf8'))}'`);
 const { PlayerCombat } = await import(dataUrl(combatSrc));
 

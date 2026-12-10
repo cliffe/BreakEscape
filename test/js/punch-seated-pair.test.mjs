@@ -20,6 +20,8 @@ const swap = (src) => src
     .split("'../utils/constants.js'").join(`'${dataUrl('export const overheadLift = () => 0;')}'`)
     .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {} export function punchKnockbackFor() { return null; }')}'`)
     .split("'./fight-styles.js'").join(`'${fight}'`)
+    .split("'./combat-feedback.js'").join(`'${dataUrl(read('systems/combat-feedback.js'))}'`)
+    .split("'./npc-attack-guard.js'").join(`'${dataUrl(read('systems/npc-attack-guard.js'))}'`)
     .split("'./interaction-walls.js'").join(`'${dataUrl('export const wallClearFrom = () => true; export const playerFeet = () => null;')}'`)
     .split("'../events/combat-events.js'").join(`'${dataUrl('')}'`)
     .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`);

@@ -17,8 +17,8 @@
 // game it used (a quiet no-op unless an older swap left a restore file), so the owner's own pick is never left changed.
 // Punch and swing lengths depend on the atlas, so the sprite is part of the result.
 //
-// Policies in this build: mash, mash-approach, stand, block-hold, read (before the parry slice: it blocks
-// like block-hold and throws jab, jab, cross in each NPC recovery). The slice 2 and 4 policies (kite, read-human,
+// Policies in this build: kite (slice 2: backs away, no punches), mash, mash-approach, stand, block-hold, read (before the parry slice: it blocks
+// like block-hold and throws jab, jab, cross in each NPC recovery). The slice 2 and 4 policies (read-human,
 // guess-early, q-mash, q-mash-slow) are added by those slices.
 // fps is throttled to 20 with fixed steps on (window.__test.throttleFps(20)), so the timings quantise to 50 ms.
 import { createRequire } from 'node:module';
@@ -43,7 +43,7 @@ const maxMs = Number(arg('max-ms', '60000'));
 const pool = readFileSync(gamesFile, 'utf8').split(/\s+/).filter(Boolean);
 const usedGames = [];
 
-const KNOWN = ['mash', 'mash-approach', 'stand', 'block-hold', 'read'];
+const KNOWN = ['mash', 'mash-approach', 'stand', 'block-hold', 'read', 'kite'];
 for (const p of policies) if (!KNOWN.includes(p)) { console.error('unknown policy', p, 'known:', KNOWN.join(',')); process.exit(2); }
 
 const require = createRequire(join(root, 'package.json'));
@@ -143,7 +143,13 @@ async function fight(npcId, policy) {
 
     // walking: toward the NPC whenever out of reach (every policy walks in; stand then stands)
     const approaching = !adj;
-    await setHeld(approaching ? steer(s, ADJ) : new Set());
+    if (policy === 'kite') {
+      // No punches: back away from the NPC while it is within 110 px, otherwise wait (records what a retreating player takes)
+      const dx = s.px - s.nx, dy = s.py - s.ny;
+      const want = new Set();
+      if (dist < 110) { if (Math.abs(dx) > 8) want.add(dx > 0 ? 'ArrowRight' : 'ArrowLeft'); if (Math.abs(dy) > 8 || want.size === 0) want.add(dy > 0 ? 'ArrowDown' : 'ArrowUp'); }
+      await setHeld(want);
+    } else await setHeld(approaching ? steer(s, ADJ) : new Set());
 
     if (policy === 'mash') { if (adjacentSeen) { if (now >= nextF) { nextF = now + 140; await pressF(); } } }
     else if (policy === 'mash-approach') { if (now >= nextF) { nextF = now + 140; await pressF(); } }

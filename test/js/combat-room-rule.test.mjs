@@ -31,6 +31,8 @@ const swap = (src) => src
     .split("'../utils/constants.js'").join(`'${dataUrl('export const overheadLift = () => 0;')}'`)
     .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {} export function punchKnockbackFor() { return null; }')}'`)
     .split("'./fight-styles.js'").join(`'${fightUrl}'`)
+    .split("'./combat-feedback.js'").join(`'${dataUrl(read('systems/combat-feedback.js'))}'`)
+    .split("'./npc-attack-guard.js'").join(`'${dataUrl(read('systems/npc-attack-guard.js'))}'`)
     .split("'./interaction-walls.js'").join(`'${wallsUrl}'`)
     .split("'../events/combat-events.js'").join(`'${dataUrl(read('events/combat-events.js'))}'`)
     .split("'../utils/global-condition.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/utils/global-condition.js', import.meta.url), 'utf8')).toString('base64')}'`)
@@ -173,7 +175,8 @@ function npcFixture({ playerX, npcX = 48, doorClosed = false }) {
     rooms.south.doorSprites = doorClosed ? { d: { active: true, doorProperties: { connectedRoom: 'north', open: false } } } : {};
     rooms.north.doorSprites = {};
     const sprite = { npcId: 'sarah', x: npcX, y: 320 - 31, roomId: 'south', body: bodyAt(npcX, 320, 18, 10) };
-    const combat = new NPCCombat({ time: { delayedCall: () => {} } });
+    const combat = new NPCCombat({ time: { now: 0, delayedCall: () => {} } });
+    combat.firstArrivalAt.set('sarah', -1000); // the first-swing delay has long passed
     let swings = 0;
     combat.playAttackAnimation = () => { swings++; };
     combat.playHitAnimation = () => {};
