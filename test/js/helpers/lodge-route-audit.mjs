@@ -13,9 +13,21 @@
 //   - A tamper closes the routes that carry `closedBy: deduction_faded_<fact>` for each fact it lists.
 //   - An `onEarn` chain counts as the objects it depends on: a mailbox route needs an open route to the fact whose
 //     onEarn opens the account, and borrows that route's objects.
+//   - A tamper that fires on an NPC's report global (`<npc>_reported`, the word_out trigger) also leaves that NPC Cold:
+//     the trigger fires below the NPC's refusal point, so every such hand closes his routes (plan 7.2, "Kwame refusing").
 //   - Hearsay does not exist yet. Items are read from intelFacts entries carrying a `hearsay` block, if any.
+//
+// Left for later slices on purpose:
+//   - m6: the friend pairs are hard-coded below; slice E adds `social.characters.<s>.friend`, then read them from there
+//     and assert they equal this list until the list is deleted.
+//   - m9: slice G makes a wrong accusation burn its target (one hand per wrong target, that NPC closed; a `wrongTargets`
+//     hook belongs there), and after slice F the gossip, witness and press knots grant hearsay, not cells, so slice F must
+//     assert that every `via: npc` route's ink knot still carries `#grant_fact:<cell>`.
+//   - m8 (a route's payoff counted only on cells no other object gives at the same or lower cost) and the unchecked payoff
+//     of talk routes are not modelled; talk-route payoff lands with slices E and F.
 
-export const MAX_SET_SIZE = 5;
+// Settling sets are enumerated in full. The cap is a safety stop, never a rule: if a minimal set reaches it the audit throws.
+export const MAX_SET_SIZE = 12;
 
 // Friend pairs of plan 4.6 (the character entries do not carry `friend` yet).
 export const FRIEND_PAIRS = [
@@ -31,16 +43,9 @@ export const TALK_NPCS = ['ded_l_quayle', 'ded_l_menon', 'ded_l_oduya', 'ded_l_w
 // Gates reported (never failed) when two sets share one.
 const ROOM_GATES = { lodge_office: 'office card', lodge_vestry: 'vestry lock' };
 
-// Globals that fire a trigger route, mapped to the object that sets them.
-const GLOBAL_OBJECTS = [
-    [/^lodge_door_log_done$/, 'door_controller'],
-    [/^lodge_vestry_log_done$/, 'vestry_reader'],
-    [/^lodge_portal_/, 'portal_pc'],
-];
-
 // Cost of a route, for the payoff check: the same-or-lower-cost rule of plan 7.3.
 const LOCK_COST = { key: 3, pin: 2, password: 2, biometric: 2 };
-const ACCESS_TYPES = new Set(['key', 'keycard', 'id_card', 'lockpick', 'badge']);
+const MIN_SECRET = 3; // a lock value shorter than this ("1") is not searched for inside item text
 
 const idsOf = (x) => (Array.isArray(x) ? x : x == null ? [] : [x]);
 const short = (id) => String(id).replace(/^ded_l_/, '').replace(/^lodge_/, '');
@@ -57,9 +62,36 @@ export function indexScenario(sc) {
         }
     }
     const triggers = new Map((sc.triggers || []).map((t) => [t.id, t]));
+    const accessValues = collectAccessValues(sc);
+    const globalReaders = collectGlobalReaders(sc);
     const cells = Object.entries(facts).filter(([, f]) => f.deduction).map(([id, f]) => ({ id, ...f.deduction }));
     const cellById = new Map(cells.map((c) => [c.id, c]));
-    return { sc, facts, ded, containers, triggers, cells, cellById };
+    return { sc, facts, ded, containers, triggers, cells, cellById, accessValues, globalReaders };
+}
+
+// Every value a lock in the scenario asks for: room and object `requires` (keys, passwords, PINs, keycard ids, print owners).
+function collectAccessValues(sc) {
+    const vals = new Set();
+    const add = (x) => { for (const v of idsOf(x)) if (typeof v === 'string' && v) vals.add(v); };
+    for (const room of Object.values(sc.rooms || {})) {
+        if (room.locked) add(room.requires);
+        for (const o of room.objects || []) if (o.locked) { add(o.requires); add(o.password); add(o.pin); }
+    }
+    return vals;
+}
+
+// Globals something reads: any `condition` or `eventPattern` string in the scenario that names them.
+function collectGlobalReaders(sc) {
+    const texts = [];
+    (function walk(x) {
+        if (Array.isArray(x)) return x.forEach(walk);
+        if (!x || typeof x !== 'object') return;
+        for (const [k, v] of Object.entries(x)) {
+            if ((k === 'condition' || k === 'eventPattern' || k === 'on') && typeof v === 'string') texts.push(v);
+            else walk(v);
+        }
+    })(sc);
+    return texts;
 }
 
 function tamperFacts(ix) {
@@ -78,16 +110,39 @@ function tamperFacts(ix) {
     })(ix.sc);
     const wordOut = ix.triggers.get('t_lodge_word_out');
     const word = (wordOut ? wordOut.actions : []).filter((a) => a.type === 'deduction_tamper').flatMap((a) => a.facts);
-    return { wrong: [...new Set(wrong)], wordOut: [...new Set(word)] };
+    // The trigger fires on `<npc>_reported`; that NPC has reported below his refusal point, so he is Cold in every such hand.
+    const npcIds = new Set();
+    for (const c of ix.cells) for (const r of c.routes) if (r.via === 'npc') npcIds.add(r.id);
+    const m = wordOut && /^global_variable_changed:(.+)_reported$/.exec(String(wordOut.on || ''));
+    const wordCold = m && npcIds.has(m[1]) ? [m[1]] : [];
+    return { wrong: [...new Set(wrong)], wordOut: [...new Set(word)], wordCold };
 }
 
-// The object a route reads from. Same object for every cell it carries (plan 7.1).
+// The object a route reads from: a real room-object id (so one object is one id however it is reached), or `npc:<id>`
+// for a talk route. Same object for every cell the route carries (plan 7.1).
 export function objectOf(ix, route, cell) {
     switch (route.via) {
     case 'npc': return `npc:${route.id}`;
-    case 'osint': return `osint:${route.room}`;
-    case 'object': return `object:${route.id}`;
-    case 'mail': return `mailbox:${short(cell.suspect)}`;
+    case 'osint': {
+        const o = ((ix.sc.rooms[route.room] || {}).objects || []).find((x) => x.type === 'osint-workstation');
+        if (!o) throw new Error(`osint route in ${route.room}: no osint-workstation there`);
+        return o.id;
+    }
+    case 'object': {
+        const c = ix.containers.get(route.id);
+        if (!c) throw new Error(`object route ${route.id}: no such object`);
+        return c.obj;
+    }
+    case 'mail': {
+        // A mailbox is read on the terminal that holds the owner's account; two owners on one terminal share the object.
+        const who = short(cell.suspect);
+        for (const info of ix.containers.values()) {
+            if (info.item || info.type !== 'mail_terminal') continue;
+            const ids = (info.node.minigameData || {}).accountIds || [];
+            if (ids.some((a) => a.includes(who))) return info.obj;
+        }
+        throw new Error(`mail route for ${cell.id}: no mail_terminal holds an account for ${who}`);
+    }
     case 'trigger': {
         const t = ix.triggers.get(route.id);
         if (!t) throw new Error(`route ${route.id} names no trigger`);
@@ -97,18 +152,45 @@ export function objectOf(ix, route, cell) {
             if (!c) throw new Error(`route ${route.id}: no container holds ${itemId}`);
             return c.obj;
         }
+        // A global-fired trigger: the object whose own actions set that global (a log terminal's flag, the portal PC).
         const g = String(t.on || '').replace(/^global_variable_changed:/, '');
-        for (const [re, obj] of GLOBAL_OBJECTS) if (re.test(g)) return obj;
-        throw new Error(`route ${route.id}: no object for trigger "${t.on}"`);
+        for (const info of ix.containers.values()) {
+            if (info.item) continue;
+            if (setsGlobal(info.node, g)) return info.obj;
+        }
+        // A profile file read on a login PC sets it (accountProfiles.<g>.contents[].onRead.setVariable): the PC that admits that person.
+        const prof = (ix.sc.accountProfiles || {})[g];
+        if (prof && JSON.stringify(prof.contents || []).includes(`"${g}"`)) {
+            const people = (prof.for && prof.for.people) || [];
+            for (const info of ix.containers.values()) {
+                if (info.item || info.type !== 'pc') continue;
+                const access = (info.node.access && info.node.access.people) || [];
+                if (people.length && people.every((p) => access.includes(p))) return info.obj;
+            }
+        }
+        throw new Error(`route ${route.id}: no object sets "${g}" (trigger on "${t.on}")`);
     }
     default: throw new Error(`route via ${route.via}: unknown`);
     }
 }
 
+function setsGlobal(node, key) {
+    let found = false;
+    (function walk(x) {
+        if (found) return;
+        if (Array.isArray(x)) return x.forEach(walk);
+        if (!x || typeof x !== 'object') return;
+        if (x.type === 'set_global' && x.key === key) { found = true; return; }
+        if (x.setGlobal === key || (x.setGlobal && x.setGlobal.key === key)) { found = true; return; }
+        Object.values(x).forEach(walk);
+    })(node);
+    return found;
+}
+
 export function routeKind(ix, route, cell) {
     if (route.via !== 'npc') return null;
     if (route.id === cell.suspect) return 'show';
-    if (route.id === 'ded_l_barman') return 'press';
+    if (route.id === 'ded_l_barman') return 'witness'; // Kwame's two routes are witness topics (plan 6.2)
     if (ix.ded.suspects.includes(route.id)) return 'gossip';
     return 'witness';
 }
@@ -149,16 +231,20 @@ export function routeOptions(ix, route, cell, hand, depth = 0) {
     return out;
 }
 
+const optionCache = new WeakMap(); // hand -> Map(cell id -> options); a hand is not changed once an audit has read it
+
 export function factOptions(ix, cellId, hand) {
+    let byCell = optionCache.get(hand);
+    if (!byCell) optionCache.set(hand, byCell = new Map());
+    if (byCell.has(cellId)) return byCell.get(cellId);
     const cell = ix.cellById.get(cellId);
     const out = [];
     for (const r of cell.routes) for (const o of routeOptions(ix, r, cell, hand)) out.push({ route: r, objects: o });
+    byCell.set(cellId, out);
     return out;
 }
 
 export function objectRoom(ix, obj) {
-    if (obj === 'door_controller') return 'lodge_office';
-    if (obj === 'vestry_reader') return 'lodge_vestry';
     const c = ix.containers.get(obj);
     return c ? c.room : null;
 }
@@ -174,11 +260,14 @@ export function settlingSets(ix, D, suspect, max = MAX_SET_SIZE) {
         if (left === 0) return onSet(cur);
         for (let i = start; i <= ids.length - left; i++) { cur.push(ids[i]); combo(i + 1, left - 1, cur, onSet); cur.pop(); }
     };
-    for (let size = 1; size <= max; size++) {
+    for (let size = 1; size <= Math.min(max, ids.length); size++) {
         combo(0, size, [], (cur) => {
             if (found.some((f) => f.every((x) => cur.includes(x)))) return;
             if (settles(cur)) found.push(cur.slice());
         });
+    }
+    if (max < ids.length && found.some((f) => f.length >= max)) {
+        throw new Error(`${suspect}: a minimal settling set reached the safety cap of ${max} facts, so larger sets may be missing. Raise MAX_SET_SIZE (and decide whether the audit should rule on sets that big).`);
     }
     return { truth, sets: found };
 }
@@ -247,10 +336,10 @@ export function tamperHands(ix) {
     const t = tamperFacts(ix);
     const g = (facts) => facts.map((f) => `deduction_faded_${f}`);
     return {
-        none: [],
-        wrong_call: g(t.wrong),
-        word_out: g(t.wordOut),
-        both: [...new Set([...g(t.wrong), ...g(t.wordOut)])],
+        none: { globals: [], cold: [] },
+        wrong_call: { globals: g(t.wrong), cold: [] },
+        word_out: { globals: g(t.wordOut), cold: t.wordCold },
+        both: { globals: [...new Set([...g(t.wrong), ...g(t.wordOut)])], cold: t.wordCold },
     };
 }
 
@@ -272,10 +361,11 @@ export function closures(ix) {
     return list;
 }
 
-export function makeHand(tamperName, tamperGlobals, closure) {
+// `tamper` is { globals, cold }: the faded-fact globals and the NPCs the tamper's own trigger leaves Cold.
+export function makeHand(tamperName, tamper, closure) {
     return {
         id: `${tamperName}/${closure.id}`, tamper: tamperName, closure: closure.id, tier: closure.tier,
-        globals: new Set(tamperGlobals), cold: new Set(closure.cold), refused: new Set(closure.refused),
+        globals: new Set(tamper.globals), cold: new Set([...tamper.cold, ...closure.cold]), refused: new Set(closure.refused),
     };
 }
 
@@ -366,11 +456,36 @@ function objectCells(ix) {
     return map;
 }
 
+// True when an item hands the player a way through a lock: a key or card id, a print owner, or a written password, PIN or
+// code that some lock in the scenario asks for. Judged by what the item holds, never by its type alone.
+export function givesAccess(ix, item) {
+    const ids = [item.key_id, item.keyId, item.card_id, item.fingerprintOwner, ...idsOf(item.unlocks)].filter(Boolean);
+    if (ids.some((v) => ix.accessValues.has(v))) return true;
+    if (item.unlocks || item.key_id || item.keyId) return true;
+    const text = `${item.text || ''}\n${item.observations || ''}`;
+    for (const v of ix.accessValues) if (v.length >= MIN_SECRET && text.includes(v)) return true;
+    return false;
+}
+
+// Globals that entering a room sets (a print accepted at its door) and something reads (a display, an NPC, a trigger).
+export function roomOutputs(ix, room) {
+    const out = new Set();
+    for (const t of ix.triggers.values()) {
+        if (!t.where || t.where.targetId !== room) continue;
+        for (const a of t.actions || []) {
+            if (a.type === 'set_global' && ix.globalReaders.some((r) => r.includes(a.key))) out.add(a.key);
+        }
+    }
+    return [...out];
+}
+
 // What a physical route pays besides its own cell: other cells at the same object, other cells its trigger grants,
-// access items beside the clue item, clues about someone else (the container's other items that reveal facts).
+// access items beside the clue item (by what they give), clues about someone else (the container's other items that
+// reveal facts), and outputs the route's room carries (the vestry print).
 export function routePayoff(ix, route, cell, byObject = objectCells(ix)) {
-    const pay = { cells: [], access: [], aboutOthers: [] };
-    pay.cells.push(...[...(byObject.get(objectOf(ix, route, cell)) || [])].filter((f) => f !== cell.id));
+    const pay = { cells: [], access: [], aboutOthers: [], outputs: [] };
+    const obj = objectOf(ix, route, cell);
+    pay.cells.push(...[...(byObject.get(obj) || [])].filter((f) => f !== cell.id));
     if (route.via !== 'trigger') return pay;
     const t = ix.triggers.get(route.id);
     for (const a of t.actions || []) {
@@ -381,15 +496,16 @@ export function routePayoff(ix, route, cell, byObject = objectCells(ix)) {
     if (c && c.node.contents) {
         for (const it of c.node.contents) {
             if (it.id === itemId) continue;
-            if (ACCESS_TYPES.has(it.type) || it.unlocks || it.key_id || it.keyId) pay.access.push(it.id);
+            if (givesAccess(ix, it)) pay.access.push(it.id);
             for (const f of it.revealsFacts || []) pay.aboutOthers.push(f);
         }
     }
+    pay.outputs.push(...roomOutputs(ix, objectRoom(ix, obj) || route.room));
     return pay;
 }
 
-// A physical route is a gap when another route gives its cell strictly cheaper and it pays nothing of its own. Equal
-// cost is two peers, not a gap (the plan's "same or lower" would flag both of a pair).
+// A physical route is a gap when another route gives its cell at the same or lower cost and it pays nothing of its own
+// (plan 7.3, rule 1d). Two peers that both pay nothing are both flagged.
 export function payoffGaps(ix) {
     const gaps = [];
     const byObject = objectCells(ix);
@@ -397,15 +513,34 @@ export function payoffGaps(ix) {
         for (const r of cell.routes) {
             if (r.via === 'npc') continue; // talk routes: their payoff (influence, hearsay) lands with slices E and F
             const cost = routeCost(ix, r, cell);
-            const rivals = cell.routes.filter((o) => o !== r && routeCost(ix, o, cell) < cost);
+            const rivals = cell.routes.filter((o) => o !== r && routeCost(ix, o, cell) <= cost);
             if (!rivals.length) continue;
             const pay = routePayoff(ix, r, cell, byObject);
-            if (pay.cells.length || pay.access.length || pay.aboutOthers.length) continue;
+            if (pay.cells.length || pay.access.length || pay.aboutOthers.length || pay.outputs.length) continue;
             gaps.push({ key: `${r.id || r.via}@${cell.id}`, route: r, cell: cell.id, cost,
                 rivals: rivals.map((o) => `${o.id || o.via}(${routeCost(ix, o, cell)})`) });
         }
     }
     return gaps;
+}
+
+// ---- Pending list --------------------------------------------------------------------------------------------
+
+// pending.json maps a key to a hand count, or to { hands, note }.
+export const pendingHands = (v) => (typeof v === 'number' ? v : v.hands);
+
+// Fresh: failing and not listed. Stale: listed and no longer failing. Grew and shrank: listed, hand count differs.
+// Everything not empty is a test failure, so the baseline is updated whenever a slice moves it either way.
+export function comparePending(failures, pending) {
+    const out = { fresh: [], stale: [], grew: [], shrank: [] };
+    for (const [k, hands] of Object.entries(failures)) {
+        if (!(k in pending)) { out.fresh.push(`${k} (${hands.length} hand(s))`); continue; }
+        const was = pendingHands(pending[k]);
+        if (hands.length > was) out.grew.push(`${k}: ${was} -> ${hands.length} hand(s), e.g. ${hands.slice(0, 4).join('; ')}`);
+        if (hands.length < was) out.shrank.push(`${k}: ${was} -> ${hands.length} hand(s)`);
+    }
+    for (const k of Object.keys(pending)) if (!(k in failures)) out.stale.push(k);
+    return out;
 }
 
 // ---- The audit -----------------------------------------------------------------------------------------------
@@ -426,9 +561,9 @@ export function runAudit(sc, D) {
     const hearsay = hearsayItems(ix);
     const sharedGates = {};
 
-    for (const [tname, tg] of Object.entries(tampers)) {
+    for (const [tname, tamper] of Object.entries(tampers)) {
         for (const c of cl) {
-            const hand = makeHand(tname, tg, c);
+            const hand = makeHand(tname, tamper, c);
             const moderate = tname === 'both' && c.tier === 'pair';
             const severe = tname === 'both' && c.tier === 'all';
             const light = tname === 'none' && (c.tier === 'single' || c.tier === 'refused');
@@ -484,11 +619,11 @@ export function renderReport(result, pending) {
     L.push('# eh_lodge route audit', '');
     L.push('Generated by test/js/lodge-route-audit.test.mjs (slice A of MISTAKES_COST_INFO_PLAN). One file per run.', '');
     L.push(`Cells: ${ix.cells.length}. Calls: ${ix.ded.suspects.length}. Hearsay items: ${result.hearsay.length} (none exist before slice C).`);
-    L.push(`Tampers: wrong call fades ${result.tampers.wrong_call.length} facts, word_out ${result.tampers.word_out.length}, both ${result.tampers.both.length}.`);
+    L.push(`Tampers: wrong call fades ${result.tampers.wrong_call.globals.length} facts, word_out ${result.tampers.word_out.globals.length} (and closes ${result.tampers.word_out.cold.map(short).join(', ') || 'nobody'}), both ${result.tampers.both.globals.length}.`);
     L.push(`Hands: ${matrix.length / ix.ded.suspects.length} (4 tamper sets x ${result.closures.length} talk closures).`, '');
     L.push('## Minimal settling sets per call', '');
     for (const s of ix.ded.suspects) {
-        L.push(`### ${short(s)} (${sets[s].truth}), ${sets[s].sets.length} set(s) of at most ${MAX_SET_SIZE}`, '');
+        L.push(`### ${short(s)} (${sets[s].truth}), ${sets[s].sets.length} set(s)`, '');
         for (const set of sets[s].sets) L.push(`- ${set.map(short).join(' + ')}`);
         L.push('');
     }
@@ -498,12 +633,12 @@ export function renderReport(result, pending) {
     L.push('Key format: tier:kind:call[:part]. Tiers: light (no tamper, one NPC Cold or one request refused; parts only), moderate (both tampers, one friend pair Cold), severe (both tampers, all talk closed). A hand is tamper/closure. Later slices empty this list.', '');
     for (const k of failureKeys(result)) {
         const hands = failures[k];
-        const mark = pending && !pending[k] ? ' NEW' : '';
+        const mark = pending && !(k in pending) ? ' NEW' : '';
         L.push(`- ${k}${mark}: ${hands.length} hand(s)${hands.length <= 6 ? ` (${hands.join('; ')})` : ` (first: ${hands.slice(0, 3).join('; ')})`}`);
     }
     if (!failureKeys(result).length) L.push('- none');
     L.push('', '## Payoff gaps (rule 1d)', '');
-    for (const g of gaps) L.push(`- route ${g.route.id || g.route.via} on ${short(g.cell)} (cost ${g.cost}): only payoff is a cell reachable strictly cheaper through ${g.rivals.join(', ')}`);
+    for (const g of gaps) L.push(`- route ${g.route.id || g.route.via} on ${short(g.cell)} (cost ${g.cost}): no payoff of its own; the cell is reachable at the same or lower cost through ${g.rivals.join(', ')}`);
     if (!gaps.length) L.push('- none');
     L.push('', '## Hands that leave a call with no settling set (informational)', '');
     const zero = matrix.filter((m) => m.available === 0);

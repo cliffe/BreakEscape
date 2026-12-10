@@ -1,18 +1,41 @@
 {
-  "_why": "Expected audit failures on today's data (MISTAKES_COST_INFO_PLAN slice A). Key -> number of failing hands. Later slices (D, H, C, F) empty it; the test fails on a new failure and on an entry that no longer fails.",
+  "_why": "Expected audit failures on today's data (MISTAKES_COST_INFO_PLAN slice A). Key -> { hands: number of failing hands, note? }. Later slices (D, H, C, F) empty it; the test fails on a new failure, on an entry that no longer fails and on an entry whose hand count changed (run LODGE_AUDIT_UPDATE=1 to rebaseline once the change is intended).",
+  "_notes": {
+    "m2": "The Oduya mail route (lodge_oduya_have_1, via mail) names lodge_office, but the only terminal holding lodge_oduya_mail is lodge_guest_pc in lodge_foyer, and the route's _why says it is read in the secretary's office. The audit prices the route from that room (+1 gate). Read on the guest PC it shares an object with Menon's mail and pays his cell, so payoff:mail@lodge_oduya_have_1 no longer shows. Slice H corrects the route data (room and _why); scenarios/eh_lodge was not edited here."
+  },
   "pending": {
-    "light:part:quayle:tidemarked/wave_tattoo": 4,
-    "moderate:call:oduya": 4,
-    "moderate:part:oduya:scribe/codex_leaf": 4,
-    "moderate:part:quayle:sworn/drowned_sigil": 4,
-    "moderate:part:quayle:tidemarked/at_vestry": 4,
-    "moderate:part:quayle:tidemarked/wave_tattoo": 1,
-    "payoff:mail@lodge_menon_online": 1,
-    "payoff:mail@lodge_oduya_have_1": 1,
-    "payoff:t_lodge_06@lodge_menon_have_1": 1,
-    "payoff:t_lodge_09@lodge_quayle_have_2": 1,
-    "payoff:t_lodge_11@lodge_wrona_have_2": 1,
-    "payoff:t_lodge_13@lodge_oduya_have_1": 1,
-    "payoff:t_lodge_15@lodge_hargreaves_have_1": 1
+    "light:part:quayle:tidemarked/wave_tattoo": {
+      "hands": 4
+    },
+    "moderate:call:hargreaves": {
+      "hands": 1
+    },
+    "moderate:call:oduya": {
+      "hands": 1
+    },
+    "moderate:part:oduya:scribe/codex_leaf": {
+      "hands": 4
+    },
+    "moderate:part:quayle:sworn/drowned_sigil": {
+      "hands": 4
+    },
+    "moderate:part:quayle:tidemarked/at_vestry": {
+      "hands": 4
+    },
+    "moderate:part:quayle:tidemarked/wave_tattoo": {
+      "hands": 4
+    },
+    "payoff:t_lodge_09@lodge_quayle_have_2": {
+      "hands": 1
+    },
+    "payoff:t_lodge_11@lodge_wrona_have_2": {
+      "hands": 1
+    },
+    "payoff:t_lodge_13@lodge_oduya_have_1": {
+      "hands": 1
+    },
+    "payoff:t_lodge_15@lodge_hargreaves_have_1": {
+      "hands": 1
+    }
   }
 }

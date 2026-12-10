@@ -4,7 +4,8 @@
 // module social-deduction.js. Enumerates minimal settling sets per call, crosses tampers with talk closures, and checks
 // independence, parts, contradiction and payoff (test/js/helpers/lodge-route-audit.mjs). Every failure is recorded in
 // test/js/fixtures/lodge_route_audit/pending.json; the test fails on a failure that is not listed (a regression) and on
-// a listed failure that no longer happens (a later slice fixed it: empty the entry). Report: tmp/lodge-route-audit/report.md
+// a listed failure that no longer happens or whose hand count changed in either direction (a later slice moved it:
+// run LODGE_AUDIT_UPDATE=1). Report: tmp/lodge-route-audit/report.md
 // (override with LODGE_AUDIT_REPORT). LODGE_AUDIT_UPDATE=1 rewrites pending.json and the committed baseline report.
 // Run with: bin/test-js test/js/lodge-route-audit.test.mjs
 import test from 'node:test';
@@ -28,16 +29,26 @@ for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js'
 }
 const D = await import(pathToFileURL(join(dir, 'systems/social-deduction.js')).href);
 
+// Plain ERB, no rails. The server renders through lib/break_escape/scenario_binding.rb; the lodge template uses only
+// Kernel.rand and locals today, so the structure is the same. If a later slice calls a binding helper this fails with a
+// message that says so.
 function render(file) {
-    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
+    const r = spawnSync('ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
         { input: readFileSync(file, 'utf8'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    if (r.error) assert.fail(`ruby is needed on PATH to render the lodge ERB (${r.error.message})`);
+    if (r.status !== 0 && /undefined (local variable or )?method [`'‘]?(\w+)/.test(r.stderr)) {
+        const name = /undefined (?:local variable or )?method [`'‘]?(\w+)/.exec(r.stderr)[1];
+        assert.fail(`the lodge ERB calls "${name}", a BreakEscape::ScenarioBinding helper this test's plain ERB render does not have. `
+            + `Render through lib/break_escape/scenario_binding.rb (see lodge-ask-about.test.mjs) or add the helper here.\n${r.stderr}`);
+    }
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout);
 }
 
 const sc = render(join(root, 'scenarios/eh_lodge/scenario.json.erb'));
 const pendingFile = join(fixtures, 'pending.json');
-const pending = existsSync(pendingFile) ? JSON.parse(readFileSync(pendingFile, 'utf8')).pending : {};
+const pendingRaw = existsSync(pendingFile) ? JSON.parse(readFileSync(pendingFile, 'utf8')) : {};
+let pending = pendingRaw.pending || {};
 const result = A.runAudit(sc, D);
 const report = A.renderReport(result, pending);
 const reportPath = process.env.LODGE_AUDIT_REPORT || join(root, 'tmp/lodge-route-audit/report.md');
@@ -47,29 +58,66 @@ writeFileSync(reportPath, report);
 if (process.env.LODGE_AUDIT_UPDATE === '1') {
     mkdirSync(fixtures, { recursive: true });
     const next = {};
-    for (const k of A.failureKeys(result)) next[k] = result.failures[k].length;
+    for (const k of A.failureKeys(result)) {
+        next[k] = { hands: result.failures[k].length };
+        if (pending[k] && pending[k].note) next[k].note = pending[k].note; // notes survive a rebaseline
+    }
     writeFileSync(pendingFile, JSON.stringify({
-        _why: 'Expected audit failures on today\'s data (MISTAKES_COST_INFO_PLAN slice A). Key -> number of failing hands. Later slices (D, H, C, F) empty it; the test fails on a new failure and on an entry that no longer fails.',
+        _why: 'Expected audit failures on today\'s data (MISTAKES_COST_INFO_PLAN slice A). Key -> { hands: number of failing hands, note? }. Later slices (D, H, C, F) empty it; the test fails on a new failure, on an entry that no longer fails and on an entry whose hand count changed (run LODGE_AUDIT_UPDATE=1 to rebaseline once the change is intended).',
+        _notes: pendingRaw._notes, // free-text notes about entries that no longer show; kept across a rebaseline
         pending: next,
     }, null, 2) + '\n');
-    writeFileSync(join(fixtures, 'report.md'), A.renderReport(result, next));
+    pending = next;
+    writeFileSync(join(fixtures, 'report.md'), A.renderReport(result, pending));
 }
 
 test('the audit finds the model it expects in eh_lodge', () => {
     assert.equal(result.ix.ded.suspects.length, 5);
     assert.ok(result.ix.cells.length >= 17);
     for (const s of result.ix.ded.suspects) assert.ok(result.sets[s].sets.length > 0, `${s} has a settling set`);
-    assert.equal(result.tampers.wrong_call.length, 3);
-    assert.equal(result.tampers.word_out.length, 4);
+    assert.equal(result.tampers.wrong_call.globals.length, 3);
+    assert.equal(result.tampers.word_out.globals.length, 4);
+    assert.deepEqual(result.tampers.word_out.cold, ['ded_l_barman']);
+    assert.deepEqual(result.tampers.both.cold, ['ded_l_barman']);
+});
+
+test('B1: word_out and both hands leave Kwame Cold, so his routes are closed there', () => {
+    const open = (h) => A.factOptions(result.ix, 'lodge_quayle_have_1', h).concat(A.factOptions(result.ix, 'lodge_wrona_where', h))
+        .filter((o) => o.route.via === 'npc' && o.route.id === 'ded_l_barman');
+    const none = A.closures(result.ix).find((c) => c.id === 'none');
+    for (const [name, tamper] of Object.entries(result.tampers)) {
+        const h = A.makeHand(name, tamper, none);
+        assert.equal(h.cold.has('ded_l_barman'), name === 'word_out' || name === 'both', name);
+        assert.equal(open(h).length > 0, !(name === 'word_out' || name === 'both'), `${name}: Kwame's routes`);
+    }
 });
 
 test('every failure is on the pending list, and every pending entry still fails', () => {
-    const now = new Set(A.failureKeys(result));
-    const listed = new Set(Object.keys(pending));
-    const fresh = [...now].filter((k) => !listed.has(k));
-    const stale = [...listed].filter((k) => !now.has(k));
-    assert.deepEqual(fresh, [], `new audit failures (fix the route data, or list them with LODGE_AUDIT_UPDATE=1): ${fresh.join(', ')}`);
-    assert.deepEqual(stale, [], `pending entries that now pass (remove them): ${stale.join(', ')}`);
+    const d = A.comparePending(result.failures, pending);
+    const how = 'Fix the route data, or run LODGE_AUDIT_UPDATE=1 to rebaseline once the change is intended';
+    assert.deepEqual(d.fresh, [], `new audit failures. ${how}: ${d.fresh.join(', ')}`);
+    assert.deepEqual(d.grew, [], `a pending failure now appears in more hands (a regression). ${how}: ${d.grew.join(' | ')}`);
+    assert.deepEqual(d.shrank, [], `a pending failure now appears in fewer hands (a later slice improved it). Run LODGE_AUDIT_UPDATE=1 to update the baseline: ${d.shrank.join(' | ')}`);
+    assert.deepEqual(d.stale, [], `pending entries that now pass. Run LODGE_AUDIT_UPDATE=1 to drop them: ${d.stale.join(', ')}`);
+});
+
+test('the committed report.md is the report for the current data and pending list', () => {
+    const committed = join(fixtures, 'report.md');
+    assert.ok(existsSync(committed), 'run LODGE_AUDIT_UPDATE=1 to write the baseline report');
+    assert.equal(readFileSync(committed, 'utf8'), A.renderReport(result, pending), 'report.md is stale: run LODGE_AUDIT_UPDATE=1');
+});
+
+test('pending comparison: spread, shrink, new and stale are each reported', () => {
+    const f = { a: ['h1', 'h2'], b: ['h1'], c: ['h1'] };
+    const d = A.comparePending(f, { a: 1, b: { hands: 2 }, d: 1 });
+    assert.equal(d.grew.length, 1);
+    assert.ok(/^a: 1 -> 2/.test(d.grew[0]));
+    assert.equal(d.shrank.length, 1);
+    assert.ok(/^b: 2 -> 1/.test(d.shrank[0]));
+    assert.deepEqual(d.fresh, ['c (1 hand(s))']);
+    assert.deepEqual(d.stale, ['d']);
+    const same = A.comparePending({ a: ['x', 'y'] }, { a: { hands: 2, note: 'n' } });
+    assert.deepEqual(same, { fresh: [], stale: [], grew: [], shrank: [] });
 });
 
 test('expected failures on today\'s data are present', () => {
@@ -102,7 +150,16 @@ function fixtureScenario() {
                 onEarn: {},
             },
         },
-        rooms: { r: { objects: [{ id: 'c1', type: 'suitcase', locked: true, lockType: 'key', contents: [{ id: 'it1', type: 'notes' }] }] } },
+        rooms: {
+            r: {
+                objects: [
+                    { id: 'c1', type: 'suitcase', locked: true, lockType: 'key', contents: [{ id: 'it1', type: 'notes' }] },
+                    { id: 'board', type: 'notes' },
+                    { id: 'pc_a', type: 'mail_terminal', minigameData: { accountIds: ['lodge_a_mail'] } },
+                    { id: 'safe1', type: 'safe', locked: true, lockType: 'password', requires: 'Brinesong' },
+                ],
+            },
+        },
         triggers: [{ id: 't_b', on: 'item_picked_up:notes', where: { itemId: 'it1' }, actions: [{ type: 'grant_fact', fact: 'f_b_where' }] }],
     };
 }
@@ -130,8 +187,8 @@ test('a refused request closes only that request\'s own routes', () => {
 test('a tamper closes only the routes carrying its closedBy global', () => {
     const ix = A.indexScenario(fixtureScenario());
     const objs = (h) => A.factOptions(ix, 'f_b_where', h).map((o) => o.objects[0]).sort();
-    assert.deepEqual(objs(hand()), ['c1', 'object:board']);
-    assert.deepEqual(objs(hand({ globals: ['deduction_faded_f_b_where'] })), ['object:board']);
+    assert.deepEqual(objs(hand()), ['board', 'c1']);
+    assert.deepEqual(objs(hand({ globals: ['deduction_faded_f_b_where'] })), ['board']);
 });
 
 test('independence needs no shared fact and no shared object', () => {
@@ -154,8 +211,8 @@ test('onEarn chain counts as the object it depends on', () => {
     f.social.deduction.onEarn = { f_b_where: [{ type: 'set_global', key: 'acct_lodge_a', value: true }] };
     const ix = A.indexScenario(f);
     const opts = A.factOptions(ix, 'f_a_mail', hand());
-    assert.deepEqual(opts.map((o) => o.objects).sort(), [['mailbox:a', 'c1'], ['mailbox:a', 'object:board']]);
-    assert.deepEqual(A.factOptions(ix, 'f_a_mail', hand({ globals: ['deduction_faded_f_b_where'] })).map((o) => o.objects), [['mailbox:a', 'object:board']]);
+    assert.deepEqual(opts.map((o) => o.objects).sort(), [['pc_a', 'board'], ['pc_a', 'c1']]);
+    assert.deepEqual(A.factOptions(ix, 'f_a_mail', hand({ globals: ['deduction_faded_f_b_where'] })).map((o) => o.objects), [['pc_a', 'board']]);
 });
 
 test('contradiction: a false hearsay item is contradictable only while a confirmed cell survives', () => {
@@ -180,4 +237,92 @@ test('payoff: a dearer route with nothing of its own is a gap, a trigger with ex
     assert.deepEqual(gaps.map((g) => g.key), ['t_b@f_b_where']);
     f.triggers[0].actions.push({ type: 'grant_fact', fact: 'f_a_where' });
     assert.deepEqual(A.payoffGaps(A.indexScenario(f)).map((g) => g.key), []);
+});
+
+test('payoff: an access payoff is judged by what the item gives, a written password included', () => {
+    const f = fixtureScenario();
+    f.rooms.r.objects[0].contents.push({ id: 'it2', type: 'notes', text: 'Laptop: Brinesong (the band)' });
+    const ix = A.indexScenario(f);
+    assert.ok(A.givesAccess(ix, { id: 'x', type: 'notes', text: 'AV laptop: Brinesong' }), 'a password in the text opens the safe');
+    assert.ok(!A.givesAccess(ix, { id: 'x', type: 'notes', text: 'Shopping list' }));
+    assert.ok(!A.givesAccess(ix, { id: 'x', type: 'key' }), 'item type alone is not a payoff');
+    assert.deepEqual(A.routePayoff(ix, ix.cellById.get('f_b_where').routes[1], ix.cellById.get('f_b_where')).access, ['it2']);
+    assert.deepEqual(A.payoffGaps(ix).map((g) => g.key), [], 'the written password turns the gap green');
+});
+
+test('payoff: the same-or-lower rule flags both routes of a pair that pay nothing, and a room output counts as a payoff', () => {
+    const f = fixtureScenario();
+    f.rooms.r.objects.push({ id: 'c2', type: 'suitcase', locked: true, lockType: 'key', contents: [{ id: 'it3', type: 'notes' }] });
+    f.triggers.push({ id: 't_b2', on: 'item_picked_up:notes', where: { itemId: 'it3' }, actions: [{ type: 'grant_fact', fact: 'f_b_where' }] });
+    f.social.intelFacts.f_b_where.deduction.routes.push({ via: 'trigger', id: 't_b2' });
+    assert.deepEqual(A.payoffGaps(A.indexScenario(f)).map((g) => g.key).sort(), ['t_b2@f_b_where', 't_b@f_b_where']);
+    // the room's gate hands out a print that a display reads: both routes in that room then pay it
+    f.triggers.push({ id: 't_print', on: 'biometric_scan', where: { targetId: 'r' }, actions: [{ type: 'set_global', key: 'the_print', value: 'a' }] });
+    f.rooms.r.objects.push({ id: 'disp', type: 'notes', observationVariants: [{ condition: 'globalVars.the_print === "a"', value: 'Last print: A' }] });
+    const ix = A.indexScenario(f);
+    assert.deepEqual(A.roomOutputs(ix, 'r'), ['the_print']);
+    assert.deepEqual(A.payoffGaps(ix).map((g) => g.key), []);
+});
+
+test('one object is one id: an object route and a trigger route on the same container share it', () => {
+    const f = fixtureScenario();
+    f.social.intelFacts.f_a_where.deduction.routes = [{ via: 'object', id: 'c1' }];
+    f.social.intelFacts.f_b_where.deduction.routes = [{ via: 'trigger', id: 't_b' }];
+    let ix = A.indexScenario(f);
+    const a = ix.cellById.get('f_a_where');
+    const b = ix.cellById.get('f_b_where');
+    assert.equal(A.objectOf(ix, a.routes[0], a), 'c1');
+    assert.equal(A.objectOf(ix, b.routes[0], b), 'c1');
+    assert.equal(A.independentPair(ix, ['f_a_where'], ['f_b_where'], hand()), null, 'one container is not independent of itself');
+    // a global-fired trigger resolves to the log terminal whose flag action sets the global
+    f.rooms.r.objects.push({ id: 'logterm', type: 'ops_log_terminal', minigameData: { flagActions: [{ type: 'set_global', key: 'log_done', value: true }] } });
+    f.triggers.push({ id: 't_log', on: 'global_variable_changed:log_done', where: { value: true }, actions: [{ type: 'grant_fact', fact: 'f_b_where' }] });
+    f.social.intelFacts.f_b_where.deduction.routes = [{ via: 'trigger', id: 't_log' }];
+    f.social.intelFacts.f_a_where.deduction.routes = [{ via: 'object', id: 'logterm' }];
+    ix = A.indexScenario(f);
+    assert.equal(A.objectOf(ix, ix.cellById.get('f_b_where').routes[0], ix.cellById.get('f_b_where')), 'logterm');
+    assert.equal(A.independentPair(ix, ['f_a_where'], ['f_b_where'], hand()), null);
+});
+
+test('B1 in the small: a trigger-fired tamper keyed on an NPC\'s report global closes that NPC in every hand', () => {
+    const f = fixtureScenario();
+    f.triggers.push({ id: 't_lodge_word_out', on: 'global_variable_changed:b_reported', where: { value: true },
+        actions: [{ type: 'deduction_tamper', facts: ['f_a_where'] }] });
+    const ix = A.indexScenario(f);
+    const t = A.tamperHands(ix);
+    assert.deepEqual(t.word_out.cold, ['b']);
+    assert.deepEqual(t.both.cold, ['b']);
+    assert.deepEqual(t.wrong_call.cold, []);
+    const none = { id: 'none', tier: 'none', cold: [], refused: [] };
+    const pair = { id: 'pair', tier: 'pair', cold: ['a'], refused: [] };
+    for (const c of [none, pair]) {
+        const h = A.makeHand('word_out', t.word_out, c);
+        assert.ok(h.cold.has('b'));
+        assert.ok(!A.factOptions(ix, 'f_a_where', h).some((o) => o.route.id === 'b'), 'b\'s route is closed');
+    }
+    assert.ok(A.factOptions(ix, 'f_a_where', A.makeHand('wrong_call', t.wrong_call, none)).some((o) => o.route.id === 'b'));
+});
+
+test('contradiction: a hand that closes every route to the cells loses it, and a true item is skipped', () => {
+    const f = fixtureScenario();
+    f.social.deduction.clues = { room: { slot: 'where', count: 1 }, other: { slot: 'where', count: 1 } };
+    f.social.intelFacts.f_a_where.deduction = { suspect: 'a', clue: 'other', routes: [{ via: 'object', id: 'board', closedBy: 'board_gone' }] };
+    f.social.intelFacts.f_b_where.deduction.routes = [{ via: 'object', id: 'board', closedBy: 'board_gone' }];
+    f.social.intelFacts.h1 = { hearsay: { suspect: 'a', clue: 'room' } }; // false: b has the room
+    const ix = A.indexScenario(f);
+    const item = A.hearsayItems(ix)[0];
+    const open = A.contradictable(ix, D, item, hand());
+    assert.equal(open.false, true);
+    assert.equal(open.ok, true);
+    const lost = A.contradictable(ix, D, item, hand({ globals: ['board_gone'] }));
+    assert.equal(lost.false, true);
+    assert.equal(lost.ok, false, 'no cell reachable, so the false claim stands');
+    // a true item (b has the room) is skipped
+    assert.equal(A.contradictable(ix, D, { id: 'h2', suspect: 'b', clue: 'room' }, hand()).false, false);
+});
+
+test('settling sets: a minimal set that reaches the safety cap throws instead of being cut off', () => {
+    const ix = A.indexScenario(fixtureScenario());
+    assert.ok(A.settlingSets(ix, D, 'a').sets.length > 0);
+    assert.throws(() => A.settlingSets(ix, D, 'a', 1), /safety cap/);
 });
