@@ -1,9 +1,11 @@
 require 'test_helper'
 require_relative '../../support/deduction_case_scenario'
 
-# Mistakes-cost-information slice K: the server refuses a `deduction/fact` claim with `via: npc` from an NPC
-# the player accused and was wrong about. Physical routes for the same cell stay open. The check reads the
-# server's own verdict record, so a forged POST after a wrong accusation is refused too.
+# Mistakes-cost-information slice K: with the case key stakes.wrongNameClosesTalk, the server refuses a
+# `deduction/fact` claim with `via: npc` from an NPC the player accused and was wrong about, once the player has
+# been told the grade (reveal "now", or the case disclosed). Physical routes for the same cell stay open. The
+# check reads the server's own verdict record, so a forged POST after a wrong accusation is refused too.
+# Without the key nothing closes.
 module BreakEscape
   class DeductionWrongNamedTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
@@ -19,32 +21,32 @@ module BreakEscape
     end
 
     # ded_b (innocent) is also an NPC with a talk route for CELL; the desk is a physical route to the same cell.
-    def scenario
+    def scenario(**opts)
       s = DeductionCaseScenario.scenario.deep_dup
       s['social']['intelFacts'][CELL]['deduction']['routes'] = [
         { 'via' => 'npc', 'id' => 'ded_b' }, { 'via' => 'object', 'id' => 'desk', 'place' => 'the desk' }
       ]
       s['social']['intelFacts']['c_a_said']['deduction']['routes'] = [{ 'via' => 'npc', 'id' => 'ded_a' }]
-      s['social']['deduction'] = config
+      s['social']['deduction'] = config(**opts)
       s['rooms']['lobby']['npcs'] += [{ 'id' => 'ded_a', 'displayName' => 'A', 'npcType' => 'person' },
                                       { 'id' => 'ded_b', 'displayName' => 'B', 'npcType' => 'person' }]
       s
     end
 
-    def config
+    def config(reveal: 'now', closes: true)
       {
         'title' => 'Who', 'suspects' => %w[ded_a ded_b],
         'slots' => DeductionCaseScenario::SLOTS.map { |id| { 'id' => id, 'label' => id.capitalize, 'perSuspect' => 'oneOrMore' } },
         'clues' => DeductionCaseScenario.clues,
         'profiles' => [{ 'id' => 'insider', 'label' => 'Insider', 'text' => 'Has a motive.', 'rule' => { 'has' => 'clue_motive' } }],
-        'verdicts' => { 'allowed' => %w[accuse report trust ko final], 'when' => 'anytime', 'reveal' => 'end' },
+        'verdicts' => { 'allowed' => %w[accuse report trust ko final], 'when' => 'anytime', 'reveal' => reveal },
         'stakes' => { 'retry' => 0, 'solvedTask' => 'solve_it', 'onRightGuilty' => [], 'onWrongGuilty' => [],
-                      'onMissedGuilty' => [], 'onRightClear' => [] }
+                      'onMissedGuilty' => [], 'onRightClear' => [] }.merge(closes.nil? ? {} : { 'wrongNameClosesTalk' => closes })
       }
     end
 
-    def new_game
-      s = scenario
+    def new_game(**opts)
+      s = scenario(**opts)
       s['objectives'] = [{ 'aimId' => 'aim_case', 'title' => 'Case', 'missionConclusion' => true,
                            'tasks' => [{ 'taskId' => 'solve_it', 'title' => 'Solve', 'type' => 'manual' }] }]
       DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player,
@@ -57,8 +59,8 @@ module BreakEscape
       response.parsed_body
     end
 
-    def accuse(game, suspect)
-      post deduction_verdict_game_url(game), params: { suspect: suspect, value: 'guilty', kind: 'accuse' }, as: :json
+    def accuse(game, suspect, kind: 'accuse', value: 'guilty')
+      post deduction_verdict_game_url(game), params: { suspect: suspect, value: value, kind: kind }, as: :json
       assert_response :success
       response.parsed_body
     end
@@ -113,11 +115,72 @@ module BreakEscape
       assert claim(game, fact: 'c_a_said', via: 'npc', id: 'ded_a')['granted']
     end
 
-    test 'a client-side flag cannot close or reopen the route' do
+    test 'a wrong vouch (missed_guilty) leaves the NPC open' do
+      game = new_game
+      accuse(game, 'ded_a', kind: 'trust', value: 'clear')
+      assert_equal 'missed_guilty', game.reload.player_state.dig('deduction', 'verdicts', 'ded_a', 'outcome')
+      assert claim(game, fact: 'c_a_said', via: 'npc', id: 'ded_a')['granted']
+    end
+
+    %w[report ko].each do |kind|
+      test "a wrong guilty call of kind #{kind} closes the NPC" do
+        game = new_game
+        accuse(game, 'ded_b', kind: kind)
+        assert_equal 'wrong_guilty', game.reload.player_state.dig('deduction', 'verdicts', 'ded_b', 'outcome')
+        assert_equal({ 'granted' => false, 'facts' => {} }, claim(game, NPC))
+      end
+    end
+
+    test 'no client path closes the route before a wrong naming' do
       game = new_game
       put sync_state_game_url(game), params: { globalVariables: { 'deduction_outcome_ded_b' => 'wrong_guilty' },
+                                               deduction: { verdicts: { 'ded_b' => { outcome: 'wrong_guilty' } } },
                                                currentRoom: 'lobby' }, as: :json
+      assert_nil game.reload.player_state.dig('deduction', 'verdicts', 'ded_b')
       assert claim(game, NPC)['granted']
+    end
+
+    test 'no client path reopens the route after a wrong naming' do
+      game = new_game
+      accuse(game, 'ded_b')
+      put sync_state_game_url(game), params: { globalVariables: { 'deduction_outcome_ded_b' => 'right_clear',
+                                                                  'deduction_closed' => false },
+                                               deduction: { verdicts: {}, earned: [CELL] },
+                                               currentRoom: 'lobby' }, as: :json
+      assert_equal 'wrong_guilty', game.reload.player_state.dig('deduction', 'verdicts', 'ded_b', 'outcome')
+      assert_equal({ 'granted' => false, 'facts' => {} }, claim(game, NPC))
+      assert_empty earned(game)
+    end
+
+    test 'without the case key a wrongly named NPC stays open, in both reveal modes' do
+      [{ reveal: 'now', closes: nil }, { reveal: 'now', closes: false }, { reveal: 'end', closes: nil }].each do |opts|
+        game = new_game(**opts)
+        accuse(game, 'ded_b')
+        post deduction_close_game_url(game), params: {}, as: :json if opts[:reveal] == 'end'
+        assert_equal 'wrong_guilty', game.reload.player_state.dig('deduction', 'verdicts', 'ded_b', 'outcome')
+        assert claim(game, NPC)['granted'], "left open with #{opts}"
+      end
+    end
+
+    test 'under reveal end the route stays open until disclosure, then closes' do
+      game = new_game(reveal: 'end')
+      accuse(game, 'ded_b')
+      assert_equal 'wrong_guilty', game.reload.player_state.dig('deduction', 'verdicts', 'ded_b', 'outcome')
+      assert_nil game.player_state.dig('globalVariables', 'deduction_outcome_ded_b')
+      assert claim(game, fact: 'c_a_said', via: 'npc', id: 'ded_a')['granted']
+      assert claim(game, NPC)['granted'], 'the hidden grade must not act as an oracle'
+      post deduction_close_game_url(game), params: {}, as: :json
+      assert_response :success
+      assert game.reload.player_state.dig('deduction', 'disclosed')
+      assert_equal 'wrong_guilty', game.player_state.dig('globalVariables', 'deduction_outcome_ded_b')
+      assert_equal({ 'granted' => false, 'facts' => {} }, claim(game, fact: CELL, via: 'npc', id: 'ded_b'))
+    end
+
+    test 'under reveal end a rightly named NPC stays open after disclosure' do
+      game = new_game(reveal: 'end')
+      accuse(game, 'ded_a')
+      post deduction_close_game_url(game), params: {}, as: :json
+      assert claim(game, fact: 'c_a_said', via: 'npc', id: 'ded_a')['granted']
     end
 
     test 'a caller the can_play_game hook refuses earns nothing from either route, and the record is untouched' do

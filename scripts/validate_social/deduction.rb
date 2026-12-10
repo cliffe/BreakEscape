@@ -1558,6 +1558,14 @@ module ValidateSocial
         issues << err('DL14: stakes.solvedTaskLost needs stakes.solvedTask') unless text?(solved)
         issues << warn_('DL14: stakes.solvedTaskLost needs verdicts.reveal "now"; it does nothing otherwise') unless d.hash_at('verdicts')['reveal'] == 'now'
       end
+      closes = d.hash_at('stakes')['wrongNameClosesTalk']
+      unless closes.nil?
+        if ![true, false].include?(closes)
+          issues << err('DL14: stakes.wrongNameClosesTalk must be true or false')
+        elsif closes && d.cells.values.flat_map { |c| Array(c['routes']).grep(Hash) }.none? { |r| r['via'] == 'npc' }
+          issues << warn_('DL14: stakes.wrongNameClosesTalk is set but no cell has a via npc route; it does nothing')
+        end
+      end
       d.hash_at('favours').each do |s, f|
         next unless f.is_a?(Hash)
 

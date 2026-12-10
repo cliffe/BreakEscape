@@ -2963,7 +2963,7 @@ its effect. With a `fact`, the cell must exist, the claimed `{ via, id }` must b
 declared `routes`, and that route must be open: its `closedBy` global, if it names one (a fade's
 `deduction_faded_<fact>`, or a stake's bool), is not true in the stored globals. A fade therefore closes
 only the routes marked `closedBy` it, and a route without one still earns the cell (§3.6). Then, per
-`via`: `npc`, `npc_encountered?(id)`; `object` and `trigger`, the route's room passes
+`via`: `npc`, `npc_encountered?(id)` (For `npc`, a case that sets `stakes.wrongNameClosesTalk: true` (opt-in, default false) also refuses the claim from an NPC whose own suspect verdict is `wrong_guilty` (any guilty-valued kind; a wrong vouch, `missed_guilty`, never closes), but only once the player has been told the grade: `verdicts.reveal: "now"`, or the case disclosed (`rec.disclosed`). It reads the server's verdict record, not a client flag. Physical routes, and cells already earned (replays), stay open. The refusal is the ordinary `granted: false` answer.); `object` and `trigger`, the route's room passes
 `player_reached_room?`. The room is the `room` override, else `DeductionRoutes.room_of`
 (`lib/break_escape/deduction_routes.rb`, the same code DL8 uses), computed on demand from the loaded
 `scenario_data`, so no memo key is stored. A `trigger` route whose room is none (an item an NPC gives up
