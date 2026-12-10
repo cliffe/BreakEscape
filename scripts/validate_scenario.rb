@@ -711,6 +711,34 @@ def check_fight_difficulty(json_data)
   ["❌ ERROR: combat.fightDifficulty must be \"story\", \"standard\" or \"hard\" (got #{v.inspect})"]
 end
 
+# behavior.hostile.poise (0 to 200) and staggerMs (200 to 2000) of combat rework slice 2. A guarded NPC's
+# wind-up is armoured, so a poise value on it has no effect.
+def check_hostile_poise(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash) && json_data['rooms'].is_a?(Hash)
+
+  json_data['rooms'].each do |rid, room|
+    next unless room.is_a?(Hash)
+
+    Array(room['npcs']).each do |npc|
+      hostile = npc.is_a?(Hash) && npc['behavior'].is_a?(Hash) ? npc['behavior']['hostile'] : nil
+      next unless hostile.is_a?(Hash)
+
+      where = "rooms.#{rid} NPC #{npc['id']}"
+      if hostile.key?('poise')
+        v = hostile['poise']
+        issues << "❌ ERROR: #{where}: hostile.poise must be a number from 0 to 200 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 0 && v <= 200
+        issues << "⚠️ WARNING: #{where}: hostile.poise has no effect on a guarded NPC (its wind-up is armoured)" if hostile['fightStyle'] == 'guarded'
+      end
+      next unless hostile.key?('staggerMs')
+
+      v = hostile['staggerMs']
+      issues << "❌ ERROR: #{where}: hostile.staggerMs must be a number from 200 to 2000 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 200 && v <= 2000
+    end
+  end
+  issues
+end
+
 def check_resume_spawn(json_data, repo_root = nil)
   spec = json_data.is_a?(Hash) ? json_data['resumeSpawn'] : nil
   check_spawn_spec('resumeSpawn', spec, json_data, repo_root, false)
@@ -10711,6 +10739,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_retired_keys') { check_retired_keys(json_data) }
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
+  run.call('check_hostile_poise') { check_hostile_poise(json_data) }
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }

@@ -28,7 +28,9 @@ export const FIGHT_STYLES = {
     guards: false,        // guards while not winding up or recovering
     guardDamageScale: 1,  // share of a punch's damage that gets through the guard
     armouredWindup: false, // player hits during the windup don't push it back
-    flees: false          // keeps its distance; attacks only when the player is close
+    flees: false,         // keeps its distance; attacks only when the player is close
+    poise: 25,            // a cross (30) in the windup breaks it; jabs alone never do
+    staggerMs: 700
   },
   guarded: {
     attack: 'cross',
@@ -37,7 +39,9 @@ export const FIGHT_STYLES = {
     guards: true,
     guardDamageScale: 0.2,
     armouredWindup: true,
-    flees: false
+    flees: false,
+    poise: 0,             // not used: its windup is armoured (a guard break opens it, slice 3)
+    staggerMs: 900
   },
   slugger: {
     attack: 'cross',
@@ -46,7 +50,9 @@ export const FIGHT_STYLES = {
     guards: false,
     guardDamageScale: 1,
     armouredWindup: false,
-    flees: false
+    flees: false,
+    poise: 30,            // exactly one cross breaks it
+    staggerMs: 1000
   },
   cower: {
     attack: 'jab',
@@ -56,6 +62,8 @@ export const FIGHT_STYLES = {
     guardDamageScale: 1,
     armouredWindup: false,
     flees: true,
+    poise: 0,             // every hit in the windup flinches it, as before
+    staggerMs: 400,
     fleeDistance: 150     // px it tries to keep between itself and the player (aggroDistance is 160)
   }
 };
@@ -64,6 +72,48 @@ export const FIGHT_STYLES = {
 export function resolveFightStyle(name) {
   const key = typeof name === 'string' && FIGHT_STYLES[name] ? name : DEFAULT_FIGHT_STYLE;
   return { name: key, ...FIGHT_STYLES[DEFAULT_FIGHT_STYLE], ...FIGHT_STYLES[key] };
+}
+
+/**
+ * The poise an NPC's wind-up can take before it breaks: behavior.hostile.poise (0 or more) if set, else the
+ * style's, times the fight difficulty's poise scale. 0 means no meter: every hit in the wind-up flinches it.
+ * A guarded style's wind-up is armoured, so its poise is always 0.
+ */
+export function resolvePoise(style, hostile, scale = 1) {
+  if (style?.armouredWindup) return 0;
+  const own = hostile?.poise;
+  const base = (typeof own === 'number' && Number.isFinite(own) && own >= 0) ? own : (style?.poise ?? 0);
+  const s = (typeof scale === 'number' && scale > 0) ? scale : 1;
+  return Math.round(base * s * 100) / 100;
+}
+
+/** How long a poise break (or later a guard break or parry) staggers: hostile.staggerMs if set, else the style's. */
+export function resolveStaggerMs(style, hostile) {
+  const own = hostile?.staggerMs;
+  if (typeof own === 'number' && Number.isFinite(own) && own > 0) return own;
+  return style?.staggerMs ?? 700;
+}
+
+/** A deterministic factor in [1 - spread, 1 + spread] from the NPC's id and its attack count. */
+export function restJitterFactor(npcId, count, spread = 0.15) {
+  let h = 2166136261;
+  const key = `${npcId}:${count}`;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const unit = ((h >>> 0) % 10001) / 10000; // 0..1
+  return 1 + (unit * 2 - 1) * spread;
+}
+
+/**
+ * The rest between the end of a swing and the NPC's next wind-up. Authored cooldowns are start to start, so
+ * the rest is what is left of the cooldown after the wind-up and the swing, never under the floor. A guarding
+ * style rests at least its open recovery plus 600 ms, so its guard is up for 600 ms or more in every cycle.
+ * input: { attackCooldown, windupMs, swingMs, style, floorMs, jitter } (jitter is a factor, default 1)
+ */
+export function restAfterSwing({ attackCooldown, windupMs, swingMs, style, floorMs = 400, jitter = 1 }) {
+  const floor = style?.guards ? (style.recoveryMs || 0) + 600 : floorMs;
+  const raw = Math.max(floor, (attackCooldown || 0) - (windupMs || 0) - (swingMs || 0));
+  // jitter first, floor last: a 0.85 roll must never cut a guard window or rest below its floor
+  return Math.max(floor, Math.round(raw * jitter));
 }
 
 /**

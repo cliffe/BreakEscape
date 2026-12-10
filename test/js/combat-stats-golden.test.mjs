@@ -35,5 +35,7 @@ test('the golden pins the m01 fighters the plan names', () => {
   assert.equal(m01.derek_lawson.bystander, false);
   assert.equal(golden.defaultNpc.attackDamageResolved, 10);
   assert.equal(golden.defaultNpc.bystander, true);
+  assert.equal(golden.defaultNpc.poise, null, 'a bystander has no poise');
+  assert.equal(golden.defaultNpc.restMs, null, 'a bystander rests from the swing start, not restAfterSwing');
   assert.equal(golden.scenarios.test_combat_arena.fightDifficulty, 'standard');
 });

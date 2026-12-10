@@ -9,7 +9,7 @@ import { pixelText, setPixelText, placePixelText, setPixelColour } from '../util
 // GNF at x2 (q105): the 14 px figures the bold Arial drew, on whole pixels, with a black shadow
 // sheet under a tinted fill: one outline round the whole number (2 px at x2), drawn once
 const DAMAGE_SCALE = 2;
-export const DAMAGE_COLOURS = { damage: 0xff4444, heal: 0x44ff44, blocked: 0xd8d8d8 };
+export const DAMAGE_COLOURS = { damage: 0xff4444, heal: 0x44ff44, blocked: 0xd8d8d8, poise: 0xffc233 };
 export const DAMAGE_MS = 1000;
 export const RISE_PX = 50;
 
@@ -48,7 +48,7 @@ export class DamageNumbersSystem {
    * @param {number} x - World x position
    * @param {number} y - World y position
    * @param {number} amount - Damage amount
-   * @param {string} type - 'damage', 'heal' or 'blocked'
+   * @param {string} type - 'damage', 'heal', 'blocked' or 'poise' (a poise break)
    */
   show(x, y, amount, type = 'damage') {
     // Get object from pool
