@@ -169,8 +169,9 @@ export class NPCCombat {
 
   /**
    * A punch interrupted a swing in progress (the hit animation replaced the attack animation).
-   * Intended (R1 m3): the NPC is free to move from the hit, not from the end of its flinch; the
-   * attack cooldown (counted from the wind-up start) is what keeps it from swinging again at once.
+   * Intended (R1 m3): the NPC is free to move from the hit, not from the end of its flinch. For an authored
+   * fighter the rest runs from the cancel (restAfterSwing); for a bystander the cooldown runs from the
+   * wind-up start, as it always did.
    */
   cancelSwingOnHit(npcId) {
     if (this.attacks.get(npcId)?.phase !== 'swing') return false;
@@ -227,8 +228,14 @@ export class NPCCombat {
       const now = this.sceneNow();
       const style = this.styleFor(npcId);
       this.npcOpenUntil.set(npcId, now + style.recoveryMs);
-      this.restUntil.set(npcId, now + this.restFor(npcId));
+      // A bystander keeps today's cooldown, stamped when the swing started (performAttack): no jitter, no new rest
+      if (!this.isBystander(npcId)) this.restUntil.set(npcId, now + this.restFor(npcId));
     }
+  }
+
+  /** An NPC with no authored behavior.hostile block (every ca* episode person): it keeps the pre-rework timing. */
+  isBystander(npcId) {
+    return window.npcHostileSystem?.getState?.(npcId)?.bystander !== false;
   }
 
   /** The rest after this NPC's swing, with the seeded jitter for its attack count. */
@@ -258,7 +265,8 @@ export class NPCCombat {
 
   /** The poise this NPC's wind-up can take: its authored value or its style's, scaled by the fight difficulty. */
   poiseLimit(npcId) {
-    const scale = COMBAT_CONFIG.fightDifficulty?.[window.npcHostileSystem?.fightDifficulty?.()]?.poise;
+    // Read from the state: it follows the fight difficulty at room load or respawn, never mid-fight (R1 m1)
+    const scale = window.npcHostileSystem?.getState?.(npcId)?.poiseScale;
     return resolvePoise(this.styleFor(npcId), this.hostileConfigFor(npcId), scale);
   }
 
@@ -397,7 +405,7 @@ export class NPCCombat {
 
     // The first wind-up waits firstSwingDelayMs after the NPC first arrives in range. Not re-armed by a
     // push or by walking back in; cleared when it stops being hostile or returns from a leash.
-    if (!this.restUntil.has(npcId) && !this.attackCount.get(npcId)) {
+    if (!this.isBystander(npcId) && !this.restUntil.has(npcId) && !this.attackCount.get(npcId)) {
       const now = this.sceneNow();
       if (!this.firstArrivalAt.has(npcId)) this.firstArrivalAt.set(npcId, now);
       if (now - this.firstArrivalAt.get(npcId) < COMBAT_CONFIG.npc.firstSwingDelayMs) return false;
@@ -420,6 +428,10 @@ export class NPCCombat {
     console.log(`🥊 ${npcId} starting attack sequence, added to attacking set (size: ${this.npcAttacking.size})`);
     
     this.attackCount.set(npcId, (this.attackCount.get(npcId) || 0) + 1);
+    // Bystander: the next swing may start one attackCooldown after this one started (start to start, as before the rework)
+    if (this.isBystander(npcId)) {
+      this.restUntil.set(npcId, this.sceneNow() + (state?.attackCooldown ?? COMBAT_CONFIG.npc.defaultAttackCooldown));
+    }
 
     // Show telegraph, as long as the NPC's style winds up for
     const windup = this.styleFor(npcId).windupMs || COMBAT_CONFIG.npc.attackWindupDuration;

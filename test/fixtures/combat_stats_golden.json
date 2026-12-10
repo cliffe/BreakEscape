@@ -19,9 +19,9 @@
   "attackCooldown": 2000,
   "attackDamageResolved": 10,
   "bystander": true,
-  "poise": 25,
+  "poise": null,
   "staggerMs": 700,
-  "restMs": 750
+  "restMs": null
  },
  "scenarios": {
   "biometric_breach": {

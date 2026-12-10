@@ -45,12 +45,12 @@ export function isHitStopped(sprite) {
 /**
  * The poise-break feedback: a white flash, the heavy knock (the existing hit sound, played twice over the
  * cross swipe, since no dedicated break sound exists) and the damage number in its own colour (amber).
- * deps: { effects, sound, numbers } (the engine's spriteEffects, soundManager and damageNumbers).
+ * deps: { effects, sound, numbers, y } (the engine's spriteEffects, soundManager and damageNumbers; y is where the number appears).
  */
-export function poiseBreak(sprite, damage, { effects, sound, numbers } = {}) {
+export function poiseBreak(sprite, damage, { effects, sound, numbers, y } = {}) {
   if (!sprite) return;
   effects?.flashTint?.(sprite, 0xffffff, 120);
   sound?.play?.('punch_swipe_cross');
   sound?.play?.('hit_impact');
-  numbers?.show?.(sprite.x, sprite.y - 44, damage, 'poise');
+  numbers?.show?.(sprite.x, y ?? sprite.y - 44, damage, 'poise');
 }

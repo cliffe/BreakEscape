@@ -111,8 +111,9 @@ export function restJitterFactor(npcId, count, spread = 0.15) {
  */
 export function restAfterSwing({ attackCooldown, windupMs, swingMs, style, floorMs = 400, jitter = 1 }) {
   const floor = style?.guards ? (style.recoveryMs || 0) + 600 : floorMs;
-  const rest = Math.max(floor, (attackCooldown || 0) - (windupMs || 0) - (swingMs || 0));
-  return Math.round(rest * jitter);
+  const raw = Math.max(floor, (attackCooldown || 0) - (windupMs || 0) - (swingMs || 0));
+  // jitter first, floor last: a 0.85 roll must never cut a guard window or rest below its floor
+  return Math.max(floor, Math.round(raw * jitter));
 }
 
 /**

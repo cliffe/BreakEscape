@@ -47,3 +47,56 @@ test('a scenario with a hostile block anywhere resolves to standard, none to sto
   const withGuard = { rooms: { a: { npcs: [{ behavior: { hostile: {} } }] } } };
   assert.equal(hc.resolveFightDifficulty({ authorsHostiles: hc.scenarioAuthorsHostiles(withGuard) }), 'standard');
 });
+
+// ---- Slice 2: a bystander's swing timing is today's (rest stamped at the swing start, no jitter, no first-swing delay)
+{
+  if (!process.env.POISE_DEBUG) ['log', 'warn', 'info'].forEach((k) => { console[k] = () => {}; });
+  globalThis.window = globalThis;
+  const phaserMath = { Distance: { Between: (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1) }, Angle: { Between: (x1, y1, x2, y2) => Math.atan2(y2 - y1, x2 - x1) } };
+  const anyConst = () => new Proxy(function () {}, { get: (t, k) => (k === 'Math' ? phaserMath : anyConst()) });
+  globalThis.Phaser = new Proxy({ Math: phaserMath }, { get: (t, k) => (k in t ? t[k] : anyConst()) });
+  const { NPCCombat } = await import(new URL('../../public/break_escape/js/systems/npc-combat.js', import.meta.url).href);
+
+  const rig = (bystander) => {
+    const scene = { time: { now: 0 }, timers: [] };
+    scene.time.delayedCall = (ms, fn) => { const t = { at: scene.time.now + ms, fn, dead: false, remove() { t.dead = true; } }; scene.timers.push(t); return t; };
+    scene.tick = (ms) => {
+      const end = scene.time.now + ms;
+      for (;;) {
+        const due = scene.timers.filter((t) => !t.dead && t.at <= end).sort((a, b) => a.at - b.at)[0];
+        if (!due) break;
+        scene.time.now = due.at; due.dead = true; due.fn();
+      }
+      scene.time.now = end;
+    };
+    scene.anims = { exists: () => true, get: () => ({ duration: 750 }) };
+    const sprite = { npcId: 'n', x: 100, y: 100, active: true, destroyed: false, scene, anims: { isPlaying: false, stop() {} }, play() {}, once() {}, off() {} };
+    const state = { isHostile: true, isKO: false, attackRange: 40, attackCooldown: 2000, attackDamage: 10, bystander };
+    window.player = { x: 110, y: 100, lastDirection: 'left' };
+    window.playerHealth = { damage() {}, isKO: () => false, getHP: () => 100, getMaxHP: () => 100 };
+    window.npcHostileSystem = { getState: () => state, isNPCKO: () => false };
+    window.npcBehaviorManager = { getBehavior: () => ({ direction: 'down', config: {} }) };
+    window.attackTelegraph = null;
+    window.rooms = {};
+    return { scene, sprite, combat: new NPCCombat(scene) };
+  };
+
+  test('bystander swing timing: starts at once, next swing exactly one cooldown after the start, whatever cancels the swing', () => {
+    for (const cancelAt of [100, 500, 900]) {
+      const { scene, sprite, combat } = rig(true);
+      assert.equal(combat.attemptAttack('n', sprite), true, 'no first-swing delay');
+      scene.tick(cancelAt);
+      combat.cancelAttack('n', 'hit');
+      assert.equal(combat.restUntil.get('n'), 2000, `cancel at ${cancelAt}: rest still ends at start + cooldown, no jitter`);
+      scene.tick(1999 - cancelAt);
+      assert.equal(combat.canAttack('n'), false);
+      scene.tick(1);
+      assert.equal(combat.canAttack('n'), true);
+    }
+  });
+
+  test('an authored NPC does wait the first-swing delay (contrast)', () => {
+    const { sprite, combat } = rig(false);
+    assert.equal(combat.attemptAttack('n', sprite), false);
+  });
+}

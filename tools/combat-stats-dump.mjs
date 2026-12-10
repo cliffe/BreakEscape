@@ -74,6 +74,8 @@ function resolve(behavior, globals, npcId, damageScale = 1, poiseScale = 1) {
   row.poise = resolvePoise(style, parsed, poiseScale);
   row.staggerMs = resolveStaggerMs(style, parsed);
   row.restMs = restAfterSwing({ attackCooldown: state.attackCooldown, windupMs: style.windupMs, swingMs: 750, style, floorMs: COMBAT_CONFIG.npc.restFloorMs });
+  // A bystander has no poise and keeps the cooldown from the swing's start: the engine uses neither number (R1 m6)
+  if (scaled.bystander) { row.poise = null; row.restMs = null; }
   if (parsed.areaAttack) row.areaAttack = parsed.areaAttack;
   if (parsed.statsWhen) row.statsWhenRows = parsed.statsWhen.map((r) => Object.keys(r || {}).sort().join(','));
   return row;

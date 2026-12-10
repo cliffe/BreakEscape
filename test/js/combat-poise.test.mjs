@@ -63,7 +63,7 @@ function setup({ style = 'brawler', hostile = {}, bystander = false, cooldown = 
   pushes = [];
   flashes = [];
   hp = 100;
-  state = { isHostile: true, isKO: false, attackRange: 40, attackCooldown: cooldown, attackDamage: 10, bystander };
+  state = { isHostile: true, isKO: false, attackRange: 40, attackCooldown: cooldown, attackDamage: 10, bystander, poiseScale: COMBAT_CONFIG.fightDifficulty[difficulty].poise };
   hostileCfg = { fightStyle: style, ...hostile };
   window.player = { x: 110, y: 100, lastDirection: 'left', body: null };
   window.playerHealth = { damage: (a) => dmg.push(a), isKO: () => false, getHP: () => 100, getMaxHP: () => 100 };
@@ -345,4 +345,74 @@ test('a cross that breaks poise holds for 110 ms then pushes a short way', () =>
   scene.tick(2);
   assert.equal(pushes.length, 1);
   assert.ok(Math.hypot(...pushes[0]) <= 120.001, 'a short push');
+});
+
+test('R1 M1: through restFor with real jitter, a guarded fighter keeps a guard window of 600 ms or more and a brawler rests 400 ms or more', () => {
+  const rolls = new Set();
+  for (const [style, cooldown] of [['guarded', 2000], ['guarded', 3200], ['brawler', 1300], ['brawler', 2000], ['slugger', 2000]]) {
+    setup({ style, cooldown });
+    const st = fs.resolveFightStyle(style);
+    combat.swingMs.set('n', 750);
+    for (let count = 1; count <= 60; count++) {
+      combat.attackCount.set('n', count);
+      const rest = combat.restFor('n');
+      rolls.add(fs.restJitterFactor('n', count) < 1);
+      if (st.guards) assert.ok(rest - st.recoveryMs >= 600, `${style}/${cooldown} count ${count}: guard window ${rest - st.recoveryMs}`);
+      else assert.ok(rest >= 400, `${style}/${cooldown} count ${count}: rest ${rest}`);
+    }
+  }
+  assert.ok(rolls.has(true), 'the test saw jitter rolls under 1');
+});
+
+test('R1 m1: the poise scale follows the state, not the live difficulty, so a toggle mid-fight changes nothing', () => {
+  setup({ difficulty: 'story' }); // brawler 25 x 0.5 = 12.5
+  assert.equal(combat.poiseLimit('n'), 12.5);
+  window.npcHostileSystem.fightDifficulty = () => 'hard';
+  assert.equal(combat.poiseLimit('n'), 12.5);
+});
+
+test('R1 M2: a bystander rest is stamped at the swing start, no jitter, no first-swing gate', () => {
+  setup({ bystander: true, cooldown: 2000 });
+  const sp = sprite; sp.x = 100;
+  // no first-swing gate: the first attemptAttack starts a swing at once
+  assert.equal(combat.attemptAttack('n', sp), true);
+  assert.equal(combat.restUntil.get('n'), 2000, 'cooldown counted from the start');
+  scene.tick(100);
+  combat.cancelAttack('n', 'hit'); // a punch cancels the swing at 100 ms
+  assert.equal(combat.restUntil.get('n'), 2000, 'cancel does not restart the rest');
+  scene.tick(1899);
+  assert.equal(combat.canAttack('n'), false);
+  scene.tick(1);
+  assert.equal(combat.canAttack('n'), true);
+  // an authored NPC for contrast waits the first-swing delay
+  setup({ bystander: false });
+  assert.equal(combat.attemptAttack('n', sprite), false);
+});
+
+test('R1 m7: a hit-stop followed by a push keeps the room clamp (m03 F2, m06 R4)', () => {
+  setup();
+  window.rooms = { hall: { position: { x: 0, y: 0 }, map: { widthInPixels: 320, heightInPixels: 256 } } };
+  window.npcBehaviorManager = { getBehavior: () => ({ direction: 'down', roomId: 'hall', config: { hostile: hostileCfg } }) };
+  let onStep = null;
+  scene.physics = { world: { on: (ev, fn) => { if (ev === 'worldstep') onStep = fn; }, off: () => { onStep = null; } } };
+  const vel = { x: 0, y: 0 };
+  sprite.body = { x: 50, y: 130, width: 20, height: 20, velocity: vel, setVelocity: (x, y) => { vel.x = x; vel.y = y; pushes.push([x, y]); } };
+  startSwing(); scene.tick(100);
+  hit('cross');
+  assert.equal(pushes.length, 0, 'held for the hit-stop');
+  scene.tick(120);
+  assert.ok(pushes.length >= 1 && pushes[0][0] < 0, 'pushed towards the west wall once the hold ends');
+  assert.ok(onStep, 'the per-step clamp watcher is running');
+  sprite.body.x -= 25; // 25 px west: past the 20 px that the margin allows
+  onStep();
+  assert.deepEqual(pushes[pushes.length - 1], [0, 0], 'stopped at the wall margin');
+});
+
+test('R1 m7: a committed swing hit by a punch still counts as landed', () => {
+  setup();
+  startSwing(); scene.tick(600);
+  hit('jab');
+  sprite.complete('npc-n-attack-down');
+  const c = combat.outcomesFor('n');
+  assert.equal(c.started, 1); assert.equal(c.landed, 1); assert.equal(c.cancelledByHit, 0);
 });

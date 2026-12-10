@@ -838,9 +838,8 @@ export class PlayerCombat {
     // How the punch is taken (rules 2 to 6, COMBAT_PLAN slice 2). Only an authored hostile NPC follows them; a
     // bystander (a calm NPC punched into a fight, no hostile block) keeps the old rule: hit animation, push,
     // swing cancelled. Outcomes: 'flash' (full damage, hit-flash only), 'break' (poise broke: stagger),
-    // 'hit' (hit animation and a push, with the push cooldown when `cooldown`).
+    // 'hit' (hit animation and a push; rule 6 limits it to one push per pushCooldownMs).
     let mode = 'hit';
-    let cooldown = false;
     if (!isKO) {
       if (armoured) {
         mode = 'flash';
@@ -852,7 +851,6 @@ export class PlayerCombat {
           const poise = npcCombat.poiseHit?.(npcId, punchKind);
           mode = poise === 'broken' ? 'break' : poise === 'held' ? 'flash' : 'hit';
         } else {
-          cooldown = true;                                                                 // rule 6
           mode = npcCombat.claimPush?.(npcId) === false ? 'flash' : 'hit';
         }
       }
@@ -870,7 +868,7 @@ export class PlayerCombat {
 
     // Visual + audio feedback on hit
     if (mode === 'break') {
-      poiseBreak(npcSprite, damage, { effects: window.spriteEffects, sound: window.soundManager, numbers: window.damageNumbers });
+      poiseBreak(npcSprite, damage, { effects: window.spriteEffects, sound: window.soundManager, numbers: window.damageNumbers, y: npcSprite.y - 30 - overheadLift(npcSprite) });
     } else {
       if (npcSprite && window.spriteEffects) {
         window.spriteEffects.flashDamage(npcSprite);
@@ -907,7 +905,10 @@ export class PlayerCombat {
     if (npcSprite && !isKO) {
       const hs = COMBAT_CONFIG.hitStop;
       const ms = mode === 'break' ? hs.breakMs : punchKind === 'cross' ? hs.crossMs : hs.jabMs;
-      hitStop([npcSprite], ms, pushes ? push : null, { timeApi: this.scene?.time, paused: attacksPausedByUI() });
+      // A bystander keeps today's hit resolution exactly: its push starts at once, only the animation is held (R1 m2)
+      const bystander = window.npcHostileSystem.getState?.(npcId)?.bystander !== false;
+      if (bystander && pushes) push();
+      hitStop([npcSprite], ms, pushes && !bystander ? push : null, { timeApi: this.scene?.time, paused: attacksPausedByUI() });
     }
 
     // Screen shake (light)
