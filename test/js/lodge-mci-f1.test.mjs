@@ -82,14 +82,113 @@ test('gossip grants hearsay only: Quayle H6, Hargreaves H12 and H13, and never t
     const want = { quayle: ['lodge_hs_quayle_oduya_own_name'], hargreaves: ['lodge_hs_hargreaves_menon_deepone', 'lodge_hs_hargreaves_menon_codex'] };
     for (const s of DONE) {
         const r = play(s, `${s}_gossip`, { [`ded_l_${s}_influence`]: 10 });
-        for (const id of want[s]) { assert.equal(r.v(`se_intel_${id}`), true, id); assert.ok(r.text.includes(`#grant_fact:${id}`) || true); }
+        for (const id of want[s]) { assert.equal(r.v(`se_intel_${id}`), true, id); }
         assert.ok(!/lodge_(menon|oduya)_online/.test(src(s).replace(/\/\/.*$/gm, '')), `${s}: old gossip cell gone`);
     }
 });
 
+const LABELS = {
+    quayle: { show: "What's that on your wrist?", gossip: 'Who here posts on the forum?', ask: 'What do you make of the other members?' },
+    hargreaves: { show: "Can I see what you're working on?", gossip: 'Who runs the forum?', ask: 'What do you make of the other members?' },
+};
+
 test('the Cold greeting closes show-me, gossip and ask-about; a Cold NPC offers no push', () => {
     for (const s of DONE) {
-        const r = play(s, `${s}_hub`.replace(`${s}_hub`, 'hub'), { [`ded_l_${s}_influence`]: -45, [`ded_l_${s}_cold`]: true, [`ded_l_${s}_wary`]: true });
-        assert.ok(!r.choices.some((c) => /see what you're working on|runs the forum|who runs|Anything|Can I see/i.test(c) && /working on|runs the forum|Can I see/.test(c)), `${s}: ${r.choices}`);
+        const base = { [`ded_l_${s}_questions`]: 1 };
+        // control: at neutral influence all three are on offer, so the absence below means something
+        const open = play(s, 'hub', { ...base, [`ded_l_${s}_influence`]: 0 });
+        for (const [k, label] of Object.entries(LABELS[s])) assert.ok(open.choices.includes(label), `${s}: ${k} offered at neutral: ${open.choices}`);
+        const r = play(s, 'hub', { ...base, [`ded_l_${s}_influence`]: -45, [`ded_l_${s}_cold`]: true, [`ded_l_${s}_wary`]: true });
+        for (const [k, label] of Object.entries(LABELS[s])) assert.ok(!r.choices.includes(label), `${s}: ${k} closed when Cold: ${r.choices}`);
     }
+});
+
+// The live binding writes the new influence into the running story at once (social-influence.js bindInfluenceExternals
+// through global-writer.js). This reproduces that, and records how much text had been output when the cost landed.
+function playBound(s, knot, vars = {}, choose = null) {
+    const story = new inkjs.Story(readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8'));
+    for (const [k, v] of Object.entries(vars)) story.variablesState[k] = v;
+    let text = '';
+    const calls = [];
+    story.BindExternalFunction('se_influence', (delta, reason) => {
+        story.variablesState[`ded_l_${s}_influence`] += delta;
+        calls.push({ delta, reason, textBefore: text, refusedThen: story.variablesState[`ded_l_${s}_show_refused`] || story.variablesState[`ded_l_${s}_gossip_refused`] });
+        return 0;
+    });
+    story.ChoosePathString(knot);
+    for (let i = 0; i < 6; i++) {
+        while (story.canContinue) text += story.Continue();
+        if (!story.currentChoices.length) break;
+        const idx = choose ? story.currentChoices.findIndex((c) => c.text.includes(choose)) : -1;
+        if (idx < 0) break;
+        story.ChooseChoiceIndex(idx);
+        choose = null;
+    }
+    return { text, calls, v: (k) => story.variablesState[k], choices: story.currentChoices.map((c) => c.text) };
+}
+
+test('B1: with a binding that writes the story variable, a failed push from 0 is Cool, not Cold, and costs 20 once', () => {
+    for (const s of DONE) for (const k of ['show', 'gossip']) {
+        const r = playBound(s, `${s}_${k}`, { [`lodge_push_${s}_${k}`]: 100, [`ded_l_${s}_influence`]: k === 'gossip' ? 10 - 10 : 0 }, 'Ask anyway');
+        assert.equal(r.v(`ded_l_${s}_influence`), -20, `${s} ${k}: one cost`);
+        assert.equal(r.v(`${s}_went_cold`), false, `${s} ${k}: not went_cold`);
+        assert.equal(r.v('lodge_nar_cold'), false, `${s} ${k}: Cold beat unspent`);
+        assert.equal(r.v('lodge_nar_cool'), true, `${s} ${k}: Cool beat played`);
+        assert.ok(r.text.includes("You'd pushed too hard"), `${s} ${k}: Cool line`);
+        assert.ok(!r.text.includes('They had stopped helping you'), `${s} ${k}: no Cold line`);
+    }
+});
+
+test('B1: a granted push from 0 leaves Friendly (-10): no Cool line, and the cost note reads after the information', () => {
+    for (const s of DONE) for (const k of ['show', 'gossip']) {
+        const r = playBound(s, `${s}_${k}`, { [`lodge_push_${s}_${k}`]: 1, [`ded_l_${s}_influence`]: 0 }, 'Ask anyway');
+        assert.equal(r.v(`ded_l_${s}_influence`), -10, `${s} ${k}`);
+        assert.equal(r.v('lodge_nar_cool'), false, `${s} ${k}: no Cool beat`);
+        assert.ok(r.text.includes('It worked, but it cost you some goodwill'), `${s} ${k}: cost note`);
+        const grant = r.text.search(/#grant_fact|Narrator: She (rolled|slid)|Mei Lin Hargreaves: Ravi's DeepOne|I post as myself/);
+        assert.ok(grant >= 0 && grant < r.text.indexOf('It worked, but it cost you'), `${s} ${k}: information first`);
+    }
+});
+
+test('B2: the cost lands before the outcome line is output, for both branches and both NPCs', () => {
+    const OUT = { quayle: { fail: 'No. And I', ok: 'Oh, very well' }, hargreaves: { fail: 'No, sorry', ok: 'Okay. Fine' } };
+    for (const s of DONE) for (const k of ['show', 'gossip']) {
+        const f = playBound(s, `${s}_${k}`, { [`lodge_push_${s}_${k}`]: 100, [`ded_l_${s}_influence`]: 0 }, 'Ask anyway');
+        assert.equal(f.calls.length, 1, `${s} ${k}: one cost call`);
+        assert.ok(!f.calls[0].textBefore.includes(OUT[s].fail), `${s} ${k}: cost before the refusal line`);
+        assert.equal(f.calls[0].refusedThen, true, `${s} ${k}: _refused written before the cost`);
+        const g = playBound(s, `${s}_${k}`, { [`lodge_push_${s}_${k}`]: 1, [`ded_l_${s}_influence`]: 0 }, 'Ask anyway');
+        const c = g.calls.find((x) => x.reason === 'push_granted');
+        assert.ok(c && !c.textBefore.includes(OUT[s].ok), `${s} ${k}: cost before the grant line`);
+    }
+});
+
+test('M1: a repeat Cool greeting after a failed push does not talk about the bag; the catch line still plays at influence 0', () => {
+    for (const s of DONE) {
+        const common = { [`ded_l_${s}_wary`]: true, [`${s}_cool_noted`]: true };
+        const push = play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: -20 });
+        assert.ok(!/hands where the committee|tote on my lap/.test(push.text), `${s}: neutral line after a push: ${push.text}`);
+        assert.ok(/make it quick|going to be quick/i.test(push.text), `${s}: ${push.text}`);
+        const catchy = play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: 0 });
+        assert.ok(/hands where the committee|tote on my lap/.test(catchy.text), `${s}: catch line kept`);
+    }
+});
+
+test('cascade: a first meeting after the friend burned you plays the intro, then the cascade greeting', () => {
+    for (const s of DONE) {
+        const r = play(s, 'start', { [`ded_l_${s}_cascade_heard`]: true });
+        assert.ok(/told me about you/.test(r.text), `${s}: ${r.text}`);
+        assert.ok(r.text.indexOf('told me about you') > r.text.search(/Good evening|I'm Mei Lin/), `${s}: intro first`);
+        assert.equal(r.v(`${s}_cascade_noted`), true, s);
+        // a reload (already met) still gets the greeting once, and not twice
+        const again = play(s, 'start', { [`${s}_met`]: true, [`ded_l_${s}_cascade_heard`]: true, [`${s}_cascade_noted`]: true });
+        assert.ok(!/told me about you/.test(again.text), `${s}: once only`);
+    }
+});
+
+test('thaw triggers need the Cool state: the _cool conditions check _wary', () => {
+    const sc = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
+    const conds = [...sc.matchAll(/"id": "t_lodge_thaw_(\w+?)_\d_cool"[^\n]*\n[^\n]*\n\s*"condition": "([^"]*)"/g)];
+    assert.equal(conds.length, 8);
+    for (const m of conds) assert.ok(m[2].includes(`ded_l_${m[1]}_wary === true`), `${m[1]}: ${m[2]}`);
 });

@@ -42,6 +42,8 @@ VAR ded_l_hargreaves_recovered = false // Synced scenario global
 VAR ded_l_hargreaves_cascade_heard = false // Synced scenario global
 VAR ded_l_hargreaves_show_refused = false // Synced scenario global (a failed push closes that request for the evening)
 VAR ded_l_hargreaves_gossip_refused = false // Synced scenario global
+VAR hargreaves_push_owed = false
+VAR hargreaves_push_new = 0
 VAR lodge_push_hargreaves_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_hargreaves_gossip = 0 // Synced scenario global
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
@@ -113,6 +115,7 @@ VAR se_intel_lodge_lead_wrona_bench = false // Synced scenario global
 { hargreaves_met: -> hub }
 ~ hargreaves_met = true
 Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month and I still can't find the toilets.
+{ ded_l_hargreaves_cascade_heard and not hargreaves_cascade_noted and not ded_l_hargreaves_burned and not ded_l_hargreaves_named: -> hub }
 { ded_l_hargreaves_heard and not hargreaves_heard_noted: -> hub }
 -> hub.topics
 
@@ -175,7 +178,11 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
         }
         Mei Lin Hargreaves: Could you maybe give me a bit of space? Please? #delivery: nervous, polite
     - else:
-        Mei Lin Hargreaves: Um. Hi. I'm keeping my tote on my lap now, if that's okay. #delivery: nervous, polite
+        { ded_l_hargreaves_influence <= -20:
+            Mei Lin Hargreaves: Oh. Hi. Is this going to be quick? #delivery: nervous, polite
+        - else:
+            Mei Lin Hargreaves: Um. Hi. I'm keeping my tote on my lap now, if that's okay. #delivery: nervous, polite
+        }
     }
 - lodge_vestry_print != "" and not hargreaves_vestry_noted:
     ~ hargreaves_vestry_noted = true
@@ -241,7 +248,7 @@ Mei Lin Hargreaves: I took a photo. Then I ran. Very scholarly of me. #delivery:
 Narrator: She slid a photocopy across: a leaf of the Codex, its margins crowded with her notes. #grant_fact:lodge_hargreaves_have_1
 ~ se_intel_lodge_hargreaves_have_1 = true
 Mei Lin Hargreaves: It's only a copy, not the real thing. Please don't tell anyone where I copied it.
--> hub.topics
+-> hargreaves_push_close
 
 === hargreaves_show_price ===
 Mei Lin Hargreaves: That's quite a lot to ask when we've only just met. #delivery: uneasy
@@ -252,15 +259,18 @@ Mei Lin Hargreaves: That's quite a lot to ask when we've only just met. #deliver
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
 { lodge_push_hargreaves_show <= push_odds(5 - ded_l_hargreaves_influence): -> hargreaves_show_push_ok }
 ~ ded_l_hargreaves_show_refused = true
-Mei Lin Hargreaves: No, sorry. Please don't ask me again. #set_global:ded_l_hargreaves_show_refused:true #delivery: firm, upset
+~ temp before = ded_l_hargreaves_influence
 ~ se_influence(-20, "push_failed")
--> hargreaves_stage_after(ded_l_hargreaves_influence - 20) ->
+Mei Lin Hargreaves: No, sorry. Please don't ask me again. #set_global:ded_l_hargreaves_show_refused:true #delivery: firm, upset
+-> hargreaves_stage_after(before - 20) ->
 -> hub.topics
 
 === hargreaves_show_push_ok ===
-Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
+~ temp before = ded_l_hargreaves_influence
 ~ se_influence(-10, "push_granted")
--> hargreaves_push_ok_note(ded_l_hargreaves_influence - 10) ->
+~ hargreaves_push_new = before - 10
+~ hargreaves_push_owed = true
+Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_show_grant
 
 === hargreaves_show_refused ===
@@ -275,35 +285,46 @@ Mei Lin Hargreaves: No. Not after that. #delivery: cold
 === hargreaves_gossip_grant ===
 Mei Lin Hargreaves: Ravi's DeepOne. He told me himself when I asked who moderates. I'd assumed it was some ancient professor, and it's a man with a band T-shirt. #grant_fact:lodge_hs_hargreaves_menon_deepone
 ~ se_intel_lodge_hs_hargreaves_menon_deepone = true
-Mei Lin Hargreaves: He's got a leaf of the Codex copied too. I saw the page at the library copier, same border as mine. #grant_fact:lodge_hs_hargreaves_menon_codex
+Mei Lin Hargreaves: Oh, and Ravi's got a leaf of the Codex copied too. I saw a page at the library copier, same border as mine. #grant_fact:lodge_hs_hargreaves_menon_codex
 ~ se_intel_lodge_hs_hargreaves_menon_codex = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
     Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
 }
--> hub.topics
+-> hargreaves_push_close
 
 === hargreaves_gossip_price ===
-Mei Lin Hargreaves: That's quite a lot to ask when we've only just met. #delivery: uneasy
+Mei Lin Hargreaves: I don't really like talking about people behind their backs. #delivery: uneasy
 + [Not yet.] -> hub.topics
 + [Ask anyway.] -> hargreaves_gossip_push
 
 === hargreaves_gossip_push ===
 { lodge_push_hargreaves_gossip <= push_odds(10 - ded_l_hargreaves_influence): -> hargreaves_gossip_push_ok }
 ~ ded_l_hargreaves_gossip_refused = true
-Mei Lin Hargreaves: No, sorry. Please don't ask me again. #set_global:ded_l_hargreaves_gossip_refused:true #delivery: firm, upset
+~ temp before = ded_l_hargreaves_influence
 ~ se_influence(-20, "push_failed")
--> hargreaves_stage_after(ded_l_hargreaves_influence - 20) ->
+Mei Lin Hargreaves: No, sorry. Please don't ask me again. #set_global:ded_l_hargreaves_gossip_refused:true #delivery: firm, upset
+-> hargreaves_stage_after(before - 20) ->
 -> hub.topics
 
 === hargreaves_gossip_push_ok ===
-Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
+~ temp before = ded_l_hargreaves_influence
 ~ se_influence(-10, "push_granted")
--> hargreaves_push_ok_note(ded_l_hargreaves_influence - 10) ->
+~ hargreaves_push_new = before - 10
+~ hargreaves_push_owed = true
+Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_gossip_grant
 
 // What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left (the
 // global syncs back only after this line, so it is worked out here).
+=== hargreaves_push_close ===
+// After a granted push has given its information: the cost note and stage beat, once per evening.
+{ hargreaves_push_owed:
+    ~ hargreaves_push_owed = false
+    -> hargreaves_push_ok_note(hargreaves_push_new) ->
+}
+-> hub.topics
+
 === hargreaves_push_ok_note(new) ===
 { not lodge_nar_push_ok:
     ~ lodge_nar_push_ok = true

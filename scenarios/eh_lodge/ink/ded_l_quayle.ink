@@ -48,6 +48,8 @@ VAR ded_l_quayle_recovered = false // Synced scenario global
 VAR ded_l_quayle_cascade_heard = false // Synced scenario global
 VAR ded_l_quayle_show_refused = false // Synced scenario global (a failed push closes that request for the evening)
 VAR ded_l_quayle_gossip_refused = false // Synced scenario global
+VAR quayle_push_owed = false
+VAR quayle_push_new = 0
 VAR lodge_push_quayle_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_quayle_gossip = 0 // Synced scenario global
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
@@ -118,6 +120,7 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 { quayle_met: -> hub }
 ~ quayle_met = true
 Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll be our prospective member. Do sit, if the chairs allow it.
+{ ded_l_quayle_cascade_heard and not quayle_cascade_noted and not ded_l_quayle_burned and not ded_l_quayle_named: -> hub }
 { ded_l_quayle_heard and not quayle_heard_noted: -> hub }
 -> hub.topics
 
@@ -182,7 +185,11 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
         }
         Prof. Harriet Quayle: I'd prefer a little less attention, if it's all the same to you. #delivery: cool and clipped
     - else:
-        Prof. Harriet Quayle: You again. Keep your hands where the committee can see them. #delivery: cool and clipped
+        { ded_l_quayle_influence <= -20:
+            Prof. Harriet Quayle: You again. Make it quick. #delivery: cool and clipped
+        - else:
+            Prof. Harriet Quayle: You again. Keep your hands where the committee can see them. #delivery: cool and clipped
+        }
     }
 - lodge_vestry_print == "lodge_print_a" and not quayle_print_noted:
     ~ quayle_print_noted = true
@@ -248,7 +255,7 @@ Prof. Harriet Quayle: And this was a seamen's chapel. One feels obliged to keep 
 Narrator: She rolled back her cuff. A small blue wave was inked on the inside of her wrist. #grant_fact:lodge_quayle_have_1
 ~ se_intel_lodge_quayle_have_1 = true
 Prof. Harriet Quayle: We all had our wilder years. Mine simply left a mark.
--> hub.topics
+-> quayle_push_close
 
 === quayle_show_price ===
 Prof. Harriet Quayle: That's a lot to ask of someone I met an hour ago. #delivery: dry
@@ -259,15 +266,18 @@ Prof. Harriet Quayle: That's a lot to ask of someone I met an hour ago. #deliver
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
 { lodge_push_quayle_show <= push_odds(5 - ded_l_quayle_influence): -> quayle_show_push_ok }
 ~ ded_l_quayle_show_refused = true
-Prof. Harriet Quayle: No. And I'd rather you didn't ask again. #set_global:ded_l_quayle_show_refused:true #delivery: cold
+~ temp before = ded_l_quayle_influence
 ~ se_influence(-20, "push_failed")
--> quayle_stage_after(ded_l_quayle_influence - 20) ->
+Prof. Harriet Quayle: No. And I'd rather you didn't ask again. #set_global:ded_l_quayle_show_refused:true #delivery: cold
+-> quayle_stage_after(before - 20) ->
 -> hub.topics
 
 === quayle_show_push_ok ===
-Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
+~ temp before = ded_l_quayle_influence
 ~ se_influence(-10, "push_granted")
--> quayle_push_ok_note(ded_l_quayle_influence - 10) ->
+~ quayle_push_new = before - 10
+~ quayle_push_owed = true
+Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 -> quayle_show_grant
 
 === quayle_show_refused ===
@@ -282,34 +292,45 @@ Prof. Harriet Quayle: Certainly not. I know what you think of me. #delivery: col
 === quayle_gossip_grant ===
 Prof. Harriet Quayle: I post as myself, now and then. So does Delphine: she signs her sale notices with her own name. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
 ~ se_intel_lodge_hs_quayle_oduya_own_name = true
-Prof. Harriet Quayle: I've read them myself, on the library screen. The committee has opinions about the rest of the forum, none of them printable.
+Prof. Harriet Quayle: The committee has opinions about the rest of the forum, none of them printable.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
     Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
 }
--> hub.topics
+-> quayle_push_close
 
 === quayle_gossip_price ===
-Prof. Harriet Quayle: That's a lot to ask of someone I met an hour ago. #delivery: dry
+Prof. Harriet Quayle: I don't gossip about members to people I've just met. #delivery: dry
 + [Not yet.] -> hub.topics
 + [Ask anyway.] -> quayle_gossip_push
 
 === quayle_gossip_push ===
 { lodge_push_quayle_gossip <= push_odds(10 - ded_l_quayle_influence): -> quayle_gossip_push_ok }
 ~ ded_l_quayle_gossip_refused = true
-Prof. Harriet Quayle: No. And I'd rather you didn't ask again. #set_global:ded_l_quayle_gossip_refused:true #delivery: cold
+~ temp before = ded_l_quayle_influence
 ~ se_influence(-20, "push_failed")
--> quayle_stage_after(ded_l_quayle_influence - 20) ->
+Prof. Harriet Quayle: No. And I'd rather you didn't ask again. #set_global:ded_l_quayle_gossip_refused:true #delivery: cold
+-> quayle_stage_after(before - 20) ->
 -> hub.topics
 
 === quayle_gossip_push_ok ===
-Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
+~ temp before = ded_l_quayle_influence
 ~ se_influence(-10, "push_granted")
--> quayle_push_ok_note(ded_l_quayle_influence - 10) ->
+~ quayle_push_new = before - 10
+~ quayle_push_owed = true
+Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 -> quayle_gossip_grant
 
 // What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left (the
 // global syncs back only after this line, so it is worked out here).
+=== quayle_push_close ===
+// After a granted push has given its information: the cost note and stage beat, once per evening.
+{ quayle_push_owed:
+    ~ quayle_push_owed = false
+    -> quayle_push_ok_note(quayle_push_new) ->
+}
+-> hub.topics
+
 === quayle_push_ok_note(new) ===
 { not lodge_nar_push_ok:
     ~ lodge_nar_push_ok = true

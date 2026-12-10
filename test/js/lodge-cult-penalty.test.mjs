@@ -257,7 +257,7 @@ test('cutscene ink: over every verdict and favour combination the cause lines ar
     for (const sp of ['Father Dagon in full flood', 'Handler']) assert.ok(names.has(sp), sp);
 });
 
-// MCI F1: the mistakes-cost narrator beats are their own parity (lodge-mci-parity.test.mjs), not part of the cult penalty set
+// MCI F1: the mistakes-cost narrator beats are their own parity (lodge-mci-f1.test.mjs), not part of the cult penalty set
 const MCI_BEAT = /Narrator: (They would tell you nothing more tonight|Word had got round|They had stopped helping you|A small kindness|You'd pushed too hard|That was only what you'd been told|It worked, but it cost you)/;
 test('suspect parity: the cult penalty\'s shared lines are identical across the five inks apart from names and pronouns', () => {
     const FIRST = { quayle: 'Harriet', menon: 'Ravi', oduya: 'Delphine', wrona: 'Tomasz', hargreaves: 'Mei Lin' };
