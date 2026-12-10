@@ -42,15 +42,18 @@ for (const s of tl.shots) { if (!(s.type === 'gameplay' && s.audio?.duck_music))
 // voice-over: a voiced cue (edit.vo[].file) plays at its start and ducks the music AND every take's own audio by edit.duck.db for its length
 const voCues = (edit.vo || []).filter((c) => c.file && c.end > c.start).map((c) => ({ ...c, path: path.isAbsolute(c.file) ? c.file : path.join(takesDir, c.file) })).filter((c) => { const ok = fs.existsSync(c.path); if (!ok) console.error(`mix: vo ${c.id}: file not found (${c.path}), caption only`); return ok; });
 const dipOf = ([t0, t1]) => `(1-${(1 - duckK).toFixed(5)}*min(clip((t-${(t0 - att).toFixed(4)})/${att},0,1),clip((${(t1 + rel).toFixed(4)}-t)/${rel},0,1)))`;
-const voWins = []; for (const c of [...voCues].sort((x, y) => x.start - y.start)) { const l = voWins[voWins.length - 1]; if (l && c.start <= l[1] + 1e-6) l[1] = Math.max(l[1], c.end); else voWins.push([c.start, c.end]); }
-const voDuck = voWins.length ? voWins.map(dipOf).join('*') : null;
+// a cue's own duck {db, attack, release} (for example a line that ends just before a music hit): its own dip, never merged with the others
+const customDip = (c) => { const k = Math.pow(10, (c.duck.db ?? edit.duck?.db ?? -9) / 20), a = c.duck.attack ?? att, r = c.duck.release ?? rel; return `(1-${(1 - k).toFixed(5)}*min(clip((t-${(c.start - a).toFixed(4)})/${a},0,1),clip((${(c.end + r).toFixed(4)}-t)/${r},0,1)))`; };
+const customDips = voCues.filter((c) => c.duck).map(customDip);
+const voWins = []; for (const c of [...voCues].filter((c) => !c.duck).sort((x, y) => x.start - y.start)) { const l = voWins[voWins.length - 1]; if (l && c.start <= l[1] + 1e-6) l[1] = Math.max(l[1], c.end); else voWins.push([c.start, c.end]); }
+const voDuck = voWins.length || customDips.length ? [...voWins.map(dipOf), ...customDips].join('*') : null;
 for (const w of voWins) duckWins.push(w);
 duckWins.sort((x, y) => x[0] - y[0]); // overlapping windows multiply; merge them so the music dips once
 for (let i = 1; i < duckWins.length;) { if (duckWins[i][0] <= duckWins[i - 1][1] + 1e-6) { duckWins[i - 1][1] = Math.max(duckWins[i - 1][1], duckWins[i][1]); duckWins.splice(i, 1); } else i++; }
 const dips = duckWins.map(([t0, t1]) => {
   return `(1-${(1 - duckK).toFixed(5)}*min(clip((t-${(t0 - att).toFixed(4)})/${att},0,1),clip((${(t1 + rel).toFixed(4)}-t)/${rel},0,1)))`;
 });
-const duckExpr = dips.length ? dips.join('*') : '1';
+const duckExpr = dips.length || customDips.length ? [...dips, ...customDips].join('*') : '1';
 const fo = m.fade_out ?? 0, fi = m.fade_in ?? 0;
 const norm = (i) => `[${i}:a]aresample=48000,aformat=channel_layouts=stereo,`;
 let mf;

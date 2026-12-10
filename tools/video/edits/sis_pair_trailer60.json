@@ -2,10 +2,10 @@
  "mission": "sis_pair",
  "id": "sis_pair_trailer60",
  "theme": "cc",
- "title": "Critical Cases pair trailer (sis01 + sis02), round 2 (no 16:9 burned captions, crescendo muted)",
+ "title": "Critical Cases pair trailer (sis01 + sis02), round 4",
  "script": {
   "heading": "sis pair trailer script",
-  "brief": "docs/video/scripts/sis_pair_trailer_script.md; no VO; CutScene then Noir"
+  "brief": "docs/video/scripts/sis_pair_trailer_script.md (Round 3 VO, R4); Sulafat narrator; CutScene then Noir"
  },
  "fps": 30,
  "length": 58.9667,
@@ -38,6 +38,67 @@
   "db": -9,
   "attack": 0.12,
   "release": 0.3
+ },
+ "vo": [
+  {
+   "id": "sv1r",
+   "start": 12.75,
+   "end": 15.534,
+   "text": "Where physical meets Cyber Security.",
+   "caption": "Where physical meets\nCyber Security.",
+   "file": "/home/cliffe/video-takes-local/sis_pair/vo/Sulafat_v2/trim/sv1r.mp3",
+   "caption_top": {
+    "9:16": 0.73,
+    "1:1": 0.71
+   }
+  },
+  {
+   "id": "sv2",
+   "start": 25.9,
+   "end": 29.068,
+   "text": "Lead the incident response. Manage the risk.",
+   "caption": false,
+   "file": "/home/cliffe/video-takes-local/sis_pair/vo/Sulafat_v2/trim/sv2.mp3"
+  },
+  {
+   "id": "sv2c1",
+   "start": 25.9,
+   "end": 27.8,
+   "text": "Lead the incident response.",
+   "caption": "Lead the incident\nresponse.",
+   "srt": false,
+   "caption_top": {
+    "9:16": 0.6,
+    "1:1": 0.6
+   }
+  },
+  {
+   "id": "sv2c2",
+   "start": 28.0,
+   "end": 29.068,
+   "text": "Manage the risk.",
+   "srt": false,
+   "caption_top": {
+    "9:16": 0.6,
+    "1:1": 0.6
+   }
+  },
+  {
+   "id": "sv3",
+   "start": 47.39,
+   "end": 49.55,
+   "text": "Security-informed safety.",
+   "caption": "Security-informed\nsafety.",
+   "file": "/home/cliffe/video-takes-local/sis_pair/vo/Sulafat_v2/trim/sv3.mp3",
+   "duck": {
+    "db": -6,
+    "release": 0.05
+   }
+  }
+ ],
+ "vo_skin": "safetynet",
+ "vo_captions": {
+  "16:9": false
  },
  "audio": {
   "fade_ms": 8,
@@ -1875,7 +1936,7 @@
     "shows_identity": false,
     "shows_ending": false,
     "keypad_partial": null,
-    "note": "Sarah hub wide, game bar visible at 1x"
+    "note": "Sarah hub wide, dialogue bar masked (R4, M3)"
    },
    "framing": {
     "16:9": {
@@ -1895,6 +1956,20 @@
     }
    },
    "dialogue": true,
+   "masks": [
+    {
+     "x": 0,
+     "y": 850,
+     "w": 1920,
+     "h": 230,
+     "color": "#000000",
+     "aspects": [
+      "16:9",
+      "9:16",
+      "1:1"
+     ]
+    }
+   ],
    "lines": [
     {
      "start": 0.0,
