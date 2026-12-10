@@ -208,8 +208,14 @@ flowchart TD
   rc_npc_lorna_easton_3("Lorna Easton")
   rc_npc_thandiwe_moyo_4("Thandiwe Moyo")
   rc_npc_julian_sallow_5("Julian Sallow")
-  rc_npc_efua_owusu_6("Efua Owusu")
-  rc_ca12d_badge_reader_7{"Studio door badge reader"}
+  rc_npc_colette_marsh_6("Colette Marsh")
+  rc_npc_salma_khoury_7("Salma Khoury")
+  rc_npc_efua_owusu_8("Efua Owusu")
+  rc_npc_ray_dobbs_9("Ray Dobbs")
+  rc_npc_jamal_clarke_10("Jamal Clarke")
+  rc_npc_gurmeet_dhillon_11("Gurmeet Dhillon")
+  rc_npc_marisol_vega_12("Marisol Vega")
+  rc_ca12d_badge_reader_13{"Studio door badge reader"}
 
   training_room --> lobby
   training_room --> rc_training_kiosk_1
@@ -217,11 +223,17 @@ flowchart TD
   training_room --> rc_npc_lorna_easton_3
   training_room --> rc_npc_thandiwe_moyo_4
   training_room --> rc_npc_julian_sallow_5
-  training_room --> rc_npc_efua_owusu_6
-  lobby --> rc_ca12d_badge_reader_7
+  training_room --> rc_npc_colette_marsh_6
+  training_room --> rc_npc_salma_khoury_7
+  training_room --> rc_npc_efua_owusu_8
+  training_room --> rc_npc_ray_dobbs_9
+  training_room --> rc_npc_jamal_clarke_10
+  training_room --> rc_npc_gurmeet_dhillon_11
+  training_room --> rc_npc_marisol_vega_12
+  lobby --> rc_ca12d_badge_reader_13
 
   class training_room,lobby room
-  class rc_training_kiosk_1,rc_kit_sofa_2,rc_ca12d_badge_reader_7 item
-  class rc_npc_lorna_easton_3,rc_npc_thandiwe_moyo_4,rc_npc_julian_sallow_5,rc_npc_efua_owusu_6 npc
+  class rc_training_kiosk_1,rc_kit_sofa_2,rc_ca12d_badge_reader_13 item
+  class rc_npc_lorna_easton_3,rc_npc_thandiwe_moyo_4,rc_npc_julian_sallow_5,rc_npc_colette_marsh_6,rc_npc_salma_khoury_7,rc_npc_efua_owusu_8,rc_npc_ray_dobbs_9,rc_npc_jamal_clarke_10,rc_npc_gurmeet_dhillon_11,rc_npc_marisol_vega_12 npc
   class node_start start
 ```

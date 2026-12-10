@@ -65,11 +65,36 @@
     "kit_key_caught": false,
     "kit_ca12_hivis_caught": false,
     "ca12d_desk_started": false,
+    "ca12d_v1_go": false,
+    "ca12d_v1_there": false,
+    "ca12d_v1_verdict": "",
+    "ca12d_v1_flags": "",
+    "ca12d_v1_done": false,
     "ca12d_v2_go": false,
     "ca12d_v2_there": false,
     "ca12d_v2_verdict": "",
     "ca12d_v2_flags": "",
-    "ca12d_v2_done": false
+    "ca12d_v2_done": false,
+    "ca12d_v3_go": false,
+    "ca12d_v3_there": false,
+    "ca12d_v3_verdict": "",
+    "ca12d_v3_flags": "",
+    "ca12d_v3_done": false,
+    "ca12d_v4_go": false,
+    "ca12d_v4_there": false,
+    "ca12d_v4_verdict": "",
+    "ca12d_v4_flags": "",
+    "ca12d_v4_done": false,
+    "ca12d_v5_go": false,
+    "ca12d_v5_there": false,
+    "ca12d_v5_verdict": "",
+    "ca12d_v5_flags": "",
+    "ca12d_v5_done": false,
+    "ca12d_v6_go": false,
+    "ca12d_v6_there": false,
+    "ca12d_v6_verdict": "",
+    "ca12d_v6_flags": "",
+    "ca12d_v6_done": false
   },
   "chatter": {
     "kit_merrin": {
@@ -586,10 +611,35 @@
         "deskMode": {
           "startGlobal": "ca12d_desk_started",
           "items": {
+            "e12_call_tailgater": {
+              "verdict": "ca12d_v1_verdict",
+              "flags": "ca12d_v1_flags",
+              "done": "ca12d_v1_done"
+            },
             "e12_call_expected_client": {
               "verdict": "ca12d_v2_verdict",
               "flags": "ca12d_v2_flags",
               "done": "ca12d_v2_done"
+            },
+            "e12_call_fire_inspector": {
+              "verdict": "ca12d_v3_verdict",
+              "flags": "ca12d_v3_flags",
+              "done": "ca12d_v3_done"
+            },
+            "e12_call_courier_push": {
+              "verdict": "ca12d_v4_verdict",
+              "flags": "ca12d_v4_flags",
+              "done": "ca12d_v4_done"
+            },
+            "e12_call_forgot_badge": {
+              "verdict": "ca12d_v5_verdict",
+              "flags": "ca12d_v5_flags",
+              "done": "ca12d_v5_done"
+            },
+            "e12_call_unlocked_desk": {
+              "verdict": "ca12d_v6_verdict",
+              "flags": "ca12d_v6_flags",
+              "done": "ca12d_v6_done"
             }
           }
         }
@@ -772,6 +822,354 @@
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "That was our ten o'clock, on the list all along. Turning her away was a mistake. Checking would have settled it."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v1_verdict",
+              "condition": "value !== 'trust' && value !== ''",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "For the log: what was she counting on?",
+              "targetKnot": "log_v1",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v1_verdict",
+              "condition": "value !== 'trust' && value !== ''",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "ca12d_v1_flags",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v1_flags",
+              "condition": "value !== '' && globalVars.ca12d_v1_verdict === 'verify'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Not on any list. Asking for the pass was the right call."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v1_flags",
+              "condition": "value !== '' && globalVars.ca12d_v1_verdict === 'report'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Facilities are on their way to her. Reporting her was right."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v1_flags",
+              "condition": "value !== '' && globalVars.ca12d_v1_verdict === 'delete'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Sending her to sign in was right. Nobody should walk in behind a badge."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v1_verdict",
+              "condition": "value === 'trust'",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "bark": "An unbadged stranger is loose on the studio floor, where client plans and screens are open.",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v3_verdict",
+              "condition": "value !== 'trust' && value !== ''",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "For the log: what was he counting on?",
+              "targetKnot": "log_v3",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v3_verdict",
+              "condition": "value !== 'trust' && value !== ''",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "ca12d_v3_flags",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v3_flags",
+              "condition": "value !== '' && globalVars.ca12d_v3_verdict === 'verify'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "No inspection was booked. Checking before the comms room was the right call."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v3_flags",
+              "condition": "value !== '' && globalVars.ca12d_v3_verdict === 'report'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Facilities confirm no inspection was booked. Thanks for reporting him."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v3_flags",
+              "condition": "value !== '' && globalVars.ca12d_v3_verdict === 'delete'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "No inspection was booked. Turning him away was right."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v3_verdict",
+              "condition": "value === 'trust'",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "bark": "He'd be alone in the comms room with the building's network.",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v4_verdict",
+              "condition": "value !== 'trust' && value !== ''",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "For the log: what was he counting on?",
+              "targetKnot": "log_v4",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v4_verdict",
+              "condition": "value !== 'trust' && value !== ''",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "ca12d_v4_flags",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v4_flags",
+              "condition": "value !== '' && globalVars.ca12d_v4_verdict === 'verify'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Real couriers leave the parcel at the desk. Checking was the right call."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v4_flags",
+              "condition": "value !== '' && globalVars.ca12d_v4_verdict === 'report'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Thanks, real couriers leave the parcel at the desk; we logged it."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v4_flags",
+              "condition": "value !== '' && globalVars.ca12d_v4_verdict === 'delete'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Leaving it at the desk is how real couriers do it. Good call."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v4_verdict",
+              "condition": "value === 'trust'",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "bark": "A stranger is through the badge door and onto the studio floor.",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v5_verdict",
+              "condition": "value !== 'trust' && value !== ''",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "For the log: what was he counting on?",
+              "targetKnot": "log_v5",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v5_verdict",
+              "condition": "value !== 'trust' && value !== ''",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "ca12d_v5_flags",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v5_flags",
+              "condition": "value !== '' && globalVars.ca12d_v5_verdict === 'verify'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Back from leave, and the staff list shows it. Checking first was the right call."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v5_flags",
+              "condition": "value !== '' && globalVars.ca12d_v5_verdict === 'report'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "That was a colleague back from leave. Ringing to check cost him only a minute."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v5_flags",
+              "condition": "value !== '' && globalVars.ca12d_v5_verdict === 'delete'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "That was a colleague back from leave, locked out of his own office. Checking the list would have settled it."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v6_verdict",
+              "condition": "value !== 'trust' && value !== ''",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "For the log: what was she counting on?",
+              "targetKnot": "log_v6",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v6_verdict",
+              "condition": "value !== 'trust' && value !== ''",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "ca12d_v6_flags",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v6_flags",
+              "condition": "value !== '' && globalVars.ca12d_v6_verdict === 'verify'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "She wasn't expected, and the screen was wide open. Ringing her host was the right call."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v6_flags",
+              "condition": "value !== '' && globalVars.ca12d_v6_verdict === 'report'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Thanks, we locked it and had a quiet word; nobody's in trouble."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v6_flags",
+              "condition": "value !== '' && globalVars.ca12d_v6_verdict === 'delete'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Waiting in reception was right. That screen was open to client plans."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v6_verdict",
+              "condition": "value === 'trust'",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "bark": "A stranger reads client plans and a colleague's account over an unlocked screen.",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v6_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "That's the morning's visitors. Check the kiosk.",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v1_verdict !== '' && globalVars.ca12d_v1_verdict !== 'trust' && globalVars.ca12d_v1_flags === ''",
+              "delayMs": 4500,
+              "bark": "For the log: what was she counting on?",
+              "targetKnot": "log_v1",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v1_verdict !== '' && globalVars.ca12d_v1_verdict !== 'trust' && globalVars.ca12d_v1_flags === ''",
+              "delayMs": 4500,
+              "askCue": true,
+              "askCueQuiet": true,
+              "whenPerceivable": true,
+              "askCueUntil": "ca12d_v1_flags",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v2_verdict !== '' && globalVars.ca12d_v2_verdict !== 'trust' && globalVars.ca12d_v2_flags === ''",
+              "delayMs": 4500,
+              "bark": "For the log: what was she counting on?",
+              "targetKnot": "log_v2",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v2_verdict !== '' && globalVars.ca12d_v2_verdict !== 'trust' && globalVars.ca12d_v2_flags === ''",
+              "delayMs": 4500,
+              "askCue": true,
+              "askCueQuiet": true,
+              "whenPerceivable": true,
+              "askCueUntil": "ca12d_v2_flags",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v3_verdict !== '' && globalVars.ca12d_v3_verdict !== 'trust' && globalVars.ca12d_v3_flags === ''",
+              "delayMs": 4500,
+              "bark": "For the log: what was he counting on?",
+              "targetKnot": "log_v3",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v3_verdict !== '' && globalVars.ca12d_v3_verdict !== 'trust' && globalVars.ca12d_v3_flags === ''",
+              "delayMs": 4500,
+              "askCue": true,
+              "askCueQuiet": true,
+              "whenPerceivable": true,
+              "askCueUntil": "ca12d_v3_flags",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v4_verdict !== '' && globalVars.ca12d_v4_verdict !== 'trust' && globalVars.ca12d_v4_flags === ''",
+              "delayMs": 4500,
+              "bark": "For the log: what was he counting on?",
+              "targetKnot": "log_v4",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v4_verdict !== '' && globalVars.ca12d_v4_verdict !== 'trust' && globalVars.ca12d_v4_flags === ''",
+              "delayMs": 4500,
+              "askCue": true,
+              "askCueQuiet": true,
+              "whenPerceivable": true,
+              "askCueUntil": "ca12d_v4_flags",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v5_verdict !== '' && globalVars.ca12d_v5_verdict !== 'trust' && globalVars.ca12d_v5_flags === ''",
+              "delayMs": 4500,
+              "bark": "For the log: what was he counting on?",
+              "targetKnot": "log_v5",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v5_verdict !== '' && globalVars.ca12d_v5_verdict !== 'trust' && globalVars.ca12d_v5_flags === ''",
+              "delayMs": 4500,
+              "askCue": true,
+              "askCueQuiet": true,
+              "whenPerceivable": true,
+              "askCueUntil": "ca12d_v5_flags",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v6_verdict !== '' && globalVars.ca12d_v6_verdict !== 'trust' && globalVars.ca12d_v6_flags === ''",
+              "delayMs": 4500,
+              "bark": "For the log: what was she counting on?",
+              "targetKnot": "log_v6",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v6_verdict !== '' && globalVars.ca12d_v6_verdict !== 'trust' && globalVars.ca12d_v6_flags === ''",
+              "delayMs": 4500,
+              "askCue": true,
+              "askCueQuiet": true,
+              "whenPerceivable": true,
+              "askCueUntil": "ca12d_v6_flags",
+              "askCueMs": 45000
             }
           ]
         },
@@ -876,6 +1274,253 @@
           }
         },
         {
+          "id": "ca12d_holder",
+          "displayName": "Colette Marsh",
+          "npcType": "person",
+          "position": {
+            "x": 6.8,
+            "y": 2.9
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "spriteSheet": "ffion_rees",
+          "spriteTalk": "assets/characters/ffion_rees_talk.png",
+          "spriteVisemes": "assets/characters/ffion_rees_visemes.png",
+          "voice": {
+            "name": "Achernar",
+            "style": "A studio architect in her 30s, brisk and friendly, badging in on a busy morning. Speak with a consistent Glasgow accent throughout, and do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "storyPath": "scenarios/ca12_visitor_tailgater_defend/ink/ca12d_holder.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ca12d_v1_go",
+              "condition": "value === true",
+              "onceOnly": true,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 6.8,
+                  "y": 2.9
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:ca12d_holder",
+              "condition": "data.owner === 'walk'",
+              "onceOnly": true,
+              "delayMs": 300,
+              "bark": "Morning, Lorna. Badging in.",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v1_there",
+              "condition": "value === true",
+              "onceOnly": true,
+              "delayMs": 3500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v1_go === true && !globalVars.ca12d_v1_there",
+              "delayMs": 1500,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 6.8,
+                  "y": 2.9
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v1_there === true",
+              "delayMs": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            }
+          ]
+        },
+        {
+          "id": "ca12d_v1",
+          "displayName": "Salma Khoury",
+          "npcType": "person",
+          "position": {
+            "x": 8.5,
+            "y": 2.5
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "spriteSheet": "noor_haddad",
+          "spriteTalk": "assets/characters/noor_haddad_talk.png",
+          "spriteVisemes": "assets/characters/noor_haddad_visemes.png",
+          "voice": {
+            "name": "Zephyr",
+            "style": "A visitor in her 30s, British Lebanese, confident and breezy, slipping in behind a colleague. Speak with a consistent London accent throughout, and do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "storyPath": "scenarios/ca12_visitor_tailgater_defend/ink/ca12d_v1.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "npc_arrived:ca12d_holder",
+              "condition": "data.owner === 'walk'",
+              "onceOnly": true,
+              "delayMs": 600,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 8.5,
+                  "y": 2.5
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v1_go",
+              "condition": "value === true && !globalVars.ca12d_v1_there",
+              "onceOnly": true,
+              "delayMs": 20000,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 8.5,
+                  "y": 2.5
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:ca12d_v1",
+              "condition": "data.owner === 'walk' && !globalVars.ca12d_v1_there",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca12d_v1_there": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v1_there",
+              "condition": "value === true && !globalVars.ca12d_v1_verdict",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "askCue": true,
+              "whenInView": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "ca12d_v1_verdict",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v1_verdict",
+              "condition": "value === 'trust'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 5.2,
+                  "y": 6.6
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v2_there",
+              "condition": "value === true && globalVars.ca12d_v1_verdict === 'trust'",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v1_flags",
+              "condition": "value !== ''",
+              "onceOnly": true,
+              "delayMs": 3500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "npc_left:ca12d_v1",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca12d_v1_done": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v1_go === true && !globalVars.ca12d_v1_there",
+              "delayMs": 2500,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 8.5,
+                  "y": 2.5
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v1_there === true && !globalVars.ca12d_v1_verdict",
+              "delayMs": 3000,
+              "askCue": true,
+              "askCueQuiet": true,
+              "whenInView": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "ca12d_v1_verdict",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v1_verdict === 'trust' && !globalVars.ca12d_v2_there",
+              "delayMs": 1500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 5.2,
+                  "y": 6.6
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v1_verdict === 'trust' && globalVars.ca12d_v2_there === true",
+              "delayMs": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v1_verdict !== '' && globalVars.ca12d_v1_verdict !== 'trust' && globalVars.ca12d_v1_flags !== '' && !globalVars.ca12d_v1_done",
+              "delayMs": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            }
+          ]
+        },
+        {
           "id": "ca12d_v2",
           "displayName": "Efua Owusu",
           "npcType": "person",
@@ -967,6 +1612,606 @@
               "fireDuringMinigame": true,
               "askCueUntil": "ca12d_v2_verdict",
               "askCueMs": 45000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v2_go === true && !globalVars.ca12d_v2_there",
+              "delayMs": 1500,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 6.5,
+                  "y": 4.5
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v2_there === true && !globalVars.ca12d_v2_verdict",
+              "delayMs": 3000,
+              "askCue": true,
+              "askCueQuiet": true,
+              "whenInView": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "ca12d_v2_verdict",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v2_verdict === 'trust' && !globalVars.ca12d_v2_done",
+              "delayMs": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v2_verdict !== '' && globalVars.ca12d_v2_verdict !== 'trust' && globalVars.ca12d_v2_flags !== '' && !globalVars.ca12d_v2_done",
+              "delayMs": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            }
+          ]
+        },
+        {
+          "id": "ca12d_v3",
+          "displayName": "Ray Dobbs",
+          "npcType": "person",
+          "position": {
+            "x": 6.5,
+            "y": 4.5
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "spriteSheet": "male_telecom",
+          "spriteTalk": "assets/characters/male_telecom_talk.png",
+          "spriteVisemes": "assets/characters/male_telecom_visemes.png",
+          "voice": {
+            "name": "Fenrir",
+            "style": "A man in his 50s in hi-vis and a hard hat, brisk and a little officious. Speak with a consistent Black Country accent from the West Midlands throughout, and do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "storyPath": "scenarios/ca12_visitor_tailgater_defend/ink/ca12d_v3.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ca12d_v3_go",
+              "condition": "value === true",
+              "onceOnly": true,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 6.5,
+                  "y": 4.5
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:ca12d_v3",
+              "condition": "data.owner === 'walk' && !globalVars.ca12d_v3_there",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca12d_v3_there": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v3_there",
+              "condition": "value === true && !globalVars.ca12d_v3_verdict",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "askCue": true,
+              "whenInView": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "ca12d_v3_verdict",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v3_verdict",
+              "condition": "value === 'trust'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 3.8,
+                  "y": 3.0
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v4_there",
+              "condition": "value === true && globalVars.ca12d_v3_verdict === 'trust'",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v3_flags",
+              "condition": "value !== ''",
+              "onceOnly": true,
+              "delayMs": 3500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "npc_left:ca12d_v3",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca12d_v3_done": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v3_go === true && !globalVars.ca12d_v3_there",
+              "delayMs": 1500,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 6.5,
+                  "y": 4.5
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v3_there === true && !globalVars.ca12d_v3_verdict",
+              "delayMs": 3000,
+              "askCue": true,
+              "askCueQuiet": true,
+              "whenInView": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "ca12d_v3_verdict",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v3_verdict === 'trust' && !globalVars.ca12d_v4_there",
+              "delayMs": 1500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 3.8,
+                  "y": 3.0
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v3_verdict === 'trust' && globalVars.ca12d_v4_there === true",
+              "delayMs": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v3_verdict !== '' && globalVars.ca12d_v3_verdict !== 'trust' && globalVars.ca12d_v3_flags !== '' && !globalVars.ca12d_v3_done",
+              "delayMs": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            }
+          ]
+        },
+        {
+          "id": "ca12d_v4",
+          "displayName": "Jamal Clarke",
+          "npcType": "person",
+          "position": {
+            "x": 8.5,
+            "y": 2.5
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "spriteSheet": "courier_hivis",
+          "spriteTalk": "assets/characters/courier_hivis_talk.png",
+          "voice": {
+            "name": "Puck",
+            "style": "A courier in his 30s, Black British, upbeat and in a hurry with his hands full. Speak with a consistent Manchester accent throughout, and do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "storyPath": "scenarios/ca12_visitor_tailgater_defend/ink/ca12d_v4.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ca12d_v4_go",
+              "condition": "value === true",
+              "onceOnly": true,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 8.5,
+                  "y": 2.5
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:ca12d_v4",
+              "condition": "data.owner === 'walk' && !globalVars.ca12d_v4_there",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca12d_v4_there": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v4_there",
+              "condition": "value === true && !globalVars.ca12d_v4_verdict",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "askCue": true,
+              "whenInView": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "ca12d_v4_verdict",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v4_verdict",
+              "condition": "value === 'trust'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 5.2,
+                  "y": 6.6
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v5_there",
+              "condition": "value === true && globalVars.ca12d_v4_verdict === 'trust'",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v4_flags",
+              "condition": "value !== ''",
+              "onceOnly": true,
+              "delayMs": 3500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "npc_left:ca12d_v4",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca12d_v4_done": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v4_go === true && !globalVars.ca12d_v4_there",
+              "delayMs": 1500,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 8.5,
+                  "y": 2.5
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v4_there === true && !globalVars.ca12d_v4_verdict",
+              "delayMs": 3000,
+              "askCue": true,
+              "askCueQuiet": true,
+              "whenInView": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "ca12d_v4_verdict",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v4_verdict === 'trust' && !globalVars.ca12d_v5_there",
+              "delayMs": 1500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 5.2,
+                  "y": 6.6
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v4_verdict === 'trust' && globalVars.ca12d_v5_there === true",
+              "delayMs": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v4_verdict !== '' && globalVars.ca12d_v4_verdict !== 'trust' && globalVars.ca12d_v4_flags !== '' && !globalVars.ca12d_v4_done",
+              "delayMs": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            }
+          ]
+        },
+        {
+          "id": "ca12d_v5",
+          "displayName": "Gurmeet Dhillon",
+          "npcType": "person",
+          "position": {
+            "x": 6.5,
+            "y": 4.5
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "spriteSheet": "harjit_singh",
+          "spriteTalk": "assets/characters/harjit_singh_talk.png",
+          "spriteVisemes": "assets/characters/harjit_singh_visemes.png",
+          "voice": {
+            "name": "Iapetus",
+            "style": "A colleague in his 60s, British Sikh, courteous and a little embarrassed about a forgotten pass. Speak with a consistent Leicester accent from the East Midlands throughout, and do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "storyPath": "scenarios/ca12_visitor_tailgater_defend/ink/ca12d_v5.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ca12d_v5_go",
+              "condition": "value === true",
+              "onceOnly": true,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 6.5,
+                  "y": 4.5
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:ca12d_v5",
+              "condition": "data.owner === 'walk' && !globalVars.ca12d_v5_there",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca12d_v5_there": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v5_there",
+              "condition": "value === true && !globalVars.ca12d_v5_verdict",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "askCue": true,
+              "whenInView": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "ca12d_v5_verdict",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v5_verdict",
+              "condition": "value === 'trust'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v5_flags",
+              "condition": "value !== ''",
+              "onceOnly": true,
+              "delayMs": 3500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "npc_left:ca12d_v5",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca12d_v5_done": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v5_go === true && !globalVars.ca12d_v5_there",
+              "delayMs": 1500,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 6.5,
+                  "y": 4.5
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v5_there === true && !globalVars.ca12d_v5_verdict",
+              "delayMs": 3000,
+              "askCue": true,
+              "askCueQuiet": true,
+              "whenInView": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "ca12d_v5_verdict",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v5_verdict === 'trust' && !globalVars.ca12d_v5_done",
+              "delayMs": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v5_verdict !== '' && globalVars.ca12d_v5_verdict !== 'trust' && globalVars.ca12d_v5_flags !== '' && !globalVars.ca12d_v5_done",
+              "delayMs": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            }
+          ]
+        },
+        {
+          "id": "ca12d_v6",
+          "displayName": "Marisol Vega",
+          "npcType": "person",
+          "position": {
+            "x": 5.1,
+            "y": 7.4
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "spriteSheet": "lucia_moreno",
+          "spriteTalk": "assets/characters/lucia_moreno_talk.png",
+          "spriteVisemes": "assets/characters/lucia_moreno_visemes.png",
+          "voice": {
+            "name": "Laomedeia",
+            "style": "A visitor in her 30s, Spanish-British, relaxed and unhurried, waiting at a desk. Speak with a consistent Bristol accent throughout, and do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "storyPath": "scenarios/ca12_visitor_tailgater_defend/ink/ca12d_v6.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ca12d_v6_go",
+              "condition": "value === true",
+              "onceOnly": true,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 5.1,
+                  "y": 7.4
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:ca12d_v6",
+              "condition": "data.owner === 'walk' && !globalVars.ca12d_v6_there",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca12d_v6_there": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v6_there",
+              "condition": "value === true && !globalVars.ca12d_v6_verdict",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "askCue": true,
+              "whenInView": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "ca12d_v6_verdict",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e12_visitor_tailgater_defend_defend_complete",
+              "condition": "value === true && globalVars.ca12d_v6_verdict === 'trust'",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v6_flags",
+              "condition": "value !== ''",
+              "onceOnly": true,
+              "delayMs": 3500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "npc_left:ca12d_v6",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca12d_v6_done": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v6_go === true && !globalVars.ca12d_v6_there",
+              "delayMs": 1500,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 5.1,
+                  "y": 7.4
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v6_there === true && !globalVars.ca12d_v6_verdict",
+              "delayMs": 3000,
+              "askCue": true,
+              "askCueQuiet": true,
+              "whenInView": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "ca12d_v6_verdict",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v6_verdict === 'trust' && globalVars.episode_e12_visitor_tailgater_defend_defend_complete === true",
+              "delayMs": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca12d_v6_verdict !== '' && globalVars.ca12d_v6_verdict !== 'trust' && globalVars.ca12d_v6_flags !== '' && !globalVars.ca12d_v6_done",
+              "delayMs": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
             }
           ]
         }
@@ -1036,9 +2281,44 @@
   },
   "timers": [
     {
-      "id": "ca12d_t_v2_go",
+      "id": "ca12d_t_v1_go",
       "startOnGlobal": "ca12d_desk_started",
       "delayMs": 6000,
+      "setGlobal": {
+        "ca12d_v1_go": true
+      }
+    },
+    {
+      "id": "ca12d_t_v1_there",
+      "startOnGlobal": "ca12d_v1_go",
+      "delayMs": 34000,
+      "condition": "!globalVars.ca12d_v1_there",
+      "setGlobal": {
+        "ca12d_v1_there": true
+      }
+    },
+    {
+      "id": "ca12d_t_v1_done_trust",
+      "startOnGlobal": "ca12d_v1_verdict",
+      "delayMs": 8000,
+      "condition": "globalVars.ca12d_v1_verdict === 'trust' && !globalVars.ca12d_v1_done",
+      "setGlobal": {
+        "ca12d_v1_done": true
+      }
+    },
+    {
+      "id": "ca12d_t_v1_done_flags",
+      "startOnGlobal": "ca12d_v1_flags",
+      "delayMs": 18000,
+      "condition": "!globalVars.ca12d_v1_done",
+      "setGlobal": {
+        "ca12d_v1_done": true
+      }
+    },
+    {
+      "id": "ca12d_t_v2_go",
+      "startOnGlobal": "ca12d_v1_done",
+      "delayMs": 3000,
       "setGlobal": {
         "ca12d_v2_go": true
       }
@@ -1068,6 +2348,146 @@
       "condition": "!globalVars.ca12d_v2_done",
       "setGlobal": {
         "ca12d_v2_done": true
+      }
+    },
+    {
+      "id": "ca12d_t_v3_go",
+      "startOnGlobal": "ca12d_v2_done",
+      "delayMs": 3000,
+      "setGlobal": {
+        "ca12d_v3_go": true
+      }
+    },
+    {
+      "id": "ca12d_t_v3_there",
+      "startOnGlobal": "ca12d_v3_go",
+      "delayMs": 14000,
+      "condition": "!globalVars.ca12d_v3_there",
+      "setGlobal": {
+        "ca12d_v3_there": true
+      }
+    },
+    {
+      "id": "ca12d_t_v3_done_trust",
+      "startOnGlobal": "ca12d_v3_verdict",
+      "delayMs": 8000,
+      "condition": "globalVars.ca12d_v3_verdict === 'trust' && !globalVars.ca12d_v3_done",
+      "setGlobal": {
+        "ca12d_v3_done": true
+      }
+    },
+    {
+      "id": "ca12d_t_v3_done_flags",
+      "startOnGlobal": "ca12d_v3_flags",
+      "delayMs": 18000,
+      "condition": "!globalVars.ca12d_v3_done",
+      "setGlobal": {
+        "ca12d_v3_done": true
+      }
+    },
+    {
+      "id": "ca12d_t_v4_go",
+      "startOnGlobal": "ca12d_v3_done",
+      "delayMs": 3000,
+      "setGlobal": {
+        "ca12d_v4_go": true
+      }
+    },
+    {
+      "id": "ca12d_t_v4_there",
+      "startOnGlobal": "ca12d_v4_go",
+      "delayMs": 14000,
+      "condition": "!globalVars.ca12d_v4_there",
+      "setGlobal": {
+        "ca12d_v4_there": true
+      }
+    },
+    {
+      "id": "ca12d_t_v4_done_trust",
+      "startOnGlobal": "ca12d_v4_verdict",
+      "delayMs": 8000,
+      "condition": "globalVars.ca12d_v4_verdict === 'trust' && !globalVars.ca12d_v4_done",
+      "setGlobal": {
+        "ca12d_v4_done": true
+      }
+    },
+    {
+      "id": "ca12d_t_v4_done_flags",
+      "startOnGlobal": "ca12d_v4_flags",
+      "delayMs": 18000,
+      "condition": "!globalVars.ca12d_v4_done",
+      "setGlobal": {
+        "ca12d_v4_done": true
+      }
+    },
+    {
+      "id": "ca12d_t_v5_go",
+      "startOnGlobal": "ca12d_v4_done",
+      "delayMs": 3000,
+      "setGlobal": {
+        "ca12d_v5_go": true
+      }
+    },
+    {
+      "id": "ca12d_t_v5_there",
+      "startOnGlobal": "ca12d_v5_go",
+      "delayMs": 14000,
+      "condition": "!globalVars.ca12d_v5_there",
+      "setGlobal": {
+        "ca12d_v5_there": true
+      }
+    },
+    {
+      "id": "ca12d_t_v5_done_trust",
+      "startOnGlobal": "ca12d_v5_verdict",
+      "delayMs": 18000,
+      "condition": "globalVars.ca12d_v5_verdict === 'trust' && !globalVars.ca12d_v5_done",
+      "setGlobal": {
+        "ca12d_v5_done": true
+      }
+    },
+    {
+      "id": "ca12d_t_v5_done_flags",
+      "startOnGlobal": "ca12d_v5_flags",
+      "delayMs": 18000,
+      "condition": "!globalVars.ca12d_v5_done",
+      "setGlobal": {
+        "ca12d_v5_done": true
+      }
+    },
+    {
+      "id": "ca12d_t_v6_go",
+      "startOnGlobal": "ca12d_v5_done",
+      "delayMs": 3000,
+      "setGlobal": {
+        "ca12d_v6_go": true
+      }
+    },
+    {
+      "id": "ca12d_t_v6_there",
+      "startOnGlobal": "ca12d_v6_go",
+      "delayMs": 14000,
+      "condition": "!globalVars.ca12d_v6_there",
+      "setGlobal": {
+        "ca12d_v6_there": true
+      }
+    },
+    {
+      "id": "ca12d_t_v6_done_trust",
+      "startOnGlobal": "ca12d_v6_verdict",
+      "delayMs": 8000,
+      "condition": "globalVars.ca12d_v6_verdict === 'trust' && !globalVars.ca12d_v6_done",
+      "setGlobal": {
+        "ca12d_v6_done": true
+      }
+    },
+    {
+      "id": "ca12d_t_v6_done_flags",
+      "startOnGlobal": "ca12d_v6_flags",
+      "delayMs": 18000,
+      "condition": "!globalVars.ca12d_v6_done",
+      "setGlobal": {
+        "ca12d_v6_done": true
       }
     }
   ]
