@@ -7,22 +7,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { engineModuleUrl, STUB_KNOCKBACK, STUB_OVERHEAD, STUB_NPC_SPRITES } from './helpers/engine-module-url.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
-const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 
 globalThis.window = {};
-const configUrl = dataUrl(readFileSync(join(js, 'config/combat-config.js'), 'utf8'));
-const src = readFileSync(join(js, 'systems/player-combat.js'), 'utf8')
-    .split("'../config/combat-config.js'").join(`'${configUrl}'`)
-    .split("'../utils/constants.js'").join(`'${dataUrl('export const overheadLift = () => 0;')}'`)
-    .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {} export function punchKnockbackFor() { return null; }')}'`)
-    .split("'./fight-styles.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/fight-styles.js'), 'utf8'))}'`)
-    .split("'./combat-feedback.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/combat-feedback.js'), 'utf8'))}'`)
-    .split("'./npc-attack-guard.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/npc-attack-guard.js'), 'utf8'))}'`)
-    .split("'./interaction-walls.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/interaction-walls.js'), 'utf8'))}'`);
-const { PlayerCombat, punchConeHalfAngle } = await import(dataUrl(src));
+const { PlayerCombat, punchConeHalfAngle } = await import(engineModuleUrl('systems/player-combat.js', { stubs: { 'utils/constants.js': STUB_OVERHEAD, 'utils/knockback.js': STUB_KNOCKBACK } }));
+const configUrl = engineModuleUrl('config/combat-config.js');
 const { COMBAT_CONFIG } = await import(configUrl);
 
 const cone = PlayerCombat.prototype.isInCone;

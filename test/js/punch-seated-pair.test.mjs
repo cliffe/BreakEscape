@@ -8,24 +8,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { engineModuleUrl, STUB_KNOCKBACK, STUB_OVERHEAD, STUB_NPC_SPRITES } from './helpers/engine-module-url.mjs';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const read = (p) => readFileSync(join(js, p), 'utf8');
-const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 globalThis.window = {};
-const cfg = dataUrl(read('config/combat-config.js'));
-const fight = dataUrl(read('systems/fight-styles.js'));
-const swap = (src) => src
-    .split("'../config/combat-config.js'").join(`'${cfg}'`)
-    .split("'../utils/constants.js'").join(`'${dataUrl('export const overheadLift = () => 0;')}'`)
-    .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {} export function punchKnockbackFor() { return null; }')}'`)
-    .split("'./fight-styles.js'").join(`'${fight}'`)
-    .split("'./combat-feedback.js'").join(`'${dataUrl(read('systems/combat-feedback.js'))}'`)
-    .split("'./npc-attack-guard.js'").join(`'${dataUrl(read('systems/npc-attack-guard.js'))}'`)
-    .split("'./interaction-walls.js'").join(`'${dataUrl('export const wallClearFrom = () => true; export const playerFeet = () => null;')}'`)
-    .split("'../events/combat-events.js'").join(`'${dataUrl('')}'`)
-    .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`);
-const { PlayerCombat } = await import(dataUrl(swap(read('systems/player-combat.js'))));
+const { PlayerCombat } = await import(engineModuleUrl('systems/player-combat.js', { stubs: {
+    'utils/constants.js': STUB_OVERHEAD,
+    'utils/knockback.js': STUB_KNOCKBACK,
+    'systems/interaction-walls.js': 'export const wallClearFrom = () => true; export const playerFeet = () => null;',
+    'events/combat-events.js': '',
+    'systems/npc-sprites.js': STUB_NPC_SPRITES
+} }));
 const pc = Object.create(PlayerCombat.prototype);
 const box = (cx, cy, w = 18, h = 8) => ({ left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2, width: w, height: h });
 const gwen = box(384, 160), adaeze = box(448, 160);

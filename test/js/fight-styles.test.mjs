@@ -5,20 +5,18 @@
 // Run with: node --test test/js/fight-styles.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { engineModuleUrl } from './helpers/engine-module-url.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
-const dir = mkdtempSync(join(tmpdir(), 'fight-styles-'));
-writeFileSync(join(dir, 'fight-styles.mjs'), readFileSync(join(js, 'systems/fight-styles.js'), 'utf8'));
 const {
     resolveFightStyle, npcIsGuarding, blockedDamage, facingCovers, directionToward,
     nextComboStep, PUNCH_COMBO, COMBO_WINDOW_MS, pickFleeHeading, DEFAULT_FIGHT_STYLE,
     resolvePoise, resolveStaggerMs
-} = await import(pathToFileURL(join(dir, 'fight-styles.mjs')).href);
+} = await import(engineModuleUrl('systems/fight-styles.js'));
 
 test('an unknown or missing style is the brawler, which fights as NPCs always did', () => {
     for (const name of [undefined, null, '', 'ninja', 42]) {
