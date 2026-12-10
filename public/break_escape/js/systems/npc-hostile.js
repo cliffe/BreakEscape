@@ -483,8 +483,11 @@ function damageNPC(npcId, amount) {
     // accepts a drop outside the NPC's own room only once the KO is recorded. Retried with a
     // bounded backoff (review R3 m2), so one failed request does not lose the drop.
     let koSynced = null;
-    if (window.RoomStateSync && npc?.roomId) {
-      koSynced = withSyncRetries(() => window.RoomStateSync.updateNpcState(npc.roomId, npcId, {
+    // Under the scenario room: a walker's npc.roomId is the room it stands in, which the server
+    // refuses for an NPC it does not list there (422)
+    const koRoom = window.npcBehaviorManager?.scenarioRoomOf?.(npcId) || npc?.roomId;
+    if (window.RoomStateSync && koRoom) {
+      koSynced = withSyncRetries(() => window.RoomStateSync.updateNpcState(koRoom, npcId, {
         isKO: true,
         currentHP: 0
       }, { reportRefusal: true }), 'NPC KO state').catch(err => {
