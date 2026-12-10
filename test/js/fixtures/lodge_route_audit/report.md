@@ -67,9 +67,7 @@ Hands: 108 (4 tamper sets x 27 talk closures).
 
 Key format: tier:kind:call[:part]. Tiers: light (no tamper, one NPC Cold or one request refused; parts only), moderate (both tampers, one friend pair Cold), severe (both tampers, all talk closed). A hand is tamper/closure. Later slices empty this list.
 
-- moderate:call:hargreaves: 1 hand(s) (both/pair:quayle+hargreaves)
-- moderate:part:quayle:sworn/drowned_sigil: 4 hand(s) (both/pair:quayle+hargreaves; both/pair:menon+oduya; both/pair:wrona+steward; both/pair:secretary+steward)
-- moderate:part:quayle:tidemarked/at_vestry: 4 hand(s) (both/pair:quayle+hargreaves; both/pair:menon+oduya; both/pair:wrona+steward; both/pair:secretary+steward)
+- none
 
 ## Payoff gaps (rule 1d)
 
@@ -81,5 +79,5 @@ Key format: tier:kind:call[:part]. Tiers: light (no tamper, one NPC Cold or one 
 
 ## Shared gates in the moderate and severe hands
 
-- vestry lock: used by 18 (call, hand) pair(s)
+- vestry lock: used by 20 (call, hand) pair(s)
 - office card: used by 15 (call, hand) pair(s)

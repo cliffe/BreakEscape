@@ -20,6 +20,8 @@ const item = (obj, id) => (objects[obj].contents || []).find((c) => c.id === id)
 const FILLS = [
     { t: 't_lodge_30', item: 'lodge_item_39', obj: 'lodge_quayle_handbag', fact: 'lodge_quayle_have_3', room: 'lodge_library', text: /Tidemark degree/ },
     { t: 't_lodge_31', item: 'lodge_item_40', obj: 'lodge_oduya_briefcase', fact: 'lodge_hargreaves_online', room: 'lodge_bar', text: /Mei Lin Hargreaves/ },
+    { t: 't_lodge_33', item: 'lodge_item_46', obj: 'lodge_hargreaves_phone', fact: 'lodge_quayle_where', room: 'lodge_library', text: /21:13[\s\S]*Quayle/ },
+    { t: 't_lodge_34', item: 'lodge_item_47', obj: 'lodge_menon_bag', fact: 'lodge_quayle_have_2', room: 'lodge_hall', text: /Quayle[\s\S]*three wavy lines/ },
     { t: 't_lodge_32', item: 'lodge_item_41', obj: 'lodge_wrona_duffel', fact: 'lodge_wrona_where', room: 'lodge_bar', text: /21:14[\s\S]*terrace/ },
 ];
 
@@ -41,6 +43,34 @@ for (const f of FILLS) {
         assert.equal(objects[f.obj].locked, true, 'still behind a lock');
     });
 }
+
+test('H R1 M1(b): the notice board photos give Quayle\'s tattoo as well as Wrona\'s, as a route no tamper fades', () => {
+    const nb = objects.lodge_notice_board;
+    const grants = nb.triggerOnInteract.filter((a) => a.type === 'grant_fact').map((a) => a.fact);
+    assert.deepEqual(grants.sort(), ['lodge_quayle_have_1', 'lodge_wrona_have_1']);
+    assert.match(nb.text, /Prof\. Quayle[\s\S]*wave tattooed on her wrist/);
+    const route = facts.lodge_quayle_have_1.deduction.routes.find((x) => x.via === 'object' && x.id === 'lodge_notice_board');
+    assert.ok(route && route.room === 'lodge_foyer' && route.closedBy === undefined);
+    assert.ok(!JSON.stringify(sc).includes('deduction_faded_lodge_quayle_have_1'));
+});
+
+test('H R1 m2-m5: wording of the fills stays route-neutral and consistent', () => {
+    assert.doesNotMatch(facts.lodge_quayle_have_3.text, /member file/i);
+    const rec = item('lodge_wrona_duffel', 'lodge_item_41').text;
+    assert.doesNotMatch(rec, /tobacco|hatch/i);
+    assert.doesNotMatch(item('lodge_oduya_briefcase', 'lodge_item_40').text, /dealer|leaf/i);
+    const summons = item('lodge_quayle_handbag', 'lodge_item_39').text;
+    assert.doesNotMatch(summons, /who holds|vestry/i);
+});
+
+test('H R1 m1: both mail routes name the foyer guest PC and say no sign-in is needed', () => {
+    for (const f of ['lodge_menon_online', 'lodge_oduya_have_1']) {
+        const r = facts[f].deduction.routes.find((x) => x.via === 'mail');
+        assert.equal(r.room, 'lodge_foyer', f);
+        assert.match(r.place, /guest PC/);
+        assert.doesNotMatch(r.place, /sign|portal/i);
+    }
+});
 
 test('the fills add no tamper fade: none of their cells has a deduction_faded global', () => {
     const blob = JSON.stringify(sc);
