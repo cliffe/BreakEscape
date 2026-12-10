@@ -111,7 +111,7 @@ test('routes: the member file, the register in a locked drawer and the slip in H
     assert.match(reg.text, /Oduya/);
     const slip = find('lodge_item_38');
     assert.equal(slip.parent.id, 'lodge_hargreaves_tote');
-    assert.match(slip.text, /D\. Oduya, next borrower/);
+    assert.match(slip.text, /Issued next to: D\. Oduya, 12 Nov/);
     const grants = (item) => sc.triggers.filter((t) => t.where && t.where.itemId === item).flatMap((t) => t.actions.map((a) => a.fact)).sort();
     assert.deepEqual(grants('lodge_item_36'), ['lodge_quayle_have_3']);
     assert.deepEqual(grants('lodge_item_37'), ['lodge_hargreaves_have_2', 'lodge_oduya_have_2']);
