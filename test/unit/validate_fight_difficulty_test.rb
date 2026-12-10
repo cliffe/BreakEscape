@@ -40,4 +40,19 @@ class ValidateFightDifficultyTest < ActiveSupport::TestCase
       assert_match(/fightDifficulty/, validator_output(bad))
     end
   end
+
+  test 'the validator checks hostile.poise and staggerMs ranges and warns on a guarded poise' do
+    base = File.read(File.join(ROOT, 'scenarios/test_combat_arena/scenario.json.erb'))
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'scenario.json.erb')
+      File.write(path, base.sub('"fightStyle": "slugger"', '"fightStyle": "slugger", "poise": 500, "staggerMs": 50'))
+      out = validator_output(path)
+      assert_match(/hostile\.poise must be a number from 0 to 200/, out)
+      assert_match(/hostile\.staggerMs must be a number from 200 to 2000/, out)
+      File.write(path, base.sub('"fightStyle": "guarded"', '"fightStyle": "guarded", "poise": 40'))
+      assert_match(/poise has no effect on a guarded NPC/, validator_output(path))
+      File.write(path, base.sub('"fightStyle": "slugger"', '"fightStyle": "slugger", "poise": 40, "staggerMs": 900'))
+      assert_no_match(/hostile\.(poise|staggerMs)/, validator_output(path))
+    end
+  end
 end

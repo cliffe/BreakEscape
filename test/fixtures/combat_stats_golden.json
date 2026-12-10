@@ -18,7 +18,10 @@
   "attackRange": 32,
   "attackCooldown": 2000,
   "attackDamageResolved": 10,
-  "bystander": true
+  "bystander": true,
+  "poise": 25,
+  "staggerMs": 700,
+  "restMs": 750
  },
  "scenarios": {
   "biometric_breach": {
@@ -745,7 +748,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_l_oduya": {
      "chaseSpeed": 90,
@@ -765,7 +771,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_l_wrona": {
      "chaseSpeed": 90,
@@ -785,7 +794,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_l_quayle": {
      "chaseSpeed": 90,
@@ -805,7 +817,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_l_hargreaves": {
      "chaseSpeed": 90,
@@ -825,7 +840,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_l_robed_doorman_1": {
      "chaseSpeed": 100,
@@ -845,7 +863,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 2,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_l_robed_doorman_2": {
      "chaseSpeed": 100,
@@ -865,7 +886,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 2,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_l_robed_figure_1": {
      "chaseSpeed": 100,
@@ -885,7 +909,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 2,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_l_robed_figure_2": {
      "chaseSpeed": 100,
@@ -905,7 +932,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 2,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_l_backfire_a": {
      "chaseSpeed": 100,
@@ -925,7 +955,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_l_backfire_b": {
      "chaseSpeed": 100,
@@ -945,7 +978,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_l_deep_1": {
      "chaseSpeed": 100,
@@ -965,7 +1001,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 2,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_l_deep_2": {
      "chaseSpeed": 100,
@@ -985,7 +1024,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 2,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_l_deep_3": {
      "chaseSpeed": 100,
@@ -1005,7 +1047,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 2,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_l_manifest_dim": {
      "chaseSpeed": 110,
@@ -1026,6 +1071,9 @@
      "attackCooldown": 2000,
      "attackDamageResolved": 5,
      "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750,
      "areaAttack": {
       "radius": 2,
       "windUpMs": 2000,
@@ -1054,6 +1102,9 @@
      "attackCooldown": 2000,
      "attackDamageResolved": 6,
      "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750,
      "areaAttack": {
       "radius": 2,
       "windUpMs": 2000,
@@ -1082,6 +1133,9 @@
      "attackCooldown": 2000,
      "attackDamageResolved": 6,
      "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750,
      "areaAttack": {
       "radius": 2,
       "windUpMs": 2000,
@@ -1110,6 +1164,9 @@
      "attackCooldown": 2000,
      "attackDamageResolved": 6,
      "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750,
      "areaAttack": {
       "radius": 2,
       "windUpMs": 2000,
@@ -1266,7 +1323,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 6,
-     "bystander": false
+     "bystander": false,
+     "poise": 12.5,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "fatima_begum": {
      "chaseSpeed": 145,
@@ -1286,7 +1346,10 @@
      "attackRange": 32,
      "attackCooldown": 1200,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 0,
+     "staggerMs": 400,
+     "restMs": 400
     },
     "graham_whitfield": {
      "chaseSpeed": 145,
@@ -1306,7 +1369,10 @@
      "attackRange": 32,
      "attackCooldown": 1200,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 0,
+     "staggerMs": 400,
+     "restMs": 400
     },
     "derek_lawson": {
      "chaseSpeed": 145,
@@ -1326,7 +1392,10 @@
      "attackRange": 32,
      "attackCooldown": 3200,
      "attackDamageResolved": 18,
-     "bystander": false
+     "bystander": false,
+     "poise": 0,
+     "staggerMs": 900,
+     "restMs": 1800
     },
     "kevin_park": {
      "chaseSpeed": 145,
@@ -1346,7 +1415,10 @@
      "attackRange": 32,
      "attackCooldown": 2600,
      "attackDamageResolved": 18,
-     "bystander": false
+     "bystander": false,
+     "poise": 15,
+     "staggerMs": 1000,
+     "restMs": 950
     },
     "maya_chen": {
      "chaseSpeed": 145,
@@ -1366,7 +1438,10 @@
      "attackRange": 32,
      "attackCooldown": 1200,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 0,
+     "staggerMs": 400,
+     "restMs": 400
     }
    },
    "defaultNpcs": [
@@ -1396,7 +1471,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 12.5,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "hodan_warsame": {
      "chaseSpeed": 145,
@@ -1416,7 +1494,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 12.5,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [
@@ -1461,7 +1542,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "yusuf_demir": {
      "chaseSpeed": 145,
@@ -1481,7 +1565,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "terry_mott": {
      "chaseSpeed": 100,
@@ -1501,7 +1588,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [
@@ -1537,7 +1627,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ibrahim_diallo": {
      "chaseSpeed": 100,
@@ -1557,7 +1650,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "joanne_pell": {
      "chaseSpeed": 100,
@@ -1577,7 +1673,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "operative_cipher": {
      "chaseSpeed": 110,
@@ -1597,7 +1696,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "operative_relay": {
      "chaseSpeed": 100,
@@ -1617,7 +1719,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 5,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "voltage": {
      "chaseSpeed": 145,
@@ -1637,7 +1742,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "operative_static": {
      "chaseSpeed": 130,
@@ -1657,7 +1765,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [
@@ -1691,7 +1802,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "niamh_doherty": {
      "chaseSpeed": 145,
@@ -1711,7 +1825,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "bernadette_lyons": {
      "chaseSpeed": 145,
@@ -1731,7 +1848,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "david_torres": {
      "chaseSpeed": 75,
@@ -1751,7 +1871,10 @@
      "attackRange": 32,
      "attackCooldown": 3000,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 1750
     }
    },
    "defaultNpcs": [
@@ -1789,7 +1912,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "lerato_dlamini": {
      "chaseSpeed": 145,
@@ -1809,7 +1935,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "tomasz_wisniewski": {
      "chaseSpeed": 145,
@@ -1829,7 +1958,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "satoshi_minder": {
      "chaseSpeed": 75,
@@ -1849,7 +1981,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [
@@ -1885,7 +2020,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "adaeze_okafor": {
      "chaseSpeed": 145,
@@ -1905,7 +2043,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "gwen_pritchard": {
      "chaseSpeed": 145,
@@ -1925,7 +2066,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "james_mercer": {
      "chaseSpeed": 70,
@@ -1945,7 +2089,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "thomas_park": {
      "chaseSpeed": 80,
@@ -1965,7 +2112,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [
@@ -1997,7 +2147,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "director_netherton": {
      "chaseSpeed": 75,
@@ -2017,7 +2170,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "agent_vector": {
      "chaseSpeed": 70,
@@ -2037,7 +2193,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "background_analyst": {
      "chaseSpeed": 70,
@@ -2057,7 +2216,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "julian_sallow": {
      "chaseSpeed": 70,
@@ -2077,7 +2239,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "agnieszka_duda": {
      "chaseSpeed": 70,
@@ -2097,7 +2262,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "agent_phantom": {
      "chaseSpeed": 90,
@@ -2117,7 +2285,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "agent_nightshade": {
      "chaseSpeed": 100,
@@ -2137,7 +2308,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "nightshade_confrontation": {
      "chaseSpeed": 100,
@@ -2157,7 +2331,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "agent_0x99_person": {
      "chaseSpeed": 70,
@@ -2177,7 +2354,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "background_agent": {
      "chaseSpeed": 80,
@@ -2197,7 +2377,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [
@@ -2227,7 +2410,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "old_coyote": {
      "chaseSpeed": 90,
@@ -2247,7 +2433,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "archive_guard": {
      "chaseSpeed": 85,
@@ -2267,7 +2456,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 5,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "jesse_tran": {
      "chaseSpeed": 90,
@@ -2287,7 +2479,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "sorensen": {
      "chaseSpeed": 60,
@@ -2307,7 +2502,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 2,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [
@@ -2350,7 +2548,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "arakawa_blast": {
      "chaseSpeed": 120,
@@ -2370,7 +2571,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "minder_blast": {
      "chaseSpeed": 120,
@@ -2390,7 +2594,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "vector_post": {
      "chaseSpeed": 120,
@@ -2410,7 +2617,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 6,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "phantom_post": {
      "chaseSpeed": 120,
@@ -2430,7 +2640,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 6,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "minder_post": {
      "chaseSpeed": 120,
@@ -2450,7 +2663,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "darren_price": {
      "chaseSpeed": 145,
@@ -2470,7 +2686,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "sofia_marchetti": {
      "chaseSpeed": 145,
@@ -2490,7 +2709,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "tunnel_guard": {
      "chaseSpeed": 130,
@@ -2510,7 +2732,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "tunnel_guard_kettle": {
      "chaseSpeed": 130,
@@ -2530,7 +2755,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "duty_guard": {
      "chaseSpeed": 135,
@@ -2550,7 +2778,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "duty_guard_b": {
      "chaseSpeed": 130,
@@ -2570,7 +2801,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 9,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "vector_so": {
      "chaseSpeed": 120,
@@ -2590,7 +2824,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 6,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "kowalczyk_so": {
      "chaseSpeed": 120,
@@ -2610,7 +2847,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "arakawa_so": {
      "chaseSpeed": 120,
@@ -2630,7 +2870,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "quintero_so": {
      "chaseSpeed": 120,
@@ -2650,7 +2893,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "imran": {
      "chaseSpeed": 120,
@@ -2670,7 +2916,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 6,
-     "bystander": false
+     "bystander": false,
+     "poise": 0,
+     "staggerMs": 400,
+     "restMs": 1000
     },
     "imran_watched": {
      "chaseSpeed": 120,
@@ -2690,7 +2939,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 6,
-     "bystander": false
+     "bystander": false,
+     "poise": 0,
+     "staggerMs": 400,
+     "restMs": 1000
     },
     "gary_consultant": {
      "chaseSpeed": 110,
@@ -2710,7 +2962,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 5,
-     "bystander": false
+     "bystander": false,
+     "poise": 0,
+     "staggerMs": 400,
+     "restMs": 1000
     },
     "gary_tech": {
      "chaseSpeed": 110,
@@ -2730,7 +2985,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 5,
-     "bystander": false
+     "bystander": false,
+     "poise": 0,
+     "staggerMs": 400,
+     "restMs": 1000
     },
     "workshop_guard": {
      "chaseSpeed": 130,
@@ -2750,7 +3008,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "kowalczyk_ws": {
      "chaseSpeed": 120,
@@ -2770,7 +3031,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "arakawa_ws": {
      "chaseSpeed": 120,
@@ -2790,7 +3054,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "quintero_ws": {
      "chaseSpeed": 120,
@@ -2810,7 +3077,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "wendell": {
      "chaseSpeed": 90,
@@ -2830,7 +3100,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 6,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "wendell_far": {
      "chaseSpeed": 90,
@@ -2850,7 +3123,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 6,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "voltage_power": {
      "chaseSpeed": 140,
@@ -2870,7 +3146,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 14,
-     "bystander": false
+     "bystander": false,
+     "poise": 0,
+     "staggerMs": 900,
+     "restMs": 1600
     },
     "static_power": {
      "chaseSpeed": 135,
@@ -2890,7 +3169,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 12,
-     "bystander": false
+     "bystander": false,
+     "poise": 30,
+     "staggerMs": 1000,
+     "restMs": 400
     },
     "kowalczyk_pr": {
      "chaseSpeed": 120,
@@ -2910,7 +3192,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "arakawa_pr": {
      "chaseSpeed": 120,
@@ -2930,7 +3215,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "quintero_pr": {
      "chaseSpeed": 120,
@@ -2950,7 +3238,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "asante": {
      "chaseSpeed": 110,
@@ -2970,7 +3261,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 5,
-     "bystander": false
+     "bystander": false,
+     "poise": 0,
+     "staggerMs": 400,
+     "restMs": 1000
     },
     "mercer": {
      "chaseSpeed": 125,
@@ -2990,7 +3284,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "hall_guard_a": {
      "chaseSpeed": 135,
@@ -3010,7 +3307,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 11,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "hall_guard_b": {
      "chaseSpeed": 135,
@@ -3030,7 +3330,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 11,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "kowalczyk_hall": {
      "chaseSpeed": 120,
@@ -3050,7 +3353,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "arakawa_hall": {
      "chaseSpeed": 120,
@@ -3070,7 +3376,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "quintero_hall": {
      "chaseSpeed": 120,
@@ -3090,7 +3399,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "victoria_gallery": {
      "chaseSpeed": 120,
@@ -3110,7 +3422,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "victoria_threat": {
      "chaseSpeed": 125,
@@ -3130,7 +3445,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 12,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "vos": {
      "chaseSpeed": 110,
@@ -3150,7 +3468,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 6,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "lock_guard": {
      "chaseSpeed": 125,
@@ -3170,7 +3491,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 14,
-     "bystander": false
+     "bystander": false,
+     "poise": 30,
+     "staggerMs": 1000,
+     "restMs": 400
     },
     "monitor_guard": {
      "chaseSpeed": 130,
@@ -3190,7 +3514,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "farah_guard": {
      "chaseSpeed": 130,
@@ -3210,7 +3537,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 9,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "reinforcement_a": {
      "chaseSpeed": 140,
@@ -3230,7 +3560,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 12,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "reinforcement_b": {
      "chaseSpeed": 140,
@@ -3250,7 +3583,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 12,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "quintero_lock": {
      "chaseSpeed": 120,
@@ -3270,7 +3606,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "minder_lock": {
      "chaseSpeed": 120,
@@ -3290,7 +3629,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "quintero_core": {
      "chaseSpeed": 120,
@@ -3310,7 +3652,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 8,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [
@@ -3491,7 +3836,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "sc2_role_acolyte_2": {
      "chaseSpeed": 145,
@@ -3511,7 +3859,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "sc2_role_lamplighter": {
      "chaseSpeed": 130,
@@ -3531,7 +3882,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 15,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [
@@ -3564,7 +3918,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 0,
+     "staggerMs": 900,
+     "restMs": 1600
     }
    },
    "defaultNpcs": [
@@ -3592,7 +3949,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 0,
+     "staggerMs": 900,
+     "restMs": 1600
     }
    },
    "defaultNpcs": [
@@ -4089,7 +4449,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "arena_guarded": {
      "chaseSpeed": 145,
@@ -4109,7 +4472,10 @@
      "attackRange": 32,
      "attackCooldown": 3200,
      "attackDamageResolved": 30,
-     "bystander": false
+     "bystander": false,
+     "poise": 0,
+     "staggerMs": 900,
+     "restMs": 1800
     },
     "arena_slugger": {
      "chaseSpeed": 145,
@@ -4129,7 +4495,10 @@
      "attackRange": 32,
      "attackCooldown": 2600,
      "attackDamageResolved": 30,
-     "bystander": false
+     "bystander": false,
+     "poise": 30,
+     "staggerMs": 1000,
+     "restMs": 950
     },
     "arena_cower": {
      "chaseSpeed": 145,
@@ -4149,7 +4518,10 @@
      "attackRange": 32,
      "attackCooldown": 1200,
      "attackDamageResolved": 5,
-     "bystander": false
+     "bystander": false,
+     "poise": 0,
+     "staggerMs": 400,
+     "restMs": 400
     }
    },
    "defaultNpcs": []
@@ -4175,7 +4547,10 @@
      "attackRange": 32,
      "attackCooldown": 3200,
      "attackDamageResolved": 30,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 1950
     },
     "door_guard_b": {
      "chaseSpeed": 145,
@@ -4195,7 +4570,10 @@
      "attackRange": 32,
      "attackCooldown": 3200,
      "attackDamageResolved": 30,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 1950
     }
    },
    "defaultNpcs": []
@@ -4287,7 +4665,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 1,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "standdown_guard": {
      "chaseSpeed": 60,
@@ -4307,7 +4688,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 1,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "reserve_guard": {
      "chaseSpeed": 60,
@@ -4327,7 +4711,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 1,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "post_guard": {
      "chaseSpeed": 1,
@@ -4347,7 +4734,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 1,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "day_guard": {
      "chaseSpeed": 60,
@@ -4367,7 +4757,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 1,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [
@@ -4424,7 +4817,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "yusuf_demir": {
      "chaseSpeed": 145,
@@ -4444,7 +4840,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "terry_mott": {
      "chaseSpeed": 100,
@@ -4464,7 +4863,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 4,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [
@@ -4511,7 +4913,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [
@@ -4623,7 +5028,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [
@@ -4822,7 +5230,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 3,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [
@@ -5010,7 +5421,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_a_lookout": {
      "chaseSpeed": 145,
@@ -5030,7 +5444,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_a_acolyte": {
      "chaseSpeed": 145,
@@ -5050,7 +5467,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     },
     "ded_a_warden": {
      "chaseSpeed": 130,
@@ -5070,7 +5490,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 15,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [
@@ -5141,7 +5564,10 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 10,
-     "bystander": false
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "restMs": 750
     }
    },
    "defaultNpcs": [

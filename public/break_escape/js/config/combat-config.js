@@ -72,8 +72,17 @@ export const COMBAT_CONFIG = {
     attackWindupDuration: 500,
     chaseSpeed: 120,
     chaseRange: 400,
-    attackStopDistance: 32
+    attackStopDistance: 32,
+    // Committed swings, poise and stagger (slice 2 of the combat rework)
+    poiseDamage: { jab: 10, cross: 30 },  // added to an NPC's poise meter by a punch that lands in its wind-up
+    poiseDrainPerSec: 25,                 // the meter drains at this rate, in scene time
+    firstSwingDelayMs: 300,               // an NPC's first wind-up waits this long after it first arrives in range
+    restFloorMs: 400,                     // shortest rest between the end of a swing and the next wind-up
+    restJitter: 0.15,                     // +-15% on each rest, seeded by npcId and attack count
+    pushCooldownMs: 1000                  // a hostile NPC is pushed by a punch at most once per this long
   },
+  // Hit-stop: the sprite's animation holds still for this long on a landed punch (never body velocity)
+  hitStop: { jabMs: 50, crossMs: 80, breakMs: 110 },
   // Fight difficulty presets (slice 1 of the combat rework). `damage` scales an authored NPC attackDamage only
   // (never HP, never a bystander). The other columns are data for the slices that add their knobs and have no
   // effect until then.
