@@ -252,7 +252,7 @@ export class AreaTellView {
   /** Put the tell tint back if something else (a punch's flash) cleared it mid-wind-up. */
   keepTint(npcId, sprite) {
     const parts = this.tells.get(npcId);
-    if (!parts || isGone(sprite) || !sprite.setTint) return;
+    if (!parts || sprite?.active === false || isGone(sprite) || !sprite.setTint) return;
     // A punch's hit flash restores the tint it found when it ends: leave it be until then
     if (globalThis.window?.spriteEffects?.activeTints?.has?.(sprite)) return;
     if (!sprite.isTinted || sprite.tintTopLeft !== AREA_TELL_COLOUR) sprite.setTint(AREA_TELL_COLOUR);
@@ -277,7 +277,7 @@ export class AreaTellView {
     parts.timers.forEach(t => t?.remove?.(false));
     parts.edge?.destroy?.();
     parts.fill?.destroy?.();
-    if (!isGone(sprite) && sprite.setTint) {
+    if (sprite?.active !== false && !isGone(sprite) && sprite.setTint) {
       const prev = parts.prevTint ?? null;
       // A punch flash running now recorded the tell's violet as its resting tint: hand it the
       // tint from before the tell instead, and let the flash put that back when it ends
@@ -324,7 +324,7 @@ export class NPCAreaAttacks {
    */
   holding(npcId, sprite) {
     if (!this.isWindingUp(npcId)) return false;
-    if (isGone(sprite)) { this.cancel(npcId, sprite); return false; }
+    if (sprite?.active === false || isGone(sprite)) { this.cancel(npcId, sprite); return false; }
     this.deps.view?.keepTint?.(npcId, sprite);
     return true;
   }
@@ -350,7 +350,7 @@ export class NPCAreaAttacks {
    */
   tryStart(npcId, sprite, rawSpec) {
     const spec = this.specFor(rawSpec);
-    if (!spec || isGone(sprite)) return false;
+    if (!spec || sprite?.active === false || isGone(sprite)) return false;
     const d = this.deps;
     const st = this.stateFor(npcId);
     if (st.winding) return false;
@@ -392,7 +392,7 @@ export class NPCAreaAttacks {
     const centre = st.centre;
     d.releaseNpc(npcId);
     // Knocked out, gone, or a conversation/cutscene opened: the wave fizzles, uncounted
-    if (isGone(sprite) || !d.npcAble(npcId) || !d.strikeAllowed()) {
+    if (sprite?.active === false || isGone(sprite) || !d.npcAble(npcId) || !d.strikeAllowed()) {
       d.view?.clear(npcId, sprite);
       return 'cancelled';
     }

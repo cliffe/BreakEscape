@@ -382,7 +382,7 @@ export class DoorGates {
         const waiting = this.pending.get(key);
         if (waiting) {
             this.pending.delete(key);
-            for (const s of waiting) if (s !== sprite && !isGone(s)) joining.push(s);
+            for (const s of waiting) if (s !== sprite && !(s?.active === false || isGone(s))) joining.push(s);
         }
         for (const s of joining) this._join(g, s);
         // An adopted sprite registered as no gate, so doors.js marked the doorway walkable
@@ -435,7 +435,7 @@ export class DoorGates {
 
     _prunePending() {
         for (const [key, set] of this.pending) {
-            for (const s of [...set]) if (isGone(s)) set.delete(s);
+            for (const s of [...set]) if (s?.active === false || isGone(s)) set.delete(s);
             if (!set.size) this.pending.delete(key);
         }
     }
@@ -535,7 +535,7 @@ export class DoorGates {
 
     _prune(g) {
         for (const s of [...g.sprites]) {
-            if (isGone(s)) g.sprites.delete(s);
+            if (s?.active === false || isGone(s)) g.sprites.delete(s);
         }
     }
 

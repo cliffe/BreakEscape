@@ -15,14 +15,14 @@ test('null and undefined are gone', () => {
     assert.equal(isAlive(null), false);
 });
 
-test('an inactive object is gone, an object with no scene is gone', () => {
-    assert.equal(isGone({ active: false, scene: {} }), true);
+test('an object with no scene is gone; an inactive one still in its scene is not (picked up, door inactive)', () => {
+    assert.equal(isGone({ active: false, scene: {} }), false, 'inventory.js sets active=false on a live, picked-up object');
     assert.equal(isGone({ active: true, scene: undefined }), true);
     assert.equal(isGone({ active: true, scene: null }), true);
     assert.equal(isGone({ active: true }), false, 'no scene key at all: a plain object or a fake, not a destroyed Phaser object');
 });
 
-test('a live object with a scene is alive, active unset or true', () => {
+test('a live object with a scene is alive, active unset, true or false', () => {
     assert.equal(isGone({ active: true, scene: {} }), false);
     assert.equal(isGone({ scene: {} }), false);
     assert.equal(isAlive({ active: true, scene: {} }), true);

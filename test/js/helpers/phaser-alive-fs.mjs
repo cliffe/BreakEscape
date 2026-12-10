@@ -2,6 +2,10 @@
 // from a hand-listed slice, so a module's new `import { isGone } from '../utils/phaser-alive.js'` would not
 // resolve there (ERR_MODULE_NOT_FOUND). Import this file FIRST in such a test: it makes fs.readFileSync, for a
 // file under public/break_escape/js, point that one specifier at a data: URL carrying the real helper source.
+// Why a shim and not a shared list: about 140 tests each carry their own hand-written copy list or loader
+// (only 14 use helpers/engine-module-url.mjs, which resolves imports itself), so there is no single place to add
+// utils/phaser-alive.js. This one-line import is the smallest safe route; remove it per test when that test moves
+// to engineModuleUrl.
 // Data URLs are absolute, so it works from any temp dir and any copy layout.
 //   import './helpers/phaser-alive-fs.mjs';
 import { createRequire } from 'node:module';

@@ -612,7 +612,7 @@ export function dropInventoryItem(sprite) {
         // rest of the session: it goes back in the tray (returnToTray).
         obj._dropSync = new Promise((resolve) => {
             ensureDropTexture(scene, textureKey, (key) => {
-                if (!obj.scene) { // torn down; active false alone means picked up (inventory.js), so not isGone here
+                if (isGone(obj)) { // torn down; active false alone means picked up (inventory.js), which isGone ignores
                     if (room.objects?.[obj.objectId] === obj) delete room.objects[obj.objectId];
                     returnToTray(w, data);
                     resolve(false);
