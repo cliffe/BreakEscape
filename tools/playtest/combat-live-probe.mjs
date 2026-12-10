@@ -149,7 +149,7 @@ async function fight(npcId, policy) {
   const first = await look(npcId);
   const t0 = Date.now(), startHp = first.pHp;
   const res = { npcId, policy, game: gid, sprite: first.sprite, stoppedBecause: 'duration', playerDamage: 0, punchesLanded: 0, swingsSeen: 0, timeToKoMs: null };
-  let kite = null; let adjacentMs = 0, lastTick = t0, lastNpcHp = first.nHp, adjacentSeen = false;
+  let kite = null, lastLandedAt = Date.now(), nextFace = 0; let adjacentMs = 0, lastTick = t0, lastNpcHp = first.nHp, adjacentSeen = false;
   let wasSeen = false, blocking = false, qUpAt = 0, comboLeft = 0, nextF = 0, wasAttacking = false, recoveryAt = 0;
   const ADJ = 28;
   for (;;) {
@@ -163,9 +163,16 @@ async function fight(npcId, policy) {
     const adj = dist <= ADJ + 12;
     if (adj) { adjacentSeen = true; adjacentMs += now - lastTick; }
     lastTick = now;
-    if (lastNpcHp != null && s.nHp != null && s.nHp < lastNpcHp) res.punchesLanded++;
+    if (lastNpcHp != null && s.nHp != null && s.nHp < lastNpcHp) { res.punchesLanded++; lastLandedAt = now; }
     lastNpcHp = s.nHp;
     const attacking = s.phase !== null;
+    // Facing: a player arriving by the bridge's walk may face away. When adjacent with no hit landed for 1.5 s (and no swing to dodge), tap the arrow toward the NPC (a real key press) so the punches face it
+    if (adj && !attacking && !held.size && now - lastLandedAt > 1500 && now >= nextFace && policy !== 'stand') {
+      nextFace = now + 1500;
+      const dx = s.nx - s.px, dy = s.ny - s.py;
+      const k = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp');
+      await page.keyboard.down(k); await sleep(90); await page.keyboard.up(k);
+    }
 
     // walking: toward the NPC whenever out of reach (every policy walks in; stand then stands)
     // block-hold and read close to punch range (32 px) before they jab: an idle NPC at 35 to 40 px is inside 'adj' but outside the punch reach
