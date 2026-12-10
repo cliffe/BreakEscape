@@ -5,6 +5,7 @@
 // the count tip on (owner picks ib_count_tip c, ib_key_name a, lodge_profiles_lore b).
 // Was the BOARD_HINT_R1 steps 4 and 5 test (the offer timer, showMarked on lodge_hint_taken, plain_read).
 // Run with: bin/test-js test/js/lodge-plain-hint.test.mjs
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -15,7 +16,7 @@ import { createRequire } from 'node:module';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
-    { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8' });
+    { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8', env: plainRubyEnv() });
 assert.equal(r.status, 0, r.stderr);
 const sc = JSON.parse(r.stdout);
 const ink = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');

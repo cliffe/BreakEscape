@@ -75,7 +75,11 @@ RENDER_RB = r"print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]), {})"
 def load_scenario(path):
     if not path.endswith('.erb'):
         return json.load(open(path))
-    r = subprocess.run(['ruby', '-r', SCENARIO_BINDING_RB, '-e', RENDER_RB, path], capture_output=True, text=True)
+    # Under `bundle exec` RUBYOPT=-rbundler/setup would run after SCENARIO_BINDING_RB has already activated
+    # the default json, and bundler then refuses ("already activated json"). The render needs no gems.
+    env = {k: v for k, v in os.environ.items()
+           if k not in ('RUBYOPT', 'RUBYLIB') and not k.startswith(('BUNDLE_', 'BUNDLER_'))}
+    r = subprocess.run(['ruby', '-r', SCENARIO_BINDING_RB, '-e', RENDER_RB, path], capture_output=True, text=True, env=env)
     if r.returncode != 0:
         raise RuntimeError('ERB render failed: ' + r.stderr.strip()[:500])
     return json.loads(r.stdout)
