@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_npc_tap_reach",
   "scenario_name": "Test: NPC tap reach",
-  "scenario_brief": "Engine test for tap-to-talk reach (npcStandPoint, inReachWhileMoving, the one retry step). Not a mission. Floor room: four NPCs on open floor at different cell phases (one a tall 128px atlas), a nook NPC boxed in by desks with the only free cell about 26px south, and a counter NPC with free sides. Control room: a control NPC with desks three deep in front (no walkable cell within 32px, tapping must say it cannot reach) and a hostile NPC behind a counter (no talk). Seated room: two NPCs at a desk footprint. Tap each from the south at any distance: every NPC except the control and the hostile one should open a chat.",
+  "scenario_brief": "Engine test for tap-to-talk reach (npcStandPoint, inReachWhileMoving, the one retry step). Not a mission. Floor room: four NPCs on open floor at different cell phases (one a tall 128px atlas), a nook NPC boxed in by desks with the only free cell about 26px south, and a counter NPC with free sides, and Ben Table with a table row directly north of him (tap from the north: the walk must go round to the open south side). Control room: a control NPC with desks three deep in front (no walkable cell within 32px, tapping must say it cannot reach) and a hostile NPC behind a counter (no talk). Seated room: two NPCs at a desk footprint. Tap each from the south at any distance: every NPC except the control and the hostile one should open a chat.",
   "endGoal": "Engine test only.",
   "startRoom": "reach_floor",
   "startPosition": {
@@ -83,6 +83,19 @@
           "_comment": "Boxed in by desks on 3 sides plus one in front; the only free cell is about 26px south"
         },
         {
+          "id": "table_ben",
+          "displayName": "Ben Table",
+          "npcType": "person",
+          "position": {
+            "x": 6.6,
+            "y": 8.3
+          },
+          "spriteSheet": "tomasz",
+          "storyPath": "scenarios/test_npc_tap_reach/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "_comment": "A table row directly north of him: tap from the north side. The line-based stand lands in the table; the walk must go round to the open south side"
+        },
+        {
           "id": "counter_sarah",
           "displayName": "Counter Sarah",
           "npcType": "person",
@@ -97,6 +110,39 @@
         }
       ],
       "objects": [
+        {
+          "type": "table",
+          "name": "Ben table 1",
+          "position": {
+            "x": 5.3,
+            "y": 6.9
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "name": "Ben table 2",
+          "position": {
+            "x": 6.6,
+            "y": 6.9
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "name": "Ben table 3",
+          "position": {
+            "x": 7.9,
+            "y": 6.9
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        },
         {
           "type": "table",
           "name": "Nook back",

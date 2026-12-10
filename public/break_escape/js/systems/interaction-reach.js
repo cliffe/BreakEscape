@@ -726,6 +726,103 @@ export function npcStandPoint({ playerSprite, playerFootD = { x: 0, y: 0 }, npcC
 }
 
 /**
+ * The stand point for a tap on a person, searched on every side. `npcStandPoint` aims along the line from her to
+ * the player, which lands inside a table when one lies between them; the walk then snaps to the nearest open cell,
+ * still on the near side and out of talk range. This keeps that point when its own cell is open floor (the
+ * open-floor behaviour is unchanged), and otherwise looks at every walkable grid cell round her that the talk will
+ * accept (`inReach`, and no wall between: `wallClear`) and returns the one with the shortest walk over the grid
+ * (8-connected Dijkstra from the feet), so the player's own side wins whenever it works and the far side is used
+ * when it does not. Null when no cell qualifies or none is reachable from the feet (the caller keeps its own stand).
+ *
+ * @param {object} o
+ * @param {{x:number,y:number}} o.stand - the line-based stand point (npcStandPoint)
+ * @param {{x:number,y:number}} o.feet - the player's feet now
+ * @param {{x:number,y:number}} o.centre - her reach centre
+ * @param {number} o.radius - how far from her centre to look (talk range)
+ * @param {number[][]} o.grid - the world grid, 0 = walkable, indexed [row][col]
+ * @param {{minX:number,minY:number,cols:number,rows:number,step:number}} o.bounds
+ * @param {function({x:number,y:number}): boolean} o.inReach - the talk would open from feet here (with the walk's slack)
+ * @param {function({x:number,y:number}): boolean} [o.wallClear]
+ * @returns {?{x:number,y:number}} a feet target, or null
+ */
+export function npcStandPointAllSides({ stand, feet, centre, radius, grid, bounds, inReach, wallClear = () => true }) {
+    if (!grid || !bounds || !feet || !centre) return null;
+    const { minX, minY, cols, rows, step } = bounds;
+    const open = (cx, cy) => cx >= 0 && cy >= 0 && cx < cols && cy < rows && grid[cy]?.[cx] === 0;
+    const cellOf = (x, y) => ({ cx: Math.floor((x - minX) / step), cy: Math.floor((y - minY) / step) });
+    const centreOf = (cx, cy) => ({ x: minX + cx * step + step / 2, y: minY + cy * step + step / 2 });
+    if (stand) {
+        const sc = cellOf(stand.x, stand.y);
+        if (open(sc.cx, sc.cy)) return null;   // open floor: the line-based point is fine, unchanged
+    }
+    // Every walkable cell near her that the talk accepts
+    const want = new Map();
+    const lo = cellOf(centre.x - radius - 40, centre.y - radius - 40), hi = cellOf(centre.x + radius + 40, centre.y + radius + 40);
+    for (let cy = lo.cy; cy <= hi.cy; cy++) for (let cx = lo.cx; cx <= hi.cx; cx++) {
+        if (!open(cx, cy)) continue;
+        const c = centreOf(cx, cy);
+        if (Math.hypot(c.x - centre.x, c.y - centre.y) > radius + 40) continue;
+        if (inReach(c) && wallClear(c)) want.set(cy * cols + cx, c);
+    }
+    if (!want.size) return null;
+    // Start from the walkable cell nearest the feet
+    let start = null;
+    const fc = cellOf(feet.x, feet.y);
+    for (let r = 0; r <= 4 && !start; r++) {
+        let bd = Infinity;
+        for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+            if (r && Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
+            if (!open(fc.cx + dx, fc.cy + dy)) continue;
+            const d = dx * dx + dy * dy;
+            if (d < bd) { bd = d; start = { cx: fc.cx + dx, cy: fc.cy + dy }; }
+        }
+    }
+    if (!start) return null;
+    // Dijkstra over the grid, stopping at the first wanted cell settled (the shortest real walk)
+    const dist = new Float64Array(cols * rows).fill(Infinity);
+    const heap = [];   // [cost, index] binary min-heap
+    const push = (c, i) => {
+        heap.push([c, i]);
+        let k = heap.length - 1;
+        while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; }
+    };
+    const pop = () => {
+        const top = heap[0], last = heap.pop();
+        if (heap.length) {
+            heap[0] = last;
+            let k = 0;
+            for (;;) {
+                const l = 2 * k + 1, r = l + 1; let m = k;
+                if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+                if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+                if (m === k) break;
+                [heap[m], heap[k]] = [heap[k], heap[m]]; k = m;
+            }
+        }
+        return top;
+    };
+    const si = start.cy * cols + start.cx;
+    dist[si] = 0; push(0, si);
+    const D = Math.SQRT2;
+    while (heap.length) {
+        const [d, i] = pop();
+        if (d > dist[i]) continue;
+        if (want.has(i)) return want.get(i);
+        const cx = i % cols, cy = (i - cx) / cols;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const nx = cx + dx, ny = cy + dy;
+            if (!open(nx, ny)) continue;
+            if (dx && dy && (!open(cx + dx, cy) || !open(cx, cy + dy))) continue;   // no cutting a corner
+            const nd = d + (dx && dy ? D : 1);
+            const ni = ny * cols + nx;
+            if (nd < dist[ni]) { dist[ni] = nd; push(nd, ni); }
+        }
+    }
+    return null;
+}
+
+/**
  * Is a talk with this person refused outright? True for a hostile one (a tap or E punches her instead) and for
  * one walking out of the room (systems/npc-walk.js; handleObjectInteraction ignores her). Not the same as
  * npcWalkingAway, the follower tracker E and the tap use to let a leaving owner give way. A locked social

@@ -8,7 +8,7 @@ import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
 import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet } from '../systems/interaction-walls.js';
-import { aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint } from '../systems/interaction-reach.js';
+import { aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
 import { shouldShowTutorialPrompt, removeCreditsLoadingCover } from '../ui/load-gates.js';
@@ -3316,6 +3316,19 @@ const pendingNpcTalk = createPendingTapUse({
     onStoppedShort: (npc) => npcWalkStoppedShort(npc),
     busy: () => tapWalkBusy()
 });
+// The all-sides stand point (interaction-reach.js npcStandPointAllSides) for a person, or null to keep `stand`.
+// First a cell the walk cannot end out of reach at (22px), failing that one inside 30px walked to with a tight arrival.
+function npcStandAllSides(npc, stand, feet) {
+    const pfm = window.pathfindingManager;
+    if (!pfm?.worldGrid || !pfm.worldGridBounds || !feet) return null;
+    const run = (margin) => npcStandPointAllSides({
+        stand, feet, centre: npcReachCentre(npc), radius: INTERACTION_RANGE, grid: pfm.worldGrid, bounds: pfm.worldGridBounds,
+        inReach: (c) => inReachFrom(c, npc, margin), wallClear: (c) => wallClearFrom({ x: c.x, y: c.y, half: feet.half }, npc) });
+    const sure = run(ARRIVAL_THRESHOLD + 2);
+    if (sure) return sure;
+    const near = run(2);
+    return near ? { x: near.x, y: near.y, arrival: 2 } : null;
+}
 // A far NPC: walk towards her to a stand point that cannot fall short of talk range (also the overlap
 // walk's hand-over, which is walk only: its next click decides, review R3 m1)
 function walkTowardNpc(npc, { walkOnly = false } = {}) {
@@ -3335,7 +3348,12 @@ function walkTowardNpc(npc, { walkOnly = false } = {}) {
         stand = findClearStandPoint(npc, p, window.pathfindingManager, INTERACTION_RANGE,
             { maxReach: NPC_STAND_OFFSET, centre: npcReachCentre(npc), reachOf: (c) => (inReachFrom(c, npc, ARRIVAL_THRESHOLD + 2) ? 0 : Infinity) }) || stand;
     }
-    movePlayerToPoint(stand.x, stand.y);
+    // A table between her and the player puts the line-based point inside it, and the walk would end out of range
+    // on the near side: search every side for the cell with the shortest real walk that is in talk range
+    const alt = npcStandAllSides(npc, stand, feet);
+    let arrival = null;
+    if (alt) { stand = alt; arrival = alt.arrival || null; }
+    if (arrival) movePlayerToPoint(stand.x, stand.y, { arrival }); else movePlayerToPoint(stand.x, stand.y);
     // Talk on arrival: her own room only (a far person of another room is only walked towards)
     if (!walkOnly && sameRoomFrom(feet, npc)) pendingNpcTalk.arm(npc, Date.now());
 }

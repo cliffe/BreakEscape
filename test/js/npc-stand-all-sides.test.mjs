@@ -1,0 +1,84 @@
+// A tap on a person with a table between her and the player: npcStandPointAllSides searches every side of her for
+// the in-reach cell with the shortest real walk over the grid. Real interaction-reach.js, a synthetic grid.
+// Run: bin/test-js test/js/npc-stand-all-sides.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+globalThis.window = globalThis.window || {};
+const root = '../../public/break_escape/js/';
+const { npcStandPoint, npcStandPointAllSides } = await import(root + 'systems/interaction-reach.js');
+
+const STEP = 8;
+const bounds = { minX: 0, minY: 0, cols: 40, rows: 40, step: STEP };
+const cellC = (c) => c * STEP + STEP / 2;
+function makeGrid(blocked) {
+    const g = Array.from({ length: 40 }, () => new Array(40).fill(0));
+    for (const [x0, y0, x1, y1] of blocked) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) g[y][x] = 1;
+    return g;
+}
+const reach = (centre, margin) => (c) => Math.hypot(c.x - centre.x, c.y - centre.y) <= 32 - margin;
+
+// She stands at cell (20,20); a table (cols 14-26, rows 14-18) lies north of her and takes her clearance: the
+// cells within 22px north of her are all blocked, so the cell her line to a player in the north lands on is too.
+const npc = { x: cellC(20), y: cellC(20) };
+const table = [[14, 13, 26, 18]];
+
+function setup(feet, blocked = table) {
+    const grid = makeGrid(blocked);
+    const stand = npcStandPoint({ playerSprite: feet, npcCentre: npc, maxOffset: 22 });
+    return { grid, stand, feet };
+}
+
+test('open floor: the line-based stand point is kept (null: caller unchanged)', () => {
+    const { grid, stand, feet } = setup({ x: cellC(20), y: cellC(30) }, []);
+    const r = npcStandPointAllSides({ stand, feet, centre: npc, radius: 32, grid, bounds, inReach: reach(npc, 10) });
+    assert.equal(r, null);
+});
+
+test('a table between: the stand lands in it and the search finds the open far side, in reach', () => {
+    const { grid, stand, feet } = setup({ x: cellC(20), y: cellC(8) });
+    const sc = { cx: Math.floor(stand.x / STEP), cy: Math.floor(stand.y / STEP) };
+    assert.equal(grid[sc.cy][sc.cx], 1, 'the line-based stand is inside the table');
+    const r = npcStandPointAllSides({ stand, feet, centre: npc, radius: 32, grid, bounds, inReach: reach(npc, 10) });
+    assert.ok(r, 'a point is found');
+    assert.ok(Math.hypot(r.x - npc.x, r.y - npc.y) <= 22, 'within the stand offset of her');
+    assert.equal(grid[Math.floor(r.y / STEP)][Math.floor(r.x / STEP)], 0, 'on open floor');
+    assert.ok(r.y >= 19 * STEP, 'below the table, not in the blocked band north of her');
+});
+
+test('the nearer side wins: the player west of a one-sided block is led to the nearest open cell', () => {
+    // Table north of her and a wall of blocked cells south: only west and east are open, player is west
+    const blocked = [...table, [14, 22, 26, 30]];
+    const { grid, stand, feet } = setup({ x: cellC(6), y: cellC(8) }, blocked);
+    const r = npcStandPointAllSides({ stand: { x: cellC(20), y: cellC(16) }, feet, centre: npc, radius: 32, grid, bounds, inReach: reach(npc, 10) });
+    assert.ok(r);
+    assert.ok(r.x < npc.x, 'the player\'s own (west) side');
+});
+
+test('path length decides, not straight distance: a wall makes the straight-nearer side the longer walk', () => {
+    // Player north-west. West side of her is walled off from the player by a long barrier; the east is open.
+    const blocked = [...table, [10, 15, 17, 30], [10, 31, 30, 31]];
+    const grid = makeGrid(blocked);
+    const feet = { x: cellC(8), y: cellC(10) };
+    const r = npcStandPointAllSides({ stand: { x: cellC(20), y: cellC(16) }, feet, centre: npc, radius: 32, grid, bounds, inReach: reach(npc, 10) });
+    assert.ok(r);
+    assert.ok(r.x > npc.x - 4, 'the walk goes round to the open east side');
+});
+
+test('nothing reachable in range: null', () => {
+    // She is boxed in: every cell within 40px of her is blocked except her own side pockets cut off from the player
+    const grid = makeGrid([[0, 0, 39, 39]]);
+    for (let y = 18; y <= 22; y++) for (let x = 18; x <= 22; x++) grid[y][x] = 0;   // a sealed pocket round her
+    const r = npcStandPointAllSides({ stand: { x: cellC(20), y: cellC(10) }, feet: { x: cellC(2), y: cellC(2) }, centre: npc, radius: 32, grid, bounds, inReach: reach(npc, 10) });
+    assert.equal(r, null);
+});
+
+test('wallClear filters cells', () => {
+    const { grid, stand, feet } = setup({ x: cellC(20), y: cellC(8) });
+    const r = npcStandPointAllSides({ stand, feet, centre: npc, radius: 32, grid, bounds, inReach: reach(npc, 10), wallClear: () => false });
+    assert.equal(r, null);
+});
+
+test('missing grid or feet: null, no throw', () => {
+    assert.equal(npcStandPointAllSides({ stand: null, feet: null, centre: npc, radius: 32, grid: null, bounds: null, inReach: () => true }), null);
+});
