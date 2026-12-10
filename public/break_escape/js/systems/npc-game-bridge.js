@@ -928,6 +928,9 @@ export class NPCGameBridge {
     // Destroy sprite immediately so the NPC disappears from the world
     const sprite = npc._sprite || npc.sprite ||
       window.rooms?.[roomId]?.npcSprites?.find(s => s.npcId === npcId);
+    // The fighter's attack record, token and hold go with it: a swing in progress must not keep a token for 2 s (slice 5 R2 m1)
+    window.npcCombat?.cancelAttack?.(npcId, 'phase');
+    window.npcCombat?.clearHold?.(npcId);
     if (sprite && !sprite.destroyed) {
       sprite.destroy();
     }

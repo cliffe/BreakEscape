@@ -71,8 +71,10 @@ export class AttackTokens {
    * @param {() => string[]} deps.listOpenMelee  ids of authored NPCs with an open melee record (for the audit)
    * @param {() => number} deps.now           scene time in ms
    */
-  constructor({ getMax, hasOpenRecord, listOpenMelee, now } = {}) {
+  constructor({ getMax, hasOpenRecord, listOpenMelee, recordKey, now } = {}) {
     this.listOpenMelee = typeof listOpenMelee === 'function' ? listOpenMelee : () => [];
+    this.recordKey = typeof recordKey === 'function' ? recordKey : () => undefined;
+    this.unheldSeen = new Set(); // `${id}#${recordKey}` of token-less records already counted, so a stuck one counts once
     this.unheldOpen = 0; // debug: open token-needing wind-ups seen with no token at an audit (should stay 0)
     this.unheldNow = [];
     this.getMax = typeof getMax === 'function' ? getMax : () => 2;
@@ -88,8 +90,8 @@ export class AttackTokens {
 
   /**
    * Give back every token whose holder has no open record. Runs at most once per AUDIT_MS when called through `canAcquire`.
-   * The other fault, an open melee wind-up that holds no token, is counted in `unheldOpen` (a running total of the
-   * ids seen at an audit) and `unheldNow` (the ids at the last audit); it should stay 0.
+   * The other fault, an open melee wind-up that holds no token, is counted in `unheldOpen` (a running total of distinct
+   * stuck records, each counted once however many audits see it) and `unheldNow` (the ids at the last audit); it should stay 0.
    */
   audit() {
     this.lastAuditAt = this.now();
@@ -98,7 +100,13 @@ export class AttackTokens {
     }
     const open = this.openTokenless();
     this.unheldNow = open;
-    this.unheldOpen += open.length;
+    const live = new Set();
+    for (const id of open) {
+      const key = `${id}#${this.recordKey(id)}`;
+      live.add(key);
+      if (!this.unheldSeen.has(key)) { this.unheldSeen.add(key); this.unheldOpen += 1; }
+    }
+    for (const k of this.unheldSeen) if (!live.has(k)) this.unheldSeen.delete(k);
     return open;
   }
 
