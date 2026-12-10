@@ -199,6 +199,31 @@ export function bfsOutOfView({ grid, gridBounds, start, roomBounds = null, isOut
 }
 
 /**
+ * The walkable grid cell nearest (x, y) that lies on roomBounds' floor (inRoomFloor: the wall bands, where the seam pockets are, are out), or null within radiusPx.
+ * A shut door or gate blocks its lane on the grid, so the nearest walkable cell to the doorway is
+ * often the dead-end seam between the two rooms' walls (ca12 Camila: (308,108), walled in on both
+ * sides, 6 s until the stall rule moved her). The spawn search starts from the far room's side
+ * instead, where the search can reach floor.
+ */
+export function nearestWalkableInRoom({ grid, gridBounds, x, y, roomBounds, radiusPx = 4 * TILE_SIZE }) {
+    if (!grid || !gridBounds || !roomBounds) return null;
+    const step = gridBounds.step || PATHFINDING_STEP;
+    const r = Math.ceil(radiusPx / step);
+    const cx0 = Math.floor((x - gridBounds.minX) / step), cy0 = Math.floor((y - gridBounds.minY) / step);
+    let best = null, bestD = Infinity;
+    for (let cy = cy0 - r; cy <= cy0 + r; cy++) {
+        for (let cx = cx0 - r; cx <= cx0 + r; cx++) {
+            if (cx < 0 || cy < 0 || cx >= gridBounds.cols || cy >= gridBounds.rows || grid[cy]?.[cx] !== 0) continue;
+            const px = gridBounds.minX + cx * step + step / 2, py = gridBounds.minY + cy * step + step / 2;
+            if (!inRoomFloor(roomBounds, px, py)) continue;
+            const d = Math.hypot(px - x, py - y);
+            if (d < bestD && d <= radiusPx) { best = { x: px, y: py }; bestD = d; }
+        }
+    }
+    return best;
+}
+
+/**
  * Doors of a room: each { sprite, props, far } from the room's own doorSprites and from
  * any loaded room's doors that lead into it, one per far room (own side first).
  */
@@ -569,7 +594,11 @@ export function installNpcWalk(manager, env = {}) {
             if (!ok) { log(`${w.id}: ${d.far} did not load (refused, or not there in ${WALK_LOAD_WAIT_MS} ms)`); continue; }
             if (pass === 'hook') openByHook(w, d);
             const p2 = E.pfm();
-            const cell = pick({ grid: p2?.worldGrid, gridBounds: p2?.worldGridBounds, start: d.mouth, roomBounds: roomBounds(d.far), ...vo });
+            const farB = roomBounds(d.far);
+            const farSide = nearestWalkableInRoom({ grid: p2?.worldGrid, gridBounds: p2?.worldGridBounds, x: d.props.worldX, y: d.props.worldY, roomBounds: farB });
+            let cell = pick({ grid: p2?.worldGrid, gridBounds: p2?.worldGridBounds, start: d.mouth, roomBounds: farB, ...vo });
+            // The snapped mouth can sit in a pocket (the seam between two walls behind a shut door's blocked lane)
+            if (!cell && farSide) cell = pick({ grid: p2?.worldGrid, gridBounds: p2?.worldGridBounds, start: farSide, roomBounds: farB, ...vo });
             if (cell) return { ...cell, how: 'walked', farRoom: d.far, door: d };
         }
         if (fallback) { log(`${w.id}: doorway fade at the door to ${fallback.far}`); return { ...fallback.mouth, how: 'faded', fade: true, door: fallback }; }

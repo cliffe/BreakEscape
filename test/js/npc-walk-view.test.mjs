@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const {
-    rectInView, npcRectAt, bfsOutOfView, viewGap, doorsOfRoom, doorUsable, inRoomBounds, roomAt, placeBody
+    rectInView, npcRectAt, bfsOutOfView, nearestWalkableInRoom, viewGap, doorsOfRoom, doorUsable, inRoomBounds, roomAt, placeBody
 } = await import('../../public/break_escape/js/systems/npc-walk.js');
 
 const view = { x: 0, y: 0, width: 300, height: 320 };
@@ -239,4 +239,32 @@ test('spawn search: avoidWalls skips the wall bands (north two rows, one tile el
     assert.ok(clear && inRoomFloor(room, clear.x, clear.y));
     const none = bfsOutOfView({ grid: grid(80, 40, (cx, cy) => cy >= 8), gridBounds, start, roomBounds: room, isOutOfView: outOf(view2), avoidWalls: true });
     assert.equal(none, null, 'a room whose only reachable cells are band cells gives none (the caller fades in)');
+});
+
+test('spawn pocket: a shut door blocks its lane, the snapped mouth lands in the wall seam, and the far-side start escapes it', () => {
+    // ca12_visitor_tailgater: rooms meet at x 320. Walls x 280-303 and 336-359 leave a walkable 32 px seam
+    // (x 304-335) between them; the door lane (y 72-103) is blocked across both walls while the door is shut.
+    const g = grid(80, 40, (cx, cy) => {
+        const x = cx * 8;
+        const wall = (x >= 280 && x < 304) || (x >= 336 && x < 360);
+        const lane = cy >= 9 && cy <= 12 && x >= 280 && x < 360;
+        return wall || lane;
+    });
+    const view1 = { x: 0, y: 0, width: 300, height: 320 };
+    const seamMouth = { x: 308, y: 108 };   // what findNearestWalkableWorldCell gives for the door point
+    assert.equal(bfsOutOfView({ grid: g, gridBounds, start: seamMouth, roomBounds: dock, isOutOfView: outOf(view1), avoidWalls: true }), null,
+        'a search from inside the seam finds no spawn (the old behaviour: doorway fade into the pocket)');
+    const far = nearestWalkableInRoom({ grid: g, gridBounds, x: 304, y: 80, roomBounds: dock });
+    assert.ok(far, 'a far-side start exists');
+    assert.ok(far.x >= 360, `on the lobby floor, past the wall band (got ${far.x})`);
+    const cell = bfsOutOfView({ grid: g, gridBounds, start: far, roomBounds: dock, isOutOfView: outOf(view1), avoidWalls: true });
+    assert.ok(cell, 'the search from the far side finds a spawn');
+    assert.ok(cell.x >= 360, 'spawn is on the floor, not in the seam');
+});
+
+test('nearestWalkableInRoom: nothing within the radius or no room is null', () => {
+    const blocked = grid(80, 40, () => true);
+    assert.equal(nearestWalkableInRoom({ grid: blocked, gridBounds, x: 340, y: 100, roomBounds: dock }), null);
+    assert.equal(nearestWalkableInRoom({ grid: grid(80, 40), gridBounds, x: 340, y: 100, roomBounds: null }), null);
+    assert.equal(nearestWalkableInRoom({ grid: grid(80, 40), gridBounds, x: 100, y: 100, roomBounds: dock }), null, 'dock floor is out of the 4 tile radius');
 });
