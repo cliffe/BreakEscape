@@ -134,6 +134,8 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
         }
     }
     Tomasz Wrona: I have nothing more to say to you. Go and enjoy your evening somewhere else. #delivery: flat, final
+// Dormant by design (MCI plan 4.6): nobody has Wrona as a friend, so ded_l_wrona_cascade_heard is never set in play.
+// Kept for parity with the other inks; do not wire a friend to "use" it.
 - ded_l_wrona_cascade_heard and not wrona_cascade_noted:
     ~ wrona_cascade_noted = true
     { not lodge_nar_cascade:

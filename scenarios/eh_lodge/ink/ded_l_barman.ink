@@ -2,8 +2,8 @@
 // Kwame Mensah, barman. A witness (koImmune) and the one pressable witness. MCI F3: he keeps his own model (wary -20,
 // refuses -40, reports -60), no Cool/Cold stages. Two witness topics, both free and gated only on their own se_intel
 // global: hearsay H1 (Quayle has a wave tattoo, true, first-hand) and H2 (Tomasz was on the terrace, true). The press now
-// pays in hearsay: the first push grants H14 (Delphine and Ravi share the DeepOne sign-in), the second H15 (the professor
-// went down the vestry corridor twice, an honest mistake: Kwame took the tide-bell timing for one trip), and the third
+// pays in hearsay: the first push grants H14 (Delphine signs in as DeepOne), the second H15 (the professor
+// went down the vestry corridor twice, which is true), and the third
 // reports him as before. A wary Kwame still answers the witness topics (a fumbled approach never shuts a route, M5). The dusting tip
 // names three glasses alike and grants nothing (§6.2, condition 7). Lost property: one lever item per
 // member and Siobhan, given once each (L5's itemsHeld, lodge_lv_<owner>_3).
@@ -140,7 +140,7 @@ Kwame Mensah: Forgotten already.
 }
 {
 - ded_l_barman_questions == 1:
-    Kwame Mensah: Fine. Delphine and Ravi sign in on the bar tablet as the same name. DeepOne, both of them. #grant_fact:lodge_hs_kwame_oduya_deepone #delivery: low, reluctant
+    Kwame Mensah: Fine. Delphine signs in on the bar tablet as DeepOne. #grant_fact:lodge_hs_kwame_oduya_deepone #delivery: low, reluctant
     ~ se_intel_lodge_hs_kwame_oduya_deepone = true
 - ded_l_barman_questions == 2:
     Kwame Mensah: The professor's been down the vestry corridor twice tonight. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant

@@ -643,6 +643,19 @@ test('snap: a receptacle with its own bigger radius still reaches further', () =
     assert.equal(dropInventoryItem(passEl()).into, 'big');
 });
 
+test('snap: an explicit small radius is authoritative, so a drop 48px away stays on the floor (no near-miss widening)', () => {
+    const { w } = snapWorld({ box: recObj('box', 100, 140, { label: 'Box', radius: 1 }) });   // ~48px from the edge, radius 32px
+    const payload = dropInventoryItem(passEl());
+    assert.equal(payload.into, undefined);
+    assert.equal(w.emitted[0].into, undefined);
+    assert.equal(Object.keys(window.rooms.lab.objects).length, 2, 'the dropped item is in the room');
+});
+
+test('snap: an explicit small radius still takes a drop right beside it', () => {
+    snapWorld({ box: recObj('box', 100, 200, { label: 'Box', radius: 1 }) });
+    assert.equal(dropInventoryItem(passEl()).into, 'box');
+});
+
 // ---- F-089: opt-in doorway notice (itemDrop.doorwayNotice) ----
 test('isDoorwayDrop: overlapping or within the margin of a door or a shared strip, not clear of it', () => {
     const door = { x: 100, y: 0, w: 32, h: 32 };

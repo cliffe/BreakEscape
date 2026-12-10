@@ -3,10 +3,11 @@
 // influence now. Her one small-talk topic pays +5, and her one witness topic is hearsay H3 (Hargreaves came
 // back up the vestry corridor, true), priced at +5 (Not yet / Ask anyway, a rendered roll, closedBy Cold or
 // her own refusal). Cool: a push on the witness request; Cold: the witness topic and the keys offers close
-// (lost property stays open at every stage); Burned: clam-up, one cascade to Siobhan (and she hears from Siobhan).
+// (lost property stays open at every stage); Burned: clam-up, one cascade to Siobhan (and she hears from Siobhan
+// or from Wrona, whose friend she is; the cascade greeting names whichever of them was burned).
 // Recovery is filing: she is thawed once by a player putting a member's lost item in the lost property
-// box (scenario trigger), never by a pickup. Her witness topic is gated only on its own se_intel global,
-// so DL8 counts it. She points the player at Kwame's fridge (§6.1), keeps lost
+// box (scenario trigger), never by a pickup. Her witness topic is gated on its own se_intel global and
+// closed by Cold, went_cold and her own refusal (DL8 still counts it as a witness). She points the player at Kwame's fridge (§6.1), keeps lost
 // property (one lever item per member and Siobhan, each given once), and hands over her keys on
 // "I'll mind the desk" only while the circle has not been warned (eh_circle_warned, the first wrong
 // call's cost, §10.1; DL9 reads this gate). The keys and the lost-property items live in her itemsHeld
@@ -19,6 +20,8 @@ VAR ded_l_steward_cold = false // Synced scenario global (the Cold band; stays t
 VAR ded_l_steward_burned = false // Synced scenario global
 VAR ded_l_steward_recovered = false // Synced scenario global
 VAR ded_l_steward_cascade_heard = false // Synced scenario global
+VAR ded_l_wrona_burned = false // Synced scenario global (read only to name who the cascade came from)
+VAR ded_l_secretary_burned = false // Synced scenario global (ditto)
 VAR ded_l_steward_witness_refused = false // Synced scenario global (a failed push closes that request for the evening)
 VAR gwen_push_owed = false
 VAR gwen_push_new = 0
@@ -103,7 +106,11 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
         ~ lodge_nar_cascade = true
         Narrator: Word had got round. A friend of theirs was cooler with you too.
     }
-    Gwen Pryce: Siobhan told me about you. I'll keep this quick. #delivery: guarded
+    { ded_l_wrona_burned and not ded_l_secretary_burned:
+        Gwen Pryce: Tomasz told me about you. I'll keep this quick. #delivery: guarded
+    - else:
+        Gwen Pryce: Siobhan told me about you. I'll keep this quick. #delivery: guarded
+    }
 - ded_l_steward_cold:
     { not gwen_cold_noted:
         ~ gwen_cold_noted = true
