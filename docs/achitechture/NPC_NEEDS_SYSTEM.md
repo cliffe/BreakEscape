@@ -1437,7 +1437,8 @@ let an undisguised camper follow him in; replaced in 7721dcf50.)
 waits at it (`heldGateAhead`), stands rather than glides when a replan fails near it
 (`heldGateNear`), and `DoorGates._keepSides` puts back one who is put into or jumps across the
 doorway (only when she was seen near it a moment ago and is still close; a placement elsewhere is
-not undone). Scripted walk-in/walk-out walkers (`npc-walk`, `_walk`) are excluded: they behave as
+not undone; a placement, such as a teleport, from within 64 px of a held doorway across to its far
+side, in line with it and within openRadius + 48 of the gate, is treated as a crossing and undone). Scripted walk-in/walk-out walkers (`npc-walk`, `_walk`) are excluded: they behave as
 before the hold. Known limit: the no-path glide fix applies only near a held gate. Elsewhere a
 failed replan still keeps the last velocity for the retry back-off (an NPC can drift through any
 shut door that has no NPC collider); the general re-path fix is planned (BE0).

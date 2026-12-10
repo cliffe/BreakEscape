@@ -1271,6 +1271,8 @@ export class DoorGates {
                 continue;
             }
             const side = a < mid ? -1 : 1;
+            // No memory (first sight, or a scripted walk just ended here): record only; if the
+            // gate is held she is put out on her centre-line side from the next tick
             if (!remembered) { sides.set(id, { side, a, at: now }); continue; }
             if (held && inLine) {
                 this._putBack(g, s, c, alongY, edgeFor(side), now);
@@ -1296,6 +1298,8 @@ export class DoorGates {
                 body.updateCenter?.();
             };
             const tx = c.x + dx, ty = c.y + dy;
+            // As placeBody: re-enables the body. Hidden sprites are skipped before this, and no
+            // path is known that leaves a visible openFor NPC with a disabled body in a doorway
             body.enable = true;
             body.reset(s.x, s.y);
             sync();
