@@ -4,7 +4,8 @@
 // (Playwright keyboard); reads come from the live systems. fps throttled to 20 with fixed steps on.
 //
 //   node tools/playtest/combat-tokens-probe.mjs --port 3743 --game <id> --out <json> [--policy mash|stand|block-hold]
-//     [--story] [--max-ms 60000] [--sprite key] [--shots <png prefix>]
+//     [--story] [--max-ms 60000] [--sprite key] [--shots <png prefix>] [--make-hostile id,id,...]
+// --make-hostile stages a crowd through the page (setVisible + behaviour.setHostile) for NPCs a scenario never has hostile together
 // The server is a keyless one on a port from 3700 to 3799 (never 3742 or 3744 here); the game is one you made.
 import { createRequire } from 'node:module';
 import { readdirSync, writeFileSync, existsSync } from 'node:fs';
@@ -16,6 +17,7 @@ import { homedir } from 'node:os';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
 const port = arg('port'), gameId = arg('game'), out = arg('out'), policy = arg('policy', 'mash');
+const makeHostile = (arg('make-hostile', '') || '').split(',').filter(Boolean);
 const story = process.argv.includes('--story'), maxMs = Number(arg('max-ms', '60000')), shots = arg('shots', null);
 if (!port || !gameId) { console.error('usage: combat-tokens-probe.mjs --port N --game ID --out file [--policy mash|stand|block-hold] [--story]'); process.exit(2); }
 const require = createRequire(join(root, 'package.json'));
@@ -38,6 +40,31 @@ for (let i = 0; i < 12; i++) {
 }
 const th = await page.evaluate(() => window.__test.throttleFps?.(20));
 if (!th?.ok) console.error('throttleFps failed:', JSON.stringify(th));
+
+if (makeHostile.length) {
+  const staged = await page.evaluate((ids) => {
+    const out = {};
+    for (const id of ids) {
+      let sp = null;
+      for (const r of Object.values(window.rooms || {})) for (const s of (r.npcSprites || [])) if (s && !s.destroyed && s.npcId === id) sp = s;
+      const beh = window.npcBehaviorManager?.getBehavior?.(id);
+      if (!sp || !beh) { out[id] = 'missing'; continue; }
+      sp.setVisible(true); sp.setActive?.(true); if (sp.body && !sp.body.enable) sp.body.enable = true;
+      beh.setHostile(true);
+      out[id] = { x: Math.round(sp.x), y: Math.round(sp.y), hostile: !!window.npcHostileSystem?.getState?.(id)?.isHostile };
+    }
+    return out;
+  }, makeHostile);
+  console.error('staged:', JSON.stringify(staged));
+  await page.waitForTimeout(500);
+}
+// door gaps, to count ticks where a token-less fighter stands in one
+await page.evaluate(async () => {
+  try {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((n) => /systems\/interaction-walls\.js/.test(n));
+    window.__gapMod = url ? await import(url) : null;
+  } catch (e) { window.__gapMod = null; }
+});
 
 // The sampler lives in the page: a record per 25 ms of real time
 await page.evaluate(() => {
@@ -62,6 +89,7 @@ await page.evaluate(() => {
         if (tk.holds(s.npcId)) continue;
         const st = window.npcHostileSystem.getState(s.npcId); const d = Math.hypot(s.x - p.x, s.y - p.y);
         S.holdTicks++; S.holdDist.push(Math.round(d)); if (d <= (st.attackRange || 32)) S.holdNear++;
+        const gm = window.__gapMod; if (gm?.doorGapRects) { const gs = gm.doorGapRects(window.currentPlayerRoom, 0); if (gs.some((g) => s.x >= g.left && s.x <= g.right && s.y >= g.top && s.y <= g.bottom)) S.inGapTicks++; }
       }
     }
     if (S.rows % 8 === 0 && S.samples.length < 400) S.samples.push({ t: Math.round(now), windups, holders, max, recs: live.map((s) => [s.npcId, nc.attackRecord(s.npcId)?.phase || '-', tk.holds(s.npcId) ? 'T' : '', Math.round(Math.hypot(s.x - p.x, s.y - p.y))]) });
@@ -109,7 +137,7 @@ const res = await page.evaluate(() => {
   for (const id of S.seen) o[id] = nc.outcomesFor(id);
   const hd = S.holdDist.slice().sort((a, b) => a - b);
   return { rows: S.rows, maxWindups: S.maxWindups, maxRecords: S.maxRecords, maxHolders: S.maxHolders, ticksOverMax: S.ticksOver, windupPairMs: Math.round(S.windupPairMs), windupSingleMs: Math.round(S.windupSingleMs),
-    holdTicks: S.holdTicks, holdInsideAttackRange: S.holdNear, holdDistMin: hd[0] ?? null, holdDistMedian: hd[Math.floor(hd.length / 2)] ?? null, reclaimedByAudit: nc.attackTokens.reclaimed, holdersNow: [...nc.attackTokens.holders],
+    holdTicks: S.holdTicks, holdInsideAttackRange: S.holdNear, holdInDoorGapTicks: S.inGapTicks, gapCheckLoaded: !!window.__gapMod, holdDistMin: hd[0] ?? null, holdDistMedian: hd[Math.floor(hd.length / 2)] ?? null, reclaimedByAudit: nc.attackTokens.reclaimed, holdersNow: [...nc.attackTokens.holders],
     maxAttackers: nc.attackTokens.getMax(), dial: window.npcHostileSystem.fightDifficulty(), seen: [...S.seen], outcomes: o, samples: S.samples.slice(0, 60) };
 });
 const result = { source: 'combat-tokens-probe', commit: hash, port: Number(port), game: gameId, policy, story, stoppedBecause: why, durationMs: Date.now() - t0, playerStartHp: startHp, playerMinHp: minHp, ...res };

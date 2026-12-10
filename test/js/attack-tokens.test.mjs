@@ -224,6 +224,20 @@ test('holdPlan: only a token-less authored fighter holds; far off it keeps chasi
     assert.ok(Math.abs(Math.hypot(closeIn.spot.x - 500, closeIn.spot.y - 500) - 72) < 1e-6);
 });
 
+test('no reserved token: a token-less fighter inside attackRange (or short of the ring) steps back, it never stands in range', () => {
+    setup({ scenarioCombat: { maxAttackers: 1 } });
+    const player = { x: 500, y: 500 };
+    assert.equal(tryAttack('a'), true);
+    for (const d of [5, 20, 39, 40, 50, 63]) {
+        const plan = combat.holdPlan('b', { x: 500 + d, y: 500 }, player, 40, 'r');
+        assert.ok(plan, `distance ${d}: a plan`);
+        assert.equal(plan.atSpot, false, `distance ${d} is not a place to stand and wait`);
+        assert.ok(Math.abs(Math.hypot(plan.spot.x - 500, plan.spot.y - 500) - 72) < 1e-6, `distance ${d}: the spot is the hold ring`);
+    }
+    assert.deepEqual(combat.holdPlan('b', { x: 572, y: 500 }, player, 40, 'r'), { spot: null, atSpot: true }, 'on the ring it waits');
+    assert.equal(tryAttack('b'), false, 'and it cannot swing without a token');
+});
+
 test('holdPlan uses the room door gaps (doorGapRects) so a waiting fighter is never in a doorway', async () => {
     const W = await imp('systems/interaction-walls.js');
     W.setDoorwayProvider(() => [{ to: 'x', direction: 'east', x: 572, y: 500 }]);
