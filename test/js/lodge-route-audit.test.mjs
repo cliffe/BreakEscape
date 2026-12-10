@@ -120,11 +120,14 @@ test('pending comparison: spread, shrink, new and stale are each reported', () =
     assert.deepEqual(same, { fresh: [], stale: [], grew: [], shrank: [] });
 });
 
-test('expected failures on today\'s data are present', () => {
+test('expected failures on today\'s data are present, and the ones slice D cleared stay cleared', () => {
     const keys = A.failureKeys(result);
-    assert.ok(keys.some((k) => /^light:part:quayle:tidemarked\/wave_tattoo$/.test(k)), 'Quayle\'s tattoo, one Cold or refused push');
-    assert.ok(keys.some((k) => /^moderate:part:quayle:tidemarked\/wave_tattoo$/.test(k)), 'Quayle\'s tattoo, moderate hand');
-    assert.ok(keys.some((k) => /^moderate:call:oduya$/.test(k)), 'Oduya after both tampers');
+    // slice D (second clues) cleared Quayle's talk-only tattoo in the light hands, Oduya's Codex half and Oduya's call
+    assert.ok(!keys.some((k) => /^light:part:quayle:/.test(k)), 'no light-hand part failure for Quayle');
+    assert.ok(!keys.some((k) => /^moderate:part:oduya:/.test(k)), 'Oduya\'s Scribe parts keep two independent routes');
+    assert.ok(!keys.includes('moderate:call:oduya'), 'Oduya keeps two independent settling sets after both tampers');
+    // still open for slice H (the degree summons in Quayle's handbag is the second route outside the office gate)
+    assert.ok(keys.some((k) => /^moderate:part:quayle:tidemarked\/wave_tattoo\|tidemark_degree$/.test(k)), 'Quayle\'s Tidemarked first part, one moderate hand');
 });
 
 test('severe hand: every call keeps at least one settling set (never a soft lock)', () => {
