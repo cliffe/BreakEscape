@@ -293,6 +293,33 @@ test('island: an open door whose far side is walled off by furniture is not a po
     assert.equal(mouthIsPocket({ grid: g, gridBounds, start: { x: 308, y: 108 }, floors: [hallB, dock] }), false, 'the mouth reaches the hall floor');
 });
 
+test('mouthIsPocket: a seam that leaks into the void is still a pocket (the search is bounded by the two rooms, not a cell count)', () => {
+    // 400 x 400 cells of open void round the rooms; hall and dock walls and a blocked ring (cy 39-41) keep the rooms shut,
+    // except the seam column x 304-335, which runs out through the ring into the void.
+    const gb = { minX: 0, minY: 0, cols: 400, rows: 400, step: 8 };
+    const g = grid(400, 400, (cx, cy) => {
+        const x = cx * 8, seam = x >= 304 && x < 336;
+        if (cy < 40 && ((x >= 280 && x < 304) || (x >= 336 && x < 360) || x >= 608)) return true;   // the wall bands and the dock's east wall
+        return cy >= 39 && cy <= 41 && x < 640 && !seam;                                // the ring under the rooms
+    });
+    for (let cy = 9; cy <= 12; cy++) for (let cx = 35; cx < 45; cx++) g[cy][cx] = 1;     // the shut lane across the seam
+    assert.equal(mouthIsPocket({ grid: g, gridBounds: gb, start: { x: 308, y: 108 }, floors: [hallB, dock] }), true,
+        'bounded by the rooms: the leak is a pocket (a cell cap would call 100k void cells open)');
+});
+
+test('mouthIsPocket: a north or south seam, shut lane versus open lane', () => {
+    // hall above (y 0-319), lobby below (worldY 320, floor from y 384). Seam rows y 320-351 between the bands.
+    const lobby = { worldX: 0, worldY: 320, mapWidth: 10, mapHeight: 10 };
+    const gb = { minX: 0, minY: 0, cols: 40, rows: 80, step: 8 };
+    const mk = (shut) => grid(40, 80, (cx, cy) => {
+        const band = (cy >= 36 && cy <= 39) || (cy >= 44 && cy <= 47);
+        const lane = cx >= 18 && cx <= 21 && cy >= 36 && cy <= 47;
+        return lane ? shut : band;
+    });
+    assert.equal(mouthIsPocket({ grid: mk(true), gridBounds: gb, start: { x: 200, y: 324 }, floors: [hallB, lobby] }), true, 'shut lane: pocket');
+    assert.equal(mouthIsPocket({ grid: mk(false), gridBounds: gb, start: { x: 200, y: 324 }, floors: [hallB, lobby] }), false, 'open lane reaches the hall floor');
+});
+
 test('south door: the far floor sits further than 4 tiles from the door point, and is still found', () => {
     // hall above, lobby below (worldY 320). Door at y 288; lobby floor starts at y 384, its first four rows blocked by props
     const lobby = { worldX: 0, worldY: 320, mapWidth: 10, mapHeight: 10 };
