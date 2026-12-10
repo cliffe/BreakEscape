@@ -136,3 +136,20 @@ test('the old truth rule is reworded in the lodge ink headers: confirmed sources
         assert.match(src, /Truth rule \(S12, amended by the mistakes-cost plan 6\.1: only a confirmed source or the narrator never states anything false; hearsay is reported speech and may be false\)/, f);
     }
 });
+
+test('D2: no lie is corrected only from its own speaker\'s container (a caught lie is not a guilt tell)', () => {
+    const LIAR = { lodge_hs_quayle_oduya_own_name: 'quayle', lodge_hs_menon_wrona_vestry: 'menon',
+        lodge_hs_oduya_hargreaves_deepone: 'oduya', lodge_hs_hargreaves_menon_codex: 'hargreaves' };
+    const tampers = A.tamperHands(ix);
+    const severe = A.makeHand('both', tampers.both, A.closures(ix).find((c) => c.id === 'all_talk'));
+    for (const [id, cell] of Object.entries(LIES)) {
+        const ownedByLiar = (route) => {
+            if (route.via !== 'trigger') return false;
+            const t = ix.triggers.get(route.id);
+            const c = t && t.where && t.where.itemId ? ix.containers.get(t.where.itemId) : null;
+            return !!c && c.obj.toLowerCase().includes(LIAR[id]);
+        };
+        const others = A.factOptions(ix, cell, severe).filter((o) => o.route.via !== 'npc' && !ownedByLiar(o.route));
+        assert.ok(others.length > 0, `${id}: ${cell} has a talk-free route outside ${LIAR[id]}'s own container (severe hand)`);
+    }
+});
