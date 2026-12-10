@@ -12,10 +12,15 @@ VAR episode_e12_visitor_tailgater_defend_defend_complete = false
 VAR kit_key_caught = false
 VAR hub_quiet = false
 VAR ca12d_v2_flags = ""
+VAR ca12d_v2_verdict = ""
 // Story-local: the tells picked so far in the current log entry (not a game global).
 VAR lg2 = ""
 
 === start ===
+// A reload keeps no knot: with a non-trust verdict and no log yet, any talk reaches the log.
+{ ca12d_v2_verdict != "" && ca12d_v2_verdict != "trust" && ca12d_v2_flags == "":
+    -> log_v2
+}
 -> hub
 
 === hub ===
@@ -50,7 +55,6 @@ VAR lg2 = ""
 // "That's it" writes ca12d_v2_flags once ("-" for no pick, "none", or the ids comma-joined).
 === log_v2 ===
 { ca12d_v2_flags != "":
-    Lorna Easton: Already in the book, thanks.
     -> hub
 }
 -> log_v2_picks
@@ -72,19 +76,18 @@ Lorna Easton: What was she counting on?
 + { not (lg2 ? "no_escort") } [That nobody would walk her anywhere.]
     ~ lg2 = addtell(lg2, "no_escort")
     -> log_v2_picks
-+ [Nothing, she was above board.]
-    Lorna Easton: Noted, then.
++ { lg2 == "" } [Nothing, she was above board.]
     ~ ca12d_v2_flags = "none"
-    ~ lg2 = ""
+    Lorna Easton: Noted, then.
     #exit_conversation
     -> DONE
 + [That's it.]
-    Lorna Easton: Thanks, that's the entry.
     { lg2 == "":
         ~ ca12d_v2_flags = "-"
     - else:
         ~ ca12d_v2_flags = lg2
     }
     ~ lg2 = ""
+    Lorna Easton: Thanks, that's the entry.
     #exit_conversation
     -> DONE

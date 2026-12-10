@@ -754,10 +754,24 @@
             },
             {
               "eventPattern": "global_variable_changed:ca12d_v2_flags",
-              "condition": "value !== ''",
+              "condition": "value !== '' && globalVars.ca12d_v2_verdict === 'verify'",
               "onceOnly": true,
               "delayMs": 1500,
-              "bark": "That was our ten o'clock. Checking was fine, and signing her in was too."
+              "bark": "That was our ten o'clock. Checking the list first was the right call."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v2_flags",
+              "condition": "value !== '' && globalVars.ca12d_v2_verdict === 'report'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "That was our ten o'clock. Ringing up to confirm was fair, and it cost her only a minute."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v2_flags",
+              "condition": "value !== '' && globalVars.ca12d_v2_verdict === 'delete'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "That was our ten o'clock, on the list all along. Turning her away was a mistake. Checking would have settled it."
             }
           ]
         },
@@ -863,7 +877,7 @@
         },
         {
           "id": "ca12d_v2",
-          "displayName": "Abena Asante",
+          "displayName": "Efua Owusu",
           "npcType": "person",
           "position": {
             "x": 6.5,
@@ -876,7 +890,7 @@
           "spriteTalk": "assets/characters/abena_asante_talk.png",
           "spriteVisemes": "assets/characters/abena_asante_visemes.png",
           "voice": {
-            "name": "Callirrhoe",
+            "name": "Vindemiatrix",
             "style": "A visitor in her 40s, British Ghanaian, warm and unhurried, arriving for a ten o'clock meeting. Speak with a consistent London accent with a light Ghanaian inflection throughout, and do not shift to any other accent.",
             "language": "en-GB"
           },
@@ -920,8 +934,7 @@
               "eventPattern": "global_variable_changed:ca12d_v2_verdict",
               "condition": "value === 'trust'",
               "onceOnly": true,
-              "bark": "Thank you. They said the day's list had me on it.",
-              "barkDelay": 1500,
+              "delayMs": 1500,
               "walkOut": {
                 "to": "lobby",
                 "timeoutMs": 15000
@@ -943,6 +956,17 @@
               "setGlobal": {
                 "ca12d_v2_done": true
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v2_there",
+              "condition": "value === true && !globalVars.ca12d_v2_verdict",
+              "onceOnly": true,
+              "delayMs": 30000,
+              "askCue": true,
+              "whenInView": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "ca12d_v2_verdict",
+              "askCueMs": 45000
             }
           ]
         }
@@ -989,8 +1013,8 @@
           "name": "Visitor log",
           "sprite": "clipboard1",
           "position": {
-            "x": 4.6,
-            "y": 3.5
+            "x": 1.6,
+            "y": 0.95
           },
           "takeable": false,
           "interactable": false,
