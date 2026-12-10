@@ -339,8 +339,11 @@ export class NPCPathfindingManager {
      * @param {number} worldX - World X position of door
      * @param {number} worldY - World Y position of door
      * @param {string} direction - Door direction (north/south/east/west)
+     * @param {boolean} [shut=false] - The door is unlocked but its sprite body is still solid
+     *   (doors.js creation). Paths may cross it, but the player's door catch ignores it until a
+     *   later call without `shut` (the real open) clears the flag.
      */
-    markDoorWalkable(roomId, worldX, worldY, direction) {
+    markDoorWalkable(roomId, worldX, worldY, direction, shut = false) {
         // Record an N/S opening before the room-bounds check below: the far
         // room is often not loaded yet, but the doorway is open either way.
         // (openDoor also calls this for the far room with the direction
@@ -348,7 +351,7 @@ export class NPCPathfindingManager {
         // Side doors are recorded in markSideDoorCorridor, which gets the
         // door's own direction; a flipped one would put the opening 32px off.)
         if (direction === 'north' || direction === 'south') {
-            addDoorway(this.openDoorways, { x: worldX, y: worldY, direction });
+            addDoorway(this.openDoorways, { x: worldX, y: worldY, direction, shut });
         }
 
         const bounds = this.roomBounds.get(roomId);
