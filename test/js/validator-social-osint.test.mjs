@@ -243,3 +243,21 @@ test('C3: a fact on a feed reply is not granted by it; the same post as an own p
   const reply = lint(withPost({ replyTo: 'tom_vent', insteadOf: 'ivy_vent', when: { global: 'x' } }));
   assert.equal(hits(reply, /feed_fact' is granted by nothing/).length, 1, reply.join('\n'));
 });
+
+// ASK_ABOUT_PLAN slice 1: a tip whose source is ask_about is awarded by an NPC ink #grant_fact tag.
+test('ask-about: a tip with source ask_about granted by an ink tag passes; one granted by nothing still errors', { skip }, () => {
+  const withTip = (fact, npcStory) => mutated((s) => {
+    s.social.intelFacts.ask_tip = { label: 'Her key', subject: 'pierce', text: 'Ivy keeps a spare key in her bag.', ...fact };
+    s.globalVariables = { ...(s.globalVariables || {}), se_intel_ask_tip: false };
+    s.rooms.lab.npcs = [...(s.rooms.lab.npcs || []), { id: 'ivy', displayName: 'Ivy', npcType: 'person', storyPath: npcStory }];
+  });
+  const story = 'test/js/fixtures/social_osint/ask_about_npc.json';
+  const ok = lint(withTip({ source: 'ask_about' }, story));
+  assert.deepEqual(hits(ok, /ask_tip/), [], ok.join('\n'));
+  // the same tag, but the tip is not marked ask_about: still no award path
+  const other = lint(withTip({ source: 'ivy' }, story));
+  assert.equal(hits(other, /ask_tip' is granted by nothing/).length, 1, other.join('\n'));
+  // ask_about with no ink naming it
+  const none = lint(withTip({ source: 'ask_about' }, null));
+  assert.equal(hits(none, /ask_tip' is granted by nothing/).length, 1, none.join('\n'));
+});
