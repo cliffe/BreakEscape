@@ -625,7 +625,8 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
                 roomId,
                 doorSprite.doorProperties.worldX,
                 doorSprite.doorProperties.worldY,
-                doorSprite.doorProperties.direction
+                doorSprite.doorProperties.direction,
+                true // unlocked but shut: the body is solid until openDoor (the player's door catch ignores it)
             );
         }
 
