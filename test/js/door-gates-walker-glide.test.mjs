@@ -210,17 +210,21 @@ test('reach: the same distance with the player away is no wait at all (gate not 
     assert.equal(s.events.filter(e => e[0] === 'door_gate_guard_turned_back').length, 0);
 });
 
-test('scoped: with no held gate near (player away) a no-path replan leaves the body exactly as before', () => {
+test('general: with no held gate near (player away) a no-path replan now stops the body too', () => {
+    // Was 'scoped': the glide through the back-off was treated as correct when no gate was held
+    // (GATE_HOLD review m4). A body left at its walking velocity glides through any door or
+    // collider-free gap, so every no-path branch stops it for every NPC (_haltNoPath).
     const s = setup(FAR);
     s.trip();
     s.pf.noPathNearGate = true;
     s.vel.x = 0; s.vel.y = -80;
     s.b.patrolTarget = null; s.b.currentPath = [];
     quiet(() => s.b.chooseWaypointTarget(0));
-    assert.equal(s.vel.y, -80, 'gate not held: velocity untouched (general no-path behaviour unchanged)');
+    assert.equal(s.vel.y, 0, 'no path: stopped even though the gate is not held');
+    s.vel.y = -80;
     s.b._pathRetryAfter = 5000;
     quiet(() => s.b.updatePatrol(1000, 50));
-    assert.equal(s.vel.y, -80, 'back-off return: untouched too');
+    assert.equal(s.vel.y, 0, 'back-off return: stopped too');
 });
 
 test('scoped: a walker who is not on the gate\'s openFor is never halted by it', () => {
