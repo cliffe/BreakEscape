@@ -45,6 +45,7 @@ try {
   }, ids);
   const toScreen = (s, wx, wy) => ({ x: s.rc.l + ((wx - s.cam.x) * s.cam.zoom) * (s.rc.w / s.cam.w), y: s.rc.t + ((wy - s.cam.y) * s.cam.zoom) * (s.rc.h / s.cam.h) });
   let s0 = await snap();
+  const CENTRE = { x: s0.px, y: s0.py }; // the new-game start is the room's middle
   const near0 = Math.min(...s0.rows.map((r) => r.d ?? 1e9));
   const t0 = Date.now(); const samples = []; let touching = false; let aim = null; let minGap = 1e9; const hp0 = s0.hp;
   while (Date.now() - t0 < ms) {
@@ -53,8 +54,12 @@ try {
     const nearest = live.sort((a, b) => a.d - b.d)[0];
     if (nearest) {
       // aim 220 px beyond the player along the line away from the nearest chaser, clamped to the room's visible area
+      // the player steers like a person: away from the nearest chaser, bent toward the room's middle so the walk circles instead of ending in a wall
       const dx = s.px - nearest.x, dy = s.py - nearest.y, len = Math.hypot(dx, dy) || 1;
-      const wx = s.px + (dx / len) * 220, wy = s.py + (dy / len) * 220;
+      const cx = CENTRE.x - s.px, cy = CENTRE.y - s.py, cl = Math.hypot(cx, cy) || 1;
+      const k = Math.min(1, cl / 220); // pull grows with distance from the middle
+      let ax = dx / len + (cx / cl) * k * 1.2, ay = dy / len + (cy / cl) * k * 1.2; const al = Math.hypot(ax, ay) || 1;
+      const wx = s.px + (ax / al) * 220, wy = s.py + (ay / al) * 220;
       const p = toScreen(s, wx, wy);
       p.x = Math.max(s.rc.l + 10, Math.min(s.rc.l + s.rc.w - 10, p.x)); p.y = Math.max(s.rc.t + 10, Math.min(s.rc.t + s.rc.h - 10, p.y));
       if (!touching) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] }); touching = true; }
