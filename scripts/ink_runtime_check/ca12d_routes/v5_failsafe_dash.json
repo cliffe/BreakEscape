@@ -1,0 +1,29 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {
+    "ca12d_v5_verdict": "delete",
+    "ca12d_v5_flags": "-"
+  },
+  "steps": [
+    {
+      "note": "M1 fail-safe: the timer wrote flags \"-\" after a delete verdict; a later talk with Lorna goes to the hub, not the log"
+    },
+    {
+      "talk": "lorna",
+      "knot": "start"
+    },
+    {
+      "said": [
+        "on reception with me"
+      ]
+    },
+    {
+      "expect": {
+        "ca12d_v5_flags": "-"
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

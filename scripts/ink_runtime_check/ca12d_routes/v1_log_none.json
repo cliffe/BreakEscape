@@ -1,0 +1,34 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {},
+  "steps": [
+    {
+      "note": "v1 Nothing: exclusive, writes none; offered only before a pick"
+    },
+    {
+      "set": {
+        "ca12d_v1_verdict": "verify"
+      }
+    },
+    {
+      "talk": "lorna",
+      "knot": "log_v1",
+      "picks": [
+        "too polite"
+      ]
+    },
+    {
+      "choices": {
+        "lacks": [
+          "above board"
+        ],
+        "has": [
+          "That's it"
+        ]
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

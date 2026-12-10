@@ -150,6 +150,8 @@ export class NPCGameBridge {
             console.log(`� Calling server to validate NPC unlock: npcId=${npcId}, roomId=${roomId}`);
             // This page's memory of NPC unlocks (E-Gate R3 m1): sent before the call, so a lost
             // answer still counts as this page's own attempt on the retry.
+            // Accepted edge (E-Gate R1 m3): a request lost before it reached the server also counts as
+            // sent, so on a reloaded page one announcement can repeat. Not worth more state.
             this._npcUnlockSent ||= new Set();
             this._npcUnlockAnnounced ||= new Set();
             const unlockKey = `${npcId}|${roomId}`;

@@ -461,16 +461,21 @@ test('m5c: without a saveResult dep the runner saves through the real starter (c
     const ep = deskEpisode();
     setup(ep);
     const real = await load('systems/triage-starter.js');
-    window.saveTriageResultFor = real.saveTriageResultFor;
+    let saves = 0;
+    window.saveTriageResultFor = (...a) => { saves++; return real.saveTriageResultFor(...a); };
     const { saveResult, ...rest } = deps; // eslint-disable-line no-unused-vars
     const prefix = SET.outcome?.setGlobalPrefix || '';
+    delete window.gameState.globalVariables[`${prefix}complete`];
+    events.length = 0;
     startEpisodeRunner(kiosk(ep.id), { deps: rest });
     for (let i = 0; i < N; i++) finishItem(i);
     await new Promise((r) => setTimeout(r, 100));
     const complete = events.filter((e) => e.name === `global_variable_changed:${prefix}complete`);
     assert.ok(prefix, 'the set has a global prefix');
-    assert.ok(complete.length >= 1 || window.gameState.globalVariables[`${prefix}complete`] === true,
-        `${prefix}complete not written; events: ${events.map((e) => e.name).join(', ')}`);
+    assert.equal(saves, 1, 'the runner called window.saveTriageResultFor once');
+    assert.ok(complete.length >= 1,
+        `${prefix}complete not emitted; events: ${events.map((e) => e.name).join(', ')}`);
+    assert.equal(window.gameState.globalVariables[`${prefix}complete`], true);
 });
 
 test('m5a/m7: the rebuilt result equals a live round restored from the same answers, stage included', () => {

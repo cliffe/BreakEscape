@@ -1,0 +1,24 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {},
+  "steps": [
+    {
+      "note": "holder: one line and an exit"
+    },
+    {
+      "talk": "holder",
+      "knot": "start",
+      "picks": [
+        "No problem"
+      ]
+    },
+    {
+      "said": [
+        "client call"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}
