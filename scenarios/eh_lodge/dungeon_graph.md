@@ -22,7 +22,7 @@ Stakes: Every innocent you name warns the circle and brings the tide in sooner, 
 | Physical locks | 17 |
 | AND-gate convergences | 0 |
 | Rooms | 12 |
-| Puzzle graph nodes / edges | 45 / 56 |
+| Puzzle graph nodes / edges | 45 / 57 |
 | Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
@@ -96,6 +96,7 @@ flowchart TD
   lock_lodge_wrona_duffel["Lodge Wrona Duffel"]
   lock_lodge_quayle_handbag["Lodge Quayle Handbag"]
   lock_lodge_hargreaves_tote["Lodge Hargreaves Tote"]
+  lock_lodge_library_drawer["Lodge Library Drawer"]
   casebook{"Casebook"}
   lodge_foyer("Foyer")
   lock_lodge_portal_pc["Members' portal PC<br/>Sign-in"]
@@ -108,7 +109,6 @@ flowchart TD
   sherry_glass{"Sherry glass"}
   lock_lodge_oduya_phone["Oduya's phone<br/>PIN lock"]
   lock_lodge_hargreaves_phone["Hargreaves's phone<br/>PIN lock"]
-  lock_lodge_library_drawer["Library desk drawer<br/>Key lock"]
   mug{"Mug"}
   lock_lodge_siobhan_pc["Siobhan's PC<br/>Password lock"]
   tobacco_tin{"Tobacco tin"}
@@ -137,6 +137,7 @@ flowchart TD
   lockpick --> lock_lodge_wrona_duffel
   lockpick --> lock_lodge_quayle_handbag
   lockpick --> lock_lodge_hargreaves_tote
+  lockpick --> lock_lodge_library_drawer
   lodge_quay --> casebook
   casebook --> door_lodge_undercroft
   lodge_foyer --> lock_lodge_portal_pc
@@ -182,7 +183,7 @@ flowchart TD
   lodge_vestry --> reader_lodge_vestry_reader
   log_vestry_reader -.- reader_lodge_vestry_reader
 
-  class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_portal_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_library_drawer,lock_lodge_siobhan_pc lock
+  class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_library_drawer,lock_lodge_portal_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_siobhan_pc lock
   class lodge_office,lodge_cloakroom,lodge_vestry,lodge_sea_steps,lodge_undercroft,lodge_quay,lodge_foyer,lodge_hall,lodge_bar,lodge_library,lodge_porch,lodge_terrace room
   class lockpick,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves key
   class casebook,key_safe,coffee_cup,sherry_glass,mug,tobacco_tin,reader_lodge_door_log,reader_lodge_vestry_reader item
@@ -262,6 +263,7 @@ flowchart TD
   lock_lodge_wrona_duffel["Lodge Wrona Duffel"]
   lock_lodge_quayle_handbag["Lodge Quayle Handbag"]
   lock_lodge_hargreaves_tote["Lodge Hargreaves Tote"]
+  lock_lodge_library_drawer["Lodge Library Drawer"]
   casebook{"Casebook"}
   lodge_foyer("Foyer")
   lock_lodge_portal_pc["Members' portal PC<br/>Sign-in"]
@@ -274,7 +276,6 @@ flowchart TD
   sherry_glass{"Sherry glass"}
   lock_lodge_oduya_phone["Oduya's phone<br/>PIN lock"]
   lock_lodge_hargreaves_phone["Hargreaves's phone<br/>PIN lock"]
-  lock_lodge_library_drawer["Library desk drawer<br/>Key lock"]
   mug{"Mug"}
   lock_lodge_siobhan_pc["Siobhan's PC<br/>Password lock"]
   tobacco_tin{"Tobacco tin"}
@@ -305,6 +306,7 @@ flowchart TD
   lockpick --> lock_lodge_wrona_duffel
   lockpick --> lock_lodge_quayle_handbag
   lockpick --> lock_lodge_hargreaves_tote
+  lockpick --> lock_lodge_library_drawer
   lodge_quay --> casebook
   casebook --> door_lodge_undercroft
   lodge_foyer --> lock_lodge_portal_pc
@@ -351,7 +353,7 @@ flowchart TD
   log_vestry_reader -.- reader_lodge_vestry_reader
   door_lodge_undercroft -.-> aim_lodge_stop_the_rite
 
-  class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_portal_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_library_drawer,lock_lodge_siobhan_pc lock
+  class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_library_drawer,lock_lodge_portal_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_siobhan_pc lock
   class lodge_office,lodge_cloakroom,lodge_vestry,lodge_sea_steps,lodge_undercroft,lodge_quay,lodge_foyer,lodge_hall,lodge_bar,lodge_library,lodge_porch,lodge_terrace room
   class lockpick,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves key
   class casebook,key_safe,coffee_cup,sherry_glass,mug,tobacco_tin,reader_lodge_door_log,reader_lodge_vestry_reader item

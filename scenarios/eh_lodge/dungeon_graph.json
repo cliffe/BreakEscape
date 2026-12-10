@@ -105,6 +105,12 @@
       "optional": false
     },
     {
+      "id": "lock_lodge_library_drawer",
+      "label": "Lodge Library Drawer",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "casebook",
       "label": "Casebook",
       "kind": "item",
@@ -173,12 +179,6 @@
     {
       "id": "lock_lodge_hargreaves_phone",
       "label": "Hargreaves's phone<br/>PIN lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_lodge_library_drawer",
-      "label": "Library desk drawer<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
@@ -332,6 +332,11 @@
     {
       "from": "lockpick",
       "to": "lock_lodge_hargreaves_tote",
+      "soft": false
+    },
+    {
+      "from": "lockpick",
+      "to": "lock_lodge_library_drawer",
       "soft": false
     },
     {
