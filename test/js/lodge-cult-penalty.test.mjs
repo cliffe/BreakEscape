@@ -257,6 +257,8 @@ test('cutscene ink: over every verdict and favour combination the cause lines ar
     for (const sp of ['Father Dagon in full flood', 'Handler']) assert.ok(names.has(sp), sp);
 });
 
+// MCI F1: the mistakes-cost narrator beats are their own parity (lodge-mci-parity.test.mjs), not part of the cult penalty set
+const MCI_BEAT = /Narrator: (They would tell you nothing more tonight|Word had got round|They had stopped helping you|A small kindness|You'd pushed too hard|That was only what you'd been told|It worked, but it cost you)/;
 test('suspect parity: the cult penalty\'s shared lines are identical across the five inks apart from names and pronouns', () => {
     const FIRST = { quayle: 'Harriet', menon: 'Ravi', oduya: 'Delphine', wrona: 'Tomasz', hargreaves: 'Mei Lin' };
     const ITEM = { quayle: /\bcane\b/g, menon: /\bcable\b/g, oduya: /\bumbrella\b/g, wrona: /\b(tobacco tin|tin)\b/g, hargreaves: /\bnotebook\b/g };
@@ -264,7 +266,7 @@ test('suspect parity: the cult penalty\'s shared lines are identical across the 
     // every shared Narrator line, asides included; only the per-suspect clue and trust-reason lines differ
     // the ask-about knots (after the marker) have their own parity pin in lodge-ask-about.test.mjs
     const rawLines = (id) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8').split('// ---- Ask-about')[0].split('\n')
-        .filter((l) => /^\s*Narrator: /.test(l) && !/#grant_fact|#verdict:trust/.test(l)).map((l) => l.trim());
+        .filter((l) => /^\s*Narrator: /.test(l) && !/#grant_fact|#verdict:trust/.test(l) && !MCI_BEAT.test(l)).map((l) => l.trim());
     const lines = (id) => rawLines(id).map((l) => norm(l, id));
     // pronouns are the one thing norm() erases: him for Menon and Wrona, her for the other three
     const MALE = new Set(['menon', 'wrona']);
