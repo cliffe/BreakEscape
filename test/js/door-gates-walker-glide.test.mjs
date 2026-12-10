@@ -151,7 +151,7 @@ test('side check: held and shut, a body put into or across the doorway is put ba
     assert.equal(s.vel.y, 0, 'velocity zeroed');
     assert.equal(s.sprite.y, s.centre.y - BODY_OFF, 'sprite moved with the body');
     s.centre.y = 40; s.sprite.y = 40 - BODY_OFF;   // one long frame: right across to the north side
-    s.gates.update(5000);
+    s.gates.update(100);
     assert.ok(s.centre.y > 132 && s.centre.y <= 138, `back on the south side, y ${s.centre.y}`);
     assert.equal(s.g.open, false);
 });
@@ -159,8 +159,8 @@ test('side check: held and shut, a body put into or across the doorway is put ba
 test('side check: from the north side she is put back north', () => {
     const s = setup(NEAR, { startY: 40 });
     s.gates.update(0);
-    s.centre.y = 110; s.sprite.y = 110 - BODY_OFF;
-    s.gates.update(10000);
+    s.centre.y = 90; s.sprite.y = 90 - BODY_OFF;   // inside the doorway, north of the centre line
+    s.gates.update(50);
     assert.ok(s.centre.y < 68 && s.centre.y >= 62, `back at the north edge, y ${s.centre.y}`);
 });
 

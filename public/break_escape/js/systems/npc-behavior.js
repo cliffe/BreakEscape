@@ -2706,6 +2706,11 @@ export class NPCBehavior {
     _haltNearHeldGate() {
         const gates = window.doorGates;
         if (typeof gates?.heldGateNear !== 'function') return false;
+        // A scripted walk (walk-in/walk-out) is not held: it behaves as it did before gate-hold
+        if (this._walk) return false;
+        // Known limit (GATE_HOLD review m4): only a held gate halts a no-path glide. Everywhere
+        // else a failed replan still keeps the last velocity for the retry back-off; BE0's
+        // re-path fix covers the general case.
         const { x, y } = this.npcBodyPos();
         if (!gates.heldGateNear(this.npcId, { x, y })) return false;
         this._haltForRoute();
@@ -2857,14 +2862,9 @@ export class NPCBehavior {
     wantsToCrossGate(gate) {
         // A walk-in/walk-out walker (npc-walk.js) wants to cross a gate between the room he
         // is in and the walk's far room.
-        const walk = this._walk;
-        if (walk) {
-            const here = this.roomId;
-            const far = walk.farRoom;
-            if (!here || !far || here === far) return false;
-            const rooms = [gate?.roomId, gate?.connectedRoom];
-            return rooms.includes(here) && rooms.includes(far);
-        }
+        // They are scripted story movement and are excluded from the gate hold (owner call,
+        // GATE_HOLD review M1): they never wait at a held gate and behave as on main.
+        if (this._walk) return false;
         // A needs trip (E-Gate item 3) wants to cross the gate joining the room it is in and the
         // room the trip ends in. Runs though _stopOnArrival is set (the needs move is in flight).
         if (this._moveOwner === 'needs' && this._stopOnArrival && this._moveDestRoom) {

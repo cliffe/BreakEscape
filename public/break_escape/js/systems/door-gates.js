@@ -128,6 +128,12 @@ export const GUARD_REACH_EXTRA_PX = 48;
 // she may still be taken to be crossing it.
 const SIDE_EDGE_PX = 3;
 const SIDE_LATERAL_PX = 4;
+// A put-back needs her last sample to be this recent (ms) and this near the doorway (px along
+// the axis): a tile plus a long frame's step. Anything else is a placement, not a crossing.
+const SIDE_MEMORY_MS = 500;
+const SIDE_NEAR_PX = 64;
+// One put-back log line per NPC per this many ms
+const PUT_BACK_LOG_MS = 1000;
 // Held-up cap: an undisguised player who keeps a gate shut against a guard (playerMayPassIf
 // false, within openRadius) holds the guard up, and his turn-backs never end it while the
 // player stays. After this long of continuous barring the gate opens for the guard anyway:
@@ -1223,47 +1229,88 @@ export class DoorGates {
      * Side check, once per tick after physics: nothing collides an NPC with a door, so any
      * mover (a glide on a stale velocity, a squeeze, a shove, a back-away, one long frame) can
      * put an openFor walker into or across the doorway of a gate that is shut and held. Each
-     * tick remembers which side of the doorway she is on while she is clear of it; while the
-     * gate is held, one who is in the doorway, or has jumped to its other side, is put back
-     * at its edge on her remembered side with her velocity zeroed. Her own stop
-     * (heldGateAhead) is what normally keeps her there; this is the backstop, and it needs no
-     * step size. A walker seen for the first time inside the doorway is only recorded.
+     * tick remembers { side, a, at } while she is clear of the doorway (and, inside it, the
+     * side of the centre line she is on, the rule heldGateAhead uses). While the gate is held,
+     * one who is in the doorway goes back to the edge on her side of the centre line, and one
+     * who has jumped to its other side goes back to her remembered side, but only when that
+     * memory is recent and was taken near the doorway and she is now within openRadius +
+     * GUARD_REACH_EXTRA_PX of the gate: a teleport from elsewhere (a placement in the room)
+     * is only recorded. Scripted walkers (npc-walk) are not kept back. A walker seen for the
+     * first time inside the doorway is only recorded.
      * @param {object} g - the gate group
      * @param {boolean} held - the gate is shut and held now (barred player or a recent force-shut)
+     * @param {number} now - clock, ms
      */
-    _keepSides(g, held) {
+    _keepSides(g, held, now = Date.now()) {
         const rect = doorRect(g);
         const alongY = rect.bottom - rect.top > rect.right - rect.left;   // crossed north-south
         const lo = alongY ? rect.top : rect.left, hi = alongY ? rect.bottom : rect.right;
+        const mid = (lo + hi) / 2;
         const llo = (alongY ? rect.left : rect.top) - SIDE_LATERAL_PX, lhi = (alongY ? rect.right : rect.bottom) + SIDE_LATERAL_PX;
         const sides = (g.walkerSide ||= new Map());
+        const bm = W().npcBehaviorManager;
         for (const id of g.cfg.openFor) {
             const s = npcSprite(id);
-            if (!s || s.visible === false) { sides.delete(id); continue; }
+            if (!s || s.visible === false || bm?.getBehavior?.(id)?._walk) { sides.delete(id); continue; }
             const c = centreOf(s);
             const a = alongY ? c.y : c.x, lat = alongY ? c.x : c.y;
             const inLine = lat >= llo && lat <= lhi;
             const remembered = sides.get(id);
+            const edgeFor = (side) => (side < 0 ? lo - SIDE_EDGE_PX : hi + SIDE_EDGE_PX);
             if (a < lo || a > hi) {
                 const side = a < lo ? -1 : 1;
-                // A held gate is not crossed: a jump to the far side along the doorway's line goes back
-                if (held && remembered && remembered !== side && inLine) this._putBack(s, c, alongY, remembered < 0 ? lo - SIDE_EDGE_PX : hi + SIDE_EDGE_PX);
-                else sides.set(id, side);
+                // A held gate is not crossed: a jump to the far side along the doorway's line goes
+                // back, if she was just seen beside the doorway and is still close to the gate
+                const wasNear = remembered && now - remembered.at <= SIDE_MEMORY_MS
+                    && Math.abs(remembered.a - (remembered.side < 0 ? lo : hi)) <= SIDE_NEAR_PX;
+                const closeNow = Math.hypot(c.x - g.cx, c.y - g.cy) <= g.cfg.openRadius + GUARD_REACH_EXTRA_PX;
+                if (held && remembered && remembered.side !== side && inLine && wasNear && closeNow) {
+                    this._putBack(g, s, c, alongY, edgeFor(remembered.side), now);
+                    sides.set(id, { side: remembered.side, a: edgeFor(remembered.side), at: now });
+                } else sides.set(id, { side, a, at: now });
                 continue;
             }
-            if (!remembered) { sides.set(id, a < (lo + hi) / 2 ? -1 : 1); continue; }
-            if (held && inLine) this._putBack(s, c, alongY, remembered < 0 ? lo - SIDE_EDGE_PX : hi + SIDE_EDGE_PX);
+            const side = a < mid ? -1 : 1;
+            if (!remembered) { sides.set(id, { side, a, at: now }); continue; }
+            if (held && inLine) {
+                this._putBack(g, s, c, alongY, edgeFor(side), now);
+                sides.set(id, { side, a: edgeFor(side), at: now });
+            } else sides.set(id, { side, a, at: now });   // not held: follow the centre line (m1)
         }
     }
 
     /** Move a walker's body centre to `a` along the crossing axis (the sprite follows), and stop her. */
-    _putBack(s, c, alongY, a) {
+    _putBack(g, s, c, alongY, a, now = Date.now()) {
         const dx = alongY ? 0 : a - c.x, dy = alongY ? a - c.y : 0;
+        const body = s.body;
         s.x += dx; s.y += dy;
-        if (typeof s.body?.reset === 'function') s.body.reset(s.x, s.y);
-        else if (s.body?.center) { s.body.center.x += dx; s.body.center.y += dy; }
-        s.body?.setVelocity?.(0, 0);
-        console.log(`door-gates: ${s.npcId || 'a guard'} put back from a held doorway`);
+        if (body && typeof body.reset === 'function') {
+            // Phaser 3.60 body.reset puts the body at the sprite's top-left, ignoring the offset,
+            // until the next physics step: reset, re-sync, then reset to the corrected spot (the
+            // same pattern as npc-walk.js placeBody; not imported so this file stays standalone)
+            const sync = () => {
+                if (typeof body.updateFromGameObject !== 'function') return;
+                body.updateFromGameObject();
+                body.prev?.copy?.(body.position);
+                body.prevFrame?.copy?.(body.position);
+                body.updateCenter?.();
+            };
+            const tx = c.x + dx, ty = c.y + dy;
+            body.enable = true;
+            body.reset(s.x, s.y);
+            sync();
+            const ox = s.x - (body.center?.x ?? s.x), oy = s.y - (body.center?.y ?? s.y);
+            body.reset(tx + ox, ty + oy);
+            sync();
+        } else if (body?.center) { body.center.x += dx; body.center.y += dy; }
+        body?.setVelocity?.(0, 0);
+        g.putBacks = (g.putBacks || 0) + 1;
+        const log = (g.putBackLogAt ||= new Map());
+        const id = s.npcId || 'a guard';
+        if (!(now - (log.get(id) ?? -Infinity) < PUT_BACK_LOG_MS)) {
+            log.set(id, now);
+            console.log(`door-gates: ${id} put back from a held doorway`);
+        }
     }
 
     /** Game-loop tick. */
@@ -1284,7 +1331,7 @@ export class DoorGates {
             const capped = playerBarred && this._heldUpCapped(g, now);
             const barred = playerBarred && !capped;
             this._applyBodies(g, now);
-            this._keepSides(g, !g.open && (barred || now < g.forcedUntil));
+            this._keepSides(g, !g.open && (barred || now < g.forcedUntil), now);
 
             if (!g.open) {
                 // A barred player close by keeps it shut, even beside the guard.
