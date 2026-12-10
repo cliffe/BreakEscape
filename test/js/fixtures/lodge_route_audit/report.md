@@ -70,16 +70,10 @@ Key format: tier:kind:call[:part]. Tiers: light (no tamper, one NPC Cold or one 
 - moderate:call:hargreaves: 1 hand(s) (both/pair:quayle+hargreaves)
 - moderate:part:quayle:sworn/drowned_sigil: 4 hand(s) (both/pair:quayle+hargreaves; both/pair:menon+oduya; both/pair:wrona+steward; both/pair:secretary+steward)
 - moderate:part:quayle:tidemarked/at_vestry: 4 hand(s) (both/pair:quayle+hargreaves; both/pair:menon+oduya; both/pair:wrona+steward; both/pair:secretary+steward)
-- moderate:part:quayle:tidemarked/wave_tattoo|tidemark_degree: 1 hand(s) (both/pair:quayle+hargreaves)
-- payoff:t_lodge_09@lodge_quayle_have_2: 1 hand(s) (static)
-- payoff:t_lodge_11@lodge_wrona_have_2: 1 hand(s) (static)
-- payoff:t_lodge_13@lodge_oduya_have_1: 1 hand(s) (static)
 
 ## Payoff gaps (rule 1d)
 
-- route t_lodge_09 on quayle_have_2 (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_10(1)
-- route t_lodge_13 on oduya_have_1 (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_14(2), mail(3)
-- route t_lodge_11 on wrona_have_2 (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_12(0), ded_l_menon(1)
+- none
 
 ## Hands that leave a call with no settling set (informational)
 

@@ -1956,6 +1956,14 @@
               "takeable": true,
               "readable": true,
               "text": "A single brittle leaf of handwriting, much stained: a leaf of the Codex, with a dealer's pencil number in the corner."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_40",
+              "name": "Forum printout",
+              "takeable": true,
+              "readable": true,
+              "text": "A printed forum thread, 'Dealer numbers on loose leaves'. Three replies, every one signed 'Mei Lin Hargreaves', her real name. The posts ask which dealer sold a numbered leaf."
             }
           ]
         },
@@ -2030,6 +2038,14 @@
               "takeable": true,
               "readable": true,
               "text": "A spare steel hip flask, T.W. scratched on the cap, empty."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_41",
+              "name": "Bar receipt",
+              "takeable": true,
+              "readable": true,
+              "text": "A receipt for one pint and a pipe tobacco refill, paid by T. Wrona at 21:14. Served at the terrace hatch."
             }
           ]
         },
@@ -2447,6 +2463,14 @@
               "takeable": true,
               "readable": true,
               "text": "A heavy ring. A star is cut into the bezel, sinking under three wavy lines."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_39",
+              "name": "Chapter summons",
+              "takeable": true,
+              "readable": true,
+              "text": "TIDEMARK CHAPTER. Summons to Prof. H. Quayle, who holds the Tidemark degree: attend the chapter meeting in the vestry after Members' Night."
             }
           ]
         },
@@ -2779,7 +2803,39 @@
               "name": "Member file: Quayle",
               "takeable": true,
               "readable": true,
-              "text": "MEMBER FILE. Quayle, Harriet (Prof.). Joined 2009. Standing: Chair. Degrees: Tidemark degree, conferred at the vestry, 2016. Sponsor: the late A. Penrose. Subscription paid to date."
+              "text": "MEMBER FILE. Quayle, Harriet (Prof.). Joined 1987. Standing: Chair. Degrees: Tidemark degree, conferred at the vestry, 2016. Sponsor: the late A. Penrose. Subscription paid to date."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_42",
+              "name": "Member file: Menon",
+              "takeable": true,
+              "readable": true,
+              "text": "MEMBER FILE. Menon, Ravi. Joined 2016. Standing: Volunteer webmaster. Degrees: none conferred. Sponsor: none recorded. Subscription paid to date (waived)."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_43",
+              "name": "Member file: Oduya",
+              "takeable": true,
+              "readable": true,
+              "text": "MEMBER FILE. Oduya, Delphine. Joined 2012. Standing: Member. Degrees: none conferred. Sponsor: none recorded. Subscription paid to March."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_44",
+              "name": "Member file: Wrona",
+              "takeable": true,
+              "readable": true,
+              "text": "MEMBER FILE. Wrona, Tomasz. Joined 1998. Standing: Member. Degrees: none conferred. Sponsor: none recorded. Subscription paid to June."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_45",
+              "name": "Member file: Hargreaves",
+              "takeable": true,
+              "readable": true,
+              "text": "MEMBER FILE. Hargreaves, Mei Lin. Joined this spring. Standing: New member. Degrees: none conferred. Sponsor: none recorded. Subscription paid to March."
             }
           ]
         },
@@ -4319,8 +4375,8 @@ CREDITS
           {
             "via": "mail",
             "room": "lodge_office",
-            "place": "Oduya's mailbox, which opens after signing in as her on the members' portal PC",
-            "_why": "the mailbox is read in the secretary's office; DL8 infers no room for mail"
+            "place": "Oduya's mailbox, which opens after signing in as her on the foyer guest PC",
+            "_why": "the mailbox is read on the foyer guest PC (lodge_guest_pc), and the route audit prices it from that terminal's room, not from this field. `room` stays lodge_office on purpose: the DL8 walk takes a mail route in an opening room as open without its onEarn gate (oduya_where must be held first), which would wrongly make Oduya guilty from the opening rooms (slice H, MCI_A m2)"
           }
         ]
         }
@@ -4343,6 +4399,13 @@ CREDITS
               "id": "t_lodge_04",
               "place": "the door controller in the secretary's office",
               "room": "lodge_office"
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_32",
+              "place": "the bar receipt in Wrona's duffel",
+              "room": "lodge_bar",
+              "_why": "slice H payoff fill (rule 1d): a second physical whereabouts route; no tamper fades it"
             }
           ]
         }
@@ -4465,7 +4528,8 @@ CREDITS
             "place": "the membership roll on Siobhan's PC",
             "room": "lodge_office"
           },
-            {"via": "trigger", "id": "t_lodge_24", "place": "Mei Lin Hargreaves's profile on the members' portal PC, after a raffle card is scanned", "room": "lodge_foyer"}
+            {"via": "trigger", "id": "t_lodge_24", "place": "Mei Lin Hargreaves's profile on the members' portal PC, after a raffle card is scanned", "room": "lodge_foyer"},
+            {"via": "trigger", "id": "t_lodge_31", "place": "the forum printout in Oduya's briefcase", "room": "lodge_bar", "_why": "slice H payoff fill (rule 1d): her own name on the forum, read off paper; no tamper fades it"}
         ]
         }
       },
@@ -4518,6 +4582,13 @@ CREDITS
               "place": "Prof. Quayle's member file on Siobhan's PC",
               "room": "lodge_office",
               "_why": "slice D second clue (rule 1a): a record, so it needs no talk. The partner route for the tattoo half of Tidemarked, which her show-me gives."
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_30",
+              "place": "the Tidemark Chapter summons in Quayle's handbag",
+              "room": "lodge_library",
+              "_why": "slice H payoff fill (rule 1d): a second degree route outside the office gate; no tamper fades it"
             }
           ]
         }
@@ -6970,6 +7041,51 @@ CREDITS
         {
           "type": "grant_fact",
           "fact": "lodge_hargreaves_have_2"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_30",
+      "_why": "Slice H payoff fill (rule 1d): the Tidemark Chapter summons in Quayle's handbag, a second route on the degree outside the office gate. No fade.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_39"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_quayle_have_3"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_31",
+      "_why": "Slice H payoff fill: the forum printout in Oduya's briefcase, a confirmed route on Hargreaves's own-name posting. No fade.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_40"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_hargreaves_online"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_32",
+      "_why": "Slice H payoff fill: the 21:14 terrace receipt in Wrona's duffel, a second physical route on his whereabouts. No fade.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_41"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_wrona_where"
         }
       ]
     },
