@@ -211,7 +211,7 @@ test('a raised guard holds the ordinary swing back, so it ends in the counter-ja
   assert.equal(combat.attackRecord('n').kind, 'counter');
 });
 
-test('after the guard drops the NPC counter-jabs: 400 ms wind-up, jab animation, 0.6 of its damage, skipping the rest', () => {
+test('after the guard drops the NPC counter-jabs: 400 ms wind-up, jab animation, its counterDamageScale of its damage, skipping the rest', () => {
   setup();
   state.attackDamage = 10;
   hit('jab'); hit('jab');
@@ -227,7 +227,7 @@ test('after the guard drops the NPC counter-jabs: 400 ms wind-up, jab animation,
   assert.equal(combat.attackRecord('n').phase, 'swing', 'the swing starts after 400 ms');
   assert.ok(sprite.played.includes('npc-n-jab-down'), 'the jab animation');
   sprite.complete('npc-n-jab-down');
-  assert.deepEqual(dmg, [6], '0.6 x 10');
+  assert.deepEqual(dmg, [Math.round(10 * cfg.counterDamageScale)], 'counterDamageScale x 10');
   assert.equal(combat.outcomesFor('n').landed, 1);
   assert.equal(combat.eventsFor('n').counters, 1);
   // the counter does not repeat
@@ -259,7 +259,7 @@ test('the counter-jab lands at 32 px (the absorbed hit did not push the NPC out 
   assert.equal(combat.outcomesFor('n').missedRange, 0);
 });
 
-test('a blocked counter-jab lets 20% of its 6 through', () => {
+test('a blocked counter-jab lets 20% of its damage through', () => {
   setup();
   hit('jab'); hit('jab');
   scene.tick(800);
@@ -267,7 +267,7 @@ test('a blocked counter-jab lets 20% of its 6 through', () => {
   window.playerCombat = { isBlocking: true, showBlockedHit() {} };
   scene.tick(500);
   sprite.complete('npc-n-jab-down');
-  assert.deepEqual(dmg, [1]);
+  assert.deepEqual(dmg, [Math.max(1, Math.round(Math.round(10 * cfg.counterDamageScale) * COMBAT_CONFIG.block.damageScale))]);
   assert.equal(combat.outcomesFor('n').blocked, 1);
 });
 
@@ -417,4 +417,30 @@ test('hostile.guardReactivity and guardBreakAt are read from the behaviour confi
   assert.equal(out.guardBreakAt, 70);
   const none = hc.parseHostileConfig({}, { combatConfig: COMBAT_CONFIG, resolveChaseRange: () => 400 });
   assert.equal(none.guardReactivity, undefined);
+});
+
+test('a counter-jab is armoured once it starts: hits and poise do not cancel its 400 ms wind-up, they still deal damage', () => {
+  setup({ hostile: { poise: 1 } });
+  combat.performAttack('n', sprite, state, { kind: 'counter' });
+  assert.equal(combat.attackRecord('n').kind, 'counter');
+  assert.equal(combat.attackRecord('n').phase, 'windup');
+  assert.equal(combat.isArmoured('n'), true);
+  scene.tick(100);
+  const before = hp;
+  hit('cross', 25);
+  hit('jab', 10);
+  assert.equal(hp, before - 35, 'the hits deal their damage');
+  assert.equal(combat.attackRecord('n')?.kind, 'counter', 'the counter is not cancelled by a hit or by poise');
+  assert.equal(combat.outcomesFor('n').cancelledByHit, 0);
+  assert.equal(combat.outcomesFor('n').cancelledByPoise, 0);
+  assert.equal(pushCount(), 0, 'no push');
+  scene.tick(400);
+  assert.ok(['swing', 'landed'].includes(combat.attackRecord('n')?.phase) || combat.attackRecord('n') === null, 'it went on to swing');
+  assert.ok(combat.outcomesFor('n').cancelledByHit === 0);
+});
+
+test('an ordinary swing is not armoured for a brawler (so the counter is the only armoured one)', () => {
+  setup();
+  combat.performAttack('n', sprite, state, {});
+  assert.equal(combat.isArmoured('n'), false);
 });

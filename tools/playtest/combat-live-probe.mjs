@@ -183,13 +183,17 @@ async function fight(npcId, policy) {
       if (!kite) kite = { mode: 'in', outUntil: 0 };
       const dx = s.px - s.nx, dy = s.py - s.ny;
       const away = () => { const w = new Set(); if (Math.abs(dx) > 8) w.add(dx > 0 ? 'ArrowRight' : 'ArrowLeft'); if (Math.abs(dy) > 8 || w.size === 0) w.add(dy > 0 ? 'ArrowDown' : 'ArrowUp'); return w; };
-      if (attacking && dist < 70) kite.mode = 'out';
-      if (kite.mode === 'out') {
+      // A punch lands at the end of its animation (about 500 ms after the press): stay put until it has, or the step out beats it
+      const settling = kite.punchedAt && now - kite.punchedAt < 650;
+      if (attacking && dist < 70 && !settling) kite.mode = 'out';
+      if (kite.mode === 'out' && settling) {
+        await setHeld(new Set());
+      } else if (kite.mode === 'out') {
         await setHeld(dist < 70 ? away() : new Set());
-        if (dist >= 70 && now >= kite.outUntil && !attacking && (s.rest == null || s.rest <= 0)) kite.mode = 'in';
+        if (now >= kite.outUntil && !attacking && (dist >= 70 || adj)) kite.mode = 'in'; // a chasing brawler stays on top of the player, so a finished swing is also the cue to punch
       } else {
         await setHeld(adj ? new Set() : steer(s, ADJ));
-        if (adj && !attacking && now >= nextF) { nextF = now + 140; await pressF(); kite.mode = 'out'; kite.outUntil = now + 600; kite.punches = (kite.punches || 0) + 1; }
+        if (adj && !attacking && now >= nextF) { nextF = now + 140; await pressF(); kite.mode = 'out'; kite.punchedAt = now; kite.outUntil = now + 1200; kite.punches = (kite.punches || 0) + 1; }
       }
     } else if (policy === 'retreat') {
       // No punches: back away from the NPC while it is within 110 px, otherwise wait (records what a retreating player takes)

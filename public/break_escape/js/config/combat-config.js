@@ -88,7 +88,7 @@ export const COMBAT_CONFIG = {
     reactiveGuardCooldownMs: 3000,        // at most one reactive guard per this long
     reactiveGuardDamageScale: 0.25,       // share of a punch that gets through a reactive guard
     counterWindupMs: 400,                 // the counter-jab's wind-up
-    counterDamageScale: 0.6,              // times the NPC's attackDamage
+    counterDamageScale: 2.0,              // times the NPC's attackDamage
     counterWindowMs: 500,                 // a counter-jab not started within this long of the guard dropping is forgotten
     // Guard strain: every punch into a guard adds this; at the break point the guard breaks
     guardStrain: { jab: 10, cross: 40 },

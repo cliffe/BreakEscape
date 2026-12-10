@@ -341,9 +341,11 @@ export class NPCCombat {
     this.counterDueAt.set(npcId, this.sceneNow());
   }
 
-  /** Whether the NPC is winding up or swinging with armour: hits don't stop it. */
+  /** Whether the NPC is winding up or swinging with armour: hits don't stop it. A counter-jab is always armoured once it starts. */
   isArmoured(npcId) {
-    return this.npcAttacking.has(npcId) && this.styleFor(npcId).armouredWindup === true;
+    if (!this.npcAttacking.has(npcId)) return false;
+    if (this.attacks.get(npcId)?.kind === 'counter') return true;
+    return this.styleFor(npcId).armouredWindup === true;
   }
 
   /** Forget an NPC's first arrival and rest (it stopped being hostile, or came back from a leash): its next wind-up waits firstSwingDelayMs again. */
