@@ -1,7 +1,9 @@
 VAR kit_defend_done = false
 VAR kit_ep = ""
 VAR kit_key_caught = false
-VAR kit_ca12_hivis_caught = false
+// Default true on purpose: a save made before this global existed never declares it, so the story keeps the
+// default and the let-in lines stay off. A new game declares it false, and the round save sets it.
+VAR kit_ca12_hivis_caught = true
 VAR kit_caught = false
 VAR kit_ca04_vm_caught = false
 

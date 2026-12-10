@@ -3,7 +3,7 @@
 //   M1  Thandiwe and Julian speak differently when the hi-vis visitor was let in (kit_ca12_hivis_caught false) and
 //       when he was caught (true); the other kit_key_caught branch still reads as before.
 //   m1  e12_call_tailgater accepts not_expected as an alternative for tailgating, so "Not on today's list" is a sign.
-//   m3  the defend shell's Lorna mapping keeps index 0 but fires on the episode state once 'debrief' is done.
+//   m3  Lorna's mapping 0 is as on main; the toast waits for the debrief in the engine (toast-over-episode-kiosk.test.mjs).
 // Run with: node --test test/js/ca12-persona-fixes.test.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -69,20 +69,37 @@ test('m1: the gate item accepts not_expected in place of tailgating', async () =
   assert.equal(m.factorStrings.not_expected.redFlag, "The visitor is not on today's list.");
 });
 
-test('m3: index 0 of the defend shell host keeps its pattern and is neutralised; a new last mapping waits for the debrief', () => {
+test('m3: the defend shell host mapping 0 keeps its original pattern and condition, and no mapping is added (the toast waits in the engine)', () => {
   const sc = JSON.parse(readFileSync(join(root, 'scenarios/ca12_visitor_tailgater_defend/scenario.json.erb'), 'utf8'));
   const lorna = sc.rooms.training_room.npcs.find((n) => n.id === 'lorna_easton');
   const maps = lorna.eventMappings;
   const m0 = maps[0];
   assert.equal(m0.completeTask, 'work_reception_desk');
   assert.equal(m0.eventPattern, 'global_variable_changed:episode_e12_visitor_tailgater_defend_defend_complete');
-  assert.equal(m0.condition, 'false');
-  const last = maps[maps.length - 1];
-  assert.equal(last.completeTask, 'work_reception_desk');
-  assert.equal(last.eventPattern, 'global_variable_changed:episode_e12_visitor_tailgater_defend_state');
-  assert.equal(last.condition, "data.value.done.includes('debrief')");
-  assert.equal(last.onceOnly, true);
-  assert.equal(maps.filter((x) => x.completeTask === 'work_reception_desk').length, 2);
+  assert.equal(m0.condition, 'value === true');
+  assert.equal(m0.onceOnly, true);
+  assert.equal(maps.length, 5, 'no mapping appended');
+  assert.equal(maps.filter((x) => x.completeTask === 'work_reception_desk').length, 1);
+  assert.equal(maps.filter((x) => x.condition === 'false').length, 0, 'no never-true mapping');
+});
+
+test('m2: a save from before the hi-vis global (no kit_ca12_hivis_caught) gets the neutral lines, not the let-in lines', () => {
+  for (const file of ['thandiwe_moyo_ambient.json', 'julian_sallow_ambient.json']) {
+    for (const key of [true, false]) {
+      const s = new Story(load(file));
+      s.variablesState.kit_defend_done = true;   // the round was finished; nothing else was written
+      s.variablesState.kit_key_caught = key;
+      s.ChoosePathString('ca12');
+      const out = [];
+      while (s.canContinue) out.push(s.Continue().trim());
+      assert.doesNotMatch(out.join(' '), /comms room|hi-vis/, file);
+    }
+  }
+  // A new game declares the global false: the let-in line plays. The scenario declares it, so the story is synced.
+  for (const f of ['ca12_visitor_tailgater_defend', 'ca12_visitor_tailgater']) {
+    const sc = JSON.parse(readFileSync(join(root, 'scenarios', f, 'scenario.json.erb'), 'utf8'));
+    assert.equal(sc.globalVariables.kit_ca12_hivis_caught, false, f);
+  }
 });
 
 test('m4: the ca12 episode and its full twin turn weakestFirst on', () => {

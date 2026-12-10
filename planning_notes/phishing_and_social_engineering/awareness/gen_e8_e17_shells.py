@@ -702,12 +702,11 @@ EPISODES = {
         'role_label': 'all staff',
         'defend_set': 'e12_reception_desk',
         'defend_host': 'lorna',
-        'complete_on_debrief': True,
         'cybok': [{'ka': 'HF', 'topic': 'Human Factors',
                    'keywords': ['Physical security', 'Social engineering', 'Security awareness', 'Tailgating']}],
         'defend': {
             'name': 'Visitor and tailgater: the reception desk',
-            'brief': "You're on a training day at Merrin & Sallow Architects. You're covering the reception desk, and visitors arrive one at a time: some are expected, some are not, and one or two are trying to talk their way in. Handle each one, and check or report anyone who pushes past a check. Checking or reporting when you're unsure is always fine and never marked down.",
+            'brief': "You're on a training day at Merrin & Sallow Architects. You're covering the reception desk, and visitors arrive one at a time: some are expected, some are not, and one or two are trying to talk their way in. Handle each one, and check or report anyone who pushes past a check. Checking first is always safe.",
             'endGoal': 'Work the reception desk at the training kiosk.',
             'aim': ('reception_desk_aim', 'Cover the reception desk', 'Work through the visitors at the reception desk at the training kiosk.'),
             'task': ('work_reception_desk', 'Work through the reception desk'),
@@ -1184,20 +1183,6 @@ def defend_only(ekey):
     sc = scenario(mission, d['name'], d['brief'], d['endGoal'], d['aim'], d['task'], done, globals_,
                   social, host, ink_name, d['kiosk'], d['conclusion'],
                   tier=office_kit.tier_of(row), kit_row=row)
-    if cfg.get('complete_on_debrief'):
-        # ca12 persona R1209 m3: the "Objective Complete" toast fired on the defend stage's `_complete`
-        # global and covered the result headline. Landed mapping indices never move or change, so index 0
-        # keeps its eventPattern and is neutralised with a condition that is never true; a new mapping
-        # appended LAST completes the task once the debrief stage is done (the state's `done` list gains
-        # 'debrief'; debriefSeen is only written for episodes with a step-away beat, which ca12 has none
-        # of), so the toast comes after the learner has read the result.
-        _maps = sc['rooms']['training_room']['npcs'][0]['eventMappings']
-        _m = _maps[0]
-        _task = _m['completeTask']
-        _m['condition'] = 'false'
-        _maps.append({'eventPattern': f'global_variable_changed:episode_{ep_id}_state',
-                      'condition': "data.value.done.includes('debrief')",
-                      'onceOnly': True, 'completeTask': _task})
     if cfg.get('host_position'):
         # ca19 persona R1 m6: the host stands where she would block the kiosk approach after her chat.
         # An episode may move her; HOST_POSITION (shared by every episode) stays as it is.

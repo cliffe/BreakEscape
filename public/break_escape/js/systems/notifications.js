@@ -29,13 +29,17 @@ export function shouldHoldNotification(type, panelOpen) {
  * Task and objective completions raised while an episode kiosk is the open minigame show at once
  * (options.overEpisode). The kiosk stays open from the brief to the debrief, so holding them until it
  * closes ticked the Write-half objectives about ten minutes after the send. Other panels, a modal
- * dialog or a second minigame on top still hold them.
+ * dialog or a second minigame on top still hold them, and so does the kiosk itself once its debrief
+ * (the result page) is on screen: those toasts show when it closes.
  */
 export function showsOverEpisode(options, win = (typeof window !== 'undefined' ? window : {})) {
     if (!options || options.overEpisode !== true) return false;
     const m = win.MinigameFramework?.currentMinigame;
     if (!m || m._ending || modalDialogOpen()) return false;
-    if (m._sceneType === 'episode-runner') return true;
+    // The debrief is the result page: a completion raised while it is up waits for the kiosk to close
+    // (ca12 persona R1209: "Objective Complete!" sat over the result headline). It then shows once the
+    // kiosk is gone, as any held toast does. Earlier stages still show it at once.
+    if (m._sceneType === 'episode-runner') return m._debriefShown !== true;
     // The mail client opened from the kiosk (its returnTo is the kiosk) counts as the kiosk
     return m._sceneType === 'mail-client' && m.params?.returnTo?.sceneType === 'episode-runner';
 }
