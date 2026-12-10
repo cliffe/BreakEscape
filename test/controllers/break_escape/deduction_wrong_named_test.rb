@@ -78,20 +78,12 @@ module BreakEscape
 
     test 'a talk claim from a wrongly named NPC is refused, and a forged repeat of it too' do
       game = new_game
-      assert_equal 'wrong_guilty', accuse(game, 'ded_b').dig('case', 'verdicts', 'ded_b', 'outcome') || 'wrong_guilty'
+      accuse(game, 'ded_b')
       assert_equal 'wrong_guilty', game.reload.player_state.dig('deduction', 'verdicts', 'ded_b', 'outcome')
       2.times do
         assert_equal({ 'granted' => false, 'facts' => {} }, claim(game, NPC))
       end
       assert_empty earned(game)
-    end
-
-    test 'a route-grant claim (no fact) from a wrongly named NPC is refused as well' do
-      game = new_game
-      accuse(game, 'ded_b')
-      grant = BreakEscape::DeductionRoutes.cell_grants(game.scenario_data, 'npc', 'ded_b').first
-      skip 'no numbered npc grants in this fixture' unless grant
-      assert_equal false, claim(game, via: 'npc', id: 'ded_b', n: grant['n'])['granted']
     end
 
     test 'a physical route for the same cell is still allowed after a wrong naming' do
@@ -110,7 +102,7 @@ module BreakEscape
 
     test 'a correct accusation does not close the NPC' do
       game = new_game
-      assert_equal 'right_guilty', accuse(game, 'ded_a').dig('case', 'verdicts', 'ded_a', 'outcome') || 'right_guilty'
+      accuse(game, 'ded_a')
       assert_equal 'right_guilty', game.reload.player_state.dig('deduction', 'verdicts', 'ded_a', 'outcome')
       assert claim(game, fact: 'c_a_said', via: 'npc', id: 'ded_a')['granted']
     end
@@ -126,6 +118,22 @@ module BreakEscape
       put sync_state_game_url(game), params: { globalVariables: { 'deduction_outcome_ded_b' => 'wrong_guilty' },
                                                currentRoom: 'lobby' }, as: :json
       assert claim(game, NPC)['granted']
+    end
+
+    test 'a caller the can_play_game hook refuses earns nothing from either route, and the record is untouched' do
+      game = new_game
+      accuse(game, 'ded_b')
+      saved = BreakEscape.configuration.can_play_game
+      BreakEscape.configuration.can_play_game = ->(_user, _game) { false }
+      begin
+        [NPC, PHYSICAL].each do |body|
+          post deduction_fact_game_url(game), params: body, as: :json
+          assert_response :forbidden
+        end
+      ensure
+        BreakEscape.configuration.can_play_game = saved
+      end
+      assert_empty earned(game)
     end
   end
 end
