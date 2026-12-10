@@ -8,7 +8,7 @@ import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
 import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet } from '../systems/interaction-walls.js';
-import { aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint } from '../systems/interaction-reach.js';
+import { aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
 import { shouldShowTutorialPrompt, removeCreditsLoadingCover } from '../ui/load-gates.js';
@@ -3316,6 +3316,38 @@ const pendingNpcTalk = createPendingTapUse({
     onStoppedShort: (npc) => npcWalkStoppedShort(npc),
     busy: () => tapWalkBusy()
 });
+// The all-sides stand point (interaction-reach.js npcStandPointAllSides) for a person, or null to keep `stand`.
+// One search over both tiers by real walk cost: a cell the walk cannot end out of reach at (22px), or one inside
+// 30px walked to with a tight arrival (2px) at a small extra cost, so a cell straight across a counter beats a long
+// walk round to the one behind it.
+function npcStandAllSides(npc, stand, feet) {
+    const pfm = window.pathfindingManager;
+    if (!pfm?.worldGrid || !pfm.worldGridBounds || !feet) return null;
+    const seatedKeys = pfm.seatedCellKeys?.();
+    return npcStandPointAllSides({
+        stand, standLineClear: lineClearFromFeet(stand), feet, start: pfm.findNearestWalkableStartCell?.(feet.x, feet.y),
+        centre: npcReachCentre(npc), radius: INTERACTION_RANGE, grid: pfm.worldGrid, bounds: pfm.worldGridBounds,
+        inReach: (c) => inReachFrom(c, npc, ARRIVAL_THRESHOLD + 2), inReachNear: (c) => inReachFrom(c, npc, 2),
+        wallClear: (c) => wallClearFrom({ x: c.x, y: c.y, half: feet.half }, npc),
+        berth: pfm._npcBerthBoxes?.() || [],
+        seated: seatedKeys?.size ? (cx, cy) => seatedKeys.has(`${cx},${cy}`) : null });
+}
+// Proof surface for the test bridge: the stand a real tap on her would walk to now ({x, y, arrival?}), or null
+window.__npcStandFor = (npc) => (window.player && npc ? npcStandAllSides(npc, npcLineStand(npc), playerFeet(window.player)) : null);
+// The line-based stand for a tap on her: npcStandPoint works in her reach frame (sprite centre to sprite centre), so a
+// tall or legacy sprite needs no feet-offset term of its own. The old 24px stop-short of a point 3px below her feet
+// ended 27 to 35px out. Through a wall, "stop short on my side" lands behind the wall: walk round to a spot on the
+// NPC's side instead (interaction-walls.js), with the same 22px cap and the reach the talk will use.
+function npcLineStand(npc) {
+    const p = window.player;
+    let stand = npcStandPoint({ playerSprite: { x: p.x, y: p.y }, playerFootD: playerFootD(p), npcCentre: npcReachCentre(npc),
+        bodyRect: npc._staticNpc ? npc.body : null, maxOffset: NPC_STAND_OFFSET });
+    if (!wallClearFrom(stand, npc)) {
+        stand = findClearStandPoint(npc, p, window.pathfindingManager, INTERACTION_RANGE,
+            { maxReach: NPC_STAND_OFFSET, centre: npcReachCentre(npc), reachOf: (c) => (inReachFrom(c, npc, ARRIVAL_THRESHOLD + 2) ? 0 : Infinity) }) || stand;
+    }
+    return stand;
+}
 // A far NPC: walk towards her to a stand point that cannot fall short of talk range (also the overlap
 // walk's hand-over, which is walk only: its next click decides, review R3 m1)
 function walkTowardNpc(npc, { walkOnly = false } = {}) {
@@ -3324,18 +3356,18 @@ function walkTowardNpc(npc, { walkOnly = false } = {}) {
     const p = window.player;
     if (!p) return;
     const feet = playerFeet(p);
-    // npcStandPoint works in her reach frame (sprite centre to sprite centre), so a tall or legacy sprite needs
-    // no feet-offset term of its own. The old 24px stop-short of a point 3px below her feet ended 27 to 35px out.
-    let stand = npcStandPoint({ playerSprite: { x: p.x, y: p.y }, playerFootD: playerFootD(p), npcCentre: npcReachCentre(npc),
-        bodyRect: npc._staticNpc ? npc.body : null, maxOffset: NPC_STAND_OFFSET });
-    // Through a wall, "stop short on my side" lands behind the wall:
-    // walk round to a spot on the NPC's side instead (interaction-walls.js). The same 22px cap, and the
-    // reach the talk will use (a static or seated NPC counts her body or seat).
-    if (!wallClearFrom(stand, npc)) {
-        stand = findClearStandPoint(npc, p, window.pathfindingManager, INTERACTION_RANGE,
-            { maxReach: NPC_STAND_OFFSET, centre: npcReachCentre(npc), reachOf: (c) => (inReachFrom(c, npc, ARRIVAL_THRESHOLD + 2) ? 0 : Infinity) }) || stand;
-    }
-    movePlayerToPoint(stand.x, stand.y);
+    let stand = npcLineStand(npc);
+    // A table between her and the player puts the line-based point inside it, and the walk would end out of range
+    // on the near side: search every side for the cell with the shortest real walk that is in talk range
+    // Not for a hostile one (a far tap must not lead her round a counter into melee) nor one in another room (no talk
+    // is armed there). A moving one is not re-checked on arrival: the existing retry step (npcRetryNext) covers a stand
+    // that fell a little short, and a longer chase after her is not wanted.
+    const hostile = !!(npc.npcId && window.npcHostileSystem?.isNPCHostile(npc.npcId));
+    const alt = !hostile && sameRoomFrom(feet, npc) ? npcStandAllSides(npc, stand, feet) : null;
+    let arrival = null;
+    window.__npcStandAllSides = { line: { x: stand.x, y: stand.y }, alt: alt ? { x: alt.x, y: alt.y } : null };   // read-only proof hook
+    if (alt) { stand = alt; arrival = alt.arrival || null; }
+    if (arrival) movePlayerToPoint(stand.x, stand.y, { arrival }); else movePlayerToPoint(stand.x, stand.y);
     // Talk on arrival: her own room only (a far person of another room is only walked towards)
     if (!walkOnly && sameRoomFrom(feet, npc)) pendingNpcTalk.arm(npc, Date.now());
 }

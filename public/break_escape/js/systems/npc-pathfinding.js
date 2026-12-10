@@ -450,6 +450,16 @@ export class NPCPathfindingManager {
     }
 
     /**
+     * The cells (as "cx,cy" keys) of every seated chair and sitter. The live grid leaves them out and each
+     * search blocks them again (findWorldPath, findNearestWalkableWorldCell avoidSeated); the tap's all-sides
+     * stand search reads them here so it does not pick or cross a seat.
+     */
+    seatedCellKeys() {
+        if (!this.worldGridBounds) return new Set();
+        return seatedBodyCellKeys(seatedAvoidBodies(), this.worldGridBounds);
+    }
+
+    /**
      * The cell boxes the player's search keeps clear round every movable NPC body (every room's
      * npcSprites, enabled, not immovable): 2 cells either side (1 for the player's width, 1 padding)
      * and 1 above and below, clamped to the grid. The one definition of the berth, shared by
