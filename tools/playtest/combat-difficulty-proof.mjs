@@ -10,7 +10,8 @@
 //       again (unchanged: nothing applies mid-fight), reloads the page (what a Respawn does) and reads it a third
 //       time (scaled).
 //   node tools/playtest/combat-difficulty-proof.mjs --port 3742 --mode bystander --game <id>
-//       punches the nearest calm NPC with a real F press and prints its damage, speed flag and bystander state.
+//       mashes real F presses on a calm NPC (--npc, else the nearest) and prints its damage per landed hit, the swing counters, the
+//       bystander flag and the difficulty. Needs a scenario without disableAttacks (ca* episodes set it: punches are refused there).
 import { createRequire } from 'node:module';
 import { readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -102,10 +103,45 @@ try {
       return best?.id;
     });
     out.npc = id; out.before = await readNpc(id);
+    out.attacksDisabled = await page.evaluate(() => window.gameScenario?.disableAttacks === true);
     await walkNear(id, 24);
     for (const k of [...held]) { await page.keyboard.up(k); held.delete(k); }
-    for (let i = 0; i < 4; i++) { await page.keyboard.down('f'); await page.waitForTimeout(80); await page.keyboard.up('f'); await page.waitForTimeout(500); }
+    // Face the NPC: tap the arrow toward it (a blocked step still turns the player)
+    for (let t = 0; t < 3; t++) {
+      const n = await page.evaluate((i) => { for (const r of Object.values(window.rooms || {})) { const s = (r.npcSprites || []).find((x) => x && x.npcId === i && !x.destroyed); if (s) return { x: s.x, y: s.y }; } return null; }, id);
+      const p = await me(); const dx = n.x - p.x, dy = n.y - p.y;
+      const key = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp');
+      await page.keyboard.down(key); await page.waitForTimeout(150); await page.keyboard.up(key); await page.waitForTimeout(100);
+    }
+    // Real F presses, 140 ms apart (as the live probe's mash policy), until the NPC is KO, the player is KO, or 40 s pass.
+    // The player stays where the walk stopped; the NPC chases and swings, and every HP drop is one landed hit.
+    await page.evaluate((i) => { window.npcCombat?.resetOutcomes?.(i); }, id);
+    const hits = []; let last = (await me()).hp; const t0 = Date.now(); let presses = 0; let hostileAfterFirst = null;
+    while (Date.now() - t0 < 40000) {
+      await page.keyboard.down('f'); await page.waitForTimeout(60); await page.keyboard.up('f'); presses++;
+      await page.waitForTimeout(80);
+      const st = await page.evaluate((i) => { const s = window.npcHostileSystem.getState(i); return { hp: window.playerHealth.getHP(), ko: s.isKO, hostile: s.isHostile }; }, id);
+      if (hostileAfterFirst === null && st.hostile) hostileAfterFirst = presses;
+      if (st.hp < last) hits.push(last - st.hp);
+      last = st.hp;
+      if (st.ko || st.hp <= 0) break;
+      if (arg('stand') && st.hostile) {
+        // --stand: the punch turned it hostile; now stand still and let it swing (3 landed hits or 25 s)
+        const t1 = Date.now();
+        while (Date.now() - t1 < 25000 && hits.length < 3) {
+          await page.waitForTimeout(100);
+          const hp = (await me()).hp; if (hp < last) hits.push(last - hp); last = hp;
+          if (hp <= 0) break;
+        }
+        break;
+      }
+    }
+    out.playerPos = await me(); out.npcPos = await page.evaluate((i) => { for (const r of Object.values(window.rooms || {})) { const s = (r.npcSprites || []).find((x) => x && x.npcId === i); if (s) return { x: s.x, y: s.y }; } return null; }, id);
+    out.presses = presses; out.hostileAfterPress = hostileAfterFirst; out.damagePerHit = hits;
+    out.counters = await page.evaluate((i) => window.npcCombat.outcomesFor(i), id);
+    out.npcKo = await page.evaluate((i) => window.npcHostileSystem.getState(i).isKO, id);
     out.after = await readNpc(id);
+    out.playerHpEnd = (await me()).hp;
   }
 } finally {
   for (const k of [...held]) await page.keyboard.up(k).catch(() => {});
