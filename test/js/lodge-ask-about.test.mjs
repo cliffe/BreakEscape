@@ -18,6 +18,14 @@ const TARGETS = {
     oduya_sleeve: ['oduya_have_1'], oduya_phone: ['oduya_where', 'oduya_have_1'], wrona_duffel: ['wrona_have_2'], wrona_bench: ['wrona_have_2'],
     hargreaves_copies: ['hargreaves_have_1'], hargreaves_phone: ['hargreaves_where', 'hargreaves_have_1'],
 };
+// The topics a shut asker loses: the forum gossip, the other-members ask and the favour offer (exact choice text).
+const GONE_WHEN_SHUT = {
+    quayle: ['Who here posts on the forum?', 'What do you make of the other members?', 'Is there anything I can fetch for you?'],
+    menon: ['Who here likes a drink on the quiet?', 'What do you make of the other members?', 'Need a hand with anything?'],
+    oduya: ['Has anyone brought anything interesting tonight?', 'What do you make of the other members?', 'Can I do anything for you tonight?'],
+    wrona: ['Do you follow the Society\'s forum?', 'What do you make of the other members?', 'Anything I can do for you?'],
+    hargreaves: ['Who runs the forum?', 'What do you make of the other members?', 'Do you need help with anything?'],
+};
 const others = (s) => NAMES.filter((x) => x !== s);
 const inkSrc = (s) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.ink`), 'utf8');
 const inkJson = (s) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8');
@@ -173,8 +181,9 @@ test('after a failure the ask, gossip and favour topics are gone and the others 
         assert.ok(open.includes('What do you make of the other members?'));
         assert.ok(!shut.includes('What do you make of the other members?'));
         const gone = open.filter((c) => !shut.includes(c));
-        assert.ok(gone.length >= 3, `${s}: ask, gossip and favour ask leave (${JSON.stringify(gone)})`);
-        assert.ok(shut.some((c) => /^\[?What's in|Never|I'll let you/.test(c)) || shut.length >= 3, `${s}: other topics stay`);
+        assert.deepEqual(gone, GONE_WHEN_SHUT[s], `${s}: exactly the gossip, ask and favour topics leave`);
+        assert.deepEqual(shut, open.filter((c) => !GONE_WHEN_SHUT[s].includes(c)), `${s}: every other topic stays, in order`);
+        assert.equal(shut.length, 8, `${s}: eight topics remain`);
         assert.ok(topics(s, { [`ded_l_${s}_named`]: true }).includes('What do you make of the other members?'), `${s}: open once named`);
         assert.ok(topics(s, { [`ded_l_${s}_wary`]: true }).includes('What do you make of the other members?'), `${s}: wary does not close it`);
         assert.ok(!topics(s, { deduction_closed: true }).includes('What do you make of the other members?'), `${s}: closed with the case`);
@@ -202,6 +211,24 @@ test('the heard greeting plays once, in the subject\'s own ink, and decides noth
     }
 });
 
+test('a first meeting: the heard greeting plays after the intro, from start, and only once', () => {
+    for (const s of NAMES) {
+        const a = play(s, { [`ded_l_${s}_heard`]: true }, 'start');
+        assert.equal(a.story.variablesState[`${s}_met`], true);
+        assert.equal(a.story.variablesState[`${s}_heard_noted`], true);
+        assert.equal(a.lines.filter((l) => /I hear/.test(l)).length, 1, `${s}: greeting once on start`);
+        assert.ok(a.lines.findIndex((l) => /I hear/.test(l)) > 0, `${s}: the intro plays first, then the greeting`);
+        // a second open of the hub, same story and variables: no repeat
+        a.story.ChoosePathString('hub');
+        const again = [];
+        while (a.story.canContinue) again.push(a.story.Continue().trim());
+        assert.equal(again.filter((l) => /I hear/.test(l)).length, 0, `${s}: no repeat from hub`);
+        // and a reload-style restart at start, now met: straight to the hub, no repeat
+        const b = play(s, { [`ded_l_${s}_heard`]: true, [`${s}_met`]: true, [`${s}_heard_noted`]: true }, 'start');
+        assert.equal(b.lines.filter((l) => /I hear/.test(l)).length, 0, `${s}: no repeat after reload`);
+    }
+});
+
 test('every ask knot grants a lead tip only; no ask line carries doom_add; parity of structure across the five', () => {
     for (const s of NAMES) {
         const src = inkSrc(s);
@@ -216,6 +243,19 @@ test('every ask knot grants a lead tip only; no ask line carries doom_add; parit
     }
 });
 
+test('rendered through the real ScenarioBinding, two seeds give different ask values (the template always draws from Kernel.rand)', () => {
+    const script = `require 'json'\nrequire '${join(root, 'lib/break_escape/scenario_binding.rb')}'\nt = File.read('${join(root, 'scenarios/eh_lodge/scenario.json.erb')}')\n`
+        + `out = [11, 22].map { |sd| srand(sd); JSON.parse(BreakEscape::ScenarioBinding.render(t))['globalVariables'] }\n`
+        + `puts JSON.generate(out.map { |g| g.select { |k, _| k.start_with?('lodge_ask_') } })`;
+    const r = spawnSync('/usr/bin/ruby', ['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    assert.equal(r.status, 0, r.stderr);
+    const [a, b] = JSON.parse(r.stdout);
+    assert.equal(Object.keys(a).length, 20);
+    const differ = Object.keys(a).filter((k) => a[k] !== b[k]).length;
+    assert.ok(differ >= 18, `seed 11 and seed 22 differ in ${differ} of 20 values`);
+    assert.ok(!/ask_rng|Random\.new/.test(readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8')), 'no fixed fallback stream');
+});
+
 test('independence on random seeds: per-pair values from the ERB behave as 20 independent draws', () => {
     const erb = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
     const line = erb.match(/<% (ask_values = .*?) %>/)[1];
@@ -223,7 +263,7 @@ test('independence on random seeds: per-pair values from the ERB behave as 20 in
     // A fixed list of 4,000 non-consecutive 32-bit seeds (splitmix-style walk from a constant; the list never changes).
     const seeds = []; let x = 0x9e3779b9;
     for (let i = 0; i < 4000; i++) { x = (Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) + 0x297a2d39) >>> 0; x ^= x >>> 12; x >>>= 0; seeds.push(x); }
-    const script = `require 'json'\nseeds = JSON.parse(STDIN.read)\n${namesLine}\nout = seeds.map { |sd| srand(sd); ask_rng = Kernel; ${line}; ask_values.values }\nputs JSON.generate(out)`;
+    const script = `require 'json'\nseeds = JSON.parse(STDIN.read)\n${namesLine}\nout = seeds.map { |sd| srand(sd); ${line}; ask_values.values }\nputs JSON.generate(out)`;
     const r = spawnSync('/usr/bin/ruby', ['-e', script], { input: JSON.stringify(seeds), encoding: 'utf8', maxBuffer: 1 << 26 });
     assert.equal(r.status, 0, r.stderr);
     const games = JSON.parse(r.stdout);

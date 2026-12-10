@@ -260,4 +260,18 @@ test('ask-about: a tip with source ask_about granted by an ink tag passes; one g
   // ask_about with no ink naming it
   const none = lint(withTip({ source: 'ask_about' }, null));
   assert.equal(hits(none, /ask_tip' is granted by nothing/).length, 1, none.join('\n'));
+  // a cell (deduction block) with source ask_about is not exempt: a chance-gated ask must not be its only award path
+  const cell = lint(withTip({ source: 'ask_about', deduction: { suspect: 'pierce' } }, story));
+  assert.equal(hits(cell, /ask_tip' is granted by nothing/).length, 1, cell.join('\n'));
+  // a tag inside a /* */ block comment cannot fire, so it does not count
+  const commented = lint(withTip({ source: 'ask_about' }, 'test/js/fixtures/social_osint/ask_about_commented_npc.json'));
+  assert.equal(hits(commented, /ask_tip' is granted by nothing/).length, 1, commented.join('\n'));
+});
+
+// ASK_ABOUT_PLAN 5: the real eh_lodge scenario prints no award-path error or warning for its ten lead tips.
+test('eh_lodge: the real validator run prints no DL18 or DL39 line for the lodge_lead_* facts', { skip }, () => {
+  const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/eh_lodge/scenario.json.erb')], { encoding: 'utf8', env });
+  const out = `${r.stdout}\n${r.stderr}`;
+  assert.ok(/eh_lodge|Scenario|error/i.test(out) && out.length > 200, 'the validator ran');
+  assert.deepEqual(out.split('\n').filter((l) => /DL18|DL39|granted by nothing/.test(l) && /lodge_lead_/.test(l)), []);
 });

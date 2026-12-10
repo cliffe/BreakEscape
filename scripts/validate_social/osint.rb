@@ -321,6 +321,7 @@ module ValidateSocial
 
     # `#grant_fact:<id>` tags in the NPC ink sources (ASK_ABOUT_PLAN slice 1). Only a tip whose `source` is
     # `ask_about` may count one as its award path (it has no cell, no OSINT element and no JSON action).
+    # Limit: a tag counts if it is in the file outside // and /* */ comments; the validator does not check that a knot reaches it.
     def self.ink_grants(ctx)
       out = Hash.new { |h, k| h[k] = [] }
       ValidateSocial.npc_records(ctx.json).each do |n|
@@ -381,7 +382,7 @@ module ValidateSocial
       Mail.facts(ctx).each do |fid, f|
         els = by_fact[fid]
         outside = hl.key?(fid) || calls.key?(fid) || reveals.key?(fid)
-        ask_about = f['source'] == 'ask_about' && inks.key?(fid)
+        ask_about = f['source'] == 'ask_about' && inks.key?(fid) && !f['deduction']
         if els.length > 1
           issues << err("fact '#{fid}' is granted by more than one OSINT element (#{els.map { |e| e[:id] }.join(', ')}); each fact has one award path, and the second page shows the same words unmarked")
         elsif els.length == 1

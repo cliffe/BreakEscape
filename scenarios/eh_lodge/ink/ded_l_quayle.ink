@@ -410,7 +410,7 @@ Prof. Harriet Quayle: Tomasz has a spare flask in his duffel. I saw it when he w
 ->->
 
 === quayle_says_wrona_bench ===
-Prof. Harriet Quayle: Tomasz keeps going out to the bench on the terrace. I've watched him all evening. #grant_fact:lodge_lead_wrona_bench
+Prof. Harriet Quayle: I passed Tomasz on my way to the bar. He was out on the terrace bench again. #grant_fact:lodge_lead_wrona_bench
 ~ se_intel_lodge_lead_wrona_bench = true
 ->->
 

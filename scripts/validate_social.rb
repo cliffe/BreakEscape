@@ -279,7 +279,9 @@ module ValidateSocial
   end
 
   def self.ink_lines(file)
-    File.readlines(file, encoding: 'UTF-8').each_with_index.reject { |l, _| l.lstrip.start_with?('//') }
+    # Whole-line // comments are dropped, and /* ... */ blocks are blanked (their newlines stay, so line numbers hold).
+    text = File.read(file, encoding: 'UTF-8').gsub(%r{/\*.*?\*/}m) { |m| m.gsub(/[^\n]/, '') }
+    text.lines.each_with_index.reject { |l, _| l.lstrip.start_with?('//') }
   end
 
   def self.arity(params)

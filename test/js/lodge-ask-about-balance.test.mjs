@@ -24,7 +24,7 @@ for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js'
 const D = await import(pathToFileURL(join(dir, 'systems/social-deduction.js')).href);
 
 const erbSource = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
-const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'puts ERB.new(STDIN.read).result(binding)'], { input: erbSource, encoding: 'utf8' });
+const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: erbSource, encoding: 'utf8' });
 assert.equal(r.status, 0, r.stderr);
 const sc = JSON.parse(r.stdout);
 const facts = sc.social.intelFacts;
