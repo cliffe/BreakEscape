@@ -75,7 +75,7 @@ test('an opened N/S door carves its own tile only: the wall tile beside it stays
     for (const cx of [10, 14, 15, 16]) assert.equal(pm.worldGrid[1][cx], 1, `cell ${cx} west of the door is wall`);
 });
 
-test('carveNSDoorOpening opens the same cells a rebuild leaves open round a door tile', () => {
+test('carveNSDoorOpening opens the door tile\'s interior columns only (pure, hard-coded cells)', () => {
     const grid = Array.from({ length: 12 }, () => new Array(40).fill(1));
     const r = carveNSDoorOpening(grid, { minX: 0, minY: 0, cols: 40, rows: 12, step: 8 }, 32, 8);
     assert.deepEqual([r.cx1, r.cx2], [5, 6]);
