@@ -725,6 +725,9 @@ export function npcStandPoint({ playerSprite, playerFootD = { x: 0, y: 0 }, npcC
     return walk(edgeStand) < walk(centreStand) ? edgeStand : centreStand;
 }
 
+/** The least cost bound, in cells, of the all-sides stand search */
+export const STAND_BOUND_FLOOR = 60;
+
 /**
  * The stand point for a tap on a person, searched on every side. `npcStandPoint` aims along the line from her to
  * the player, which lands inside a table when one lies between them; the walk then snaps to the nearest open cell,
@@ -783,7 +786,8 @@ export function npcStandPointAllSides({ stand, standLineClear = true, feet, star
         // Usable as it is: open floor, and not (in her berth with no direct line: the pathed walk avoids the berth,
         // finds no path to a goal in it and falls back to the nearest reachable cell, out of range). Same test as
         // standsInsideNpc in core/game.js
-        const gridOpen = grid[sc.cy]?.[sc.cx] === 0;
+        // Seated chair cells and sitters are left out of the grid but every search blocks them: not open floor either
+        const gridOpen = grid[sc.cy]?.[sc.cx] === 0 && !(seated && seated(sc.cx, sc.cy));
         const inBerth = sc.cx >= 0 && sc.cy >= 0 && sc.cx < cols && sc.cy < rows && avoided(sc.cx, sc.cy);
         if (gridOpen && !(inBerth && !standLineClear)) return null;
     }
@@ -819,8 +823,9 @@ export function npcStandPointAllSides({ stand, standLineClear = true, feet, star
     if (!start) return null;
     // Cost bound, in cells: a walk longer than 3x the straight distance to her plus 20 cells is not one a tap on a
     // person should take (it leads round a whole room), and a sealed-off NPC would otherwise flood every cell the
-    // player can reach, twice per tap. Past it the search ends and the caller keeps its own stand
-    const bound = 3 * Math.hypot(feet.x - centre.x, feet.y - centre.y) / step + 20;
+    // player can reach, twice per tap. Past it the search ends and the caller keeps its own stand. Floored at 60
+    // cells so a player close to her with a long table between them can still be led round it
+    const bound = Math.max(STAND_BOUND_FLOOR, 3 * Math.hypot(feet.x - centre.x, feet.y - centre.y) / step + 20);
     // Dijkstra over the grid. A wanted cell settled at cost d totals d + its extra; the search runs on until the
     // cheapest open cost reaches the best total, since a later cell can have a smaller extra
     const dist = new Float64Array(cols * rows).fill(Infinity);

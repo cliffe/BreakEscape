@@ -1655,17 +1655,17 @@ test('far door 8: a walk that keeps moving without progress is told it is blocke
 
 // ── tap on a person: the all-sides stand wiring in walkTowardNpc (R1 m4). Reverting game.js to a plain
 // movePlayerToPoint(stand) must fail these ──
-function standWorld({ blocked = [], berth = [], lineClear = true, hostile = [], feet = { x: 164, y: 320 }, seatedKeys = [] }) {
+function standWorld({ blocked = [], berth = [], lineClear = true, hostile = [], feet = { x: 164, y: 320 }, seatedKeys = [], start = null, roomOf }) {
     const COLS = 60, ROWS = 60, STEP = 8;
     const grid = Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
     for (const [x0, y0, x1, y1] of blocked) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) grid[y][x] = 1;
     const player = { x: feet.x, y: feet.y };
     const ben = npc('ben', 164, 160, { depth: 80 });
-    const w = world({ player, npcs: [ben], hostile });
+    const w = world({ player, npcs: [ben], hostile, ...(roomOf ? { roomOf } : {}) });
     w.win.pathfindingManager = {
         worldGrid: grid, worldGridBounds: { minX: 0, minY: 0, cols: COLS, rows: ROWS, step: STEP },
         _npcBerthBoxes: () => berth, hasPlayerLineOfSight: () => lineClear,
-        findNearestWalkableStartCell: (x, y) => ({ x, y }), seatedCellKeys: () => new Set(seatedKeys)
+        findNearestWalkableStartCell: (x, y) => start || ({ x, y }), seatedCellKeys: () => new Set(seatedKeys)
     };
     return { w, ben };
 }
@@ -1726,4 +1726,29 @@ test('stand wiring: a seated chair cell is never the stand', () => {
     const alt = w.win.__npcStandAllSides.alt;
     assert.ok(alt);
     assert.ok(!seatedKeys.includes(`${Math.floor(alt.x / 8)},${Math.floor(alt.y / 8)}`));
+});
+
+test('R2 m2 stand wiring: seat cells that are open in the grid are still never the stand (seated passed through)', () => {
+    const seatedKeys = [];
+    for (let y = 21; y <= 27; y++) for (let x = 8; x <= 32; x++) seatedKeys.push(`${x},${y}`);
+    const { w } = standWorld({ seatedKeys });   // no grid block: the line stand (row 23) is open floor but seated
+    w.tap(...NPC_FIGURE);
+    const alt = w.win.__npcStandAllSides.alt;
+    assert.ok(alt, 'the seated line stand is searched, not kept');
+    assert.ok(!seatedKeys.includes(`${Math.floor(alt.x / 8)},${Math.floor(alt.y / 8)}`));
+});
+
+test('R2 m2 stand wiring: an NPC in another room is not walked round a counter', () => {
+    const { w } = standWorld({ blocked: [[8, 21, 32, 27]], roomOf: (t) => (t.npcId ? 'r2' : 'r1') });
+    w.tap(...NPC_FIGURE);
+    assert.equal(w.win.__npcStandAllSides.alt, null);
+});
+
+test('R2 m2 stand wiring: the walk start from the pathfinder steers the stand', () => {
+    const west = standWorld({ blocked: [[8, 21, 32, 27]], start: { x: 20, y: 196 } });
+    west.w.tap(...NPC_FIGURE);
+    const east = standWorld({ blocked: [[8, 21, 32, 27]], start: { x: 300, y: 196 } });
+    east.w.tap(...NPC_FIGURE);
+    assert.ok(west.w.win.__npcStandAllSides.alt.x < 164, 'west start: west stand');
+    assert.ok(east.w.win.__npcStandAllSides.alt.x > 164, 'east start: east stand');
 });
