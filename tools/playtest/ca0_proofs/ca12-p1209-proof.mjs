@@ -23,6 +23,7 @@ const tapEntity = async (id) => {
   const pt = await L.page.evaluate((id) => {
     let s = null;
     for (const room of Object.values(window.rooms || {})) for (const o of Object.values(room.objects || {})) if (o && (o.scenarioData?.id === id || o.objectId === id)) s = o;
+    if (!s) for (const room of Object.values(window.rooms || {})) for (const n of (room.npcSprites || [])) if (n?.npcId === id && n.active !== false) s = n;
     if (!s) { const m = window.npcManager; s = m?.getNPC?.(id)?.sprite ?? m?.npcs?.get?.(id)?.sprite ?? m?.npcs?.[id]?.sprite ?? null; }
     if (!s) return null;
     const cam = window.player.scene.cameras.main, c = document.querySelector('canvas').getBoundingClientRect();
@@ -107,7 +108,7 @@ const band = await rect('.aw-band');
 step('4-result-page', { order, band, toastsNow: await L.page.evaluate(() => window.__toasts), g: await G() }); await shot('05_result_headline');
 if (!band) step('FAIL-no-aw-band', {});
 // Close the debrief: Finish (A, B) or the kiosk X (C). The completion toast must show after the close, not over the band.
-if (part === 'C') { const x = await L.page.evaluate(() => { const b = document.querySelector('#minigame-close, .minigame-close-button'); if (!b) return null; b.click(); return true; }); step('5-close-with-X', { clicked: x }); await sleep(900); }
+if (part === 'C') { const xb = await L.page.evaluate(() => { const b = [...document.querySelectorAll('.minigame-close-button, #minigame-close')].filter(b => b.getClientRects().length && b.getBoundingClientRect().width > 0).map(b => { const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, id: b.id, cls: b.className }; }); return b; }); step('5-X-candidates', { xb }); if (xb.length) await L.page.mouse.click(xb[0].x, xb[0].y); await sleep(900); }
 else { const fin = await clickBtn('^finish$'); step('5-finish', { clicked: fin }); }
 const frames = [];
 for (let i = 0; i < 10; i++) {
@@ -124,7 +125,8 @@ const overBand = toasts.filter(t => t.debriefUp);
 step('5b-toast', { toastsSeen: toasts.length, toasts: toasts.slice(0, 5), completeToastCount: completeToast.length, toastsWhileDebriefUp: overBand.length, PASS_notOverDebrief: overBand.length === 0 });
 const endQ = await L.page.evaluate(() => { const h = document.querySelector('.ending-check-heading'); return h ? { text: h.innerText, upper: getComputedStyle(h).textTransform, buttons: [...document.querySelectorAll('.ending-check-buttons button')].map(b => b.innerText) } : null; });
 step('5c-end-question', { endQ, PASS_episodeComplete: !!endQ && /episode complete/i.test(endQ.text) }); await shot('07_end_question');
-await clickBtn('keep looking around'); await sleep(1500); await shot('08_after_keep_looking'); step('6-after', { g: await G(), btns: await btns() });
+await clickBtn('keep looking around'); await sleep(1500); await shot('08_after_keep_looking'); await sleep(2500); step('6b-toasts-after-keep-looking', { toasts: await L.page.evaluate(() => window.__toasts), visible: await L.page.evaluate(() => [...document.querySelectorAll('#notification-container .notification')].map(e => (e.innerText || '').replace(/\n+/g, ' | ').slice(0, 100))) }); await shot('08b_toasts');
+step('6-after', { g: await G(), btns: await btns() });
 // Bystanders after the round: this is where the hi-vis answer must show in their lines.
 const post = {};
 for (const npc of ['kit_thandiwe_moyo', 'kit_julian_sallow']) { const t = await cTalk(npc); post[npc] = t.lines.map(l => l.text || l.choice); await shot(`09_${npc}`); }
