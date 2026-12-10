@@ -4342,9 +4342,15 @@ module ValidateSocial
     def self.dl47(d)
       out = []
       d.intel_facts.each do |id, f|
-        next unless f.is_a?(Hash) && f.key?('hearsay')
+        next unless f.is_a?(Hash)
 
-        out.concat(dl47_fact(d, id, f))
+        if f.key?('hearsay')
+          out.concat(dl47_fact(d, id, f))
+        elsif f.key?('debriefText')
+          # The server only reads debriefText from a hearsay fact (deduction_routes.rb), so here it is silently dropped
+          # (MCI B R3 m3). A fact whose `hearsay` key is mistyped lands in this branch too.
+          out << warn_("DL47: intel fact '#{id}' has `debriefText` but no valid `hearsay` block; the debrief ignores it and shows the default line")
+        end
       end
       out
     end
@@ -4382,6 +4388,8 @@ module ValidateSocial
         out << warn_("DL47: hearsay fact '#{id}' is already #{dl47_empty_state(d, h) == 'T' ? 'inked' : 'struck'} with no cell held (#{h['suspect']} has #{dl47_empty_state(d, h) == 'T' ? 'a clue count that pigeonhole settles' : "no cell in slot '#{clue['slot']}'"}); the player gets a free answer when it is heard")
       end
       if d.ded['boardView'] != 'icons'
+        # TODO(slice C): raise this to an error when no grid hearsay view is planned (MCI B R2 m6). EH and the lodge are
+        # icon boards; the warning names the cause and fires once per hearsay fact.
         out << warn_("DL47: hearsay fact '#{id}' is granted but boardView is not \"icons\" and only the icon board draws hearsay; the pencils never show")
       end
       out
@@ -4407,6 +4415,9 @@ module ValidateSocial
       out.map(&:strip).reject(&:empty?).uniq
     end
 
+    # Known gap (MCI B R2 m4): a surname that is also a reporting verb or common word ("Ada Mark" with "Mark added the
+    # totals.", "Ben Will" with "Will told nobody.") passes as a source. The lint only stops bare labels; if a cast gets
+    # such a name, add `hearsay.sourceForms` or require a claim of three or more words after the verb.
     # Reported speech: the source's name in one of its forms (an optional title before it), then a reporting verb as the
     # next word, then the claim in the same sentence: no bare statement after a sentence break, outside quoted speech.
     def self.dl47_reported?(text, forms)
@@ -4426,18 +4437,25 @@ module ValidateSocial
       !rest.match?(/[.!?]\s+[A-Z]/)
     end
 
-    ABBREVIATIONS = %w[St Mt Jr Sr vs etc approx Ltd Inc Co Ave Rd Mr Mrs Ms Dr Prof Capt Col Sgt].freeze
+    ABBREVIATIONS = %w[St Mt Jr Sr vs etc approx Ltd Inc Co Ave Rd].freeze
+    # A full stop after an abbreviation, title, initial or "p.m." is not a break, unless a sentence-starting word follows
+    # ("at 9 p.m. He hid it", "Ward B. He hid it", "a laptop etc. He hid them"), which is (MCI B R3 m1). Titles count
+    # only when capitalised ("the doctor. He hid it" is a break). A lint, not a proof: "9 p.m. Okoro hid it" passes.
+    SENTENCE_STARTERS = '(?:He|She|It|They|We|I|You|The|This|That|There|These|Those|His|Her|Their|Then|Now|A|An)'
+    NOT_BEFORE_STARTER = "(?!\\s+#{SENTENCE_STARTERS}\\b)".freeze
 
     # The claim with everything that is not a sentence break taken out of the break test (MCI B R2 m2): quoted speech in
     # double or single (UK) quotes, an ellipsis, a title or common abbreviation, "9 p.m." and a single-letter initial.
     # Apostrophes inside a word ("Ben's") never open a single-quoted span.
     def self.dl47_unbreak(rest)
+      ns = NOT_BEFORE_STARTER
       rest.gsub(/["\u201c][^"\u201d]*["\u201d]/, ' ')
           .gsub(/(?<![[:alnum:]])['\u2018][^'\u2018\u2019]*['\u2019](?![[:alnum:]])/, ' ')
           .gsub(/\.{2,}|\u2026/, ',')
-          .gsub(/\b([ap])\.m\./i, '\\1m')
-          .gsub(/\b(?:#{(TITLES + ABBREVIATIONS).join('|')})\./i) { |x| x.chomp('.') }
-          .gsub(/\b([A-Z])\./, '\\1')
+          .gsub(/\b([ap])\.m\.#{ns}/i, '\\1m')
+          .gsub(/\b(?:#{TITLES.join('|')})\.(?=\s+[A-Z])#{ns}/) { |x| x.chomp('.') }
+          .gsub(/\b(?:#{ABBREVIATIONS.join('|')})\.#{ns}/) { |x| x.chomp('.') }
+          .gsub(/\b([A-Z])\.#{ns}/, '\\1')
     end
 
     # What the hearsay state would be with no cell held (the D.hearsayState rules on an empty held set): 'F' when the
