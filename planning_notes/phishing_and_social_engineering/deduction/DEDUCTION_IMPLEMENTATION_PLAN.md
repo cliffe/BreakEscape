@@ -2963,14 +2963,14 @@ its effect. With a `fact`, the cell must exist, the claimed `{ via, id }` must b
 declared `routes`, and that route must be open: its `closedBy` global, if it names one (a fade's
 `deduction_faded_<fact>`, or a stake's bool), is not true in the stored globals. A fade therefore closes
 only the routes marked `closedBy` it, and a route without one still earns the cell (§3.6). Then, per
-`via`: `npc`, `npc_encountered?(id)` (For `npc`, a case that sets `stakes.wrongNameClosesTalk: true` (opt-in, default false) also refuses the claim from an NPC whose own suspect verdict is `wrong_guilty` (any guilty-valued kind; a wrong vouch, `missed_guilty`, never closes), but only once the player has been told the grade: `verdicts.reveal: "now"`, or the case disclosed (`rec.disclosed`). It reads the server's verdict record, not a client flag. Physical routes, and cells already earned (replays), stay open. The refusal is the ordinary `granted: false` answer.); `object` and `trigger`, the route's room passes
+`via`: `npc`, `npc_encountered?(id)`; `object` and `trigger`, the route's room passes
 `player_reached_room?`. The room is the `room` override, else `DeductionRoutes.room_of`
 (`lib/break_escape/deduction_routes.rb`, the same code DL8 uses), computed on demand from the loaded
 `scenario_data`, so no memo key is stored. A `trigger` route whose room is none (an item an NPC gives up
 only when knocked out, §8 *room of a route*) cannot pass, so DL30 makes it an error: a cell carried by
 such an item is awarded by the item's `revealsFacts` instead, which the server earns on the inventory add
 of the dropped item with no room check. `timer`, `osint`, `mail`, accepted (the last two match on `via` alone; DL30's `room` for them is for the author's own placing in DL8 and §6, the server never reads it). The favour route is granted only by
-`deduction/favour`. A refused claim answers `granted: false` and the browser logs it; an honest client
+`deduction/favour`. A case that sets `stakes.wrongNameClosesTalk: true` (opt-in, default false) also refuses an `npc` claim from an NPC whose own suspect verdict is `wrong_guilty` (any guilty-valued kind; a wrong vouch, `missed_guilty`, never closes), but only once the player has been told the grade: `verdicts.reveal: "now"`, or the case disclosed (`rec.disclosed`). It reads the server's verdict record, not a client flag. Physical routes, and cells already earned (replays), stay open. The refusal is the ordinary `granted: false` answer. A refused claim answers `granted: false` and the browser logs it; an honest client
 never hits it. This light check is best effort (§13.8): it stops reading
 the case out of the bootstrap, not a player who forges requests. Earned ids are kept in
 `player_state['deduction']['earned']` and unioned into `earned_fact_ids`, so the withholding steps and

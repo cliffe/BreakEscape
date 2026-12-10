@@ -94,5 +94,36 @@ module BreakEscape
       assert_not reveal['facts'].key?(HEARSAY_ID), 'the line is not smuggled in a cell entry'
       assert_equal LIE_LINE, game.deduction_bootstrap_keys['deductionReveal']['hearsayLines'][HEARSAY_ID]
     end
+
+    # MCI B R3 (m2): a feed post can name a hearsay fact (post['fact']); the entry that ships with the post must not
+    # carry debriefText (social_feed.rb feed_answer).
+    test 'a feed post naming a hearsay fact ships its entry without debriefText' do
+      scenario = with_debrief_text
+      npc = { 'id' => 'feed_poster', 'displayName' => 'Poster', 'npcType' => 'person',
+              'feed' => { 'site' => 'friendface', 'person' => 'poster',
+                          'posts' => [{ 'id' => 'p1', 'text' => 'Ded A says ded_b had the motive.', 'fact' => HEARSAY_ID }] } }
+      scenario['rooms'].values.first['npcs'] = Array(scenario['rooms'].values.first['npcs']) + [npc]
+      game = create(scenario)
+      answer = game.send(:feed_answer, npc, 'p1', 0, seq: 1)
+      assert_equal HEARSAY_ID, answer.dig('fact', 'id'), 'the post carries the hearsay entry'
+      entry = answer.dig('fact', 'entry')
+      assert_equal 'A says: B had the motive', entry['label']
+      assert_not entry.key?('debriefText'), 'debriefText stays server-side'
+      assert_not_includes answer.to_json, LIE_LINE
+    end
+
+    # MCI B R3 (m2): a case that is closed with its retry still due is not disclosed, so no reveal travels.
+    test 'a case closed with a retry due is not disclosed: no reveal and no hearsayLines' do
+      game = create(with_debrief_text)
+      rec = game.send(:deduction_record!)
+      rec['closed'] = true
+      rec['retry'] = 'due'
+      rec.delete('disclosed')
+      assert_nil game.deduction_reveal
+      keys = game.deduction_bootstrap_keys
+      assert_not keys.key?('deductionReveal')
+      assert_not_includes keys.to_json, 'hearsayLines'
+      assert_not_includes keys.to_json, LIE_LINE
+    end
   end
 end
