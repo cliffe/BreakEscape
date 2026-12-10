@@ -1,8 +1,10 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
 // Ravi Menon, volunteer webmaster and AV. A suspect. The same shape as every suspect (§2.2 parity; see
-// ded_l_quayle.ink's header). His show-me: the forum admin page, signed in as DeepOne. His gossip:
-// Wrona's flask (§5.1 ring). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. Cell grants sit only on a true thing
-// seen or heard first-hand. DL8: show-me and gossip grants are gated only on se_intel_<fact> and
+// ded_l_quayle.ink's header). His show-me: the forum admin page, signed in as DeepOne, priced at +5 influence (MCI F2: Not yet / Ask anyway, a rendered roll, closedBy Cold or his own refusal).
+// His gossip is hearsay only, shown from the first line and priced at +10: H7 (Tomasz carries a flask, true) and H8 (Tomasz was at the vestry door, an honest mistake:
+// Ravi saw a dark coat go down the corridor and took it for Tomasz's, which is why the debrief says he had it wrong). He states both flatly, the reason with the second.
+// Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Oduya. Recovery is physical (he picks up a dropped item of his). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. Cell grants sit only on a true thing
+// seen first-hand. DL8: show-me and gossip grants are gated only on se_intel_<fact> and
 // ded_l_menon_questions. ded_l_menon_wary is set by the scenario when he catches the player at his post.
 // lodge_got_cable is set by the cable's onPickup in the cloakroom. Resting point: hub.topics.
 // LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
@@ -13,6 +15,7 @@
 // final, the same text every time (never keyed on evidence). One named Narrator beat follows each #verdict,
 // with a branch for the tide already at the cap; the offline else stays silent. The favour line shows on the
 // first favour only, and the first wrong call says the every-call task is gone. Same lines in all five.
+EXTERNAL se_influence(delta, reason)
 VAR deduction_verdict_ded_l_menon = ""
 VAR deduction_outcome_ded_l_menon = ""
 VAR deduction_favour_ded_l_menon = false
@@ -31,6 +34,32 @@ VAR deduction_favour_ded_l_hargreaves = false // Server-written (I1: the favour 
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_menon_questions = 0
 VAR ded_l_menon_wary = false
+VAR ded_l_menon_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
+VAR ded_l_menon_cold = false // Synced scenario global (the Cold band; stays true while Burned)
+VAR ded_l_menon_burned = false // Synced scenario global
+VAR ded_l_menon_recovered = false // Synced scenario global
+VAR ded_l_menon_cascade_heard = false // Synced scenario global
+VAR ded_l_menon_show_refused = false // Synced scenario global (a failed push closes that request for the evening)
+VAR ded_l_menon_gossip_refused = false // Synced scenario global
+VAR menon_push_owed = false
+VAR menon_push_new = 0
+VAR lodge_push_menon_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
+VAR lodge_push_menon_gossip = 0 // Synced scenario global
+VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_cold = false // Synced scenario global
+VAR lodge_nar_burned = false // Synced scenario global
+VAR lodge_nar_cascade = false // Synced scenario global
+VAR lodge_nar_thaw = false // Synced scenario global
+VAR lodge_nar_push_ok = false // Synced scenario global
+VAR lodge_nar_hs_heard = false // Synced scenario global
+VAR se_intel_lodge_hs_menon_wrona_flask = false // Synced scenario global (hearsay H7)
+VAR se_intel_lodge_hs_menon_wrona_vestry = false // Synced scenario global (hearsay H8)
+VAR menon_cool_noted = false
+VAR menon_burned_noted = false
+VAR menon_cold_noted = false
+VAR menon_cascade_noted = false
+VAR menon_thaw_noted = false
+VAR menon_went_cold = false // This conversation only: a push just took them to Cold, before the global has synced back
 VAR ded_l_menon_named = false
 VAR se_intel_lodge_menon_online = false // Synced scenario global
 VAR se_intel_lodge_wrona_have_2 = false
@@ -74,15 +103,22 @@ VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
 VAR se_intel_lodge_lead_hargreaves_phone = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 
+=== function se_influence(delta, reason) ===
+// Fallback only: the real binding does the work.
+~ return 0
+
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { menon_met: -> hub }
 ~ menon_met = true
 Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug. Mind the cables, they bite.
+{ ded_l_menon_cascade_heard and not menon_cascade_noted and not ded_l_menon_burned and not ded_l_menon_named: -> hub }
 { ded_l_menon_heard and not menon_heard_noted: -> hub }
 -> hub.topics
 
 === hub ===
+~ menon_went_cold = false
+~ menon_push_owed = false
 {
 - ded_l_menon_named:
     { deduction_outcome_ded_l_menon == "right_guilty":
@@ -90,6 +126,39 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
     - else:
         Ravi Menon: Oh. You. I'm not showing you anything else, just so we're clear. #delivery: cold, hurt
     }
+- ded_l_menon_burned:
+    { not menon_burned_noted:
+        ~ menon_burned_noted = true
+        { not lodge_nar_burned:
+            ~ lodge_nar_burned = true
+            Narrator: They would tell you nothing more tonight, and their friends would hear why.
+        }
+    }
+    Ravi Menon: I've got nothing to say to you. Go and enjoy the evening somewhere else. #delivery: flat, final
+- ded_l_menon_cascade_heard and not menon_cascade_noted:
+    ~ menon_cascade_noted = true
+    { not lodge_nar_cascade:
+        ~ lodge_nar_cascade = true
+        Narrator: Word had got round. A friend of theirs was cooler with you too.
+    }
+    Ravi Menon: Delphine told me about you. I'll keep this quick. #delivery: guarded
+- ded_l_menon_cold:
+    { not menon_cold_noted:
+        ~ menon_cold_noted = true
+        { not lodge_nar_cold:
+            ~ lodge_nar_cold = true
+            Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
+        }
+    }
+    Ravi Menon: I've said what I'm going to say tonight. Sorry. #delivery: quiet, closed
+- ded_l_menon_recovered and not menon_thaw_noted:
+    ~ menon_thaw_noted = true
+    { not lodge_nar_thaw:
+        ~ lodge_nar_thaw = true
+        Narrator: A small kindness. They warmed to you a little.
+    }
+    Ravi Menon: Oh, you found that! Thanks, I'd given it up for lost.
+    Ravi Menon: Sorry I was short with you earlier. #delivery: sheepish
 - ded_l_menon_heard and not menon_heard_noted:
     ~ menon_heard_noted = true
     Ravi Menon: I hear you've been asking about me. You could just ask me. #delivery: a bit stung
@@ -99,7 +168,20 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 - deduction_verdict_ded_l_menon == "clear":
     Ravi Menon: My favourite person in the building. Don't tell the projector.
 - ded_l_menon_wary:
-    Ravi Menon: Oh. You. I've counted my cables, just so you know. #delivery: wary, trying to joke
+    { not menon_cool_noted:
+        ~ menon_cool_noted = true
+        { not lodge_nar_cool and ded_l_menon_influence <= -20:
+            ~ lodge_nar_cool = true
+            Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+        }
+        Ravi Menon: I'd rather have a bit less attention tonight, if that's all right. #delivery: wary, polite
+    - else:
+        { ded_l_menon_influence <= -10:
+            Ravi Menon: Oh. You again. Is this going to be quick? #delivery: wary, polite
+        - else:
+            Ravi Menon: Oh. You. I've counted my cables, just so you know. #delivery: wary, trying to joke
+        }
+    }
 - lodge_vestry_print == "lodge_print_b" and not menon_print_noted:
     ~ menon_print_noted = true
     Ravi Menon: Weird. The vestry log has me going in just now. I didn't. Must be the reader. Probably.
@@ -115,9 +197,9 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 + {not menon_talk_lecture} [How's the lecture going, from back here?] -> menon_talk_lecture
 + {not menon_talk_site} [You run the Society's website?] -> menon_talk_site
 + {not menon_talk_doors} [Did you put in the door system too?] -> menon_talk_doors
-* {not se_intel_lodge_menon_online} [Can I see how the forum works behind the scenes?] -> menon_show
-+ {not menon_ask_shut and ded_l_menon_questions > 0 and not se_intel_lodge_wrona_have_2} [Who here likes a drink on the quiet?] -> menon_gossip
-+ {ded_l_menon_questions > 0 and not menon_ask_shut and not deduction_closed and menon_ask_open()} [What do you make of the other members?] -> menon_ask_about
++ {not se_intel_lodge_menon_online and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_show_refused} [Can I see how the forum works behind the scenes?] -> menon_show
++ {not menon_ask_shut and not se_intel_lodge_hs_menon_wrona_flask and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_gossip_refused} [Who here likes a drink on the quiet?] -> menon_gossip
++ {ded_l_menon_questions > 0 and not menon_ask_shut and not ded_l_menon_cold and not menon_went_cold and not deduction_closed and menon_ask_open()} [What do you make of the other members?] -> menon_ask_about
 + {not menon_bag} [What's in the laptop bag?] -> menon_bag
 + {not menon_ask_shut and ded_l_menon_questions > 0 and not deduction_favour_ded_l_menon and not menon_asked and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [Need a hand with anything?] -> menon_favour_ask
 + {not menon_ask_shut and menon_asked and lodge_got_cable and not menon_given and not deduction_favour_ded_l_menon and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [I've brought your cable.] -> menon_favour_done
@@ -128,43 +210,144 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 
 === menon_talk_lecture ===
 ~ ded_l_menon_questions += 1
+{ not ded_l_menon_cold and not menon_went_cold:
+    ~ se_influence(5, "talk")
+}
 Ravi Menon: Forty slides of coral. I've seen them all twice, because slide nine keeps freezing on a very judgemental fish.
 Ravi Menon: The speaker thinks it's a sign. I think it's the adaptor.
 -> hub.topics
 
 === menon_talk_site ===
 ~ ded_l_menon_questions += 1
+{ not ded_l_menon_cold and not menon_went_cold:
+    ~ se_influence(5, "talk")
+}
 Ravi Menon: Website, forum, mailing list. Volunteer, so unpaid, so everyone's an expert on what I should fix next.
 Ravi Menon: Half the members still print their emails. I've stopped asking why.
 -> hub.topics
 
 === menon_talk_doors ===
 ~ ded_l_menon_questions += 1
+{ not ded_l_menon_cold and not menon_went_cold:
+    ~ se_influence(5, "talk")
+}
 Ravi Menon: The card readers and the vestry print reader, yes. Followed the manual, mostly. The manual was in three languages and none agreed.
 Ravi Menon: It logs every door. Which is great until somebody asks me to read the log.
 -> hub.topics
 
 === menon_show ===
 // Named: refused. A one-line divert, so the grant below stays gated only on its own fact (DL8 models
-// the opening, when nobody is named).
+// the opening, when nobody is named). Below +5 influence it is a push (Not yet / Ask anyway).
 { ded_l_menon_named: -> menon_show_refused }
-{ ded_l_menon_wary:
-    Ravi Menon: After earlier? Fine. Quick look, and hands off the keyboard. #delivery: reluctant
-}
+{ ded_l_menon_influence < 5: -> menon_show_price }
+-> menon_show_grant
+
+=== menon_show_grant ===
 Narrator: He tilted the laptop toward you: the forum's admin page, signed in as DeepOne. #grant_fact:lodge_menon_online
 ~ se_intel_lodge_menon_online = true
 Ravi Menon: That's me, the moderator. Very dramatic name. I didn't pick it. The founder did, in 2009.
+-> menon_push_close
+
+=== menon_show_price ===
+Ravi Menon: That's a big ask for someone I met an hour ago.
++ [Not yet.] -> hub.topics
++ [Ask anyway.] -> menon_show_push
+
+=== menon_show_push ===
+// The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
+{ lodge_push_menon_show <= push_odds(5 - ded_l_menon_influence): -> menon_show_push_ok }
+~ ded_l_menon_show_refused = true
+~ temp before = ded_l_menon_influence
+~ se_influence(-20, "push_failed")
+Ravi Menon: No. And please don't ask me again. #set_global:ded_l_menon_show_refused:true #delivery: firm, upset
+-> menon_stage_after(before - 20) ->
 -> hub.topics
+
+=== menon_show_push_ok ===
+~ temp before = ded_l_menon_influence
+~ se_influence(-10, "push_granted")
+~ menon_push_new = before - 10
+~ menon_push_owed = true
+Ravi Menon: Oh, fine. Since you're so keen. #delivery: reluctant
+-> menon_show_grant
 
 === menon_show_refused ===
 Ravi Menon: No. You don't get the tour any more. #delivery: cold
 -> hub.topics
 
 === menon_gossip ===
-Ravi Menon: Tomasz keeps a flask on him, on call or not. Saw him top it up in the AV cupboard. #grant_fact:lodge_wrona_have_2
-~ se_intel_lodge_wrona_have_2 = true
-Ravi Menon: Not judging. If I had to steer ships at midnight, I'd want a flask too.
+// Hearsay H7 (true) and H8 (an honest mistake). Priced at +10 influence, shown from the first line.
+{ ded_l_menon_influence < 10: -> menon_gossip_price }
+-> menon_gossip_grant
+
+=== menon_gossip_grant ===
+Ravi Menon: Tomasz keeps a flask on him, on call or not. Saw him top it up in the AV cupboard. #grant_fact:lodge_hs_menon_wrona_flask
+~ se_intel_lodge_hs_menon_wrona_flask = true
+Ravi Menon: And he was down by the vestry door when the tide bell rang. I saw a dark coat go down that corridor, and he's got one just like it. #grant_fact:lodge_hs_menon_wrona_vestry
+~ se_intel_lodge_hs_menon_wrona_vestry = true
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+}
+-> menon_push_close
+
+=== menon_gossip_price ===
+Ravi Menon: I don't gossip about people I've only just met.
++ [Not yet.] -> hub.topics
++ [Ask anyway.] -> menon_gossip_push
+
+=== menon_gossip_push ===
+// The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
+{ lodge_push_menon_gossip <= push_odds(10 - ded_l_menon_influence): -> menon_gossip_push_ok }
+~ ded_l_menon_gossip_refused = true
+~ temp before = ded_l_menon_influence
+~ se_influence(-20, "push_failed")
+Ravi Menon: No. And please don't ask me again. #set_global:ded_l_menon_gossip_refused:true #delivery: firm, upset
+-> menon_stage_after(before - 20) ->
 -> hub.topics
+
+=== menon_gossip_push_ok ===
+~ temp before = ded_l_menon_influence
+~ se_influence(-10, "push_granted")
+~ menon_push_new = before - 10
+~ menon_push_owed = true
+Ravi Menon: Oh, fine. Since you're so keen. #delivery: reluctant
+-> menon_gossip_grant
+
+// What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left (the
+// global syncs back only after this line, so it is worked out here).
+=== menon_push_close ===
+// After a granted push has given its information: the cost note and stage beat, once per evening.
+{ menon_push_owed:
+    ~ menon_push_owed = false
+    -> menon_push_ok_note(menon_push_new) ->
+}
+-> hub.topics
+
+=== menon_push_ok_note(new) ===
+{ not lodge_nar_push_ok:
+    ~ lodge_nar_push_ok = true
+    Narrator: It worked, but it cost you some goodwill.
+}
+-> menon_stage_after(new) ->
+->->
+
+=== menon_stage_after(new) ===
+{
+- new <= -40:
+    ~ menon_went_cold = true
+    { not lodge_nar_cold:
+        ~ lodge_nar_cold = true
+        ~ lodge_nar_cool = true
+        Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
+    }
+- new <= -20:
+    { not lodge_nar_cool:
+        ~ lodge_nar_cool = true
+        Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+    }
+}
+->->
 
 === menon_bag ===
 Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. Not showing you, sorry.
@@ -192,6 +375,9 @@ Narrator: You were holding Ravi's cable. You could give it back now, or keep it 
 
 === menon_favour_give ===
 ~ menon_given = true
+{ not ded_l_menon_cold and not menon_went_cold:
+    ~ se_influence(20, "favour")
+}
 Narrator: You handed him the cable. #deduction_favour
 Ravi Menon: Legend. Right, one good turn. Keep this to yourself.
 #give_item:cable:lodge_keepsake_menon
@@ -221,6 +407,9 @@ Ravi Menon: If anyone asks, could you not mention it? I'll fix it. Next week. Pr
 
 === menon_trust_go ===
 ~ temp tide_capped = doom_threshold_rite
+{ not ded_l_menon_cold and not menon_went_cold:
+    ~ se_influence(20, "vouch")
+}
 Narrator: You told him his secret was safe with you. #verdict:trust
 {
 - deduction_outcome_ded_l_menon == "right_clear":
@@ -539,5 +728,13 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 {
 - n <= 1: ~ return 75
 - n == 2: ~ return 50
+- else: ~ return 25
+}
+
+=== function push_odds(gap) ===
+// Odds (percent) by the gap between influence and the request's price: 5 or less 75, 6 to 15 50, more than 15 25.
+{
+- gap <= 5: ~ return 75
+- gap <= 15: ~ return 50
 - else: ~ return 25
 }

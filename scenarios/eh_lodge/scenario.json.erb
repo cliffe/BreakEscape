@@ -11,8 +11,8 @@
 <% ask_names = %w[quayle menon oduya wrona hargreaves] %>
 <% ask_values = ask_names.product(ask_names).reject { |a, s| a == s }.to_h { |a, s| ["lodge_ask_#{a}_#{s}", Kernel.rand(6000)] } %>
 <%# Push rolls (MCI plan 4.3): one roll per (suspect, priced request), 1..100, rendered once per game so a reload cannot reroll. F1 holds Quayle and
-    Hargreaves; F2 and F3 add the rest of the thirteen. Kernel#rand as above. %>
-<% push_reqs = { "quayle" => %w[show gossip], "hargreaves" => %w[show gossip] } %>
+    Hargreaves, F2 adds Menon and Oduya; F3 adds the rest of the thirteen. Kernel#rand as above. %>
+<% push_reqs = { "quayle" => %w[show gossip], "hargreaves" => %w[show gossip], "menon" => %w[show gossip], "oduya" => %w[show gossip] } %>
 <% push_values = push_reqs.flat_map { |n, rs| rs.map { |r| ["lodge_push_#{n}_#{r}", Kernel.rand(100) + 1] } }.to_h %>
 <%# The brass tide board mirrors the HUD to the tenth (LODGE_FIX_PLAN P1; doom.display scale 0.05, decimals 1): one variant per run of levels that read alike, first match wins. Lowest reachable level 14. %>
 <%
@@ -4073,7 +4073,7 @@ CREDITS
         "influence": { "global": "ded_l_menon_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
         "friend": "ded_l_oduya",
         "thresholds": [
-          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_menon_wary", "value": true } ] },
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_menon_wary", "value": true, "clearOnRearm": true } ] },
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_menon_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_menon_burned", "value": true }, { "type": "cascade" } ] }
         ],
@@ -4084,7 +4084,7 @@ CREDITS
         "influence": { "global": "ded_l_oduya_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
         "friend": "ded_l_menon",
         "thresholds": [
-          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_wary", "value": true } ] },
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_wary", "value": true, "clearOnRearm": true } ] },
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_burned", "value": true }, { "type": "cascade" } ] }
         ],
@@ -4293,7 +4293,8 @@ CREDITS
             {
               "via": "npc",
               "id": "ded_l_menon",
-              "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does"
+              "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
+              "closedBy": ["ded_l_menon_cold", "ded_l_menon_show_refused"]
             },
             {
               "via": "npc",
@@ -4372,7 +4373,8 @@ CREDITS
             {
               "via": "npc",
               "id": "ded_l_oduya",
-              "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does"
+              "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
+              "closedBy": ["ded_l_oduya_cold", "ded_l_oduya_show_refused"]
             },
             {
               "via": "npc",
@@ -4516,10 +4518,6 @@ CREDITS
             "id": "t_lodge_12",
             "place": "the smokers' bench on the terrace",
             "room": "lodge_terrace"
-          },
-          {
-            "via": "npc",
-            "id": "ded_l_menon"
           }
         ]
         }
@@ -4598,10 +4596,6 @@ CREDITS
             "id": "ded_l_hargreaves",
             "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
             "closedBy": ["ded_l_hargreaves_cold", "ded_l_hargreaves_show_refused"]
-          },
-          {
-            "via": "npc",
-            "id": "ded_l_oduya"
           }
         ]
         }
@@ -4906,7 +4900,7 @@ CREDITS
       "lodge_hs_menon_wrona_vestry": {
         "text": "Ravi says Tomasz was at the vestry door when the tide bell rang.",
         "label": "Ravi says: Tomasz was at the vestry",
-        "debriefText": "Ravi told you Tomasz was at the vestry door when the tide bell rang. He was out on the terrace; Ravi had it wrong.",
+        "debriefText": "Ravi told you Tomasz was at the vestry door when the tide bell rang. He was out on the terrace. The dark coat Ravi saw go down the vestry corridor was not Tomasz's.",
         "subject": "ded_l_wrona",
         "source": "ded_l_menon",
         "hearsay": {
@@ -6099,7 +6093,7 @@ CREDITS
     "ded_l_menon_burned": false,
     "ded_l_menon_recovered": false,
     "ded_l_menon_cascade_heard": false,
-    "ded_l_menon_lure": false,
+    "ded_l_menon_lure": "",
     "ded_l_menon_caught_n": 0,
     "ded_l_menon_caught_at": 0,
     "ded_l_menon_show_refused": false,
@@ -6110,7 +6104,7 @@ CREDITS
     "ded_l_oduya_burned": false,
     "ded_l_oduya_recovered": false,
     "ded_l_oduya_cascade_heard": false,
-    "ded_l_oduya_lure": false,
+    "ded_l_oduya_lure": "",
     "ded_l_oduya_caught_n": 0,
     "ded_l_oduya_caught_at": 0,
     "ded_l_oduya_show_refused": false,
@@ -6584,6 +6578,150 @@ CREDITS
       "_why": "MCI F1 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
       "condition": "globalVars.ded_l_hargreaves_lure === 'lodge_lv_hargreaves_4' && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true && globalVars.ded_l_hargreaves_cold === true",
       "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": -20, "reason": "thaw", "once": "ded_l_hargreaves_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_menon_1", "on": "item_dropped:lodge_lv_menon_1", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_menon_influence <= -20 && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_menon_lure", "value": "lodge_lv_menon_1" } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_1_cool", "on": "npc_picked_up:lodge_lv_menon_1", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_1' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold !== true && globalVars.ded_l_menon_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_1_cold", "on": "npc_picked_up:lodge_lv_menon_1", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_1' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": -20, "reason": "thaw", "once": "ded_l_menon_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_menon_2", "on": "item_dropped:lodge_lv_menon_2", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_menon_influence <= -20 && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_menon_lure", "value": "lodge_lv_menon_2" } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_2_cool", "on": "npc_picked_up:lodge_lv_menon_2", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_2' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold !== true && globalVars.ded_l_menon_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_2_cold", "on": "npc_picked_up:lodge_lv_menon_2", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_2' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": -20, "reason": "thaw", "once": "ded_l_menon_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_menon_3", "on": "item_dropped:lodge_lv_menon_3", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_menon_influence <= -20 && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_menon_lure", "value": "lodge_lv_menon_3" } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_3_cool", "on": "npc_picked_up:lodge_lv_menon_3", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_3' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold !== true && globalVars.ded_l_menon_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_3_cold", "on": "npc_picked_up:lodge_lv_menon_3", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_3' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": -20, "reason": "thaw", "once": "ded_l_menon_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_menon_4", "on": "item_dropped:lodge_lv_menon_4", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_menon_influence <= -20 && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_menon_lure", "value": "lodge_lv_menon_4" } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_4_cool", "on": "npc_picked_up:lodge_lv_menon_4", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_4' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold !== true && globalVars.ded_l_menon_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_4_cold", "on": "npc_picked_up:lodge_lv_menon_4", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_4' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": -20, "reason": "thaw", "once": "ded_l_menon_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_oduya_1", "on": "item_dropped:lodge_lv_oduya_1", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_oduya_influence <= -20 && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_oduya_lure", "value": "lodge_lv_oduya_1" } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_1_cool", "on": "npc_picked_up:lodge_lv_oduya_1", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_1' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold !== true && globalVars.ded_l_oduya_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_1_cold", "on": "npc_picked_up:lodge_lv_oduya_1", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_1' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": -20, "reason": "thaw", "once": "ded_l_oduya_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_oduya_2", "on": "item_dropped:lodge_lv_oduya_2", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_oduya_influence <= -20 && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_oduya_lure", "value": "lodge_lv_oduya_2" } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_2_cool", "on": "npc_picked_up:lodge_lv_oduya_2", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_2' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold !== true && globalVars.ded_l_oduya_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_2_cold", "on": "npc_picked_up:lodge_lv_oduya_2", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_2' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": -20, "reason": "thaw", "once": "ded_l_oduya_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_oduya_3", "on": "item_dropped:lodge_lv_oduya_3", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_oduya_influence <= -20 && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_oduya_lure", "value": "lodge_lv_oduya_3" } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_3_cool", "on": "npc_picked_up:lodge_lv_oduya_3", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_3' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold !== true && globalVars.ded_l_oduya_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_3_cold", "on": "npc_picked_up:lodge_lv_oduya_3", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_3' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": -20, "reason": "thaw", "once": "ded_l_oduya_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_oduya_4", "on": "item_dropped:lodge_lv_oduya_4", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_oduya_influence <= -20 && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_oduya_lure", "value": "lodge_lv_oduya_4" } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_4_cool", "on": "npc_picked_up:lodge_lv_oduya_4", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_4' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold !== true && globalVars.ded_l_oduya_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_4_cold", "on": "npc_picked_up:lodge_lv_oduya_4", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_4' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": -20, "reason": "thaw", "once": "ded_l_oduya_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
     },
     {
       "id": "t_lodge_raffle_toast_quayle",
