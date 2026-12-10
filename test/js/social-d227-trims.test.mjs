@@ -316,6 +316,6 @@ test('A3: the folded debrief names the tells of a let-in risky item "What gave t
     const w2 = [...c2.querySelectorAll('.aw-flag-word')].map((e) => e.textContent.trim());
     assert.ok(!w2.includes('What gave them away:'));
     // the stored progress list keeps the flag too (reload mid-debrief)
-    const { cleanAnswerList } = await import(pathToFileURL(join(js, 'minigames/episode-runner/episode-model.js', 'minigames/episode-runner/desk-mode.js')));
+    const { cleanAnswerList } = await import(pathToFileURL(join(js, 'minigames/episode-runner/episode-model.js')));
     assert.equal(cleanAnswerList([{ id: 'a', verdict: 'trust', flags: [], ms: 1, sheetless: true }])[0].sheetless, true);
 });
