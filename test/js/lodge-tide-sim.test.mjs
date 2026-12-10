@@ -489,7 +489,7 @@ test('the Dreamer variants: hidden, one KO global, EP3 numbers within the caps, 
         assert.ok(n.spriteSheet && n.spriteTalk, 'stand-in sprite and talk portrait');
     }
     // owner pick lodge_solved_finale: the dim Dreamer starts below its maximum, so its health bar opens part-full
-    assert.deepEqual([dreamer.dim.behavior.hostile.maxHP, dreamer.dim.behavior.hostile.startHP], [45, 30]);
+    assert.deepEqual([dreamer.dim.behavior.hostile.maxHP, dreamer.dim.behavior.hostile.startHP], [85, 55]);
     const a = (k) => dreamer[k].behavior.hostile.areaAttack;
     assert.deepEqual([a('dim').damage, a('dim').maxWaves], [10, 1]);
     assert.deepEqual([a('waking').damage, a('waking').cooldownMs], [12, 9000]);
@@ -730,9 +730,9 @@ const npcOf = (x, id) => x.rooms.lodge_undercroft.npcs.find((n) => n.id === id);
 const one = (from, to) => { assert.ok(erbSource.includes(from), `the ERB has ${from}`); return renderLodge([from, to]); };
 test('worst-case fallbacks: every switch renders, defaults match the plan, and each flips one thing', () => {
     const stands = (x) => npcOf(x, 'ded_l_manifest_stands').behavior.hostile;
-    assert.deepEqual([stands(sc).maxHP, stands(sc).attackDamage, stands(sc).areaAttack.rings, stands(sc).areaAttack.windUpMs, stands(sc).aggroDistance], [160, 6, 1, 2000, 96]);
+    assert.deepEqual([stands(sc).maxHP, stands(sc).attackDamage, stands(sc).areaAttack.rings, stands(sc).areaAttack.windUpMs, stands(sc).aggroDistance], [300, 6, 1, 2000, 96]);
     assert.deepEqual(rowsOf(sc).filter((id) => /doorman|figure_|backfire/.test(id)).sort(), ['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2'], 'staged: only the doormen come at Finish');
-    assert.equal(stands(one('<% fb_stands_hp = 160 %>', '<% fb_stands_hp = 200 %>')).maxHP, 200);
+    assert.equal(stands(one("<% fb_stands_hp = fb_dagon_hp['stands'] %>", '<% fb_stands_hp = 200 %>')).maxHP, 200);
     assert.equal(stands(one('<% fb_stands_damage = 6 %>', '<% fb_stands_damage = 12 %>')).attackDamage, 12);
     assert.equal(stands(one('<% fb_stands_rings = 1 %>', '<% fb_stands_rings = 2 %>')).areaAttack.rings, 2);
     const slow = one('<% fb_ring_windup_ms = 2000 %>', '<% fb_ring_windup_ms = 1500 %>');
@@ -1078,6 +1078,7 @@ test('undercroft leash: every hostile is leashed to its room (stepping out to th
 // presses land. Every NPC swings once per 2 s (defaultAttackCooldown 2000). The Dreamer's wave lands at the start and then once per (cooldown + wind-up).
 // The ceiling assumes every wave hits (no ward, no stepping out) and no blocking; the stages are fought in order, each pair killed weakest-hitter first.
 const COMBO = [10, 10, 25];
+const DAGON_MULT = 1.875; // every Dreamer tier's HP over the old 45/80/140/160 (now 85/150/260/300)
 const pressesFor = (hp) => { let d = 0, n = 0; while (d < hp) { d += COMBO[n % 3]; n++; } return n; };
 const ttk = (hp) => pressesFor(hp) / 0.7;
 const hostileOf = (id) => UNDER.npcs.find((n) => n.id === id).behavior.hostile;
@@ -1088,7 +1089,9 @@ function groupCost(ids) { // all of the group at once, killed one by one, the ha
     return cost;
 }
 function dreamerCost(id, { dodge = false } = {}) {
-    const h = hostileOf(id); const t = ttk(h.startHP || h.maxHP); const a = h.areaAttack;
+    // The boss fight (Dagon HP about x1.875, owner 10 Dec) is long because it has more health, not because it hits more: mashing cancels its swings (BE0 combat audit),
+    // and a live mashing run lost about 9 HP over the landing time. So the free-swing model here is charged the pre-boss fight length (HP / DAGON_MULT).
+    const h = hostileOf(id); const t = ttk((h.startHP || h.maxHP) / DAGON_MULT); const a = h.areaAttack;
     const waves = a.maxWaves ? a.maxWaves : 1 + Math.floor(t / ((a.cooldownMs + a.windUpMs) / 1000));
     return (h.attackDamage / 2) * t + (dodge ? 0 : waves * a.damage * (a.rings || 1));
 }
