@@ -4050,6 +4050,9 @@ export default class NPCManager {
    * Call this when removing an NPC or changing scenes
    */
   unregisterNPC(npcId) {
+    // A removed fighter's open wind-up and attack token go with it (combat slice 5)
+    window.npcCombat?.cancelAttack?.(npcId, 'phase');
+    window.npcCombat?.clearHold?.(npcId);
     if (!this.eventDispatcher) return;
 
     // Remove all event listeners for this NPC

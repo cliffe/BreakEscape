@@ -12,7 +12,7 @@ const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_esc
 globalThis.window = globalThis.window || {};
 const dataUrl = src => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 const { DoorGates } = await import(dataUrl(readFileSync(join(js, 'systems/door-gates.js'), 'utf8')));
-const { NPCPathfindingManager, nsDoorCornerCells, applyNSDoorCornerBlocks } = await import('../../public/break_escape/js/systems/npc-pathfinding.js');
+const { NPCPathfindingManager, nsDoorOpeningRange, nsDoorCornerCells, applyNSDoorCornerBlocks } = await import('../../public/break_escape/js/systems/npc-pathfinding.js');
 const { createEngineWorld } = await import('../../public/break_escape/js/systems/npc-needs.js');
 
 // ---- door-gates.shutGatesFor ------------------------------------------------------------------
@@ -54,7 +54,7 @@ test('shutGatesFor drops a gate that is open', () => {
 // ---- findWorldPath with passGatesFor ----------------------------------------------------------
 
 // 40x40 cells of 8 px. A wall of blocked rows 20..24 across the whole grid; the only opening is the
-// gate's doorway (tile x 3..4 at world (96,160), the door's 2x1 tiles) -- blocked until carved.
+// gate's doorway (the door tile x 3 at world (96,160), one tile wide) -- blocked until carved.
 function wallManager() {
     globalThis.window = globalThis.window || {};
     const pm = new NPCPathfindingManager({ time: { delayedCall() {} } });
@@ -113,12 +113,13 @@ test('findWorldPath: the carved cells are restored afterwards, also when calcula
     pm.worldPathfinder.calculate = calc;
 });
 
-test('_gateOpeningCells: an N/S gate covers its 2x1-tile opening; a side gate only the middle rows', () => {
+test('_gateOpeningCells: an N/S gate covers its one door tile (interior cells only); a side gate only the middle rows', () => {
     const pm = wallManager();
-    const ns = pm._gateOpeningCells(GATE);
-    const xs = ns.map(c => c.cx), ys = ns.map(c => c.cy);
-    assert.ok(Math.min(...xs) >= 12 && Math.max(...xs) <= 20, 'x span of the two door tiles');
-    assert.ok(Math.min(...ys) >= 20 && Math.max(...ys) <= 24, 'y span inside the wall rows');
+    const ns = pm._gateOpeningCells(GATE);   // door tile x 96..128, y 160..192 -> cells 12..15, rows 20..24
+    const xs = [...new Set(ns.map(c => c.cx))].sort((a, b) => a - b), ys = [...new Set(ns.map(c => c.cy))].sort((a, b) => a - b);
+    assert.deepEqual(xs, [13, 14], 'the door tile interior: one padding cell each side stays wall');
+    assert.deepEqual(ys, [20, 21, 22, 23, 24], 'the door tile rows plus one cell');
+    assert.deepEqual(nsDoorOpeningRange(pm.worldGridBounds, 96, 160), { cx1: 13, cx2: 14, cy1: 20, cy2: 24 }, 'the shared range');
     const side = pm._gateOpeningCells({ roomId: 'lobby', connectedRoom: 'hall', direction: 'east', side: true, x: 200, y: 100 });
     const rows = new Set(side.map(c => c.cy));
     assert.ok(side.length > 0);
@@ -322,7 +323,7 @@ test('findWorldPath (m1): a throw between the carve point and the search leaves 
     assert.equal(JSON.stringify(pm.worldGrid), before, 'restored after a late throw');
 });
 
-test('findWorldPath (m2): the N/S carve keeps the south-edge outer corners blocked, as a real open does', () => {
+test('findWorldPath (R1 M1): during the carve the wall tile beside the gate stays blocked', () => {
     const pm = wallManager();
     window.doorGates = { shutGatesFor: () => [GATE] };
     let inside;
@@ -330,13 +331,16 @@ test('findWorldPath (m2): the N/S carve keeps the south-edge outer corners block
     pm.worldPathfinder.calculate = () => {};
     search(pm, { passGatesFor: 'clerk' });
     const carved = JSON.parse(inside);
-    const cells = pm._gateOpeningCells(GATE);
-    const cy2 = Math.max(...cells.map(c => c.cy)), xs = cells.map(c => c.cx);
-    const cx1 = Math.min(...xs), cx2 = Math.max(...xs);
-    assert.equal(carved[cy2][cx1], 1, 'left corner re-blocked');
-    assert.equal(carved[cy2][cx2], 1, 'right corner re-blocked');
-    assert.equal(carved[cy2][cx1 + 1], 0, 'interior still open');
-    assert.equal(carved[cy2 - 1][cx1], 0, 'upper rows open');
+    for (let cy = 20; cy <= 24; cy++) {
+        for (const cx of [10, 11, 12, 15, 16, 17, 18, 19, 20, 21]) {
+            assert.equal(carved[cy][cx], 1, `cell (${cx},${cy}) beside the gate stays wall`);
+        }
+        for (const cx of [13, 14]) assert.equal(carved[cy][cx], 0, `cell (${cx},${cy}) inside the doorway is open`);
+    }
+    // the south-edge corner cells (nsDoorCornerCells) stay blocked, as in a real open
+    const k = nsDoorCornerCells(pm.worldGridBounds, 96, 160);
+    assert.equal(carved[k.cy2][k.cx1], 1, 'left corner');
+    assert.equal(carved[k.cy2][k.cx2], 1, 'right corner');
 });
 
 test('unlockRoomForNpc (R2 M2): the server answer decides the repeat, so restart and a second device announce correctly', async () => {
@@ -417,14 +421,9 @@ test('findWorldPath (R2 m3): a throw in the middle of the carve itself still res
     const pm = wallManager();
     window.doorGates = { shutGatesFor: () => [GATE] };
     const before = JSON.stringify(pm.worldGrid);
-    // the opening cells are written first; the corner loop then throws
-    let seenCarved = false;
-    pm._nsCornerCells = () => {
-        seenCarved = pm._gateOpeningCells(GATE).some(({ cx, cy }) => pm.worldGrid[cy][cx] === 0);
-        throw new Error('corner boom');
-    };
-    assert.throws(() => search(pm, { passGatesFor: 'clerk' }), /corner boom/);
-    assert.ok(seenCarved, 'the carve had already written cells when it threw');
+    // the opening yields two cells (written first), then throws part-way
+    pm._gateOpeningCells = function* () { yield { cx: 13, cy: 21 }; yield { cx: 14, cy: 21 }; throw new Error('carve boom'); };
+    assert.throws(() => search(pm, { passGatesFor: 'clerk' }), /carve boom/);
     assert.equal(JSON.stringify(pm.worldGrid), before, 'restored although the carve threw part-way');
 });
 

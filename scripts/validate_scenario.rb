@@ -241,6 +241,13 @@ def validate_json(json_data, schema_path)
   end
 
   schema = JSON.parse(File.read(schema_path))
+  # JSON Schema counts 2.0 as an integer (and so does the engine), but this gem's "integer" does not: give it the
+  # whole number, on a copy, so combat.maxAttackers 2.0 is judged as 2 (check_max_attackers does the range)
+  combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
+  if combat.is_a?(Hash) && combat['maxAttackers'].is_a?(Float) && combat['maxAttackers'].finite? &&
+     combat['maxAttackers'] == combat['maxAttackers'].floor
+    json_data = json_data.merge('combat' => combat.merge('maxAttackers' => combat['maxAttackers'].to_i))
+  end
   errors = JSON::Validator.fully_validate(schema, json_data, strict: false)
 
   errors + validate_grant_foothold_actions(schema, json_data)
@@ -709,6 +716,23 @@ def check_fight_difficulty(json_data)
   return [] if %w[story standard hard].include?(v)
 
   ["❌ ERROR: combat.fightDifficulty must be \"story\", \"standard\" or \"hard\" (got #{v.inspect})"]
+end
+
+# combat.maxAttackers (attack tokens, slice 5) must be a whole number from 1 to 8 (systems/attack-tokens.js).
+def check_max_attackers(json_data)
+  combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
+  return [] unless combat.is_a?(Hash) && combat.key?('maxAttackers')
+
+  v = combat['maxAttackers']
+  # The schema accepts 2.0 as an integer, and so does the engine (Number.isInteger), so a whole Float passes here too
+  whole = v.is_a?(Integer) || (v.is_a?(Float) && v.finite? && v == v.floor)
+  return ["❌ ERROR: combat.maxAttackers must be a whole number from 1 to 8 (got #{v.inspect})"] unless whole && v.between?(1, 8)
+
+  # Story means story: a story dial forces one attacker, so a larger count is dead weight on the story dial
+  if v > 1 && combat['fightDifficulty'] == 'story'
+    return ["⚠️ WARNING: combat.maxAttackers #{v.inspect} has no effect while combat.fightDifficulty is \"story\" (story gives 1 attacker); it applies on standard and hard"]
+  end
+  []
 end
 
 # behavior.hostile.poise (0 to 200) and staggerMs (200 to 2000) of combat rework slice 2, and guardReactivity (0 to 1)
@@ -10749,6 +10773,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_retired_keys') { check_retired_keys(json_data) }
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
+  run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_hostile_poise') { check_hostile_poise(json_data) }
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }
