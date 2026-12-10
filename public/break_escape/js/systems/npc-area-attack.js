@@ -45,6 +45,7 @@
 import { TILE_SIZE, MOVEMENT_SPEED, LIGHT_DEPTH, overlayDepth } from '../utils/constants.js';
 import { playerCanBeAttacked, attacksPausedByUI, minigameBlocksAttacks } from './npc-attack-guard.js';
 import { feetClear, playerFeet } from './interaction-walls.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 export const AREA_ATTACK_LIMITS = {
   radius: [1, 6],
@@ -75,11 +76,6 @@ export const AREA_TELL_BASE_DEPTH = 890;
 export const AREA_TELL_UNLIT_DEPTH = 8400;
 export function areaTellDepth() {
   return globalThis.window?.lightingSystem ? overlayDepth(AREA_TELL_BASE_DEPTH) : AREA_TELL_UNLIT_DEPTH;
-}
-
-/** A sprite that is gone: destroyed, inactive, or taken off its scene (Phaser clears scene on destroy). */
-export function spriteGone(sprite) {
-  return !sprite || sprite.destroyed === true || sprite.active === false || ('scene' in sprite && !sprite.scene);
 }
 
 const playSound = (key) => { try { globalThis.window?.soundManager?.play?.(key); } catch (e) { /* no sound */ } };
@@ -256,7 +252,7 @@ export class AreaTellView {
   /** Put the tell tint back if something else (a punch's flash) cleared it mid-wind-up. */
   keepTint(npcId, sprite) {
     const parts = this.tells.get(npcId);
-    if (!parts || spriteGone(sprite) || !sprite.setTint) return;
+    if (!parts || isGone(sprite) || !sprite.setTint) return;
     // A punch's hit flash restores the tint it found when it ends: leave it be until then
     if (globalThis.window?.spriteEffects?.activeTints?.has?.(sprite)) return;
     if (!sprite.isTinted || sprite.tintTopLeft !== AREA_TELL_COLOUR) sprite.setTint(AREA_TELL_COLOUR);
@@ -281,7 +277,7 @@ export class AreaTellView {
     parts.timers.forEach(t => t?.remove?.(false));
     parts.edge?.destroy?.();
     parts.fill?.destroy?.();
-    if (!spriteGone(sprite) && sprite.setTint) {
+    if (!isGone(sprite) && sprite.setTint) {
       const prev = parts.prevTint ?? null;
       // A punch flash running now recorded the tell's violet as its resting tint: hand it the
       // tint from before the tell instead, and let the flash put that back when it ends
@@ -328,7 +324,7 @@ export class NPCAreaAttacks {
    */
   holding(npcId, sprite) {
     if (!this.isWindingUp(npcId)) return false;
-    if (spriteGone(sprite)) { this.cancel(npcId, sprite); return false; }
+    if (isGone(sprite)) { this.cancel(npcId, sprite); return false; }
     this.deps.view?.keepTint?.(npcId, sprite);
     return true;
   }
@@ -354,7 +350,7 @@ export class NPCAreaAttacks {
    */
   tryStart(npcId, sprite, rawSpec) {
     const spec = this.specFor(rawSpec);
-    if (!spec || spriteGone(sprite)) return false;
+    if (!spec || isGone(sprite)) return false;
     const d = this.deps;
     const st = this.stateFor(npcId);
     if (st.winding) return false;
@@ -396,7 +392,7 @@ export class NPCAreaAttacks {
     const centre = st.centre;
     d.releaseNpc(npcId);
     // Knocked out, gone, or a conversation/cutscene opened: the wave fizzles, uncounted
-    if (spriteGone(sprite) || !d.npcAble(npcId) || !d.strikeAllowed()) {
+    if (isGone(sprite) || !d.npcAble(npcId) || !d.strikeAllowed()) {
       d.view?.clear(npcId, sprite);
       return 'cancelled';
     }

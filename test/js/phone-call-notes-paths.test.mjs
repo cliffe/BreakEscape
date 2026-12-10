@@ -6,6 +6,7 @@
 // Real ink (fixtures/phone_call_notes.json) through the real conversation class; the minigame's own
 // methods are lifted from the source and run on stubs for the UI, the voice and the NPC manager.
 // Run with: node --test test/js/phone-call-notes-paths.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

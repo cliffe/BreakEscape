@@ -4,6 +4,7 @@
 // hidden 3.6 tiles short of the door), and a needs worker would start its job at the sidestep.
 // The walk now carries on to the destination, with its owner and move id, and arrives once there.
 // Run with: node test/js/npc-bump-sidestep-arrival.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

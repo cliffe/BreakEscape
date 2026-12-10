@@ -14,6 +14,7 @@
  */
 import { seededRoll, conversationOpen } from './npc-needs.js';
 import { roomToneOn, USE_SOUND_SCALE } from './npc-office-visuals.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 export { roomToneOn };
 export const SPOT_SLOT_MS = 20000;
@@ -107,7 +108,7 @@ export class OfficeRoomTone {
         const out = { copier: null, deskPhone: false };
         for (const sp of Object.values(objs)) {
             const sd = sp?.scenarioData;
-            if (!sd || sp.destroyed) continue;
+            if (!sd || isGone(sp)) continue;
             if (!out.copier && (sd.officeType === 'copier' || COPIER_TYPES.includes(sd.type))) out.copier = sp;
             if (sd.deskPhone === true) out.deskPhone = true;
         }

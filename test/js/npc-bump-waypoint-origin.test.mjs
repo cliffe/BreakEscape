@@ -1,6 +1,7 @@
 // The avoidance waypoint inserted after a bump is built from the sprite's WORLD position, so it
 // must not have the room origin added again (m05 break room, origin -320,-128: the walker headed
 // 100+ px west, off route). Run with: node test/js/npc-bump-waypoint-origin.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

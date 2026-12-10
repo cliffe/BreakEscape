@@ -11,6 +11,8 @@
  * The caller hands in the room's objects (window.rooms[id].objects) and the player's feet.
  */
 
+import { isGone } from '../utils/phaser-alive.js';
+
 export const DEFAULT_RECEPTACLE_RADIUS_TILES = 1.25;
 const TILE_PX = 32;
 
@@ -34,7 +36,7 @@ export function receptacleOf(obj) {
 }
 
 const shown = (obj) => {
-    if (!obj || obj.active === false || obj.visible === false || obj.destroyed) return false;
+    if (!obj || obj.active === false || obj.visible === false || isGone(obj)) return false;
     const d = obj.scenarioData || {};
     return d.active !== false && d.visible !== false;
 };

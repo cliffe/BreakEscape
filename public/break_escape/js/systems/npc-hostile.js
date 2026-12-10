@@ -4,6 +4,7 @@ import { CombatEvents } from '../events/combat-events.js';
 import { getNPCDirection } from './npc-sprites.js';
 import { evaluateGlobalCondition } from '../utils/global-condition.js';
 import { startingHP, configuredHostileStats as resolveConfiguredHostileStats, createHostileState as buildHostileState, resolveFightDifficulty, scenarioAuthorsHostiles, FIGHT_DIFFICULTIES } from './hostile-config.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 const npcHostileStates = new Map();
 const KO_FACINGS = new Set(['down', 'up', 'left', 'right', 'down-left', 'down-right', 'up-left', 'up-right']);
@@ -518,7 +519,7 @@ function damageNPC(npcId, amount) {
       // Use animationcomplete event to ensure all frames play
       sprite.once('animationcomplete', (anim) => {
         console.log(`💀 Animation complete event fired for ${npcId}, anim key: ${anim.key}`);
-        if (anim.key.includes('death') && sprite && sprite.body && !sprite.destroyed) {
+        if (anim.key.includes('death') && sprite && sprite.body && !isGone(sprite)) {
           sprite.body.enable = false; // Disable physics body entirely
           console.log(`💀 Disabled physics body for ${npcId} after animation complete`);
         }
@@ -961,7 +962,7 @@ function dropNPCItems(npcId, afterSync = null, onlyIds = null) {
   const pm = window.pathfindingManager;
   const obstacles = [];
   for (const o of Object.values(room.objects || {})) {
-    if (!o || o.destroyed || o.active === false || o.visible === false || o === sprite) continue;
+    if (!o || isGone(o) || o.active === false || o.visible === false || o === sprite) continue;
     const w = o.displayWidth ?? o.width ?? 0, h = o.displayHeight ?? o.height ?? 0;
     if (!(w > 0) || !(h > 0)) continue;
     obstacles.push({ x: o.x - (o.originX ?? 0.5) * w, y: o.y - (o.originY ?? 0.5) * h, w, h });

@@ -7,6 +7,7 @@
 // phone-call-queue.test.mjs) now takes every scripted conversation, so they open one
 // at a time, in order.
 // Run with: node --test test/js/scripted-conversation-queue.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

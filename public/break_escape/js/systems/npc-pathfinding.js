@@ -16,6 +16,7 @@
 import { TILE_SIZE, PATHFINDING_STEP } from '../utils/constants.js';
 import { addDoorway } from './path-doorways.js';
 import { AVOID_CELL_COST, collectAvoidRects, avoidCells, crossesAvoidRect, roomFloorRect, onFloor, floorRingCells, seatedAvoidCells, seatedBodyCellKeys } from './path-avoid.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 const PATROL_EDGE_OFFSET = 2; // Distance from room edge (2 tiles)
 
@@ -113,7 +114,7 @@ function gateShowsOpen(body) {
 /** Seated chairs (seatedBy, held still): their bodies, which a seated NPC's body overlaps. */
 function seatedChairBodies() {
     const chairs = (typeof window !== 'undefined' && Array.isArray(window.chairs)) ? window.chairs : [];
-    return chairs.filter(c => c && !c.destroyed && c.seatedBy && c.body?.enable && c.body.immovable).map(c => c.body);
+    return chairs.filter(c => c && !isGone(c) && c.seatedBy && c.body?.enable && c.body.immovable).map(c => c.body);
 }
 
 /**
@@ -131,7 +132,7 @@ function seatedAvoidBodies() {
     const chairs = out.slice();
     for (const beh of mgr.behaviors.values()) {
         const b = beh?._seat ? beh.sprite?.body : null;
-        if (!b || !b.enable || !b.immovable || beh.sprite.destroyed) continue;
+        if (!b || !b.enable || !b.immovable || isGone(beh.sprite)) continue;
         if (chairs.some(c => b.left < c.right && b.right > c.left && b.top < c.bottom && b.bottom > c.top)) continue;
         out.push(b);
     }
@@ -636,7 +637,7 @@ export class NPCPathfindingManager {
         // north-east of Sanjay's seat). A seated chair may have moved since the grid was built.
         if (includeHeld && Array.isArray(window.chairs)) {
             for (const chair of window.chairs) {
-                if (chair && !chair.destroyed && chair.body) avoidBody(chair.body, true);
+                if (chair && !isGone(chair) && chair.body) avoidBody(chair.body, true);
             }
         }
     }
@@ -921,7 +922,7 @@ export class NPCPathfindingManager {
         for (const roomId in ((typeof window !== 'undefined' && window.rooms) || {})) {
             for (const s of window.rooms[roomId]?.npcSprites || []) {
                 const b = s?.body;
-                if (!b || !b.enable || s.active === false || s.visible === false || s.destroyed) continue;
+                if (!b || !b.enable || s.active === false || s.visible === false || isGone(s)) continue;
                 if (ko?.isNPCKO && s.npcId && ko.isNPCKO(s.npcId)) continue;
                 out.push({ left: b.left, top: b.top, right: b.right, bottom: b.bottom });
             }

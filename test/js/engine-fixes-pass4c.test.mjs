@@ -5,6 +5,7 @@
 //    says the right thing on each path
 //  - D2: event-triggered conversations keep the NPC's saved story state
 // Run with: node --test test/js/engine-fixes-pass4c.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

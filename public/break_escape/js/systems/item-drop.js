@@ -35,6 +35,7 @@
 
 import { receptaclesInRange } from './receptacle-drop.js';
 import { snapToTable, spriteRect, savedPosition, placedDepth, tableUnder, edgeCell, TABLE_DEPTH_STEP } from './table-drop.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 const TILE = 32;
 
@@ -42,7 +43,7 @@ const TILE = 32;
 export function roomTables(room, surfaces) {
     const out = [];
     for (const [key, sp] of Object.entries(room?.objects || {})) {
-        if (!sp || sp.destroyed || sp.active === false || sp.scenarioData?.type !== 'table') continue;
+        if (!sp || isGone(sp) || sp.active === false || sp.scenarioData?.type !== 'table') continue;
         const r = spriteRect(sp);
         if (!(r.w > 0) || !(r.h > 0)) continue;
         const front = surfaces?.sprites?.[sp.texture?.key]?.front;
@@ -55,7 +56,7 @@ export function roomTables(room, surfaces) {
 function roomObstacles(room, except) {
     const out = [];
     for (const sp of Object.values(room?.objects || {})) {
-        if (!sp || sp === except || sp.destroyed || sp.active === false || sp.visible === false) continue;
+        if (!sp || sp === except || isGone(sp) || sp.active === false || sp.visible === false) continue;
         if (sp.scenarioData?.type === 'table') continue;
         const r = spriteRect(sp);
         if (r.w > 0 && r.h > 0) out.push(r);
@@ -355,7 +356,7 @@ export function dropClearance(scene, room, except = null, player = null, rooms =
     for (const other of Object.values(rooms || {})) {
         if (!other) continue;
         for (const d of other.doorSprites || []) {
-            if (!d || d.destroyed || d.active === false) continue;
+            if (!d || isGone(d) || d.active === false) continue;
             const r = spriteRect(d);
             if (r.w > 0 && r.h > 0 && near(r)) out.avoid.push(r);
         }
@@ -367,7 +368,7 @@ export function dropClearance(scene, room, except = null, player = null, rooms =
     world?.staticBodies?.iterate?.(body => { if (keep(body)) add(body); });
     world?.bodies?.iterate?.(body => { if (keep(body) && body.immovable) add(body); });
     for (const sp of Object.values(room?.objects || {})) {
-        if (!sp || sp === except || sp.destroyed || sp.active === false || sp.visible === false) continue;
+        if (!sp || sp === except || isGone(sp) || sp.active === false || sp.visible === false) continue;
         if (sp.scenarioData?.takeable === true || sp.takeable === true) continue;
         const r = spriteRect(sp);
         if (r.w > 0 && r.h > 0 && Number.isFinite(sp.depth)) out.props.push({ ...r, depth: sp.depth });
@@ -611,7 +612,7 @@ export function dropInventoryItem(sprite) {
         // rest of the session: it goes back in the tray (returnToTray).
         obj._dropSync = new Promise((resolve) => {
             ensureDropTexture(scene, textureKey, (key) => {
-                if (!obj.scene || obj.destroyed) {
+                if (!obj.scene) { // torn down; active false alone means picked up (inventory.js), so not isGone here
                     if (room.objects?.[obj.objectId] === obj) delete room.objects[obj.objectId];
                     returnToTray(w, data);
                     resolve(false);

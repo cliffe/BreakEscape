@@ -2,6 +2,7 @@
 // timing, overhearing, hush, social compatibility (needsCompany), and the speech bubbles hiding
 // the action icon and thought bubble.
 // Run with: bin/test-js test/js/npc-social-pairing.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {

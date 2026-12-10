@@ -19,6 +19,7 @@
  */
 import { keyDown, keyUp, sleepFrames } from './input.js';
 import { COMBAT_CONFIG } from '../../config/combat-config.js';
+import { isGone } from '../../utils/phaser-alive.js';
 
 let _observer = null;
 const OPPORTUNITY_PX = 48;
@@ -26,7 +27,7 @@ const PUNCH_EVERY_MS = 140;
 
 const npcSprite = (npcId) => {
     for (const room of Object.values(window.rooms || {})) {
-        const s = (room.npcSprites || []).find((x) => x && x.npcId === npcId && !x.destroyed);
+        const s = (room.npcSprites || []).find((x) => x && x.npcId === npcId && !isGone(x));
         if (s) return s;
     }
     return null;

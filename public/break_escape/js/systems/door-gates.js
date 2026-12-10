@@ -109,6 +109,8 @@
  * the browser once a guard's route has loaded it.
  */
 
+import { isGone } from '../utils/phaser-alive.js';
+
 export const DEFAULT_GATE_RADIUS = 56;
 export const DEFAULT_GATE_HOLD_MS = 2500;
 // A gate opens for an openFor guard the moment he nears, UNLESS the player is
@@ -282,7 +284,7 @@ function npcSprite(npcId) {
     const w = W();
     const npc = w.npcManager?.npcs?.get?.(npcId) || w.npcManager?.getNPC?.(npcId);
     const s = npc?._sprite || npc?.sprite || w.npcBehaviorManager?.getBehavior?.(npcId)?.sprite;
-    return s && !s.destroyed && s.active !== false ? s : null;
+    return s && !isGone(s) && s.active !== false ? s : null;
 }
 
 function centreOf(s) {
@@ -303,10 +305,6 @@ function playerRect() {
 function currentPlayerRoom() {
     const w = W();
     return w.currentPlayerRoom || w.lastPlayerRoom || null;
-}
-
-function gone(s) {
-    return !s || s.destroyed || s.scene === null || s.active === false;
 }
 
 export class DoorGates {
@@ -384,7 +382,7 @@ export class DoorGates {
         const waiting = this.pending.get(key);
         if (waiting) {
             this.pending.delete(key);
-            for (const s of waiting) if (s !== sprite && !gone(s)) joining.push(s);
+            for (const s of waiting) if (s !== sprite && !isGone(s)) joining.push(s);
         }
         for (const s of joining) this._join(g, s);
         // An adopted sprite registered as no gate, so doors.js marked the doorway walkable
@@ -437,7 +435,7 @@ export class DoorGates {
 
     _prunePending() {
         for (const [key, set] of this.pending) {
-            for (const s of [...set]) if (gone(s)) set.delete(s);
+            for (const s of [...set]) if (isGone(s)) set.delete(s);
             if (!set.size) this.pending.delete(key);
         }
     }
@@ -537,7 +535,7 @@ export class DoorGates {
 
     _prune(g) {
         for (const s of [...g.sprites]) {
-            if (gone(s)) g.sprites.delete(s);
+            if (isGone(s)) g.sprites.delete(s);
         }
     }
 

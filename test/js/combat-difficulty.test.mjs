@@ -1,6 +1,7 @@
 // Fight difficulty dial (combat rework slice 1): resolution order, damage scaling of authored NPCs only,
 // bystanders untouched, HP never scaled, and the engine wrapper reading the Story toggle and scenario value.
 // Run with: bin/test-js test/js/combat-difficulty.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

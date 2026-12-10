@@ -3,6 +3,7 @@
 // its reload, the edge cell eaters stand on) and item-drop.js's room helpers on a stub room laid out
 // like test_needs_sims's kitchen (room_break: four smalldesk1 tables, 50x41, in a 2x2 block).
 // Run with: bin/test-js test/js/table-drop.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {

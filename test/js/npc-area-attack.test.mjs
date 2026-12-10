@@ -3,6 +3,7 @@
 // only inside the ring, the cooldown and the wave limit hold, the block global stops one
 // ring and is cleared, and an NPC without the key is untouched.
 // Run with: bin/test-js test/js/npc-area-attack.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,8 +15,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const {
     NPCAreaAttacks, normaliseAreaAttack, insideArea, minimumWindUpMs, AREA_ATTACK_LIMITS,
-    AreaTellView, areaTellDepth, AREA_TELL_UNLIT_DEPTH, pauseSafeClock, spriteGone, hitPlayer, defaultAreaDeps, AREA_SOUNDS, AREA_TELL_COLOUR
+    AreaTellView, areaTellDepth, AREA_TELL_UNLIT_DEPTH, pauseSafeClock, hitPlayer, defaultAreaDeps, AREA_SOUNDS, AREA_TELL_COLOUR
 } = await import(join(js, 'systems/npc-area-attack.js'));
+const { isGone: spriteGone } = await import(join(js, 'utils/phaser-alive.js'));
 const { LIGHT_DEPTH } = await import(join(js, 'utils/constants.js'));
 
 const TILE = 32;
@@ -335,12 +337,12 @@ test('the wave is also emitted per NPC (hostile_area_wave:<npcId>)', () => {
     assert.equal(r.log.find(e => e[1] === 'hostile_area_wave:dreamer')[2].outcome, 'hit');
 });
 
-test('spriteGone: destroyed, inactive or off its scene', () => {
+test('isGone (as the area attack uses it): inactive or off its scene', () => {
     assert.equal(spriteGone(null), true);
     assert.equal(spriteGone({ active: true, scene: {} }), false);
     assert.equal(spriteGone({ active: false, scene: {} }), true);
     assert.equal(spriteGone({ active: true, scene: undefined }), true);
-    assert.equal(spriteGone({ destroyed: true }), true);
+    assert.equal(spriteGone({ destroyed: true }), false, 'Phaser never sets destroyed, so it is not a signal');
 });
 
 test('a despawned sprite: no second ring, and holding() calls the wave off', () => {

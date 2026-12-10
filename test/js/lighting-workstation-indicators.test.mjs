@@ -3,6 +3,7 @@
 // blue dot while <id>_screen_locked, a breathing warm-white dot while <id>_owner_away, nothing
 // while the owner is at the desk. The screen's own record never changes.
 // Run with: node test/js/lighting-workstation-indicators.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';

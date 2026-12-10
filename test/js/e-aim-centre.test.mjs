@@ -9,6 +9,7 @@
 //   - The E label (info-label.js) names what E would open.
 //
 // Run with: node test/js/e-aim-centre.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

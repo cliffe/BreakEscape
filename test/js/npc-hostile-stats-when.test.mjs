@@ -3,6 +3,7 @@
 // (applyRestoredStats / announceRestoredHostile re-read the condition). Without the key
 // (or with no match) applyHostileStats gets exactly the base numbers: the DT4 row.
 // Run with: bin/test-js test/js/npc-hostile-stats-when.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

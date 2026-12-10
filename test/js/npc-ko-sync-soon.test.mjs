@@ -4,6 +4,7 @@
 // animation, drops and KO listeners, so a throw in any of them cannot cancel it (R1 n3);
 // the debounced sync it arms runs later and carries the globalVarOnKO.
 // Run with: node --test test/js/npc-ko-sync-soon.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

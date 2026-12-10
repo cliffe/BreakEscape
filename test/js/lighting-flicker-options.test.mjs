@@ -1,6 +1,7 @@
 // Faulty panel flicker options (lighting.flicker as true or an object): true unchanged,
 // the object form, photosensitivity clamps and reduced motion. Run with: node test/js/lighting-flicker-options.test.mjs
 // (or node --test on the same file; bin/test-js runs it).
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
