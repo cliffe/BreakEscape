@@ -54,7 +54,7 @@ test('slice 6 authored pins: crowd, deep ones and backfire figures', () => {
     }
     for (const id of ['ded_l_deep_1', 'ded_l_deep_2', 'ded_l_deep_3']) {
         const h = hostile(id);
-        assert.deepEqual([h.attackDamage, h.attackCooldown, h.fightStyle, h.maxHP], [7, 3000, 'slugger', 30], id);
+        assert.deepEqual([h.attackDamage, h.attackCooldown, h.fightStyle, h.maxHP], [7, 3500, 'slugger', 30], id);
     }
     for (const id of ['ded_l_backfire_a', 'ded_l_backfire_b']) {
         const h = hostile(id);
@@ -74,8 +74,8 @@ test('the deep ones keep their own damage and cooldown whatever the crowd keys a
     const x = flip([['<% fb_crowd_damage = 5 %>', '<% fb_crowd_damage = 9 %>'], ['<% fb_crowd_cooldown = 3600 %>', '<% fb_crowd_cooldown = 1000 %>']]);
     const of = (id) => x.find((n) => n.id === id).behavior.hostile;
     assert.deepEqual([of('ded_l_robed_doorman_1').attackDamage, of('ded_l_robed_doorman_1').attackCooldown], [9, 1000], 'the flip reaches the crowd');
-    for (const id of ['ded_l_deep_1', 'ded_l_deep_2', 'ded_l_deep_3']) assert.deepEqual([of(id).attackDamage, of(id).attackCooldown], [7, 3000], id);
-    const y = flip([['<% fb_deep_damage = 7 %>', '<% fb_deep_damage = 8 %>'], ['<% fb_deep_cooldown = 3000 %>', '<% fb_deep_cooldown = 2500 %>']]);
+    for (const id of ['ded_l_deep_1', 'ded_l_deep_2', 'ded_l_deep_3']) assert.deepEqual([of(id).attackDamage, of(id).attackCooldown], [7, 3500], id);
+    const y = flip([['<% fb_deep_damage = 7 %>', '<% fb_deep_damage = 8 %>'], ['<% fb_deep_cooldown = 3500 %>', '<% fb_deep_cooldown = 2500 %>']]);
     const oy = (id) => y.find((n) => n.id === id).behavior.hostile;
     assert.deepEqual([oy('ded_l_deep_1').attackDamage, oy('ded_l_deep_1').attackCooldown, oy('ded_l_robed_doorman_1').attackDamage], [8, 2500, 5]);
 });

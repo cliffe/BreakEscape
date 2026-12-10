@@ -1226,7 +1226,7 @@ test('worst-case arithmetic: no stage alone is a KO; the worst reachable run is 
         assert.ok(r.carefulSerial < 100, `${r.name}: careful, one at a time ${r.carefulSerial.toFixed(1)} HP`);
     }
     // the risen tier as the plan wrote it (doormen, one figure, its Dreamer, every wave taken) is under one bar. The routes that add the deep ones, the
-    // backfires and a second figure to it are the todo test below: they do not hold at the shipped values (BE0 call, slice 6 R2).
+    // backfires and a second figure to it are held by the split test below (defence under 100, none under 200).
     const risen = groupCost(STAGES.doormen) + groupCost(['ded_l_robed_figure_1']) + dreamerCost('ded_l_manifest_risen');
     assert.ok(risen < 100, `risen worst case ${risen.toFixed(1)} HP`);
     assert.ok(dreamerCost('ded_l_manifest_waking') < 60 && dreamerCost('ded_l_manifest_dim') < 40);
@@ -1237,19 +1237,28 @@ test('worst-case arithmetic: no stage alone is a KO; the worst reachable run is 
     const crowdBurst = Math.max(burstOf(STAGES.doormen), burstOf(STAGES.figures), burstOf(STAGES.sent), dpsOf('ded_l_manifest_stands'));
     assert.ok(crowdBurst <= 4, `the most that hits at once now is ${crowdBurst} HP/s`);
 });
-// Slice 6 R2, stop-and-ask: with the deep ones counted, two of them at 7 a swing on a 3000 ms cycle land 4.67 HP/s at once, over the 4 HP/s burst ceiling,
-// and the risen tier's "under one bar with every wave taken" fails on every risen route that has more than the doormen and one figure (the risen Dreamer
-// alone is 66.9). todo: the numbers are in the build handover for BE0; this test starts passing when the values (or the invariant) are settled.
-test('slice 6 R2 open: the deep ones keep the burst ceiling (4 HP/s) and every risen route stays under one bar with no defence', { todo: 'BE0 call: see the slice 6 R2 handover' }, () => {
+// Slice 6 R2, BE0's call: deep ones hit hard but slowly (7 a swing, 3500 ms cooldown), so two at once land 4.0 HP/s, inside the burst ceiling.
+// The risen invariant is split the way the stands one is. Why: the risen Dreamer's no-defence term (66.9 on its own) is replaced in slice 7, and the
+// owner's design is that reading and blocking is the intended play, so no deep-one value could keep every risen route under one bar with no defence at all
+// (deep damage 0 still leaves 115.6 on the figure + backfire + favour routes). With defence (parry half, block the rest, rings dodged) every reachable
+// risen route stays under one bar; with none, under two. The older narrow check (doormen, one figure, the risen Dreamer, under 100) stays above.
+test('slice 6 R2: the deep ones keep the burst ceiling, and every risen route is under one bar with defence and under two bars without', () => {
     assert.ok(burstOf(STAGES.deep) <= 4, `two deep ones at once ${burstOf(STAGES.deep).toFixed(2)} HP/s`);
-    const over = ROUTES.filter((r) => r.dreamer.endsWith('risen') && r.total >= 100);
-    assert.equal(over.length, 0, `${over.length} risen routes over one bar, worst ${Math.max(...over.map((r) => r.total)).toFixed(1)}`);
+    const risen = ROUTES.filter((r) => r.dreamer.endsWith('risen'));
+    assert.ok(risen.length >= 10, `${risen.length} risen routes`);
+    assert.ok(risen.some((r) => r.groups.some((g) => stageOf(g) === 'deep')), 'the risen routes include the deep ones');
+    assert.ok(risen.some((r) => r.total >= 100), 'and without defence some of them pass one bar, so the split matters');
+    for (const r of risen) {
+        assert.ok(r.careful < 100, `${r.name}: risen, with defence ${r.careful.toFixed(1)} HP`);
+        assert.ok(r.carefulSerial < 100, `${r.name}: risen, with defence, one at a time ${r.carefulSerial.toFixed(1)} HP`);
+        assert.ok(r.total < 200, `${r.name}: risen, no defence ${r.total.toFixed(1)} HP`);
+    }
 });
 test('the sim model: token throughput scales the swing rate (never drops an attacker), and a guarded rest floor is in the cadence', () => {
     const m = model;
     assert.equal(m.cycleMs('ded_l_robed_doorman_1'), 3600); // a brawler swing is 1250 ms; the cooldown is longer than the floor
     assert.equal(m.cycleMs('ded_l_backfire_a'), 650 + 750 + 1600); // guarded: recovery 1000 + 600 rest floor beats the default 2000 cooldown
-    assert.equal(m.cycleMs('ded_l_deep_1'), 3000);
+    assert.equal(m.cycleMs('ded_l_deep_1'), 3500);
     // two slugger swings holding tokens 1650 of every 3000 ms each want 1.1 tokens: under 2, so nothing is trimmed; five brawlers at 1250 / 1650 would be
     const lone = m.groupCost(['ded_l_deep_1'], { cleave: 0 });
     const three = m.groupCost(STAGES.deep, { cleave: 0 });
