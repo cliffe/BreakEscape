@@ -82,3 +82,49 @@ Scripts: `tools/video/takes/sis01/`, `tools/video/takes/sis02/`; rows and hazard
 ## Round 2 amendments (folded)
 
 R1 reviews: `sis_pair_trailer_script_review_R1_sell.md` and `_R1_timing.md`. All five amendments are in the table above: end line is Sarah de301f (clip cached; take scripts t01_cutscene and t05 fixed separately); sis02 opens on "normal" with the hydrogen line moved after a "Before the / Gas Alarm" card; the Emergency Shutdown card and side_b are out; ransom hold 6.5 s and the montage splits are in; the owner (7 Dec) confirmed CutScene then Noir, no VO, the de301f end line at 2x, and the ransom wallet/group name staying mosaicked.
+
+
+## Round 3 (10 Dec): owner verdict on v1 was "Revise"
+
+Owner changes: (1) no burned captions on 16:9, `.srt` kept, 9:16 and 1:1 keep burned captions; (2) add narrator VO that names cyber-physical security, where physical meets Cyber Security: incident response, risk management and security-informed safety; (3) the crescendo quick cuts (shots c1 to c13, 47.20 to 50.50 s) carry no game audio, music only. (1) and (3) are done in both edit lists (`caption["16:9"]` false on every captioned shot, c1 to c13 at -120 dB). This section is only the VO proposal. Nothing is voiced until the reviews below pass.
+
+This overrides the earlier "no VO" recommendation (owner question 1). The recipe cap on narrator use (title and end card only) is lifted by the owner's request for this round; the VO is kept to three short lines over footage, never on a bullet slide or card text.
+
+Thread in one sentence: when a cyber attack reaches a ward or a plant, the player has to respond to the incident, weigh the risk and keep people safe at once.
+
+### Voice
+
+Sulafat, gemini-3.8-flash-tts, en-GB, the style the Cyber Aware trailers use: `A calm, warm British presenter introducing a training course. Friendly and assured, unhurried, lightly smiling; clear standard Southern British English.` Generator `tools/video/scripts/narrate.rb`, trim and level `tools/video/scripts/trim_vo.py` (-15 LUFS, no `--preroll`), as `docs/video/ca_final5_vo_manifest.md`. The recipe's own narrator note names Sulafat for Critical Cases too. Music ducks -9 dB under each cue (edit `duck`).
+
+### VO table
+
+Times are edit time. Cast speech edges are from the shot table above (R2 values). Gate: 3.0 words a second at most; rate read = words x 0.57 s; stops read = words x 0.495 s + 0.3 s per internal stop; the longer governs; 0.2 s lead, at least 0.3 s tail, 0.2 s clear of every cast line. No dashes in the spoken text.
+
+| Id | Cue start | Window end | Over | Spoken text (exact) | Caption (9:16 and 1:1 only; 16:9 srt only) | Words | Rate read | Stops read | Gate (window - 0.5) | Slack |
+|---|---|---|---|---|---|---|---|---|---|---|
+| sv1 | 13.00 | 16.50 | title (cc_open, 12.70 to 16.70). Helen's "normal" line ends about 12.55; Sarah's Ahmed line starts 16.90 | Incident Simulations: Critical Cases. | "Incident Simulations:" / "Critical Cases." (21, 15) | 4 | 2.28 s | 2.28 s (1 stop, 2.58 s) | 3.00 s | +0.4 s |
+| sv2 | 25.90 | 30.55 | montage_a and montage_b (25.70 to 30.70), no cast line, shot audio -6 dB | Where physical meets Cyber Security: incident response. | "Where physical meets" / "Cyber Security:" / "incident response." (20, 15, 18) | 7 | 3.99 s | 3.77 s (1 stop) | 4.15 s | +0.16 s (tight, reserve below) |
+| sv3 | 47.40 | 50.40 | crescendo (47.20 to 50.50), game audio muted, music only; Sarah's end line starts 50.70 | Risk management. Security-informed safety. | "Risk management." / "Security-informed safety." (16, 25) | 4 | 2.28 s | 2.88 s (1 stop) | 2.50 s | negative on the stops read |
+
+sv3 does not pass the gate as written (2.88 s against 2.50 s). Fix before voicing: start sv3 at 47.30 and end the window at 50.45 (window 3.15 s, gate 2.65 s), still short on the stops read. Prefer the reserve below. Voicing would settle the real length; the M4 rule applies (a clip over its gate is swapped for its reserve, never trimmed).
+
+Reserves (counted, to be gated the same way): sv2r "Where physical meets Cyber Security." (5 words, rate 2.85 s, no stop; use if sv2 clip exceeds 4.15 s). sv3r "Security-informed safety." (3 words, rate 1.71 s, no stop; use if sv3 exceeds its gate). With both reserves the VO would claim only the owner's cyber-physical line and safety, and "incident response" and "risk management" would live only in the sell-and-truth check below.
+
+Alternative placement for sv3 (reviewers to choose): move "Risk management." to card_d (41.53 to 43.20 s) as a lead-in to the hydrogen scene. It needs Helen's side_a line to end by about 41.40 s and the hydrogen cast to start at 43.40 s; the slot is 1.5 s, which fits two words (1.14 s rate read) only. Not recommended: tighter than sv3.
+
+### What each line rests on (for the sell and truth review)
+
+- sv1: the series name, already on the title card and the end card.
+- sv2: "physical meets Cyber Security": sis01 is a ransomware attack that takes down ward monitoring (a patient at risk), sis02 is an intrusion that reaches battery hall controls (hydrogen, the shutdown button). "Incident response": the player investigates the incident and handles it in both cases (sis01 incident room and the ICO 72-hour deadline; sis02 Incident Response Folder). Reviewers to confirm each against the scenarios and ink, not from the old scripts.
+- sv3: "Risk management": sis02's shutdown decision weighs half the site off the grid and an hourly penalty against a possible attack (Helen's line in side_a); sis01's two-signature rule. "Security-informed safety": both cases make a security call whose consequence is physical (Bed 4, the hall racks). The VO says no more than that. Review for any implied scoring, certification or "learn risk management" claim, which the game does not make.
+- Not claimed: no "real hospital", no "real plant", no score, no mention of SAFETYNET, HaX, ENTROPY or Break Escape.
+
+### Burned captions with the VO
+
+9:16 and 1:1: each VO cue is burned as a caption (28-character limit shown above); captions on cast lines unchanged. 16:9: no burned caption at all (owner), the cues and cast lines are in the `.srt`. The title and close cards carry their own text, so sv1 uses `onCard: "hide"`.
+
+### Reviews to run (BE0 launches them; not launched from here)
+
+1. Opus, sell and truth: the three lines against both scenarios and the recipe's truth rules; is "risk management" earned by what the player does; is "security-informed safety" understood by a viewer who has not seen the game; does the thread land.
+2. Sonnet, silent viewing and timing: the 16:9 render without VO (path in the hand-off report) plus this table; do the lines sit clear of cast speech by 0.2 s, do the gates hold, does the crescendo read with only music, does the cut still make sense muted (srt only on 16:9).
+3. Then TTS (owner accepts voicing without asking), retime per M17, re-render all three aspects.

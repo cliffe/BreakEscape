@@ -2,7 +2,7 @@
  "mission": "sis_pair",
  "id": "sis_pair_trailer60_narrow",
  "theme": "cc",
- "title": "Critical Cases pair trailer (sis01 + sis02), round 1 (9:16 and 1:1)",
+ "title": "Critical Cases pair trailer (sis01 + sis02), round 2 (no 16:9 burned captions, crescendo muted) (9:16 and 1:1)",
  "script": {
   "heading": "sis pair trailer script",
   "brief": "docs/video/scripts/sis_pair_trailer_script.md; no VO; CutScene then Noir"
@@ -111,7 +111,7 @@
     }
    ],
    "caption": {
-    "16:9": true,
+    "16:9": false,
     "9:16": true,
     "1:1": true
    },
@@ -194,7 +194,7 @@
     }
    ],
    "caption": {
-    "16:9": true,
+    "16:9": false,
     "9:16": true,
     "1:1": true
    }
@@ -255,7 +255,7 @@
     }
    ],
    "caption": {
-    "16:9": true,
+    "16:9": false,
     "9:16": true,
     "1:1": true
    },
@@ -343,7 +343,7 @@
     }
    ],
    "caption": {
-    "16:9": true,
+    "16:9": false,
     "9:16": true,
     "1:1": true
    }
@@ -427,7 +427,7 @@
     }
    ],
    "caption": {
-    "16:9": true,
+    "16:9": false,
     "9:16": true,
     "1:1": true
    },
@@ -502,7 +502,7 @@
     }
    ],
    "caption": {
-    "16:9": true,
+    "16:9": false,
     "9:16": true,
     "1:1": true
    }
@@ -899,7 +899,7 @@
     }
    ],
    "caption": {
-    "16:9": true,
+    "16:9": false,
     "9:16": true,
     "1:1": true
    },
@@ -982,7 +982,7 @@
     }
    ],
    "caption": {
-    "16:9": true,
+    "16:9": false,
     "9:16": true,
     "1:1": true
    },
@@ -1062,7 +1062,7 @@
     }
    ],
    "caption": {
-    "16:9": true,
+    "16:9": false,
     "9:16": true,
     "1:1": true
    }
@@ -1123,7 +1123,7 @@
     }
    ],
    "caption": {
-    "16:9": true,
+    "16:9": false,
     "9:16": true,
     "1:1": true
    }
@@ -1206,7 +1206,7 @@
     }
    ],
    "caption": {
-    "16:9": true,
+    "16:9": false,
     "9:16": true,
     "1:1": true
    }
@@ -1272,7 +1272,7 @@
     }
    ],
    "caption": {
-    "16:9": true,
+    "16:9": false,
     "9:16": true,
     "1:1": true
    }
@@ -1291,7 +1291,7 @@
     "out": 3.55
    },
    "audio": {
-    "gain_db": -10
+    "gain_db": -120
    },
    "spoiler": {
     "reviewed": true,
@@ -1333,7 +1333,7 @@
     "out": 2.95
    },
    "audio": {
-    "gain_db": -10
+    "gain_db": -120
    },
    "spoiler": {
     "reviewed": true,
@@ -1375,7 +1375,7 @@
     "out": 3.917
    },
    "audio": {
-    "gain_db": -10
+    "gain_db": -120
    },
    "spoiler": {
     "reviewed": true,
@@ -1417,7 +1417,7 @@
     "out": 4.783
    },
    "audio": {
-    "gain_db": -10
+    "gain_db": -120
    },
    "spoiler": {
     "reviewed": true,
@@ -1473,7 +1473,7 @@
     "out": 4.217
    },
    "audio": {
-    "gain_db": -10
+    "gain_db": -120
    },
    "spoiler": {
     "reviewed": true,
@@ -1529,7 +1529,7 @@
     "out": 3.283
    },
    "audio": {
-    "gain_db": -10
+    "gain_db": -120
    },
    "spoiler": {
     "reviewed": true,
@@ -1571,7 +1571,7 @@
     "out": 9.25
    },
    "audio": {
-    "gain_db": -10
+    "gain_db": -120
    },
    "spoiler": {
     "reviewed": true,
@@ -1613,7 +1613,7 @@
     "out": 10.95
    },
    "audio": {
-    "gain_db": -10
+    "gain_db": -120
    },
    "spoiler": {
     "reviewed": true,
@@ -1655,7 +1655,7 @@
     "out": 4.95
    },
    "audio": {
-    "gain_db": -10
+    "gain_db": -120
    },
    "spoiler": {
     "reviewed": true,
@@ -1697,7 +1697,7 @@
     "out": 3.25
    },
    "audio": {
-    "gain_db": -10
+    "gain_db": -120
    },
    "spoiler": {
     "reviewed": true,
@@ -1739,7 +1739,7 @@
     "out": 7.667
    },
    "audio": {
-    "gain_db": -10
+    "gain_db": -120
    },
    "spoiler": {
     "reviewed": true,
@@ -1781,7 +1781,7 @@
     "out": 8.217
    },
    "audio": {
-    "gain_db": -10
+    "gain_db": -120
    },
    "spoiler": {
     "reviewed": true,
@@ -1823,7 +1823,7 @@
     "out": 14.217
    },
    "audio": {
-    "gain_db": -10
+    "gain_db": -120
    },
    "spoiler": {
     "reviewed": true,
@@ -1903,7 +1903,7 @@
     }
    ],
    "caption": {
-    "16:9": true,
+    "16:9": false,
     "9:16": true,
     "1:1": true
    }
@@ -1960,7 +1960,7 @@
     }
    ],
    "caption": {
-    "16:9": true,
+    "16:9": false,
     "9:16": true,
     "1:1": true
    }
