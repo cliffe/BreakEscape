@@ -10,6 +10,14 @@
 //   - the fallback fixture (no persona-branch not_expected tell, its own brief, commits c1c4e69ab2 and
 //     bd30dcea11): the brief, and message 0's not_expected flag, note, alternatives and factor string.
 //
+//   - the twin's awarenessEpisode.strings: only the fragment's keys are compared. flip* keys and
+//     strings.stages are what defend_only() pops, and brief is the defend shell's own text.
+//     awarenessEpisode.scopeNote is compared with the fragment's _defendOnly.scopeNote, which the
+//     generator substitutes.
+//
+// Known, accepted gap (the same one ca13 carries): the deployment-wide blocks (music, lighting,
+// social.awareness rule block) are not compared here.
+//
 // Run with: node --test test/js/social-ca12-twin-set-parity.test.mjs
 
 import test from 'node:test';
@@ -43,19 +51,29 @@ function comparable(set, { fallback = false, twin = false } = {}) {
     s.outcome = rest;
     if (twin) delete s.outcome.setGlobalPrefix;
   }
-  if (fallback) {
-    delete s.brief;
-    const m = s.messages?.[0];
-    if (m) {
-      if (m.truth) {
-        m.truth.flags = (m.truth.flags || []).filter((f) => f !== 'not_expected');
-        delete m.truth.flagAlternatives;
-        if (m.truth.perFlagNote) delete m.truth.perFlagNote.not_expected;
-      }
-      if (m.factorStrings) delete m.factorStrings.not_expected;
-    }
-  }
   return s;
+}
+
+// The fallback fixture's deliberate state is asserted, then those fields are stripped from the
+// fragment side only, so a different change to them in the fixture still fails the deep compare.
+function assertFallbackState(set) {
+  assert.ok(set.brief && typeof set.brief === 'string', 'fixture has its own brief');
+  const m = set.messages[0];
+  assert.ok(!(m.truth.flags || []).includes('not_expected'), 'fixture message 0 flags lack not_expected');
+  assert.equal(m.truth.flagAlternatives, undefined, 'fixture message 0 has no flagAlternatives');
+  assert.equal((m.truth.perFlagNote || {}).not_expected, undefined, 'fixture message 0 has no perFlagNote.not_expected');
+  assert.equal((m.factorStrings || {}).not_expected, undefined, 'fixture message 0 has no factorStrings.not_expected');
+}
+function stripFragmentForFallback(s) {
+  const m = s.messages?.[0];
+  if (m) {
+    if (m.truth) {
+      m.truth.flags = (m.truth.flags || []).filter((f) => f !== 'not_expected');
+      delete m.truth.flagAlternatives;
+      if (m.truth.perFlagNote) delete m.truth.perFlagNote.not_expected;
+    }
+    if (m.factorStrings) delete m.factorStrings.not_expected;
+  }
 }
 
 for (const [label, path, opts] of [
@@ -67,11 +85,43 @@ for (const [label, path, opts] of [
     const set = readSet(path);
     assert.ok(frag, 'fragment has the set');
     assert.ok(set, `${label} has the set`);
-    // the allowances apply to both sides, so a drift in anything else still fails
     const a = comparable(set, opts);
     const b = comparable(frag, opts);
+    if (opts.fallback) {
+      assertFallbackState(a);
+      assert.notEqual(a.brief, b.brief, 'fixture brief is its own');
+      delete a.brief; // the one field that differs by design in both values, so it goes from both sides
+      delete b.brief;
+      stripFragmentForFallback(b);
+    }
     assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort(), `${label}: set-level keys`);
     assert.deepEqual((set.messages || []).map((m) => m.id), (frag.messages || []).map((m) => m.id), `${label}: message ids and order`);
     assert.deepEqual(a, b, `${label}: set differs from the fragment`);
   });
 }
+
+const readEpisode = (p) => {
+  const data = JSON.parse(readFileSync(join(root, p), 'utf8'));
+  return (data.social || data).awarenessEpisode;
+};
+const TWIN = 'scenarios/ca12_visitor_tailgater_defend/scenario.json.erb';
+
+test('ca12 defend twin: awarenessEpisode debrief, strings and copy blocks equal the fragment\'s', () => {
+  const rawFrag = readEpisode(FRAGMENT);
+  const frag = stripNotes(rawFrag);
+  const twin = stripNotes(readEpisode(TWIN));
+  assert.ok(frag && twin, 'both have awarenessEpisode');
+  for (const k of ['role', 'company', 'brand']) {
+    assert.deepEqual(twin[k], frag[k], `awarenessEpisode.${k}`);
+  }
+  // scopeNote: the generator replaces it with the fragment's _defendOnly.scopeNote.
+  assert.equal(twin.scopeNote, rawFrag._defendOnly.scopeNote, 'awarenessEpisode.scopeNote is _defendOnly.scopeNote');
+  assert.deepEqual(twin.debrief, frag.debrief, 'awarenessEpisode.debrief (whole)');
+  // brief: the defend shell's own text; flip* and stages: popped by defend_only() in the generator.
+  const skip = (k) => k === 'brief' || k === 'stages' || k.startsWith('flip');
+  const keys = Object.keys(frag.strings).filter((k) => !skip(k));
+  assert.ok(keys.includes('noBlameLine') && keys.includes('mondayCard'), 'strings keys include the debrief copy');
+  for (const k of keys) {
+    assert.deepEqual(twin.strings[k], frag.strings[k], `awarenessEpisode.strings.${k}`);
+  }
+});

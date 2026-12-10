@@ -132,7 +132,7 @@
         "e12_call_fire_inspector": "kit_ca12_hivis_caught"
       },
       "hostLine": true,
-      "why": "Hand-authored from slice 2 of the walk-in plan: the twin gains a reception lobby, six scripted visitors and a holder who walk in one at a time, desk mode on the kiosk, and Lorna's own ink and mappings, none of which gen_e8_e17_shells.py writes. Until the lobby slices land the shell is byte-identical to the old generator output."
+      "why": "Hand-authored from slice 2 of the walk-in plan: the twin gains a reception lobby, six scripted visitors and a holder who walk in one at a time, desk mode on the kiosk, and Lorna's hand ink and mappings; the generator's LINES entry is kept for reference only. Until the lobby slices land the shell is byte-identical to the old generator output."
     },
     {
       "id": "test_ca12_fallback",
