@@ -182,3 +182,65 @@ export function directWalkStall(st, { blocked, dist, now }, { windowMs = DIRECT_
 export function walkNoProgressArrived({ arrival, threshold, closing, moreWaypoints, distSq }) {
     return arrival < threshold && !closing && !moreWaypoints && distSq < threshold * threshold;
 }
+
+/**
+ * Door catch: a player pushing into the wall a little to one side of an open doorway slides
+ * along the wall onto the opening's centre line, so the push carries on through it. Without
+ * it, steering at a side door's sprite centre put the 10px feet box under the 24px gap and
+ * the wall pinned the player (combat slice 6, eh_lodge vestry: 25 s pinned, KO).
+ *
+ * Only open doorways count (pathfinding's openDoorways: a locked or shut door is never in
+ * it), and this only sets velocity, so the physics colliders still decide where the body
+ * can go. It acts only while the body is blocked on the side it is pushing towards, within
+ * DOOR_CATCH_ALONG of the opening along the crossing axis, and with its centre no more than
+ * DOOR_CATCH_RANGE past the point where it would fit through.
+ *
+ * Gap half-widths: E/W openings are 24px tall (collision.js puts 8px bars on a 32px cut),
+ * N/S openings one tile (32px) wide.
+ */
+export const DOOR_CATCH_RANGE = 16;
+export const DOOR_CATCH_ALONG = 48;
+const DOOR_CATCH_ALIGNED = 2;
+const GAP_HALF = { x: 12, y: 16 };
+
+/**
+ * @param {{x:number,y:number,halfW:number,halfH:number}} body - feet collider centre and half sizes
+ * @param {{x:number,y:number}} vel - the velocity movement has just chosen
+ * @param {{left?:boolean,right?:boolean,up?:boolean,down?:boolean}} blocked - last step's contacts
+ * @param {Array<{axis:'x'|'y',cx:number,cy:number}>} doorways - open doorways (canonicalDoorway)
+ * @returns {{x:number,y:number}|null} the velocity to use instead, or null to leave it
+ */
+export function doorCatchVelocity(body, vel, blocked, doorways) {
+    const speed = Math.hypot(vel.x, vel.y);
+    if (!speed || !blocked || !doorways?.length) return null;
+    let best = null;
+    for (const d of doorways) {
+        const ew = d.axis === 'x';
+        const vAlong = ew ? vel.x : vel.y;
+        const vAcross = ew ? vel.y : vel.x;
+        if (!vAlong) continue;
+        // Blocked on the side the push goes towards
+        const hit = ew ? (vAlong > 0 ? blocked.right : blocked.left) : (vAlong > 0 ? blocked.down : blocked.up);
+        if (!hit) continue;
+        const along = ew ? d.cx - body.x : d.cy - body.y;
+        if (Math.abs(along) > DOOR_CATCH_ALONG) continue;
+        // The opening is ahead, or the body is already in its depth (one tile each side of the line)
+        if (Math.sign(along) !== Math.sign(vAlong) && Math.abs(along) > 32) continue;
+        const across = ew ? d.cy - body.y : d.cx - body.x;
+        const fit = GAP_HALF[d.axis] - (ew ? body.halfH : body.halfW);
+        if (Math.abs(across) <= DOOR_CATCH_ALIGNED || Math.abs(across) > fit + DOOR_CATCH_RANGE) continue;
+        // Mostly into the wall, or already steering towards the opening: a player sliding
+        // away along the wall on purpose keeps the walk they chose.
+        if (Math.abs(vAcross) > Math.abs(vAlong) && Math.sign(vAcross) !== Math.sign(across)) continue;
+        if (!best || Math.abs(across) < Math.abs(best.across)) best = { ew, across, vAlong };
+    }
+    if (!best) return null;
+    // Keep pushing into the wall (so the contact holds) and slide towards the centre line,
+    // slowing over the last few pixels so it settles instead of overshooting.
+    const slide = Math.sign(best.across) * Math.min(1, Math.abs(best.across) / 6);
+    const a = Math.sign(best.vAlong) * 0.5;
+    const n = Math.hypot(a, slide);
+    const along = (a / n) * speed;
+    const across = (slide / n) * speed;
+    return best.ew ? { x: along, y: across } : { x: across, y: along };
+}
