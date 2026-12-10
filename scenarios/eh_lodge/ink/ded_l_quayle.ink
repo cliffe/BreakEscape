@@ -88,6 +88,7 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 { quayle_met: -> hub }
 ~ quayle_met = true
 Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll be our prospective member. Do sit, if the chairs allow it.
+{ ded_l_quayle_heard and not quayle_heard_noted: -> hub }
 -> hub.topics
 
 === hub ===

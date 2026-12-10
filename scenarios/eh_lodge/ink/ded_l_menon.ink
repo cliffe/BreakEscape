@@ -79,6 +79,7 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 { menon_met: -> hub }
 ~ menon_met = true
 Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug. Mind the cables, they bite.
+{ ded_l_menon_heard and not menon_heard_noted: -> hub }
 -> hub.topics
 
 === hub ===

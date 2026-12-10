@@ -78,6 +78,7 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 { oduya_met: -> hub }
 ~ oduya_met = true
 Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, odd or damp, I've probably sold it.
+{ ded_l_oduya_heard and not oduya_heard_noted: -> hub }
 -> hub.topics
 
 === hub ===

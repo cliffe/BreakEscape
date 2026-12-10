@@ -80,6 +80,7 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 { wrona_met: -> hub }
 ~ wrona_met = true
 Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit. The stool is sturdier than it looks.
+{ ded_l_wrona_heard and not wrona_heard_noted: -> hub }
 -> hub.topics
 
 === hub ===
