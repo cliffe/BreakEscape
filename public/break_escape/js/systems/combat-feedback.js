@@ -67,3 +67,14 @@ export function guardBreak(sprite, damage, { effects, sound, numbers, y } = {}) 
   sound?.play?.('hit_impact');
   numbers?.show?.(sprite.x, y ?? sprite.y - 44, damage, 'blocked');
 }
+
+/**
+ * The parry feedback (slice 4): a white flash on the attacker, the parry sound and a white "PARRY".
+ * deps: { effects, sound, numbers, y }, as for poiseBreak.
+ */
+export function parryFeedback(sprite, { effects, sound, numbers, y } = {}) {
+  if (!sprite) return;
+  effects?.flashTint?.(sprite, 0xffffff, 160);
+  sound?.play?.(sound?.sounds?.combat_parry ? 'combat_parry' : 'punch_swipe_cross');
+  numbers?.show?.(sprite.x, y ?? sprite.y - 44, 'PARRY', 'parry');
+}

@@ -8,6 +8,9 @@ import { applyKnockback } from '../utils/knockback.js';
 import { getNPCDirection } from './npc-sprites.js';
 import { playerCanBeAttacked, attacksPausedByUI, minigameBlocksAttacks, ATTACK_RESUME_GRACE_MS } from './npc-attack-guard.js';
 import { feetClear, playerFeet } from './interaction-walls.js';
+import { overheadLift } from '../utils/constants.js';
+import { animRemainingMs } from './parry.js';
+import { hitStop, parryFeedback } from './combat-feedback.js';
 import { resolveFightStyle, npcIsGuarding, blockedDamage, facingCovers, resolvePoise, resolveStaggerMs, restAfterSwing, restJitterFactor, resolveGuardReactivity, resolveGuardBreakAt, seededUnit, shouldReactGuard, strainAfter } from './fight-styles.js';
 
 const HIT_COMPASS = {
@@ -76,6 +79,7 @@ export class NPCCombat {
     // the swing length it last played and how many attacks it has started (the seed of the rest jitter)
     this.restUntil = new Map();
     this.staggeredUntil = new Map();
+    this.riposteUntil = new Map(); // npcId -> scene time until which the player's next punch is a riposte (slice 4)
     this.poise = new Map(); // npcId -> { value, at }
     this.firstArrivalAt = new Map();
     this.swingMs = new Map();
@@ -302,6 +306,8 @@ export class NPCCombat {
     const hits = (this.hitHistory.get(npcId) || []).filter((t) => now - t <= cfg.guardHitWindowMs);
     hits.push(now);
     this.hitHistory.set(npcId, hits);
+    // An NPC still walking in raises no guard (ownGuardUp already says the same); the hit still counted (S3 R2 m2)
+    if (window.npcBehaviorManager?.getBehavior?.(npcId)?.isMoving === true) return false;
     if (this.npcAttacking.has(npcId) || this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId)) return false;
     // A guarded style's open recovery window is the reader's reward: no reactive guard inside it
     if (this.styleFor(npcId).guards && now < (this.npcOpenUntil.get(npcId) || 0)) return false;
@@ -341,7 +347,10 @@ export class NPCCombat {
   /** If the reactive guard has just dropped, owe a counter-jab; drop the record. Called from attemptAttack each tick. */
   tickReactiveGuard(npcId) {
     const until = this.reactiveGuardUntil.get(npcId);
-    if (until === undefined || this.reactiveGuardActive(npcId)) return;
+    if (until === undefined) return;
+    // A guard dropped by walking owes no counter: read isMoving before reactiveGuardActive deletes the record (S3 R2 m1)
+    if (window.npcBehaviorManager?.getBehavior?.(npcId)?.isMoving === true) { this.reactiveGuardUntil.delete(npcId); return; }
+    if (this.reactiveGuardActive(npcId)) return;
     this.reactiveGuardUntil.delete(npcId);
     // Dropped by its own attack, a stagger or a ring wind-up: no counter. Dropped by time or the player stopping: counter.
     if (this.npcAttacking.has(npcId) || this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId)) return;
@@ -349,6 +358,55 @@ export class NPCCombat {
     // so counterWindowMs forgets a counter the NPC could not throw because the player was out of range
     const dropAt = Math.min(until, (this.lastPunchAt.get(npcId) ?? -Infinity) + COMBAT_CONFIG.npc.reactiveGuardIdleMs);
     this.counterDueAt.set(npcId, Number.isFinite(dropAt) ? dropAt : this.sceneNow());
+  }
+
+  /**
+   * Ms until the open attack of this NPC lands (wind-up left plus the swing, or the swing's frames still to play), or null.
+   * The telegraph's white step and the parry window both read this, so they agree through a hit-stop.
+   */
+  timeToLanding(npcId) {
+    const rec = this.attacks.get(npcId);
+    if (!rec) return null;
+    const now = this.sceneNow();
+    if (rec.phase === 'windup') return Math.max(0, (rec.startedAt + (rec.windupMs ?? 0)) - now) + (this.swingMs.get(npcId) ?? COMBAT_CONFIG.player.punchAnimationDuration);
+    if (rec.landAt != null && !rec.animSprite) return Math.max(0, rec.landAt - now);
+    const left = animRemainingMs(rec.animSprite?.anims);
+    if (left != null) return left;
+    return Math.max(0, (rec.swingStartedAt ?? now) + (this.swingMs.get(npcId) ?? COMBAT_CONFIG.player.punchAnimationDuration) - now);
+  }
+
+  /** The soonest attack aimed at the player: { npcId, recId, toLandMs } or null. */
+  pendingAttack() {
+    let best = null;
+    for (const [npcId, rec] of this.attacks) {
+      const t = this.timeToLanding(npcId);
+      if (t == null) continue;
+      if (!best || t < best.toLandMs) best = { npcId, recId: rec.id, toLandMs: t };
+    }
+    return best;
+  }
+
+  /** A parry: the attacker is staggered (ignoring poise and armour), open to a riposte, and the feedback plays. */
+  resolveParry(npcId, npcSprite) {
+    const ms = COMBAT_CONFIG.block.parryStaggerMs;
+    const now = this.sceneNow();
+    this.staggeredUntil.set(npcId, Math.max(this.staggeredUntil.get(npcId) || 0, now + ms));
+    this.restUntil.set(npcId, Math.max(this.restUntil.get(npcId) ?? 0, now) + ms);
+    this.riposteUntil.set(npcId, now + ms);
+    this.reactiveGuardUntil.delete(npcId);
+    window.playerCombat?.playHitAnimation?.(npcSprite, npcId);
+    const stopMs = COMBAT_CONFIG.block.parryHitStopMs;
+    hitStop([npcSprite, window.player], stopMs, null, { timeApi: this.scene?.time, paused: attacksPausedByUI() });
+    parryFeedback(npcSprite, { effects: window.spriteEffects, sound: window.soundManager, numbers: window.damageNumbers, y: npcSprite.y - 44 - overheadLift(npcSprite) });
+    console.log(`⚔️ Player parried ${npcId}: staggered ${ms} ms`);
+  }
+
+  /** The player's next punch inside a parry's stagger is a riposte (once). */
+  takeRiposte(npcId) {
+    const until = this.riposteUntil.get(npcId);
+    if (until === undefined) return false;
+    this.riposteUntil.delete(npcId);
+    return this.sceneNow() < until;
   }
 
   /** Whether the NPC is winding up or swinging with armour: hits don't stop it. A counter-jab is always armoured once it starts. */
@@ -601,7 +659,7 @@ export class NPCCombat {
     const windup = kind === 'counter' ? COMBAT_CONFIG.npc.counterWindupMs
       : (this.styleFor(npcId).windupMs || COMBAT_CONFIG.npc.attackWindupDuration);
     if (window.attackTelegraph) {
-      window.attackTelegraph.show(npcId, npcSprite, windup);
+      window.attackTelegraph.show(npcId, npcSprite, { holdUntilLanding: true });
     }
 
     // A stale record (should not exist: canAttack refuses while attacking) is closed first, and counted
@@ -611,7 +669,7 @@ export class NPCCombat {
     }
     const id = ++this.attackSeq;
     const rec = { id, kind, phase: 'windup', windupTimer: null, safetyTimer: null, landTimer: null,
-      onComplete: null, animSprite: null, startedAt: this.sceneNow(), landAt: null };
+      onComplete: null, animSprite: null, startedAt: this.sceneNow(), landAt: null, windupMs: windup, swingStartedAt: null };
     this.attacks.set(npcId, rec);
     this.countOutcome(npcId, 'started');
 
@@ -683,7 +741,7 @@ export class NPCCombat {
 
     // The swing begins: a punch from here on cancels it
     const rec = this.attacks.get(npcId);
-    if (rec) rec.phase = 'swing';
+    if (rec) { rec.phase = 'swing'; rec.swingStartedAt = this.sceneNow(); }
 
     // Play attack animation
     this.playAttackAnimation(npcSprite, npcId, state);
@@ -696,6 +754,8 @@ export class NPCCombat {
    * @param {Object} state - NPC hostile state
    */
   applyAttackDamage(npcId, npcSprite, state) {
+    // The "!" is held to the landing (slice 4): gone as the swing lands
+    window.attackTelegraph?.hide?.(npcId);
     // Clear attacking flag - must be first to ensure it's always cleared. The record is closed
     // here (timers and listener gone) and counted once, under the outcome reached below.
     const rec = this.detachAttack(npcId);
@@ -761,14 +821,22 @@ export class NPCCombat {
       return;
     }
 
-    // The player's block (Q or the block button) takes a punch from the front
+    // A parry: a press made in the window before this real landing, with the NPC in front. No damage at all, no strain.
     const player = window.player;
-    const blocked = window.playerCombat?.isBlocking === true &&
-      facingCovers(player.lastDirection || 'down', npcSprite.x - player.x, npcSprite.y - player.y,
-                   COMBAT_CONFIG.block.coverHalfAngle);
+    const covers = facingCovers(player.lastDirection || 'down', npcSprite.x - player.x, npcSprite.y - player.y,
+                                COMBAT_CONFIG.block.coverHalfAngle);
+    if (covers && window.playerCombat?.consumeParry?.(this.sceneNow())) {
+      this.resolveParry(npcId, npcSprite);
+      setOutcome('parried');
+      return;
+    }
+
+    // The player's block (Q or the block button) takes a punch from the front
+    const blocked = window.playerCombat?.isBlocking === true && covers;
     if (blocked) {
       const through = blockedDamage(damageToDeal, COMBAT_CONFIG.block.damageScale);
       window.playerHealth.damage(through, attackerSource(npcId));
+      window.playerCombat.addStrain?.(damageToDeal);
       window.playerCombat.showBlockedHit?.(player, through);
       console.log(`🛡️ Player blocked ${npcId}: ${through} of ${damageToDeal} damage got through`);
       setOutcome('blocked');

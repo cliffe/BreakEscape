@@ -219,6 +219,19 @@ export class PlayerHUD {
     this.punchButton = this.makeCombatButton('hud-punch-button', 'Punch', 'Punch — F or right-click; press again for jab, jab, cross');
     box.appendChild(this.blockButton);
     box.appendChild(this.punchButton);
+    // Guard strain (slice 4): four pips in a 2px strip on the block button, shown only while strain is above 0
+    this.strainStrip = document.createElement('div');
+    this.strainStrip.id = 'hud-strain';
+    this.strainStrip.setAttribute('aria-hidden', 'true');
+    this.strainPips = [];
+    for (let i = 0; i < 4; i++) {
+      const pip = document.createElement('span');
+      pip.className = 'strain-pip';
+      this.strainStrip.appendChild(pip);
+      this.strainPips.push(pip);
+    }
+    this.strainStrip.style.display = 'none';
+    this.blockButton.appendChild(this.strainStrip);
     document.body.appendChild(box);
     this.combatButtons = box;
 
@@ -231,7 +244,8 @@ export class PlayerHUD {
 
     const blockOn = (e) => {
       e.preventDefault();
-      if (window.playerCombat?.startBlock()) this.blockButton.classList.add('held');
+      const source = e.type === 'touchstart' ? 'touch' : 'mouse';
+      if (window.playerCombat?.startBlock(source)) this.blockButton.classList.add('held');
     };
     const blockOff = (e) => {
       e?.preventDefault?.();
@@ -250,6 +264,19 @@ export class PlayerHUD {
     this._syncBlockLook = () => {
       if (!window.playerCombat?.isBlocking) this.blockButton.classList.remove('held');
     };
+  }
+
+  /** Show the guard strain as lit pips (a quarter each); hidden at 0. */
+  updateStrain() {
+    if (!this.strainStrip) return;
+    const value = window.playerCombat?.strainValue?.() ?? 0;
+    const max = 100;
+    const lit = value > 0 ? Math.max(1, Math.ceil((value / max) * this.strainPips.length)) : 0;
+    if (this._strainLit === lit) return;
+    this._strainLit = lit;
+    this.strainStrip.style.display = lit > 0 ? '' : 'none';
+    this.strainPips.forEach((pip, i) => pip.classList.toggle('on', i < lit));
+    this.strainStrip.dataset.lit = String(lit);
   }
 
   makeCombatButton(id, text, label) {
@@ -276,6 +303,7 @@ export class PlayerHUD {
    */
   update() {
     this._syncBlockLook?.();
+    this.updateStrain();
     // No fight buttons over the knockout screen
     if (this.combatButtons) {
       const hide = window.playerHealth?.isKO?.() === true;

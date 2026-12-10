@@ -174,9 +174,31 @@ html .game-display-dialog {
    left) clear them from 356 px wide; below that hud-lanes.js lifts the hearts above the buttons */
 @media (max-width: 480px) {
   #combat-buttons {
-    gap: 12px;
+    gap: 24px; /* the bezel rings reach 11px out each side: 24px keeps them apart (combat-buttons-gap.test.mjs) */
   }
 }
+
+/* Guard strain: four pips in a 2px-bordered strip on top of the block button, shown while strain is above 0 */
+#hud-strain {
+  position: absolute;
+  left: 50%;
+  top: -30px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: #000;
+  border: 2px solid #c8c8c8;
+  pointer-events: none;
+}
+#hud-strain .strain-pip {
+  width: 10px;
+  height: 8px;
+  background: #2a2a33;
+}
+#hud-strain .strain-pip.on { background: #ffc233; }
+#hud-strain[data-lit="3"] .strain-pip.on,
+#hud-strain[data-lit="4"] .strain-pip.on { background: #ff4444; }
 
 .combat-button {
   --bezel: #c8c8c8;

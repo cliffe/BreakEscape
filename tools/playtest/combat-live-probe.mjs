@@ -10,7 +10,7 @@
 //
 //   node tools/playtest/combat-live-probe.mjs --port 3742 --games <file> \
 //     [--npcs arena_brawler,arena_guarded,arena_slugger,arena_cower] \
-//     [--policies mash,mash-approach,stand,block-hold,read] [--runs 3] [--out <json>] [--sprite <key>]
+//     [--policies mash,mash-approach,stand,block-hold,read,read-human,q-mash] [--runs 3] [--out <json>] [--sprite <key>]
 //
 // BE_SPRITE: games are made with BE_SPRITE=<key> (new-game.sh pins it on the game's own row); pass the same
 // key as --sprite so the output records it, and the probe runs tools/playtest/restore-sprite.sh for every
@@ -49,7 +49,7 @@ const traceRows = [];
 const pool = readFileSync(gamesFile, 'utf8').split(/\s+/).filter(Boolean);
 const usedGames = [];
 
-const KNOWN = ['mash', 'mash-approach', 'stand', 'block-hold', 'read', 'kite', 'retreat', 'combo'];
+const KNOWN = ['mash', 'mash-approach', 'stand', 'block-hold', 'read', 'read-human', 'q-mash', 'kite', 'retreat', 'combo'];
 const keepFrames = process.argv.includes('--frames'); // keep the per-frame rows that changed (phase, NPC HP, guard events) for the frame sequence of a guard break
 for (const p of policies) if (!KNOWN.includes(p)) { console.error('unknown policy', p, 'known:', KNOWN.join(',')); process.exit(2); }
 
@@ -107,6 +107,7 @@ const look = (npcId) => page.evaluate((id) => {
     px: pl.x, py: pl.y, nx: sp?.x ?? null, ny: sp?.y ?? null,
     pHp: window.playerHealth?.getHP?.(), pKo: !!window.playerHealth?.isKO?.(),
     nHp: st?.currentHP ?? null, nKo: !!st?.isKO, hostile: !!st?.isHostile,
+    recId: rec?.id ?? null, cue: !!window.attackTelegraph?.isCue?.(id),
     phase: rec?.phase ?? null, tele: !!window.attackTelegraph?.isActive?.(id),
     attacking: !!window.npcCombat?.npcAttacking?.has?.(id),
     rest: (() => { const c = window.npcCombat; return c ? Math.round((c.restUntil.get(id) || 0) - c.sceneNow()) : null; })(),
@@ -130,6 +131,8 @@ const steer = (s, stopPx) => {
   if (Math.abs(dy) > 14 || want.size === 0) want.add(dy > 0 ? 'ArrowDown' : 'ArrowUp');
   return want;
 };
+let qDown = false;
+async function tapQ(ms = 80) { if (qDown) return; qDown = true; await page.keyboard.down('q'); setTimeout(async () => { await page.keyboard.up('q').catch(() => {}); qDown = false; }, ms); }
 let fDown = false;
 async function pressF() { if (fDown) return; fDown = true; await page.keyboard.down('f'); setTimeout(async () => { await page.keyboard.up('f').catch(() => {}); fDown = false; }, 60); }
 
@@ -150,7 +153,7 @@ async function fight(npcId, policy) {
   const t0 = Date.now(), startHp = first.pHp;
   const res = { npcId, policy, game: gid, sprite: first.sprite, stoppedBecause: 'duration', playerDamage: 0, punchesLanded: 0, swingsSeen: 0, timeToKoMs: null };
   let kite = null, lastLandedAt = Date.now(), nextFace = 0; let adjacentMs = 0, lastTick = t0, lastNpcHp = first.nHp, adjacentSeen = false;
-  let wasSeen = false, blocking = false, qUpAt = 0, comboLeft = 0, nextF = 0, wasAttacking = false, recoveryAt = 0;
+  let tapped = null, tapDueAt = 0; let wasSeen = false, blocking = false, qUpAt = 0, comboLeft = 0, nextF = 0, wasAttacking = false, recoveryAt = 0;
   const ADJ = 28;
   for (;;) {
     const now = Date.now();
@@ -176,7 +179,7 @@ async function fight(npcId, policy) {
 
     // walking: toward the NPC whenever out of reach (every policy walks in; stand then stands)
     // block-hold and read close to punch range (32 px) before they jab: an idle NPC at 35 to 40 px is inside 'adj' but outside the punch reach
-    const approaching = (policy === 'block-hold' || policy === 'read') ? dist > 32 : !adj;
+    const approaching = (policy === 'block-hold' || policy === 'read' || policy === 'read-human') ? dist > 32 : !adj;
     if (policy === 'kite') {
       // Plan kite: step in, punch once, step out. After each punch (or whenever the NPC is winding up or swinging inside 70 px) retreat to
       // 70 px and wait out its swing and rest; step back in only once the NPC is idle and its rest is over, then punch once more.
@@ -209,18 +212,33 @@ async function fight(npcId, policy) {
       // jab, jab, cross at the combo's own pace (450 ms apart), then a pause, whenever adjacent: the cross that breaks a guard
       if (adj && now >= nextF) { comboLeft = comboLeft > 0 ? comboLeft - 1 : 2; nextF = now + (comboLeft === 0 ? 1100 : 450); await pressF(); }
     }
-    else if (policy === 'block-hold' || policy === 'read') {
+    else if (policy === 'read' || policy === 'read-human') {
+      // Slice 4: tap Q on the white step (read: at once, the ceiling; read-human: 250 ms after it, plus a seeded jitter of up to 100 ms either way),
+      // then throw jab, jab, cross in the stagger a parry opens (or in the ordinary recovery)
+      if (s.cue && s.recId !== null && tapped !== s.recId) {
+        if (tapDueAt === 0) tapDueAt = now + (policy === 'read' ? 0 : 250 + Math.round((Math.sin(s.recId * 12.9898) * 43758.5453 % 1) * 100));
+        if (now >= tapDueAt) { tapped = s.recId; tapDueAt = 0; await tapQ(80); }
+      }
+      if (attacking && !wasAttacking) comboLeft = 0;
+      if (!attacking && wasAttacking) { comboLeft = 3; nextF = now + 100; }
+      if (!attacking && !qDown && adj && comboLeft > 0 && now >= nextF) { comboLeft--; nextF = now + 300; await pressF(); }
+    }
+    else if (policy === 'q-mash') {
+      // Q down 100 ms, up 50 ms, repeated, with F pressed in each gap, whenever adjacent
+      if (adj && now >= nextF) { nextF = now + 150; await tapQ(100); setTimeout(() => pressF().catch(() => {}), 120); }
+    }
+    else if (policy === 'block-hold') {
       if (attacking && !blocking) { await page.keyboard.down('q'); blocking = true; }
       if (blocking && !attacking && wasAttacking) { qUpAt = now + 100; }
       if (blocking && !attacking && qUpAt && now >= qUpAt) {
         await page.keyboard.up('q'); blocking = false; qUpAt = 0;
-        comboLeft = policy === 'read' ? 3 : 2; nextF = now + 100;
+        comboLeft = 2; nextF = now + 100;
       }
       if (!blocking && !attacking && adj && comboLeft > 0 && now >= nextF) {
-        comboLeft--; nextF = now + (policy === 'read' ? 300 : 260); await pressF();
+        comboLeft--; nextF = now + 260; await pressF();
       }
       // Adjacent and idle with no combo left (a NPC that has stopped swinging): jab every 700 ms, so a stall is never a policy artefact
-      if (policy === 'block-hold' && !blocking && !attacking && adj && comboLeft === 0 && now >= nextF) { nextF = now + 700; await pressF(); }
+      if (!blocking && !attacking && adj && comboLeft === 0 && now >= nextF) { nextF = now + 700; await pressF(); }
     }
     if (s.attacking && !wasSeen) res.swingsSeen++;
     wasSeen = s.attacking;
@@ -229,7 +247,7 @@ async function fight(npcId, policy) {
     await sleep(35);
   }
   await setHeld(new Set());
-  if (blocking) await page.keyboard.up('q');
+  if (blocking || qDown) await page.keyboard.up('q').catch(() => {});
   const obs = await page.evaluate((id) => { const o = window.__test.combat.observeStop?.() || {}; return { fps: o.fps ?? null, frames: o.frames ?? null, rows: o.rows ?? null, counters: window.__test.combat.outcomes?.(id) ?? null }; }, npcId);
   const end = await look(npcId);
   res.playerDamage = Math.max(0, (startHp ?? 0) - (end.pHp ?? 0));

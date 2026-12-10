@@ -41,7 +41,22 @@ export const COMBAT_CONFIG = {
   block: {
     damageScale: 0.2,
     coverHalfAngle: 70,  // degrees either side of facing that the guard covers
-    autoFaceRange: 96    // on raising the guard, turn to a hostile this close
+    autoFaceRange: 96,   // on raising the guard, turn to a hostile this close
+    // Parry (slice 4): a press this long before a landing parries it. The white step of the "!" opens the window, so it doubles as the cue.
+    parryWindowMs: 350,
+    parryWindowTouchMs: 450,
+    parryStaggerMs: 1200,         // the parried attacker is staggered this long (ignores poise and armour)
+    parryRiposteMult: 2,          // the player's next punch inside that stagger
+    parryEarlyQuietMs: 1500,      // an early guess needs this long with no press before it
+    parryLockoutResetMs: 4000,    // the lock level is forgotten after this long without a miss
+    parryHitStopMs: 110,
+    // Player guard strain: held blocks wear the guard out, parries never do
+    strainPerBlock: 10,
+    strainDamageShare: 0.5,       // plus this share of the raw damage
+    strainMax: 100,
+    strainHoldMs: 1000,           // strain starts to drain this long after the last blocked hit, while the block is not held
+    strainDrainPerSec: 20,
+    guardBreakStunMs: 700
   },
 
   player: {
