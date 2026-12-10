@@ -1,0 +1,516 @@
+<%# test_mistakes_cost_info: focused fixture for the hearsay engine (mistakes-cost plan slice B). Two suspects, five cells, two hearsay items (one true, one false) and the terrace cell that contradicts the false one. Not a mission. %>
+{
+  "scenario_brief": "Two people signed in to the hall last night and one of them took the ledger. A thief is anyone who was in the hall and has a wave tattoo. Not everything you are told is true: what people say stays in pencil until a record backs it up. Name the wrong person and the thief walks. Make the call by telling the person you have made it.",
+  "show_scenario_brief": "once",
+  "startRoom": "mci_hall",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Inspector",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "disableAttacks": true,
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Algenib",
+      "style": "Dry British narrator.",
+      "language": "en-GB"
+    }
+  },
+  "globalVariables": {
+    "se_intel_mci_hs_ada_tattoo": false,
+    "se_intel_mci_hs_ben_hall": false,
+    "deduction_closed": false,
+    "deduction_verdict_mci_ada": "",
+    "deduction_outcome_mci_ada": "",
+    "deduction_decidable_mci_ada": false,
+    "deduction_verdict_mci_ben": "",
+    "deduction_outcome_mci_ben": "",
+    "deduction_decidable_mci_ben": false,
+    "deduction_solved": false,
+    "deduction_wrong_calls": 0,
+    "deduction_missed": 0,
+    "se_intel_mci_ada_where": false,
+    "se_intel_mci_ben_where": false,
+    "se_intel_mci_ada_sign_1": false,
+    "se_intel_mci_ben_sign_1": false,
+    "se_intel_mci_ada_sign_2": false,
+    "se_intel_mci_ben_sign_2": false
+  },
+  "objectives": [
+    {
+      "aimId": "mci_case",
+      "title": "Who took the ledger",
+      "description": "Find out who fits the profile, then make the call on the case file.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "concludeRequires": {},
+      "conclusionScreen": {
+        "type": "success",
+        "title": "Case closed",
+        "body": "The debrief has the details."
+      },
+      "tasks": [
+        {
+          "taskId": "mci_case_solved",
+          "title": "Name the culprit, and only them",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "mci_case_closed",
+          "title": "Make the call",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "mci_hall": {
+      "type": "room_meeting",
+      "door_sign": "Hall",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "mci_ada",
+          "displayName": "Ada Quill",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 6
+          },
+          "spriteSheet": "lorna_easton",
+          "spriteTalk": "assets/characters/lorna_easton_talk.png",
+          "spriteVisemes": "assets/characters/lorna_easton_visemes.png",
+          "storyPath": "scenarios/test_mistakes_cost_info/ink/mci_people.json",
+          "currentKnot": "ada"
+        },
+        {
+          "id": "mci_ben",
+          "displayName": "Ben Rowe",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 6
+          },
+          "spriteSheet": "julian_sallow",
+          "spriteTalk": "assets/characters/julian_sallow_talk.png",
+          "spriteVisemes": "assets/characters/julian_sallow_visemes.png",
+          "storyPath": "scenarios/test_mistakes_cost_info/ink/mci_people.json",
+          "currentKnot": "ben"
+        }
+      ],
+      "objects": [
+        {
+          "type": "case-file",
+          "id": "mci_case_file",
+          "name": "Case file",
+          "takeable": false,
+          "observations": "Your notes on Ada and Ben. Make the call here.",
+          "position": {
+            "x": 5,
+            "y": 3.5
+          },
+          "minigameData": {
+            "mode": "deduction"
+          }
+        },
+        {
+          "type": "notes",
+          "id": "mci_register",
+          "name": "Hall register",
+          "takeable": false,
+          "readable": false,
+          "observations": "The hall register: Ada Quill signed in at seven and was still in the hall at midnight.",
+          "position": {
+            "x": 2,
+            "y": 2.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Hall register",
+              "display": "panel",
+              "message": "The hall register: Ada Quill signed in at seven and was still in the hall at midnight."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "mci_ada_where"
+              ],
+              "place": "the hall register"
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "mci_camera",
+          "name": "Terrace camera",
+          "takeable": false,
+          "readable": false,
+          "observations": "The terrace camera log: Ben Rowe on the terrace from eight until close.",
+          "position": {
+            "x": 8,
+            "y": 2.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Terrace camera",
+              "display": "panel",
+              "message": "The terrace camera log: Ben Rowe on the terrace from eight until close."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "mci_ben_where"
+              ],
+              "place": "the terrace camera"
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "mci_photo",
+          "name": "Staff photo",
+          "takeable": false,
+          "readable": false,
+          "observations": "The staff photo: a wave tattoo on Ada Quill's wrist.",
+          "position": {
+            "x": 3.5,
+            "y": 2.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Staff photo",
+              "display": "panel",
+              "message": "The staff photo: a wave tattoo on Ada Quill's wrist."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "mci_ada_sign_1"
+              ],
+              "place": "the staff photo"
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "mci_lockers",
+          "name": "Locker list",
+          "takeable": false,
+          "readable": false,
+          "observations": "The locker list: a signet ring under Ada Quill, a hip flask and a ledger book under Ben Rowe.",
+          "position": {
+            "x": 6.5,
+            "y": 2.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Locker list",
+              "display": "panel",
+              "message": "The locker list: a signet ring under Ada Quill, a hip flask and a ledger book under Ben Rowe."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "mci_ada_sign_2",
+                "mci_ben_sign_1",
+                "mci_ben_sign_2"
+              ],
+              "place": "the locker list"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "mci_ada",
+        "name": "Ada Quill",
+        "role": "Lodge member"
+      },
+      {
+        "id": "mci_ben",
+        "name": "Ben Rowe",
+        "role": "Lodge member"
+      }
+    ],
+    "intelFacts": {
+      "mci_ada_where": {
+        "text": "The hall register puts Ada Quill in the hall all evening.",
+        "label": "Ada: in the hall",
+        "subject": "mci_ada",
+        "source": "mci_register",
+        "deduction": {
+          "suspect": "mci_ada",
+          "clue": "in_hall",
+          "routes": [
+            {
+              "via": "object",
+              "id": "mci_register",
+              "place": "the hall register"
+            }
+          ]
+        }
+      },
+      "mci_ben_where": {
+        "text": "The terrace camera shows Ben Rowe out on the terrace all evening.",
+        "label": "Ben: on the terrace",
+        "subject": "mci_ben",
+        "source": "mci_camera",
+        "deduction": {
+          "suspect": "mci_ben",
+          "clue": "on_terrace",
+          "routes": [
+            {
+              "via": "object",
+              "id": "mci_camera",
+              "place": "the terrace camera"
+            }
+          ]
+        }
+      },
+      "mci_hs_ada_tattoo": {
+        "text": "Ben Rowe says Ada Quill has a wave tattoo on her wrist.",
+        "label": "Ben says: Ada has a wave tattoo",
+        "subject": "mci_ada",
+        "source": "mci_ben",
+        "hearsay": {
+          "suspect": "mci_ada",
+          "clue": "tattoo",
+          "slot": "sign",
+          "source": "mci_ben"
+        }
+      },
+      "mci_hs_ben_hall": {
+        "text": "Ada Quill says Ben Rowe was in the hall all evening.",
+        "label": "Ada says: Ben was in the hall",
+        "subject": "mci_ben",
+        "source": "mci_ada",
+        "hearsay": {
+          "suspect": "mci_ben",
+          "clue": "in_hall",
+          "slot": "where",
+          "source": "mci_ada"
+        }
+      },
+      "mci_ada_sign_1": {
+        "text": "The staff photo shows a wave tattoo on Ada Quill's wrist.",
+        "label": "Ada: wave tattoo",
+        "subject": "mci_ada",
+        "source": "mci_photo",
+        "deduction": {
+          "suspect": "mci_ada",
+          "clue": "tattoo",
+          "routes": [
+            {
+              "via": "object",
+              "id": "mci_photo",
+              "place": "the staff photo"
+            }
+          ]
+        }
+      },
+      "mci_ben_sign_1": {
+        "text": "The locker list has a hip flask under Ben Rowe's name.",
+        "label": "Ben: hip flask",
+        "subject": "mci_ben",
+        "source": "mci_lockers",
+        "deduction": {
+          "suspect": "mci_ben",
+          "clue": "flask",
+          "routes": [
+            {
+              "via": "object",
+              "id": "mci_lockers",
+              "place": "the locker list"
+            }
+          ]
+        }
+      },
+      "mci_ada_sign_2": {
+        "text": "The locker list has a signet ring under Ada Quill's name.",
+        "label": "Ada: signet ring",
+        "subject": "mci_ada",
+        "source": "mci_lockers",
+        "deduction": {
+          "suspect": "mci_ada",
+          "clue": "ring",
+          "routes": [
+            {
+              "via": "object",
+              "id": "mci_lockers",
+              "place": "the locker list"
+            }
+          ]
+        }
+      },
+      "mci_ben_sign_2": {
+        "text": "The locker list has a ledger book under Ben Rowe's name.",
+        "label": "Ben: ledger book",
+        "subject": "mci_ben",
+        "source": "mci_lockers",
+        "deduction": {
+          "suspect": "mci_ben",
+          "clue": "book",
+          "routes": [
+            {
+              "via": "object",
+              "id": "mci_lockers",
+              "place": "the locker list"
+            }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "The Hall Ledger",
+      "boardView": "icons",
+      "verdictNoun": {
+        "guilty": "Ledger thief",
+        "clear": "Not the thief"
+      },
+      "suspects": [
+        "mci_ada",
+        "mci_ben"
+      ],
+      "slots": [
+        {
+          "id": "where",
+          "label": "Where last night",
+          "perSuspect": "exactlyOne",
+          "icon": "slot-where",
+          "short": "Where"
+        },
+        {
+          "id": "sign",
+          "label": "Signs on them",
+          "perSuspect": "oneOrMore",
+          "icon": "slot-has",
+          "short": "Signs"
+        }
+      ],
+      "clues": {
+        "in_hall": {
+          "icon": "hall",
+          "short": "In the hall",
+          "slot": "where",
+          "label": "in the hall",
+          "count": 1,
+          "clause": "was in the hall"
+        },
+        "on_terrace": {
+          "icon": "terrace",
+          "short": "On the terrace",
+          "slot": "where",
+          "label": "on the terrace",
+          "count": 1,
+          "clause": "was on the terrace"
+        },
+        "tattoo": {
+          "icon": "lantern-tattoo",
+          "short": "Wave tattoo",
+          "slot": "sign",
+          "label": "a wave tattoo",
+          "count": 1,
+          "clause": "has a wave tattoo"
+        },
+        "ring": {
+          "icon": "ring",
+          "short": "Signet ring",
+          "slot": "sign",
+          "label": "a signet ring",
+          "count": 1,
+          "clause": "has a signet ring"
+        },
+        "flask": {
+          "icon": "flask",
+          "short": "Hip flask",
+          "slot": "sign",
+          "label": "a hip flask",
+          "count": 1,
+          "clause": "carries a hip flask"
+        },
+        "book": {
+          "icon": "book",
+          "short": "Ledger book",
+          "slot": "sign",
+          "label": "a ledger book",
+          "count": 1,
+          "clause": "has a ledger book"
+        }
+      },
+      "profiles": [
+        {
+          "id": "thief",
+          "label": "Thief",
+          "text": "anyone who was in the hall and has a wave tattoo",
+          "rule": {
+            "all": [
+              {
+                "has": "in_hall"
+              },
+              {
+                "has": "tattoo"
+              }
+            ]
+          }
+        }
+      ],
+      "solution": {
+        "mci_ada": "thief",
+        "mci_ben": null
+      },
+      "allowEarly": [
+        "mci_ada",
+        "mci_ben"
+      ],
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "accuse"
+        ],
+        "when": "anytime",
+        "reveal": "now"
+      },
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "Name the wrong person and the thief walks.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [],
+        "onMissedGuilty": [],
+        "onRightClear": [],
+        "solvedTask": "mci_case_solved",
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "mci_case_closed"
+          }
+        ]
+      },
+      "closeRoute": "Tell Ada or Ben you have made your call.",
+      "nudge": true,
+      "debrief": {
+        "closingLine": "The hall register and the staff photo settled it."
+      },
+      "closeHint": "Both of them have a verdict. Tell either of them you have made your call.",
+      "_why": "Test fixture: either suspect may be called as soon as the player likes, so a bridge can reach any state."
+    }
+  }
+}

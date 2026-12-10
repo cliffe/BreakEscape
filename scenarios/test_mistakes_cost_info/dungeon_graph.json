@@ -1,0 +1,10 @@
+{
+  "scenario": "test_mistakes_cost_info",
+  "start_room": "mci_hall",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

@@ -2074,6 +2074,12 @@
             "headingHeld": {"type": "string", "minLength": 1, "description": "The debrief heading over the clues the player held on a suspect"},
             "headingWhy": {"type": "string", "minLength": 1, "description": "The debrief heading over the profile lines from the whole evidence (not only what was held)"},
             "heldNone": {"type": "string", "minLength": 1, "description": "The debrief line under headingHeld when nothing was held on a suspect; <name> is the suspect"},
+            "hearsayHeard": {"type": "string", "minLength": 1, "description": "The caption on a hearsay pencil; <source> is the speaker's name"},
+            "hearsayPencil": {"type": "string", "minLength": 1, "description": "The word for a hearsay item nothing confirmed or contradicted yet"},
+            "hearsayInked": {"type": "string", "minLength": 1, "description": "The word for a hearsay item a confirmed clue backs"},
+            "hearsayStruck": {"type": "string", "minLength": 1, "description": "The word for a hearsay item a confirmed clue contradicts"},
+            "hearsayHeading": {"type": "string", "minLength": 1, "description": "The debrief heading over the hearsay that proved false"},
+            "hearsayLie": {"type": "string", "minLength": 1, "description": "The debrief line for a false hearsay item; <text> is the item's own reported-speech line"},
             "notesHow": {"type": "string", "minLength": 1, "description": "How a call is made, on a board whose marks are only notes (no allowSubmit, or calls made in the world); default by verdicts.allowed"},
             "keyHeading": {"type": "string", "minLength": 1, "description": "Icon board: the key's heading (default \"Key\")"},
             "keyGuilty": {"type": "string", "minLength": 1, "description": "Icon board: the guilty-count chip line; <k> is the number to find"},
@@ -2147,7 +2153,20 @@
         "label": {"type": "string"},
         "stale": {"type": "boolean"},
         "timeline": {"type": "string", "description": "A deduction cell: the line a case display's fact-form timeline entry shows (defaults to text)."},
-        "deduction": {"$ref": "#/definitions/socialDeductionCell"}
+        "deduction": {"$ref": "#/definitions/socialDeductionCell"},
+        "hearsay": {
+          "type": "object",
+          "description": "Mistakes-cost plan 6: what one person says about a suspect. Client-held, best-effort, never graded: the evaluator ignores it. Never together with `deduction`. The `text` is reported speech that starts with the source's name and a reporting verb (validator lint).",
+          "required": ["suspect", "clue", "source"],
+          "properties": {
+            "suspect": {"type": "string", "description": "A social.deduction.suspects id."},
+            "clue": {"type": "string", "description": "A social.deduction.clues id: the claim is that the suspect has this clue."},
+            "slot": {"type": "string", "description": "Optional: the clue's slot (a social.deduction.slots id), checked against the clue."},
+            "source": {"type": "string", "description": "A social.people id: who said it. The text opens with their name."}
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        }
       },
       "patternProperties": {"^_": {}},
       "additionalProperties": false

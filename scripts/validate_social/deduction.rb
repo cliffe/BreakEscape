@@ -114,6 +114,7 @@ module ValidateSocial
       issues.concat(dl42(d))
       issues.concat(dl43(d))
       issues.concat(dl44(d))
+      issues.concat(dl47(d))
       issues
     end
 
@@ -4317,6 +4318,64 @@ module ValidateSocial
                 "once a call lands from #{hits.map { |w| w[:where] }.uniq.join(', ')}, so the last name left reads as the answer. " \
                 'Keep every name and divert an already-called one to a line that says so, or gate the other channel after this menu.')
         end
+      end
+    end
+
+    # ---- DL47: hearsay (mistakes-cost plan 6.1) --------------------------------------------------------------------
+
+    # An intel fact with a `hearsay` block is what one person says about a suspect: client-held and never graded. The
+    # block names a suspect of the case and a clue (and, when given, that clue's slot); the fact has no `deduction`
+    # block (the evaluator must never count it); the source is a social.people id; and the text is reported speech, so a
+    # false item never reads as plain fact: it opens with the source's name (full, or its first word) and a reporting verb.
+    HEARSAY_VERBS = %w[says said tells told claims claimed reckons reckoned thinks thought heard hears mentions mentioned
+                       swears swore reports reported insists insisted whispers whispered remembers remembered recalls
+                       recalled believes believed suspects suspected maintains maintained adds added].freeze
+
+    def self.dl47(d)
+      out = []
+      d.intel_facts.each do |id, f|
+        next unless f.is_a?(Hash) && f.key?('hearsay')
+
+        out.concat(dl47_fact(d, id, f))
+      end
+      out
+    end
+
+    def self.dl47_fact(d, id, fact)
+      h = fact['hearsay']
+      return [err("DL47: hearsay fact '#{id}' must have a `hearsay` object")] unless h.is_a?(Hash)
+
+      out = []
+      out << err("DL47: hearsay fact '#{id}' also has a `deduction` block; hearsay is never a cell (the evaluator would count it)") if fact.key?('deduction')
+      out << err("DL47: hearsay fact '#{id}' names suspect '#{h['suspect']}', which is not in social.deduction.suspects") unless d.suspects.include?(h['suspect'])
+      clue = d.clues[h['clue']]
+      if clue.nil?
+        out << err("DL47: hearsay fact '#{id}' names clue '#{h['clue']}', which is not in social.deduction.clues")
+      elsif h.key?('slot') && h['slot'] != clue['slot']
+        out << err("DL47: hearsay fact '#{id}' says slot '#{h['slot']}' but clue '#{h['clue']}' sits in slot '#{clue['slot']}'")
+      end
+      out << err("DL47: hearsay fact '#{id}' slot '#{h['slot']}' is not in social.deduction.slots") if h.key?('slot') && !d.slot_ids.include?(h['slot'])
+      source = d.people[h['source']]
+      if source.nil?
+        out << err("DL47: hearsay fact '#{id}' source '#{h['source']}' is not a social.people id")
+      end
+      out << err("DL47: hearsay fact '#{id}' has no se_intel_#{id} in globalVariables") unless d.declared?("se_intel_#{id}")
+      text = fact['text']
+      if !text.is_a?(String) || text.strip.empty?
+        out << err("DL47: hearsay fact '#{id}' needs a `text` in reported speech")
+      elsif source && !dl47_reported?(text, source['name'].to_s)
+        out << err("DL47: hearsay fact '#{id}' text #{text.inspect} is a bare statement. Write reported speech: open with #{source['name'].to_s.inspect} (or its first word) and a reporting verb (#{HEARSAY_VERBS.first(6).join(', ')}, ...)")
+      end
+      out
+    end
+
+    # Reported speech: starts with the source's name (full or first word), then a reporting verb as the next word
+    # (an optional adverb or "me" in between is not allowed: keep it a plain "Harriet says ...").
+    def self.dl47_reported?(text, name)
+      names = [name, name.split(/\s+/).first].compact.reject(&:empty?).uniq
+      names.any? do |n|
+        m = text.strip.match(/\A#{Regexp.escape(n)}\s+(\w+)/i)
+        m && HEARSAY_VERBS.include?(m[1].downcase)
       end
     end
 

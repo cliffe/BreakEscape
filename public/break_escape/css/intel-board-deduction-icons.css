@@ -488,3 +488,14 @@
 .ded-root .ded-icons.ded-narrow .ded-tilepop { left: 0; right: 0; }
 .ded-root .ded-icons.ded-narrow .ded-markcell { flex: 1 1 100%; }
 .ded-root .ded-icons.ded-narrow .ded-icon-row .ded-radios { flex-wrap: wrap; }
+
+/* hearsay pencils (mistakes-cost plan 6.3): a tile you were told about, not one you hold */
+.ded-root .ded-hs { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px; margin: 2px; border: 2px dashed #8a8a8a; background: transparent; opacity: 0.8; font-family: 'VT323', monospace; font-size: 14px; line-height: 1; color: #cfcfcf; }
+.ded-root .ded-hs-icon { width: calc(var(--ded-art-px) / 2); height: calc(var(--ded-art-px) / 2); image-rendering: pixelated; }
+.ded-root .ded-hs-cap { max-width: 64px; text-align: center; }
+.ded-root .ded-hs-pencil { border-style: dashed; }
+.ded-root .ded-hs-inked { border-style: solid; border-color: #e8e8e8; opacity: 1; color: #fff; }
+.ded-root .ded-hs-struck { border-style: solid; border-color: #b04040; opacity: 0.7; text-decoration: line-through; text-decoration-thickness: 2px; }
+.ded-root .ded-hs-struck .ded-hs-icon { filter: grayscale(1); }
+.ded-root .ded-hs-struck { position: relative; }
+.ded-root .ded-hs-struck::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: #b04040; }

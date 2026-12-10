@@ -28,7 +28,9 @@ export const OVERRIDABLE_KEYS = [
     'keyHeading', 'keyGuilty', 'readyChip', 'wordsToggle', 'tileUnknown', 'tileDestroyed', 'fitsStamp', 'deducedStamp', 'byCount',
     'noneFit', 'settledByCount', 'holdNow', 'rowFull', 'allFound', 'countTip', 'readyLive',
     // the small words of the icon board's key chips and result strip leaves, and a header icon's pip count name
-    'leafNo', 'leafHas', 'leafRuledOut', 'leafNotFound', 'supplyCount'
+    'leafNo', 'leafHas', 'leafRuledOut', 'leafNotFound', 'supplyCount',
+    // mistakes-cost plan 6.3: hearsay pencils on the board and the debrief's lie lines
+    'hearsayHeard', 'hearsayPencil', 'hearsayInked', 'hearsayStruck', 'hearsayHeading', 'hearsayLie'
 ];
 
 const TABLE = {
@@ -184,6 +186,13 @@ const TABLE = {
     // debrief headings
     debriefHeading: 'How the case stood',
     headingHeld: 'What you held',
+    // hearsay (mistakes-cost plan 6.3): <source> is the speaker's name, <text> the item's own reported-speech line
+    hearsayHeard: 'Heard from <source>',
+    hearsayPencil: 'unconfirmed',
+    hearsayInked: 'confirmed',
+    hearsayStruck: 'contradicted',
+    hearsayHeading: 'What you were told',
+    hearsayLie: '<text> That was wrong.',
     heldNone: 'Nothing on <name>.',
     headingWhy: 'Why',
     headingNote: 'Your note',
