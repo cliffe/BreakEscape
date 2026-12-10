@@ -37,9 +37,10 @@ module BreakEscape
       assert_equal 'standard', boot['combat']['resolvedFightDifficulty']
     end
 
-    test 'a scenario that authors no hostile gives story' do
+    test 'a scenario that authors no hostile gives story, and the bootstrap carries no combat key at all' do
       game = build_game
-      assert_equal 'story', game.filtered_scenario_for_bootstrap['combat']['resolvedFightDifficulty']
+      assert_equal 'story', game.resolved_fight_difficulty
+      assert_not game.filtered_scenario_for_bootstrap.key?('combat'), 'story is the client fallback, so nothing is sent (ops goldens)'
       assert_equal 'story', build_game(rooms: with_vault_npcs([CALM_NPC.dup])).resolved_fight_difficulty
     end
 
@@ -48,6 +49,13 @@ module BreakEscape
       assert_equal 'story', build_game({ 'combat' => { 'fightDifficulty' => 'story' } }, rooms: hostile_rooms).resolved_fight_difficulty
       assert_equal 'hard', build_game({ 'combat' => { 'fightDifficulty' => 'hard' } }).resolved_fight_difficulty
       assert_equal 'standard', build_game({ 'combat' => { 'fightDifficulty' => 'standard' } }).resolved_fight_difficulty
+    end
+
+    test 'story is left out beside other combat settings, and a non-story answer is still sent' do
+      cp = { 'room' => 'hall', 'x' => 5, 'y' => 6 }
+      combat = build_game({ 'combat' => { 'respawnCheckpoint' => cp } }).filtered_scenario_for_bootstrap['combat']
+      assert_equal({ 'respawnCheckpoint' => cp }, combat)
+      assert_equal 'hard', build_game({ 'combat' => { 'fightDifficulty' => 'hard' } }).filtered_scenario_for_bootstrap['combat']['resolvedFightDifficulty']
     end
 
     test 'an unknown dial value is ignored and the NPCs decide' do
