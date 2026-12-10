@@ -69,6 +69,15 @@ export const COMBAT_CONFIG = {
     // widened from 30°, which missed an attacker standing a little off-axis)
     punchConeHalfAngle: 40,
     punchAnimationDuration: 500,
+    // Open hits and glancing hits (systems/glancing-hits.js). A punch on an authored foe that is open does full
+    // damage; any other glances and falls off along the dial's glanceScales.
+    glancing: {
+      chainGapMs: 1300,          // a foe's glancing chain resets when a punch lands after this long with no landed punch on it (cross cooldown + 100 .. 1350)
+      minDamage: 1,
+      openAfterSwingMs: 700,     // punish window after a swing or a stagger; the style's recoveryMs wins when longer (the dial row overrides)
+      glanceSoundVolume: 0.35,
+      glanceHitStopMs: 30
+    },
     // Slow regen out of combat (player-regen.js): once nothing has hurt the
     // player for delayMs, +hpPerTick every tickMs, up to capFraction of max
     // HP. A scenario's top-level playerRegen overrides any of these, or turns
@@ -121,9 +130,9 @@ export const COMBAT_CONFIG = {
   // (never HP, never a bystander). The other columns are data for the slices that add their knobs and have no
   // effect until then.
   fightDifficulty: {
-    story:    { damage: 0.6, poise: 0.5, guardReactivity: 0,   parryWindow: 1.5,  parryLockoutMs: [400, 600, 900],  playerStrain: 0.5, maxAttackers: 1 },
-    standard: { damage: 1,   poise: 1,   guardReactivity: 1,   parryWindow: 1,    parryLockoutMs: [600, 900, 1350], playerStrain: 1,   maxAttackers: 2 },
-    hard:     { damage: 1.4, poise: 1.3, guardReactivity: 1.3, parryWindow: 0.85, parryLockoutMs: [600, 900, 1350], playerStrain: 1.2, maxAttackers: 2 }
+    story:    { damage: 0.6, poise: 0.5, guardReactivity: 0,   parryWindow: 1.5,  parryLockoutMs: [400, 600, 900],  playerStrain: 0.5, maxAttackers: 1, glanceScales: [1, 0.85, 0.7],      cleaveShare: 0.75, openAfterSwingMs: 900 },
+    standard: { damage: 1,   poise: 1,   guardReactivity: 1,   parryWindow: 1,    parryLockoutMs: [600, 900, 1350], playerStrain: 1,   maxAttackers: 2, glanceScales: [1, 0.6, 0.4, 0.25], cleaveShare: 0.5,  openAfterSwingMs: 700 },
+    hard:     { damage: 1.4, poise: 1.3, guardReactivity: 1.3, parryWindow: 0.85, parryLockoutMs: [600, 900, 1350], playerStrain: 1.2, maxAttackers: 2, glanceScales: [1, 0.5, 0.3, 0.2],  cleaveShare: 0.5,  openAfterSwingMs: 600 }
   },
   ui: {
     maxHearts: 5,

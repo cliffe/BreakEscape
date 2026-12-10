@@ -60,6 +60,12 @@ export const combatBridge = {
     /** The outcome counters of an NPC (fixed keys; see npc-combat.js OUTCOME_KEYS), or null. */
     outcomes(npcId) { return window.npcCombat?.outcomesFor?.(npcId) ?? null; },
 
+    /** Glancing-hit debug counters of an NPC: { openHits, glanceHits, guardedHits, maxChain, chainResets, cleaveGlances, windupHits } (in memory, never synced). */
+    glancing(npcId) { return window.npcCombat?.glancingFor?.(npcId) ?? null; },
+
+    /** Zero the glancing counters (one NPC, or all). */
+    resetGlancing(npcId) { window.npcCombat?.resetGlancingCounts?.(npcId); return { ok: true }; },
+
     /** The guard events of an NPC (guardsRaised, guardedHits, guardBreaks, counters), or null. */
     events(npcId) { return window.npcCombat?.eventsFor?.(npcId) ?? null; },
 

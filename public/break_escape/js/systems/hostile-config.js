@@ -94,6 +94,9 @@ export function parseHostileConfig(config, deps) {
     // Reactive guard (slice 3): chance 0 to 1, and the strain that breaks a guard
     guardReactivity: config.hostile?.guardReactivity,
     guardBreakAt: config.hostile?.guardBreakAt,
+    // Open hits and glancing hits (glancing-hits.js): a per-NPC punish window and a floor on the glancing scale
+    openAfterSwingMs: config.hostile?.openAfterSwingMs,
+    glanceFloor: config.hostile?.glanceFloor,
     bossBar: config.hostile?.bossBar,
     keepDamageOnRespawn: config.hostile?.keepDamageOnRespawn,
     attacks: config.hostile?.attacks

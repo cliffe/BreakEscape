@@ -9,7 +9,10 @@ import { pixelText, setPixelText, placePixelText, setPixelColour } from '../util
 // GNF at x2 (q105): the 14 px figures the bold Arial drew, on whole pixels, with a black shadow
 // sheet under a tinted fill: one outline round the whole number (2 px at x2), drawn once
 const DAMAGE_SCALE = 2;
-export const DAMAGE_COLOURS = { damage: 0xff4444, heal: 0x44ff44, blocked: 0xd8d8d8, poise: 0xffc233, parry: 0xffffff };
+export const DAMAGE_COLOURS = { damage: 0xff4444, heal: 0x44ff44, blocked: 0xd8d8d8, poise: 0xffc233, parry: 0xffffff, glance: 0x9cc4ff };
+// A glancing hit's number: shorter life and rise than a real hit's, so a run of them reads as weak
+export const GLANCE_MS = 600;
+export const GLANCE_RISE_PX = 30;
 export const DAMAGE_MS = 1000;
 export const RISE_PX = 50;
 
@@ -48,7 +51,7 @@ export class DamageNumbersSystem {
    * @param {number} x - World x position
    * @param {number} y - World y position
    * @param {number} amount - Damage amount
-   * @param {string} type - 'damage', 'heal', 'blocked' or 'poise' (a poise break)
+   * @param {string} type - 'damage', 'heal', 'blocked', 'poise' (a poise break) or 'glance' (a glancing hit)
    */
   show(x, y, amount, type = 'damage') {
     // Get object from pool
@@ -71,7 +74,8 @@ export class DamageNumbersSystem {
       startY: y,
       colour,
       startTime: Date.now(),
-      duration: DAMAGE_MS
+      duration: type === 'glance' ? GLANCE_MS : DAMAGE_MS,
+      rise: type === 'glance' ? GLANCE_RISE_PX : RISE_PX
     });
   }
 
@@ -94,7 +98,7 @@ export class DamageNumbersSystem {
         this.active.splice(i, 1);
       } else {
         // Rise in whole pixels; fade in steps, never by alpha
-        const newY = item.startY - (RISE_PX * progress);
+        const newY = item.startY - ((item.rise ?? RISE_PX) * progress);
         placePixelText(item.text, item.x, newY);
         const step = damageFadeStep(progress, item.colour);
         setPixelColour(item.text, step.colour);
