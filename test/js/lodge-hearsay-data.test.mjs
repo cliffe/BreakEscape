@@ -1,5 +1,5 @@
 // MISTAKES_COST_INFO_PLAN slice C: the fifteen eh_lodge hearsay items (plan 6.2) as data. Nothing grants them until slice F.
-// Slice F will name these ids in the inks, so the 'nothing grants' test below is meant to be deleted then.
+// Slice F will name these ids in the inks; the pinning test for the osint.rb downgrade goes then (see the plan's slice F checklist).
 // Run with: bin/test-js test/js/lodge-hearsay-data.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';

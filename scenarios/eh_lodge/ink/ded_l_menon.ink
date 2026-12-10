@@ -1,7 +1,7 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
 // Ravi Menon, volunteer webmaster and AV. A suspect. The same shape as every suspect (§2.2 parity; see
 // ded_l_quayle.ink's header). His show-me: the forum admin page, signed in as DeepOne. His gossip:
-// Wrona's flask (§5.1 ring). Truth rule (S12 as amended by MCI 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. Cell grants sit only on a true thing
+// Wrona's flask (§5.1 ring). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. Cell grants sit only on a true thing
 // seen or heard first-hand. DL8: show-me and gossip grants are gated only on se_intel_<fact> and
 // ded_l_menon_questions. ded_l_menon_wary is set by the scenario when he catches the player at his post.
 // lodge_got_cable is set by the cable's onPickup in the cloakroom. Resting point: hub.topics.
