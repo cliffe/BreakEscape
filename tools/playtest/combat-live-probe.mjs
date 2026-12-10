@@ -17,7 +17,7 @@
 // game it used (a quiet no-op unless an older swap left a restore file), so the owner's own pick is never left changed.
 // Punch and swing lengths depend on the atlas, so the sprite is part of the result.
 //
-// Policies in this build: kite (slice 2: backs away, no punches), mash, mash-approach, stand, block-hold, read (before the parry slice: it blocks
+// Policies in this build: kite (steps in, punches once, steps out), retreat (backs away, no punches), combo (jab, jab, cross at 450 ms, 1100 ms pause), mash, mash-approach, stand, block-hold, read (before the parry slice: it blocks
 // like block-hold and throws jab, jab, cross in each NPC recovery). The slice 2 and 4 policies (read-human,
 // guess-early, q-mash, q-mash-slow) are added by those slices.
 // fps is throttled to 20 with fixed steps on (window.__test.throttleFps(20)), so the timings quantise to 50 ms.
@@ -48,7 +48,8 @@ const traceRows = [];
 const pool = readFileSync(gamesFile, 'utf8').split(/\s+/).filter(Boolean);
 const usedGames = [];
 
-const KNOWN = ['mash', 'mash-approach', 'stand', 'block-hold', 'read', 'kite'];
+const KNOWN = ['mash', 'mash-approach', 'stand', 'block-hold', 'read', 'kite', 'retreat', 'combo'];
+const keepFrames = process.argv.includes('--frames'); // keep the per-frame rows that changed (phase, NPC HP, guard events) for the frame sequence of a guard break
 for (const p of policies) if (!KNOWN.includes(p)) { console.error('unknown policy', p, 'known:', KNOWN.join(',')); process.exit(2); }
 
 const require = createRequire(join(root, 'package.json'));
@@ -146,7 +147,7 @@ async function fight(npcId, policy) {
   const first = await look(npcId);
   const t0 = Date.now(), startHp = first.pHp;
   const res = { npcId, policy, game: gid, sprite: first.sprite, stoppedBecause: 'duration', playerDamage: 0, punchesLanded: 0, swingsSeen: 0, timeToKoMs: null };
-  let adjacentMs = 0, lastTick = t0, lastNpcHp = first.nHp, adjacentSeen = false;
+  let kite = null; let adjacentMs = 0, lastTick = t0, lastNpcHp = first.nHp, adjacentSeen = false;
   let wasSeen = false, blocking = false, qUpAt = 0, comboLeft = 0, nextF = 0, wasAttacking = false, recoveryAt = 0;
   const ADJ = 28;
   for (;;) {
@@ -168,6 +169,20 @@ async function fight(npcId, policy) {
     // block-hold and read close to punch range (32 px) before they jab: an idle NPC at 35 to 40 px is inside 'adj' but outside the punch reach
     const approaching = (policy === 'block-hold' || policy === 'read') ? dist > 32 : !adj;
     if (policy === 'kite') {
+      // Plan kite: step in, punch once, step out. After each punch (or whenever the NPC is winding up or swinging inside 70 px) retreat to
+      // 70 px and wait out its swing and rest; step back in only once the NPC is idle and its rest is over, then punch once more.
+      if (!kite) kite = { mode: 'in', outUntil: 0 };
+      const dx = s.px - s.nx, dy = s.py - s.ny;
+      const away = () => { const w = new Set(); if (Math.abs(dx) > 8) w.add(dx > 0 ? 'ArrowRight' : 'ArrowLeft'); if (Math.abs(dy) > 8 || w.size === 0) w.add(dy > 0 ? 'ArrowDown' : 'ArrowUp'); return w; };
+      if (attacking && dist < 70) kite.mode = 'out';
+      if (kite.mode === 'out') {
+        await setHeld(dist < 70 ? away() : new Set());
+        if (dist >= 70 && now >= kite.outUntil && !attacking && (s.rest == null || s.rest <= 0)) kite.mode = 'in';
+      } else {
+        await setHeld(adj ? new Set() : steer(s, ADJ));
+        if (adj && !attacking && now >= nextF) { nextF = now + 140; await pressF(); kite.mode = 'out'; kite.outUntil = now + 600; kite.punches = (kite.punches || 0) + 1; }
+      }
+    } else if (policy === 'retreat') {
       // No punches: back away from the NPC while it is within 110 px, otherwise wait (records what a retreating player takes)
       const dx = s.px - s.nx, dy = s.py - s.ny;
       const want = new Set();
@@ -177,6 +192,10 @@ async function fight(npcId, policy) {
 
     if (policy === 'mash') { if (adjacentSeen) { if (now >= nextF) { nextF = now + 140; await pressF(); } } }
     else if (policy === 'mash-approach') { if (now >= nextF) { nextF = now + 140; await pressF(); } }
+    else if (policy === 'combo') {
+      // jab, jab, cross at the combo's own pace (450 ms apart), then a pause, whenever adjacent: the cross that breaks a guard
+      if (adj && now >= nextF) { comboLeft = comboLeft > 0 ? comboLeft - 1 : 2; nextF = now + (comboLeft === 0 ? 1100 : 450); await pressF(); }
+    }
     else if (policy === 'block-hold' || policy === 'read') {
       if (attacking && !blocking) { await page.keyboard.down('q'); blocking = true; }
       if (blocking && !attacking && wasAttacking) { qUpAt = now + 100; }
@@ -198,10 +217,13 @@ async function fight(npcId, policy) {
   }
   await setHeld(new Set());
   if (blocking) await page.keyboard.up('q');
-  const obs = await page.evaluate((id) => { const o = window.__test.combat.observeStop?.() || {}; return { fps: o.fps ?? null, frames: o.frames ?? null, counters: window.__test.combat.outcomes?.(id) ?? null }; }, npcId);
+  const obs = await page.evaluate((id) => { const o = window.__test.combat.observeStop?.() || {}; return { fps: o.fps ?? null, frames: o.frames ?? null, rows: o.rows ?? null, counters: window.__test.combat.outcomes?.(id) ?? null }; }, npcId);
   const end = await look(npcId);
   res.playerDamage = Math.max(0, (startHp ?? 0) - (end.pHp ?? 0));
   res.counters = obs.counters;
+  res.events = await page.evaluate((id) => window.__test.combat.events?.(id) ?? null, npcId);
+  if (kite) res.kitePunches = kite.punches || 0;
+  if (keepFrames) { const rows = []; let prev = ''; for (const r of obs.rows || []) { const k = JSON.stringify([r.phase, r.npcHp, r.guard]); if (k !== prev) { rows.push({ t: r.t, phase: r.phase, npcHp: r.npcHp, playerHp: r.playerHp, guard: r.guard }); prev = k; } } res.frames = rows.slice(0, 400); }
   res.fps = lastThrottle?.after ?? null; // game steps per second under the throttle (the rAF rate stays near 60)
   res.rafFps = obs.fps;
   res.elapsedMs = Date.now() - t0;
