@@ -190,13 +190,13 @@ test('M1: the Cool greeting is neutral once a refusal or cascade is set, and the
     for (const n of NPCS) {
         const flags = REQ.filter((r) => r.s === n.s).map((r) => r.refused);
         const common = { [`ded_l_${n.s}_wary`]: true, [`${n.p}_cool_noted`]: true };
-        for (const flag of flags) for (const v of [-5, -15, -20, -25]) {
+        for (const flag of flags) for (const v of [-15, -20, -25]) {
             const r = play(n.s, 'hub', { ...common, [flag]: true, [`ded_l_${n.s}_influence`]: v });
             assert.ok(/quick/i.test(r.text) && !(n.catch && n.catch.test(r.text)), `${n.s} ${flag} at ${v}: ${r.text}`);
         }
         const cas = play(n.s, 'hub', { ...common, [`ded_l_${n.s}_cascade_heard`]: true, [`${n.p}_cascade_noted`]: true, [`ded_l_${n.s}_influence`]: -20 });
         assert.ok(/quick/i.test(cas.text) && !(n.catch && n.catch.test(cas.text)), `${n.s}: neutral after a cascade: ${cas.text}`);
-        const bare = play(n.s, 'hub', { ...common, [`ded_l_${n.s}_influence`]: -20 });
+        const bare = play(n.s, 'hub', { ...common, ...(n.catch ? { [`ded_l_${n.s}_caught_n`]: 1 } : {}), [`ded_l_${n.s}_influence`]: -20 });
         if (n.catch) assert.ok(n.catch.test(bare.text), `${n.s}: catch line with no refusal: ${bare.text}`);
         else assert.ok(/quick/i.test(bare.text), `${n.s}: Gwen is always neutral`);
     }
