@@ -1,0 +1,371 @@
+// Open hits and glancing hits through the real PlayerCombat.attack, scheduleQueuedPress, checkForHits and applyDamage with the real
+// NPCCombat, a fake scene clock (also fed to Date.now) and fake sprites.
+// Run with: bin/test-js test/js/glancing-hits-wiring.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { engineModuleUrl } from './helpers/engine-module-url.mjs';
+
+if (!process.env.GUARD_DEBUG) ['log', 'warn', 'info'].forEach((k) => { console[k] = () => {}; });
+globalThis.window = globalThis;
+const phaserMath = { Distance: { Between: (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1) }, Angle: { Between: (x1, y1, x2, y2) => Math.atan2(y2 - y1, x2 - x1) } };
+const anyConst = () => new Proxy(function () {}, { get: (t, k) => (k === 'Math' ? phaserMath : anyConst()) });
+globalThis.Phaser = new Proxy({ Math: phaserMath }, { get: (t, k) => (k in t ? t[k] : anyConst()) });
+const stubs = { 'systems/interaction-walls.js': 'export const wallClearFrom = () => true; export const playerFeet = (p) => ({ x: p.x, y: p.y + 31 }); export const feetClear = () => true; export const doorGapRects = () => [];' };
+const { NPCCombat } = await import(engineModuleUrl('systems/npc-combat.js', { stubs }));
+const { PlayerCombat } = await import(engineModuleUrl('systems/player-combat.js', { stubs }));
+const { COMBAT_CONFIG } = await import(engineModuleUrl('config/combat-config.js'));
+const realDateNow = Date.now;
+
+const T0 = 10000;
+let scene, combat, pc, hp, states, behaviors, nums, sounds, tints, listeners, sprites, kinds;
+
+function makeScene() {
+  const s = { time: { now: T0 }, timers: [] };
+  s.time.delayedCall = (ms, fn) => { const t = { at: s.time.now + ms, fn, dead: false, remove() { t.dead = true; } }; s.timers.push(t); return t; };
+  s.tick = (ms) => {
+    const end = s.time.now + ms;
+    for (;;) {
+      const due = s.timers.filter((t) => !t.dead && t.at <= end).sort((a, b) => a.at - b.at)[0];
+      if (!due) break;
+      s.time.now = due.at; due.dead = true; due.fn();
+    }
+    s.time.now = end;
+  };
+  s.anims = { exists: () => true, get: () => ({ duration: 450 }) };
+  return s;
+}
+
+function setup({ ids = ['n'], scenario = {}, hostile = {}, bystander = false, cleaveShare = 0.5 } = {}) {
+  scene = makeScene();
+  Date.now = () => scene.time.now;
+  combat = new NPCCombat(scene);
+  pc = new PlayerCombat(scene);
+  pc.bodyOverlapsCone = () => true;
+  pc.resumeMovementAnimation = () => {};
+  pc.playHitAnimation = () => false;
+  hp = {}; states = {}; behaviors = {}; nums = []; sounds = []; tints = []; kinds = [];
+  listeners = new Set();
+  sprites = ids.map((id) => ({ npcId: id, x: 100, y: 100, visible: true, active: true, body: { setVelocity() {}, velocity: { x: 0, y: 0 } }, scene, anims: { isPlaying: false, stop() {} } }));
+  for (const id of ids) {
+    hp[id] = 1000;
+    states[id] = { isHostile: true, isKO: false, attackRange: 40, attackCooldown: 2000, attackDamage: 10, bystander, poiseScale: 1, reactivityScale: 0,
+      glanceScales: COMBAT_CONFIG.fightDifficulty.standard.glanceScales, cleaveShare, openAfterSwingMs: 700 };
+    behaviors[id] = { direction: 'down', isMoving: false, config: { hostile: { fightStyle: 'brawler', guardReactivity: 0, ...hostile } } };
+  }
+  const player = { x: 110, y: 100, lastDirection: 'left', isAtlas: true, body: null,
+    anims: { play: (key) => { scene.time.delayedCall(500, () => { for (const fn of [...listeners]) { listeners.delete(fn); fn({ key }); } }); } },
+    once: (ev, fn) => { if (ev === 'animationcomplete') listeners.add(fn); } };
+  window.player = player;
+  window.playerHealth = { damage: () => {}, isKO: () => false, getHP: () => 100, getMaxHP: () => 100 };
+  window.playerCombat = pc;
+  window.npcHostileSystem = {
+    getState: (id) => states[id], isNPCKO: (id) => hp[id] <= 0, isNPCHostile: (id) => states[id].isHostile, isNPCKOImmune: () => false,
+    isNPCWakeHeld: () => false, fightDifficulty: () => 'standard',
+    damageNPC: (id, d) => { hp[id] -= d; kinds.push([id, d]); }
+  };
+  window.npcBehaviorManager = { getBehavior: (id) => behaviors[id] };
+  window.npcManager = { getNPC: () => ({ displayName: 'N' }) };
+  window.rooms = { r: { npcSprites: sprites } };
+  window.chairs = [];
+  window.npcAreaAttacks = null;
+  window.npcCombat = combat;
+  window.attackTelegraph = null;
+  window.spriteEffects = { flashDamage: () => tints.push('dmg'), flashTint: (s, c) => tints.push(c) };
+  window.soundManager = { play: (k, o) => sounds.push([k, o?.volume]) };
+  window.damageNumbers = { show: (x, y, d, type) => nums.push([d, type]) };
+  window.screenEffects = null;
+  window.gameScenario = scenario;
+  window.MinigameFramework = null;
+}
+const lost = (id = 'n') => 1000 - hp[id];
+const dealt = (id = 'n') => kinds.filter((k) => k[0] === id).map((k) => k[1]);
+const g = (id = 'n') => combat.glancingFor(id);
+/** The swing of foe `id` ended `ago` ms before now. */
+const swingEndedAgo = (ago, id = 'n') => combat.punishEnd.set(id, scene.time.now - ago);
+
+test.afterEach(() => { Date.now = realDateNow; });
+
+test('queued presses are never fresh: a scripted mash records one fresh throw', () => {
+  setup();
+  const fresh = [];
+  const orig = pc.makeThrow.bind(pc);
+  pc.makeThrow = (step, f) => { fresh.push(f); return orig(step, f); };
+  for (let i = 0; i < 30; i++) { pc.attack(); scene.tick(140); }
+  scene.tick(1500);
+  assert.ok(fresh.length >= 8, `a mash throws many punches (${fresh.length})`);
+  assert.deepEqual(fresh.filter(Boolean).length, 1, 'only the first is fresh');
+  assert.equal(fresh[0], true);
+});
+
+test('a press queued during a punch and thrown by the timer is not fresh even if the cooldown just ended', () => {
+  setup();
+  const fresh = [];
+  const orig = pc.makeThrow.bind(pc);
+  pc.makeThrow = (step, f) => { fresh.push(f); return orig(step, f); };
+  pc.attack();            // thrown now, lands at +500
+  scene.tick(100);
+  pc.attack();            // queued while punching
+  scene.tick(2000);
+  assert.deepEqual(fresh, [true, false]);
+});
+
+test('a mash on an idle foe: 10, 6, 10, 3 and every one a glancing hit', () => {
+  setup();
+  for (let i = 0; i < 20; i++) { pc.attack(); scene.tick(140); }
+  scene.tick(1500);
+  assert.deepEqual(dealt().slice(0, 4), [10, 6, 10, 3]);
+  assert.equal(g().openHits, 0);
+  assert.ok(g().glanceHits >= 4);
+  assert.ok(nums.every(([, type]) => type === 'glance' || nums.indexOf([0]) === -1));
+  assert.equal(nums[0][1], 'glance');
+  assert.ok(sounds.every(([k, v]) => k === 'hit_impact' && v === COMBAT_CONFIG.player.glancing.glanceSoundVolume), 'quiet impact, no grunt');
+});
+
+test('a fresh press thrown 350 ms after a swing ends and landing at 850 ms is full (open at throw); the queued one glances', () => {
+  setup();
+  swingEndedAgo(350);
+  pc.attack();
+  scene.tick(500);
+  assert.equal(g().openHits, 1);
+  assert.equal(g().glanceHits, 0);
+  setup();
+  swingEndedAgo(350);
+  pc.attack(undefined, { queued: true });
+  scene.tick(500);
+  assert.equal(g().openHits, 0);
+  assert.equal(g().glanceHits, 1);
+});
+
+test('the chair kick (direct punch with no throw record) is judged at landing only', () => {
+  setup();
+  swingEndedAgo(350);
+  pc.punch('jab');
+  assert.equal(pc.throwRecord, null);
+  scene.tick(500);
+  assert.equal(g().openHits, 0, '850 ms after the swing is outside the 700 ms window');
+  assert.equal(g().glanceHits, 1);
+});
+
+test('throw record lifetime: after a fresh punch finishes, a chair kick straight after has no record', () => {
+  setup();
+  swingEndedAgo(350);
+  pc.attack();
+  assert.ok(pc.throwRecord?.fresh === true);
+  scene.tick(500);
+  assert.equal(pc.throwRecord, null, 'finishPunch cleared it');
+  scene.tick(500);
+  g().openHits; // 1
+  pc.punch('jab');
+  assert.equal(pc.throwRecord, null);
+  scene.tick(500);
+  assert.equal(g().openHits, 1, 'the kick did not inherit the snapshot');
+  assert.equal(g().glanceHits, 1);
+});
+
+test('a riposte burst inside a parry stagger: 20, 10, 25, all open', () => {
+  setup();
+  combat.staggeredUntil.set('n', scene.time.now + 3000);
+  combat.riposteUntil.set('n', scene.time.now + 3000);
+  for (let i = 0; i < 6; i++) { pc.attack(); scene.tick(140); }
+  scene.tick(1500);
+  assert.deepEqual(dealt().slice(0, 3), [20, 10, 25]);
+  assert.equal(g().glanceHits, 0);
+});
+
+test('combo credit: fresh open opener, then a queued jab and cross are all open, the cross landing past the window', () => {
+  setup();
+  swingEndedAgo(100);
+  pc.attack();            // fresh at +0, window ends at +600
+  scene.tick(100);
+  pc.attack();            // queued jab
+  pc.attack();            // already queued
+  scene.tick(3000);
+  assert.deepEqual(dealt().slice(0, 1), [10]);
+  // jab, jab then a third press for the cross
+  setup();
+  swingEndedAgo(100);
+  const spy = [];
+  const orig = pc.makeThrow.bind(pc);
+  pc.makeThrow = (s, f) => { const r = orig(s, f); spy.push({ s, f, carry: pc.comboCarry && pc.comboCarry.left, open: r.carryOpen ? [...r.carryOpen] : null }); return r; };
+  pc.attack();
+  for (let i = 0; i < 40; i++) { pc.attack(); scene.tick(60); }
+  scene.tick(2000);
+  assert.deepEqual(spy.slice(0, 3).map((x) => x.s), [0, 1, 2]);
+  assert.equal(g().openHits >= 3, true, 'jab, jab, cross all open');
+  assert.equal(g().glanceHits, 0);
+});
+
+test('combo credit: the same three punches started from a queued press all glance after the first', () => {
+  setup();
+  swingEndedAgo(100);
+  pc.attack(undefined, { queued: true });
+  for (let i = 0; i < 25; i++) { pc.attack(); scene.tick(60); }
+  scene.tick(1500);
+  assert.equal(g().openHits, 0);
+  assert.ok(g().glanceHits >= 3);
+});
+
+test('carry is spent once: left is 2 after the opener, 1 after the second punch, 0 after the cross, even when presses queue', () => {
+  setup();
+  swingEndedAgo(50);
+  const lefts = [];
+  const orig = pc.makeThrow.bind(pc);
+  pc.makeThrow = (s, f) => { const r = orig(s, f); lefts.push([s, pc.comboCarry ? pc.comboCarry.left : null]); return r; };
+  pc.attack();
+  pc.attack(); pc.attack(); pc.attack(); // all queued while the cooldown runs
+  scene.tick(4000);
+  assert.deepEqual(lefts.slice(0, 3), [[0, 2], [1, 1], [2, 0]]);
+});
+
+test('a fresh press at a foe that is closed at the throw opens no credit; a second combo after the cross carries nothing', () => {
+  setup();
+  pc.attack();
+  assert.deepEqual(pc.comboCarry.ids, []);
+  scene.tick(3000);
+  swingEndedAgo(50);
+  const before = g().openHits;
+  pc.attack(undefined, { queued: true }); // a queued combo start clears any carry
+  assert.equal(pc.comboCarry, null);
+  scene.tick(600);
+  assert.equal(g().openHits, before);
+});
+
+test('a gap over COMBO_WINDOW_MS between punches starts a new combo and drops the carry', () => {
+  setup();
+  swingEndedAgo(50);
+  pc.attack();
+  scene.tick(600);
+  swingEndedAgo(10);
+  scene.tick(900); // past the 700 ms combo window
+  pc.attack(undefined, { queued: true });
+  assert.equal(pc.comboStep, 0);
+  assert.equal(pc.comboCarry, null);
+});
+
+test('a ring wind-up that ended by the landing: open when fresh, glancing when queued', () => {
+  setup();
+  let winding = true;
+  window.npcAreaAttacks = { isWindingUp: () => winding };
+  pc.attack();
+  scene.tick(300);
+  winding = false;
+  scene.tick(300);
+  assert.equal(g().openHits, 1);
+  setup();
+  winding = true;
+  window.npcAreaAttacks = { isWindingUp: () => winding };
+  pc.attack(undefined, { queued: true });
+  scene.tick(300);
+  winding = false;
+  scene.tick(300);
+  assert.equal(g().glanceHits, 1);
+});
+
+test('a wind-up called off for range opens no window; a hit, a poise break, a guard break and a KO do', () => {
+  for (const [reason, opens] of [['range', false], ['wall', false], ['ui', false], ['timeout', false], ['phase', false], ['hit', true], ['poise', true], ['guardBreak', true], ['ko', true]]) {
+    setup();
+    combat.npcAttacking.add('n');
+    combat.attacks.set('n', { id: 1, kind: 'melee', phase: 'swing' });
+    combat.cancelAttack('n', reason);
+    assert.equal(combat.punishEnd.has('n'), opens, reason);
+  }
+});
+
+test('a new wind-up closes the window; an NPC mid-attack is never in its window', () => {
+  setup();
+  swingEndedAgo(100);
+  assert.equal(combat.isOpenNow('n'), true);
+  combat.npcAttacking.add('n');
+  assert.equal(combat.isOpenNow('n'), false);
+});
+
+test('the window never opens inside a stagger: it starts at the stagger end', () => {
+  setup();
+  combat.punishEnd.set('n', scene.time.now);
+  combat.staggeredUntil.set('n', scene.time.now + 1200);
+  assert.equal(combat.isOpenNow('n'), true, 'staggered counts as open');
+  scene.tick(1200 + 650);
+  assert.equal(combat.isOpenNow('n'), true, 'inside the window after the stagger');
+  scene.tick(100);
+  assert.equal(combat.isOpenNow('n'), false);
+});
+
+test('two closed foes in the cone each take cleaveShare of their chained value', () => {
+  setup({ ids: ['a', 'b'], cleaveShare: 0.5 });
+  pc.attack();
+  scene.tick(500);
+  assert.deepEqual([dealt('a')[0], dealt('b')[0]], [5, 5]);
+  assert.equal(g('a').cleaveGlances, 1);
+});
+
+test('one parried and one idle foe: the parried takes full, the idle one a full first glance (no split)', () => {
+  setup({ ids: ['a', 'b'], cleaveShare: 0.3 });
+  combat.staggeredUntil.set('a', scene.time.now + 2000);
+  pc.attack();
+  scene.tick(500);
+  assert.deepEqual([dealt('a')[0], dealt('b')[0]], [10, 10]);
+  assert.equal(g('b').cleaveGlances, 0);
+});
+
+test('a guarded hit keeps its own scale, does not advance the chain and keeps it alive', () => {
+  setup({ hostile: { fightStyle: 'guarded' } });
+  pc.attack();
+  scene.tick(500);
+  const first = dealt('n')[0];
+  assert.equal(first, 2, 'guarded style: 0.2 of 10');
+  assert.equal(g().guardedHits, 1);
+  assert.equal(g().glanceHits, 0);
+  assert.equal(combat.glanceChain.get('n').n, 0);
+  assert.ok(combat.glanceChain.get('n').lastLandedAt !== null);
+});
+
+test('a bystander takes 10 on five jabs in a row, no chain', () => {
+  setup({ bystander: true });
+  for (let i = 0; i < 12; i++) { pc.attack(); scene.tick(140); }
+  scene.tick(2000);
+  const jabs = dealt().filter((d) => d === 10);
+  assert.ok(jabs.length >= 2);
+  assert.equal(combat.glanceChain.size, 0);
+  assert.equal(g().glanceHits, 0);
+});
+
+test('combat.glancingHits false and glanceFloor 1 restore full damage', () => {
+  setup({ scenario: { combat: { glancingHits: false } } });
+  for (let i = 0; i < 12; i++) { pc.attack(); scene.tick(140); }
+  scene.tick(2000);
+  assert.deepEqual(dealt().slice(0, 4), [10, 10, 25, 10]);
+  setup({ hostile: { glanceFloor: 1 } });
+  for (let i = 0; i < 12; i++) { pc.attack(); scene.tick(140); }
+  scene.tick(2000);
+  assert.deepEqual(dealt().slice(0, 4), [10, 10, 25, 10]);
+});
+
+test('chainResets counts a reset after a gap over chainGapMs', () => {
+  setup();
+  pc.attack(); scene.tick(600);
+  pc.attack(undefined, { queued: true }); scene.tick(600);
+  assert.equal(g().maxChain, 2);
+  scene.tick(2000);
+  pc.attack(undefined, { queued: true }); scene.tick(600);
+  assert.equal(g().chainResets, 1);
+  assert.equal(dealt().at(-1), 10, 'back to full damage after the pause');
+});
+
+test('the first open hit after a glancing run of two or more adds a white flash', () => {
+  setup();
+  for (let i = 0; i < 3; i++) { pc.attack(undefined, { queued: true }); scene.tick(500); }
+  tints.length = 0;
+  combat.staggeredUntil.set('n', scene.time.now + 2000);
+  pc.attack();
+  scene.tick(500);
+  assert.ok(tints.includes(0xffffff));
+});
+
+test('the chain, windows and carry are cleared by resetArrival (calm, respawn)', () => {
+  setup();
+  pc.attack(); scene.tick(600);
+  swingEndedAgo(100);
+  combat.resetArrival('n');
+  assert.equal(combat.glanceChain.has('n'), false);
+  assert.equal(combat.punishEnd.has('n'), false);
+});
