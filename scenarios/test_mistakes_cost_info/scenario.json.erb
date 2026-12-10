@@ -48,7 +48,7 @@
     "mci_ada_burned": false,
     "mci_ada_recovered": false,
     "mci_ada_cascade_heard": false,
-    "mci_ada_lure": false,
+    "mci_ada_lure": "",
     "mci_ada_caught_n": 0,
     "mci_ada_caught_at": 0,
     "mci_ada_lockout_until": 0,
@@ -62,7 +62,7 @@
     "mci_ben_burned": false,
     "mci_ben_recovered": false,
     "mci_ben_cascade_heard": false,
-    "mci_ben_lure": false,
+    "mci_ben_lure": "",
     "mci_ben_caught_n": 0,
     "mci_ben_caught_at": 0,
     "mci_ben_lockout_until": 0,
@@ -76,7 +76,7 @@
     "mci_gwen_burned": false,
     "mci_gwen_recovered": false,
     "mci_gwen_cascade_heard": false,
-    "mci_gwen_lure": false,
+    "mci_gwen_lure": "",
     "mci_gwen_caught_n": 0,
     "mci_gwen_caught_at": 0,
     "mci_gwen_lockout_until": 0,
@@ -407,46 +407,63 @@
       "actions": [ { "type": "influence", "npc": "mci_gwen", "delta": -25, "reason": "press", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
-      "id": "t_mci_lure_ada", "on": "item_dropped:*", "where": { "itemId": { "prefix": "lodge_lv_mci_ada_" }, "into": { "present": false } }, "once": false,
-      "_why": "An owner's item put on the floor lures them: only worth a thaw while they are Cool or Cold, not burned, not already thawed.",
+      "id": "t_mci_lure_ada_1", "on": "item_dropped:lodge_lv_mci_ada_1", "where": { "into": { "present": false } }, "once": false,
+      "_why": "This owner's item put on the floor by the player lures them: only worth a thaw while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pickup of that item thaws; starting stock and the owner's other items do not.",
       "condition": "globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_wary === true",
-      "actions": [ { "type": "set_global", "key": "mci_ada_lure", "value": true } ]
+      "actions": [ { "type": "set_global", "key": "mci_ada_lure", "value": "lodge_lv_mci_ada_1" } ]
     },
     {
-      "id": "t_mci_lure_ben", "on": "item_dropped:*", "where": { "itemId": { "prefix": "lodge_lv_mci_ben_" }, "into": { "present": false } }, "once": false,
+      "id": "t_mci_lure_ada_2", "on": "item_dropped:lodge_lv_mci_ada_2", "where": { "into": { "present": false } }, "once": false,
+      "_why": "This owner's item put on the floor by the player lures them: only worth a thaw while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pickup of that item thaws; starting stock and the owner's other items do not.",
+      "condition": "globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_wary === true",
+      "actions": [ { "type": "set_global", "key": "mci_ada_lure", "value": "lodge_lv_mci_ada_2" } ]
+    },
+    {
+      "id": "t_mci_thaw_ada_1_cool", "on": "npc_picked_up:lodge_lv_mci_ada_1", "where": { "npcId": "mci_ada" }, "once": false,
+      "condition": "globalVars.mci_ada_lure === 'lodge_lv_mci_ada_1' && globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_cold !== true",
+      "actions": [ { "type": "influence", "npc": "mci_ada", "set": 0, "reason": "thaw", "once": "mci_ada_recovered" }, { "type": "set_global", "key": "mci_ada_lure", "value": "" } ]
+    },
+    {
+      "id": "t_mci_thaw_ada_1_cold", "on": "npc_picked_up:lodge_lv_mci_ada_1", "where": { "npcId": "mci_ada" }, "once": false,
+      "condition": "globalVars.mci_ada_lure === 'lodge_lv_mci_ada_1' && globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_cold === true",
+      "actions": [ { "type": "influence", "npc": "mci_ada", "set": -20, "reason": "thaw", "once": "mci_ada_recovered", "oneStage": true }, { "type": "set_global", "key": "mci_ada_lure", "value": "" } ]
+    },
+    {
+      "id": "t_mci_thaw_ada_2_cool", "on": "npc_picked_up:lodge_lv_mci_ada_2", "where": { "npcId": "mci_ada" }, "once": false,
+      "condition": "globalVars.mci_ada_lure === 'lodge_lv_mci_ada_2' && globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_cold !== true",
+      "actions": [ { "type": "influence", "npc": "mci_ada", "set": 0, "reason": "thaw", "once": "mci_ada_recovered" }, { "type": "set_global", "key": "mci_ada_lure", "value": "" } ]
+    },
+    {
+      "id": "t_mci_thaw_ada_2_cold", "on": "npc_picked_up:lodge_lv_mci_ada_2", "where": { "npcId": "mci_ada" }, "once": false,
+      "condition": "globalVars.mci_ada_lure === 'lodge_lv_mci_ada_2' && globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_cold === true",
+      "actions": [ { "type": "influence", "npc": "mci_ada", "set": -20, "reason": "thaw", "once": "mci_ada_recovered", "oneStage": true }, { "type": "set_global", "key": "mci_ada_lure", "value": "" } ]
+    },
+    {
+      "id": "t_mci_lure_ben_1", "on": "item_dropped:lodge_lv_mci_ben_1", "where": { "into": { "present": false } }, "once": false,
+      "_why": "This owner's item put on the floor by the player lures them: only worth a thaw while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pickup of that item thaws; starting stock and the owner's other items do not.",
       "condition": "globalVars.mci_ben_burned !== true && globalVars.mci_ben_recovered !== true && globalVars.mci_ben_wary === true",
-      "actions": [ { "type": "set_global", "key": "mci_ben_lure", "value": true } ]
+      "actions": [ { "type": "set_global", "key": "mci_ben_lure", "value": "lodge_lv_mci_ben_1" } ]
     },
     {
-      "id": "t_mci_thaw_ada_cool", "on": "npc_picked_up:*", "where": { "npcId": "mci_ada", "itemId": { "prefix": "lodge_lv_mci_ada_" } }, "once": false,
-      "condition": "globalVars.mci_ada_lure === true && globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_cold !== true",
-      "actions": [ { "type": "influence", "npc": "mci_ada", "set": 0, "reason": "thaw", "once": "mci_ada_recovered" } ]
+      "id": "t_mci_thaw_ben_1_cool", "on": "npc_picked_up:lodge_lv_mci_ben_1", "where": { "npcId": "mci_ben" }, "once": false,
+      "condition": "globalVars.mci_ben_lure === 'lodge_lv_mci_ben_1' && globalVars.mci_ben_burned !== true && globalVars.mci_ben_recovered !== true && globalVars.mci_ben_cold !== true",
+      "actions": [ { "type": "influence", "npc": "mci_ben", "set": 0, "reason": "thaw", "once": "mci_ben_recovered" }, { "type": "set_global", "key": "mci_ben_lure", "value": "" } ]
     },
     {
-      "id": "t_mci_thaw_ada_cold", "on": "npc_picked_up:*", "where": { "npcId": "mci_ada", "itemId": { "prefix": "lodge_lv_mci_ada_" } }, "once": false,
-      "condition": "globalVars.mci_ada_lure === true && globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_cold === true",
-      "actions": [ { "type": "influence", "npc": "mci_ada", "set": -20, "reason": "thaw", "once": "mci_ada_recovered", "oneStage": true } ]
-    },
-    {
-      "id": "t_mci_thaw_ben_cool", "on": "npc_picked_up:*", "where": { "npcId": "mci_ben", "itemId": { "prefix": "lodge_lv_mci_ben_" } }, "once": false,
-      "condition": "globalVars.mci_ben_lure === true && globalVars.mci_ben_burned !== true && globalVars.mci_ben_recovered !== true && globalVars.mci_ben_cold !== true",
-      "actions": [ { "type": "influence", "npc": "mci_ben", "set": 0, "reason": "thaw", "once": "mci_ben_recovered" } ]
-    },
-    {
-      "id": "t_mci_thaw_ben_cold", "on": "npc_picked_up:*", "where": { "npcId": "mci_ben", "itemId": { "prefix": "lodge_lv_mci_ben_" } }, "once": false,
-      "condition": "globalVars.mci_ben_lure === true && globalVars.mci_ben_burned !== true && globalVars.mci_ben_recovered !== true && globalVars.mci_ben_cold === true",
-      "actions": [ { "type": "influence", "npc": "mci_ben", "set": -20, "reason": "thaw", "once": "mci_ben_recovered", "oneStage": true } ]
+      "id": "t_mci_thaw_ben_1_cold", "on": "npc_picked_up:lodge_lv_mci_ben_1", "where": { "npcId": "mci_ben" }, "once": false,
+      "condition": "globalVars.mci_ben_lure === 'lodge_lv_mci_ben_1' && globalVars.mci_ben_burned !== true && globalVars.mci_ben_recovered !== true && globalVars.mci_ben_cold === true",
+      "actions": [ { "type": "influence", "npc": "mci_ben", "set": -20, "reason": "thaw", "once": "mci_ben_recovered", "oneStage": true }, { "type": "set_global", "key": "mci_ben_lure", "value": "" } ]
     },
     {
       "id": "t_mci_file_gwen_cool", "on": "item_dropped:*", "where": { "itemId": "mci_gwen_item_1", "into": "mci_lost_property" }, "once": false,
       "_why": "Filing an item in the lost property box thaws Gwen once, from Cool to Friendly or from Cold to Cool; never from Burned.",
       "condition": "globalVars.mci_gwen_burned !== true && globalVars.mci_gwen_recovered !== true && globalVars.mci_gwen_wary === true && globalVars.mci_gwen_cold !== true",
-      "actions": [ { "type": "influence", "npc": "mci_gwen", "set": 0, "reason": "thaw", "once": "mci_gwen_recovered" } ]
+      "actions": [ { "type": "influence", "npc": "mci_gwen", "set": 0, "reason": "thaw", "once": "mci_gwen_recovered" }, { "type": "set_global", "key": "mci_gwen_lure", "value": "" } ]
     },
     {
       "id": "t_mci_file_gwen_cold", "on": "item_dropped:*", "where": { "itemId": "mci_gwen_item_1", "into": "mci_lost_property" }, "once": false,
       "condition": "globalVars.mci_gwen_burned !== true && globalVars.mci_gwen_recovered !== true && globalVars.mci_gwen_cold === true",
-      "actions": [ { "type": "influence", "npc": "mci_gwen", "set": -20, "reason": "thaw", "once": "mci_gwen_recovered", "oneStage": true } ]
+      "actions": [ { "type": "influence", "npc": "mci_gwen", "set": -20, "reason": "thaw", "once": "mci_gwen_recovered", "oneStage": true }, { "type": "set_global", "key": "mci_gwen_lure", "value": "" } ]
     }
   ],
   "social": {
