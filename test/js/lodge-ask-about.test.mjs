@@ -23,7 +23,7 @@ const TARGETS = {
 const GONE_WHEN_SHUT = {
     quayle: ['Who here posts on the forum?', 'What do you make of the other members?', 'Is there anything I can fetch for you?'],
     menon: ['Who here likes a drink on the quiet?', 'What do you make of the other members?', 'Need a hand with anything?'],
-    oduya: ['Has anyone brought anything interesting tonight?', 'What do you make of the other members?', 'Can I do anything for you tonight?'],
+    oduya: ['Heard any rumours tonight?', 'What do you make of the other members?', 'Can I do anything for you tonight?'],
     wrona: ['Do you follow the Society\'s forum?', 'What do you make of the other members?', 'Anything I can do for you?'],
     hargreaves: ['Who runs the forum?', 'What do you make of the other members?', 'Do you need help with anything?'],
 };

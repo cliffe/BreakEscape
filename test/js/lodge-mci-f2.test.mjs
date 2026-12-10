@@ -1,0 +1,344 @@
+// MCI slice F2 (Menon and Oduya): parity with the F1 pair, the push mechanic on the compiled inks, and the H7 to H10 grants.
+// Run with: bin/test-js test/js/lodge-mci-f2.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+const DONE = ['menon', 'oduya'];
+const FRIEND = { menon: 'oduya', oduya: 'menon' };
+const src = (s) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.ink`), 'utf8');
+const sc = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
+const HS = { menon: ['lodge_hs_menon_wrona_flask', 'lodge_hs_menon_wrona_vestry'], oduya: ['lodge_hs_oduya_hargreaves_codex', 'lodge_hs_oduya_hargreaves_deepone'] };
+const SHOW_CELL = { menon: 'lodge_menon_online', oduya: 'lodge_oduya_online' };
+
+function load(s) { return new inkjs.Story(readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8')); }
+function run(story, knot, choose) {
+    story.ChoosePathString(knot);
+    let text = '';
+    for (let i = 0; i < 6; i++) {
+        while (story.canContinue) text += story.Continue();
+        if (!story.currentChoices.length) break;
+        const idx = choose ? story.currentChoices.findIndex((c) => c.text.includes(choose)) : -1;
+        if (idx < 0) break;
+        story.ChooseChoiceIndex(idx);
+        choose = null;
+    }
+    return { text, v: (k) => story.variablesState[k], choices: story.currentChoices.map((c) => c.text) };
+}
+function play(s, knot, vars = {}, choose = null) {
+    const story = load(s);
+    story.allowExternalFunctionFallbacks = true;
+    for (const [k, v] of Object.entries(vars)) story.variablesState[k] = v;
+    return run(story, knot, choose);
+}
+// Reproduces the live binding: the influence variable changes at once, mid-story.
+function playBound(s, knot, vars = {}, choose = null) {
+    const story = load(s);
+    for (const [k, v] of Object.entries(vars)) story.variablesState[k] = v;
+    let text = '';
+    const calls = [];
+    story.BindExternalFunction('se_influence', (delta, reason) => {
+        story.variablesState[`ded_l_${s}_influence`] += delta;
+        calls.push({ delta, reason, textBefore: text, refusedThen: story.variablesState[`ded_l_${s}_show_refused`] || story.variablesState[`ded_l_${s}_gossip_refused`] });
+        return 0;
+    });
+    story.ChoosePathString(knot);
+    for (let i = 0; i < 6; i++) {
+        while (story.canContinue) text += story.Continue();
+        if (!story.currentChoices.length) break;
+        const idx = choose ? story.currentChoices.findIndex((c) => c.text.includes(choose)) : -1;
+        if (idx < 0) break;
+        story.ChooseChoiceIndex(idx);
+        choose = null;
+    }
+    return { text, calls, v: (k) => story.variablesState[k] };
+}
+
+test('parity: Menon and Oduya share the knot structure and mechanic lines with Quayle and Hargreaves, apart from names', () => {
+    const knots = (s) => [...src(s).matchAll(/^=== (?:function )?(\w+)/gm)].map((m) => m[1].replace(s, 'X')).filter((k) => /show|gossip|push|stage|odds|hub|start/.test(k)).sort();
+    const ref = knots('quayle').filter((k) => !/lead|ask_|says/.test(k));
+    for (const s of [...DONE, 'hargreaves']) assert.deepEqual(knots(s).filter((k) => !/lead|ask_|says/.test(k)), ref, s);
+    const norm = (id) => src(id).split(/\r?\n/).filter((l) => /se_influence\(|push_odds|lodge_nar_|lodge_push_/.test(l)).map((l) => l.replace(new RegExp(id, 'g'), 'X').trim()).filter((l) => !/^VAR /.test(l));
+    for (const s of DONE) assert.deepEqual(norm(s), norm('quayle'), s);
+    for (const s of DONE) {
+        const t = src(s);
+        assert.match(t, /EXTERNAL se_influence/);
+        assert.match(t, /Not yet\./); assert.match(t, /Ask anyway\./);
+    }
+});
+
+test('rolls are rendered once at creation, one per request, for all four push suspects', () => {
+    assert.match(sc, /push_reqs = \{[^}]*"menon" => %w\[show gossip\][^}]*"oduya" => %w\[show gossip\]/);
+    assert.match(sc, /push_values = push_reqs\.flat_map[^\n]*Kernel\.rand\(100\) \+ 1/);
+    for (const s of DONE) for (const k of ['show', 'gossip']) assert.ok(src(s).includes(`lodge_push_${s}_${k}`), `${s} ${k}: ink reads the roll`);
+});
+
+test('a below-threshold push can grant, and a losing roll refuses and closes the request', () => {
+    for (const s of DONE) {
+        const win = play(s, `${s}_show`, { [`lodge_push_${s}_show`]: 1, [`ded_l_${s}_influence`]: 0 }, 'Ask anyway');
+        assert.equal(win.v(`se_intel_lodge_${s}_online`), true, `${s}: granted`);
+        assert.equal(win.v(`ded_l_${s}_show_refused`), false);
+        for (const k of ['show', 'gossip']) {
+            const lose = play(s, `${s}_${k}`, { [`lodge_push_${s}_${k}`]: 100, [`ded_l_${s}_influence`]: 0 }, 'Ask anyway');
+            assert.equal(lose.v(`ded_l_${s}_${k}_refused`), true, `${s} ${k}`);
+        }
+        assert.equal(play(s, `${s}_show`, { [`lodge_push_${s}_show`]: 100, [`ded_l_${s}_influence`]: 0 }, 'Ask anyway').v(`se_intel_lodge_${s}_online`), false);
+    }
+});
+
+test('odds by gap: 75 up to a gap of 5, 50 up to 15, 25 above', () => {
+    for (const s of DONE) {
+        const win = (roll, infl) => play(s, `${s}_show`, { [`lodge_push_${s}_show`]: roll, [`ded_l_${s}_influence`]: infl }, 'Ask anyway').v(`se_intel_lodge_${s}_online`) === true;
+        assert.ok(win(75, 0) && !win(76, 0), `${s}: gap 5 is 75`);
+        assert.ok(win(50, -5) && !win(51, -5), `${s}: gap 10 is 50`);
+        assert.ok(win(25, -20) && !win(26, -20), `${s}: gap 25 is 25`);
+    }
+});
+
+test('at or above the price the request is free: show-me at +5, gossip at +10, no push', () => {
+    for (const s of DONE) {
+        assert.equal(play(s, `${s}_show`, { [`ded_l_${s}_influence`]: 5 }).v(`se_intel_lodge_${s}_online`), true, s);
+        const lowG = play(s, `${s}_gossip`, { [`ded_l_${s}_influence`]: 9 });
+        assert.deepEqual(HS[s].map((id) => lowG.v(`se_intel_${id}`)), [false, false], `${s}: gossip priced at 10`);
+        assert.ok(lowG.choices.some((c) => c.includes('Ask anyway')), `${s}: push offered`);
+        const g = play(s, `${s}_gossip`, { [`ded_l_${s}_influence`]: 10 });
+        assert.deepEqual(HS[s].map((id) => g.v(`se_intel_${id}`)), [true, true], s);
+    }
+});
+
+test('gossip grants hearsay only, both items together, with the narrator caveat once; no old online cell', () => {
+    for (const s of DONE) {
+        const r = play(s, `${s}_gossip`, { [`ded_l_${s}_influence`]: 10 });
+        for (const id of HS[s]) assert.equal(r.v(`se_intel_${id}`), true, id);
+        assert.ok(/pencilled it in until you could check it/.test(r.text), `${s}: caveat`);
+        const again = play(s, `${s}_gossip`, { [`ded_l_${s}_influence`]: 10, lodge_nar_hs_heard: true });
+        assert.ok(!/pencilled it in/.test(again.text), `${s}: caveat once`);
+        const tags = [...src(s).replace(/\/\/.*$/gm, '').matchAll(/#grant_fact:(\w+)/g)].map((m) => m[1]);
+        assert.ok(!tags.some((t) => /^lodge_(menon|oduya)_online$/.test(t) && t !== SHOW_CELL[s]), s);
+    }
+});
+
+test('the lies are flat, with no giveaway: no hedge on the true line, no "but I may be wrong", no tell on the lie', () => {
+    const lines = (s) => src(s).split(/\r?\n/).filter((l) => /#grant_fact:lodge_hs_/.test(l));
+    const [flask, vestry] = lines('menon');
+    assert.ok(!/\b(I think|probably|I believe|apparently|might|maybe)\b/i.test(flask), 'H7 flat');
+    assert.ok(/dark coat/.test(vestry) && /one just like it/.test(vestry), 'H8 carries its honest reason');
+    const [codex, deepone] = lines('oduya');
+    assert.ok(!/\b(I think|probably|I believe|apparently|might|maybe)\b/i.test(codex), 'H9 flat');
+    // "I believe" is allowed on H10 (plan 11 m4: a hedge may fall on a cultist); an outright tell is not.
+    assert.ok(!/\b(lie|lying|untrue|not sure|may be wrong|mistaken)\b/i.test(deepone), 'H10 no tell');
+    assert.ok(/I believe/.test(deepone), 'H10 keeps its hedge');
+    assert.ok(/Mei Lin/.test(codex) && /\bshe\b/.test(deepone), 'H9 names her, H10 follows with "she"');
+});
+
+test('the Cold greeting closes show-me, gossip and ask-about; a Cold NPC offers no push', () => {
+    const LABELS = {
+        menon: { show: 'Can I see how the forum works behind the scenes?', gossip: 'Who here likes a drink on the quiet?', ask: 'What do you make of the other members?' },
+        oduya: { show: 'Do you sell through the forum?', gossip: 'Heard any rumours tonight?', ask: 'What do you make of the other members?' },
+    };
+    for (const s of DONE) {
+        const open = play(s, 'hub', { [`ded_l_${s}_questions`]: 1, [`ded_l_${s}_influence`]: 0 });
+        for (const [k, label] of Object.entries(LABELS[s])) assert.ok(open.choices.includes(label), `${s}: ${k} offered at neutral: ${open.choices}`);
+        const r = play(s, 'hub', { [`ded_l_${s}_questions`]: 1, [`ded_l_${s}_influence`]: -45, [`ded_l_${s}_cold`]: true, [`ded_l_${s}_wary`]: true });
+        for (const [k, label] of Object.entries(LABELS[s])) assert.ok(!r.choices.includes(label), `${s}: ${k} closed when Cold: ${r.choices}`);
+    }
+});
+
+test('B1: with a binding that writes the story variable, a failed push from 0 is Cool, not Cold, and costs 20 once', () => {
+    for (const s of DONE) for (const k of ['show', 'gossip']) {
+        const r = playBound(s, `${s}_${k}`, { [`lodge_push_${s}_${k}`]: 100, [`ded_l_${s}_influence`]: 0 }, 'Ask anyway');
+        assert.equal(r.v(`ded_l_${s}_influence`), -20, `${s} ${k}: one cost`);
+        assert.equal(r.v(`${s}_went_cold`), false, `${s} ${k}: not went_cold`);
+        assert.equal(r.v('lodge_nar_cold'), false, `${s} ${k}: Cold beat unspent`);
+        assert.equal(r.v('lodge_nar_cool'), true, `${s} ${k}: Cool beat played`);
+        assert.ok(r.text.includes("You'd pushed too hard"), `${s} ${k}: Cool line`);
+        assert.ok(!r.text.includes('They had stopped helping you'), `${s} ${k}: no Cold line`);
+    }
+});
+
+test('B1: a granted push from 0 leaves Friendly (-10): no Cool line, and the cost note reads after the information', () => {
+    for (const s of DONE) for (const k of ['show', 'gossip']) {
+        const r = playBound(s, `${s}_${k}`, { [`lodge_push_${s}_${k}`]: 1, [`ded_l_${s}_influence`]: 0 }, 'Ask anyway');
+        assert.equal(r.v(`ded_l_${s}_influence`), -10, `${s} ${k}`);
+        assert.equal(r.v('lodge_nar_cool'), false, `${s} ${k}: no Cool beat`);
+        const note = r.text.indexOf('It worked, but it cost you');
+        assert.ok(note > 0, `${s} ${k}: cost note`);
+        const grant = r.text.search(/tilted the laptop|turned her phone|keeps a flask|photocopied leaf|Tomasz keeps|That girl/);
+        assert.ok(grant >= 0 && grant < note, `${s} ${k}: information first`);
+    }
+});
+
+test('B2: the cost lands before the outcome line is output, for both branches and both NPCs', () => {
+    const OUT = { menon: { fail: 'No. And please', ok: 'Oh, fine' }, oduya: { fail: 'No. And I', ok: 'Oh, very well' } };
+    for (const s of DONE) for (const k of ['show', 'gossip']) {
+        const f = playBound(s, `${s}_${k}`, { [`lodge_push_${s}_${k}`]: 100, [`ded_l_${s}_influence`]: 0 }, 'Ask anyway');
+        assert.equal(f.calls.length, 1, `${s} ${k}: one cost call`);
+        assert.ok(!f.calls[0].textBefore.includes(OUT[s].fail), `${s} ${k}: cost before the refusal line`);
+        assert.equal(f.calls[0].refusedThen, true, `${s} ${k}: _refused written before the cost`);
+        const g = playBound(s, `${s}_${k}`, { [`lodge_push_${s}_${k}`]: 1, [`ded_l_${s}_influence`]: 0 }, 'Ask anyway');
+        const c = g.calls.find((x) => x.reason === 'push_granted');
+        assert.ok(c && !c.textBefore.includes(OUT[s].ok), `${s} ${k}: cost before the grant line`);
+    }
+});
+
+test('M1: the Cool greeting is neutral once a push loss set a refusal flag (any influence), and the catch line plays when none is set', () => {
+    const CATCH = { menon: /counted my cables/, oduya: /watch my stock/ };
+    for (const s of DONE) {
+        const common = { [`ded_l_${s}_wary`]: true, [`${s}_cool_noted`]: true };
+        for (const flag of ['show_refused', 'gossip_refused']) for (const infl of [-5, -15, -20, -25]) {
+            const r = play(s, 'hub', { ...common, [`ded_l_${s}_${flag}`]: true, [`ded_l_${s}_influence`]: infl });
+            assert.ok(!CATCH[s].test(r.text), `${s} ${flag} at ${infl}: no catch line: ${r.text}`);
+            assert.ok(/quick/i.test(r.text), `${s} ${flag} at ${infl}: ${r.text}`);
+        }
+        const cascade = play(s, 'hub', { ...common, [`ded_l_${s}_cascade_heard`]: true, [`${s}_cascade_noted`]: true, [`ded_l_${s}_influence`]: -20 });
+        assert.ok(!CATCH[s].test(cascade.text) && /quick/i.test(cascade.text), `${s}: neutral line after a friend's cascade: ${cascade.text}`);
+        for (const infl of [0, -15, -20]) assert.ok(CATCH[s].test(play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: infl }).text), `${s}: catch line with no refusal at ${infl}`);
+    }
+});
+
+test('a push owed from an interrupted grant is cleared at the top of hub, so no stale cost note replays', () => {
+    for (const s of DONE) {
+        const r = play(s, 'hub', { [`${s}_push_owed`]: true, [`${s}_push_new`]: -10 });
+        assert.equal(r.v(`${s}_push_owed`), false, s);
+        assert.ok(!/It worked, but it cost you/.test(r.text), s);
+    }
+});
+
+test('cascade: a first meeting after the friend burned you plays the intro, then the cascade greeting, once', () => {
+    const NAME = { menon: 'Delphine', oduya: 'Ravi' };
+    for (const s of DONE) {
+        const r = play(s, 'start', { [`ded_l_${s}_cascade_heard`]: true });
+        assert.ok(new RegExp(`${NAME[s]} told me about you`).test(r.text), `${s}: ${r.text}`);
+        assert.ok(r.text.indexOf('told me about you') > r.text.search(/Hi! Ravi|Good evening|Delphine Oduya:/), `${s}: intro first`);
+        assert.equal(r.v(`${s}_cascade_noted`), true, s);
+        const again = play(s, 'start', { [`${s}_met`]: true, [`ded_l_${s}_cascade_heard`]: true, [`${s}_cascade_noted`]: true });
+        assert.ok(!/told me about you/.test(again.text), `${s}: once only`);
+    }
+});
+
+test('the Burned greeting is final and says so in plain words', () => {
+    for (const s of DONE) {
+        const r = play(s, 'hub', { [`ded_l_${s}_burned`]: true, [`ded_l_${s}_influence`]: -70 });
+        assert.ok(/nothing to say to you|nothing more to say/i.test(r.text), `${s}: ${r.text}`);
+    }
+});
+
+test('the friend pairing is wired both ways in the scenario, and Burned cascades', () => {
+    for (const s of DONE) {
+        const block = sc.match(new RegExp(`"global": "ded_l_${s}_influence"[^}]*\\},\\s*"friend": "(ded_l_\\w+)",[\\s\\S]*?"syncedVars": \\[([^\\]]*)\\]`));
+        assert.ok(block, `${s}: se_npcs entry`);
+        assert.equal(block[1], `ded_l_${FRIEND[s]}`, `${s}: friend`);
+        assert.ok(/"id": "burned"[^\n]*"type": "cascade"/.test(block[0]), `${s}: Burned cascades to the friend`);
+        assert.ok(block[2].includes(`"ded_l_${s}_cascade_heard"`), `${s}: cascade_heard is synced`);
+        assert.ok(!/"id": "(wary|cold)"[^\n]*"type": "cascade"/.test(block[0]), `${s}: only Burned cascades`);
+    }
+});
+
+test('thaw triggers exist for both suspects (lure and thaw, cool and cold) and the _cool ones check _wary', () => {
+    for (const s of DONE) {
+        for (let n = 1; n <= 4; n++) {
+            assert.ok(sc.includes(`"id": "t_lodge_lure_${s}_${n}"`), `${s} lure ${n}`);
+            for (const st of ['cool', 'cold']) assert.ok(sc.includes(`"id": "t_lodge_thaw_${s}_${n}_${st}"`), `${s} thaw ${n} ${st}`);
+        }
+        const conds = [...sc.matchAll(new RegExp(`"id": "t_lodge_thaw_${s}_\\d_cool"[^\\n]*\\n[^\\n]*\\n\\s*"condition": "([^"]*)"`, 'g'))];
+        assert.equal(conds.length, 4, s);
+        assert.ok(!new RegExp(`"global": "ded_l_${s}_wary"[^}]*clearOnRearm`).test(sc), `${s}: wary band has no clearOnRearm (a catch mapping sets it directly)`);
+        const thaws = [...sc.matchAll(new RegExp(`"id": "t_lodge_thaw_${s}_\\d_cool"[\\s\\S]*?"actions": (\\[[^\\n]*\\])`, 'g'))];
+        assert.equal(thaws.length, 4, s);
+        for (const m of thaws) assert.ok(m[1].includes(`"key": "ded_l_${s}_wary", "value": false`), `${s}: thaw clears wary explicitly: ${m[1]}`);
+        for (const m of conds) assert.ok(m[1].includes(`ded_l_${s}_wary === true`), `${s}: ${m[1]}`);
+    }
+});
+
+test('the show-me routes close when the NPC is Cold or has refused; the old gossip via-npc routes are gone', () => {
+    for (const s of DONE) {
+        const i = sc.indexOf(`"${SHOW_CELL[s]}": {`);
+        assert.ok(i > 0, s);
+        assert.match(sc.slice(i, i + 2500), new RegExp(`"closedBy": \\[[^\\]]*ded_l_${s}_cold[^\\]]*ded_l_${s}_show_refused`), `${s}: closedBy`);
+    }
+    for (const id of ['lodge_wrona_have_2', 'lodge_hargreaves_have_1']) {
+        const i = sc.indexOf(`"${id}": {`);
+        assert.ok(i > 0, id);
+        assert.ok(!/"via": "npc"[^}]*ded_l_(menon|oduya)/.test(sc.slice(i, i + 3000).split(/\n      "lodge_/)[0]), `${id}: no Menon/Oduya gossip route`);
+    }
+});
+
+test('F1 pair untouched: Oduya show-me still strikes H6 (same suspect and slot, and a live show-me route on the cell)', () => {
+    assert.ok(new RegExp(`#grant_fact:${SHOW_CELL.oduya}`).test(src('oduya')), 'the show-me grant is kept');
+    const h6 = sc.slice(sc.indexOf('"lodge_hs_quayle_oduya_own_name": {'));
+    assert.match(h6.slice(0, 900), /"hearsay": \{\s*"suspect": "ded_l_oduya",\s*"clue": "own_name",\s*"slot": "online"/, 'H6 sits on Oduya online');
+    const cell = sc.slice(sc.indexOf('"lodge_oduya_online": {'));
+    const head = cell.slice(0, 2600);
+    assert.match(head, /"suspect": "ded_l_oduya",\s*"clue": "posts_as_deepone"/, 'the cell is her online clue');
+    assert.match(head, /"via": "npc",\s*"id": "ded_l_oduya",[\s\S]*?"closedBy": \["ded_l_oduya_cold", "ded_l_oduya_show_refused"\]/, 'Oduya show-me route is present');
+});
+
+// ---- MCI F2 minors: lure, Cold thaw, T805 wary ownership, the phone tap ------------------------------------
+
+const trig = (id) => {
+    const i = sc.indexOf(`"id": "${id}"`);
+    assert.ok(i > 0, id);
+    const end = sc.indexOf('\n    },', i);
+    return sc.slice(i, end);
+};
+
+test('lure: an item dropped on the floor lures its owner only while Cool or Cold, not burned, not already thawed; it records the item id', () => {
+    for (const s of DONE) for (let n = 1; n <= 4; n++) {
+        const x = trig(`t_lodge_lure_${s}_${n}`);
+        assert.ok(x.includes(`"on": "item_dropped:lodge_lv_${s}_${n}"`), `${s} ${n}: event`);
+        assert.ok(x.includes('"where": { "into": { "present": false } }'), `${s} ${n}: only onto the floor`);
+        assert.ok(x.includes(`globalVars.ded_l_${s}_influence <= -20`), `${s} ${n}: Cool or worse`);
+        assert.ok(x.includes(`globalVars.ded_l_${s}_burned !== true`) && x.includes(`globalVars.ded_l_${s}_recovered !== true`), `${s} ${n}: not burned or thawed`);
+        assert.ok(x.includes(`"key": "ded_l_${s}_lure", "value": "lodge_lv_${s}_${n}"`), `${s} ${n}: records the item id`);
+        const thaw = trig(`t_lodge_thaw_${s}_${n}_cool`);
+        assert.ok(thaw.includes(`"on": "npc_picked_up:lodge_lv_${s}_${n}"`) && thaw.includes(`ded_l_${s}_lure === 'lodge_lv_${s}_${n}'`), `${s} ${n}: only that item thaws`);
+    }
+});
+
+test('Cold thaw: sets -20 for one stage, once, clears the lure and leaves wary alone (slice G owns that)', () => {
+    for (const s of DONE) for (let n = 1; n <= 4; n++) {
+        const x = trig(`t_lodge_thaw_${s}_${n}_cold`);
+        assert.ok(x.includes(`globalVars.ded_l_${s}_cold === true`), `${s} ${n}: needs Cold`);
+        assert.ok(x.includes(`"set": -20`) && x.includes('"oneStage": true') && x.includes(`"once": "ded_l_${s}_recovered"`), `${s} ${n}: one stage to -20, once`);
+        assert.ok(x.includes(`"key": "ded_l_${s}_lure", "value": ""`), `${s} ${n}: lure cleared`);
+        assert.ok(!x.includes(`ded_l_${s}_wary`), `${s} ${n}: wary untouched`);
+    }
+});
+
+test('Cool thaw action order matches F1: influence, then lure cleared, then wary cleared', () => {
+    for (const s of ['quayle', ...DONE]) {
+        const x = trig(`t_lodge_thaw_${s}_1_cool`);
+        const a = x.indexOf('"type": "influence"'), b = x.indexOf(`"key": "ded_l_${s}_lure"`), c = x.indexOf(`"key": "ded_l_${s}_wary"`);
+        assert.ok(a > 0 && a < b && b < c, `${s}: ${x}`);
+    }
+});
+
+test('T805: wary is not band-owned for Menon and Oduya, and every Cool thaw sets wary false', () => {
+    for (const s of DONE) {
+        const band = sc.match(new RegExp(`"global": "ded_l_${s}_wary", "value": true[^}]*}`));
+        assert.ok(band && !band[0].includes('clearOnRearm'), `${s}: wary band effect must not own the flag`);
+    }
+    const thaws = [...sc.matchAll(/"id": "t_lodge_thaw_(menon|oduya)_\d_cool"[^\n]*\n[^\n]*\n[^\n]*\n\s*"actions": (\[[^\n]*\])/g)];
+    assert.equal(thaws.length, 8);
+    for (const m of thaws) assert.ok(m[2].includes(`"key": "ded_l_${m[1]}_wary", "value": false`), `${m[1]}: ${m[2]}`);
+});
+
+test('plan 4.4: tapping Oduya\'s phone only barks; it sets no wary, no influence', () => {
+    const i = sc.indexOf('"bark": "That\'s my phone. Please leave it be."');
+    assert.ok(i > 0, 'phone mapping');
+    const start = sc.lastIndexOf('{', sc.lastIndexOf('"eventPattern"', i));
+    const end = sc.indexOf('\n            }', i);
+    const m = sc.slice(start, end);
+    assert.ok(!/setGlobal|wary|influence/.test(m), m);
+});
+
+test('H10 printout: one reply points to Oduya\'s own stall, and never names DeepOne', () => {
+    const m = sc.match(/"id": "lodge_item_40"[\s\S]*?"text": "([^"]*)"/);
+    assert.ok(m, 'printout');
+    assert.ok(/Oduya Books/.test(m[1]) && !/DeepOne/i.test(m[1]), m[1]);
+});
