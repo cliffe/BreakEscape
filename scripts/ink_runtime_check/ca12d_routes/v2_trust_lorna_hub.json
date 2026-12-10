@@ -1,0 +1,28 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {
+    "ca12d_v2_verdict": "trust"
+  },
+  "steps": [
+    {
+      "note": "trust: Lorna has no log to run; start goes to the hub"
+    },
+    {
+      "talk": "lorna",
+      "knot": "start"
+    },
+    {
+      "notSaid": [
+        "what was she counting on"
+      ]
+    },
+    {
+      "expect": {
+        "ca12d_v2_flags": ""
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

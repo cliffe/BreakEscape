@@ -20,7 +20,7 @@ const erbSource = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'
 function renderLodge(replace) {
     let src = erbSource;
     for (const [from, to] of replace || []) { assert.ok(src.includes(from), `the ERB has ${from}`); src = src.replace(from, to); }
-    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8' });
+    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout);
 }
@@ -261,7 +261,8 @@ test('suspect parity: the cult penalty\'s shared lines are identical across the 
     const ITEM = { quayle: /\bcane\b/g, menon: /\bcable\b/g, oduya: /\bumbrella\b/g, wrona: /\b(tobacco tin|tin)\b/g, hargreaves: /\bnotebook\b/g };
     const norm = (s, id) => s.split(NAMES[`ded_l_${id}`]).join('<Name>').split(FIRST[id]).join('<First>').replace(ITEM[id], '<item>').replace(/\b(her|him|she|he|his|She|He|His|Her|Him)\b/g, '<p>');
     // every shared Narrator line, asides included; only the per-suspect clue and trust-reason lines differ
-    const rawLines = (id) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8').split('\n')
+    // the ask-about knots (after the marker) have their own parity pin in lodge-ask-about.test.mjs
+    const rawLines = (id) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8').split('// ---- Ask-about')[0].split('\n')
         .filter((l) => /^\s*Narrator: /.test(l) && !/#grant_fact|#verdict:trust/.test(l)).map((l) => l.trim());
     const lines = (id) => rawLines(id).map((l) => norm(l, id));
     // pronouns are the one thing norm() erases: him for Menon and Wrona, her for the other three

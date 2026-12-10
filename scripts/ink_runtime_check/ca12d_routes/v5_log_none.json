@@ -1,0 +1,34 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {},
+  "steps": [
+    {
+      "note": "v5 Nothing: exclusive, writes none; offered only before a pick"
+    },
+    {
+      "set": {
+        "ca12d_v5_verdict": "verify"
+      }
+    },
+    {
+      "talk": "lorna",
+      "knot": "log_v5",
+      "picks": [
+        "hold the door"
+      ]
+    },
+    {
+      "choices": {
+        "lacks": [
+          "above board"
+        ],
+        "has": [
+          "That's it"
+        ]
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

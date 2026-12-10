@@ -152,7 +152,7 @@ export const DOOR_FACED_DEG = 70;
 export const DOOR_AIM_MARGIN_DEG = 20;
 /** ...but not when the object is already aimed this well (within this many degrees): E stays on what the player faces. */
 export const DOOR_OBJECT_AIMED_DEG = 15;
-/** A side door is measured to its anchor, the object to its nearest part, so the door may be this much further and still count as the nearer. */
+/** A door is measured to its anchor, the object to its nearest part, so the door may be this much further and still count as the nearer. Applies to every door direction: fixture scenes 14 and 37 are north doors 2 to 6 px further than the object. */
 export const DOOR_NEARER_SLACK_PX = 16;
 
 /** Facing angle in degrees (right 0, down 90) for a player.direction; an unknown direction faces down. */

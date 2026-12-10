@@ -347,3 +347,6 @@ From BE0's Sonnet delta review of the dispenser security fixes (feat/coffee-wate
 
 ## talkAcross: talk over a counter (NPC talk-reach build, 9 Dec; deferred)
 Opt-in flag in `table_surfaces.json`, not built. Today a person behind a counter is reached only from a cell within 32 px of her sprite centre (sprite to sprite), so a tap from the customer side can end "Something's in the way." when the counter body keeps the player further out than that. A per-surface `talkAcross: true` would let the walk stand at the counter's near edge and count a talk across it, for reception desks, bars and service hatches only. Default stays off, so nothing new becomes reachable across a table or wall. Needs: the reach measure to read the flag (`systems/interactions.js` and `npc-reach.js`), a stand point on the counter's near side (`npcStandPoint`), the line-clear check to ignore that one surface, a validator check that the flag sits on a surface with an NPC behind it, and a test scenario row beside `test_npc_tap_reach`.
+
+## Shared engine shoulder-surf watch point (EH office-life D6 b)
+A reusable watch point for m01–m10 and the awareness course, with tests, test scenario and live proof.

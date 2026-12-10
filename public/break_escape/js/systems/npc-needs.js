@@ -2190,7 +2190,7 @@ export class NPCNeedsSystem {
             if (this._openRoomOpener(s, roomId)) { this._selectSearched = true; return { wait: true }; }
             const d = this.world.knownRoomDoor(s.npcId, roomId, { avoidRooms: this._avoidRooms(s) });
             if (!d) continue;
-            const door = { fromRoom: d.fromRoom, roomId: d.roomId || roomId, x: d.x, y: d.y };
+            const door = { fromRoom: d.fromRoom, roomId: d.roomId || roomId, x: d.x, y: d.y, ...(d.gate ? { gate: true } : {}), ...(d.lockedRoom ? { lockedRoom: true } : {}) };
             const cell = d.cell ? { x: d.cell.x, y: d.cell.y } : null;
             if (!cell) continue;
             return { cand: { kind: 'visit', targetId: `open_room:${roomId}`, visit: { kind: 'open_room', at: { room: roomId }, data: { need, roomId, door }, cell } } };
@@ -2235,7 +2235,7 @@ export class NPCNeedsSystem {
             if (meta && h.state === 'refused' && h.why === 'timeout') this._lateMeta.set(h, meta);
             // a trip that ended before its handle opened (timeout, abort) announces the open here, once;
             // a running trip announces it in its own finish
-            if (h.state === 'opened' && h.why === 'opened' && meta && !h.announced && ![...this.states.values()].some(o => o.job?.openHandle === h)) {
+            if (h.state === 'opened' && h.why === 'opened' && meta && !h.announced && !h.repeat && ![...this.states.values()].some(o => o.job?.openHandle === h)) {
                 h.announced = true;
                 this._emit(`npc_opened_room:${meta.npcId}`, { npcId: meta.npcId, roomId: meta.roomId, need: meta.need, why: 'opened' });
             }
@@ -2261,7 +2261,7 @@ export class NPCNeedsSystem {
         const late = h?.lateOpen;
         if (!meta || !late) return;
         this._lateMeta.delete(h);
-        if (late.why === 'opened' && !h.announced) {
+        if (late.why === 'opened' && !h.announced && !h.repeat) {
             h.announced = true;
             this._emit(`npc_opened_room:${meta.npcId}`, { npcId: meta.npcId, roomId: meta.roomId, need: meta.need, why: 'opened' });
         }
@@ -2312,7 +2312,10 @@ export class NPCNeedsSystem {
         const door = v.data?.door;
         if (door) this.world.faceTo(id, door.x, door.y);
         this._log(id, 'open_room_start', { room: v.at.room, need: job.need });
-        const h = this.world.openRoomForNpc(door, id);
+        // A gated and/or locked room is opened through the unlock+load bridge (item 4); an ordinary
+        // shut door through openRoomForNpc (doors.js) as before.
+        const useBridge = (door?.gate || door?.lockedRoom) && typeof this.world.unlockRoomForNpc === 'function';
+        const h = useBridge ? this.world.unlockRoomForNpc(door, id) : this.world.openRoomForNpc(door, id);
         job.openHandle = h;
         if (h) { this._openHandles.add(h); this._handleMeta.set(h, { npcId: id, roomId: v.at.room, need: job.need }); }   // watched until it settles, even after its job is gone (_tickOpenHandles)
     }
@@ -2326,7 +2329,7 @@ export class NPCNeedsSystem {
                 this._log(id, 'open_room_done', { room: roomId, need: job.need });
                 this._emit(`npc_visit_done:${id}`, { npcId: id, kind: v.kind, at: { ...v.at }, data: v.data });
                 // only when this NPC opened the door: already_open and player_opened were someone else's doing
-                if (h.why === 'opened' && !h.announced) { h.announced = true; this._emit(`npc_opened_room:${id}`, { npcId: id, roomId, need: job.need, why: h.why }); }
+                if (h.why === 'opened' && !h.announced && !h.repeat) { h.announced = true; this._emit(`npc_opened_room:${id}`, { npcId: id, roomId, need: job.need, why: h.why }); }
                 this._clearBackoffs();
                 s.job = null;
                 this._nextOrHome(s);
@@ -3820,8 +3823,11 @@ export class NPCNeedsSystem {
         // SIMS-2: stamp this move's id so a stale arrival for a superseded move is ignored.
         const moveId = this._nextMoveId();
         job.moveId = moveId;
+        // The room this trip ends in: lets goToAndStay head for the gate joining this room and the
+        // destination (item 2), so a needs NPC crosses her own gate rather than the nearest one.
+        const destRoom = obj?.roomId || job.visit?.at?.room || cell?.roomId || null;
         // arriveWithin: walk on to the cell itself (the behaviour layer's default stops a tile short)
-        return this.world.moveTo(id, cell.x, cell.y, speed, { yieldToPlayer: false, avoidRooms: this._avoidRooms(s), arriveWithin: 3, moveId, ...(reroute ? { reroute: true } : {}), ...(nudge ? { nudge: true } : {}) });
+        return this.world.moveTo(id, cell.x, cell.y, speed, { yieldToPlayer: false, avoidRooms: this._avoidRooms(s), arriveWithin: 3, moveId, destRoom, ...(reroute ? { reroute: true } : {}), ...(nudge ? { nudge: true } : {}) });
     }
 
     /**
@@ -4266,6 +4272,30 @@ export class NPCNeedsSystem {
         this._goHome(s);
     }
 
+    /**
+     * The player held this NPC's gate shut past the turn-back window (door-gates _holdGuards →
+     * behaviour turnBackFromGate for a needs move). Fail the job with reason 'gate_held': the
+     * target's fail cooldown, npc_job_failed:<id> reason gate_held, abort and go home. The go-home
+     * move resets _moveDestRoom, so her next-tick wantsToCrossGate is false and door-gates drops her
+     * turned-back mark. Returns true when there was a job to fail (so turnBackFromGate reports it).
+     */
+    onGateHeld(npcId) {
+        const s = this.states.get(npcId);
+        if (!s || !s.job) return false;
+        this._log(npcId, 'gate_held', { targetId: s.job.targetId });
+        this._failJob(s, 'gate_held');
+        return true;
+    }
+
+    /** One console warning per NPC and room when a known-room unlock is refused (item 4). */
+    _warnUnlockRefusedOnce(npcId, roomId) {
+        if (!this._unlockRefusedWarned) this._unlockRefusedWarned = new Set();
+        const key = `${npcId}:${roomId}`;
+        if (this._unlockRefusedWarned.has(key)) return;
+        this._unlockRefusedWarned.add(key);
+        if (typeof console !== 'undefined') console.warn(`[needs] unlock refused: ${npcId} may not open ${roomId} yet (not encountered)`);
+    }
+
     /** The player took the item an NPC was fetching: a scenario can map the owner noticing. */
     _itemGone(s) {
         const job = s.job;
@@ -4473,7 +4503,7 @@ export class NPCNeedsSystem {
         else if (job.carrying) { this.world.dropHeld(s.npcId, job.itemId); this._worldChanged(); }
         // an open_room trip aborted after its handle opened (e.g. in the grid wait) still announces the open, once
         const oh = job.openHandle;
-        if (oh && oh.state === 'opened' && oh.why === 'opened' && !oh.announced && this._isOpenRoomJob(job) && reason !== 'reset') {
+        if (oh && oh.state === 'opened' && oh.why === 'opened' && !oh.announced && !oh.repeat && this._isOpenRoomJob(job) && reason !== 'reset') {
             oh.announced = true;
             this._emit(`npc_opened_room:${s.npcId}`, { npcId: s.npcId, roomId: job.visit.at.room, need: job.need, why: 'opened' });
         }
@@ -5620,7 +5650,6 @@ const conversationOpenIn = conversationOpen;
  */
 /** Cap on an engine-world open handle (doors.js has unbounded waits); longer than the core's door hold. */
 const OPEN_ROOM_HANDLE_CAP_MS = 25000;
-
 export function createEngineWorld() {
     const W = () => (typeof window !== 'undefined' ? window : {});
     // R1 m4: is a person-chat or phone-chat open? One shared rule, exported above (R3 m3)
@@ -6003,16 +6032,38 @@ export function createEngineWorld() {
                 for (const sp of room?.doorSprites || []) {
                     const p = sp?.doorProperties;
                     if (!p || p.connectedRoom !== roomId || (p.roomId || rid) === roomId) continue;
-                    if (sp.active === false || p.open === true || p.locked !== false || p.secondStep) continue;
-                    if (p.gate || W().doorGates?.isGate?.(sp)
-                        || W().doorGates?.groupAtPosition?.(p.worldX ?? sp.x, p.worldY ?? sp.y, p.direction)) continue;
+                    if (sp.active === false || p.open === true || p.secondStep) continue;
                     const wx = p.worldX ?? sp.x, wy = p.worldY ?? sp.y;
+                    // A gated doorway is a wall to anyone but its openFor. Keep it for an openFor NPC
+                    // (he plans and walks through his own gate, item 1-3); skip it for everyone else.
+                    const grp = W().doorGates?.groupAtPosition?.(wx, wy, p.direction) || null;
+                    const gated = !!(p.gate || W().doorGates?.isGate?.(sp) || grp);
+                    let gate = false;
+                    let gateCfg = null;
+                    if (gated) {
+                        const rawOpenFor = grp?.cfg?.openFor
+                            ?? (Array.isArray(p.gate?.openFor) ? p.gate.openFor
+                                : (typeof p.gate?.openFor === 'string' ? [p.gate.openFor] : []));
+                        if (!Array.isArray(rawOpenFor) || !rawOpenFor.includes(id)) continue;
+                        gate = true;
+                        gateCfg = grp?.cfg || p.gate || null;
+                    }
+                    // The gate/locked-room route takes BOTH halves, and a gate that splits the rooms:
+                    // the NPC on the gate's openFor, the room locked and the NPC allowed to unlock it
+                    // (unlockable or an unlockDoor mapping), and the gate between her room and the
+                    // target. Either half alone is refused: a gate over an unlocked room fails the room
+                    // load (403 until the player opens it), and a locked room with no splitting gate
+                    // would open for the player for good on her first trip (E-Gate R1 M1).
+                    const lockedRoom = p.locked !== false;
+                    if (gate || lockedRoom) {
+                        if (!(gate && lockedRoom && this.npcMayUnlock(id, roomId) && this.gateSplits(gateCfg))) continue;
+                    }
                     const b = back[p.direction] || [0, 0];
                     const cell = pm.findNearestWalkableWorldCell(wx + b[0] * TILE, wy + b[1] * TILE, 1);
                     if (!cell) continue;
-                    const len = this.routeLength(pos, cell, avoidRooms.length ? { avoidRooms } : undefined);
+                    const len = this.routeLength(pos, cell, { passGatesFor: id, ...(avoidRooms.length ? { avoidRooms } : {}) });
                     if (len == null) continue;
-                    if (!best || len < best.len) best = { len, d: { fromRoom: p.roomId || rid, roomId, x: wx, y: wy, cell: { x: cell.x, y: cell.y } } };
+                    if (!best || len < best.len) best = { len, d: { fromRoom: p.roomId || rid, roomId, x: wx, y: wy, cell: { x: cell.x, y: cell.y }, gate, lockedRoom } };
                 }
             }
             return best ? best.d : null;
@@ -6064,6 +6115,85 @@ export function createEngineWorld() {
             }, () => settle(false, 'error'));
             return h;
         },
+        // Does this gate split the rooms (so an NPC's unlock never opens the room for the player)?
+        // The client can only see the gate config, which the bootstrap sends (room objects are
+        // stripped, so a cloner cannot be seen here): a non-empty playerMayPassIf. The validator
+        // requires that string on every known-room gate (a cloner alone is an error there), and the
+        // server makes the real split call; this only stops the client planning a trip it would refuse.
+        gateSplits(cfg) {
+            return typeof cfg?.playerMayPassIf === 'string' && cfg.playerMayPassIf !== '';
+        },
+        // Does the NPC have scenario permission to unlock `roomId`? True when the record's
+        // `unlockable` names it, or an `unlockDoor` eventMapping does. The record carries both
+        // (registerNPC keeps the whole scenario def); gameScenario.npcs is a fallback.
+        npcMayUnlock(id, roomId) {
+            const rec = this.getNpc(id)
+                || (Array.isArray(W().gameScenario?.npcs) ? W().gameScenario.npcs.find(n => n && n.id === id) : null);
+            if (!rec) return false;
+            const list = v => Array.isArray(v) ? v : (v != null ? [v] : []);
+            if (list(rec.unlockable).includes(roomId)) return true;
+            // arrays only: the server reads Array(eventMappings), so a pattern->config hash never matches there
+            const maps = Array.isArray(rec.eventMappings) ? rec.eventMappings : [];
+            for (const m of maps) if (m && list(m.unlockDoor).includes(roomId)) return true;
+            return false;
+        },
+        // Open a gated and/or locked known room for the NPC through the proven route-action bridge:
+        // NPCGameBridge.unlockDoor (when the room is locked) then loadRoom, then a short wait for the
+        // world grid to rebuild. Returns a handle in openRoomForNpc's shape. A refused unlock (she is
+        // not yet encountered, so the server denies it) settles 'refused' with why 'open_refused',
+        // which _advanceOpenRoom fails the job on.
+        unlockRoomForNpc(door, id) {
+            const h = { state: 'pending', why: null, seqAtOpen: null, openedAt: null, npcId: id };
+            const clock = () => W().npcNeedsSystem?.clockMs ?? 0;
+            let timer = null;
+            const settle = (ok, why) => {
+                if (h.state !== 'pending') return;
+                if (timer) { clearTimeout(timer); timer = null; }
+                h.state = ok ? 'opened' : 'refused';
+                h.why = why;
+                if (ok) { h.openedAt = clock(); h.seqAtOpen = this.gridSeq(); }
+            };
+            const roomId = door?.roomId;
+            if (!roomId) { settle(false, 'no_door'); return h; }
+            // Already loaded (the player or another NPC opened it): nothing to do.
+            if (W().rooms?.[roomId]) { settle(true, 'already_open'); return h; }
+            const arm = (ms) => {
+                timer = setTimeout(() => {
+                    timer = null;
+                    if (W()._npcOpenHolds?.has?.(roomId)) { arm(1000); return; }
+                    settle(false, 'timeout');
+                }, ms);
+            };
+            arm(OPEN_ROOM_HANDLE_CAP_MS);
+            (async () => {
+                const locked = !!W().gameScenario?.rooms?.[roomId]?.locked;
+                // The room is already open (no unlock to make): nothing to announce.
+                let repeat = !locked;
+                if (locked) {
+                    // After a reload her trip starts over and the server write repeats harmlessly; the
+                    // events must not. The server answers alreadyUnlocked when this run already held the
+                    // room before the call (survives a second device; Start over wipes it, so a new run
+                    // announces again), and the bridge then stays quiet (E-Gate R2 M2). A retry of this
+                    // page's own unlock (lost answer, or the room failed to load) is not a repeat: the
+                    // bridge's repeat says so, and the events still fire once (E-Gate R3 m1).
+                    const res = await W().NPCGameBridge?.unlockDoor?.(roomId, id, { quietIfRepeat: true });
+                    if (!res?.success) {
+                        const ns = W().npcNeedsSystem;
+                        if (ns && typeof ns._warnUnlockRefusedOnce === 'function') ns._warnUnlockRefusedOnce(id, roomId);
+                        else if (typeof console !== 'undefined') console.warn(`[needs] unlock refused for ${id} → ${roomId}`);
+                        return settle(false, 'open_refused');
+                    }
+                    repeat = typeof res.repeat === 'boolean' ? res.repeat : res.alreadyUnlocked === true;
+                }
+                if (typeof W().loadRoom !== 'function') return settle(false, 'no_door');
+                await W().loadRoom(roomId);
+                if (!W().rooms?.[roomId]) return settle(false, 'open_refused');
+                await new Promise(r => setTimeout(r, 300));
+                if (repeat) h.repeat = true;
+                settle(true, 'opened');
+            })().catch(() => settle(false, 'open_refused'));
+            return h;
+        },
         gridSeq() { return W().pathfindingManager?.gridSeq ?? 0; },
         // The world path grid is built (npc-pathfinding.js): before it, findWorldPath answers null
         // and approachCell finds no cell, so the needs layer waits rather than park. No
@@ -6092,8 +6222,9 @@ export function createEngineWorld() {
             if (canSync) pf.enableSync();
             try {
                 const cb = p => { called = true; ok = !!(p && p.length); };
-                if (opts?.avoidRooms?.length) pm.findWorldPath(pos.x, pos.y, cell.x, cell.y, cb, false, { avoidRooms: opts.avoidRooms });
-                else pm.findWorldPath(pos.x, pos.y, cell.x, cell.y, cb);
+                // passGatesFor lets this NPC plan through a shut gate he is on the openFor of.
+                pm.findWorldPath(pos.x, pos.y, cell.x, cell.y, cb, false,
+                    { passGatesFor: id, ...(opts?.avoidRooms?.length ? { avoidRooms: opts.avoidRooms } : {}) });
             } catch (e) {
                 return false;
             } finally {
@@ -6127,8 +6258,10 @@ export function createEngineWorld() {
             if (canSync) pf.enableSync();
             try {
                 const cb = p => { called = true; path = p; };
-                if (opts?.avoidRooms?.length) pm.findWorldPath(from.x, from.y, to.x, to.y, cb, false, { avoidRooms: opts.avoidRooms });
-                else pm.findWorldPath(from.x, from.y, to.x, to.y, cb);
+                // passGatesFor (threaded via opts, no id param here) lets a known gate be crossed.
+                pm.findWorldPath(from.x, from.y, to.x, to.y, cb, false,
+                    { ...(opts?.passGatesFor ? { passGatesFor: opts.passGatesFor } : {}),
+                      ...(opts?.avoidRooms?.length ? { avoidRooms: opts.avoidRooms } : {}) });
             } catch (e) {
                 return out(null, false);
             } finally {
@@ -6333,7 +6466,7 @@ export function createEngineWorld() {
             return behaviour(id)?.config?.patrol?.speed || 80;
         },
         moveTo(id, x, y, speed, opts) {
-            W().npcBehaviorManager?.goToAndStay(id, x, y, speed, { owner: 'needs', yieldToPlayer: !!opts?.yieldToPlayer, avoidRooms: opts?.avoidRooms || [], arriveWithin: opts?.arriveWithin || 0, moveId: opts?.moveId,
+            W().npcBehaviorManager?.goToAndStay(id, x, y, speed, { owner: 'needs', yieldToPlayer: !!opts?.yieldToPlayer, avoidRooms: opts?.avoidRooms || [], arriveWithin: opts?.arriveWithin || 0, moveId: opts?.moveId, destRoom: opts?.destRoom,
                 // A stalled walk's re-issue plans round held bodies, and its last re-route in one place
                 // first steps onto the nearest walkable cell (code review R1: these were dropped here)
                 reroute: !!opts?.reroute, nudge: !!opts?.nudge });

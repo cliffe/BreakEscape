@@ -109,9 +109,16 @@ export class NPCGameBridge {
      * @param {string} roomId - The ID of the room to unlock
      * @param {string|null} [npcIdOverride] - the NPC to unlock as, when no conversation
      *   is open (an eventMapping's unlockDoor); defaults to the conversation's NPC
+     * @param {{quiet?: boolean, quietIfRepeat?: boolean}} [opts] - quiet: the door_unlocked_by_npc
+     *   event is not emitted. quietIfRepeat: not emitted when this page already announced this
+     *   NPC's unlock of the room, or when the server answers alreadyUnlocked and this page had not
+     *   sent that unlock before (the run held the room from an earlier page: a reload or a second
+     *   device; E-Gate R2 M2). A retry of this page's own unlock whose answer was lost, or whose
+     *   room then failed to load, is not a repeat and still announces (E-Gate R3 m1). The result
+     *   carries alreadyUnlocked and repeat (alreadyUnlocked from an earlier page) either way.
      * @returns {Promise<Object>} Result object with success status
      */
-    async unlockDoor(roomId, npcIdOverride = null) {
+    async unlockDoor(roomId, npcIdOverride = null, opts = null) {
         if (!roomId) {
             const result = { success: false, error: 'No roomId provided' };
             this._logAction('unlockDoor', { roomId }, result);
@@ -141,7 +148,20 @@ export class NPCGameBridge {
 
         try {
             console.log(`� Calling server to validate NPC unlock: npcId=${npcId}, roomId=${roomId}`);
-            const response = await apiClient.unlock('door', roomId, npcId, 'npc');
+            // This page's memory of NPC unlocks (E-Gate R3 m1): sent before the call, so a lost
+            // answer still counts as this page's own attempt on the retry.
+            // Accepted edge (E-Gate R1 m3): a request lost before it reached the server also counts as
+            // sent, so on a reloaded page one announcement can repeat. Not worth more state.
+            this._npcUnlockSent ||= new Set();
+            this._npcUnlockAnnounced ||= new Set();
+            const unlockKey = `${npcId}|${roomId}`;
+            const sentBefore = this._npcUnlockSent.has(unlockKey);
+            this._npcUnlockSent.add(unlockKey);
+            // reportRepeat asks the server for alreadyUnlocked; only the repeat-quiet caller sends it, so
+            // every other NPC door unlock keeps the answer it always had.
+            const response = opts?.quietIfRepeat
+                ? await apiClient.unlock('door', roomId, npcId, 'npc', { reportRepeat: true })
+                : await apiClient.unlock('door', roomId, npcId, 'npc');
 
             if (response.success) {
                 console.log(`✅ Server validated NPC unlock: ${npcId} can unlock ${roomId}`);
@@ -172,7 +192,11 @@ export class NPCGameBridge {
                 // apiClient.unlock above already cleared the room's load-refusal memo
 
                 // Emit event
-                if (window.eventDispatcher) {
+                const repeat = response.alreadyUnlocked === true && !sentBefore;
+                const quietNow = opts?.quiet ||
+                    (opts?.quietIfRepeat && (repeat || this._npcUnlockAnnounced.has(unlockKey)));
+                if (window.eventDispatcher && !quietNow) {
+                    this._npcUnlockAnnounced.add(unlockKey);
                     window.eventDispatcher.emit('door_unlocked_by_npc', { 
                         roomId,
                         npcId,
@@ -185,6 +209,8 @@ export class NPCGameBridge {
                     roomId,
                     npcId,
                     doorSpritesUpdated: doorSprites.length,
+                    alreadyUnlocked: response.alreadyUnlocked === true,
+                    repeat,
                     message: `Door to ${roomId} unlocked by ${npcId}`
                 };
                 this._logAction('unlockDoor', { roomId, npcId }, result);
