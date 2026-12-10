@@ -6029,6 +6029,8 @@
                     "chaseRange": {"type": "number", "description": "With leash: how far from its post, in pixels, the NPC chases."},
                     "chaseAcrossRooms": {"type": "boolean", "description": "With leash: the NPC still follows the player out of its room."},
                     "fightStyle": {"type": "string", "description": "How it fights (fight-styles.js): brawler (default), guarded, slugger or cower."},
+                    "poise": {"type": "number", "minimum": 0, "maximum": 200, "description": "Poise damage its melee wind-up can take before it breaks (a jab adds 10, a cross 30). Style default: brawler 25, slugger 30, cower 0. 0 means every hit in the wind-up flinches it. No effect on a guarded NPC, whose wind-up is armoured. Scaled by the fight difficulty."},
+                    "staggerMs": {"type": "number", "minimum": 200, "maximum": 2000, "description": "How long a poise break staggers it (default by style: brawler 700, slugger 1000, cower 400, guarded 900)."},
                     "areaAttack": {
                       "type": "object",
                       "description": "Opt-in telegraphed area attack (npc-area-attack.js, EP3): a ring on the floor fills in for windUpMs, then the player takes damage if still inside radius tiles of it. Walls stop it; it reaches through an open doorway; furniture does not block it. Out-of-range values are clamped, and the wind-up is never shorter than the walk out of the ring plus 500 ms. The validator checks blockedBy and the room fit.",

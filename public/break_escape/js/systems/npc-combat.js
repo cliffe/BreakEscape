@@ -8,7 +8,7 @@ import { applyKnockback } from '../utils/knockback.js';
 import { getNPCDirection } from './npc-sprites.js';
 import { playerCanBeAttacked, attacksPausedByUI, minigameBlocksAttacks, ATTACK_RESUME_GRACE_MS } from './npc-attack-guard.js';
 import { feetClear, playerFeet } from './interaction-walls.js';
-import { resolveFightStyle, npcIsGuarding, blockedDamage, facingCovers } from './fight-styles.js';
+import { resolveFightStyle, npcIsGuarding, blockedDamage, facingCovers, resolvePoise, resolveStaggerMs, restAfterSwing, restJitterFactor } from './fight-styles.js';
 
 const HIT_COMPASS = {
   'down': 'south', 'up': 'north', 'left': 'west', 'right': 'east',
@@ -61,6 +61,8 @@ export function emptyOutcomes() {
   return Object.fromEntries(OUTCOME_KEYS.map((k) => [k, 0]));
 }
 
+const DEFAULT_SWING_MS = 750; // a 6-frame swing at 8 fps
+
 export class NPCCombat {
   /** Can this NPC's blow land on the player now? (the chase code keeps closing in when it can't) */
   canReachPlayer(npcSprite) {
@@ -69,10 +71,19 @@ export class NPCCombat {
 
   constructor(scene) {
     this.scene = scene;
-    this.npcAttackTimers = new Map(); // npcId -> last attack time
+    // Scene-time clocks (the game menu's pause freezes them): when an NPC may wind up again, when its recovery
+    // ends (guards again after), how long it is staggered for, its poise meter, its first arrival in range,
+    // the swing length it last played and how many attacks it has started (the seed of the rest jitter)
+    this.restUntil = new Map();
+    this.staggeredUntil = new Map();
+    this.poise = new Map(); // npcId -> { value, at }
+    this.firstArrivalAt = new Map();
+    this.swingMs = new Map();
+    this.attackCount = new Map();
+    this.lastPushAt = new Map();
     this.npcAttacking = new Set(); // Track NPCs currently in attack animation
     this.lastMinigameOpenAt = 0; // When a minigame was last seen open (7.1b grace)
-    this.npcOpenUntil = new Map(); // npcId -> time its recovery ends (guards again after)
+    this.npcOpenUntil = new Map(); // npcId -> scene time its recovery ends (guards again after)
     // One record per attack in flight: npcId -> { id, kind, phase: 'windup' | 'swing', windupTimer,
     // safetyTimer, landTimer, onComplete, animSprite, startedAt, landAt }. Every way an attack stops
     // early goes through cancelAttack, so no timer or listener of a dead attack can land damage.
@@ -158,8 +169,9 @@ export class NPCCombat {
 
   /**
    * A punch interrupted a swing in progress (the hit animation replaced the attack animation).
-   * Intended (R1 m3): the NPC is free to move from the hit, not from the end of its flinch; the
-   * attack cooldown (counted from the wind-up start) is what keeps it from swinging again at once.
+   * Intended (R1 m3): the NPC is free to move from the hit, not from the end of its flinch. For an authored
+   * fighter the rest runs from the cancel (restAfterSwing); for a bystander the cooldown runs from the
+   * wind-up start, as it always did.
    */
   cancelSwingOnHit(npcId) {
     if (this.attacks.get(npcId)?.phase !== 'swing') return false;
@@ -190,7 +202,7 @@ export class NPCCombat {
       style,
       attacking: this.npcAttacking.has(npcId),
       moving: behavior?.isMoving === true,
-      now: Date.now(),
+      now: this.sceneNow(),
       openUntil: this.npcOpenUntil.get(npcId) || 0
     });
   }
@@ -200,11 +212,111 @@ export class NPCCombat {
     return this.npcAttacking.has(npcId) && this.styleFor(npcId).armouredWindup === true;
   }
 
-  /** The attack is over (landed, missed or called off): open for its recovery. */
+  /** Forget an NPC's first arrival and rest (it stopped being hostile, or came back from a leash): its next wind-up waits firstSwingDelayMs again. */
+  resetArrival(npcId) {
+    this.firstArrivalAt.delete(npcId);
+    this.restUntil.delete(npcId);
+    this.attackCount.delete(npcId);
+  }
+
+  /**
+   * The attack is over (landed, missed or called off): open for its recovery, and rest until the next
+   * wind-up is due (restAfterSwing: counted from here, not from the start of the swing).
+   */
   endAttack(npcId) {
     if (this.npcAttacking.delete(npcId)) {
-      this.npcOpenUntil.set(npcId, Date.now() + this.styleFor(npcId).recoveryMs);
+      const now = this.sceneNow();
+      const style = this.styleFor(npcId);
+      this.npcOpenUntil.set(npcId, now + style.recoveryMs);
+      // A bystander keeps today's cooldown, stamped when the swing started (performAttack): no jitter, no new rest
+      if (!this.isBystander(npcId)) this.restUntil.set(npcId, now + this.restFor(npcId));
     }
+  }
+
+  /** An NPC with no authored behavior.hostile block (every ca* episode person): it keeps the pre-rework timing. */
+  isBystander(npcId) {
+    return window.npcHostileSystem?.getState?.(npcId)?.bystander !== false;
+  }
+
+  /** The rest after this NPC's swing, with the seeded jitter for its attack count. */
+  restFor(npcId) {
+    const cfg = COMBAT_CONFIG.npc;
+    const style = this.styleFor(npcId);
+    const state = window.npcHostileSystem?.getState?.(npcId);
+    return restAfterSwing({
+      attackCooldown: state?.attackCooldown ?? cfg.defaultAttackCooldown,
+      windupMs: style.windupMs || cfg.attackWindupDuration,
+      swingMs: this.swingMs.get(npcId) ?? DEFAULT_SWING_MS,
+      style,
+      floorMs: cfg.restFloorMs,
+      jitter: restJitterFactor(npcId, this.attackCount.get(npcId) || 0, cfg.restJitter)
+    });
+  }
+
+  /** Is the NPC staggered now (a poise break): hits do full damage and it is not pushed or flinched again. */
+  isStaggered(npcId) {
+    return this.sceneNow() < (this.staggeredUntil.get(npcId) || 0);
+  }
+
+  /** The hostile config block of an NPC (hostile.poise, hostile.staggerMs), or undefined. */
+  hostileConfigFor(npcId) {
+    return window.npcBehaviorManager?.getBehavior?.(npcId)?.config?.hostile;
+  }
+
+  /** The poise this NPC's wind-up can take: its authored value or its style's, scaled by the fight difficulty. */
+  poiseLimit(npcId) {
+    // Read from the state: it follows the fight difficulty at room load or respawn, never mid-fight (R1 m1)
+    const scale = window.npcHostileSystem?.getState?.(npcId)?.poiseScale;
+    return resolvePoise(this.styleFor(npcId), this.hostileConfigFor(npcId), scale);
+  }
+
+  /** The current poise meter of an NPC, after its drain. */
+  poiseValue(npcId) {
+    const m = this.poise.get(npcId);
+    if (!m) return 0;
+    const drained = Math.max(0, m.value - COMBAT_CONFIG.npc.poiseDrainPerSec * (this.sceneNow() - m.at) / 1000);
+    return drained;
+  }
+
+  /**
+   * A punch landed on an NPC in its melee wind-up: add the punch's poise damage to its meter.
+   * Returns 'none' (no meter: the NPC flinches as before), 'held' (below the limit, it keeps winding up)
+   * or 'broken' (the meter reached the limit: the swing is cancelled and the NPC staggers).
+   * @param {string} npcId
+   * @param {string} kind 'jab' or 'cross'
+   */
+  poiseHit(npcId, kind) {
+    const limit = this.poiseLimit(npcId);
+    if (!(limit > 0)) return 'none';
+    const add = COMBAT_CONFIG.npc.poiseDamage[kind] ?? COMBAT_CONFIG.npc.poiseDamage.jab;
+    const value = this.poiseValue(npcId) + add;
+    if (value < limit) {
+      this.poise.set(npcId, { value, at: this.sceneNow() });
+      return 'held';
+    }
+    this.poise.delete(npcId);
+    this.cancelAttack(npcId, 'poise');
+    this.stagger(npcId, resolveStaggerMs(this.styleFor(npcId), this.hostileConfigFor(npcId)));
+    return 'broken';
+  }
+
+  /** Stagger an NPC for ms; its rest timer runs from the end of the stagger. Not extended while staggered. */
+  stagger(npcId, ms) {
+    if (this.isStaggered(npcId)) return false;
+    const until = this.sceneNow() + ms;
+    this.staggeredUntil.set(npcId, until);
+    // The rest (set when the swing was called off) now starts at the end of the stagger
+    this.restUntil.set(npcId, Math.max(this.restUntil.get(npcId) ?? 0, this.sceneNow()) + ms);
+    return true;
+  }
+
+  /** May this NPC be pushed by a punch now? At most once per pushCooldownMs. Records the push when it says yes. */
+  claimPush(npcId) {
+    const now = this.sceneNow();
+    const last = this.lastPushAt.get(npcId);
+    if (last !== undefined && now - last < COMBAT_CONFIG.npc.pushCooldownMs) return false;
+    this.lastPushAt.set(npcId, now);
+    return true;
   }
 
   /**
@@ -217,6 +329,7 @@ export class NPCCombat {
 
     const state = window.npcHostileSystem.getState(npcId);
     if (!state || !state.isHostile || state.isKO) {
+      if (this.firstArrivalAt.has(npcId)) this.resetArrival(npcId);
       // If NPC is KO, make sure they're not stuck in attacking state
       if (state && state.isKO) {
         this.cancelAttack(npcId, 'ko');
@@ -247,12 +360,11 @@ export class NPCCombat {
       return false;
     }
 
-    // Check cooldown
-    const lastAttackTime = this.npcAttackTimers.get(npcId) || 0;
-    const now = Date.now();
-    const timeSinceLast = now - lastAttackTime;
-
-    return timeSinceLast >= state.attackCooldown;
+    // Rest from the end of the last swing (scene time), and never while staggered
+    const now = this.sceneNow();
+    if (this.isStaggered(npcId)) return false;
+    if (now < (this.restUntil.get(npcId) || 0)) return false;
+    return true;
   }
 
   /**
@@ -291,6 +403,14 @@ export class NPCCombat {
       return false;
     }
 
+    // The first wind-up waits firstSwingDelayMs after the NPC first arrives in range. Not re-armed by a
+    // push or by walking back in; cleared when it stops being hostile or returns from a leash.
+    if (!this.isBystander(npcId) && !this.restUntil.has(npcId) && !this.attackCount.get(npcId)) {
+      const now = this.sceneNow();
+      if (!this.firstArrivalAt.has(npcId)) this.firstArrivalAt.set(npcId, now);
+      if (now - this.firstArrivalAt.get(npcId) < COMBAT_CONFIG.npc.firstSwingDelayMs) return false;
+    }
+
     // Start attack sequence
     this.performAttack(npcId, npcSprite, state);
     return true;
@@ -307,8 +427,11 @@ export class NPCCombat {
     this.npcAttacking.add(npcId);
     console.log(`🥊 ${npcId} starting attack sequence, added to attacking set (size: ${this.npcAttacking.size})`);
     
-    // Update attack timer
-    this.npcAttackTimers.set(npcId, Date.now());
+    this.attackCount.set(npcId, (this.attackCount.get(npcId) || 0) + 1);
+    // Bystander: the next swing may start one attackCooldown after this one started (start to start, as before the rework)
+    if (this.isBystander(npcId)) {
+      this.restUntil.set(npcId, this.sceneNow() + (state?.attackCooldown ?? COMBAT_CONFIG.npc.defaultAttackCooldown));
+    }
 
     // Show telegraph, as long as the NPC's style winds up for
     const windup = this.styleFor(npcId).windupMs || COMBAT_CONFIG.npc.attackWindupDuration;
@@ -606,6 +729,8 @@ export class NPCCombat {
       }
 
       npcSprite.play(attackAnimKey);
+      const anim = npcSprite.scene.anims.get?.(attackAnimKey);
+      if (typeof anim?.duration === 'number' && anim.duration > 0) this.swingMs.set(npcId, anim.duration);
       console.log(`🥊 Playing NPC attack animation: ${attackAnimKey}`);
 
       // Safety timeout to ensure flag is cleared even if animation doesn't complete
@@ -661,6 +786,7 @@ export class NPCCombat {
 
       // Apply damage and remove tint after animation duration
       const landMs = COMBAT_CONFIG.player.punchAnimationDuration;
+      this.swingMs.set(npcId, landMs);
       const landTimer = this.scene.time.delayedCall(landMs, () => {
         if (!current()) return;
         this.applyAttackDamage(npcId, npcSprite, state);

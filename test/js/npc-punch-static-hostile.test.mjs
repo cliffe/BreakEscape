@@ -9,11 +9,11 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { engineModuleUrl, STUB_KNOCKBACK, STUB_OVERHEAD, STUB_NPC_SPRITES } from './helpers/engine-module-url.mjs';
 import { tmpdir } from 'node:os';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
-const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 const read = (f) => readFileSync(join(js, f), 'utf8');
 const silently = (fn) => { const l = console.log; console.log = () => {}; try { return fn(); } finally { console.log = l; } };
 
@@ -33,14 +33,8 @@ window.npcHostileSystem = {
 
 // Real player-combat.js, with the knockback module real too (it needs Phaser.Math.Angle)
 globalThis.Phaser = { Math: { Angle: { Between: (x1, y1, x2, y2) => Math.atan2(y2 - y1, x2 - x1) } } };
-const knockbackUrl = dataUrl(read('utils/knockback.js'));
-const combatSrc = read('systems/player-combat.js')
-    .split("'../config/combat-config.js'").join(`'${dataUrl(read('config/combat-config.js'))}'`)
-    .split("'../utils/knockback.js'").join(`'${knockbackUrl}'`)
-    .split("'./fight-styles.js'").join(`'${dataUrl(read('systems/fight-styles.js'))}'`)
-    .split("'./interaction-walls.js'").join(`'${dataUrl(read('systems/interaction-walls.js'))}'`)
-    .split("'../utils/constants.js'").join(`'${dataUrl('export const overheadLift = () => 0;')}'`);
-const { landPunch } = await silently(() => import(dataUrl(combatSrc)));
+const knockbackUrl = engineModuleUrl('utils/knockback.js');
+const { landPunch } = await silently(() => import(engineModuleUrl('systems/player-combat.js', { stubs: { 'utils/constants.js': STUB_OVERHEAD } })));
 const { applyKnockback } = await import(knockbackUrl);
 
 // Real NPCBehavior for the chase half

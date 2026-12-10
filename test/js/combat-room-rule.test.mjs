@@ -8,11 +8,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { engineModuleUrl, STUB_KNOCKBACK, STUB_OVERHEAD, STUB_NPC_SPRITES } from './helpers/engine-module-url.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const read = (p) => readFileSync(join(js, p), 'utf8');
-const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 const quiet = (fn) => { const l = console.log; console.log = () => {}; try { return fn(); } finally { console.log = l; } };
 
 // north (0,0) and south (0,256), both 320 wide; south's two wall rows (y 256-320) overlap north's floor
@@ -22,21 +22,10 @@ const rooms = {
 };
 globalThis.window = { rooms };
 
-const wallsUrl = dataUrl(read('systems/interaction-walls.js'));
+const wallsUrl = engineModuleUrl('systems/interaction-walls.js');
 const walls = await import(wallsUrl);
-const configUrl = dataUrl(read('config/combat-config.js'));
-const fightUrl = dataUrl(read('systems/fight-styles.js'));
-const swap = (src) => src
-    .split("'../config/combat-config.js'").join(`'${configUrl}'`)
-    .split("'../utils/constants.js'").join(`'${dataUrl('export const overheadLift = () => 0;')}'`)
-    .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {} export function punchKnockbackFor() { return null; }')}'`)
-    .split("'./fight-styles.js'").join(`'${fightUrl}'`)
-    .split("'./interaction-walls.js'").join(`'${wallsUrl}'`)
-    .split("'../events/combat-events.js'").join(`'${dataUrl(read('events/combat-events.js'))}'`)
-    .split("'../utils/global-condition.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/utils/global-condition.js', import.meta.url), 'utf8')).toString('base64')}'`)
-    .split("'./hostile-config.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/hostile-config.js', import.meta.url), 'utf8')).toString('base64')}'`)
-    .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`);
-const { PlayerCombat } = await import(dataUrl(swap(read('systems/player-combat.js'))));
+const STUBS = { 'utils/constants.js': STUB_OVERHEAD, 'utils/knockback.js': STUB_KNOCKBACK, 'systems/npc-sprites.js': STUB_NPC_SPRITES };
+const { PlayerCombat } = await import(engineModuleUrl('systems/player-combat.js', { stubs: STUBS }));
 
 // The reference: core/rooms.js updatePlayerRoom's own detection, on a Phaser-like body
 function updatePlayerRoomDetect(body) {
@@ -149,8 +138,7 @@ test('feetClear: same room and no wall; another room or a wall refuses (M2)', ()
 });
 
 // The NPC attack gates, each exercised alone: in range by distance, player not reachable
-const { NPCCombat } = await import(dataUrl(swap(read('systems/npc-combat.js'))
-    .split("'./npc-attack-guard.js'").join(`'${dataUrl(read('systems/npc-attack-guard.js'))}'`)));
+const { NPCCombat } = await import(engineModuleUrl('systems/npc-combat.js', { stubs: STUBS }));
 globalThis.Phaser = { Math: { Distance: { Between: (a, b, c, d) => Math.hypot(c - a, d - b) } } };
 const doorRows = {
     south: [{ to: 'north', direction: 'north', x: 48, y: 288 }],
@@ -173,7 +161,8 @@ function npcFixture({ playerX, npcX = 48, doorClosed = false }) {
     rooms.south.doorSprites = doorClosed ? { d: { active: true, doorProperties: { connectedRoom: 'north', open: false } } } : {};
     rooms.north.doorSprites = {};
     const sprite = { npcId: 'sarah', x: npcX, y: 320 - 31, roomId: 'south', body: bodyAt(npcX, 320, 18, 10) };
-    const combat = new NPCCombat({ time: { delayedCall: () => {} } });
+    const combat = new NPCCombat({ time: { now: 0, delayedCall: () => {} } });
+    combat.firstArrivalAt.set('sarah', -1000); // the first-swing delay has long passed
     let swings = 0;
     combat.playAttackAnimation = () => { swings++; };
     combat.playHitAnimation = () => {};
@@ -274,7 +263,7 @@ test('items drop in the room the NPC fell in, and are registered there (B1)', as
         gameState: { globalVariables: {} },
         RoomStateSync: { updateNpcState: () => Promise.resolve(true), addItemToRoom: (room, item) => { synced.push({ room, item }); return Promise.resolve(true); } }
     });
-    const { initNPCHostileSystem } = await import(dataUrl(swap(read('systems/npc-hostile.js'))));
+    const { initNPCHostileSystem } = await import(engineModuleUrl('systems/npc-hostile.js', { stubs: STUBS }));
     const sys = quiet(() => initNPCHostileSystem());
     quiet(() => { sys.setNPCHostile('derek', true); sys.damageNPC('derek', 10_000); });
     await new Promise(r => setTimeout(r, 20)); // the drop syncs after the KO sync resolves

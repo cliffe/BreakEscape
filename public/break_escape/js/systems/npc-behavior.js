@@ -1283,6 +1283,7 @@ export class NPCBehavior {
         if (!isHostile || Date.now() - this._lastChaseAt > 8000) {
             this._chaseAnchor = null;
             this._gaveUpChase = false;
+            window.npcCombat?.resetArrival?.(this.npcId); // back from a leash: the next first wind-up waits again
         }
     }
 
@@ -3085,6 +3086,13 @@ export class NPCBehavior {
 
     updateHostileBehavior(playerPos, delta) {
         if (!playerPos) return false;
+
+        // A staggered NPC (poise break) stands still with no wind-up; a push already under way is left to run
+        if (window.npcCombat?.isStaggered?.(this.npcId)) {
+            if (!this.sprite.knockbackTimer) this.sprite.body.setVelocity(0, 0);
+            this.isMoving = false;
+            return true;
+        }
 
         // Don't move if currently attacking (punch animation playing) - only if pauseToAttack is enabled
         if (this.config.hostile.pauseToAttack && window.npcCombat && window.npcCombat.npcAttacking && window.npcCombat.npcAttacking.has(this.npcId)) {

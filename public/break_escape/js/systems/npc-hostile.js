@@ -83,12 +83,14 @@ export function currentFightDifficulty() {
 // Pure resolvers live in hostile-config.js; these wrappers pass the engine's own dependencies.
 function configuredHostileStats(npcId, config) {
   const preset = COMBAT_CONFIG.fightDifficulty?.[currentFightDifficulty()];
-  return resolveConfiguredHostileStats(npcId, config, {
+  const stats = resolveConfiguredHostileStats(npcId, config, {
     damageScale: preset?.damage,
     behaviorHostile: window.npcBehaviorManager?.getBehavior?.(npcId)?.config?.hostile,
     globals: window.gameState?.globalVariables,
     evaluateGlobalCondition
   });
+  // The poise scale is fixed with the damage, at the same moments (room load, respawn), so a menu toggle never changes it mid-fight
+  return { ...stats, poiseScale: preset?.poise };
 }
 
 /**
@@ -100,6 +102,7 @@ function configuredHostileStats(npcId, config) {
 function applyHostileStats(state, stats) {
   if (stats.attackDamage) state.attackDamage = stats.attackDamage;
   if (typeof stats.bystander === 'boolean') state.bystander = stats.bystander;
+  if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
   if (stats.attackCooldown) state.attackCooldown = stats.attackCooldown;
   if (stats.attackRange) state.attackRange = stats.attackRange;
   if (stats.startHP) state.startHP = stats.startHP;
@@ -115,7 +118,9 @@ function applyHostileStats(state, stats) {
 }
 
 function createHostileState(npcId, config = {}) {
-  return buildHostileState(npcId, config, { combatConfig: COMBAT_CONFIG });
+  const state = buildHostileState(npcId, config, { combatConfig: COMBAT_CONFIG });
+  if (typeof config.poiseScale === 'number') state.poiseScale = config.poiseScale;
+  return state;
 }
 
 export function initNPCHostileSystem() {
@@ -161,6 +166,8 @@ export function refreshHostileStats() {
     if (!behavior?.config?.hostile) continue;
     const stats = configuredHostileStats(npcId);
     if (stats.attackDamage) { state.attackDamage = stats.attackDamage; n++; }
+    // The poise scale follows the dial at the same moments as the damage (room entry, respawn), never mid-fight
+    if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
   }
   return n;
 }
