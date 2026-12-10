@@ -40,9 +40,9 @@ const starter = await import(pathToFileURL(join(dir, 'triage-starter.mjs')).href
 const { StateSync } = await import(pathToFileURL(join(dir, 'state-sync.mjs')).href);
 const { writeGlobal: starterWriter } = await import(pathToFileURL(join(dir, 'global-writer.mjs')).href);
 const {
-    startInboxTriageMinigame, persistTriageResult, reemitTriageDone, resolvePrefix,
+    startInboxTriageMinigame, persistTriageResult, saveTriageResultFor, reemitTriageDone, resolvePrefix,
     hostPassPercent, showResultSetting, effectivePassPercent,
-    TRIAGE_DONE_EVENT, _resetTriageStarterForTests
+    TRIAGE_DONE_EVENT, SAVING_NOTICE, _resetTriageStarterForTests
 } = starter;
 
 const quiet = { log: () => {}, warn: () => {}, error: () => {} };
@@ -539,4 +539,67 @@ test('a section the server refused counts as unconfirmed: retried, then nothing 
         assert.equal(requests.length, 3);
         assert.equal(env.events.length, 0);
     } finally { globalThis.console = realConsole; realTimers(); }
+});
+
+// ---- E1b: saveTriageResultFor (the episode runner's desk finish) ------------
+
+test('saveTriageResultFor saves under the starter ctx: band, messageGlobals and complete in one deferred batch', async () => {
+    const set = {
+        id: 'desk_set', stage: 'mission', scoringProfile: 'awareness',
+        outcome: { setGlobalPrefix: 'desk_', passPercent: 0, messageGlobals: { m1: 'kit_key_caught' }, messageCaughtVerdicts: {} },
+        messages: [{ id: 'm1', kind: 'call' }]
+    };
+    const env = setup({ sets: [set] });
+    const sync = stubSync();
+    const seen = [];
+    const write = (name, value, opts) => { seen.push({ name, deferEmit: opts?.deferEmit === true }); return starterWriter(name, value, opts); };
+    const result = { percent: 85, reportRate: 1, bandKey: '85', answers: [{ id: 'm1', verdict: 'report', flags: [] }] };
+    const pending = saveTriageResultFor({ set, stage: null, conclusionTaskId: 'finish_it' }, result, { stateSync: sync, write });
+    await tick();
+    const written = seen.map((w) => w.name);
+    assert.deepEqual(written, ['desk_band', 'desk_percent', 'desk_reportRate', 'kit_key_caught', 'desk_complete']);
+    assert.ok(seen.every((w) => w.deferEmit), 'one deferred batch');
+    assert.equal(env.globals.desk_band, '85:85');
+    assert.equal(env.globals.desk_complete, true);
+    assert.equal(env.events.length, 0, 'nothing emitted before the confirmed sync');
+    sync.settleAll(true);
+    const out = await pending;
+    assert.equal(out.confirmed, true);
+    // the same result object is saved once
+    assert.equal(saveTriageResultFor({ set }, result, { stateSync: sync, write }), pending);
+});
+
+test('saveTriageResultFor builds the same ctx as the starter (stage, prefix with {stage})', async () => {
+    const env = setup({ sets: [preSet] });
+    const sync = stubSync();
+    const pending = saveTriageResultFor({ set: preSet }, { percent: 50, reportRate: 0.5 }, { stateSync: sync });
+    await tick();
+    assert.equal(env.globals.triage_pre_percent, 50, 'prefix resolved with the set stage, as startInboxTriageMinigame does');
+    sync.settleAll(true);
+    await pending;
+});
+
+test('saveTriageResultFor shows the saving alert when the sync needs a retry (no overlay is open)', async () => {
+    setup({ sets: [preSet] });
+    const alerts = [];
+    globalThis.window.gameAlert = (text, kind) => alerts.push([text, kind]);
+    const sync = stubSync();
+    const pending = saveTriageResultFor({ set: preSet }, { percent: 50, reportRate: 0.5 }, { stateSync: sync });
+    await tick();
+    sync.calls[0].opts.onRetry?.(0);
+    sync.settleAll(true);
+    await pending;
+    assert.ok(alerts.some(([text, kind]) => text === SAVING_NOTICE && kind === 'info'), JSON.stringify(alerts));
+    // an explicit onSaving still wins
+    setup({ sets: [preSet] });
+    const states = [];
+    globalThis.window.gameAlert = (text) => alerts.push([text, 'again']);
+    const sync2 = stubSync();
+    const p2 = saveTriageResultFor({ set: preSet }, { percent: 51, reportRate: 0.5 }, { stateSync: sync2, onSaving: (s) => states.push(s) });
+    await tick();
+    sync2.calls[0].opts.onRetry?.(0);
+    sync2.settleAll(true);
+    await p2;
+    assert.ok(states.includes('saving'));
+    assert.ok(!alerts.some(([, kind]) => kind === 'again'));
 });

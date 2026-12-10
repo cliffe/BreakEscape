@@ -73,6 +73,7 @@ import { recordTriageResult } from '../../systems/awareness-measure.js';
 import { evaluateActionCondition } from '../../utils/global-condition.js';
 import { resolvePlayerSent, plainSentMessage, buildTriageMessages, withResolvedTruth } from '../inbox-triage/triage-messages.js';
 import { scoreTriage, storedHeadline } from '../inbox-triage/triage-scoring.js';
+import { buildTriageResult } from '../inbox-triage/triage-result.js';
 import { awarenessWeakestLineFor } from '../inbox-triage/triage-kinds.js';
 import { hintLine } from '../pretext-prep/pretext-hint.js';
 import { renderStepStrip, applyBrand } from './step-strip.js';
@@ -90,8 +91,9 @@ import {
     concernPending, concernLaunchCopy, pickCopyText, concernLaunchParams, concernRecord, concernRecap,
     privacyPending, privacyLaunchCopy, privacyLaunchParams, privacyRecord,
     stepAwayOn, STEP_AWAY_READY_GLOBAL, STEP_AWAY_EVENT, defendPrefix,
-    stepAwayBeats, postDefendBeat, stageFollowing, RESUME_GRACE_MS
+    stepAwayBeats, postDefendBeat, stageFollowing, RESUME_GRACE_MS, deskModeOf
 } from './episode-model.js';
+import { deskProgress, deskStatusText, deskHeading, deskUnscoredText, deskAnswers } from './desk-mode.js';
 
 /**
  * A pretext call that did not land (reported or walked away) means the attacker never got
@@ -298,6 +300,11 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             startTriage: (lockable, options) => win().startInboxTriageMinigame?.(lockable, options) ?? null,
             // Gate B D2: triage-starter.js reemitTriageComplete, on window like startTriage.
             reemitDone: (ctx) => win().reemitTriageComplete?.(ctx) ?? null,
+            // E1b: the save a desk finish makes (triage-starter.js saveTriageResultFor), on window like startTriage.
+            saveResult: (spec, result) => win().saveTriageResultFor?.(spec, result) ?? null,
+            // E1a: the pass mark that applies to a set (the host's after-check mark wins), as the starter reads it.
+            passPercent: (set) => (typeof win().effectivePassPercent === 'function' ? win().effectivePassPercent(set)
+                : (Number.isFinite(set?.outcome?.passPercent) ? set.outcome.passPercent : 0)),
             write: writeGlobal,
             now: () => Date.now(),
             schedule: (fn, ms) => setTimeout(fn, ms),
@@ -1105,6 +1112,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     }
 
     _renderLaunch(stage) {
+        // ca12 walk-in E1c: a desk-mode episode plays its defend stage in the room; the kiosk only shows progress.
+        if (stage === 'defend' && deskModeOf(this.episode)) { this._renderDesk(deskModeOf(this.episode)); return; }
         const copy = this._stageCopy(stage);
         const panel = this._panel(copy.heading, copy.text);
         const prompt = this._groupPrompt(panel, stage);
@@ -1134,6 +1143,86 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             // (E1-E4 P4-10: index-based clicks landed on Friendface or Events after a return).
             this._button(panel, 'Back to research', () => this._launch('osint', { home: true }), 'epr-back-research');
         }
+    }
+
+    // ── the reception desk (ca12 walk-in, E1c and E1d) ──────────────────────────
+
+    /**
+     * The defend stage of a desk-mode episode. The first render writes `startGlobal` true (once; a
+     * later render, or a reload, finds it set and writes nothing). With every item done the round is
+     * finished in place; otherwise a plain-text status panel, with no list and no buttons, that
+     * refreshes while it is open.
+     */
+    _renderDesk(cfg) {
+        const g = this.globals;
+        if (!this._deskStarted && !(g && g[cfg.startGlobal] === true)) {
+            this._deskStarted = true;
+            try { this.deps.write(cfg.startGlobal, true, { openChat: false }); } catch (e) { console.error('[episode] could not write the desk start global:', e); }
+        }
+        this._deskStarted = true;
+        const progress = deskProgress(cfg, g);
+        if (progress.complete && this._finishDesk(cfg)) return;
+        // Complete but not scorable: say so, rather than a silent "6 of 6" with nothing to press.
+        const text = progress.complete ? deskUnscoredText(this.strings) : deskStatusText(this.strings, progress);
+        const panel = this._panel(deskHeading(this.strings), text);
+        panel.classList.add('epr-desk');
+        // A live region announces a change to a node that is already there, so a visitor done
+        // updates this line in place; only the finish (or an unscorable finish) rebuilds the panel.
+        panel.querySelector('.epr-text')?.setAttribute('aria-live', 'polite');
+        this._watchReady(() => {
+            if (!this.gameState.isActive || this.state?.stage !== 'defend') return;
+            const now = deskProgress(cfg, this.globals);
+            const line = this.body?.querySelector('.epr-desk .epr-text');
+            if (!now.complete && line) line.textContent = deskStatusText(this.strings, now);
+            else this._render();
+        }, Object.values(cfg.items).map((it) => it.done));
+    }
+
+    /**
+     * E1d: every desk item is done, so score the answers the globals stand for, save the round and open
+     * the debrief, all in this runner (the triage overlay never opens, so the list cannot come back).
+     * Scored with the same call a reopened debrief makes (_rescoreDefend), saved by the starter's own
+     * save (deps.saveResult, E1b). The save's confirmed sync is not awaited, as the live path does not.
+     * Returns false when the round could not be scored (the status panel stays).
+     */
+    _finishDesk(cfg) {
+        // Set once the round is scored and left set: the stage moving to debrief is what stops a second
+        // finish; this only covers a re-entry while the save and measure below are running.
+        if (this._deskFinishing) return true;
+        let result = null;
+        let answers = [];
+        const set = this.defendSet;
+        try {
+            const probe = buildTriageMessages(set, { mailState: this.mailState, social: this.social, globals: this.globals || {} });
+            answers = deskAnswers(cfg, this.globals, set, probe.messages, (id, value) => {
+                if (this._deskWarned) return;
+                this._deskWarned = true;
+                console.error(`[episode] desk item '${id}' has an unrecognised verdict ${JSON.stringify(value)}; the ink must write trust, verify, delete or report`);
+            });
+            result = this._rescoreDefend(answers);
+        } catch (e) {
+            console.error('[episode] could not score the desk round:', e);
+        }
+        if (!result) return false;
+        this._deskFinishing = true;
+        const options = childLaunch(this.episode, 'defend')?.options || {};
+        this.params.triageResult = result;
+        try {
+            this.deps.measure(result, measurementCtx(this.episode, set, options.stage || null, this.deps.now()));
+        } catch (e) {
+            console.error('[episode] recording the round failed:', e);
+        }
+        try {
+            Promise.resolve(this.deps.saveResult({ set, stage: options.stage || null, conclusionTaskId: options.conclusionTaskId || null }, result))
+                .catch((e) => console.error('[episode] saving the desk round failed:', e));
+        } catch (e) {
+            console.error('[episode] saving the desk round failed:', e);
+        }
+        const keep = debriefAfter(this.episode, 'defend') ? { defendProgress: answers } : {};
+        this._saveState(completeStage(this.episode, this._readState(), 'defend', { defend: defendSummary(result), ...keep }));
+        this._render();
+        this._focus();
+        return true;
     }
 
     /**
@@ -1320,6 +1409,23 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     }
 
     /**
+     * The result of `answers` scored with the live round's scorer over the built `messages`, in the
+     * live result's shape (E1a: triage-result.js builds it for the live round, a reopened debrief
+     * and the desk finish alike). The stage is the launch option's, else the set's, else 'mission', as in the live round.
+     */
+    _scoreAnswers(set, messages, answers) {
+        const profile = set.scoringProfile === 'analyst' ? 'analyst' : 'awareness';
+        const passPercent = this.deps.passPercent(set);
+        const s = scoreTriage({
+            messages, answers, profile,
+            bands: set.bands, passPercent, scoring: set.scoring || null,
+            caughtVerdicts: set.outcome?.messageCaughtVerdicts
+        });
+        const launched = childLaunch(this.episode, 'defend')?.options || {};
+        return buildTriageResult(s, answers, { setId: set.id, stage: launched.stage || set.stage || 'mission', profile, passPercent, total: messages.length });
+    }
+
+    /**
      * Gate B D1: the debrief's result rebuilt from the stored verdicts (a step-away reopen), scored
      * by scoreTriage over the same built messages the triage round scored, so the cards and the
      * summary equal the live debrief's. Answers carry score and isPhish as the live result's do
@@ -1332,25 +1438,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             // m-10: score the truth the live round scored (truthWhen resolved against the same globals and the stored answers).
             const set = withResolvedTruth(this.defendSet, this.globals || {}, kept);
             const { messages } = buildTriageMessages(set, { mailState: this.mailState, social: this.social, globals: this.globals || {} });
-            const s = scoreTriage({
-                messages, answers: kept, profile: set.scoringProfile === 'analyst' ? 'analyst' : 'awareness',
-                bands: set.bands, scoring: set.scoring || null,
-                caughtVerdicts: set.outcome?.messageCaughtVerdicts
-            });
-            const byId = new Map(kept.map((a) => [a.id, a]));
-            const { perMessage, ...rest } = s;
-            return {
-                ...rest,
-                answers: perMessage.map((pm) => {
-                    const a = byId.get(pm.id) || {};
-                    const out = { id: pm.id, verdict: pm.verdict, flags: a.flags || [], score: pm.score, ms: a.ms ?? 0, isPhish: pm.isPhish === true };
-                    if (a.action) out.action = a.action;
-                    if (a.none === true) out.none = true;
-                    if (pm.notCaught === true) out.notCaught = true;
-                    if (a.sheetless === true) out.sheetless = true;
-                    return out;
-                })
-            };
+            return this._scoreAnswers(set, messages, kept);
         } catch (e) {
             console.warn('[episode] could not score the stored defend answers:', e);
             return null;
