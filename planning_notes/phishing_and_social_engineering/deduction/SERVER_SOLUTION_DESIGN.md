@@ -204,10 +204,11 @@ Cells are now always withheld until earned, so every grant goes through the serv
 - **The server's check (best effort).** The fact must be a cell, not faded (`deduction_faded_<fact>` is not
   true in the stored globals) and the claimed `{ via, id }` must be one of its declared `routes` (or the
   favour, which only `deduction/favour` grants). Then, per `via`: `npc`, `npc_encountered?(id)`
-  (`game.rb:7687`; For `npc`, a case that sets `stakes.wrongNameClosesTalk: true` (opt-in, default false) also refuses the claim from an NPC whose own suspect verdict is `wrong_guilty` (any guilty-valued kind; a wrong vouch, `missed_guilty`, never closes), but only once the player has been told the grade: `verdicts.reveal: "now"`, or the case disclosed (`rec.disclosed`). It reads the server's verdict record, not a client flag. Physical routes, and cells already earned (replays), stay open. The refusal is the ordinary `granted: false` answer.); `object` and `trigger`, the route's room (the `room` override, else the room the
+  (`game.rb:7687`); `object` and `trigger`, the route's room (the `room` override, else the room the
   validator would infer, precomputed into a memo at creation) passes `player_reached_room?`
   (`game.rb:569`); `timer`, `osint`, `mail`, accepted. A refused claim answers `granted: false` and the
   client logs it; an honest client never hits it, because DL8 places every route.
+  For `npc`, a case that sets `stakes.wrongNameClosesTalk: true` (opt-in, default false) also refuses the claim from an NPC whose own suspect verdict is `wrong_guilty` (any guilty-valued kind; a wrong vouch, `missed_guilty`, never closes), but only once the player has been told the grade: `verdicts.reveal: "now"`, or the case disclosed (`rec.disclosed`). It reads the server's verdict record, not a client flag. Physical routes, and cells already earned (replays), stay open. The refusal is the ordinary `granted: false` answer.
 - **Where the earned ids live.** `player_state['deduction']['earned']` (bounded by the number of cells),
   unioned into `earned_fact_ids` so the withholding steps and `earned_fact_entries` treat cells like any
   earned fact. A separate list keeps cells out of `EARNED_FACTS_CAP` (64, `earned_facts.rb:15`).

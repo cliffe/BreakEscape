@@ -103,10 +103,10 @@ function driveTapper({ T, source, dial, cycle, seed: sd, dur = 300000, phase = 0
   return parried / swings;
 }
 
-test('M1/M2: a steady tapper, through the real registerPress and consumeParry, parries at most 25% of swings (story touch 32%) at every period', () => {
+test('M1/M2: a steady tapper, through the real registerPress and consumeParry, parries at most 25% of swings (story touch 31%) at every period', () => {
   // Story touch is the exception (R2 M1): its 675 ms window is a third of a swing cycle, and letting an honest reader out of the top
-  // lock within two swings lets a tapper whose period matches the cycle lapse the lock as often. Measured worst 29.9%: capped at 32%.
-  for (const [name, source, dial, cap] of [['standard key', 'key', 'standard', 0.25], ['standard touch', 'touch', 'standard', 0.25], ['story key', 'key', 'story', 0.25], ['story touch', 'touch', 'story', 0.32]]) {
+  // lock within two swings lets a tapper whose period matches the cycle lapse the lock as often. Measured worst 29.9%: capped at 31% (R3 m4).
+  for (const [name, source, dial, cap] of [['standard key', 'key', 'standard', 0.25], ['standard touch', 'touch', 'standard', 0.25], ['story key', 'key', 'story', 0.25], ['story touch', 'touch', 'story', 0.31]]) {
     let worst = 0, worstT = 0;
     // averaged over six runs per period (different seeds and phases): one run alone is noisy at the edge
     for (let T = 100; T <= 3400; T += 100) {
@@ -402,4 +402,30 @@ test('R2 M1: the block button greys while the parry is locked and clears when it
   scene.time.now += 5000;
   hud.updateParryLock();
   assert.equal(hud.blockButton.classList.contains('parry-locked'), false);
+});
+
+test('R3 m2: a KO or a fight starting clears the parry lock', () => {
+  setup(); window.npcCombat = { pendingAttack: () => null };
+  const handlers = {};
+  window.eventDispatcher = { on: (k, f) => { (handlers[k] ||= []).push(f); } };
+  const p = new PlayerCombat(scene); window.playerCombat = p;
+  const lock = () => { for (let i = 0; i < 3; i++) { p.registerPress('key'); scene.time.now += 100; } };
+  lock(); assert.equal(p.parryLocked(), true);
+  handlers.player_ko.forEach((f) => f({}));
+  assert.equal(p.parryLocked(), false, 'KO clears the lock');
+  lock(); assert.equal(p.parryLocked(), true);
+  handlers.npc_hostile_state_changed.forEach((f) => f({ npcId: 'x', isHostile: false, reset: true }));
+  assert.equal(p.parryLocked(), true, 'a reset to non-hostile does not clear it');
+  handlers.npc_hostile_state_changed.forEach((f) => f({ npcId: 'x', isHostile: true }));
+  assert.equal(p.parryLocked(), false, 'a fight starting clears the lock');
+  window.playerCombat = null; delete window.eventDispatcher;
+});
+
+test('R3 m3: the CSS keeps the cyan held bezel while the block button is locked', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../../public/break_escape/css/hud.css', import.meta.url), 'utf8');
+  const rule = css.match(/#hud-block-button\.parry-locked\.held\s*\{([^}]*)\}/);
+  assert.ok(rule, 'a locked+held rule exists');
+  assert.match(rule[1], /--bezel:\s*#28c8ff/);
+  assert.ok(css.indexOf(rule[0]) > css.indexOf('#hud-block-button.parry-locked {'), 'it comes after the plain locked rule');
 });
