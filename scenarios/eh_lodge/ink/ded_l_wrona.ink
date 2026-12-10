@@ -4,8 +4,8 @@
 // His gossip is hearsay H11 (Quayle posts under her own name, true), shown from the first line and priced at +10.
 // Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Gwen Pryce (Gwen and Tomasz row over his pipe on the terrace every
 // week and would still cover for each other). Recovery is physical (he picks up a dropped item of his). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: show-me and gossip grants
-// are gated only on se_intel_<fact> and ded_l_wrona_questions. ded_l_wrona_wary is the Cool band (and is still set by the catch mapping
-// when he catches the player at his post, until slice G); a Cool thaw clears it. lodge_got_tin is set by the tin's onPickup in the cloakroom.
+// are gated only on se_intel_<fact> and ded_l_wrona_questions. ded_l_wrona_wary is the Cool band (the band sets it on crossing -20,
+// crossed by a catch or a push, never written by a mapping); a Cool thaw clears it. lodge_got_tin is set by the tin's onPickup in the cloakroom.
 // His favour also hands over the harbour lamp (his itemsHeld; give_item in a stakes list is a DL14 error).
 // Resting point: hub.topics.
 // LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
@@ -34,6 +34,7 @@ VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's la
 VAR ded_l_wrona_questions = 0
 VAR ded_l_wrona_wary = false
 VAR ded_l_wrona_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
+VAR ded_l_wrona_caught_n = 0 // Synced scenario global (counted catches, 0..2: the catch-only greeting needs one)
 VAR ded_l_wrona_cold = false // Synced scenario global (the Cold band; stays true while Burned)
 VAR ded_l_wrona_burned = false // Synced scenario global
 VAR ded_l_wrona_recovered = false // Synced scenario global
@@ -168,16 +169,16 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
     Tomasz Wrona: Siobhan says somebody sent young Ravi a false bill for the forum. I do not read email. The sea never writes. #delivery: slow, unimpressed #set_global:lodge_lure_gossip_heard:true
 - deduction_verdict_ded_l_wrona == "clear":
     Tomasz Wrona: My friend. Sit. The tide can wait for both of us.
-- ded_l_wrona_wary:
+- ded_l_wrona_wary and ded_l_wrona_influence < -10:
     { not wrona_cool_noted:
         ~ wrona_cool_noted = true
-        { not lodge_nar_cool and ded_l_wrona_influence <= -20:
+        { not lodge_nar_cool and ded_l_wrona_influence <= -20 and not wrona_catch_only():
             ~ lodge_nar_cool = true
             Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
         }
         Tomasz Wrona: I would like a little less attention tonight, if you do not mind. #delivery: wary, polite
     - else:
-        { ded_l_wrona_show_refused or ded_l_wrona_gossip_refused or ded_l_wrona_cascade_heard:
+        { not wrona_catch_only():
             Tomasz Wrona: Ah. You again. Is this going to be quick? #delivery: wary, polite
         - else:
             Tomasz Wrona: You. I keep an eye on my bag now. You taught me that. #delivery: gruff, slow
@@ -476,7 +477,7 @@ Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation
 -> hub.topics
 
 === caught_bag ===
-// Caught picking the duffel in view: the scenario's lockpick_used_in_view mapping opens this and sets ded_l_wrona_wary.
+// Caught picking the duffel in view: the scenario's lockpick_used_in_view mapping opens this; the scenario's catch trigger takes 20 off ded_l_wrona_influence (MCI G), and the band, not the mapping, sets wary.
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
 { ded_l_wrona_named: -> hub }
 { not wrona_caught:
@@ -735,3 +736,7 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 - gap <= 15: ~ return 50
 - else: ~ return 25
 }
+
+// True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
+=== function wrona_catch_only()
+~ return ded_l_wrona_caught_n > 0 and not (ded_l_wrona_show_refused or ded_l_wrona_gossip_refused or ded_l_wrona_cascade_heard)

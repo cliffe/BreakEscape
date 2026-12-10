@@ -1188,19 +1188,13 @@
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
               "condition": "data.lockable.scenarioData.id === 'lodge_menon_bag'",
-              "setGlobal": {
-                "ded_l_menon_wary": true
-              },
               "onceOnly": false,
               "cooldown": 250
             },
             {
               "eventPattern": "npc_caught_at_post:ded_l_menon",
               "cooldown": 30000,
-              "bark": "Hey! You're hovering by my bag. Hands where I can see them.",
-              "setGlobal": {
-                "ded_l_menon_wary": true
-              }
+              "bark": "Hey! You're hovering by my bag. Hands where I can see them."
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_menon_1",
@@ -1682,9 +1676,6 @@
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
               "condition": "data.lockable.scenarioData.id === 'lodge_oduya_briefcase'",
-              "setGlobal": {
-                "ded_l_oduya_wary": true
-              },
               "onceOnly": false,
               "cooldown": 250
             },
@@ -1698,10 +1689,7 @@
             {
               "eventPattern": "npc_caught_at_post:ded_l_oduya",
               "cooldown": 30000,
-              "bark": "My stool, my briefcase. Step away, please.",
-              "setGlobal": {
-                "ded_l_oduya_wary": true
-              }
+              "bark": "My stool, my briefcase. Step away, please."
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_oduya_1",
@@ -1805,19 +1793,13 @@
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
               "condition": "data.lockable.scenarioData.id === 'lodge_wrona_duffel'",
-              "setGlobal": {
-                "ded_l_wrona_wary": true
-              },
               "onceOnly": false,
               "cooldown": 250
             },
             {
               "eventPattern": "npc_caught_at_post:ded_l_wrona",
               "cooldown": 30000,
-              "bark": "You are standing by my bag. Pilots notice these things.",
-              "setGlobal": {
-                "ded_l_wrona_wary": true
-              }
+              "bark": "You are standing by my bag. Pilots notice these things."
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_wrona_1",
@@ -2258,19 +2240,13 @@
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
               "condition": "data.lockable.scenarioData.id === 'lodge_quayle_handbag'",
-              "setGlobal": {
-                "ded_l_quayle_wary": true
-              },
               "onceOnly": false,
               "cooldown": 250
             },
             {
               "eventPattern": "npc_caught_at_post:ded_l_quayle",
               "cooldown": 30000,
-              "bark": "I'll thank you to keep away from my handbag.",
-              "setGlobal": {
-                "ded_l_quayle_wary": true
-              }
+              "bark": "I'll thank you to keep away from my handbag."
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_quayle_1",
@@ -2378,9 +2354,6 @@
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
               "condition": "data.lockable.scenarioData.id === 'lodge_hargreaves_tote'",
-              "setGlobal": {
-                "ded_l_hargreaves_wary": true
-              },
               "onceOnly": false,
               "cooldown": 250
             },
@@ -2389,18 +2362,12 @@
               "eventPattern": "object_interacted",
               "condition": "data.objectName === \"Hargreaves's phone\" && !globalVars.lodge_away_ded_l_hargreaves",
               "cooldown": 30000,
-              "bark": "Um, that's my phone. Could you not?",
-              "setGlobal": {
-                "ded_l_hargreaves_wary": true
-              }
+              "bark": "Um, that's my phone. Could you not?"
             },
             {
               "eventPattern": "npc_caught_at_post:ded_l_hargreaves",
               "cooldown": 30000,
-              "bark": "Um, that's my tote you're next to. Could you not?",
-              "setGlobal": {
-                "ded_l_hargreaves_wary": true
-              }
+              "bark": "Um, that's my tote you're next to. Could you not?"
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_hargreaves_1",
@@ -2750,10 +2717,7 @@
             {
               "eventPattern": "npc_caught_at_post:ded_l_secretary",
               "cooldown": 30000,
-              "bark": "Excuse me. That's my desk.",
-              "setGlobal": {
-                "ded_l_secretary_wary": true
-              }
+              "bark": "Excuse me. That's my desk."
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_siobhan_1",
@@ -5233,7 +5197,8 @@ CREDITS
                 "npc": "ded_l_quayle",
                 "leave": false,
                 "global": "ded_l_quayle_named"
-              }
+              },
+              { "type": "influence", "npc": "ded_l_quayle", "set": -60, "reason": "wrong_accusation" }
             ]
           },
           "ded_l_menon": {
@@ -5251,7 +5216,8 @@ CREDITS
                 "npc": "ded_l_menon",
                 "leave": false,
                 "global": "ded_l_menon_named"
-              }
+              },
+              { "type": "influence", "npc": "ded_l_menon", "set": -60, "reason": "wrong_accusation" }
             ]
           },
           "ded_l_oduya": {
@@ -5269,7 +5235,8 @@ CREDITS
                 "npc": "ded_l_oduya",
                 "leave": false,
                 "global": "ded_l_oduya_named"
-              }
+              },
+              { "type": "influence", "npc": "ded_l_oduya", "set": -60, "reason": "wrong_accusation" }
             ]
           },
           "ded_l_wrona": {
@@ -5287,7 +5254,8 @@ CREDITS
                 "npc": "ded_l_wrona",
                 "leave": false,
                 "global": "ded_l_wrona_named"
-              }
+              },
+              { "type": "influence", "npc": "ded_l_wrona", "set": -60, "reason": "wrong_accusation" }
             ]
           },
           "ded_l_hargreaves": {
@@ -5305,7 +5273,8 @@ CREDITS
                 "npc": "ded_l_hargreaves",
                 "leave": false,
                 "global": "ded_l_hargreaves_named"
-              }
+              },
+              { "type": "influence", "npc": "ded_l_hargreaves", "set": -60, "reason": "wrong_accusation" }
             ]
           }
         },
@@ -7969,6 +7938,85 @@ CREDITS
           "value": true
         }
       ]
+    },
+    {
+      "id": "t_lodge_catch_menon_pick", "on": "lockpick_used_in_view", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI G (plan 4.2, 4.4): a pick seen at the owner's own bag is a deliberate catch: -20 through the influence action, at most one counted catch per 60 s of wall-clock time (ded_l_menon_caught_at), at most two per evening (ded_l_menon_caught_n), never more than one stage. The owner's caught_bag knot still opens from the eventMapping. The catch no longer writes the Cool band's wary flag: crossing -20 does.",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_oduya_pick", "on": "lockpick_used_in_view", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI G (plan 4.2, 4.4): a pick seen at the owner's own bag is a deliberate catch: -20 through the influence action, at most one counted catch per 60 s of wall-clock time (ded_l_oduya_caught_at), at most two per evening (ded_l_oduya_caught_n), never more than one stage. The owner's caught_bag knot still opens from the eventMapping. The catch no longer writes the Cool band's wary flag: crossing -20 does.",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_wrona_pick", "on": "lockpick_used_in_view", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI G (plan 4.2, 4.4): a pick seen at the owner's own bag is a deliberate catch: -20 through the influence action, at most one counted catch per 60 s of wall-clock time (ded_l_wrona_caught_at), at most two per evening (ded_l_wrona_caught_n), never more than one stage. The owner's caught_bag knot still opens from the eventMapping. The catch no longer writes the Cool band's wary flag: crossing -20 does.",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_quayle_pick", "on": "lockpick_used_in_view", "where": { "npcId": "ded_l_quayle" }, "once": false,
+      "_why": "MCI G (plan 4.2, 4.4): a pick seen at the owner's own bag is a deliberate catch: -20 through the influence action, at most one counted catch per 60 s of wall-clock time (ded_l_quayle_caught_at), at most two per evening (ded_l_quayle_caught_n), never more than one stage. The owner's caught_bag knot still opens from the eventMapping. The catch no longer writes the Cool band's wary flag: crossing -20 does.",
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_hargreaves_pick", "on": "lockpick_used_in_view", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
+      "_why": "MCI G (plan 4.2, 4.4): a pick seen at the owner's own bag is a deliberate catch: -20 through the influence action, at most one counted catch per 60 s of wall-clock time (ded_l_hargreaves_caught_at), at most two per evening (ded_l_hargreaves_caught_n), never more than one stage. The owner's caught_bag knot still opens from the eventMapping. The catch no longer writes the Cool band's wary flag: crossing -20 does.",
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_menon_post", "on": "npc_caught_at_post:ded_l_menon", "once": false,
+      "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_oduya_post", "on": "npc_caught_at_post:ded_l_oduya", "once": false,
+      "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_wrona_post", "on": "npc_caught_at_post:ded_l_wrona", "once": false,
+      "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_quayle_post", "on": "npc_caught_at_post:ded_l_quayle", "once": false,
+      "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_hargreaves_post", "on": "npc_caught_at_post:ded_l_hargreaves", "once": false,
+      "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_secretary_post", "on": "npc_caught_at_post:ded_l_secretary", "once": false,
+      "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_oduya_machine", "on": "item_unlocked", "where": { "itemId": "lodge_oduya_phone" }, "once": false,
+      "condition": "globalVars.lodge_away_ded_l_oduya !== true",
+      "_why": "MCI G (plan 4.2): getting into Oduya's phone (a PIN or password entry, or a pick the owner did not see) while the owner is at their post is a deliberate catch: the same -20, window, cap and one-stage clamp. A tap that only opens the examine panel does not unlock it, so it moves nothing. Owner 'present' reads the same away flag as the phone barks.",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_hargreaves_machine", "on": "item_unlocked", "where": { "itemId": "lodge_hargreaves_phone" }, "once": false,
+      "condition": "globalVars.lodge_away_ded_l_hargreaves !== true",
+      "_why": "MCI G (plan 4.2): getting into Hargreaves's phone (a PIN or password entry, or a pick the owner did not see) while the owner is at their post is a deliberate catch: the same -20, window, cap and one-stage clamp. A tap that only opens the examine panel does not unlock it, so it moves nothing. Owner 'present' reads the same away flag as the phone barks.",
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_menon_machine", "on": "item_unlocked", "where": { "itemId": "lodge_av_laptop" }, "once": false,
+      "condition": "globalVars.lodge_away_ded_l_menon !== true",
+      "_why": "MCI G (plan 4.2): getting into the AV laptop (a PIN or password entry, or a pick the owner did not see) while the owner is at their post is a deliberate catch: the same -20, window, cap and one-stage clamp. A tap that only opens the examine panel does not unlock it, so it moves nothing. Owner 'present' reads the same away flag as the phone barks.",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_secretary_machine", "on": "item_unlocked", "where": { "itemId": "lodge_siobhan_pc" }, "once": false,
+      "condition": "globalVars.lodge_away_ded_l_secretary !== true",
+      "_why": "MCI G (plan 4.2): getting into Siobhan's PC (a PIN or password entry, or a pick the owner did not see) while the owner is at their post is a deliberate catch: the same -20, window, cap and one-stage clamp. A tap that only opens the examine panel does not unlock it, so it moves nothing. Owner 'present' reads the same away flag as the phone barks.",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
       "id": "t_lodge_taught_laptop",

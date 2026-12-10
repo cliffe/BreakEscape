@@ -8,7 +8,7 @@
 // thing she shows. Her gossip grants hearsay H6 and is a lie: she says Delphine posts under her own name (cultist covering a
 // cultist; the debrief names it). It states the claim flatly, as she would say anything, with no hedge, so it reads like her
 // other talk. Her show-me: the wave tattoo, priced at +5 influence (MCI F1: Not yet / Ask anyway, a rendered roll,
-// closedBy Cold or her own refusal). ded_l_quayle_wary is the Cool band (and is still set by the catch mapping until slice G).
+// closedBy Cold or her own refusal). ded_l_quayle_wary is the Cool band.
 // Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Mei Lin.
 // Recovery is physical (the owner picks up a dropped item of hers), greeted by the thanks and thaw lines. Once named, she stays
 // (lose_ally leave:false sets ded_l_<s>_named): a cold greeting, show-me closed (§5.1 R2-m10).
@@ -42,6 +42,7 @@ VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's la
 VAR ded_l_quayle_questions = 0
 VAR ded_l_quayle_wary = false
 VAR ded_l_quayle_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
+VAR ded_l_quayle_caught_n = 0 // Synced scenario global (counted catches, 0..2: the catch-only greeting needs one)
 VAR ded_l_quayle_cold = false // Synced scenario global (the Cold band; stays true while Burned)
 VAR ded_l_quayle_burned = false // Synced scenario global
 VAR ded_l_quayle_recovered = false // Synced scenario global
@@ -177,17 +178,17 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
     Prof. Harriet Quayle: Siobhan tells me someone sent Ravi a forged forum renewal tonight. On Members' Night, of all nights. #delivery: dry, disapproving #set_global:lodge_lure_gossip_heard:true
 - deduction_verdict_ded_l_quayle == "clear":
     Prof. Harriet Quayle: Ah, my seconder. Do sit.
-- ded_l_quayle_wary:
+- ded_l_quayle_wary and ded_l_quayle_influence < -10:
     { not quayle_cool_noted:
         ~ quayle_cool_noted = true
-        { not lodge_nar_cool and ded_l_quayle_influence <= -20:
+        { not lodge_nar_cool and ded_l_quayle_influence <= -20 and not quayle_catch_only():
             ~ lodge_nar_cool = true
             Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
         }
         Prof. Harriet Quayle: I'd prefer a little less attention, if it's all the same to you. #delivery: cool and clipped
     - else:
         // A push loss sets a _refused flag and a friend's cascade sets _cascade_heard; a catch sets neither (T805).
-        { ded_l_quayle_show_refused or ded_l_quayle_gossip_refused or ded_l_quayle_cascade_heard:
+        { not quayle_catch_only():
             Prof. Harriet Quayle: You again. Make it quick. #delivery: cool and clipped
         - else:
             Prof. Harriet Quayle: You again. Keep your hands where the committee can see them. #delivery: cool and clipped
@@ -488,7 +489,7 @@ Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a com
 -> hub.topics
 
 === caught_bag ===
-// Caught picking the handbag in view: the scenario's lockpick_used_in_view mapping opens this and sets ded_l_quayle_wary.
+// Caught picking the handbag in view: the scenario's lockpick_used_in_view mapping opens this; the scenario's catch trigger takes 20 off ded_l_quayle_influence (MCI G), and the band, not the mapping, sets wary.
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
 { ded_l_quayle_named: -> hub }
 { not quayle_caught:
@@ -747,3 +748,7 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 - gap <= 15: ~ return 50
 - else: ~ return 25
 }
+
+// True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
+=== function quayle_catch_only()
+~ return ded_l_quayle_caught_n > 0 and not (ded_l_quayle_show_refused or ded_l_quayle_gossip_refused or ded_l_quayle_cascade_heard)
