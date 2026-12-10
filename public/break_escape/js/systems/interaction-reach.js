@@ -726,6 +726,151 @@ export function npcStandPoint({ playerSprite, playerFootD = { x: 0, y: 0 }, npcC
 }
 
 /**
+ * The stand point for a tap on a person, searched on every side. `npcStandPoint` aims along the line from her to
+ * the player, which lands inside a table when one lies between them; the walk then snaps to the nearest open cell,
+ * still on the near side and out of talk range. This keeps that point when it is usable (open floor, and either
+ * outside her berth or with a direct line from the feet: the open-floor behaviour is unchanged), and otherwise looks
+ * at every walkable grid cell round her that the talk will accept and returns the one with the cheapest walk over
+ * the grid (8-connected Dijkstra from the feet), so the player's own side wins whenever it works and the far side
+ * is used when it does not.
+ *
+ * One search covers both reach tiers. A cell inside `inReach` (the talk opens even if the walk ends a few px short)
+ * costs its walk only. A cell inside `inReachNear` but not `inReach` (the walk must end tight, `arrival: 2`) costs
+ * its walk plus `nearExtra` cells, so a cell straight across a counter at 23 to 30 px beats a long walk round to a
+ * cell behind it, but a near-tier cell never beats a sure one that is about as far. Cells of the near tier come back
+ * with `arrival: 2`.
+ *
+ * @param {object} o
+ * @param {{x:number,y:number}} o.stand - the line-based stand point (npcStandPoint)
+ * @param {boolean} [o.standLineClear=true] - a direct line from the feet to `stand` (the walk's own direct test)
+ * @param {{x:number,y:number}} o.feet - the player's feet now
+ * @param {{x:number,y:number}} [o.start] - where the real walk would start from (findNearestWalkableStartCell: the
+ *   nearest cell with a straight line from the feet); else the nearest open cell within 4 cells
+ * @param {{x:number,y:number}} o.centre - her reach centre
+ * @param {number} o.radius - how far from her centre to look (talk range)
+ * @param {number[][]} o.grid - the world grid, 0 = walkable, indexed [row][col]
+ * @param {{minX:number,minY:number,cols:number,rows:number,step:number}} o.bounds
+ * @param {function({x:number,y:number}): boolean} o.inReach - the talk would open from feet here with the walk's slack
+ * @param {function({x:number,y:number}): boolean} [o.inReachNear] - the talk would open from here after a tight arrival
+ * @param {function({x:number,y:number}): boolean} [o.wallClear]
+ * @param {Array<{cx1:number,cy1:number,cx2:number,cy2:number}>} [o.berth] - cells the player's walk avoids round a
+ *   movable NPC body (npc-pathfinding.js _npcBerthBoxes). A goal inside one has no path, so such a cell is neither a
+ *   candidate nor a step on the way. The cell the feet stand in is never avoided, as the search does.
+ * @param {function(number,number): boolean} [o.seated] - true for a cell of a seated chair or sitter. The live grid
+ *   leaves those out and every search blocks them again, so they are neither candidates nor steps
+ * @param {number} [o.nearExtra=4] - extra walk cost, in cells, for a near-tier cell
+ * @returns {?{x:number,y:number,arrival?:number}} a feet target, or null
+ */
+export function npcStandPointAllSides({ stand, standLineClear = true, feet, start: startPoint = null, centre, radius, grid, bounds,
+    inReach, inReachNear = null, wallClear = () => true, berth = [], seated = null, nearExtra = 4 }) {
+    if (!grid || !bounds || !feet || !centre) return null;
+    const { minX, minY, cols, rows, step } = bounds;
+    const cellOf = (x, y) => ({ cx: Math.floor((x - minX) / step), cy: Math.floor((y - minY) / step) });
+    const own = cellOf(feet.x, feet.y);
+    // The berths baked into a mask once: the search reads it per neighbour
+    const berthMask = new Uint8Array(cols * rows);
+    for (const b of berth) {
+        for (let cy = Math.max(0, b.cy1); cy <= Math.min(rows - 1, b.cy2); cy++) {
+            for (let cx = Math.max(0, b.cx1); cx <= Math.min(cols - 1, b.cx2); cx++) berthMask[cy * cols + cx] = 1;
+        }
+    }
+    const avoided = (cx, cy) => !(cx === own.cx && cy === own.cy) && berthMask[cy * cols + cx] === 1;
+    const open = (cx, cy) => cx >= 0 && cy >= 0 && cx < cols && cy < rows && grid[cy]?.[cx] === 0 && !avoided(cx, cy)
+        && !(seated && seated(cx, cy));
+    const centreOf = (cx, cy) => ({ x: minX + cx * step + step / 2, y: minY + cy * step + step / 2 });
+    if (stand) {
+        const sc = cellOf(stand.x, stand.y);
+        // Usable as it is: open floor, and not (in her berth with no direct line: the pathed walk avoids the berth,
+        // finds no path to a goal in it and falls back to the nearest reachable cell, out of range). Same test as
+        // standsInsideNpc in core/game.js
+        const gridOpen = grid[sc.cy]?.[sc.cx] === 0;
+        const inBerth = sc.cx >= 0 && sc.cy >= 0 && sc.cx < cols && sc.cy < rows && avoided(sc.cx, sc.cy);
+        if (gridOpen && !(inBerth && !standLineClear)) return null;
+    }
+    // Every walkable cell near her that the talk accepts, with its tier. The window is radius + 40: the candidate
+    // is a player's feet and the reach is measured from her sprite-frame centre, and 40 covers the feet-to-centre
+    // offset of the current atlases (a tighter window would drop cells the talk accepts)
+    const want = new Map();
+    const lo = cellOf(centre.x - radius - 40, centre.y - radius - 40), hi = cellOf(centre.x + radius + 40, centre.y + radius + 40);
+    for (let cy = lo.cy; cy <= hi.cy; cy++) for (let cx = lo.cx; cx <= hi.cx; cx++) {
+        if (!open(cx, cy)) continue;
+        const c = centreOf(cx, cy);
+        if (Math.hypot(c.x - centre.x, c.y - centre.y) > radius + 40) continue;
+        if (inReach(c)) { if (wallClear(c)) want.set(cy * cols + cx, { c, extra: 0 }); }
+        else if (inReachNear?.(c) && wallClear(c)) want.set(cy * cols + cx, { c, extra: nearExtra, arrival: 2 });
+    }
+    if (!want.size) return null;
+    // Start where the real walk starts when told; else the nearest open cell within 4 cells of the feet
+    let start = null;
+    if (startPoint) {
+        const sc = cellOf(startPoint.x, startPoint.y);
+        if (open(sc.cx, sc.cy)) start = sc;
+    }
+    const fc = cellOf(feet.x, feet.y);
+    for (let r = 0; r <= 4 && !start; r++) {
+        let bd = Infinity;
+        for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+            if (r && Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
+            if (!open(fc.cx + dx, fc.cy + dy)) continue;
+            const d = dx * dx + dy * dy;
+            if (d < bd) { bd = d; start = { cx: fc.cx + dx, cy: fc.cy + dy }; }
+        }
+    }
+    if (!start) return null;
+    // Cost bound, in cells: a walk longer than 3x the straight distance to her plus 20 cells is not one a tap on a
+    // person should take (it leads round a whole room), and a sealed-off NPC would otherwise flood every cell the
+    // player can reach, twice per tap. Past it the search ends and the caller keeps its own stand
+    const bound = 3 * Math.hypot(feet.x - centre.x, feet.y - centre.y) / step + 20;
+    // Dijkstra over the grid. A wanted cell settled at cost d totals d + its extra; the search runs on until the
+    // cheapest open cost reaches the best total, since a later cell can have a smaller extra
+    const dist = new Float64Array(cols * rows).fill(Infinity);
+    const heap = [];   // [cost, index] binary min-heap
+    const push = (c, i) => {
+        heap.push([c, i]);
+        let k = heap.length - 1;
+        while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; }
+    };
+    const pop = () => {
+        const top = heap[0], last = heap.pop();
+        if (heap.length) {
+            heap[0] = last;
+            let k = 0;
+            for (;;) {
+                const l = 2 * k + 1, r = l + 1; let m = k;
+                if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+                if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+                if (m === k) break;
+                [heap[m], heap[k]] = [heap[k], heap[m]]; k = m;
+            }
+        }
+        return top;
+    };
+    const si = start.cy * cols + start.cx;
+    dist[si] = 0; push(0, si);
+    const D = Math.SQRT2;
+    let best = null, bestTotal = Infinity;
+    while (heap.length) {
+        const [d, i] = pop();
+        if (d > dist[i]) continue;
+        if (d >= bestTotal || d > bound) break;
+        const w = want.get(i);
+        if (w && d + w.extra < bestTotal) { bestTotal = d + w.extra; best = w; }
+        const cx = i % cols, cy = (i - cx) / cols;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const nx = cx + dx, ny = cy + dy;
+            if (!open(nx, ny)) continue;
+            if (dx && dy && (!open(cx + dx, cy) || !open(cx, cy + dy))) continue;   // no cutting a corner
+            const nd = d + (dx && dy ? D : 1);
+            const ni = ny * cols + nx;
+            if (nd < dist[ni]) { dist[ni] = nd; push(nd, ni); }
+        }
+    }
+    if (!best) return null;
+    return best.arrival ? { x: best.c.x, y: best.c.y, arrival: best.arrival } : { x: best.c.x, y: best.c.y };
+}
+
+/**
  * Is a talk with this person refused outright? True for a hostile one (a tap or E punches her instead) and for
  * one walking out of the room (systems/npc-walk.js; handleObjectInteraction ignores her). Not the same as
  * npcWalkingAway, the follower tracker E and the tap use to let a leaving owner give way. A locked social
