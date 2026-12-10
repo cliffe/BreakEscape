@@ -1,0 +1,18 @@
+{
+  "_why": "Expected audit failures on today's data (MISTAKES_COST_INFO_PLAN slice A). Key -> number of failing hands. Later slices (D, H, C, F) empty it; the test fails on a new failure and on an entry that no longer fails.",
+  "pending": {
+    "light:part:quayle:tidemarked/wave_tattoo": 4,
+    "moderate:call:oduya": 4,
+    "moderate:part:oduya:scribe/codex_leaf": 4,
+    "moderate:part:quayle:sworn/drowned_sigil": 4,
+    "moderate:part:quayle:tidemarked/at_vestry": 4,
+    "moderate:part:quayle:tidemarked/wave_tattoo": 1,
+    "payoff:mail@lodge_menon_online": 1,
+    "payoff:mail@lodge_oduya_have_1": 1,
+    "payoff:t_lodge_06@lodge_menon_have_1": 1,
+    "payoff:t_lodge_09@lodge_quayle_have_2": 1,
+    "payoff:t_lodge_11@lodge_wrona_have_2": 1,
+    "payoff:t_lodge_13@lodge_oduya_have_1": 1,
+    "payoff:t_lodge_15@lodge_hargreaves_have_1": 1
+  }
+}
