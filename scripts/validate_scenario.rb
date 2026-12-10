@@ -711,7 +711,8 @@ def check_fight_difficulty(json_data)
   ["❌ ERROR: combat.fightDifficulty must be \"story\", \"standard\" or \"hard\" (got #{v.inspect})"]
 end
 
-# behavior.hostile.poise (0 to 200) and staggerMs (200 to 2000) of combat rework slice 2. A guarded NPC's
+# behavior.hostile.poise (0 to 200) and staggerMs (200 to 2000) of combat rework slice 2, and guardReactivity (0 to 1)
+# and guardBreakAt (20 to 400) of slice 3. A guarded NPC's
 # wind-up is armoured, so a poise value on it has no effect.
 def check_hostile_poise(json_data)
   issues = []
@@ -730,10 +731,19 @@ def check_hostile_poise(json_data)
         issues << "❌ ERROR: #{where}: hostile.poise must be a number from 0 to 200 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 0 && v <= 200
         issues << "⚠️ WARNING: #{where}: hostile.poise has no effect on a guarded NPC (its wind-up is armoured)" if hostile['fightStyle'] == 'guarded'
       end
-      next unless hostile.key?('staggerMs')
+      if hostile.key?('staggerMs')
+        v = hostile['staggerMs']
+        issues << "❌ ERROR: #{where}: hostile.staggerMs must be a number from 200 to 2000 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 200 && v <= 2000
+      end
+      # Slice 3: the reactive guard's chance (0 to 1) and the strain that breaks a guard (20 to 400)
+      if hostile.key?('guardReactivity')
+        v = hostile['guardReactivity']
+        issues << "❌ ERROR: #{where}: hostile.guardReactivity must be a number from 0 to 1 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 0 && v <= 1
+      end
+      next unless hostile.key?('guardBreakAt')
 
-      v = hostile['staggerMs']
-      issues << "❌ ERROR: #{where}: hostile.staggerMs must be a number from 200 to 2000 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 200 && v <= 2000
+      v = hostile['guardBreakAt']
+      issues << "❌ ERROR: #{where}: hostile.guardBreakAt must be a number from 20 to 400 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 20 && v <= 400
     end
   end
   issues

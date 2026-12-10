@@ -54,3 +54,16 @@ export function poiseBreak(sprite, damage, { effects, sound, numbers, y } = {}) 
   sound?.play?.('hit_impact');
   numbers?.show?.(sprite.x, y ?? sprite.y - 44, damage, 'poise');
 }
+
+/**
+ * The guard-break feedback (slice 3): a grey flash, the heavy knock (the existing hit sound over the cross swipe;
+ * no dedicated sound exists) and the damage number in the grey 'blocked' style.
+ * deps: { effects, sound, numbers, y }, as for poiseBreak.
+ */
+export function guardBreak(sprite, damage, { effects, sound, numbers, y } = {}) {
+  if (!sprite) return;
+  effects?.flashTint?.(sprite, 0x9a9a9a, 200);
+  sound?.play?.('punch_swipe_cross');
+  sound?.play?.('hit_impact');
+  numbers?.show?.(sprite.x, y ?? sprite.y - 44, damage, 'blocked');
+}

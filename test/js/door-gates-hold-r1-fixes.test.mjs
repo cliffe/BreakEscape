@@ -103,11 +103,18 @@ test('B1: a recent near jump across the held gate is still put back, and she is 
 });
 
 test('B1: not close to the gate (past openRadius + 48) a near-memory jump is not put back either', () => {
+    // In line with the doorway, recent and near memory, held: only closeNow fails (110 px > 104)
     const s = setup({ startY: 170 });
     quiet(() => s.gates.update(0));
-    s.put(100 + 140, 60);   // 140 px sideways: outside the lateral line too, and far from the gate
+    s.put(100, -10);
     quiet(() => s.gates.update(50));
-    assert.equal(s.centre.x, 240);
+    assert.equal(s.centre.y, -10, 'in line but past openRadius + 48: left alone');
+    assert.equal(s.g.walkerSide.get('priya').side, -1, 'new side recorded');
+    const off = setup({ startY: 170 });
+    quiet(() => off.gates.update(0));
+    off.put(100 + 140, 60);   // 140 px sideways: outside the lateral line too, and far from the gate
+    quiet(() => off.gates.update(50));
+    assert.equal(off.centre.x, 240);
 });
 
 test('M1: a scripted walk-in/walk-out walker is not kept back from a held gate, and never waits or halts at it', () => {
@@ -115,8 +122,10 @@ test('M1: a scripted walk-in/walk-out walker is not kept back from a held gate, 
     b.npcId = 'priya'; b.roomId = 'lobby'; b._walk = { farRoom: 'vault' };
     const s = setup({ startY: 170, behaviour: b });
     quiet(() => s.gates.update(0));
+    assert.equal(s.g.walkerSide.has('priya'), false, 'no side memory while she walks');
     s.put(100, 120); s.vel.y = -80;
     quiet(() => s.gates.update(50));
+    assert.equal(s.g.walkerSide.has('priya'), false, 'still none mid-walk');
     assert.equal(s.centre.y, 120, 'in the doorway, left alone');
     assert.equal(s.vel.y, -80, 'velocity kept');
     s.put(100, 60);
@@ -127,6 +136,11 @@ test('M1: a scripted walk-in/walk-out walker is not kept back from a held gate, 
     b.npcBodyPos = () => ({ x: 100, y: 150 });
     assert.equal(b._haltNoPath(), true, 'a walker with no path halts like everyone (GATE_HOLD m4)');
     assert.equal(s.gates.heldGateNear('priya', { x: 100, y: 150 }), true, 'the gate itself is held (control)');
+    // The walk ends on the far side: the first tick records her side, with no stale-side put-back
+    b._walk = null;
+    quiet(() => s.gates.update(150));
+    assert.equal(s.centre.y, 60, 'not put back after the walk ends');
+    assert.equal(s.g.walkerSide.get('priya').side, -1, 'far side recorded fresh');
 });
 
 test('m1: force-shut the moment she steps out of the doorway: she is not dragged back through the shut door', () => {
