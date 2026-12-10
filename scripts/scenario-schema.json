@@ -2009,6 +2009,7 @@
             },
             "solvedTask": {"type": "string"},
             "solvedTaskLost": {"type": "string", "enum": ["verdict"], "description": "Opt-in. \"verdict\": a wrong_guilty or missed_guilty outcome skips stakes.solvedTask on the server at once (needs verdicts.reveal \"now\"), instead of only at Finish. Pair with a task skippedLabel such as \"lost\"."},
+            "wrongNameClosesTalk": {"type": "boolean", "description": "Opt-in, default false. true: an NPC the player named guilty and was wrong about (wrong_guilty) gives no more cells by talk once the player has been told the grade (reveal \"now\", or the case disclosed). Physical routes stay open. Needs at least one via npc route."},
             "scoreLine": {"type": "boolean"},
             "onClose": {"$ref": "#/definitions/socialDeductionActions"},
             "retry": {"type": "integer", "minimum": 0, "maximum": 1}
