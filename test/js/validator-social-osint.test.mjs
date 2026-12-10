@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const fx = join(root, 'test/js/fixtures/social_osint');
@@ -272,6 +273,19 @@ test('ask-about: a tip with source ask_about granted by an ink tag passes; one g
 test('eh_lodge: the real validator run prints no DL18 or DL39 line for the lodge_lead_* facts', { skip }, () => {
   const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/eh_lodge/scenario.json.erb')], { encoding: 'utf8', env });
   const out = `${r.stdout}\n${r.stderr}`;
-  assert.ok(/eh_lodge|Scenario|error/i.test(out) && out.length > 200, 'the validator ran');
+  assert.equal(r.status, 0, `the validator ran to completion\n${out.slice(-2000)}`);
+  assert.match(out, /^Result: 0 errors\b/m, 'the validator printed its result line with no errors');
   assert.deepEqual(out.split('\n').filter((l) => /DL18|DL39|granted by nothing/.test(l) && /lodge_lead_/.test(l)), []);
+});
+
+// R2 m1: a /* inside a // comment opens no block (the ink compiler ignores it), so later lines and tags still count.
+test('ink_lines: a /* inside a // comment does not swallow the lines after it', { skip }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'osint-cmt-'));
+  const f = join(dir, 'c.ink');
+  writeFileSync(f, 'a // see /* here\nb #grant_fact:x\n/* c\nd */ e\n');
+  const code = `require ${JSON.stringify(join(root, "scripts/validate_social.rb"))}; ` +
+    `puts ValidateSocial.ink_lines(ARGV[0]).map { |l, i| "#{i + 1}:#{l.chomp}" }`;
+  const r = spawnSync('ruby', ['-e', code, f], { encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.stdout.trim().split('\n'), ['1:a // see /* here', '2:b #grant_fact:x', '3:', '4: e']);
 });
