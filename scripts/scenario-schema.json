@@ -4140,6 +4140,33 @@
             "stage": {"type": ["string", "null"], "enum": ["pre", "post", null], "description": "Set on a check mission only"},
             "reportAlwaysVisible": {"type": "boolean", "description": "Reserved, not read: accepted but nothing reads it."},
             "callsFrom": {"type": "string", "description": "A social.pretextNpcs callId whose knows ids the calls' claims resolve to. Omitted: any pretextNpcs entry's knows"},
+            "deskMode": {
+              "type": "object",
+              "description": "ca12 walk-in (E1c): the defend stage is played in the scenario's own conversations, so the kiosk shows a plain status panel instead of the triage round. The runner writes startGlobal true once, when the defend stage first renders. Each item names the globals the conversations write: verdict (trust, verify, delete or report), flags (a tell id list joined by commas, '-' for none picked, or 'none') and done (true when that item is finished). When every done global is true the runner scores the answers, saves the round and opens the debrief. defendOnly only. Linted by awareness.rb",
+              "required": ["startGlobal", "items"],
+              "properties": {
+                "startGlobal": {"type": "string", "minLength": 1, "description": "A declared global; the runner writes it true when the desk opens"},
+                "items": {
+                  "type": "object",
+                  "x-id-map": false,
+                  "minProperties": 1,
+                  "description": "{ <defend set message id>: { verdict, flags, done } }",
+                  "additionalProperties": {
+                    "type": "object",
+                    "required": ["verdict", "flags", "done"],
+                    "properties": {
+                      "verdict": {"type": "string", "minLength": 1},
+                      "flags": {"type": "string", "minLength": 1},
+                      "done": {"type": "string", "minLength": 1}
+                    },
+                    "patternProperties": {"^_": {}},
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "patternProperties": {"^_": {}},
+              "additionalProperties": false
+            },
             "practice": {
               "type": "object",
               "description": "caepfix: the shared practice slot (ca11 sender task, ca17 week). A registered scene that runs FIRST in the defend stage, ahead of the sort drill, concern form, privacy panel and inbox, in a defendOnly twin too. The scene reports { finished: true } when the learner is through; the runner then keeps only practice: { done: true }, so a reopen or reload skips it. X keeps nothing and the slot restarts. The scene gets `params` plus variant, playLanded and unsafeBeats. Linted by awareness.rb",

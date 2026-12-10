@@ -34,7 +34,7 @@ const ended = [];
 window.MinigameFramework = { currentMinigame: null, endMinigame(success, result) { ended.push({ success, result }); } };
 window.gameState = { globalVariables: {} };
 const mod = (rel) => import(pathToFileURL(join(dir, rel)));
-const { scoreTriage, caughtHow, notCaughtText } = await mod('minigames/inbox-triage/triage-scoring.js');
+const { scoreTriage, caughtHow, notCaughtText } = await mod('minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js');
 const { buildTriageMessages } = await mod('minigames/inbox-triage/triage-messages.js');
 const { renderDebrief } = await mod('minigames/episode-runner/debrief-view.js');
 

@@ -17,7 +17,7 @@ const dir = mkdtempSync(join(tmpdir(), 'social-d227-trims-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
     'minigames/helpers/step-stepper.js',
-    'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/triage-scoring.js',
+    'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js',
     'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-flags.js',
     'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js', 'minigames/inbox-triage/triage-comparison.js',
     'minigames/inbox-triage/header-panel.js',
@@ -316,6 +316,6 @@ test('A3: the folded debrief names the tells of a let-in risky item "What gave t
     const w2 = [...c2.querySelectorAll('.aw-flag-word')].map((e) => e.textContent.trim());
     assert.ok(!w2.includes('What gave them away:'));
     // the stored progress list keeps the flag too (reload mid-debrief)
-    const { cleanAnswerList } = await import(pathToFileURL(join(js, 'minigames/episode-runner/episode-model.js')));
+    const { cleanAnswerList } = await import(pathToFileURL(join(js, 'minigames/episode-runner/episode-model.js', 'minigames/episode-runner/desk-mode.js')));
     assert.equal(cleanAnswerList([{ id: 'a', verdict: 'trust', flags: [], ms: 1, sheetless: true }])[0].sheetless, true);
 });

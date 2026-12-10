@@ -24,10 +24,10 @@ const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true,
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 ['log', 'info', 'warn', 'debug', 'error'].forEach((k) => { console[k] = () => {}; });
-const { scoreTriage, bandFor } = await imp('minigames/inbox-triage/triage-scoring.js');
+const { scoreTriage, bandFor } = await imp('minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js');
 const ST = await imp('systems/episode-starter.js');
 const TS = await imp('systems/triage-starter.js');
-const M = await imp('minigames/episode-runner/episode-model.js');
+const M = await imp('minigames/episode-runner/episode-model.js', 'minigames/episode-runner/desk-mode.js');
 const { foldedHeadline } = await imp('minigames/episode-runner/episode-runner-minigame.js');
 
 // Each source's defend set and episode, as the game loads them.
