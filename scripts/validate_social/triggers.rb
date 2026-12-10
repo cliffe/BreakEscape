@@ -52,7 +52,8 @@ module ValidateSocial
 
     def self.influence_checks(ctx)
       json = ctx.json
-      chars = json.dig('social', 'characters')
+      social = json['social']
+      chars = social.is_a?(Hash) ? social['characters'] : nil
       chars = {} unless chars.is_a?(Hash)
       chars = chars.select { |_, c| c.is_a?(Hash) }
       issues = []
