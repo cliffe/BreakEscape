@@ -32,13 +32,16 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
 const port = arg('port');
 const gamesFile = arg('games');
-if (!port || !gamesFile) { console.error('usage: combat-live-probe.mjs --port <n> --games <file> [--npcs a,b] [--policies p,q] [--runs N] [--out file] [--sprite key]'); process.exit(2); }
+if (!port || !gamesFile) { console.error('usage: combat-live-probe.mjs --port <n> --games <file> [--npcs a,b] [--policies p,q] [--runs N] [--out file] [--sprite key] [--walk-first] [--enter-room id] [--story]'); process.exit(2); }
 if ([3000, 3001, 3085, 3086, 3098, 3099].includes(Number(port))) { console.error('refusing to use port', port); process.exit(2); }
 const npcs = arg('npcs', 'arena_brawler,arena_guarded,arena_slugger,arena_cower').split(',');
 const policies = arg('policies', 'mash,mash-approach,stand,block-hold,read').split(',');
 const runs = Number(arg('runs', '3'));
 const out = arg('out');
 const spriteKey = arg('sprite', process.env.BE_SPRITE || null);
+const walkFirst = process.argv.includes('--walk-first'); // walk to the NPC with the bridge's real-physics moveToNear first (an NPC in another room)
+const enterRoom = arg('enter-room', null);              // walk through real doors to this room first (bridge enterRoom, real-physics)
+const story = process.argv.includes('--story');       // switch the Story dial on (window.beSetStoryMode) for every fight, off again at the end
 const maxMs = Number(arg('max-ms', '60000'));
 const pool = readFileSync(gamesFile, 'utf8').split(/\s+/).filter(Boolean);
 const usedGames = [];
@@ -80,6 +83,7 @@ async function openGame() {
   const th = await page.evaluate(() => window.__test.throttleFps?.(20));
   if (!th?.ok) console.error('throttleFps failed:', JSON.stringify(th));
   lastThrottle = th;
+  if (story) await page.evaluate(() => window.beSetStoryMode(true));
   return id;
 }
 
@@ -120,6 +124,8 @@ async function pressF() { if (fDown) return; fDown = true; await page.keyboard.d
 async function fight(npcId, policy) {
   const gid = await openGame();
   await page.evaluate((id) => { window.npcCombat?.resetOutcomes?.(id); window.__test.combat.observe?.(id); }, npcId);
+  if (enterRoom) console.error('enterRoom', JSON.stringify(await page.evaluate(async (r) => { const x = await window.__test.enterRoom(r, { timeoutMs: 60000 }); return { ok: x?.ok ?? null, reason: x?.reason ?? null, room: window.currentPlayerRoom }; }, enterRoom).catch((e) => String(e))));
+  if (walkFirst) await page.evaluate((id) => window.__test.moveToNear(id, { timeoutMs: 40000 }).catch(() => null), npcId);
   const first = await look(npcId);
   const t0 = Date.now(), startHp = first.pHp;
   const res = { npcId, policy, game: gid, sprite: first.sprite, stoppedBecause: 'duration', playerDamage: 0, punchesLanded: 0, swingsSeen: 0, timeToKoMs: null };
@@ -196,6 +202,7 @@ try {
   }
 } finally {
   await setHeld(new Set()).catch(() => {});
+  if (story && page) await page.evaluate(() => window.beSetStoryMode(false)).catch(() => {});
   await browser.close();
   for (const id of usedGames) { if (!existsSync(join(root, `tools/playtest/sprite-restore-${id}.txt`))) continue; try { execFileSync(join(root, 'tools/playtest/restore-sprite.sh'), [id], { stdio: 'ignore' }); } catch (e) { /* no restore file: nothing to do */ } }
   if (out) { writeFileSync(out, JSON.stringify(result, null, 1) + '\n'); console.log('wrote', out); }
