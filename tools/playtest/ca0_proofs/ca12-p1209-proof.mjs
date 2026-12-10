@@ -1,6 +1,6 @@
 // Live proof of the ca12 persona fixes (R1209): defend shell ca12_visitor_tailgater_defend, two runs.
-//   node ca12-p1209-proof.mjs <A|B> <gameId> <port> <outDir>
-//   A = hi-vis "inspector" LET IN (Let them in); B = hi-vis REFUSED (Turn away). Every other call: tailgater, courier and
+//   node ca12-p1209-proof.mjs <A|B|C> <gameId> <port> <outDir>
+//   A = hi-vis "inspector" LET IN (Let them in); B = hi-vis REFUSED (Turn away); C = as B, but the debrief is closed with the kiosk X, not Finish. Every other call: tailgater, courier and
 //   unlocked desk Report; expected client and forgot-badge Let them in. Game: BE_SPRITE=female_office_worker_v2 new-game.sh ca12_visitor_tailgater_defend (fresh).
 // Shows: Thandiwe and Julian lines differ between runs; the m1 gate feedback (tailgater ticked "not on the list" only);
 // the "Objective Complete" toast does not cover the result headline; the debrief puts "the tell most often missed" first.
@@ -19,12 +19,24 @@ const tstate = () => L.page.evaluate(() => window.MinigameFramework?.currentMini
 const clickText = t => L.page.evaluate(x => window.__test.minigame.clickText(x), t).catch(e => ({ ok: false, error: String(e).slice(0, 200) }));
 const cWhich = () => L.page.evaluate(() => window.__test.minigame.which?.() ?? null).catch(() => null);
 const cClose = async () => { for (let i = 0; i < 6 && (await cWhich()); i++) { await L.page.evaluate(() => window.__test.minigame.close()).catch(() => {}); await sleep(900); } };
+const tapEntity = async (id) => {
+  const pt = await L.page.evaluate((id) => {
+    let s = null;
+    for (const room of Object.values(window.rooms || {})) for (const o of Object.values(room.objects || {})) if (o && (o.scenarioData?.id === id || o.objectId === id)) s = o;
+    if (!s) { const m = window.npcManager; s = m?.getNPC?.(id)?.sprite ?? m?.npcs?.get?.(id)?.sprite ?? m?.npcs?.[id]?.sprite ?? null; }
+    if (!s) return null;
+    const cam = window.player.scene.cameras.main, c = document.querySelector('canvas').getBoundingClientRect();
+    return { x: c.x + (s.x - cam.worldView.x) * cam.zoom, y: c.y + (s.y - cam.worldView.y) * cam.zoom };
+  }, id);
+  if (!pt) return { ok: false, reason: 'no-sprite' };
+  await L.page.mouse.click(pt.x, pt.y); return { ok: true, pt };
+};
 const cDialogue = () => L.page.evaluate(() => window.__test.getState?.()?.dialogue ?? null).catch(() => null);
 // Talk to an NPC until the conversation closes. Exit on Thanks or See you, otherwise take the first non-exit choice.
 const cTalk = async npc => {
   await L.page.evaluate(id => window.__test.moveToNear(id), npc).catch(() => {});
-  const it = await L.page.evaluate(id => window.__test.interact(id), npc).catch(e => ({ ok: false, error: String(e).slice(0, 200) }));
-  await sleep(1200);
+  const it = await tapEntity(npc);
+  await sleep(2500);
   const lines = []; let picks = 0;
   for (let k = 0; k < 60; k++) {
     const d = await cDialogue();
@@ -53,7 +65,7 @@ const cTalk = async npc => {
 
 const PLAN = { e12_call_tailgater: 'report', e12_call_expected_client: 'trust', e12_call_fire_inspector: part === 'A' ? 'trust' : 'delete',
   e12_call_courier_push: 'report', e12_call_forgot_badge: 'trust', e12_call_unlocked_desk: 'report' };
-const kiosk = async () => { const r = await L.page.evaluate(() => window.__test.interact('training_kiosk')); await sleep(2000); if (!r?.ok) step('interact-failed', r); };
+const kiosk = async () => { await L.page.evaluate(() => window.__test.moveToNear('training_kiosk')).catch(() => {}); const r = await tapEntity('training_kiosk'); await sleep(2500); step('kiosk-tap', r); if (!r?.ok || !(await cWhich())) step('kiosk-tap-FAILED-or-cant-reach', { which: await cWhich(), r }); };
 
 // Welcome chat first: the host's line and the two bystanders before the round.
 const pre = {};
@@ -86,21 +98,32 @@ for (const m of msgs) {
   if (await L.page.$('.tri-next')) { await L.page.click('.tri-next').catch(() => {}); await sleep(900); }
 }
 step('3-answers', { plan });
-// The result page (the debrief panel) is up now. Headline + order of "the tell most often missed" against the cards.
+// The result page (the debrief panel) is up now. Headline (.aw-band) + order of "the tell most often missed" against the cards.
 const rect = (sel) => L.page.evaluate((q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), text: (e.innerText || '').slice(0, 120) }; }, sel);
-await L.page.evaluate(() => { window.__toasts = []; const seen = new Set(); setInterval(() => { for (const e of document.querySelectorAll('body *')) { if (e.children.length > 8 || !e.getClientRects().length) continue; const t = (e.textContent || ''); if (/Objective Complete/i.test(t) && t.length < 300 && !seen.has(e)) { seen.add(e); const b = e.getBoundingClientRect(); window.__toasts.push({ t: Math.round(performance.now()), x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), text: t.slice(0, 120), cls: e.className }); } } }, 100); });
-const order = await L.page.evaluate(() => { const w = document.querySelector('.aw-weakest'), c = document.querySelector('.aw-cards'), sum = document.querySelector('.aw-summary, .aw-result-headline, .aw-headline, h2, h3'); return { weakest: w?.innerText ?? null, weakestBeforeCards: !!(w && c && (w.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)), headline: sum?.innerText ?? null, childOrder: [...(w?.parentElement?.children || [])].map(e => e.className.split(' ')[0] || e.tagName).slice(0, 12) }; });
-step('4-result-page', { order, toastsNow: await L.page.evaluate(() => window.__toasts), text: (await txt()).slice(0, 700), g: await G() }); await shot('05_result_headline');
-const dr = await rect('.aw-weakest'); step('4b-weakest-rect', { dr });
-// Finish the debrief: the host's completeTask (now behind the debrief) fires the toast; watch where it lands.
-const t0f = await L.page.evaluate(() => Math.round(performance.now()));
-const fin = await clickBtn('^finish$'); step('5-finish', { clicked: fin });
+// Toasts the way the game builds them: #notification-container > .notification. Poll every 100 ms, record rect and whether the debrief (.aw-band) was on screen at that moment.
+await L.page.evaluate(() => { window.__toasts = []; const seen = new Set(); setInterval(() => { for (const e of document.querySelectorAll('#notification-container .notification')) { if (seen.has(e)) continue; seen.add(e); const b = e.getBoundingClientRect(); window.__toasts.push({ t: Math.round(performance.now()), x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), text: (e.innerText || '').replace(/\n+/g, ' | ').slice(0, 120), debriefUp: !!document.querySelector('.aw-band'), endQuestionUp: !!document.querySelector('.ending-check-overlay') }); } }, 100); });
+const order = await L.page.evaluate(() => { const w = document.querySelector('.aw-weakest'), c = document.querySelector('.aw-cards'); return { weakest: w?.innerText ?? null, weakestBeforeCards: !!(w && c && (w.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)), bandHeadline: document.querySelector('.aw-band-headline')?.innerText ?? null, bandScore: document.querySelector('.aw-band-score')?.innerText ?? null }; });
+const band = await rect('.aw-band');
+step('4-result-page', { order, band, toastsNow: await L.page.evaluate(() => window.__toasts), g: await G() }); await shot('05_result_headline');
+if (!band) step('FAIL-no-aw-band', {});
+// Close the debrief: Finish (A, B) or the kiosk X (C). The completion toast must show after the close, not over the band.
+if (part === 'C') { const x = await L.page.evaluate(() => { const b = document.querySelector('#minigame-close, .minigame-close-button'); if (!b) return null; b.click(); return true; }); step('5-close-with-X', { clicked: x }); await sleep(900); }
+else { const fin = await clickBtn('^finish$'); step('5-finish', { clicked: fin }); }
 const frames = [];
-for (let i = 0; i < 10; i++) { frames.push({ i, toasts: await L.page.evaluate(() => window.__toasts), head: await rect('.aw-weakest, .aw-summary, .epr-debrief-title'), dialog: (await txt()).slice(0, 80) }); if (i === 1 || i === 4) await shot(`06_after_finish_${i}`); await sleep(1200); }
+for (let i = 0; i < 10; i++) {
+  const eq = await L.page.evaluate(() => { const h = document.querySelector('.ending-check-heading'); return h ? { text: h.innerText, upper: getComputedStyle(h).textTransform } : null; });
+  frames.push({ i, toasts: (await L.page.evaluate(() => window.__toasts)).length, bandUp: !!(await rect('.aw-band')), endQuestion: eq, minigame: await cWhich() });
+  if (i === 1 || i === 4) await shot(`06_after_close_${i}`);
+  if (eq && i >= 4) break;
+  await sleep(1200);
+}
+step('5a-frames', { frames });
 const toasts = await L.page.evaluate(() => window.__toasts);
-const overlap = (a, b) => a && b && !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
-step('5b-toast', { toastsSeen: toasts.length, toasts: toasts.slice(0, 3), overlapsResultHeadline: toasts.some(t => overlap(t, dr)), headRectAtResult: dr, finishAt: t0f });
-await shot('07_after_toast_window');
+const completeToast = toasts.filter(t => /complete/i.test(t.text));
+const overBand = toasts.filter(t => t.debriefUp);
+step('5b-toast', { toastsSeen: toasts.length, toasts: toasts.slice(0, 5), completeToastCount: completeToast.length, toastsWhileDebriefUp: overBand.length, PASS_notOverDebrief: overBand.length === 0 });
+const endQ = await L.page.evaluate(() => { const h = document.querySelector('.ending-check-heading'); return h ? { text: h.innerText, upper: getComputedStyle(h).textTransform, buttons: [...document.querySelectorAll('.ending-check-buttons button')].map(b => b.innerText) } : null; });
+step('5c-end-question', { endQ, PASS_episodeComplete: !!endQ && /episode complete/i.test(endQ.text) }); await shot('07_end_question');
 await clickBtn('keep looking around'); await sleep(1500); await shot('08_after_keep_looking'); step('6-after', { g: await G(), btns: await btns() });
 // Bystanders after the round: this is where the hi-vis answer must show in their lines.
 const post = {};
