@@ -2347,15 +2347,9 @@ module ValidateSocial
           issues << err("conclusionTaskId '#{task_id}' is not a task of the conclusion aim '#{aim['aimId']}'")
         end
         pattern = "global_variable_changed:#{done}"
-        state_pattern = "global_variable_changed:episode_#{ep['id']}_state"
         mapped = ValidateSocial.npc_records(ctx.json).any? do |npc|
           Array(npc['eventMappings']).any? do |m|
-            next false unless m.is_a?(Hash) && m['completeTask'] == task_id
-
-            # The done global itself, or (ca12 m3) the episode's saved state once the debrief stage is
-            # done, so the "Objective Complete" toast comes after the result has been read.
-            m['eventPattern'] == pattern ||
-              (m['eventPattern'] == state_pattern && m['condition'].to_s.include?("done.includes('debrief')"))
+            m.is_a?(Hash) && m['eventPattern'] == pattern && m['completeTask'] == task_id
           end
         end
         unless mapped
