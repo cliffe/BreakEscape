@@ -178,7 +178,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
         { ded_l_oduya_show_refused or ded_l_oduya_gossip_refused or ded_l_oduya_cascade_heard:
             Delphine Oduya: You again. Make it quick. #delivery: dry, clipped
         - else:
-            Delphine Oduya: I watch my stock very closely, you know. And I notice who lingers near my stall. #delivery: dry, pointed
+            Delphine Oduya: I watch my stock very closely, you know. And I notice who goes near my bag. #delivery: dry, pointed
         }
     }
 - doom_threshold_stirs and not oduya_tide_noted:
@@ -194,7 +194,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 + {not oduya_talk_lecture} [Did you catch the lecture?] -> oduya_talk_lecture
 + {not oduya_talk_society} [What brings a dealer to a learned society?] -> oduya_talk_society
 + {not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused} [Do you sell through the forum?] -> oduya_show
-+ {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Heard anything about anyone tonight?] -> oduya_gossip
++ {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Heard any rumours tonight?] -> oduya_gossip
 + {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not deduction_closed and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
 + {not oduya_bag} [What's in the briefcase?] -> oduya_bag
 + {not oduya_ask_shut and ded_l_oduya_questions > 0 and not deduction_favour_ded_l_oduya and not oduya_asked and not deduction_closed and deduction_verdict_ded_l_oduya != "guilty"} [Can I do anything for you tonight?] -> oduya_favour_ask
