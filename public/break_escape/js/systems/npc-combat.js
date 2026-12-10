@@ -122,6 +122,7 @@ export class NPCCombat {
         dialValue: COMBAT_CONFIG.fightDifficulty?.[window.npcHostileSystem?.fightDifficulty?.() || 'standard']?.maxAttackers
       }),
       hasOpenRecord: (id) => this.attacks.has(id),
+      recordKey: (id) => this.attacks.get(id)?.id,
       listOpenMelee: () => [...this.attacks].filter(([id, r]) => r.kind === 'melee' && this.needsToken(id)).map(([id]) => id),
       now: () => this.sceneNow()
     });
@@ -544,7 +545,10 @@ export class NPCCombat {
     }
     const dist = Math.hypot(playerPos.x - pos.x, playerPos.y - pos.y);
     const holdD = holdDistance(attackRange);
-    if (dist > holdD + 6) { this.clearHold(npcId); return null; } // still on its way in: it keeps chasing until it reaches the ring
+    if (dist > holdD + 6) { // keeps waitSince: a waiter that steps just past the edge and back keeps its place in the queue (R2 n2)
+      this.holdStepping.delete(npcId); this.holdClaims.delete(npcId);
+      return null;
+    } // still on its way in: it keeps chasing until it reaches the ring
     const now = this.sceneNow();
     const w = this.waitSince.get(npcId);
     this.waitSince.set(npcId, { since: w && now - w.seenAt <= HOLD_FRESH_MS ? w.since : now, seenAt: now });
@@ -762,7 +766,7 @@ export class NPCCombat {
       this.counterDueAt.delete(npcId);
       this.countEvent(npcId, 'counters');
       this.performAttack(npcId, npcSprite, state, { kind: 'counter' });
-    } else this.performAttack(npcId, npcSprite, state);
+    } else if (this.performAttack(npcId, npcSprite, state) === false) return false; // no token after all: nothing was started
     return true;
   }
 
@@ -774,6 +778,20 @@ export class NPCCombat {
    */
   performAttack(npcId, npcSprite, state, opts = {}) {
     const kind = opts.kind === 'counter' ? 'counter' : 'melee';
+    // A stale record (should not exist: canAttack refuses while attacking) is closed first, and counted
+    if (this.detachAttack(npcId)) {
+      console.warn(`⚠️ ${npcId} had a leftover attack record; closing it as cancelledByPhase`);
+      this.countOutcome(npcId, 'cancelledByPhase');
+    }
+    // The token is taken before anything else starts, so a refusal leaves no half-open swing (R2 n1). acquire may run the
+    // audit, which must not see an open record still waiting for its token, so the record opens after this
+    if (kind === 'melee' && this.needsToken(npcId)) {
+      if (!this.attackTokens.acquire(npcId)) {
+        console.warn(`⚠️ ${npcId} could not take an attack token after canAttack allowed it; not starting the swing`);
+        return false;
+      }
+      this.clearHold(npcId);
+    }
     // Its own attack drops a reactive guard (no counter owed on top of this one)
     this.reactiveGuardUntil.delete(npcId);
     // Mark NPC as attacking
@@ -795,17 +813,9 @@ export class NPCCombat {
       window.attackTelegraph.show(npcId, npcSprite, { holdUntilLanding: true });
     }
 
-    // A stale record (should not exist: canAttack refuses while attacking) is closed first, and counted
-    if (this.detachAttack(npcId)) {
-      console.warn(`⚠️ ${npcId} had a leftover attack record; closing it as cancelledByPhase`);
-      this.countOutcome(npcId, 'cancelledByPhase');
-    }
     const id = ++this.attackSeq;
     const rec = { id, kind, phase: 'windup', windupTimer: null, safetyTimer: null, landTimer: null,
       onComplete: null, animSprite: null, startedAt: this.sceneNow(), landAt: null, windupMs: windup, swingStartedAt: null };
-    // The token is taken just before the record opens, in the same step: acquire may run the audit, which must not see an
-    // open record that is still waiting for its token
-    if (kind === 'melee' && this.needsToken(npcId)) { this.attackTokens.acquire(npcId); this.clearHold(npcId); }
     this.attacks.set(npcId, rec);
     this.countOutcome(npcId, 'started');
 

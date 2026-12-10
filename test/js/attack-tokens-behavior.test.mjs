@@ -286,22 +286,110 @@ test('m1: a respawn reset closes an open wind-up too', () => {
     assert.equal(combat.attackTokens.count(), 0);
 });
 
-test('m2: unloading a room (and removing an NPC) cancels its open wind-up and frees the token at once', () => {
-    // rooms.js and npc-manager.js are too heavy to import here; they call combat.cancelAttack exactly as below, so this proves
-    // that call, and the two call sites are pinned by the live proof (probe-slice5b-*)
+test('R2 m1: removeNpcFromScene on a fighter mid wind-up closes its record, frees the token at once and clears its hold', async () => {
+    // The real bridge method, with the real combat: this is the one live path that destroys a fighter's sprite.
+    // (core/rooms.js unloadNPCSprites and npc-manager unregisterNPC have no caller in play, so they are not tested here.)
     setup({ scenarioCombat: { maxAttackers: 1 } });
+    const { NPCGameBridge } = await imp('systems/npc-game-bridge.js');
     fighter('a', 520, 500); fighter('b', 480, 500);
+    const spriteA = behaviors.a.sprite;
+    spriteA.destroy = function () { this.destroyed = true; };
+    window.npcManager = { getNPC: (id) => ({ id, roomId: 'r', sprite: id === 'a' ? spriteA : null }) };
+    window.RoomStateSync = null;
+    scene.time.now = 5000;
+    combat.performAttack('a', spriteA, states.a);
+    combat.waitSince.set('a', { since: 0, seenAt: 5000 });
+    assert.equal(combat.attackTokens.holds('a'), true);
+    assert.equal(combat.canAttack('b'), false, 'a holds the only token');
+    const bridge = Object.create(NPCGameBridge.prototype);
+    bridge._logAction = () => {};
+    const res = await bridge.removeNpcFromScene('a');
+    assert.equal(res.success, true);
+    assert.equal(spriteA.destroyed, true);
+    assert.equal(combat.attacks.has('a'), false, 'the record is gone');
+    assert.equal(combat.attackTokens.holds('a'), false, 'the token is free at once');
+    assert.equal(combat.waitSince.has('a'), false, 'and its hold is cleared');
+    assert.equal(combat.attackTokens.audit().length, 0);
+    assert.equal(combat.attackTokens.unheldOpen, 0);
+    assert.equal(combat.canAttack('b'), true, 'the next fighter can swing now, not after the 2 s safety timer');
+});
+
+test('R2 m2: an admitted head that cannot swing drops out of the queue after 1.5 s and the next waiter is let in', () => {
+    setup({ scenarioCombat: { maxAttackers: 1 } });
+    holder('a');
+    fighter('b', 572, 500); fighter('c', 500, 572);
+    frame('b'); scene.tick(50); frame('c'); // b is senior
+    combat.attackTokens.release('a');
+    scene.time.now += 50;
+    assert.equal(combat.holdPlan('b', { x: 572, y: 500 }, PLAYER, 40, 'r'), null, 'b is let in');
+    assert.equal(combat.tokenFree('c'), false, 'c waits behind b');
+    // b cannot swing (resting) and keeps being seen; c keeps waiting
+    combat.restUntil.set('b', 1e9);
+    for (let t = 0; t < 1400; t += 100) {
+        scene.time.now += 100;
+        combat.holdPlan('b', { x: 572, y: 500 }, PLAYER, 40, 'r');
+        combat.holdPlan('c', { x: 500, y: 572 }, PLAYER, 40, 'r');
+    }
+    assert.equal(combat.tokenFree('c'), false, 'still held at 1.4 s');
+    for (let t = 0; t < 300; t += 100) {
+        scene.time.now += 100;
+        combat.holdPlan('b', { x: 572, y: 500 }, PLAYER, 40, 'r');
+        combat.holdPlan('c', { x: 500, y: 572 }, PLAYER, 40, 'r');
+    }
+    assert.equal(combat.tokenFree('c'), true, 'b dropped out after 1.5 s, so c is let in');
+});
+
+test('R2 m2: a spot claim and a waiter not renewed for 400 ms stop counting', () => {
+    setup({ scenarioCombat: { maxAttackers: 1 } });
+    holder('a');
+    fighter('b', 572, 500); fighter('c', 574, 500);
+    assert.deepEqual(combat.holdPlan('b', { x: 572, y: 500 }, PLAYER, 40, 'r'), { spot: null, atSpot: true });
+    assert.equal(combat.holdPlan('c', { x: 574, y: 500 }, PLAYER, 40, 'r').atSpot, false, 'b\'s fresh claim blocks c');
+    assert.deepEqual(combat.freshWaiters('c').map(([id]) => id), ['b']);
+    scene.time.now += 350; // c's claim moved to its new spot; b not seen for 350 ms: still fresh
+    assert.deepEqual(combat.freshWaiters('c').map(([id]) => id), ['b']);
+    scene.time.now += 100; // 450 ms: b is stale (KO'd, gone)
+    assert.deepEqual(combat.freshWaiters('c'), [], 'a waiter not seen for 400 ms is forgotten');
+    assert.deepEqual(combat.holdPlan('c', { x: 574, y: 500 }, PLAYER, 40, 'r'), { spot: null, atSpot: true }, 'b\'s stale claim no longer takes the spot');
+});
+
+test('R2 n1: performAttack starts nothing when the token cannot be taken', () => {
+    setup({ scenarioCombat: { maxAttackers: 1 } });
+    holder('a');
+    fighter('b', 520, 500);
+    scene.time.now = 5000;
+    assert.equal(combat.performAttack('b', behaviors.b.sprite, states.b), false);
+    assert.equal(combat.attacks.has('b'), false, 'no record');
+    assert.equal(combat.npcAttacking.has('b'), false, 'not marked as attacking');
+    assert.equal(combat.attackTokens.holds('b'), false);
+    assert.equal(scene.timers.length, 0, 'no timers scheduled');
+});
+
+test('R2 n2: a waiter that steps just past the outer ring edge and back keeps its place in the queue', () => {
+    setup({ scenarioCombat: { maxAttackers: 1 } });
+    holder('a');
+    fighter('b', 572, 500); fighter('c', 500, 572);
+    frame('b'); scene.tick(50); frame('c'); // b senior
+    behaviors.b.sprite.x = 582; // 82 px out: past holdD + 6
+    frame('b');
+    scene.tick(50);
+    behaviors.b.sprite.x = 572;
+    frame('b'); frame('c');
+    combat.attackTokens.release('a');
+    scene.time.now += 50;
+    assert.equal(combat.tokenFree('b'), true, 'b is still first');
+    assert.equal(combat.tokenFree('c'), false);
+});
+
+test('R2 n3: one stuck token-less wind-up counts once in unheldOpen however many audits see it', () => {
+    setup({ scenarioCombat: { maxAttackers: 2 } });
+    fighter('a', 520, 500);
     scene.time.now = 5000;
     combat.performAttack('a', behaviors.a.sprite, states.a);
-    assert.equal(combat.canAttack('b'), false);
-    behaviors.a.sprite.destroyed = true;
-    combat.cancelAttack('a', 'phase'); combat.clearHold('a');
-    assert.equal(combat.attackTokens.count(), 0);
-    assert.equal(combat.canAttack('b'), true);
-    const rooms = readFileSync(join(js, 'core/rooms.js'), 'utf8');
-    const mgr = readFileSync(join(js, 'systems/npc-manager.js'), 'utf8');
-    assert.match(rooms, /cancelAttack\?\.\(sprite\.npcId, 'phase'\)[\s\S]{0,200}destroyNPCSprite\(sprite\)/);
-    assert.match(mgr, /unregisterNPC\(npcId\) \{[^}]*cancelAttack\?\.\(npcId, 'phase'\)/);
+    combat.attackTokens.release('a');
+    for (let i = 0; i < 4; i++) combat.attackTokens.audit();
+    assert.equal(combat.attackTokens.unheldOpen, 1);
+    assert.deepEqual(combat.attackTokens.unheldNow, ['a']);
 });
 
 test('m8: the audit reports an open melee wind-up that holds no token', () => {
