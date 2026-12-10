@@ -30,7 +30,8 @@ export const FIGHT_STYLES = {
     armouredWindup: false, // player hits during the windup don't push it back
     flees: false,         // keeps its distance; attacks only when the player is close
     poise: 25,            // a cross (30) in the windup breaks it; jabs alone never do
-    staggerMs: 700
+    staggerMs: 700,
+    guardReactivity: 0.5  // chance a second quick hit raises a reactive guard and earns a counter-jab (slice 3)
   },
   guarded: {
     attack: 'cross',
@@ -41,7 +42,8 @@ export const FIGHT_STYLES = {
     armouredWindup: true,
     flees: false,
     poise: 0,             // not used: its windup is armoured (a guard break opens it, slice 3)
-    staggerMs: 900
+    staggerMs: 900,
+    guardReactivity: 1
   },
   slugger: {
     attack: 'cross',
@@ -52,7 +54,8 @@ export const FIGHT_STYLES = {
     armouredWindup: false,
     flees: false,
     poise: 30,            // exactly one cross breaks it
-    staggerMs: 1000
+    staggerMs: 1000,
+    guardReactivity: 0
   },
   cower: {
     attack: 'jab',
@@ -64,6 +67,7 @@ export const FIGHT_STYLES = {
     flees: true,
     poise: 0,             // every hit in the windup flinches it, as before
     staggerMs: 400,
+    guardReactivity: 0,
     fleeDistance: 150     // px it tries to keep between itself and the player (aggroDistance is 160)
   }
 };
@@ -92,6 +96,54 @@ export function resolveStaggerMs(style, hostile) {
   const own = hostile?.staggerMs;
   if (typeof own === 'number' && Number.isFinite(own) && own > 0) return own;
   return style?.staggerMs ?? 700;
+}
+
+/**
+ * The chance a reactive guard rises: behavior.hostile.guardReactivity (0 to 1) if set, else the style's, times the
+ * fight difficulty's scale (Story 0), capped at 1.
+ */
+export function resolveGuardReactivity(style, hostile, scale = 1) {
+  const own = hostile?.guardReactivity;
+  const base = (typeof own === 'number' && Number.isFinite(own) && own >= 0) ? Math.min(own, 1) : (style?.guardReactivity ?? 0);
+  const s = (typeof scale === 'number' && scale >= 0) ? scale : 1;
+  return Math.min(1, Math.round(base * s * 1000) / 1000);
+}
+
+/** Strain that breaks a guard: hostile.guardBreakAt if set (20 to 400), else 30 for a reactive guard or 50 for a guarded style's own. */
+export function resolveGuardBreakAt(style, hostile, cfg, ownGuard) {
+  const own = hostile?.guardBreakAt;
+  if (typeof own === 'number' && Number.isFinite(own) && own > 0) return own;
+  return ownGuard ? cfg.guardBreakAtGuarded : cfg.guardBreakAtReactive;
+}
+
+/** A deterministic number in [0, 1) from an NPC id and a count (the seed of the reactive-guard roll). */
+export function seededUnit(npcId, count) {
+  let h = 2166136261;
+  const key = `guard:${npcId}:${count}`;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13;
+  return ((h >>> 0) % 100000) / 100000;
+}
+
+/**
+ * Should a hit raise a reactive guard? `hits` are the scene times of recent hits on the NPC, including this one.
+ * Returns 'wait' (too few hits in the window, or the guard is cooling down), 'raise' or 'miss' (enough hits but the
+ * roll said no: the caller clears the history, so another two hits are needed).
+ * input: { hits, now, afterHits, windowMs, reactivity, cooldownUntil, rng } (rng is a number in [0, 1))
+ */
+export function shouldReactGuard({ hits, now, afterHits = 2, windowMs = 1200, reactivity = 0, cooldownUntil = 0, rng = 0 }) {
+  if (!(reactivity > 0)) return 'wait';
+  if (now < cooldownUntil) return 'wait';
+  const recent = (hits || []).filter((t) => now - t <= windowMs);
+  if (recent.length < afterHits) return 'wait';
+  return rng < reactivity ? 'raise' : 'miss';
+}
+
+/** Strain left after the hold and the drain: held for holdMs after the last add, then drains per second. */
+export function strainAfter({ value, lastAddAt, now, holdMs = 4000, drainPerSec = 10 }) {
+  const idle = now - lastAddAt - holdMs;
+  if (idle <= 0) return value;
+  return Math.max(0, value - drainPerSec * idle / 1000);
 }
 
 /** A deterministic factor in [1 - spread, 1 + spread] from the NPC's id and its attack count. */

@@ -64,7 +64,7 @@ function setup({ style = 'brawler', hostile = {}, bystander = false, cooldown = 
   flashes = [];
   hp = 100;
   state = { isHostile: true, isKO: false, attackRange: 40, attackCooldown: cooldown, attackDamage: 10, bystander, poiseScale: COMBAT_CONFIG.fightDifficulty[difficulty].poise };
-  hostileCfg = { fightStyle: style, ...hostile };
+  hostileCfg = { fightStyle: style, guardReactivity: 0, ...hostile }; // the slice 2 rules are tested with the reactive guard off (combat-reactive-guard.test.mjs covers it)
   window.player = { x: 110, y: 100, lastDirection: 'left', body: null };
   window.playerHealth = { damage: (a) => dmg.push(a), isKO: () => false, getHP: () => 100, getMaxHP: () => 100 };
   window.playerCombat = {};

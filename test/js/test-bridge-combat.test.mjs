@@ -66,7 +66,7 @@ test('observe records one row per frame and observeStop returns them with the fp
     const out = combatBridge.observeStop();
     assert.equal(out.ok, true);
     assert.equal(out.frames, 3);
-    assert.deepEqual(Object.keys(out.rows[0]), ['t', 'dt', 'playerHp', 'npcHp', 'phase', 'telegraph', 'counters']);
+    assert.deepEqual(Object.keys(out.rows[0]), ['t', 'dt', 'playerHp', 'npcHp', 'phase', 'telegraph', 'counters', 'guard']);
     assert.equal(out.rows[0].phase, 'swing');
     assert.equal(out.rows[0].playerHp, 90);
     assert.equal(out.rows[0].npcHp, 60);

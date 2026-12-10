@@ -79,7 +79,25 @@ export const COMBAT_CONFIG = {
     firstSwingDelayMs: 300,               // an NPC's first wind-up waits this long after it first arrives in range
     restFloorMs: 400,                     // shortest rest between the end of a swing and the next wind-up
     restJitter: 0.15,                     // +-15% on each rest, seeded by npcId and attack count
-    pushCooldownMs: 1000                  // a hostile NPC is pushed by a punch at most once per this long
+    pushCooldownMs: 1000,                 // a hostile NPC is pushed by a punch at most once per this long
+    // Reactive guard and counter-jab (slice 3)
+    guardAfterHits: 2,                    // hits within guardHitWindowMs that can raise a reactive guard
+    guardHitWindowMs: 1200,
+    reactiveGuardMs: 700,                 // longest the guard stays up
+    reactiveGuardIdleMs: 650,             // guard drops this long after the player's last punch (plan 500, +150 for the 50 ms step at 20 fps and a landing that arrives a frame late)
+    reactiveGuardCooldownMs: 3000,        // at most one reactive guard per this long
+    reactiveGuardDamageScale: 0.25,       // share of a punch that gets through a reactive guard
+    counterWindupMs: 400,                 // the counter-jab's wind-up
+    counterDamageScale: 0.6,              // times the NPC's attackDamage
+    counterWindowMs: 500,                 // a counter-jab not started within this long of the guard dropping is forgotten
+    // Guard strain: every punch into a guard adds this; at the break point the guard breaks
+    guardStrain: { jab: 10, cross: 40 },
+    guardBreakAtReactive: 30,
+    guardBreakAtGuarded: 50,
+    guardStrainHoldMs: 4000,              // strain is held (not drained) this long after the last punch that added to it
+    guardStrainDrainPerSec: 10,
+    guardBreakStaggerMs: 800,
+    guardBreakDamageMult: 2               // the next punch after a break
   },
   // Hit-stop: the sprite's animation holds still for this long on a landed punch (never body velocity)
   hitStop: { jabMs: 50, crossMs: 80, breakMs: 110 },

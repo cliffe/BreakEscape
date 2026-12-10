@@ -59,6 +59,9 @@ export const combatBridge = {
     /** The outcome counters of an NPC (fixed keys; see npc-combat.js OUTCOME_KEYS), or null. */
     outcomes(npcId) { return window.npcCombat?.outcomesFor?.(npcId) ?? null; },
 
+    /** The guard events of an NPC (guardsRaised, guardedHits, guardBreaks, counters), or null. */
+    events(npcId) { return window.npcCombat?.eventsFor?.(npcId) ?? null; },
+
     /** Zero the counters of one NPC (or all with no id). */
     resetOutcomes(npcId) { window.npcCombat?.resetOutcomes?.(npcId); return { ok: true }; },
 
@@ -78,7 +81,8 @@ export const combatBridge = {
                 playerHp: p?.hp ?? null, npcHp: n?.hp ?? null,
                 phase: window.npcCombat?.attackRecord?.(npcId)?.phase ?? null,
                 telegraph: !!window.attackTelegraph?.isActive?.(npcId),
-                counters: window.npcCombat?.outcomesFor?.(npcId) ?? null
+                counters: window.npcCombat?.outcomesFor?.(npcId) ?? null,
+                guard: window.npcCombat?.eventsFor?.(npcId) ?? null
             });
             obs.last = now;
             obs.raf = requestAnimationFrame(frame);

@@ -8,7 +8,7 @@ import { applyKnockback } from '../utils/knockback.js';
 import { getNPCDirection } from './npc-sprites.js';
 import { playerCanBeAttacked, attacksPausedByUI, minigameBlocksAttacks, ATTACK_RESUME_GRACE_MS } from './npc-attack-guard.js';
 import { feetClear, playerFeet } from './interaction-walls.js';
-import { resolveFightStyle, npcIsGuarding, blockedDamage, facingCovers, resolvePoise, resolveStaggerMs, restAfterSwing, restJitterFactor } from './fight-styles.js';
+import { resolveFightStyle, npcIsGuarding, blockedDamage, facingCovers, resolvePoise, resolveStaggerMs, restAfterSwing, restJitterFactor, resolveGuardReactivity, resolveGuardBreakAt, seededUnit, shouldReactGuard, strainAfter } from './fight-styles.js';
 
 const HIT_COMPASS = {
   'down': 'south', 'up': 'north', 'left': 'west', 'right': 'east',
@@ -81,6 +81,16 @@ export class NPCCombat {
     this.swingMs = new Map();
     this.attackCount = new Map();
     this.lastPushAt = new Map();
+    // Reactive guard and guard strain (slice 3), all in scene time
+    this.reactiveGuardUntil = new Map(); // npcId -> when its reactive guard ends
+    this.reactiveGuardCooldownUntil = new Map();
+    this.hitHistory = new Map();         // npcId -> scene times of recent hits (while it was not attacking)
+    this.lastPunchAt = new Map();        // npcId -> scene time of the last punch that landed on it
+    this.guardRolls = new Map();         // npcId -> rolls made so far (seeds the reactive-guard roll)
+    this.counterDueAt = new Map();       // npcId -> when its guard dropped and a counter-jab is owed
+    this.strain = new Map();             // npcId -> { value, lastAddAt }
+    this.doublePunchUntil = new Map();   // npcId -> the next punch does double damage until this time (after a guard break)
+    this.events = new Map();             // npcId -> { guardsRaised, guardedHits, guardBreaks, counters } (debug counters)
     this.npcAttacking = new Set(); // Track NPCs currently in attack animation
     this.lastMinigameOpenAt = 0; // When a minigame was last seen open (7.1b grace)
     this.npcOpenUntil = new Map(); // npcId -> scene time its recovery ends (guards again after)
@@ -122,8 +132,8 @@ export class NPCCombat {
 
   /** Zero the counters of one NPC, or of all with no id. */
   resetOutcomes(npcId) {
-    if (npcId) this.outcomes.delete(npcId);
-    else this.outcomes.clear();
+    if (npcId) { this.outcomes.delete(npcId); this.events.delete(npcId); }
+    else { this.outcomes.clear(); this.events.clear(); }
   }
 
   countOutcome(npcId, key) {
@@ -193,18 +203,140 @@ export class NPCCombat {
    * @param {string} npcId
    */
   isGuarding(npcId) {
+    const state = window.npcHostileSystem?.getState?.(npcId);
+    if (!state?.isHostile || state.isKO) return false;
+    if (this.isStaggered(npcId)) return false;
+    // A reactive guard (slice 3) works for any style
+    return this.reactiveGuardActive(npcId) || this.ownGuardUp(npcId);
+  }
+
+  /** Is the NPC's reactive guard up now? It drops on its time, 650 ms after the player's last punch, when the NPC attacks, staggers or a ring winds up. */
+  reactiveGuardActive(npcId) {
+    const until = this.reactiveGuardUntil.get(npcId);
+    if (until === undefined) return false;
+    const now = this.sceneNow();
+    if (this.npcAttacking.has(npcId) || this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId)) return false;
+    const idle = now - (this.lastPunchAt.get(npcId) ?? -Infinity) > COMBAT_CONFIG.npc.reactiveGuardIdleMs;
+    return now < until && !idle;
+  }
+
+  /** The debug event counters of an NPC (a copy). */
+  eventsFor(npcId) {
+    return { guardsRaised: 0, guardedHits: 0, guardBreaks: 0, counters: 0, ...(this.events.get(npcId) || {}) };
+  }
+
+  countEvent(npcId, key) {
+    const e = this.events.get(npcId) || {};
+    e[key] = (e[key] || 0) + 1;
+    this.events.set(npcId, e);
+  }
+
+  /** The guard strain of an NPC now (held, then drained). */
+  strainValue(npcId) {
+    const st = this.strain.get(npcId);
+    if (!st) return 0;
+    const cfg = COMBAT_CONFIG.npc;
+    return strainAfter({ value: st.value, lastAddAt: st.lastAddAt, now: this.sceneNow(), holdMs: cfg.guardStrainHoldMs, drainPerSec: cfg.guardStrainDrainPerSec });
+  }
+
+  /** The hostile reactivity of this NPC (0 to 1): its authored value or its style's, times the fight difficulty's scale (Story 0). */
+  reactivityFor(npcId) {
+    const scale = window.npcHostileSystem?.getState?.(npcId)?.reactivityScale;
+    return resolveGuardReactivity(this.styleFor(npcId), this.hostileConfigFor(npcId), scale);
+  }
+
+  /**
+   * A punch is landing on an authored NPC: work out how its guard takes it. Updates the last-punch time, the
+   * hit history (a second quick hit may raise a reactive guard, absorbing this punch) and the guard strain
+   * (a guard that reaches its break point breaks: a stagger, and the next punch does double damage).
+   * Returns { guarded, scale, broke, raised }; scale is the share of the damage that gets through.
+   * Call once per landed punch, before the damage is dealt. Not for bystanders.
+   * @param {string} npcId
+   * @param {string} kind 'jab' or 'cross'
+   */
+  guardIntake(npcId, kind) {
+    const cfg = COMBAT_CONFIG.npc;
+    const now = this.sceneNow();
+    this.lastPunchAt.set(npcId, now);
+    const style = this.styleFor(npcId);
+    const own = this.ownGuardUp(npcId);
+    // A hit on a guarded style's own guard can still raise the reactive guard, which holds the guard a little
+    // longer and ends in a counter-jab; on any other NPC it raises the guard this hit lands on
+    const raised = this.tryRaiseReactive(npcId, now);
+    if (!own && !raised && !this.reactiveGuardActive(npcId)) return { guarded: false, scale: 1, broke: false, raised: false };
+    this.countEvent(npcId, 'guardedHits');
+    const scale = own ? style.guardDamageScale : cfg.reactiveGuardDamageScale;
+    const add = cfg.guardStrain[kind] ?? cfg.guardStrain.jab;
+    const value = this.strainValue(npcId) + add;
+    const limit = resolveGuardBreakAt(style, this.hostileConfigFor(npcId), cfg, own);
+    if (value >= limit) {
+      this.strain.delete(npcId);
+      this.breakGuard(npcId);
+      return { guarded: true, scale, broke: true, raised };
+    }
+    this.strain.set(npcId, { value, lastAddAt: now });
+    return { guarded: true, scale, broke: false, raised };
+  }
+
+  /** A guarded style's own guard is up (not counting a reactive one). */
+  ownGuardUp(npcId) {
     const style = this.styleFor(npcId);
     if (!style.guards) return false;
     const state = window.npcHostileSystem?.getState?.(npcId);
-    if (!state?.isHostile || state.isKO) return false;
+    if (!state?.isHostile || state.isKO || this.isStaggered(npcId)) return false;
     const behavior = window.npcBehaviorManager?.getBehavior?.(npcId);
-    return npcIsGuarding({
-      style,
-      attacking: this.npcAttacking.has(npcId),
-      moving: behavior?.isMoving === true,
-      now: this.sceneNow(),
-      openUntil: this.npcOpenUntil.get(npcId) || 0
-    });
+    return npcIsGuarding({ style, attacking: this.npcAttacking.has(npcId), moving: behavior?.isMoving === true,
+      now: this.sceneNow(), openUntil: this.npcOpenUntil.get(npcId) || 0 });
+  }
+
+  /** Record a hit on an NPC that is not attacking and maybe raise its reactive guard (the hit is then absorbed). */
+  tryRaiseReactive(npcId, now) {
+    const cfg = COMBAT_CONFIG.npc;
+    if (this.npcAttacking.has(npcId) || this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId)) return false;
+    const hits = (this.hitHistory.get(npcId) || []).filter((t) => now - t <= cfg.guardHitWindowMs);
+    hits.push(now);
+    this.hitHistory.set(npcId, hits);
+    const reactivity = this.reactivityFor(npcId);
+    const n = this.guardRolls.get(npcId) || 0;
+    const verdict = shouldReactGuard({ hits, now, afterHits: cfg.guardAfterHits, windowMs: cfg.guardHitWindowMs, reactivity,
+      cooldownUntil: this.reactiveGuardCooldownUntil.get(npcId) || 0, rng: seededUnit(npcId, n) });
+    if (verdict === 'wait') return false;
+    this.guardRolls.set(npcId, n + 1);
+    this.hitHistory.set(npcId, []);
+    if (verdict === 'miss') return false;
+    this.reactiveGuardUntil.set(npcId, now + cfg.reactiveGuardMs);
+    this.reactiveGuardCooldownUntil.set(npcId, now + cfg.reactiveGuardCooldownMs);
+    this.countEvent(npcId, 'guardsRaised');
+    return true;
+  }
+
+  /** The guard breaks: anything pending is cancelled, the NPC staggers and its next punch does double damage. */
+  breakGuard(npcId) {
+    const cfg = COMBAT_CONFIG.npc;
+    this.reactiveGuardUntil.delete(npcId);
+    this.counterDueAt.delete(npcId);
+    this.countEvent(npcId, 'guardBreaks');
+    if (this.attacks.has(npcId)) this.cancelAttack(npcId, 'guardBreak');
+    this.stagger(npcId, cfg.guardBreakStaggerMs);
+    this.doublePunchUntil.set(npcId, this.sceneNow() + cfg.guardBreakStaggerMs);
+  }
+
+  /** The next punch after a guard break does double damage, once, while the stagger lasts. */
+  takeDoublePunch(npcId) {
+    const until = this.doublePunchUntil.get(npcId);
+    if (until === undefined) return false;
+    this.doublePunchUntil.delete(npcId);
+    return this.sceneNow() < until;
+  }
+
+  /** If the reactive guard has just dropped, owe a counter-jab; drop the record. Called from attemptAttack each tick. */
+  tickReactiveGuard(npcId) {
+    const until = this.reactiveGuardUntil.get(npcId);
+    if (until === undefined || this.reactiveGuardActive(npcId)) return;
+    this.reactiveGuardUntil.delete(npcId);
+    // Dropped by its own attack, a stagger or a ring wind-up: no counter. Dropped by time or the player stopping: counter.
+    if (this.npcAttacking.has(npcId) || this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId)) return;
+    this.counterDueAt.set(npcId, this.sceneNow());
   }
 
   /** Whether the NPC is winding up or swinging with armour: hits don't stop it. */
@@ -217,6 +349,10 @@ export class NPCCombat {
     this.firstArrivalAt.delete(npcId);
     this.restUntil.delete(npcId);
     this.attackCount.delete(npcId);
+    this.reactiveGuardUntil.delete(npcId);
+    this.counterDueAt.delete(npcId);
+    this.hitHistory.delete(npcId);
+    this.strain.delete(npcId);
   }
 
   /**
@@ -324,7 +460,7 @@ export class NPCCombat {
    * @param {string} npcId
    * @returns {boolean}
    */
-  canAttack(npcId) {
+  canAttack(npcId, opts = {}) {
     if (!window.npcHostileSystem) return false;
 
     const state = window.npcHostileSystem.getState(npcId);
@@ -363,7 +499,7 @@ export class NPCCombat {
     // Rest from the end of the last swing (scene time), and never while staggered
     const now = this.sceneNow();
     if (this.isStaggered(npcId)) return false;
-    if (now < (this.restUntil.get(npcId) || 0)) return false;
+    if (!opts.counter && now < (this.restUntil.get(npcId) || 0)) return false;
     return true;
   }
 
@@ -375,7 +511,12 @@ export class NPCCombat {
    * @returns {boolean} - True if attack was initiated
    */
   attemptAttack(npcId, npcSprite) {
-    if (!this.canAttack(npcId)) {
+    this.tickReactiveGuard(npcId);
+    // A counter-jab owed after a reactive guard: it skips the rest and the first-swing wait, and is forgotten if not started soon
+    const due = this.counterDueAt.get(npcId);
+    if (due !== undefined && this.sceneNow() - due > COMBAT_CONFIG.npc.counterWindowMs) this.counterDueAt.delete(npcId);
+    const counter = this.counterDueAt.has(npcId);
+    if (!this.canAttack(npcId, { counter })) {
       return false;
     }
 
@@ -405,14 +546,18 @@ export class NPCCombat {
 
     // The first wind-up waits firstSwingDelayMs after the NPC first arrives in range. Not re-armed by a
     // push or by walking back in; cleared when it stops being hostile or returns from a leash.
-    if (!this.isBystander(npcId) && !this.restUntil.has(npcId) && !this.attackCount.get(npcId)) {
+    if (!counter && !this.isBystander(npcId) && !this.restUntil.has(npcId) && !this.attackCount.get(npcId)) {
       const now = this.sceneNow();
       if (!this.firstArrivalAt.has(npcId)) this.firstArrivalAt.set(npcId, now);
       if (now - this.firstArrivalAt.get(npcId) < COMBAT_CONFIG.npc.firstSwingDelayMs) return false;
     }
 
     // Start attack sequence
-    this.performAttack(npcId, npcSprite, state);
+    if (counter) {
+      this.counterDueAt.delete(npcId);
+      this.countEvent(npcId, 'counters');
+      this.performAttack(npcId, npcSprite, state, { kind: 'counter' });
+    } else this.performAttack(npcId, npcSprite, state);
     return true;
   }
 
@@ -422,7 +567,10 @@ export class NPCCombat {
    * @param {Phaser.GameObjects.Sprite} npcSprite
    * @param {Object} state - NPC hostile state
    */
-  performAttack(npcId, npcSprite, state) {
+  performAttack(npcId, npcSprite, state, opts = {}) {
+    const kind = opts.kind === 'counter' ? 'counter' : 'melee';
+    // Its own attack drops a reactive guard (no counter owed on top of this one)
+    this.reactiveGuardUntil.delete(npcId);
     // Mark NPC as attacking
     this.npcAttacking.add(npcId);
     console.log(`🥊 ${npcId} starting attack sequence, added to attacking set (size: ${this.npcAttacking.size})`);
@@ -434,7 +582,8 @@ export class NPCCombat {
     }
 
     // Show telegraph, as long as the NPC's style winds up for
-    const windup = this.styleFor(npcId).windupMs || COMBAT_CONFIG.npc.attackWindupDuration;
+    const windup = kind === 'counter' ? COMBAT_CONFIG.npc.counterWindupMs
+      : (this.styleFor(npcId).windupMs || COMBAT_CONFIG.npc.attackWindupDuration);
     if (window.attackTelegraph) {
       window.attackTelegraph.show(npcId, npcSprite, windup);
     }
@@ -445,7 +594,7 @@ export class NPCCombat {
       this.countOutcome(npcId, 'cancelledByPhase');
     }
     const id = ++this.attackSeq;
-    const rec = { id, kind: 'melee', phase: 'windup', windupTimer: null, safetyTimer: null, landTimer: null,
+    const rec = { id, kind, phase: 'windup', windupTimer: null, safetyTimer: null, landTimer: null,
       onComplete: null, animSprite: null, startedAt: this.sceneNow(), landAt: null };
     this.attacks.set(npcId, rec);
     this.countOutcome(npcId, 'started');
@@ -533,18 +682,22 @@ export class NPCCombat {
   applyAttackDamage(npcId, npcSprite, state) {
     // Clear attacking flag - must be first to ensure it's always cleared. The record is closed
     // here (timers and listener gone) and counted once, under the outcome reached below.
-    const had = this.detachAttack(npcId) !== null;
+    const rec = this.detachAttack(npcId);
+    const had = rec !== null;
     this.endAttack(npcId);
     let outcome = 'cancelledByPhase';
     try {
-      this.resolveAttackDamage(npcId, npcSprite, state, (key) => { outcome = key; });
+      // A counter-jab hits for a share of the NPC's damage
+      const dmg = rec?.kind === 'counter'
+        ? Math.max(1, Math.round(state.attackDamage * COMBAT_CONFIG.npc.counterDamageScale)) : state.attackDamage;
+      this.resolveAttackDamage(npcId, npcSprite, state, (key) => { outcome = key; }, dmg);
     } finally {
       if (had) this.countOutcome(npcId, outcome);
     }
   }
 
   /** The body of applyAttackDamage: sets the outcome through `setOutcome` as it learns it. */
-  resolveAttackDamage(npcId, npcSprite, state, setOutcome) {
+  resolveAttackDamage(npcId, npcSprite, state, setOutcome, damageToDeal = state.attackDamage) {
     console.log(`🥊 ${npcId} applying attack damage, cleared attacking flag`);
     
     if (!window.player || !window.playerHealth) {
@@ -598,17 +751,17 @@ export class NPCCombat {
       facingCovers(player.lastDirection || 'down', npcSprite.x - player.x, npcSprite.y - player.y,
                    COMBAT_CONFIG.block.coverHalfAngle);
     if (blocked) {
-      const through = blockedDamage(state.attackDamage, COMBAT_CONFIG.block.damageScale);
+      const through = blockedDamage(damageToDeal, COMBAT_CONFIG.block.damageScale);
       window.playerHealth.damage(through, attackerSource(npcId));
       window.playerCombat.showBlockedHit?.(player, through);
-      console.log(`🛡️ Player blocked ${npcId}: ${through} of ${state.attackDamage} damage got through`);
+      console.log(`🛡️ Player blocked ${npcId}: ${through} of ${damageToDeal} damage got through`);
       setOutcome('blocked');
       return;
     }
 
     // Apply damage to player
     setOutcome('landed');
-    const damage = state.attackDamage;
+    const damage = damageToDeal;
     window.playerHealth.damage(damage, attackerSource(npcId));
 
     // Play hit animation if available
@@ -715,7 +868,7 @@ export class NPCCombat {
     const direction = getNPCDirection(npcId, npcSprite);
     // 'attack' is the cross-punch; a jabbing style uses lead-jab when the sprite has it
     let attackAnimKey = `npc-${npcId}-attack-${direction}`;
-    if (this.styleFor(npcId).attack === 'jab' && npcSprite.scene.anims.exists(`npc-${npcId}-jab-${direction}`)) {
+    if ((this.styleFor(npcId).attack === 'jab' || rec?.kind === 'counter') && npcSprite.scene.anims.exists(`npc-${npcId}-jab-${direction}`)) {
       attackAnimKey = `npc-${npcId}-jab-${direction}`;
     }
 
