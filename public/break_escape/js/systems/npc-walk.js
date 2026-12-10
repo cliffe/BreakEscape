@@ -27,6 +27,7 @@ export const WALK_VIEW_MARGIN = TILE_SIZE;
 export const WALK_LOAD_WAIT_MS = 3000;
 export const WALK_STALL_MS = 3000;       // no movement for this long: re-plan, then fall back to the fade
 export const WALK_PLAYER_BLOCK_MS = 800;   // held still this long with the player against it: re-path round the player
+export const WALK_PLAYER_REPATH_MAX = 3;   // re-paths per walk; then the stall rule takes over
 export const WALK_PLAYER_BLOCK_PX = 44;    // centre to centre: the player's body is what holds it
 export const WALK_MAX_REPLANS = 4;        // walk-out re-plans after arriving in view
 export const WALK_RESPAWN_GAP_PX = 48;     // a stall re-spawn lands at least this far from the spawns already tried
@@ -928,13 +929,26 @@ export function installNpcWalk(manager, env = {}) {
      * A walker held still by the player's body (parked on its path) re-plans round the player
      * after WALK_PLAYER_BLOCK_MS instead of waiting out the stall timer: otherwise the player's
      * next tap lands on the visitor. The player's tile is avoided by the search; nobody passes
-     * through the player. Rate limited to one re-plan per WALK_PLAYER_BLOCK_MS.
+     * through the player. Rate limited to one re-plan per WALK_PLAYER_BLOCK_MS and WALK_PLAYER_REPATH_MAX per walk.
      */
+    /** Only a walker walking normally is re-pathed: not a hostile, KO'd, staggered or fighting one,
+     *  not one already handled by the hold-for-detour or backing off a non-player blocker. */
+    function canRepathRound(w, b) {
+        if ((w.playerRepaths || 0) >= WALK_PLAYER_REPATH_MAX) return false;
+        if (b.currentState !== 'patrol' || b._moveOwner !== 'walk') return false;
+        const hs = E.hostile();
+        if (hs?.isNPCHostile?.(w.id) || hs?.isNPCKO?.(w.id)) return false;
+        if (window.npcCombat?.isStaggered?.(w.id)) return false;
+        if (b._playerDetour && !b._playerDetour.failed) return false;   // _holdForPlayerDetour has it
+        if (b._avoid) return false;                                      // backing off or squeezing past an NPC
+        return true;
+    }
+
     function watchPlayerBlock(w, here, now) {
         const b = w.behavior;
         const pl = E.player();
         const moving = b?.currentPath?.length > 0 || b?.pathFollowingActive;
-        if (!pl || !moving || typeof b.repathAroundPlayer !== 'function' || dist(here, pl) > WALK_PLAYER_BLOCK_PX) { w.blockRef = null; return; }
+        if (!pl || !moving || !canRepathRound(w, b) || typeof b.repathAroundPlayer !== 'function' || dist(here, pl) > WALK_PLAYER_BLOCK_PX) { w.blockRef = null; return; }
         if (!w.blockRef || dist(here, w.blockRef.pos) > 3) { w.blockRef = { pos: here, since: now }; return; }
         if (now - w.blockRef.since < WALK_PLAYER_BLOCK_MS) return;
         w.blockRef.since = now;

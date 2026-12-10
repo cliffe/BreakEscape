@@ -125,7 +125,7 @@ test('M1: a scripted walk-in/walk-out walker is not kept back from a held gate, 
     const gate = { roomId: 'vault', connectedRoom: 'lobby' };
     assert.equal(b.wantsToCrossGate(gate), false);
     b.npcBodyPos = () => ({ x: 100, y: 150 });
-    assert.equal(b._haltNearHeldGate(), false, 'no no-path halt for a walker');
+    assert.equal(b._haltNoPath(), true, 'a walker with no path halts like everyone (GATE_HOLD m4)');
     assert.equal(s.gates.heldGateNear('priya', { x: 100, y: 150 }), true, 'the gate itself is held (control)');
 });
 

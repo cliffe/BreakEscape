@@ -462,6 +462,16 @@ export class NPCBehaviorManager {
     }
 
     /**
+     * The room the scenario lists the NPC in. A walk-out moves npc.roomId and behavior.roomId
+     * to the room she walked to; the server's update_npc_state! refuses a room that does not
+     * list her (npc_in_room?, access control), so state syncs name her scenario room.
+     */
+    scenarioRoomOf(npcId) {
+        const b = this.behaviors.get(npcId);
+        return b?.homeRoomId || window.npcManager?.getNPC(npcId)?.roomId || null;
+    }
+
+    /**
      * Set an NPC's visibility (for initially hidden NPCs).
      * Makes the sprite visible and enables physics body, or vice versa.
      * Syncs state to server for persistence across sessions.
@@ -469,17 +479,6 @@ export class NPCBehaviorManager {
      * @param {string} npcId - The NPC ID
      * @param {boolean} visible - True to show, false to hide
      */
-    /**
-     * The room the scenario lists the NPC in. A walk-out moves npc.roomId and behavior.roomId
-     * to the room she walked to; the server's update_npc_state! refuses a room that does not
-     * list her (npc_in_room?, access control), so state syncs name her scenario room.
-     */
-    scenarioRoomOf(npcId) {
-        const b = this.behaviors.get(npcId);
-        return b?.homeRoomId || window.npcManager?.getNPC(npcId)?.homeRoomId
-            || window.npcManager?.getNPC(npcId)?.roomId || null;
-    }
-
     setNPCVisible(npcId, visible) {
         // Always record the desired visibility on the NPC data so sprite creation
         // (room not yet loaded) honours it instead of behavior.initiallyHidden.
@@ -1571,7 +1570,7 @@ export class NPCBehavior {
             // glides through anything with no collider, a shut gate included (live game 19876)
             if (this._pathfindingInProgress) { if (this.currentPath.length === 0) this._haltNoPath(); return; }
             if (this._pathRetryAfter > 0 && time < this._pathRetryAfter) {
-                if (this.currentPath.length === 0 || !this.patrolTarget) this._haltNoPath();
+                this._haltNoPath();   // in back-off the body follows nothing: stand, live path or not
                 return;
             }
             this.chooseNewPatrolTarget(time);
@@ -2037,7 +2036,11 @@ export class NPCBehavior {
         // A scripted walk-in/out held by the player's body: plan round the player before any
         // squeeze through them (a walker that ends inside the player's body leaves the next tap
         // landing on the walker). With no way round, the squeeze below is the last resort.
-        if (hit.isPlayer && this._moveOwner === 'walk' && this._holdForPlayerDetour(time)) return true;
+        if (hit.isPlayer && this._moveOwner === 'walk') {
+            const held = this._holdForPlayerDetour(time);
+            if (held === 'follow') return false;   // a route round the player was just found: walk it
+            if (held) return true;
+        }
         if (!hit.isPlayer) this._playerDetour = null;
         if (hit.isPlayer && this._notePlayerBlock(time, true, hit)) {
             this._avoid = null;
@@ -2317,10 +2320,12 @@ export class NPCBehavior {
         if (!target || typeof pfm?.findWorldPath !== 'function' || this._pathfindingInProgress) return false;
         const pos = this.npcBodyPos();
         const from = pfm.findNearestWalkableStartCell?.(pos.x, pos.y) || pos;
+        const dest = this._goToStayDest;
         this._pathfindingInProgress = true;
         pfm.findWorldPath(from.x, from.y, target.x, target.y, (path) => {
             this._pathfindingInProgress = false;
-            if (this.patrolTarget !== target) { done?.(false); return; }   // re-targeted meanwhile
+            // re-targeted, or the move was cancelled or replaced meanwhile (cancelMove keeps patrolTarget)
+            if (this.patrolTarget !== target || !this._stopOnArrival || this._goToStayDest !== dest) { done?.(false); return; }   // re-targeted meanwhile
             done?.(!!(path && path.length > 0));
             if (path && path.length > 0) {
                 this.currentPath = path;
@@ -2338,15 +2343,17 @@ export class NPCBehavior {
      * player (repathAroundPlayer). Found: it is followed (the block clears); asked again, at
      * most WALK_PLAYER_DETOUR_TRIES times if the player steps back into the way. None: returns
      * false for good while the block lasts, so the squeeze past the player (last resort) runs.
-     * @returns {boolean} true while the walker should hold still for the answer
+     * @returns {boolean|'follow'} true while the walker should hold still for the answer;
+     *   'follow' for AVOID_REPATH_MS after a route was found (walk it, whatever is still in the lane)
      */
     _holdForPlayerDetour(time) {
-        const d = this._playerDetour || (this._playerDetour = { since: time, asked: false, pending: false, failed: false, tries: 0 });
+        const d = this._playerDetour || (this._playerDetour = { since: time, blockStart: time, asked: false, pending: false, failed: false, tries: 0 });
         // No route round the player: the squeeze clock counts from when the block began, not from now
         if (d.failed && !d.pending) {
-            if (!this._playerPass) this._playerPass = { since: d.since, lastSeen: time, active: false };
+            if (!this._playerPass) this._playerPass = { since: d.blockStart ?? d.since, lastSeen: time, active: false };
             return false;
         }
+        if (!d.pending && d.followUntil && time < d.followUntil) return 'follow';
         if (d.pending) { this._stopHere(); return true; }
         if (!d.asked) {
             if (time - d.since < AVOID_WAIT_MS) { this._stopHere(); return true; }
@@ -2356,7 +2363,7 @@ export class NPCBehavior {
             d.pending = true;   // before the call: a synchronous answer clears it
             const asked = this.repathAroundPlayer((found) => {
                 d.pending = false;
-                if (found) { d.asked = false; d.since = time + AVOID_REPATH_MS; }   // followed; looked at again if still held
+                if (found) { d.asked = false; d.since = time + AVOID_REPATH_MS; d.followUntil = time + AVOID_REPATH_MS; }   // followed; looked at again if still held
                 else d.failed = true;
             });
             if (!asked) {
@@ -2789,30 +2796,13 @@ export class NPCBehavior {
     }
 
     /**
-     * No path to follow: stand still if a shut gate held against this openFor walker is near
-     * (door-gates heldGateNear). A body left on its last walking velocity glides through the
-     * gate, which has no collider for an NPC (live game 19876). Any other walker, or a gate
-     * that is not held, is left exactly as before.
-     * @returns {boolean} true when she was halted
-     */
-    _haltNearHeldGate() {
-        const gates = window.doorGates;
-        if (typeof gates?.heldGateNear !== 'function') return false;
-        // A scripted walk (walk-in/walk-out) is not held: it behaves as it did before gate-hold
-        if (this._walk) return false;
-        // Every no-path branch now halts through _haltNoPath(); this stays as the held-gate query.
-        const { x, y } = this.npcBodyPos();
-        if (!gates.heldGateNear(this.npcId, { x, y })) return false;
-        this._haltForRoute();
-        return true;
-    }
-
-    /**
      * No path to follow, for any NPC: zero the body. A body left on its last walking velocity
      * glides through anything with no collider (a shut gate, a closed door) for the 2 s retry
      * back-off (GATE_HOLD review m4). Replaces the held-gate-only halt.
      */
     _haltNoPath() {
+        // The wall escape and a knockback set their own velocity this frame: not ours to cancel
+        if (this.stuckInWall || this.sprite?.knockbackTimer) return false;
         this._haltForRoute();
         return true;
     }
@@ -3914,7 +3904,7 @@ export class NPCBehavior {
         // new walk starts afresh (code review R1 m1, m2)
         const od = this._goToStayDest;
         const sameDest = !!od && Math.hypot(od.x - worldX, od.y - worldY) < 1;
-        if (opts?.owner !== 'needs' || !sameDest) this._playerPass = null;
+        if (opts?.owner !== 'needs' || !sameDest) { this._playerPass = null; this._playerDetour = null; }
         else if (this._playerPass) { this._playerPass.reissued = true; this._playerPass.reissuedAt = null; }
         this._moveOwner = opts?.owner;
         if (opts?.owner !== 'needs' && opts?.owner !== 'walk') this._patrolOverridden = true;
@@ -4013,6 +4003,7 @@ export class NPCBehavior {
         this._moveArrivalData = null;
         this._moveSilent = false;
         this._playerPass = null;
+        this._playerDetour = null;
         this._moveAvoidRooms = undefined;
         this._moveDestRoom = undefined;
         this._moveYieldsToPlayer = false;
@@ -4052,6 +4043,7 @@ export class NPCBehavior {
         this._avoid = null;
         this._moveOwner = undefined;
         this._playerPass = null;
+        this._playerDetour = null;
         this._moveAvoidRooms = undefined;
         this._moveDestRoom = undefined;
         this._moveYieldsToPlayer = false;
