@@ -1166,7 +1166,10 @@ function applyDoorCatch() {
     const doorways = window.pathfindingManager?.openDoorways;
     if (!b || (b.velocity.x === 0 && b.velocity.y === 0) || !doorways?.length
         || (b.blocked.none && !doorCatchLatch)) { doorCatchLatch = null; return; }
-    const dt = Math.min(0.1, Math.max(1 / 60, (gameRef?.loop?.delta || 16.7) / 1000));
+    // gameRef is the Phaser Scene: the loop lives on scene.game. The larger of the smoothed and the
+    // raw frame time bounds the step a hitch frame can take (a bigger dt only slows the slide).
+    const loop = gameRef?.game?.loop;
+    const dt = Math.min(0.1, Math.max(1 / 60, (Math.max(loop?.delta || 0, loop?.rawDelta || 0) || 16.7) / 1000));
     const v = doorCatchVelocity({ x: b.center.x, y: b.center.y, halfW: b.halfWidth, halfH: b.halfHeight },
         { x: b.velocity.x, y: b.velocity.y }, b.blocked, doorways, doorCatchLatch, dt);
     doorCatchLatch = v ? v.doorway : null;

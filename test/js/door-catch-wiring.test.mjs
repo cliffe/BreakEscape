@@ -21,17 +21,18 @@ assert.match(playerSrc, /import \{[^}]*doorCatchVelocity[^}]*\} from '\.\.\/syst
 
 const EAST = canonicalDoorway({ x: 304, y: 80, direction: 'east' });
 const fakeBody = (x, y, vx, vy, blocked) => ({
-    center: { x, y }, halfWidth: 5, halfHeight: 5, velocity: { x: vx, y: vy }, blocked,
+    center: { x, y }, halfWidth: 9, halfHeight: 5, velocity: { x: vx, y: vy }, blocked,
     calls: [], setVelocity(a, b) { this.calls.push([a, b]); this.velocity = { x: a, y: b }; },
 });
-// the feet box is 10 high, 10 wide here for the E/W maths (halfWidth is unused for an E door)
-function rig(window) {
-    const gameRef = { loop: { delta: 50 } };
+// The real shape: gameRef is the Phaser Scene, whose loop is scene.game.loop (a Scene has no .loop)
+function rig(window, delta = 50, rawDelta) {
+    const gameRef = { game: { loop: { delta, rawDelta } } };
     const player = { body: null };
     const run = new Function('player', 'window', 'gameRef', 'doorCatchVelocity',
         `${fnSrc}\n${'const callIt = () => { ' + callSrc + ' };'}\nreturn { applyDoorCatch, callIt, latch: () => doorCatchLatch };`);
-    const api = run(player, window, gameRef, doorCatchVelocity);
-    return { player, api };
+    const dts = [];
+    const api = run(player, window, gameRef, (...a) => { dts.push(a[4 + 1]); return doorCatchVelocity(...a); });
+    return { player, api, dts };
 }
 const NONE = { none: true };
 
@@ -123,4 +124,67 @@ test('the catch runs after the early returns for KO, disabled movement and block
     assert.ok(at(/playerCombat\?\.isBlocking/) < call);
     assert.ok(at(/updatePlayerKeyboardMovement\(\);/) < call);
     assert.ok(at(/updatePlayerMouseMovement\(\);/) < call);
+});
+
+test('the frame time comes from scene.game.loop: a Scene-level .loop is ignored, the larger of delta and rawDelta is used', () => {
+    const win = { pathfindingManager: { openDoorways: [EAST] } };
+    const { player, api, dts } = rig(win, 50);
+    player.body = fakeBody(279, 100, 150, 0, { right: true });
+    api.applyDoorCatch();
+    assert.equal(dts[0], 0.05, 'dt is the loop delta, not the 1/60 fallback');
+    const hitch = rig(win, 20, 90);
+    hitch.player.body = fakeBody(279, 100, 150, 0, { right: true });
+    hitch.api.applyDoorCatch();
+    assert.equal(hitch.dts[0], 0.09, 'a hitch frame (raw above smoothed) widens dt');
+    assert.doesNotMatch(playerSrc, /gameRef\?\.loop/, 'a Scene has no .loop');
+});
+
+// A sprint at a low frame rate, 30 px off an east door, through the real applyDoorCatch dt path: the
+// frame time is only what scene.game.loop.delta says (1/60 would stall it, as it did before the fix).
+test('a sprint at 10 and 12 fps with the player 30 px off an east door crosses through the real dt path', () => {
+    for (const fps of [10, 12, 15, 20]) {
+        const win = { pathfindingManager: { openDoorways: [EAST] }, seating: { drivesPlayer: () => false } };
+        const { player, api } = rig(win, 1000 / fps);
+        let x = 279, y = 110, blocked = true, crossed = -1;
+        for (let i = 0; i < 100 && crossed < 0; i++) {
+            player.body = fakeBody(x, y, 225, 0, blocked ? { right: true } : NONE);
+            api.applyDoorCatch();
+            const [vx, vy] = player.body.calls.length ? player.body.calls.at(-1) : [225, 0];
+            const nx = x + vx / fps, ny = y + vy / fps;
+            const inGap = ny - 5 >= 68 && ny + 5 <= 92;
+            blocked = nx >= 279 && !inGap;
+            x = blocked ? Math.min(nx, 279) : nx;
+            y = ny;
+            if (x > 330) crossed = i + 1;
+        }
+        assert.ok(crossed > 0 && crossed < 30, `${fps} fps: ended ${x.toFixed(1)},${y.toFixed(1)}`);
+    }
+});
+
+// ---- the `shut` flag wiring (doors.js creation and openDoor, npc-pathfinding.js markDoorWalkable) ----
+const doorsSrc = readFileSync(join(js, 'systems/doors.js'), 'utf8');
+const { NPCPathfindingManager } = await import('../../public/break_escape/js/systems/npc-pathfinding.js');
+
+test('markDoorWalkable: created shut, cleared by the real open, never re-flagged by the far room', () => {
+    const pm = { openDoorways: [], roomBounds: new Map() }; // no room bounds: only the doorway record runs
+    const mark = (...a) => NPCPathfindingManager.prototype.markDoorWalkable.call(pm, ...a);
+    mark('a', 48, 32, 'north', true); // creation of an unlocked N door
+    assert.equal(pm.openDoorways.length, 1);
+    assert.equal(pm.openDoorways[0].shut, true);
+    mark('a', 48, 32, 'north');       // openDoor, this room
+    assert.ok(!pm.openDoorways[0].shut, 'the real open clears the flag');
+    mark('b', 48, 32, 'south', true); // the far room's sprite is created after the open
+    assert.equal(pm.openDoorways.length, 1);
+    assert.ok(!pm.openDoorways[0].shut, 'a later creation does not re-flag an open door');
+    assert.equal(doorCatchVelocity({ x: 68, y: 69, halfW: 9, halfH: 5 }, { x: 0, y: -150 }, { up: true }, pm.openDoorways) !== null, true);
+});
+
+test('doors.js: the creation call passes shut=true, the two openDoor calls pass nothing', () => {
+    const calls = [...doorsSrc.matchAll(/pathfindingManager\.markDoorWalkable\(([\s\S]*?)\);/g)].map(m => m[1].split(',').map(x => x.trim()).filter(Boolean));
+    assert.equal(calls.length, 3);
+    assert.equal(calls[0].length, 5);
+    assert.match(calls[0][4], /^true\b/, 'creation: shut');
+    assert.equal(calls[1].length, 4, 'openDoor, this room: no shut');
+    assert.equal(calls[2].length, 4, 'openDoor, far room: no shut');
+    assert.match(doorsSrc.slice(doorsSrc.indexOf('!isGate && !doorSprite.doorProperties.locked')), /^[\s\S]{0,200}markDoorWalkable/);
 });

@@ -213,6 +213,14 @@ export const DOOR_CATCH_RANGE = 16;
  * pushing down into a south wall -19 (one row, the feet pass the sprite line first).
  */
 export const DOOR_CONTACT = { x: 41, up: 37, down: -19 };
+/**
+ * DOOR_CONTACT for a body of half sizes halfW x halfH: the wall faces sit 32 px ahead of the line
+ * (E/W, and the N push), and 24 px past it (the S push). For the 18 x 10 walking box this gives
+ * exactly DOOR_CONTACT; a seated or scaled body keeps working.
+ */
+export function doorContact(halfW, halfH) {
+    return { x: 32 + halfW, up: 32 + halfH, down: halfH - 24 };
+}
 export const DOOR_CONTACT_TOL = 3;
 /** The body counts as lined up once it fits the gap with this much to spare (px). */
 const FIT_MARGIN = 1;
@@ -246,7 +254,8 @@ export function doorCatchVelocity(body, vel, blocked, doorways, latch = null, dt
         if (!hit && d !== latch) continue;
         // At the wall itself: distance of the line ahead, in the push direction
         const ahead = (ew ? d.cx - body.x : d.cy - body.y) * Math.sign(vAlong);
-        const contact = ew ? DOOR_CONTACT.x : (vAlong < 0 ? DOOR_CONTACT.up : DOOR_CONTACT.down);
+        const dc = doorContact(body.halfW, body.halfH);
+        const contact = ew ? dc.x : (vAlong < 0 ? dc.up : dc.down);
         if (Math.abs(ahead - contact) > DOOR_CONTACT_TOL) continue;
         const across = ew ? d.cy - body.y : d.cx - body.x;
         const half = ew ? body.halfH : body.halfW;

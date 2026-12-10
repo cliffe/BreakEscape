@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'door-catch-'));
 writeFileSync(join(dir, 'pd.mjs'), readFileSync(join(js, 'systems/path-doorways.js'), 'utf8'));
-const { doorCatchVelocity, canonicalDoorway, addDoorway, DOOR_CATCH_RANGE, DOOR_CONTACT, DOOR_CONTACT_TOL } = await import(pathToFileURL(join(dir, 'pd.mjs')).href);
+const { doorCatchVelocity, canonicalDoorway, addDoorway, DOOR_CATCH_RANGE, DOOR_CONTACT, DOOR_CONTACT_TOL, doorContact } = await import(pathToFileURL(join(dir, 'pd.mjs')).href);
 
 // The player's feet collider: 18x10
 const feet = (x, y) => ({ x, y, halfW: 9, halfH: 5 });
@@ -234,4 +234,20 @@ test('m2: a shut (listed but still solid) doorway is skipped; opening it clears 
     // pathfinding still sees the doorway either way (walkability unchanged)
     const l2 = addDoorway([], { x: 48, y: 32, direction: 'north', shut: true });
     assert.deepEqual({ axis: l2[0].axis, cx: l2[0].cx, cy: l2[0].cy }, { axis: 'y', cx: 48, cy: 32 });
+});
+
+test('contact distances come from the body half sizes: the 18 x 10 box keeps the measured values', () => {
+    assert.deepEqual(doorContact(9, 5), DOOR_CONTACT);
+    assert.deepEqual(doorContact(6, 3), { x: 38, up: 35, down: -21 });
+});
+
+test('a 12 x 6 body (seated or scaled) is helped at its own wall, and not at the 18 x 10 wall position', () => {
+    const small = (x, y) => ({ x, y, halfW: 6, halfH: 3 });
+    // East: wall contact at 320 - 38 = 282; 20 px below the door row
+    assert.ok(doorCatchVelocity(small(282, 100), { x: SPEED, y: 0 }, R, [EAST]).y < 0);
+    assert.equal(doorCatchVelocity(small(279, 100), { x: SPEED, y: 0 }, R, [EAST]), null, 'the standard box position is 3+ px off');
+    // North push: y = 32 + 35; south push: y = 32 + 21
+    assert.ok(doorCatchVelocity(small(68, 67), { x: 0, y: -SPEED }, U, [NORTH]).x < 0);
+    assert.ok(doorCatchVelocity(small(68, 53), { x: 0, y: SPEED }, D, [NORTH]).x < 0);
+    assert.equal(doorCatchVelocity(small(68, 51), { x: 0, y: SPEED }, D, [NORTH]), null);
 });
