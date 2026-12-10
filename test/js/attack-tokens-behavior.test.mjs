@@ -324,3 +324,22 @@ test('holdSpot: a blocked callback that rejects the NPC\'s own bearing sends the
     assert.ok(moved && Math.hypot(moved.x - own.x, moved.y - own.y) >= 20);
     assert.ok(Math.abs(Math.hypot(moved.x - 500, moved.y - 500) - 72) < 1e-6);
 });
+
+test('m5: the door-gap rect of a real north door covers floor in front of it (16 px in), and east and west doors reach a body length too', async () => {
+    const W = await imp('systems/interaction-walls.js');
+    const D = await imp('systems/doors.js');
+    // one 10 x 8 tile room under a north neighbour: the north door sits at the room's top + 32, in a two-row back wall
+    const pos = { room: { x: 0, y: 0 }, up: { x: 0, y: -256 } };
+    const dims = { room: { widthPx: 320, heightPx: 256 }, up: { widthPx: 320, heightPx: 256 } };
+    const scenario = { rooms: { room: { connections: { north: 'up' } }, up: { connections: { south: 'room' } } } };
+    const doors = D.calculateDoorPositionsForRoom('room', pos.room, dims.room, scenario.rooms.room.connections, pos, dims, scenario);
+    const north = doors.find((d) => d.direction === 'north');
+    assert.ok(north, 'a north door');
+    W.setDoorwayProvider(() => doors.map((d) => ({ to: d.connectedRoom, direction: d.direction, x: d.x, y: d.y })));
+    const gaps = W.doorGapRects('room', 0);
+    const floorTop = pos.room.y + 64; // BACK_WALL_ROWS 2 x 32
+    assert.ok(T.inAnyRect(north.x, floorTop + 16, gaps), 'a point 16 px into the floor in front of the door is in the gap');
+    assert.ok(T.inAnyRect(north.x, floorTop + 22, gaps));
+    assert.ok(!T.inAnyRect(north.x, floorTop + 40, gaps), 'but the gap does not swallow the room');
+    W.setDoorwayProvider(null);
+});

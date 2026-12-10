@@ -4,7 +4,7 @@
 // (Playwright keyboard); reads come from the live systems. fps throttled to 20 with fixed steps on.
 //
 //   node tools/playtest/combat-tokens-probe.mjs --port 3743 --game <id> --out <json> [--policy mash|stand|block-hold]
-//     [--story] [--max-ms 60000] [--sprite key] [--shots <png prefix>] [--make-hostile id,id,...]
+//     [--story] [--max-ms 60000] [--sprite key] [--shots <png prefix>] [--make-hostile id,id,...] [--guarded id,id,...]
 // --make-hostile stages a crowd through the page (setVisible + behaviour.setHostile) for NPCs a scenario never has hostile together
 // The server is a keyless one on a port from 3700 to 3799 (never 3742 or 3744 here); the game is one you made.
 import { createRequire } from 'node:module';
@@ -18,6 +18,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
 const port = arg('port'), gameId = arg('game'), out = arg('out'), policy = arg('policy', 'mash');
 const makeHostile = (arg('make-hostile', '') || '').split(',').filter(Boolean);
+const makeGuarded = (arg('guarded', '') || '').split(',').filter(Boolean);
 const story = process.argv.includes('--story'), maxMs = Number(arg('max-ms', '60000')), shots = arg('shots', null);
 if (!port || !gameId) { console.error('usage: combat-tokens-probe.mjs --port N --game ID --out file [--policy mash|stand|block-hold] [--story]'); process.exit(2); }
 const require = createRequire(join(root, 'package.json'));
@@ -58,6 +59,11 @@ if (makeHostile.length) {
   console.error('staged:', JSON.stringify(staged));
   await page.waitForTimeout(500);
 }
+if (makeGuarded.length) {
+  // a guarded style on those NPCs (page-side: the fight style is read from the behaviour's hostile config each call)
+  const g = await page.evaluate((ids) => Object.fromEntries(ids.map((id) => { const b = window.npcBehaviorManager?.getBehavior?.(id); if (!b) return [id, 'missing']; b.config.hostile.fightStyle = 'guarded'; return [id, window.npcCombat.styleFor(id).guards === true]; })), makeGuarded);
+  console.error('guarded:', JSON.stringify(g));
+}
 // door gaps, to count ticks where a token-less fighter stands in one
 await page.evaluate(async () => {
   try {
@@ -69,7 +75,7 @@ await page.evaluate(async () => {
 // The sampler lives in the page: a record per 25 ms of real time
 await page.evaluate(() => {
   const S = window.__tok = { rows: 0, maxWindups: 0, maxRecords: 0, maxHolders: 0, ticksOver: 0, windupPairMs: 0, windupSingleMs: 0, holdDist: [], holdNear: 0, holdTicks: 0, inGapTicks: 0,
-    started: {}, landed: {}, seen: new Set(), samples: [] };
+    started: {}, landed: {}, seen: new Set(), samples: [], waiterPairMin: [], spotOverlapTicks: 0, pairTicks: 0, inOut: {}, wasWaiting: {}, guardUpTicks: 0, waiterTicks: 0, counterWhileWaiting: 0, counterIds: new Set(), maxWaiters: 0 };
   let last = performance.now();
   const sprites = () => { const out = []; for (const r of Object.values(window.rooms || {})) for (const s of (r.npcSprites || [])) if (s && !s.destroyed && s.npcId) out.push(s); return out; };
   setInterval(() => {
@@ -90,6 +96,24 @@ await page.evaluate(() => {
         const st = window.npcHostileSystem.getState(s.npcId); const d = Math.hypot(s.x - p.x, s.y - p.y);
         S.holdTicks++; S.holdDist.push(Math.round(d)); if (d <= (st.attackRange || 32)) S.holdNear++;
         const gm = window.__gapMod; if (gm?.doorGapRects) { const gs = gm.doorGapRects(window.currentPlayerRoom, 0); if (gs.some((g) => s.x >= g.left && s.x <= g.right && s.y >= g.top && s.y <= g.bottom)) S.inGapTicks++; }
+      }
+    }
+    // waiters = hostile fighters with no token while the crowd exceeds the cap (those the hold plans for)
+    const waiters = live.filter((s) => !tk.holds(s.npcId) && nc.waitSince?.has?.(s.npcId) && (nc.sceneNow() - nc.waitSince.get(s.npcId).seenAt) <= 400);
+    S.maxWaiters = Math.max(S.maxWaiters, waiters.length);
+    for (const s of live) {
+      const w = waiters.includes(s);
+      if (S.wasWaiting[s.npcId] !== undefined && S.wasWaiting[s.npcId] !== w) S.inOut[s.npcId] = (S.inOut[s.npcId] || 0) + 1;
+      S.wasWaiting[s.npcId] = w;
+    }
+    for (let i = 0; i < waiters.length; i++) {
+      S.waiterTicks++;
+      if (nc.isGuarding(waiters[i].npcId)) S.guardUpTicks++;
+      const rec = nc.attackRecord(waiters[i].npcId);
+      if (rec && rec.kind === 'counter') { S.counterWhileWaiting++; S.counterIds.add(waiters[i].npcId); }
+      for (let j = i + 1; j < waiters.length; j++) {
+        const d = Math.hypot(waiters[i].x - waiters[j].x, waiters[i].y - waiters[j].y);
+        S.pairTicks++; S.waiterPairMin.push(Math.round(d)); if (d < 26) S.spotOverlapTicks++;
       }
     }
     if (S.rows % 8 === 0 && S.samples.length < 400) S.samples.push({ t: Math.round(now), windups, holders, max, recs: live.map((s) => [s.npcId, nc.attackRecord(s.npcId)?.phase || '-', tk.holds(s.npcId) ? 'T' : '', Math.round(Math.hypot(s.x - p.x, s.y - p.y))]) });
@@ -137,7 +161,7 @@ const res = await page.evaluate(() => {
   for (const id of S.seen) o[id] = nc.outcomesFor(id);
   const hd = S.holdDist.slice().sort((a, b) => a - b);
   return { rows: S.rows, maxWindups: S.maxWindups, maxRecords: S.maxRecords, maxHolders: S.maxHolders, ticksOverMax: S.ticksOver, windupPairMs: Math.round(S.windupPairMs), windupSingleMs: Math.round(S.windupSingleMs),
-    holdTicks: S.holdTicks, holdInsideAttackRange: S.holdNear, holdInDoorGapTicks: S.inGapTicks, gapCheckLoaded: !!window.__gapMod, holdDistMin: hd[0] ?? null, holdDistMedian: hd[Math.floor(hd.length / 2)] ?? null, reclaimedByAudit: nc.attackTokens.reclaimed, holdersNow: [...nc.attackTokens.holders],
+    holdTicks: S.holdTicks, holdInsideAttackRange: S.holdNear, holdInDoorGapTicks: S.inGapTicks, gapCheckLoaded: !!window.__gapMod, holdDistMin: hd[0] ?? null, holdDistMedian: hd[Math.floor(hd.length / 2)] ?? null, reclaimedByAudit: nc.attackTokens.reclaimed, unheldOpen: nc.attackTokens.unheldOpen, maxWaiters: S.maxWaiters, waiterPairTicks: S.pairTicks, waiterPairMinDist: (S.waiterPairMin.length ? Math.min(...S.waiterPairMin) : null), waiterPairMedianDist: (S.waiterPairMin.length ? S.waiterPairMin.slice().sort((a, b) => a - b)[Math.floor(S.waiterPairMin.length / 2)] : null), waiterPairUnder26Ticks: S.spotOverlapTicks, waiterInOutSwaps: S.inOut, waiterTicks: S.waiterTicks, waiterGuardUpTicks: S.guardUpTicks, counterWhileWaitingTicks: S.counterWhileWaiting, counterWhileWaitingIds: [...S.counterIds], holdersNow: [...nc.attackTokens.holders],
     maxAttackers: nc.attackTokens.getMax(), dial: window.npcHostileSystem.fightDifficulty(), seen: [...S.seen], outcomes: o, samples: S.samples.slice(0, 60) };
 });
 const result = { source: 'combat-tokens-probe', commit: hash, port: Number(port), game: gameId, policy, story, stoppedBecause: why, durationMs: Date.now() - t0, playerStartHp: startHp, playerMinHp: minHp, ...res };

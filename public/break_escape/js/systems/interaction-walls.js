@@ -135,6 +135,7 @@ export function setDoorwayProvider(fn) { doorwayProvider = typeof fn === 'functi
 
 const DOOR_HALF_WIDTH = 16;  // a door tile
 const DOOR_DEPTH = 32;       // along the wall: its two wall rows / the wall tile either side
+const GAP_FLOOR_REACH = 24;  // a body length of floor in front of a doorway that a waiting fighter must keep clear
 
 /**
  * The door gaps of a room as padded rects ({ left, right, top, bottom }): where the doorway sits in its wall,
@@ -148,7 +149,14 @@ export function doorGapRects(roomId, pad = 0) {
         const side = d.direction === 'east' || d.direction === 'west';
         const hw = side ? DOOR_DEPTH : DOOR_HALF_WIDTH;
         const hh = side ? DOOR_HALF_WIDTH : DOOR_DEPTH;
-        return { left: d.x - hw - pad, right: d.x + hw + pad, top: d.y - hh - pad, bottom: d.y + hh + pad };
+        const r = { left: d.x - hw, right: d.x + hw, top: d.y - hh, bottom: d.y + hh };
+        // The rect must reach a body length onto the floor on the room side: a north door sits in a two-row back wall, so its
+        // plain rect ends where the floor begins (measured live: 0 px of floor, slice 5 R1 m5); an east or west door's covers 14 px.
+        // A south door's already reaches 32 px up into the room.
+        if (d.direction === 'north') r.bottom += GAP_FLOOR_REACH;
+        else if (d.direction === 'east') r.left -= GAP_FLOOR_REACH - 14;
+        else if (d.direction === 'west') r.right += GAP_FLOOR_REACH - 14;
+        return { left: r.left - pad, right: r.right + pad, top: r.top - pad, bottom: r.bottom + pad };
     });
 }
 
