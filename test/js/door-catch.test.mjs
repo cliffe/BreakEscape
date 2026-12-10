@@ -23,6 +23,10 @@ const NORTH = canonicalDoorway({ x: 48, y: 32, direction: 'north' }); // {axis:'
 const R = { right: true }, L = { left: true }, U = { up: true }, D = { down: true };
 const hyp = v => Math.hypot(v.x, v.y);
 
+test('the combat pin (feet 25px under the door row) is in reach', () => {
+    assert.ok(doorCatchVelocity(feet(352, 105), { x: -SPEED, y: -SPEED * 0.2 }, L, [EAST]).y < 0);
+});
+
 test('keyboard Right pinned below a side door slides up towards the gap', () => {
     // the live pin: feet ~20px under the door row, against the wall face
     const v = doorCatchVelocity(feet(279, 100), { x: SPEED, y: 0 }, R, [EAST]);
@@ -56,8 +60,8 @@ test('no catch when not blocked, blocked on another side, or pushing away from t
 });
 
 test('out of range: too far along the wall or too far from the wall', () => {
-    const fit = 12 - 5; // body centre within 7px of the line fits the 24px gap
-    const edge = 80 + fit + DOOR_CATCH_RANGE;
+    // body's top edge at most DOOR_CATCH_RANGE below the gap's bottom edge (y 92)
+    const edge = 92 + 5 + DOOR_CATCH_RANGE;
     assert.ok(doorCatchVelocity(feet(279, edge - 0.5), { x: SPEED, y: 0 }, R, [EAST]));
     assert.equal(doorCatchVelocity(feet(279, edge + 1), { x: SPEED, y: 0 }, R, [EAST]), null);
     assert.equal(doorCatchVelocity(feet(200, 100), { x: SPEED, y: 0 }, R, [EAST]), null);
@@ -80,6 +84,9 @@ test('N/S door: pushing Up beside the opening slides sideways onto it', () => {
     assert.ok(w && w.x > 0 && w.y > 0);
     // a side push does not trigger the N/S door
     assert.equal(doorCatchVelocity(feet(68, 70), { x: SPEED, y: 0 }, R, [NORTH]), null);
+    // reach: 16 (half gap) + 9 (half body) + 16
+    assert.ok(doorCatchVelocity(feet(48 + 41, 70), { x: 0, y: -SPEED }, U, [NORTH]));
+    assert.equal(doorCatchVelocity(feet(48 + 42, 70), { x: 0, y: -SPEED }, U, [NORTH]), null);
 });
 
 test('settles on the line: across speed shrinks near it and the step never overshoots far', () => {
@@ -97,7 +104,7 @@ test('settles on the line: across speed shrinks near it and the step never overs
 });
 
 test('nearest doorway wins when two are in reach', () => {
-    const other = { axis: 'x', cx: 320, cy: 116 };
+    const other = { axis: 'x', cx: 320, cy: 116 }; // both within reach (33)
     assert.ok(doorCatchVelocity(feet(279, 100), { x: SPEED, y: 0 }, R, [EAST, other]).y > 0, 'y 116 is 16 away, y 80 is 20');
     assert.ok(doorCatchVelocity(feet(279, 97), { x: SPEED, y: 0 }, R, [other, EAST]).y < 0, 'y 80 is 17 away, y 116 is 19');
 });

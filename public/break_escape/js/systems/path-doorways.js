@@ -192,8 +192,8 @@ export function walkNoProgressArrived({ arrival, threshold, closing, moreWaypoin
  * Only open doorways count (pathfinding's openDoorways: a locked or shut door is never in
  * it), and this only sets velocity, so the physics colliders still decide where the body
  * can go. It acts only while the body is blocked on the side it is pushing towards, within
- * DOOR_CATCH_ALONG of the opening along the crossing axis, and with its centre no more than
- * DOOR_CATCH_RANGE past the point where it would fit through.
+ * DOOR_CATCH_ALONG of the opening along the crossing axis, and with the body's near edge no
+ * more than DOOR_CATCH_RANGE beyond the gap's edge.
  *
  * Gap half-widths: E/W openings are 24px tall (collision.js puts 8px bars on a 32px cut),
  * N/S openings one tile (32px) wide.
@@ -227,8 +227,8 @@ export function doorCatchVelocity(body, vel, blocked, doorways) {
         // The opening is ahead, or the body is already in its depth (one tile each side of the line)
         if (Math.sign(along) !== Math.sign(vAlong) && Math.abs(along) > 32) continue;
         const across = ew ? d.cy - body.y : d.cx - body.x;
-        const fit = GAP_HALF[d.axis] - (ew ? body.halfH : body.halfW);
-        if (Math.abs(across) <= DOOR_CATCH_ALIGNED || Math.abs(across) > fit + DOOR_CATCH_RANGE) continue;
+        const reach = GAP_HALF[d.axis] + (ew ? body.halfH : body.halfW) + DOOR_CATCH_RANGE;
+        if (Math.abs(across) <= DOOR_CATCH_ALIGNED || Math.abs(across) > reach) continue;
         // Mostly into the wall, or already steering towards the opening: a player sliding
         // away along the wall on purpose keeps the walk they chose.
         if (Math.abs(vAcross) > Math.abs(vAlong) && Math.sign(vAcross) !== Math.sign(across)) continue;
