@@ -250,3 +250,29 @@ test('a negative change syncs at once (microtask); a positive one does not', asy
     await flush();
     assert.equal(s.calls.syncs, before + 1);
 });
+
+test('fail a push, reload at once: influence and _refused are both kept', async () => {
+    const sc = scenario();
+    sc.globalVariables.ada_show_refused = false;
+    const s = setup({ sc });
+    // A stand-in for the server row: what stateSync.sync() would have saved when it ran.
+    const server = {};
+    window.stateSync.sync = () => { Object.assign(server, JSON.parse(JSON.stringify(window.gameState.globalVariables))); };
+    // One Continue(): ink writes _refused first, then calls se_influence(-20). inkjs holds an ink
+    // assignment back until Continue() ends, so the write reaches gameState afterwards.
+    const held = [];
+    const continueStep = () => {
+        held.push(['ada_show_refused', true]);
+        push(s, 'ada', -20, { reason: 'push failed' });
+    };
+    continueStep();
+    for (const [k, v] of held) window.gameState.globalVariables[k] = v; // Continue() ends: the held write lands
+    await flush();                                                        // then the microtask sync runs
+    assert.equal(server.ada_influence, -20, 'the influence change reached the saved row');
+    assert.equal(server.ada_show_refused, true, 'the refusal reached the saved row');
+    assert.equal(server.ada_wary, true, 'the stage flag too');
+    // Reload at once: a new game state built from the saved row, not from the live one.
+    const reloaded = setup({ sc, saved: server });
+    assert.equal(reloaded.service.getInfluence('ada'), -20);
+    assert.equal(reloaded.g.ada_show_refused, true);
+});
