@@ -26,7 +26,7 @@ const tapEntity = async (id) => {
     if (!s) { const m = window.npcManager; s = m?.getNPC?.(id)?.sprite ?? m?.npcs?.get?.(id)?.sprite ?? m?.npcs?.[id]?.sprite ?? null; }
     if (!s) return null;
     const cam = window.player.scene.cameras.main, c = document.querySelector('canvas').getBoundingClientRect();
-    return { x: c.x + (s.x - cam.worldView.x) * cam.zoom, y: c.y + (s.y - cam.worldView.y) * cam.zoom };
+    const wv = cam.worldView; return { x: c.x + (s.x - wv.x) * (c.width / wv.width), y: c.y + (s.y - wv.y) * (c.height / wv.height) };
   }, id);
   if (!pt) return { ok: false, reason: 'no-sprite' };
   await L.page.mouse.click(pt.x, pt.y); return { ok: true, pt };
@@ -59,7 +59,7 @@ const cTalk = async npc => {
     }
   }
   await cClose();
-  return { interact: it?.ok ?? null, lines };
+  return { interact: it, lines };
 };
 
 
@@ -69,7 +69,7 @@ const kiosk = async () => { await L.page.evaluate(() => window.__test.moveToNear
 
 // Welcome chat first: the host's line and the two bystanders before the round.
 const pre = {};
-for (const npc of ['kit_thandiwe_moyo', 'kit_julian_sallow']) { pre[npc] = (await cTalk(npc)).lines.map(l => l.text || l.choice).slice(0, 8); }
+for (const npc of ['kit_thandiwe_moyo', 'kit_julian_sallow']) { const t = await cTalk(npc); pre[npc] = { tap: t.interact, lines: t.lines.map(l => l.text || l.choice).slice(0, 8) }; }
 step('0-bystanders-before-round', pre); await shot('00_before');
 await kiosk(); step('1-kiosk', { text: await txt(), btns: await btns() }); await shot('01_kiosk');
 await click('.epr-start'); await sleep(1000); step('1b-after-start', { btns: await btns() }); await shot('01b_brief');
