@@ -48,6 +48,39 @@ VAR quayle_given = false
 VAR quayle_met = false
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR quayle_caught = false
+// Ask-about (ASK_ABOUT_PLAN): ask the others about each other; a success gives one lead tip.
+VAR ded_l_quayle_heard = false // Synced scenario global (ask-about: set when another member's ask about this one failed; tone only)
+VAR quayle_heard_noted = false
+VAR quayle_ask_priced = false
+VAR quayle_ask_count = 0
+VAR quayle_ask_shut = false
+VAR quayle_asked_menon = false
+VAR lodge_ask_quayle_menon = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
+VAR ded_l_menon_heard = false // Synced scenario global
+VAR se_intel_lodge_lead_menon_keys = false // Synced scenario global
+VAR se_intel_lodge_menon_have_1 = false // Synced scenario global
+VAR se_intel_lodge_lead_menon_laptop = false // Synced scenario global
+VAR se_intel_lodge_menon_where = false // Synced scenario global
+VAR quayle_asked_oduya = false
+VAR lodge_ask_quayle_oduya = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
+VAR ded_l_oduya_heard = false // Synced scenario global
+VAR se_intel_lodge_lead_oduya_sleeve = false // Synced scenario global
+VAR se_intel_lodge_oduya_have_1 = false // Synced scenario global
+VAR se_intel_lodge_lead_oduya_phone = false // Synced scenario global
+VAR se_intel_lodge_oduya_where = false // Synced scenario global
+VAR quayle_asked_wrona = false
+VAR lodge_ask_quayle_wrona = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
+VAR ded_l_wrona_heard = false // Synced scenario global
+VAR se_intel_lodge_lead_wrona_duffel = false // Synced scenario global
+VAR se_intel_lodge_wrona_have_2 = false // Synced scenario global
+VAR se_intel_lodge_lead_wrona_bench = false // Synced scenario global
+VAR quayle_asked_hargreaves = false
+VAR lodge_ask_quayle_hargreaves = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
+VAR ded_l_hargreaves_heard = false // Synced scenario global
+VAR se_intel_lodge_lead_hargreaves_copies = false // Synced scenario global
+VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
+VAR se_intel_lodge_lead_hargreaves_phone = false // Synced scenario global
+VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 
 === start ===
 // A reload restarts the story here (the server keeps variables, not the position): once met, go to
@@ -67,6 +100,9 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
     - else:
         Prof. Harriet Quayle: So. You think you know what I am. Don't expect me to show you anything else. #delivery: icy
     }
+- ded_l_quayle_heard and not quayle_heard_noted:
+    ~ quayle_heard_noted = true
+    Prof. Harriet Quayle: I hear you've been asking about me. I'd rather you asked me yourself. #delivery: dry
 - lodge_lure_forum_landed and not lodge_lure_gossip_heard:
     ~ lodge_lure_gossip_heard = true
     Prof. Harriet Quayle: Siobhan tells me someone sent Ravi a forged forum renewal tonight. On Members' Night, of all nights. #delivery: dry, disapproving #set_global:lodge_lure_gossip_heard:true
@@ -90,10 +126,11 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 + {not quayle_talk_society} [How long have you been chair?] -> quayle_talk_society
 + {not quayle_talk_sea} [Why does a learned society meet by the sea?] -> quayle_talk_sea
 * {not se_intel_lodge_quayle_have_1} [What's that on your wrist?] -> quayle_show
-+ {ded_l_quayle_questions > 0 and not se_intel_lodge_oduya_online} [Who here posts on the forum?] -> quayle_gossip
++ {not quayle_ask_shut and ded_l_quayle_questions > 0 and not se_intel_lodge_oduya_online} [Who here posts on the forum?] -> quayle_gossip
++ {ded_l_quayle_questions > 0 and not quayle_ask_shut and not deduction_closed and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
 + {not quayle_bag} [What's in the handbag?] -> quayle_bag
-+ {ded_l_quayle_questions > 0 and not deduction_favour_ded_l_quayle and not quayle_asked and not deduction_closed and deduction_verdict_ded_l_quayle != "guilty"} [Is there anything I can fetch for you?] -> quayle_favour_ask
-+ {quayle_asked and lodge_got_cane and not quayle_given and not deduction_favour_ded_l_quayle and not deduction_closed and deduction_verdict_ded_l_quayle != "guilty"} [I've brought your cane.] -> quayle_favour_done
++ {not quayle_ask_shut and ded_l_quayle_questions > 0 and not deduction_favour_ded_l_quayle and not quayle_asked and not deduction_closed and deduction_verdict_ded_l_quayle != "guilty"} [Is there anything I can fetch for you?] -> quayle_favour_ask
++ {not quayle_ask_shut and quayle_asked and lodge_got_cane and not quayle_given and not deduction_favour_ded_l_quayle and not deduction_closed and deduction_verdict_ded_l_quayle != "guilty"} [I've brought your cane.] -> quayle_favour_done
 + {ded_l_quayle_questions > 0 and not quayle_worry and deduction_verdict_ded_l_quayle == "" and not deduction_closed} [You look as if the evening's weighing on you.] -> quayle_worry
 + {quayle_worry and deduction_verdict_ded_l_quayle == "" and not deduction_closed} [About your farewell.] -> quayle_trust_ask
 + {deduction_verdict_ded_l_quayle == "" and not deduction_closed} [I know what you are, Harriet. You're one of the circle.] -> quayle_accuse
@@ -273,3 +310,244 @@ Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a com
 }
 ~ quayle_caught = true
 -> hub.topics
+
+// ---- Ask-about: the other members (ASK_ABOUT_PLAN) ----
+=== quayle_ask_about ===
+{ not quayle_ask_priced:
+    ~ quayle_ask_priced = true
+    Prof. Harriet Quayle: I'll tell you what I've noticed. Ask me too often and I'll stop, with no more gossip and no favours, and the others will hear you've been asking about them.
+}
+Prof. Harriet Quayle: Which of them?
++ [Never mind.] -> hub.topics
++ {not quayle_asked_menon and menon_leads_left() > 0} [Ravi Menon.] -> quayle_ask_menon
++ {not quayle_asked_oduya and oduya_leads_left() > 0} [Delphine Oduya.] -> quayle_ask_oduya
++ {not quayle_asked_wrona and wrona_leads_left() > 0} [Tomasz Wrona.] -> quayle_ask_wrona
++ {not quayle_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves.] -> quayle_ask_hargreaves
+
+=== quayle_ask_menon ===
+~ quayle_asked_menon = true
+~ quayle_ask_count += 1
+{ ask_roll(lodge_ask_quayle_menon) > ask_odds(quayle_ask_count): -> quayle_ask_fail_menon }
+~ temp k = ask_pick(lodge_ask_quayle_menon, menon_leads_left())
+{ menon_lead_keys_open():
+    ~ k -= 1
+    { k == 0:
+        -> quayle_says_menon_keys ->
+        -> quayle_ask_after
+    }
+}
+-> quayle_says_menon_laptop ->
+-> quayle_ask_after
+
+=== quayle_says_menon_keys ===
+Prof. Harriet Quayle: Ravi keeps a ring of keys in his laptop bag. I heard them jangle when he sat down. #grant_fact:lodge_lead_menon_keys
+~ se_intel_lodge_lead_menon_keys = true
+->->
+
+=== quayle_says_menon_laptop ===
+Prof. Harriet Quayle: Ravi records every lecture on the AV laptop, for the Society's archive. #grant_fact:lodge_lead_menon_laptop
+~ se_intel_lodge_lead_menon_laptop = true
+->->
+
+=== quayle_ask_fail_menon ===
+~ quayle_ask_shut = true
+~ ded_l_menon_heard = true
+Prof. Harriet Quayle: That's enough about the others. No more gossip tonight, and no favours either. #set_global:ded_l_menon_heard:true #delivery: cool, final
+Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+-> hub.topics
+
+=== quayle_ask_oduya ===
+~ quayle_asked_oduya = true
+~ quayle_ask_count += 1
+{ ask_roll(lodge_ask_quayle_oduya) > ask_odds(quayle_ask_count): -> quayle_ask_fail_oduya }
+~ temp k = ask_pick(lodge_ask_quayle_oduya, oduya_leads_left())
+{ oduya_lead_sleeve_open():
+    ~ k -= 1
+    { k == 0:
+        -> quayle_says_oduya_sleeve ->
+        -> quayle_ask_after
+    }
+}
+-> quayle_says_oduya_phone ->
+-> quayle_ask_after
+
+=== quayle_says_oduya_sleeve ===
+Prof. Harriet Quayle: Delphine has an old sheet of paper in a plastic sleeve in her briefcase. She showed me, and put it straight back. #grant_fact:lodge_lead_oduya_sleeve
+~ se_intel_lodge_lead_oduya_sleeve = true
+->->
+
+=== quayle_says_oduya_phone ===
+Prof. Harriet Quayle: Delphine had her phone out in the front row when I introduced the speaker. She was taking photos. #grant_fact:lodge_lead_oduya_phone
+~ se_intel_lodge_lead_oduya_phone = true
+->->
+
+=== quayle_ask_fail_oduya ===
+~ quayle_ask_shut = true
+~ ded_l_oduya_heard = true
+Prof. Harriet Quayle: That's enough about the others. No more gossip tonight, and no favours either. #set_global:ded_l_oduya_heard:true #delivery: cool, final
+Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+-> hub.topics
+
+=== quayle_ask_wrona ===
+~ quayle_asked_wrona = true
+~ quayle_ask_count += 1
+{ ask_roll(lodge_ask_quayle_wrona) > ask_odds(quayle_ask_count): -> quayle_ask_fail_wrona }
+~ temp k = ask_pick(lodge_ask_quayle_wrona, wrona_leads_left())
+{ wrona_lead_duffel_open():
+    ~ k -= 1
+    { k == 0:
+        -> quayle_says_wrona_duffel ->
+        -> quayle_ask_after
+    }
+}
+-> quayle_says_wrona_bench ->
+-> quayle_ask_after
+
+=== quayle_says_wrona_duffel ===
+Prof. Harriet Quayle: Tomasz has a spare flask in his duffel. I saw it when he went looking for his pipe. #grant_fact:lodge_lead_wrona_duffel
+~ se_intel_lodge_lead_wrona_duffel = true
+->->
+
+=== quayle_says_wrona_bench ===
+Prof. Harriet Quayle: Tomasz keeps going out to the bench on the terrace. I've watched him all evening. #grant_fact:lodge_lead_wrona_bench
+~ se_intel_lodge_lead_wrona_bench = true
+->->
+
+=== quayle_ask_fail_wrona ===
+~ quayle_ask_shut = true
+~ ded_l_wrona_heard = true
+Prof. Harriet Quayle: That's enough about the others. No more gossip tonight, and no favours either. #set_global:ded_l_wrona_heard:true #delivery: cool, final
+Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+-> hub.topics
+
+=== quayle_ask_hargreaves ===
+~ quayle_asked_hargreaves = true
+~ quayle_ask_count += 1
+{ ask_roll(lodge_ask_quayle_hargreaves) > ask_odds(quayle_ask_count): -> quayle_ask_fail_hargreaves }
+~ temp k = ask_pick(lodge_ask_quayle_hargreaves, hargreaves_leads_left())
+{ hargreaves_lead_copies_open():
+    ~ k -= 1
+    { k == 0:
+        -> quayle_says_hargreaves_copies ->
+        -> quayle_ask_after
+    }
+}
+-> quayle_says_hargreaves_phone ->
+-> quayle_ask_after
+
+=== quayle_says_hargreaves_copies ===
+Prof. Harriet Quayle: Mei Lin has photocopies in her tote. I saw them when she looked for a pen in my library. #grant_fact:lodge_lead_hargreaves_copies
+~ se_intel_lodge_lead_hargreaves_copies = true
+->->
+
+=== quayle_says_hargreaves_phone ===
+Prof. Harriet Quayle: Mei Lin has been taking pictures on her phone all evening. She photographed my bookshelves. #grant_fact:lodge_lead_hargreaves_phone
+~ se_intel_lodge_lead_hargreaves_phone = true
+->->
+
+=== quayle_ask_fail_hargreaves ===
+~ quayle_ask_shut = true
+~ ded_l_hargreaves_heard = true
+Prof. Harriet Quayle: That's enough about the others. No more gossip tonight, and no favours either. #set_global:ded_l_hargreaves_heard:true #delivery: cool, final
+Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+-> hub.topics
+
+=== quayle_ask_after ===
+{ quayle_ask_count == 1:
+    Prof. Harriet Quayle: That's one. Ask me about anyone else and I may stop, gossip and favours too.
+}
+-> hub.topics
+
+=== function quayle_ask_open() ===
+{ not quayle_asked_menon and menon_leads_left() > 0:
+    ~ return true
+}
+{ not quayle_asked_oduya and oduya_leads_left() > 0:
+    ~ return true
+}
+{ not quayle_asked_wrona and wrona_leads_left() > 0:
+    ~ return true
+}
+{ not quayle_asked_hargreaves and hargreaves_leads_left() > 0:
+    ~ return true
+}
+~ return false
+
+=== function menon_lead_keys_open() ===
+~ return not se_intel_lodge_lead_menon_keys and not se_intel_lodge_menon_have_1
+
+=== function menon_lead_laptop_open() ===
+~ return not se_intel_lodge_lead_menon_laptop and (not se_intel_lodge_menon_where or not se_intel_lodge_menon_have_1)
+
+=== function menon_leads_left() ===
+~ temp n = 0
+{ menon_lead_keys_open():
+    ~ n += 1
+}
+{ menon_lead_laptop_open():
+    ~ n += 1
+}
+~ return n
+
+=== function oduya_lead_sleeve_open() ===
+~ return not se_intel_lodge_lead_oduya_sleeve and not se_intel_lodge_oduya_have_1
+
+=== function oduya_lead_phone_open() ===
+~ return not se_intel_lodge_lead_oduya_phone and (not se_intel_lodge_oduya_where or not se_intel_lodge_oduya_have_1)
+
+=== function oduya_leads_left() ===
+~ temp n = 0
+{ oduya_lead_sleeve_open():
+    ~ n += 1
+}
+{ oduya_lead_phone_open():
+    ~ n += 1
+}
+~ return n
+
+=== function wrona_lead_duffel_open() ===
+~ return not se_intel_lodge_lead_wrona_duffel and not se_intel_lodge_wrona_have_2
+
+=== function wrona_lead_bench_open() ===
+~ return not se_intel_lodge_lead_wrona_bench and not se_intel_lodge_wrona_have_2
+
+=== function wrona_leads_left() ===
+~ temp n = 0
+{ wrona_lead_duffel_open():
+    ~ n += 1
+}
+{ wrona_lead_bench_open():
+    ~ n += 1
+}
+~ return n
+
+=== function hargreaves_lead_copies_open() ===
+~ return not se_intel_lodge_lead_hargreaves_copies and not se_intel_lodge_hargreaves_have_1
+
+=== function hargreaves_lead_phone_open() ===
+~ return not se_intel_lodge_lead_hargreaves_phone and (not se_intel_lodge_hargreaves_where or not se_intel_lodge_hargreaves_have_1)
+
+=== function hargreaves_leads_left() ===
+~ temp n = 0
+{ hargreaves_lead_copies_open():
+    ~ n += 1
+}
+{ hargreaves_lead_phone_open():
+    ~ n += 1
+}
+~ return n
+
+=== function ask_roll(v) ===
+// v is this pair's rendered value, 0..5999. The last two digits are the success roll, 1..100.
+~ return v mod 100 + 1
+
+=== function ask_pick(v, n) ===
+// The rest (0..59) picks among n leads. 60 divides evenly by 1 to 6.
+~ return (v / 100) mod n + 1
+
+=== function ask_odds(n) ===
+{
+- n <= 1: ~ return 75
+- n == 2: ~ return 50
+- else: ~ return 25
+}
