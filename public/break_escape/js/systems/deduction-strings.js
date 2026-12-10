@@ -28,7 +28,9 @@ export const OVERRIDABLE_KEYS = [
     'keyHeading', 'keyGuilty', 'readyChip', 'wordsToggle', 'tileUnknown', 'tileDestroyed', 'fitsStamp', 'deducedStamp', 'byCount',
     'noneFit', 'settledByCount', 'holdNow', 'rowFull', 'allFound', 'countTip', 'readyLive',
     // the small words of the icon board's key chips and result strip leaves, and a header icon's pip count name
-    'leafNo', 'leafHas', 'leafRuledOut', 'leafNotFound', 'supplyCount'
+    'leafNo', 'leafHas', 'leafRuledOut', 'leafNotFound', 'supplyCount',
+    // mistakes-cost plan 6.3: hearsay pencils on the board and the debrief's lie lines
+    'hearsayHeard', 'hearsayPencil', 'hearsayInked', 'hearsayStruck', 'hearsayHeading', 'hearsayLie'
 ];
 
 const TABLE = {
@@ -184,6 +186,15 @@ const TABLE = {
     // debrief headings
     debriefHeading: 'How the case stood',
     headingHeld: 'What you held',
+    // hearsay (mistakes-cost plan 6.3): <source> is the speaker's name, <text> the item's own reported-speech line
+    hearsayHeard: 'Heard from <source>',
+    hearsayPencil: 'Unconfirmed',
+    hearsayInked: 'Confirmed',
+    hearsayStruck: 'Wrong',
+    hearsayHeading: 'What you were told',
+    // the debrief reads in the past tense: <text> is the item's reported-speech line, so it reads "Ada Quill says ... That was wrong."
+    // (an item may carry its own `debriefText`, which ships with the reveal only, to say it in the past: "Harriet told you Delphine posts under her own name. She doesn't.")
+    hearsayLie: '<text> That was wrong.',
     heldNone: 'Nothing on <name>.',
     headingWhy: 'Why',
     headingNote: 'Your note',

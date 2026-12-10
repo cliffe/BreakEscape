@@ -69,6 +69,7 @@ module BreakEscape
       social = filtered['social']
       return unless social.is_a?(Hash) && social['intelFacts'].is_a?(Hash)
 
+      social['intelFacts'].each_value { |e| BreakEscape::DeductionRoutes.strip_debrief_text!(e) }
       earned = earned_fact_ids
       (award_source_fact_ids - earned).each { |f| social['intelFacts'].delete(f) }
     end
@@ -86,6 +87,7 @@ module BreakEscape
 
         entry = facts[id].deep_dup
         BreakEscape::AuthorNotes.strip_notes!(entry, BreakEscape::ScenarioSchema.at('#/definitions/socialIntelFact'))
+        BreakEscape::DeductionRoutes.strip_debrief_text!(entry)
         out[id] = entry
       end
     end

@@ -63,7 +63,9 @@ const scenario = () => ({
             careers_attachment: { text: 'Chris takes .odt and .docx files.', subject: 'hampshire' },
             hampshire_cv_backlog: { text: 'Chris is behind on CVs.', subject: 'hampshire' },
             lord_intern: { text: 'Sofia is a new intern.', subject: 'lord' },
-            lord_portal: { text: 'Sofia uses a staff payroll portal.', subject: 'lord' }
+            lord_portal: { text: 'Sofia uses a staff payroll portal.', subject: 'lord' },
+            hs_pierce: { text: 'Chris Hampshire says Melanie Pierce works in Finance.', label: 'Chris says: Melanie is in Finance', subject: 'pierce', source: 'hampshire', hearsay: { suspect: 'pierce', clue: 'role', source: 'hampshire' } },
+            hs_blank: { text: '', label: 'Chris says: blank', subject: 'pierce', source: 'hampshire', hearsay: { suspect: 'pierce', clue: 'role', source: 'hampshire' } }
         },
         intelBoard: {
             people: ['pierce', 'hampshire', 'lord'],
@@ -105,6 +107,15 @@ test('grantFact sets se_intel_<id> once, emits, adds one note, syncs', () => {
     assert.equal(emitted.filter(([n]) => n === 'intel_collected').length, 1);
     assert.deepEqual(notes, [{ title: 'Evidence: Melanie Pierce', text: 'Melanie Pierce works in Finance.', important: false }]);
     assert.equal(syncs, 1);
+});
+
+test('the Noted toast label: hearsay shows its reported-speech text, a plain fact its label, blank hearsay falls back (MCI B R2 m1)', () => {
+    reset();
+    assert.equal(grantFact('hs_pierce').label, 'Chris Hampshire says Melanie Pierce works in Finance.');
+    assert.equal(grantFact('hampshire_careers').label, 'the careers inbox is open');
+    assert.equal(grantFact('hs_blank').label, 'Chris says: blank');
+    // the event keeps the authored label
+    assert.equal(emitted.find(([n, d]) => n === 'intel_collected' && d.id === 'hs_pierce')[1].label, 'Chris says: Melanie is in Finance');
 });
 
 test('a second grant is flip-only: no event, no note, no sync', () => {
@@ -248,4 +259,11 @@ test('evidence note title: the name when known, else the fact\'s own label, neve
     assert.equal(evidenceNoteTitle('a colleague', { label: "Jake's dog" }), "Evidence: Jake's dog");
     assert.equal(evidenceNoteTitle('a colleague', {}), 'Evidence: a colleague');
     assert.equal(evidenceNoteTitle('the company', { label: 'x' }), 'Evidence: the company');
+});
+
+test('a hearsay fact is filed under "Hearsay: <name>", never "Evidence:" (mistakes-cost review m4)', () => {
+    const { evidenceNoteTitle } = intel;
+    const hs = { label: 'Ada says: Ben was in the hall', hearsay: { suspect: 's', clue: 'c', source: 'p' } };
+    assert.equal(evidenceNoteTitle('Ben Rowe', hs), 'Hearsay: Ben Rowe');
+    assert.equal(evidenceNoteTitle('a colleague', hs), 'Hearsay: Ada says: Ben was in the hall');
 });

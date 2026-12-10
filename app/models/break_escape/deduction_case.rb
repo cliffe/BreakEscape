@@ -164,6 +164,8 @@ module BreakEscape
       end
       { 'suspects' => suspects, 'notes' => notes.map(&:deep_dup), 'favours' => favours,
         'closingLine' => config.dig('debrief', 'closingLine'),
+        # MCI B R2 (M1): the past-tense line of a hearsay item that proved false travels only here
+        'hearsayLines' => BreakEscape::DeductionRoutes.hearsay_debrief_lines(scenario_data),
         # EQ19: every cell, missed ones included, so the debrief names the clues the player missed
         'facts' => deduction_cell_entries(deduction_cell_ids, all: true) }
     end
@@ -190,6 +192,7 @@ module BreakEscape
       social = filtered['social']
       social['deduction'] = deduction_public_view(config)
       facts = social['intelFacts']
+      facts.each_value { |e| BreakEscape::DeductionRoutes.strip_debrief_text!(e) } if facts.is_a?(Hash)
       if facts.is_a?(Hash)
         earned = deduction_earned_cells
         (deduction_cell_ids - earned).each { |id| facts.delete(id) }
@@ -280,6 +283,7 @@ module BreakEscape
 
         entry = facts[id].deep_dup
         BreakEscape::AuthorNotes.strip_notes!(entry, BreakEscape::ScenarioSchema.at('#/definitions/socialIntelFact'))
+        BreakEscape::DeductionRoutes.strip_debrief_text!(entry)
         out[id] = entry
       end
     end

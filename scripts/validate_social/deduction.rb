@@ -114,6 +114,7 @@ module ValidateSocial
       issues.concat(dl42(d))
       issues.concat(dl43(d))
       issues.concat(dl44(d))
+      issues.concat(dl47(d))
       issues
     end
 
@@ -4326,6 +4327,136 @@ module ValidateSocial
                 'Keep every name and divert an already-called one to a line that says so, or gate the other channel after this menu.')
         end
       end
+    end
+
+    # ---- DL47: hearsay (mistakes-cost plan 6.1) --------------------------------------------------------------------
+
+    # An intel fact with a `hearsay` block is what one person says about a suspect: client-held and never graded. The
+    # block names a suspect of the case and a clue (and, when given, that clue's slot); the fact has no `deduction`
+    # block (the evaluator must never count it); the source is a social.people id; and the text is reported speech, so a
+    # false item never reads as plain fact: it opens with the source's name (full, or its first word) and a reporting verb.
+    HEARSAY_VERBS = %w[says said tells told claims claimed reckons reckoned thinks thought heard hears mentions mentioned
+                       swears swore reports reported insists insisted whispers whispered remembers remembered recalls
+                       recalled believes believed suspects suspected maintains maintained adds added].freeze
+
+    def self.dl47(d)
+      out = []
+      d.intel_facts.each do |id, f|
+        next unless f.is_a?(Hash) && f.key?('hearsay')
+
+        out.concat(dl47_fact(d, id, f))
+      end
+      out
+    end
+
+    def self.dl47_fact(d, id, fact)
+      h = fact['hearsay']
+      return [err("DL47: hearsay fact '#{id}' must have a `hearsay` object")] unless h.is_a?(Hash)
+
+      out = []
+      out << err("DL47: hearsay fact '#{id}' also has a `deduction` block; hearsay is never a cell (the evaluator would count it)") if fact.key?('deduction')
+      out << err("DL47: hearsay fact '#{id}' names suspect '#{h['suspect']}', which is not in social.deduction.suspects") unless d.suspects.include?(h['suspect'])
+      clue = d.clues[h['clue']]
+      if clue.nil?
+        out << err("DL47: hearsay fact '#{id}' names clue '#{h['clue']}', which is not in social.deduction.clues")
+      elsif h.key?('slot') && h['slot'] != clue['slot']
+        out << err("DL47: hearsay fact '#{id}' says slot '#{h['slot']}' but clue '#{h['clue']}' sits in slot '#{clue['slot']}'")
+      end
+      out << err("DL47: hearsay fact '#{id}' slot '#{h['slot']}' is not in social.deduction.slots") if h.key?('slot') && !d.slot_ids.include?(h['slot'])
+      source = d.people[h['source']]
+      if source.nil?
+        out << err("DL47: hearsay fact '#{id}' source '#{h['source']}' is not a social.people id")
+      end
+      out << err("DL47: hearsay fact '#{id}' subject '#{fact['subject']}' differs from hearsay.suspect '#{h['suspect']}'") if fact['subject'].is_a?(String) && fact['subject'] != h['suspect']
+      out << err("DL47: hearsay fact '#{id}' source '#{fact['source']}' differs from hearsay.source '#{h['source']}'") if fact['source'].is_a?(String) && fact['source'] != h['source']
+      out << err("DL47: hearsay fact '#{id}' has no se_intel_#{id} in globalVariables") unless d.declared?("se_intel_#{id}")
+      forms = source ? dl47_forms(source, d.npcs.find { |n| n['id'] == h['source'] }) : []
+      { 'text' => fact['text'], 'label' => fact['label'] }.each do |field, val|
+        if field == 'text' && (!val.is_a?(String) || val.strip.empty?)
+          out << err("DL47: hearsay fact '#{id}' needs a `text` in reported speech")
+        elsif val.is_a?(String) && !val.strip.empty? && source && !dl47_reported?(val, forms)
+          out << err("DL47: hearsay fact '#{id}' #{field} #{val.inspect} is a bare statement or has one in a later sentence (the label shows in the Noted toast). Write reported speech in one sentence: open with #{source['name'].to_s.inspect} (or its first name, surname or title and surname) and a reporting verb (#{HEARSAY_VERBS.first(6).join(', ')}, ...)")
+        end
+      end
+      if d.suspects.include?(h['suspect']) && clue && dl47_empty_state(d, h) != 'U'
+        out << warn_("DL47: hearsay fact '#{id}' is already #{dl47_empty_state(d, h) == 'T' ? 'inked' : 'struck'} with no cell held (#{h['suspect']} has #{dl47_empty_state(d, h) == 'T' ? 'a clue count that pigeonhole settles' : "no cell in slot '#{clue['slot']}'"}); the player gets a free answer when it is heard")
+      end
+      if d.ded['boardView'] != 'icons'
+        out << warn_("DL47: hearsay fact '#{id}' is granted but boardView is not \"icons\" and only the icon board draws hearsay; the pencils never show")
+      end
+      out
+    end
+
+    TITLES = %w[Prof Professor Dr Doctor Mr Mrs Ms Miss Mx Revd Rev Sir Dame Lord Lady Capt Captain Col Major Sgt].freeze
+    TITLE_RE = /\A(?:#{TITLES.join('|')})\.?\s+/i.freeze
+
+    # The ways a line may name its source: the person's name (and displayName, aliases and `forms` values) with the title
+    # dropped, then the first word, the last word, the first two words, the full name, and "Professor <last>".
+    def self.dl47_forms(person, npc = nil)
+      raws = [person['name'], person['displayName'], npc && npc['displayName']] + Array(person['aliases'])
+      forms = person['forms'].is_a?(Hash) ? person['forms'].values : []
+      out = forms.grep(String)
+      raws.grep(String).each do |raw|
+        full = raw.strip.sub(TITLE_RE, '')
+        toks = full.split(/\s+/)
+        next if toks.empty?
+
+        out.concat([raw.strip, full, toks.first, toks.last, toks.first(2).join(' ')])
+        out << "Professor #{toks.last}" if toks.size > 1
+      end
+      out.map(&:strip).reject(&:empty?).uniq
+    end
+
+    # Reported speech: the source's name in one of its forms (an optional title before it), then a reporting verb as the
+    # next word, then the claim in the same sentence: no bare statement after a sentence break, outside quoted speech.
+    def self.dl47_reported?(text, forms)
+      forms = Array(forms)
+      t = text.strip.sub(TITLE_RE, '')
+      verb_end = nil
+      forms.sort_by { |f| -f.size }.each do |f|
+        m = t.match(/\A#{Regexp.escape(f.sub(TITLE_RE, ''))}\s+(\w+)/i)
+        next unless m && HEARSAY_VERBS.include?(m[1].downcase)
+
+        verb_end = m.end(0)
+        break
+      end
+      return false unless verb_end
+
+      rest = dl47_unbreak(t[verb_end..])
+      !rest.match?(/[.!?]\s+[A-Z]/)
+    end
+
+    ABBREVIATIONS = %w[St Mt Jr Sr vs etc approx Ltd Inc Co Ave Rd Mr Mrs Ms Dr Prof Capt Col Sgt].freeze
+
+    # The claim with everything that is not a sentence break taken out of the break test (MCI B R2 m2): quoted speech in
+    # double or single (UK) quotes, an ellipsis, a title or common abbreviation, "9 p.m." and a single-letter initial.
+    # Apostrophes inside a word ("Ben's") never open a single-quoted span.
+    def self.dl47_unbreak(rest)
+      rest.gsub(/["\u201c][^"\u201d]*["\u201d]/, ' ')
+          .gsub(/(?<![[:alnum:]])['\u2018][^'\u2018\u2019]*['\u2019](?![[:alnum:]])/, ' ')
+          .gsub(/\.{2,}|\u2026/, ',')
+          .gsub(/\b([ap])\.m\./i, '\\1m')
+          .gsub(/\b(?:#{(TITLES + ABBREVIATIONS).join('|')})\./i) { |x| x.chomp('.') }
+          .gsub(/\b([A-Z])\./, '\\1')
+    end
+
+    # What the hearsay state would be with no cell held (the D.hearsayState rules on an empty held set): 'F' when the
+    # suspect has no cell in the clue's slot, 'T' when pigeonhole inks it at once, else 'U'.
+    def self.dl47_empty_state(d, hs)
+      clue = d.clues[hs['clue']]
+      return 'U' unless clue
+
+      slot = clue['slot']
+      total = Hash.new(0)
+      d.cells.each_value do |c|
+        cl = d.clues[c['clue']]
+        total[c['suspect']] += 1 if cl && cl['slot'] == slot
+      end
+      others = d.suspects.sum { |s| s == hs['suspect'] ? 0 : total[s] }
+      return 'T' if clue['count'].is_a?(Integer) && clue['count'] > others && total[hs['suspect']].positive?
+      return 'F' if total[hs['suspect']].zero?
+
+      'U'
     end
 
     # [{ suspect:, call:, where: }] for each JSON `verdict` action in a trigger or event mapping

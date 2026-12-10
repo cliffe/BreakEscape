@@ -535,6 +535,14 @@ export function renderIconBoard(root, model, handlers, st) {
                 if (i === rove) el.setAttribute('tabindex', '0');
                 box.appendChild(el);
             }
+            // hearsay on this suspect for this slot: pencilled until a confirmed cell backs it (inked) or contradicts it (struck)
+            for (const x of r.hearsay || []) {
+                if (x.slot !== hd.slot) continue;
+                box.appendChild(h('div', { class: `ded-hs ded-hs-${x.state}`, 'data-fact': x.fact, 'data-state': x.state, role: 'img', 'aria-label': x.aria, title: `${x.heard}: ${x.stateWord}` },
+                    okIcon(x.icon) ? pic(x.icon, 'ded-hs-icon') : h('span', { class: 'ded-hs-short', text: x.short || x.label }),
+                    h('span', { class: 'ded-hs-cap', text: x.heard }),
+                    h('span', { class: 'ded-hs-word', text: x.stateWord })));
+            }
             card.appendChild(box);
         }
         const mc = markCell(model, s, sx, r, handlers, pop, st);
