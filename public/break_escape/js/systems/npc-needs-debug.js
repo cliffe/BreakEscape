@@ -267,7 +267,7 @@ export class NpcNeedsDebug {
         const shown = [];
         for (const [id, s] of sys.states) {
             const sprite = mgr.getBehavior?.(id)?.sprite;
-            if (!sprite || !sprite.active || isGone(sprite) || !sprite.scene) { this._destroy(id); continue; }
+            if (!sprite || !sprite.active || isGone(sprite)) { this._destroy(id); continue; }
             const fresh = !this.panels.has(id) || this.panels.get(id).sprite !== sprite;
             const p = this._panel(id, sprite);
             if (redraw || fresh) {

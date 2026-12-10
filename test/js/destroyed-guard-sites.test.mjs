@@ -149,3 +149,17 @@ test('a picked-up-style inactive object in its scene is not "gone": allNpcSprite
     assert.equal(isGone(sprite), false);
     assert.deepEqual(gameFns.allNpcSprites().map((s) => s.npcId), ['n', 'other']);
 });
+
+test('removeNpcFromScene splices the sprite out of every room list, also after the NPC walked to another room', async () => {
+    setup();
+    // the sprite was created in r1 and stays in r1's list; the walker has since moved its roomId to r2
+    const r2 = { npcSprites: [makeNpc('r2other')] };
+    window.rooms = { r1: room, r2 };
+    window.npcManager = { getNPC: (id) => ({ displayName: id, roomId: 'r2', _sprite: undefined }) };
+    const list = room.npcSprites;
+    await bridge.removeNpcFromScene('n');
+    assert.equal(room.npcSprites, list, 'spliced in place');
+    assert.deepEqual(room.npcSprites.map((s) => s.npcId), ['other'], 'the ghost left the spawn-room list');
+    assert.equal(isGone(sprite), true, 'found through the room lists although roomId points elsewhere, and destroyed');
+    assert.deepEqual(r2.npcSprites.map((s) => s.npcId), ['r2other'], 'other lists are untouched');
+});
