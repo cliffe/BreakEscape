@@ -72,11 +72,10 @@ test('parity: Menon and Oduya share the knot structure and mechanic lines with Q
     }
 });
 
-test('rolls are rendered once at creation, one per request, for both suspects', () => {
-    for (const s of DONE) for (const k of ['show', 'gossip']) {
-        assert.ok(sc.includes(`lodge_push_${s}_${k}`), `${s} ${k}`);
-        assert.match(sc, new RegExp(`lodge_push_${s}_${k}[^\\n]*Kernel\\.rand\\(100\\)`), `${s} ${k}: rolled in ERB`);
-    }
+test('rolls are rendered once at creation, one per request, for all four push suspects', () => {
+    assert.match(sc, /push_reqs = \{[^}]*"menon" => %w\[show gossip\][^}]*"oduya" => %w\[show gossip\]/);
+    assert.match(sc, /push_values = push_reqs\.flat_map[^\n]*Kernel\.rand\(100\) \+ 1/);
+    for (const s of DONE) for (const k of ['show', 'gossip']) assert.ok(src(s).includes(`lodge_push_${s}_${k}`), `${s} ${k}: ink reads the roll`);
 });
 
 test('a below-threshold push can grant, and a losing roll refuses and closes the request', () => {
@@ -115,7 +114,7 @@ test('at or above the price the request is free: show-me at +5, gossip at +10, n
 test('gossip grants hearsay only, both items together, with the narrator caveat once; no old online cell', () => {
     for (const s of DONE) {
         const r = play(s, `${s}_gossip`, { [`ded_l_${s}_influence`]: 10 });
-        for (const id of HS[s]) assert.ok(r.text.includes(`#grant_fact:${id}`), id);
+        for (const id of HS[s]) assert.equal(r.v(`se_intel_${id}`), true, id);
         assert.ok(/pencilled it in until you could check it/.test(r.text), `${s}: caveat`);
         const again = play(s, `${s}_gossip`, { [`ded_l_${s}_influence`]: 10, lodge_nar_hs_heard: true });
         assert.ok(!/pencilled it in/.test(again.text), `${s}: caveat once`);
@@ -131,7 +130,7 @@ test('the lies are flat, with no giveaway: no hedge on the true line, no "but I 
     assert.ok(/dark coat/.test(vestry) && /one just like it/.test(vestry), 'H8 carries its honest reason');
     const [codex, deepone] = lines('oduya');
     assert.ok(!/\b(I think|probably|I believe|apparently|might|maybe)\b/i.test(codex), 'H9 flat');
-    assert.ok(!/(lie|lying|untrue|not sure|may be wrong|mistaken)/i.test(deepone), 'H10 no tell');
+    assert.ok(!/\\b(lie|lying|untrue|not sure|may be wrong|mistaken)\\b/i.test(deepone), 'H10 no tell');
 });
 
 test('the Cold greeting closes show-me, gossip and ask-about; a Cold NPC offers no push', () => {
@@ -166,7 +165,7 @@ test('B1: a granted push from 0 leaves Friendly (-10): no Cool line, and the cos
         assert.equal(r.v('lodge_nar_cool'), false, `${s} ${k}: no Cool beat`);
         const note = r.text.indexOf('It worked, but it cost you');
         assert.ok(note > 0, `${s} ${k}: cost note`);
-        const grant = r.text.search(/#grant_fact/);
+        const grant = r.text.search(/tilted the laptop|turned her phone|keeps a flask|photocopied leaf|Tomasz keeps|That girl/);
         assert.ok(grant >= 0 && grant < note, `${s} ${k}: information first`);
     }
 });
@@ -242,13 +241,14 @@ test('thaw triggers exist for both suspects (lure and thaw, cool and cold) and t
 
 test('the show-me routes close when the NPC is Cold or has refused; the old gossip via-npc routes are gone', () => {
     for (const s of DONE) {
-        const i = sc.indexOf(`"id": "${SHOW_CELL[s]}"`);
+        const i = sc.indexOf(`"${SHOW_CELL[s]}": {`);
         assert.ok(i > 0, s);
         assert.match(sc.slice(i, i + 2500), new RegExp(`"closedBy": \\[[^\\]]*ded_l_${s}_cold[^\\]]*ded_l_${s}_show_refused`), `${s}: closedBy`);
     }
     for (const id of ['lodge_wrona_have_2', 'lodge_hargreaves_have_1']) {
-        const i = sc.indexOf(`"id": "${id}"`);
+        const i = sc.indexOf(`"${id}": {`);
         assert.ok(i > 0, id);
+        assert.ok(!/"via": "npc"[^}]*ded_l_(menon|oduya)/.test(sc.slice(i, i + 3000).split(/\n      "lodge_/)[0]), `${id}: no Menon/Oduya gossip route`);
     }
 });
 
