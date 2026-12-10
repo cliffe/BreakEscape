@@ -106,6 +106,7 @@ const body = [
     src.match(/^const NPC_RETRY_OFFSET = \d+;$/m)[0],
     'let npcRetry = { used: false, stepAt: 0, sawMove: false };',
     stmtSource('const pendingNpcTalk = createPendingTapUse({'),
+    stmtSource('const pendingDoorUse = createPendingTapUse({'),
     src.match(/^const RETRY_GRACE_MS = \d+;$/m)[0],
     'let overlapRetry = { stand: null, used: false };',
     stmtSource('const pendingOverlapWalk = createPendingTapUse({'),
