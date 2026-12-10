@@ -136,6 +136,22 @@ export function setDoorwayProvider(fn) { doorwayProvider = typeof fn === 'functi
 const DOOR_HALF_WIDTH = 16;  // a door tile
 const DOOR_DEPTH = 32;       // along the wall: its two wall rows / the wall tile either side
 
+/**
+ * The door gaps of a room as padded rects ({ left, right, top, bottom }): where the doorway sits in its wall,
+ * plus `pad` px on every side. Used to keep a waiting fighter out of a doorway (attack tokens, slice 5).
+ */
+export function doorGapRects(roomId, pad = 0) {
+    if (!doorwayProvider || !roomId) return [];
+    let doors;
+    try { doors = doorwayProvider(roomId) || []; } catch (e) { return []; }
+    return doors.map(d => {
+        const side = d.direction === 'east' || d.direction === 'west';
+        const hw = side ? DOOR_DEPTH : DOOR_HALF_WIDTH;
+        const hh = side ? DOOR_HALF_WIDTH : DOOR_DEPTH;
+        return { left: d.x - hw - pad, right: d.x + hw + pad, top: d.y - hh - pad, bottom: d.y + hh + pad };
+    });
+}
+
 /** Does the segment a-b touch the axis-aligned rect (Liang-Barsky)? */
 function segmentHitsRect(a, b, r) {
     let t0 = 0, t1 = 1;

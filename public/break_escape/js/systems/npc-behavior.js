@@ -3238,6 +3238,38 @@ export class NPCBehavior {
         // chasing, so the path takes it round to the player instead of freezing it in place
         const reachable = window.npcCombat?.canReachPlayer ? window.npcCombat.canReachPlayer(this.sprite) : true;
 
+        // Attack tokens (slice 5): with every token held by others, a fighter waits at attackRange + 32 px facing the
+        // player (never in a door gap) instead of crowding in
+        const hold = distance > 0 && !style.flees && window.npcCombat?.holdPlan
+            ? window.npcCombat.holdPlan(this.npcId, { x: hnx, y: hny }, playerPos, attackRange, this.roomId,
+                (x, y) => pathfindingManager?.hasWorldPhysicsLineOfSight ? !pathfindingManager.hasWorldPhysicsLineOfSight(hnx, hny, x, y) : false)
+            : null;
+        if (hold && (hold.atSpot || hold.spot)) {
+            this.chasePath = [];
+            this.chasePathIndex = 0;
+            this.direction = this.calculateDirection(dx, dy);
+            if (hold.atSpot) {
+                this.sprite.body.setVelocity(0, 0);
+                this.isMoving = false;
+                if (window.npcCombat?.isGuarding?.(this.npcId)) this.showGuardPose();
+                else this.playAnimation('idle', this.direction);
+            } else {
+                const sx = hold.spot.x - hnx, sy = hold.spot.y - hny;
+                const sd = Math.hypot(sx, sy);
+                if (sd < 6) {
+                    this.sprite.body.setVelocity(0, 0);
+                    this.isMoving = false;
+                    this.playAnimation('idle', this.direction);
+                } else {
+                    this.sprite.body.setVelocity((sx / sd) * chaseSpeed, (sy / sd) * chaseSpeed);
+                    this.direction = this.calculateDirection(sx, sy);
+                    this.playAnimation('walk', this.direction);
+                    this.isMoving = true;
+                }
+            }
+            return true;
+        }
+
         // If in attack range, try to attack
         if (distance <= attackRange && reachable) {
             // Stop moving and clear chase path

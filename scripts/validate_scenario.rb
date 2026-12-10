@@ -711,6 +711,17 @@ def check_fight_difficulty(json_data)
   ["❌ ERROR: combat.fightDifficulty must be \"story\", \"standard\" or \"hard\" (got #{v.inspect})"]
 end
 
+# combat.maxAttackers (attack tokens, slice 5) must be a whole number from 1 to 8 (systems/attack-tokens.js).
+def check_max_attackers(json_data)
+  combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
+  return [] unless combat.is_a?(Hash) && combat.key?('maxAttackers')
+
+  v = combat['maxAttackers']
+  return [] if v.is_a?(Integer) && v.between?(1, 8)
+
+  ["❌ ERROR: combat.maxAttackers must be a whole number from 1 to 8 (got #{v.inspect})"]
+end
+
 # behavior.hostile.poise (0 to 200) and staggerMs (200 to 2000) of combat rework slice 2, and guardReactivity (0 to 1)
 # and guardBreakAt (20 to 400) of slice 3. A guarded NPC's
 # wind-up is armoured, so a poise value on it has no effect.
@@ -10749,6 +10760,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_retired_keys') { check_retired_keys(json_data) }
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
+  run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_hostile_poise') { check_hostile_poise(json_data) }
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }

@@ -68,4 +68,23 @@ class ValidateFightDifficultyTest < ActiveSupport::TestCase
       assert_no_match(/hostile\.(guardReactivity|guardBreakAt)/, validator_output(path))
     end
   end
+
+  test 'the schema declares combat.maxAttackers and the validator accepts 1 to 8 only' do
+    prop = schema.dig('properties', 'combat', 'properties', 'maxAttackers')
+    assert prop, 'combat.maxAttackers declared'
+    assert_equal 'integer', prop['type']
+    assert_equal [1, 8], [prop['minimum'], prop['maximum']]
+    base = File.read(File.join(ROOT, 'scenarios/m01_first_contact/scenario.json.erb'))
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'scenario.json.erb')
+      [0, 9, 2.5, '"two"'].each do |bad|
+        File.write(path, base.sub('"fightDifficulty": "story"', %("fightDifficulty": "story", "maxAttackers": #{bad})))
+        assert_match(/combat\.maxAttackers must be a whole number from 1 to 8/, validator_output(path), bad.to_s)
+      end
+      [1, 3, 8].each do |good|
+        File.write(path, base.sub('"fightDifficulty": "story"', %("fightDifficulty": "story", "maxAttackers": #{good})))
+        assert_no_match(/maxAttackers/, validator_output(path), good.to_s)
+      end
+    end
+  end
 end

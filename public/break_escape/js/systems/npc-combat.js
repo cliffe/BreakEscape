@@ -7,9 +7,10 @@ import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { applyKnockback } from '../utils/knockback.js';
 import { getNPCDirection } from './npc-sprites.js';
 import { playerCanBeAttacked, attacksPausedByUI, minigameBlocksAttacks, ATTACK_RESUME_GRACE_MS } from './npc-attack-guard.js';
-import { feetClear, playerFeet } from './interaction-walls.js';
+import { feetClear, playerFeet, doorGapRects } from './interaction-walls.js';
 import { overheadLift } from '../utils/constants.js';
 import { animRemainingMs } from './parry.js';
+import { AttackTokens, resolveMaxAttackers, holdDistance, holdSpot, inAnyRect } from './attack-tokens.js';
 import { hitStop, parryFeedback } from './combat-feedback.js';
 import { resolveFightStyle, npcIsGuarding, blockedDamage, facingCovers, resolvePoise, resolveStaggerMs, restAfterSwing, restJitterFactor, resolveGuardReactivity, resolveGuardBreakAt, seededUnit, shouldReactGuard, strainAfter } from './fight-styles.js';
 
@@ -103,6 +104,17 @@ export class NPCCombat {
     // early goes through cancelAttack, so no timer or listener of a dead attack can land damage.
     this.attacks = new Map();
     this.attackSeq = 0;
+    // Attack tokens (slice 5): at most maxAttackers authored fighters hold a melee wind-up at once. The count is read
+    // every time, so the Story toggle applies at once; a scenario's combat.maxAttackers wins over the dial.
+    this.attackTokens = new AttackTokens({
+      getMax: () => resolveMaxAttackers({
+        storyToggle: window.beStoryMode === true,
+        scenarioValue: window.gameScenario?.combat?.maxAttackers,
+        dialValue: COMBAT_CONFIG.fightDifficulty?.[window.npcHostileSystem?.fightDifficulty?.() || 'standard']?.maxAttackers
+      }),
+      hasOpenRecord: (id) => this.attacks.has(id),
+      now: () => this.sceneNow()
+    });
     // Debug counters: npcId -> one fixed shape, each attack counted once when its record closes.
     this.outcomes = new Map();
 
@@ -155,6 +167,7 @@ export class NPCCombat {
     const rec = this.attacks.get(npcId);
     if (!rec) return null;
     this.attacks.delete(npcId);
+    this.attackTokens.release(npcId); // every way a record closes comes through here
     rec.windupTimer?.remove?.();
     rec.safetyTimer?.remove?.();
     rec.landTimer?.remove?.();
@@ -432,6 +445,7 @@ export class NPCCombat {
     this.counterDueAt.delete(npcId);
     this.hitHistory.delete(npcId);
     this.strain.delete(npcId);
+    this.attackTokens.release(npcId);
   }
 
   /**
@@ -451,6 +465,35 @@ export class NPCCombat {
   /** An NPC with no authored behavior.hostile block (every ca* episode person): it keeps the pre-rework timing. */
   isBystander(npcId) {
     return window.npcHostileSystem?.getState?.(npcId)?.bystander !== false;
+  }
+
+  /** Does this NPC's melee wind-up take an attack token? Authored fighters only. */
+  needsToken(npcId) {
+    return !this.isBystander(npcId);
+  }
+
+  /**
+   * The token-less hold (slice 5). Null when the NPC may carry on as it was (bystander, holds or can take a token,
+   * or is still far off). Otherwise { spot, atSpot }: the NPC waits at attackRange + 32 px from the player, never in
+   * a door gap. `spot` is null when no spot could be found (it carries on); `atSpot` means it is already there and
+   * only needs to stand, facing the player.
+   * @param {string} npcId
+   * @param {{x:number,y:number}} pos body centre of the NPC
+   * @param {{x:number,y:number}} playerPos
+   * @param {number} attackRange
+   * @param {string} roomId the NPC's room (for its door gaps)
+   * @param {(x:number,y:number)=>boolean} [blocked] extra rejection of a candidate spot (a wall)
+   */
+  holdPlan(npcId, pos, playerPos, attackRange, roomId, blocked) {
+    if (!this.needsToken(npcId) || this.attackTokens.canAcquire(npcId)) return null;
+    const dist = Math.hypot(playerPos.x - pos.x, playerPos.y - pos.y);
+    const holdD = holdDistance(attackRange);
+    if (dist > holdD + 6) return null; // still on its way in: it keeps chasing until it reaches the ring
+    const gaps = doorGapRects(roomId, 8);
+    const inGap = inAnyRect(pos.x, pos.y, gaps);
+    if (!inGap && dist >= holdD - 8) return { spot: null, atSpot: true };
+    const spot = holdSpot(pos, playerPos, attackRange, { gapRects: gaps, blocked });
+    return { spot, atSpot: false };
   }
 
   /** The rest after this NPC's swing, with the seeded jitter for its attack count. */
@@ -581,6 +624,8 @@ export class NPCCombat {
     if (!opts.counter && now < (this.restUntil.get(npcId) || 0)) return false;
     // A raised reactive guard holds the NPC's ordinary swing back until it drops, so a guard ends in its counter-jab and not in a swing that cancels it
     if (!opts.counter && this.reactiveGuardActive(npcId)) return false;
+    // A melee wind-up by an authored NPC needs a token (slice 5); bystanders and counter-jabs take none
+    if (!opts.counter && this.needsToken(npcId) && !this.attackTokens.canAcquire(npcId)) return false;
     return true;
   }
 
@@ -680,6 +725,7 @@ export class NPCCombat {
     const rec = { id, kind, phase: 'windup', windupTimer: null, safetyTimer: null, landTimer: null,
       onComplete: null, animSprite: null, startedAt: this.sceneNow(), landAt: null, windupMs: windup, swingStartedAt: null };
     this.attacks.set(npcId, rec);
+    if (kind === 'melee' && this.needsToken(npcId)) this.attackTokens.acquire(npcId);
     this.countOutcome(npcId, 'started');
 
     // Play attack animation after windup, unless the attack was called off meanwhile
