@@ -96,12 +96,12 @@ const paneState = () => window.__test.lockStep.state();
 // ---- gated doors, from the bootstrap, through the real doors.js --------------------------------
 const fakeSprite = (x, y) => {
     const s = {
-        x, y, active: true, destroyed: false,
+        x, y, active: true, scene: {}, destroyed: false,
         setFrame() { return s; }, setFlipX() { return s; }, setOrigin() { return s; }, setDepth() { return s; },
         setAlpha() { return s; }, setVisible() { return s; }, setActive(v) { s.active = v; return s; },
         play() { return s; }, setPosition() { return s; }, fillStyle() { return s; }, fillRect() { return s; },
         on() { return s; }, once() { return s; },
-        destroy() { s.destroyed = true; }
+        destroy() { s.destroyed = true; s.active = false; s.scene = undefined; }
     };
     return s;
 };
