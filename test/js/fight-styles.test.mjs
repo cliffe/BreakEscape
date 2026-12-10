@@ -5,19 +5,18 @@
 // Run with: node --test test/js/fight-styles.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { engineModuleUrl } from './helpers/engine-module-url.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
-const dir = mkdtempSync(join(tmpdir(), 'fight-styles-'));
-writeFileSync(join(dir, 'fight-styles.mjs'), readFileSync(join(js, 'systems/fight-styles.js'), 'utf8'));
 const {
     resolveFightStyle, npcIsGuarding, blockedDamage, facingCovers, directionToward,
-    nextComboStep, PUNCH_COMBO, COMBO_WINDOW_MS, pickFleeHeading, DEFAULT_FIGHT_STYLE
-} = await import(pathToFileURL(join(dir, 'fight-styles.mjs')).href);
+    nextComboStep, PUNCH_COMBO, COMBO_WINDOW_MS, pickFleeHeading, DEFAULT_FIGHT_STYLE,
+    resolvePoise, resolveStaggerMs
+} = await import(engineModuleUrl('systems/fight-styles.js'));
 
 test('an unknown or missing style is the brawler, which fights as NPCs always did', () => {
     for (const name of [undefined, null, '', 'ninja', 42]) {
@@ -144,14 +143,16 @@ test('wiring: NPC combat uses the style and the player block', () => {
 
     const pc = readFileSync(join(js, 'systems/player-combat.js'), 'utf8');
     assert.match(pc, /npcCombat\?\.isGuarding\?\.\(npcId\)/);
-    // Armoured or KO'd foes get no knockback; the guard wraps the punchKnockbackFor routing, and both
-    // the configured and the default knockback sit inside it.
-    const kbBlock = pc.match(/window\.player && !isKO && !armoured\) \{([\s\S]*?)\n    \}/);
-    assert.ok(kbBlock, 'knockback is guarded by !isKO && !armoured');
+    // Armoured or KO'd foes get no knockback, nor one that holds its swing (a 'flash'); the push runs in
+    // one closure (so it can start when the hit-stop ends), and both the configured and the default
+    // knockback sit inside it.
+    assert.match(pc, /const pushes = !!npcSprite && !isKO && mode !== 'flash'/);
+    const kbBlock = pc.match(/const push = \(\) => \{([\s\S]*?)\n    \};/);
+    assert.ok(kbBlock, 'the push is one closure, started only when pushes is true');
     assert.match(kbBlock[1], /punchKnockbackFor\(window\.gameScenario\)/);
     assert.match(kbBlock[1], /applyKnockback\(npcSprite, window\.player\.x, window\.player\.y, kb\.strength, kb\.duration\)/);
     assert.match(kbBlock[1], /else applyKnockback\(npcSprite, window\.player\.x, window\.player\.y\)/);
-    assert.equal(pc.match(/applyKnockback\(npcSprite/g).length, 2, 'no unguarded applyKnockback on the punch path');
+    assert.equal(pc.match(/applyKnockback\(npcSprite/g).length, 3, 'no applyKnockback on the punch path outside the push closure (break, configured, default)');
 });
 
 test('wiring: a punch waits out the recovery of the one before it, so the cross is reachable', () => {
@@ -171,4 +172,24 @@ test('wiring: a punch waits out the recovery of the one before it, so the cross 
 test('a guarded boss stays open long enough after its swing for the whole combo', () => {
     // Three presses ~0.4 s apart land at about 0, 0.4 and 0.8 s (confirmation playtest)
     assert.ok(resolveFightStyle('guarded').recoveryMs >= 900);
+});
+
+test('slice 2 style table: poise and stagger per style (brawler 25/700, guarded unbreakable/900, slugger 30/1000, cower 0/400)', () => {
+    const t = (n) => resolveFightStyle(n);
+    assert.deepEqual([t('brawler').poise, t('brawler').staggerMs], [25, 700]);
+    assert.deepEqual([t('guarded').poise, t('guarded').staggerMs], [0, 900]);
+    assert.deepEqual([t('slugger').poise, t('slugger').staggerMs], [30, 1000]);
+    assert.deepEqual([t('cower').poise, t('cower').staggerMs], [0, 400]);
+    // a cross (30) breaks a brawler and a slugger; a jab (10) alone never does
+    assert.ok(30 >= t('brawler').poise && 30 >= t('slugger').poise && 10 < t('brawler').poise);
+});
+
+test('resolvePoise: the NPC value wins, the dial scales it, a guarded style is always 0', () => {
+    assert.equal(resolvePoise(resolveFightStyle('brawler'), {}), 25);
+    assert.equal(resolvePoise(resolveFightStyle('brawler'), { poise: 40 }), 40);
+    assert.equal(resolvePoise(resolveFightStyle('brawler'), { poise: 0 }), 0);
+    assert.equal(resolvePoise(resolveFightStyle('brawler'), {}, 0.5), 12.5);
+    assert.equal(resolvePoise(resolveFightStyle('guarded'), { poise: 40 }), 0);
+    assert.equal(resolveStaggerMs(resolveFightStyle('brawler'), { staggerMs: 1200 }), 1200);
+    assert.equal(resolveStaggerMs(resolveFightStyle('slugger'), {}), 1000);
 });

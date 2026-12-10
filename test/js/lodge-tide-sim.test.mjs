@@ -24,7 +24,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const erbSource = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
 function renderLodge(replace) {
     const src = replace ? erbSource.replace(replace[0], replace[1]) : erbSource;
-    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8' });
+    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout);
 }

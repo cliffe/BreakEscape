@@ -8,6 +8,8 @@ import { overheadLift } from '../utils/constants.js';
 import { applyKnockback, punchKnockbackFor } from '../utils/knockback.js';
 import { wallClearFrom, playerFeet } from './interaction-walls.js';
 import { nextComboStep, PUNCH_COMBO, directionToward, blockedDamage } from './fight-styles.js';
+import { hitStop, poiseBreak } from './combat-feedback.js';
+import { attacksPausedByUI } from './npc-attack-guard.js';
 
 /**
  * True when the scenario turns player attacks off (top-level
@@ -43,7 +45,7 @@ function isStaticNpc(npcId, npcSprite) {
  * Shared by the ordinary swing and the fresh hit after a deduction fight confirm (EP1), which
  * re-checks that the NPC can still be hit (not KO, not koImmune) and reads its hostility afresh.
  */
-export function landPunch(combat, npcId, damage, wasHostile, npcSprite) {
+export function landPunch(combat, npcId, damage, wasHostile, npcSprite, kind) {
   const hostile = window.npcHostileSystem;
   if (!hostile) return;
   if (wasHostile === undefined) {
@@ -69,7 +71,7 @@ export function landPunch(combat, npcId, damage, wasHostile, npcSprite) {
   }
 
   // Damage the NPC (now hostile or was already hostile)
-  if (damage > 0) combat.applyDamage(npcId, damage);
+  if (damage > 0) combat.applyDamage(npcId, damage, kind);
 }
 
 /** The punch cone's origin: the player's foot / collision-box centre, not the sprite centre (EP1-R2-1). */
@@ -548,7 +550,7 @@ export class PlayerCombat {
             if (!r || r.started !== true) return;
             // The confirm can stay up while the suspect walks off: the verdict stands and the fight is on,
             // but the fresh hit only lands when they are still in reach (EP1-R1-3)
-            if (this.stillInReach(nearest.npcSprite, punchRange)) landPunch(this, nearest.npcId, punchDamage, undefined, nearest.npcSprite);
+            if (this.stillInReach(nearest.npcSprite, punchRange)) landPunch(this, nearest.npcId, punchDamage, undefined, nearest.npcSprite, this.currentPunch);
             else landPunch(this, nearest.npcId, 0, undefined, nearest.npcSprite);
           }).catch((e) => console.warn('Fight confirm failed', e));
         }
@@ -557,7 +559,7 @@ export class PlayerCombat {
     }
 
     for (const h of hits) {
-      landPunch(this, h.npcId, punchDamage, h.isHostile, h.npcSprite);
+      landPunch(this, h.npcId, punchDamage, h.isHostile, h.npcSprite, this.currentPunch);
       hitCount++;
     }
 
@@ -780,8 +782,9 @@ export class PlayerCombat {
    * Apply damage to NPC
    * @param {string|Object} npcIdOrNPC - NPC ID string or NPC object
    * @param {number} damage - Damage amount
+   * @param {string} [kind] - the punch that landed: 'jab' or 'cross' (poise damage and hit-stop); defaults to the current punch
    */
-  applyDamage(npcIdOrNPC, damage) {
+  applyDamage(npcIdOrNPC, damage, kind) {
     if (!window.npcHostileSystem) return;
 
     // Get npcId
@@ -809,13 +812,15 @@ export class PlayerCombat {
       npcSprite = npcIdOrNPC.sprite;
     }
 
-    // A guarded fighter (fight-styles.js) takes a fifth of the punch on its
-    // guard and isn't pushed back; one that is armoured in its windup takes
-    // the full punch but carries on with its swing
-    const guarded = window.npcCombat?.isGuarding?.(npcId) === true;
-    const armoured = !guarded && window.npcCombat?.isArmoured?.(npcId) === true;
+    const npcCombat = window.npcCombat;
+    const punchKind = kind || this.currentPunch || 'jab';
+
+    // Rule 1: a guarded fighter (fight-styles.js) takes a fifth of the punch on its guard and isn't pushed
+    // back; one that is armoured in its windup takes the full punch but carries on with its swing
+    const guarded = npcCombat?.isGuarding?.(npcId) === true;
+    const armoured = !guarded && npcCombat?.isArmoured?.(npcId) === true;
     if (guarded) {
-      damage = blockedDamage(damage, window.npcCombat.styleFor(npcId).guardDamageScale);
+      damage = blockedDamage(damage, npcCombat.styleFor(npcId).guardDamageScale);
     }
 
     // Apply damage
@@ -830,42 +835,80 @@ export class PlayerCombat {
       return;
     }
 
-    // Play hit animation if available (only if not KO - death anim takes
-    // priority; not while armoured, which would cut its swing short)
-    if (npcSprite && !isKO && !armoured) {
+    // How the punch is taken (rules 2 to 6, COMBAT_PLAN slice 2). Only an authored hostile NPC follows them; a
+    // bystander (a calm NPC punched into a fight, no hostile block) keeps the old rule: hit animation, push,
+    // swing cancelled. Outcomes: 'flash' (full damage, hit-flash only), 'break' (poise broke: stagger),
+    // 'hit' (hit animation and a push; rule 6 limits it to one push per pushCooldownMs).
+    let mode = 'hit';
+    if (!isKO) {
+      if (armoured) {
+        mode = 'flash';
+      } else if (window.npcHostileSystem?.getState?.(npcId)?.bystander === false && npcCombat) {
+        if (npcCombat.isStaggered?.(npcId)) mode = 'flash';                                // rule 2
+        else if (window.npcAreaAttacks?.isWindingUp?.(npcId)) mode = 'flash';              // rule 3
+        else if (npcCombat.isInSwing?.(npcId)) mode = 'flash';                             // rule 4: committed
+        else if (npcCombat.isInWindup?.(npcId)) {                                          // rule 5
+          const poise = npcCombat.poiseHit?.(npcId, punchKind);
+          mode = poise === 'broken' ? 'break' : poise === 'held' ? 'flash' : 'hit';
+        } else {
+          mode = npcCombat.claimPush?.(npcId) === false ? 'flash' : 'hit';
+        }
+      }
+    }
+
+    // Play hit animation if available (only if not KO - death anim takes priority; not when the swing
+    // goes on: a flash leaves the animation alone)
+    if (npcSprite && !isKO && mode !== 'flash') {
       // A hit that replaces the swing's animation calls the swing off (one route, with its record)
-      if (this.playHitAnimation(npcSprite, npcId)) window.npcCombat?.cancelSwingOnHit?.(npcId);
+      if (this.playHitAnimation(npcSprite, npcId) && mode === 'hit') npcCombat?.cancelSwingOnHit?.(npcId);
     }
 
     // A knockout ends any swing still in flight (its record, timers and listener); the punch defused it, so it counts as a hit
-    if (isKO) window.npcCombat?.cancelAttack?.(npcId, 'ko');
+    if (isKO) npcCombat?.cancelAttack?.(npcId, 'ko');
 
     // Visual + audio feedback on hit
-    if (npcSprite && window.spriteEffects) {
-      window.spriteEffects.flashDamage(npcSprite);
-    }
-    if (!isKO && window.soundManager) {
-      window.soundManager.play('hit_impact');
-      // Play gender-matched grunt for the NPC being hit
-      const npcData = window.npcManager?.getNPC(npcId);
-      const isFemale = npcData?.spriteSheet?.startsWith('female_');
-      const isHeavyHit = damage > 5;
-      const gruntKey = isFemale
-        ? (isHeavyHit ? 'grunt_female_heavy' : 'grunt_female_soft')
-        : (isHeavyHit ? 'grunt_male_heavy'   : 'grunt_male_soft');
-      window.soundManager.play(gruntKey);
+    if (mode === 'break') {
+      poiseBreak(npcSprite, damage, { effects: window.spriteEffects, sound: window.soundManager, numbers: window.damageNumbers, y: npcSprite.y - 30 - overheadLift(npcSprite) });
+    } else {
+      if (npcSprite && window.spriteEffects) {
+        window.spriteEffects.flashDamage(npcSprite);
+      }
+      if (!isKO && window.soundManager) {
+        window.soundManager.play('hit_impact');
+        // Play gender-matched grunt for the NPC being hit
+        const npcData = window.npcManager?.getNPC(npcId);
+        const isFemale = npcData?.spriteSheet?.startsWith('female_');
+        const isHeavyHit = damage > 5;
+        const gruntKey = isFemale
+          ? (isHeavyHit ? 'grunt_female_heavy' : 'grunt_female_soft')
+          : (isHeavyHit ? 'grunt_male_heavy'   : 'grunt_male_soft');
+        window.soundManager.play(gruntKey);
+      }
+      // Damage numbers
+      if (npcSprite && window.damageNumbers) {
+        window.damageNumbers.show(npcSprite.x, npcSprite.y - 30 - overheadLift(npcSprite), damage, 'damage');
+      }
     }
 
-    // Damage numbers
-    if (npcSprite && window.damageNumbers) {
-      window.damageNumbers.show(npcSprite.x, npcSprite.y - 30 - overheadLift(npcSprite), damage, 'damage');
-    }
-
-    // Knockback (only if NPC is not KO, nor armoured in its windup)
-    if (npcSprite && window.player && !isKO && !armoured) {
+    // Knockback (only if NPC is not KO, nor armoured, nor holding its swing). It starts when the hit-stop ends,
+    // so the room clamp in applyKnockback watches the whole push.
+    const push = () => {
+      if (!npcSprite || npcSprite.destroyed || !window.player) return;
       const kb = punchKnockbackFor(window.gameScenario);
-      if (kb) applyKnockback(npcSprite, window.player.x, window.player.y, kb.strength, kb.duration);
+      if (mode === 'break') {
+        const strength = Math.min(kb ? kb.strength : 120, 120); // a short push
+        applyKnockback(npcSprite, window.player.x, window.player.y, strength, kb ? kb.duration : 250);
+      } else if (kb) applyKnockback(npcSprite, window.player.x, window.player.y, kb.strength, kb.duration);
       else applyKnockback(npcSprite, window.player.x, window.player.y);
+    };
+    const pushes = !!npcSprite && !isKO && mode !== 'flash';
+    if (npcSprite && !isKO) {
+      const hs = COMBAT_CONFIG.hitStop;
+      const ms = mode === 'break' ? hs.breakMs : punchKind === 'cross' ? hs.crossMs : hs.jabMs;
+      // A bystander keeps today's hit resolution exactly: its push starts at once, only the animation is held (R1 m2)
+      const bystander = window.npcHostileSystem?.getState?.(npcId)?.bystander !== false;
+      if (bystander && pushes) push();
+      hitStop([npcSprite], ms, pushes && !bystander ? push : null, { timeApi: this.scene?.time, paused: attacksPausedByUI() });
     }
 
     // Screen shake (light)

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { engineModuleUrl, STUB_KNOCKBACK, STUB_OVERHEAD, STUB_NPC_SPRITES } from './helpers/engine-module-url.mjs';
 import { tmpdir } from 'node:os';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -131,26 +132,10 @@ test('the 80px deep_one atlas (feetY 76, padding -1) sits the same 11px under it
 });
 
 // ---- A punch on a held boss (npc-hostile.js + player-combat.js)
-const configUrl = dataUrl(readFileSync(join(js, 'config/combat-config.js'), 'utf8'));
-const eventsUrl = dataUrl(readFileSync(join(js, 'events/combat-events.js'), 'utf8'));
-const rd = (p) => dataUrl(readFileSync(join(js, p), 'utf8'));
-const hostileSrc = readFileSync(join(js, 'systems/npc-hostile.js'), 'utf8')
-    .split("'../config/combat-config.js'").join(`'${configUrl}'`)
-    .split("'../utils/constants.js'").join(`'${dataUrl('export const overheadLift = () => 0;')}'`)
-    .split("'../events/combat-events.js'").join(`'${eventsUrl}'`)
-    .split("'../utils/global-condition.js'").join(`'${rd('utils/global-condition.js')}'`)
-    .split("'./hostile-config.js'").join(`'${rd('systems/hostile-config.js')}'`)
-    .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`)
-    .split("'./interaction-walls.js'").join(`'${rd('systems/interaction-walls.js')}'`);
-const { initNPCHostileSystem } = await import(dataUrl(hostileSrc));
+const { initNPCHostileSystem } = await import(engineModuleUrl('systems/npc-hostile.js', { stubs: { 'utils/constants.js': STUB_OVERHEAD, 'systems/npc-sprites.js': STUB_NPC_SPRITES } }));
 const sys = initNPCHostileSystem();
-const combatSrc = readFileSync(join(js, 'systems/player-combat.js'), 'utf8')
-    .split("'../config/combat-config.js'").join(`'${configUrl}'`)
-    .split("'../utils/constants.js'").join(`'${dataUrl('export const overheadLift = () => 0;')}'`)
-    .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {} export function punchKnockbackFor() { return null; }')}'`)
-    .split("'./fight-styles.js'").join(`'${rd('systems/fight-styles.js')}'`)
-    .split("'./interaction-walls.js'").join(`'${rd('systems/interaction-walls.js')}'`);
-const { PlayerCombat, landPunch } = await import(dataUrl(combatSrc));
+
+const { PlayerCombat, landPunch } = await import(engineModuleUrl('systems/player-combat.js', { stubs: { 'utils/constants.js': STUB_OVERHEAD, 'utils/knockback.js': STUB_KNOCKBACK } }));
 
 function punch(ids) {
     window.player = { x: 0, y: 0, lastDirection: 'down', isAtlas: true };

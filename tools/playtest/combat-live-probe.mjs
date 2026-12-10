@@ -17,8 +17,8 @@
 // game it used (a quiet no-op unless an older swap left a restore file), so the owner's own pick is never left changed.
 // Punch and swing lengths depend on the atlas, so the sprite is part of the result.
 //
-// Policies in this build: mash, mash-approach, stand, block-hold, read (before the parry slice: it blocks
-// like block-hold and throws jab, jab, cross in each NPC recovery). The slice 2 and 4 policies (kite, read-human,
+// Policies in this build: kite (slice 2: backs away, no punches), mash, mash-approach, stand, block-hold, read (before the parry slice: it blocks
+// like block-hold and throws jab, jab, cross in each NPC recovery). The slice 2 and 4 policies (read-human,
 // guess-early, q-mash, q-mash-slow) are added by those slices.
 // fps is throttled to 20 with fixed steps on (window.__test.throttleFps(20)), so the timings quantise to 50 ms.
 import { createRequire } from 'node:module';
@@ -32,18 +32,23 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
 const port = arg('port');
 const gamesFile = arg('games');
-if (!port || !gamesFile) { console.error('usage: combat-live-probe.mjs --port <n> --games <file> [--npcs a,b] [--policies p,q] [--runs N] [--out file] [--sprite key]'); process.exit(2); }
+if (!port || !gamesFile) { console.error('usage: combat-live-probe.mjs --port <n> --games <file> [--npcs a,b] [--policies p,q] [--runs N] [--out file] [--sprite key] [--walk-first] [--enter-room id] [--story]'); process.exit(2); }
 if ([3000, 3001, 3085, 3086, 3098, 3099].includes(Number(port))) { console.error('refusing to use port', port); process.exit(2); }
 const npcs = arg('npcs', 'arena_brawler,arena_guarded,arena_slugger,arena_cower').split(',');
 const policies = arg('policies', 'mash,mash-approach,stand,block-hold,read').split(',');
 const runs = Number(arg('runs', '3'));
 const out = arg('out');
 const spriteKey = arg('sprite', process.env.BE_SPRITE || null);
+const walkFirst = process.argv.includes('--walk-first'); // walk to the NPC with the bridge's real-physics moveToNear first (an NPC in another room)
+const enterRoom = arg('enter-room', null);              // walk through real doors to this room first (bridge enterRoom, real-physics)
+const story = process.argv.includes('--story');       // start every game with the Story dial on (localStorage be_display_settings, set before load)
 const maxMs = Number(arg('max-ms', '60000'));
+const traceFile = arg('trace', null);                  // write one row per loop (time, distance, phase, rest, push cooldown, keys) for the first fight of each cell
+const traceRows = [];
 const pool = readFileSync(gamesFile, 'utf8').split(/\s+/).filter(Boolean);
 const usedGames = [];
 
-const KNOWN = ['mash', 'mash-approach', 'stand', 'block-hold', 'read'];
+const KNOWN = ['mash', 'mash-approach', 'stand', 'block-hold', 'read', 'kite'];
 for (const p of policies) if (!KNOWN.includes(p)) { console.error('unknown policy', p, 'known:', KNOWN.join(',')); process.exit(2); }
 
 const require = createRequire(join(root, 'package.json'));
@@ -67,6 +72,8 @@ async function openGame() {
   page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
   page.on('pageerror', (e) => console.error('page error:', e.message.slice(0, 200)));
   await page.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch (e) {} });
+  // Story is set before the game loads (the dial applies on room entry, never mid-room): display-settings reads this at import
+  if (story) await page.addInitScript(() => { try { localStorage.setItem('be_display_settings', JSON.stringify({ storyMode: true })); } catch (e) {} });
   await page.goto(`http://127.0.0.1:${port}/break_escape/games/${id}?skip_resume=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => window.gameScenario && window.rooms && window.__test?.combat && window.player?.body, null, { timeout: 120000 });
   await page.waitForTimeout(3000);
@@ -80,6 +87,10 @@ async function openGame() {
   const th = await page.evaluate(() => window.__test.throttleFps?.(20));
   if (!th?.ok) console.error('throttleFps failed:', JSON.stringify(th));
   lastThrottle = th;
+  if (story) {
+    const live = await page.evaluate(() => ({ mode: window.beStoryMode === true, dial: window.npcHostileSystem?.fightDifficulty?.() }));
+    if (!live.mode || live.dial !== 'story') console.error('--story did not take effect:', JSON.stringify(live));
+  }
   return id;
 }
 
@@ -96,6 +107,9 @@ const look = (npcId) => page.evaluate((id) => {
     nHp: st?.currentHP ?? null, nKo: !!st?.isKO, hostile: !!st?.isHostile,
     phase: rec?.phase ?? null, tele: !!window.attackTelegraph?.isActive?.(id),
     attacking: !!window.npcCombat?.npcAttacking?.has?.(id),
+    rest: (() => { const c = window.npcCombat; return c ? Math.round((c.restUntil.get(id) || 0) - c.sceneNow()) : null; })(),
+    sincePush: (() => { const c = window.npcCombat; const l = c?.lastPushAt?.get(id); return l === undefined ? null : Math.round(c.sceneNow() - l); })(),
+    staggered: !!window.npcCombat?.isStaggered?.(id), moving: window.npcBehaviorManager?.getBehavior?.(id)?.isMoving === true,
     sprite: window.breakEscapeConfig?.playerSprite || window.gameScenario?.player?.pinnedSprite || window.gameScenario?.player?.spriteSheet || null
   };
 }, npcId);
@@ -120,6 +134,15 @@ async function pressF() { if (fDown) return; fDown = true; await page.keyboard.d
 async function fight(npcId, policy) {
   const gid = await openGame();
   await page.evaluate((id) => { window.npcCombat?.resetOutcomes?.(id); window.__test.combat.observe?.(id); }, npcId);
+  if (enterRoom) console.error('enterRoom', JSON.stringify(await page.evaluate(async (r) => { const x = await window.__test.enterRoom(r, { timeoutMs: 60000 }); return { ok: x?.ok ?? null, reason: x?.reason ?? null, room: window.currentPlayerRoom }; }, enterRoom).catch((e) => String(e))));
+  if (walkFirst) await page.evaluate((id) => window.__test.moveToNear(id, { timeoutMs: 40000 }).catch(() => null), npcId);
+  if (traceFile) await page.evaluate(() => {
+    const pc = window.playerCombat; const ev = (window.__traceEv = []); const T = () => Math.round(performance.now());
+    for (const name of ['attack', 'punch', 'checkForHits', 'applyDamage', 'startBlock', 'endBlock', 'finishPunch']) {
+      const orig = pc?.[name]; if (typeof orig !== 'function') continue;
+      pc[name] = function (...a) { const r = orig.apply(this, a); ev.push({ t: T(), fn: name, blocking: this.isBlocking, punching: this.isPunching, r: typeof r === 'boolean' ? r : undefined }); return r; };
+    }
+  });
   const first = await look(npcId);
   const t0 = Date.now(), startHp = first.pHp;
   const res = { npcId, policy, game: gid, sprite: first.sprite, stoppedBecause: 'duration', playerDamage: 0, punchesLanded: 0, swingsSeen: 0, timeToKoMs: null };
@@ -142,8 +165,15 @@ async function fight(npcId, policy) {
     const attacking = s.phase !== null;
 
     // walking: toward the NPC whenever out of reach (every policy walks in; stand then stands)
-    const approaching = !adj;
-    await setHeld(approaching ? steer(s, ADJ) : new Set());
+    // block-hold and read close to punch range (32 px) before they jab: an idle NPC at 35 to 40 px is inside 'adj' but outside the punch reach
+    const approaching = (policy === 'block-hold' || policy === 'read') ? dist > 32 : !adj;
+    if (policy === 'kite') {
+      // No punches: back away from the NPC while it is within 110 px, otherwise wait (records what a retreating player takes)
+      const dx = s.px - s.nx, dy = s.py - s.ny;
+      const want = new Set();
+      if (dist < 110) { if (Math.abs(dx) > 8) want.add(dx > 0 ? 'ArrowRight' : 'ArrowLeft'); if (Math.abs(dy) > 8 || want.size === 0) want.add(dy > 0 ? 'ArrowDown' : 'ArrowUp'); }
+      await setHeld(want);
+    } else await setHeld(approaching ? steer(s, ADJ) : new Set());
 
     if (policy === 'mash') { if (adjacentSeen) { if (now >= nextF) { nextF = now + 140; await pressF(); } } }
     else if (policy === 'mash-approach') { if (now >= nextF) { nextF = now + 140; await pressF(); } }
@@ -157,10 +187,13 @@ async function fight(npcId, policy) {
       if (!blocking && !attacking && adj && comboLeft > 0 && now >= nextF) {
         comboLeft--; nextF = now + (policy === 'read' ? 300 : 260); await pressF();
       }
+      // Adjacent and idle with no combo left (a NPC that has stopped swinging): jab every 700 ms, so a stall is never a policy artefact
+      if (policy === 'block-hold' && !blocking && !attacking && adj && comboLeft === 0 && now >= nextF) { nextF = now + 700; await pressF(); }
     }
     if (s.attacking && !wasSeen) res.swingsSeen++;
     wasSeen = s.attacking;
     wasAttacking = attacking;
+    if (traceFile) traceRows.push({ t: now - t0, dist: Math.round(dist), phase: s.phase, rest: s.rest, sincePush: s.sincePush, stag: s.staggered, moving: s.moving, blocking, f: fDown, nHp: s.nHp, pHp: s.pHp });
     await sleep(35);
   }
   await setHeld(new Set());
@@ -175,6 +208,7 @@ async function fight(npcId, policy) {
   res.adjacentMs = adjacentMs;
   res.swingsPerMinAdjacent = adjacentMs > 2000 ? Math.round(((obs.counters?.started ?? res.swingsSeen) / (adjacentMs / 60000)) * 10) / 10 : null;
   console.log(JSON.stringify({ ...res, counters: undefined }), JSON.stringify(res.counters));
+  if (traceFile) { const ev = await page.evaluate(() => window.__traceEv || []); writeFileSync(traceFile, JSON.stringify({ npcId, policy, rows: traceRows.splice(0), events: ev })); }
   return res;
 }
 
