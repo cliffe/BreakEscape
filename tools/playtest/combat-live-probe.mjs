@@ -41,6 +41,7 @@ const out = arg('out');
 const spriteKey = arg('sprite', process.env.BE_SPRITE || null);
 const walkFirst = process.argv.includes('--walk-first'); // walk to the NPC with the bridge's real-physics moveToNear first (an NPC in another room)
 const enterRoom = arg('enter-room', null);              // walk through real doors to this room first (bridge enterRoom, real-physics)
+const makeHostile = process.argv.includes('--make-hostile'); // after walking next to the NPC, turn it hostile through its behavior (a calm bystander)
 const story = process.argv.includes('--story');       // start every game with the Story dial on (localStorage be_display_settings, set before load)
 const maxMs = Number(arg('max-ms', '60000'));
 const traceFile = arg('trace', null);                  // write one row per loop (time, distance, phase, rest, push cooldown, keys) for the first fight of each cell
@@ -137,6 +138,7 @@ async function fight(npcId, policy) {
   await page.evaluate((id) => { window.npcCombat?.resetOutcomes?.(id); window.__test.combat.observe?.(id); }, npcId);
   if (enterRoom) console.error('enterRoom', JSON.stringify(await page.evaluate(async (r) => { const x = await window.__test.enterRoom(r, { timeoutMs: 60000 }); return { ok: x?.ok ?? null, reason: x?.reason ?? null, room: window.currentPlayerRoom }; }, enterRoom).catch((e) => String(e))));
   if (walkFirst) await page.evaluate((id) => window.__test.moveToNear(id, { timeoutMs: 40000 }).catch(() => null), npcId);
+  if (makeHostile) await page.evaluate((id) => window.npcBehaviorManager.getBehavior(id).setHostile(true), npcId);
   if (traceFile) await page.evaluate(() => {
     const pc = window.playerCombat; const ev = (window.__traceEv = []); const T = () => Math.round(performance.now());
     for (const name of ['attack', 'punch', 'checkForHits', 'applyDamage', 'startBlock', 'endBlock', 'finishPunch']) {
