@@ -1094,7 +1094,7 @@ module BreakEscape
       return false if route['closedBy'].is_a?(String) && global_true?(route['closedBy'])
 
       case via
-      when 'npc' then npc_encountered?(id)
+      when 'npc' then npc_encountered?(id) && !npc_claim_closed?(id)
       when 'object', 'trigger'
         room = BreakEscape::DeductionRoutes.room_of(scenario_data, route, story_texts: deduction_story_texts)
         room.is_a?(String) && player_reached_room?(room)
@@ -1102,6 +1102,29 @@ module BreakEscape
       when 'ops' then technique_finding_used?(route['id'])
       else true
       end
+    end
+
+    # MCI slice K: with stakes.wrongNameClosesTalk (opt-in per case), an NPC the player accused and was wrong
+    # about (a guilty-valued verdict graded wrong_guilty) gives no more cells by talk. It closes only once the
+    # player has been told the grade (reveal "now", or the case disclosed), so a hidden grade is not an oracle.
+    # Read from the server's own verdict record, never a client flag. A suspect id is its NPC's id. Physical
+    # routes are unaffected.
+    def npc_claim_closed?(npc_id)
+      return false unless wrong_name_closes_talk? && npc_wrongly_named?(npc_id)
+
+      Rails.logger.info("[deduction] refused via npc claim: #{npc_id} was wrongly named (game #{id})")
+      true
+    end
+
+    def wrong_name_closes_talk?
+      deduction_config.dig('stakes', 'wrongNameClosesTalk') == true
+    end
+
+    def npc_wrongly_named?(npc_id)
+      return false unless reveal_now? || deduction_record&.dig('disclosed') == true
+
+      verdict = deduction_record&.dig('verdicts', npc_id)
+      verdict.is_a?(Hash) && verdict['outcome'] == 'wrong_guilty'
     end
 
     def global_true?(name)
