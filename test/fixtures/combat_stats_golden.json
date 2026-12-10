@@ -230,6 +230,7 @@
   "ca12_visitor_tailgater_defend": {
    "hostile": {},
    "defaultNpcs": [
+    "ca12d_v2",
     "kit_julian_sallow",
     "kit_thandiwe_moyo",
     "lorna_easton"

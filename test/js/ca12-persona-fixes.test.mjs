@@ -78,7 +78,7 @@ test('m3: the defend shell host mapping 0 keeps its original pattern and conditi
   assert.equal(m0.eventPattern, 'global_variable_changed:episode_e12_visitor_tailgater_defend_defend_complete');
   assert.equal(m0.condition, 'value === true');
   assert.equal(m0.onceOnly, true);
-  assert.equal(maps.length, 5, 'no mapping appended');
+  assert.equal(maps.length, 8, 'five shell mappings plus the three walk-in mappings (log bark, ask cue, outcome bark) appended last');
   assert.equal(maps.filter((x) => x.completeTask === 'work_reception_desk').length, 1);
   assert.equal(maps.filter((x) => x.condition === 'false').length, 0, 'no never-true mapping');
 });
