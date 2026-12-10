@@ -1,7 +1,7 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
 // Tomasz Wrona, harbour pilot. A suspect. The same shape as every suspect (§2.2 parity; see
 // ded_l_quayle.ink's header). His show-me: the wave tattoo on his forearm. His gossip: Quayle posts under
-// her own name (§5.1 ring). Truth rule (S12): nothing false stated as fact. DL8: show-me and gossip grants
+// her own name (§5.1 ring). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: show-me and gossip grants
 // are gated only on se_intel_<fact> and ded_l_wrona_questions. ded_l_wrona_wary is set by the scenario
 // when he catches the player at his post. lodge_got_tin is set by the tin's onPickup in the cloakroom.
 // His favour also hands over the harbour lamp (his itemsHeld; give_item in a stakes list is a DL14 error).

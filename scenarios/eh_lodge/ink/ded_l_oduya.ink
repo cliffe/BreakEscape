@@ -1,8 +1,7 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
 // Delphine Oduya, antiquarian book dealer and benefactor. A suspect. The same shape as every suspect
 // (§2.2 parity; see ded_l_quayle.ink's header). Her show-me: her sale notices on the forum, posted as
-// DeepOne. Her gossip: Hargreaves's photocopied leaf (§5.1 ring). Truth rule (S12): nothing false stated
-// as fact; a question she would rather not answer gets an evasion, never a lie. DL8: show-me and gossip
+// DeepOne. Her gossip: Hargreaves's photocopied leaf (§5.1 ring). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: show-me and gossip
 // grants are gated only on se_intel_<fact> and ded_l_oduya_questions. ded_l_oduya_wary is set by the
 // scenario when she catches the player at her post. lodge_got_umbrella is set by the umbrella's onPickup.
 // Resting point: hub.topics.

@@ -78,6 +78,7 @@ function expectOnly(issues, n, substr, cofires = [], others = []) {
   assert.deepEqual(stray, [], `unexpected issues for DL${n}`);
 }
 
+const dl8Guilty = (issues) => issues.filter((x) => rule(x) === 8 && x.includes('guilty'));
 const B = () => load('good');
 const ded = (j) => j.social.deduction;
 const mut = (f, base = B) => { const j = base(); f(j); return j; };
@@ -1686,6 +1687,54 @@ test('DL8 walk (F-002): an opening fact whose onEarn opens a mailbox reaches tha
   assert.ok(!r[1].some((x) => rule(x) === 8 && x.includes('guilty')), r[1].filter((x) => rule(x) === 8).join('\n'));
 });
 
+test('DL8 walk (MCI H m1): a via mail route in an opening room is not open on its room alone; the mailbox walks decide', { skip }, () => {
+  // Okoro's two cells have a mail route placed in the opening room b_office. The mailbox is gated by acct_b_okoro,
+  // which nothing opens, so DL8 must not count the cells as held. `open` ungates it with an onEarn off an opening
+  // cell, the way the lodge's Oduya mailbox opens, and the walk then does reach them.
+  const mailRoutes = (open) => (j) => {
+    j.globalVariables.acct_b_okoro = false;
+    j.social.mailClient = { accounts: [{ id: 'b_okoro_mail', address: 'o@x.example', displayName: 'Okoro', kind: 'found', person: null, unlockedBy: 'acct_b_okoro', mailbox: 'b_okoro_box', spoofsFrom: false }],
+      mailboxes: [{ id: 'b_okoro_box' }],
+      seededMessages: [{ id: 'm1', mailbox: 'b_okoro_box', from: { name: 'A', address: 'a@x.example' }, to: 'o@x.example', subject: 's', body: 'one two', time: '09:00', unread: true, folder: 'inbox',
+        highlights: [{ id: 'h1', text: 'one', grants: 'b_okoro_access' }, { id: 'h2', text: 'two', grants: 'b_okoro_device' }] }] };
+    for (const k of ['b_okoro_access', 'b_okoro_device']) j.social.intelFacts[k].deduction.routes = [{ via: 'mail', room: 'b_office', place: 'Okoro\'s mailbox on the office PC' }];
+    if (open) ded(j).onEarn = { b_okoro_grievance: [{ type: 'set_global', key: 'acct_b_okoro', value: true }] };
+  };
+  const [shut, opened] = lintAll([{ json: mut(mailRoutes(false), B) }, { json: mut(mailRoutes(true), B) }]);
+  assert.deepEqual(dl8Guilty(shut), [], dl8Guilty(shut).join('\n'));
+  assert.ok(dl8Guilty(opened).length >= 1, opened.filter((x) => rule(x) === 8).join('\n'));
+});
+
+test('DL8 walk (MCI H R2 m3): a via mail route on an ungated given mailbox in an opening room still counts as open', { skip }, () => {
+  // Same cells and routes as the gated case above, but the account is `given` (no unlockedBy) and its terminal sits in
+  // the opening room b_office, so nobody has to open it: the walk must count the cells.
+  const mailRoutes = (j) => {
+    j.social.mailClient = { accounts: [{ id: 'b_okoro_mail', address: 'o@x.example', displayName: 'Okoro', kind: 'given', person: null, mailbox: 'b_okoro_box', spoofsFrom: false }],
+      mailboxes: [{ id: 'b_okoro_box' }],
+      seededMessages: [{ id: 'm1', mailbox: 'b_okoro_box', from: { name: 'A', address: 'a@x.example' }, to: 'o@x.example', subject: 's', body: 'one two', time: '09:00', unread: true, folder: 'inbox',
+        highlights: [{ id: 'h1', text: 'one', grants: 'b_okoro_access' }, { id: 'h2', text: 'two', grants: 'b_okoro_device' }] }] };
+    j.rooms.b_office.objects.push({ type: 'mail_terminal', id: 'b_okoro_pc', name: 'Office PC', takeable: false, observations: 'A terminal.', minigameData: { accountIds: ['b_okoro_mail'] } });
+    for (const k of ['b_okoro_access', 'b_okoro_device']) j.social.intelFacts[k].deduction.routes = [{ via: 'mail', room: 'b_office', place: 'Okoro\'s mailbox on the office PC' }];
+  };
+  const [r] = lintAll([{ json: mut(mailRoutes, B) }]);
+  assert.ok(dl8Guilty(r).length >= 1, r.filter((x) => rule(x) === 8).join('\n'));
+});
+
+test('DL8 walk (MCI H R3 m4): an ungated given mailbox whose terminal sits behind a lock does not count as open', { skip }, () => {
+  // Negative control for the test above: the same given account, but its terminal is in b_server (PIN-locked, not an
+  // opening room), so the mail routes stay shut and DL8 stays quiet.
+  const mailRoutes = (j) => {
+    j.social.mailClient = { accounts: [{ id: 'b_okoro_mail', address: 'o@x.example', displayName: 'Okoro', kind: 'given', person: null, mailbox: 'b_okoro_box', spoofsFrom: false }],
+      mailboxes: [{ id: 'b_okoro_box' }],
+      seededMessages: [{ id: 'm1', mailbox: 'b_okoro_box', from: { name: 'A', address: 'a@x.example' }, to: 'o@x.example', subject: 's', body: 'one two', time: '09:00', unread: true, folder: 'inbox',
+        highlights: [{ id: 'h1', text: 'one', grants: 'b_okoro_access' }, { id: 'h2', text: 'two', grants: 'b_okoro_device' }] }] };
+    j.rooms.b_server.objects.push({ type: 'mail_terminal', id: 'b_okoro_pc', name: 'Server PC', takeable: false, observations: 'A terminal.', minigameData: { accountIds: ['b_okoro_mail'] } });
+    for (const k of ['b_okoro_access', 'b_okoro_device']) j.social.intelFacts[k].deduction.routes = [{ via: 'mail', room: 'b_server', place: 'Okoro\'s mailbox on the server PC' }];
+  };
+  const [r] = lintAll([{ json: mut(mailRoutes, B) }]);
+  assert.deepEqual(dl8Guilty(r), [], dl8Guilty(r).join('\n'));
+});
+
 test('trust/ DL10: a markedAtLeast profile whose text the brief never explains', { skip }, () => {
   // personal_device marked, and a second profile that reads the mark. The variant changes the truth: Haddad (a personal
   // device, no other match) now matches 'carrier', so the solution says so (DL5 stays quiet), and the opening rooms make
@@ -2176,7 +2225,6 @@ const lureCase = (where) => (j) => {
     outcome: { setGlobal: { b_lure_landed: true }, serverGrant: [{ type: 'set_global', key: 'acct_b_okoro', value: true }] }
   }];
 };
-const dl8Guilty = (issues) => issues.filter((x) => rule(x) === 8 && x.includes('guilty'));
 
 test('LJ-D DL8 opening-intel pass: a lure whose intel is reachable from the opening rooms opens its mailbox and DL8 flags it (the Oduya case)', { skip }, () => {
   const r = lintAll([{ json: mut(lureCase('guest_mail')) }, { json: mut(lureCase('pickup')) }, { json: mut(lureCase('locked_mail')) }, { json: mut(lureCase('none')) }]);

@@ -395,6 +395,10 @@ module ValidateSocial
         elsif !outside && !ask_about && !deduction_routed?(ctx, fid, f)
           if actions.key?(fid)
             issues << warn_("fact '#{fid}' is granted only by a grant_fact action (#{actions[fid].first}), not by an OSINT element; fine for a stand-in, but the lab needs one OSINT element per fact")
+          elsif f['hearsay'].is_a?(Hash)
+            # Mistakes-cost plan slice C lands the hearsay items as data; the gossip, witness and press knots grant them in
+            # slice F. Until then a hearsay fact nothing grants is expected, so it warns; F's inks name every one.
+            issues << warn_("fact '#{fid}' is hearsay that nothing grants yet (slice F adds the ink grants); it is unreachable in play until then")
           else
             issues << err("fact '#{fid}' is granted by nothing: no OSINT element, mail highlight, pretext call ask or grant_fact action names it")
           end

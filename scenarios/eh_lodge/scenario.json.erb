@@ -786,13 +786,14 @@
           "triggerOnInteract": [
             {"type": "set_global", "key": "lodge_alarm_firm_seen", "value": true},
             {"type": "grant_fact", "fact": "lodge_wrona_have_1"},
-            {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\n\nPinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm."}
+            {"type": "grant_fact", "fact": "lodge_quayle_have_1"},
+            {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\n\nPinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm.\n\nPinned below it: the Tidemark Chapter spring supper, Prof. Quayle raising a glass, her cuff slipped back from a wave tattooed on her wrist."}
           ],
           "sprite": "notice_board1",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\n\nPinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm."
+          "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\n\nPinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm.\n\nPinned below it: the Tidemark Chapter spring supper, Prof. Quayle raising a glass, her cuff slipped back from a wave tattooed on her wrist."
         },
         {
           "type": "notes",
@@ -1461,6 +1462,14 @@
               "takeable": true,
               "readable": true,
               "text": "A sandwich in foil."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_47",
+              "name": "Website proof",
+              "takeable": true,
+              "readable": true,
+              "text": "Menon's working file for the chapter website, the officers' page. Chair: Prof. H. Quayle, photographed with the chapter ring, a star sinking under three wavy lines. His note in the margin: take the ring out of the photo before publishing."
             }
           ]
         }
@@ -1959,6 +1968,14 @@
               "takeable": true,
               "readable": true,
               "text": "A single brittle leaf of handwriting, much stained: a leaf of the Codex, with a dealer's pencil number in the corner."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_40",
+              "name": "Forum printout",
+              "takeable": true,
+              "readable": true,
+              "text": "A printed forum thread, 'Reading list for new members'. Three replies, every one signed 'Mei Lin Hargreaves', her real name."
             }
           ]
         },
@@ -2033,6 +2050,14 @@
               "takeable": true,
               "readable": true,
               "text": "A spare steel hip flask, T.W. scratched on the cap, empty."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_41",
+              "name": "Bar receipt",
+              "takeable": true,
+              "readable": true,
+              "text": "A bar receipt: one pint of bitter, paid by T. Wrona, 21:14. Table: terrace."
             }
           ]
         },
@@ -2450,6 +2475,14 @@
               "takeable": true,
               "readable": true,
               "text": "A heavy ring. A star is cut into the bezel, sinking under three wavy lines."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_39",
+              "name": "Chapter summons",
+              "takeable": true,
+              "readable": true,
+              "text": "TIDEMARK CHAPTER. To Prof. H. Quayle, Tidemark degree: you are summoned to the chapter meeting after Members' Night."
             }
           ]
         },
@@ -2531,7 +2564,15 @@
               "name": "Photo",
               "takeable": true,
               "readable": true,
-              "text": "\"creepy door!!\" A dark door with a brass plate, stamped 21:14."
+              "text": "\"creepy door!!\" A dark door with a brass plate, stamped 21:13."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_46",
+              "name": "Photo, zoomed",
+              "takeable": true,
+              "readable": true,
+              "text": "Photo info, zoomed: her one shot of the door, stamped 21:13. In the glass of the framed notice beside it, reflected clearly enough to know her: Prof. Quayle, with her hand on the vestry door's reader. Hargreaves has said nothing about seeing anyone there."
             },
             {
               "type": "notes",
@@ -2782,7 +2823,39 @@
               "name": "Member file: Quayle",
               "takeable": true,
               "readable": true,
-              "text": "MEMBER FILE. Quayle, Harriet (Prof.). Joined 2009. Standing: Chair. Degrees: Tidemark degree, conferred at the vestry, 2016. Sponsor: the late A. Penrose. Subscription paid to date."
+              "text": "MEMBER FILE. Quayle, Harriet (Prof.). Joined 1987. Standing: Chair. Degrees: Tidemark degree, conferred at the vestry, 2016. Sponsor: the late A. Penrose. Subscription paid to date."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_42",
+              "name": "Member file: Menon",
+              "takeable": true,
+              "readable": true,
+              "text": "MEMBER FILE. Menon, Ravi. Joined 2016. Standing: Volunteer webmaster. Degrees: none conferred. Sponsor: none recorded. Subscription paid to date (waived)."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_43",
+              "name": "Member file: Oduya",
+              "takeable": true,
+              "readable": true,
+              "text": "MEMBER FILE. Oduya, Delphine. Joined 2012. Standing: Member. Degrees: none conferred. Sponsor: none recorded. Subscription paid to March."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_44",
+              "name": "Member file: Wrona",
+              "takeable": true,
+              "readable": true,
+              "text": "MEMBER FILE. Wrona, Tomasz. Joined 1998. Standing: Member. Degrees: none conferred. Sponsor: none recorded. Subscription paid to June."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_45",
+              "name": "Member file: Hargreaves",
+              "takeable": true,
+              "readable": true,
+              "text": "MEMBER FILE. Hargreaves, Mei Lin. Joined this spring. Standing: New member. Degrees: none conferred. Sponsor: none recorded. Subscription paid to March."
             }
           ]
         },
@@ -4080,6 +4153,13 @@ CREDITS
               "id": "t_lodge_05",
               "place": "the vestry reader's panel",
               "room": "lodge_vestry"
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_33",
+              "place": "the second photo on Hargreaves's phone",
+              "room": "lodge_library",
+              "_why": "MCI H R1 M1(c): a third whereabouts route for Quayle on a phone in the open library, outside the office and vestry gates, that no tamper fades. The same phone already carries Hargreaves's own whereabouts photo, so this adds no route kind (a phone photo) the other suspects lack"
             }
           ]
         }
@@ -4129,6 +4209,13 @@ CREDITS
             {
               "via": "npc",
               "id": "ded_l_barman"
+            },
+            {
+              "via": "object",
+              "id": "lodge_notice_board",
+              "place": "the Tidemark Chapter supper photo on the foyer notice board",
+              "room": "lodge_foyer",
+              "_why": "MCI H R1 M1(b): a second figure in the notice-board photos, so Quayle's tattoo has a route that needs no talk and no key. No tamper fades it. The board already carries Wrona's tattoo the same way, so this adds no route kind the other suspects lack"
             }
           ]
         }
@@ -4154,6 +4241,13 @@ CREDITS
             "id": "t_lodge_10",
             "place": "the robing chest in the vestry",
             "room": "lodge_vestry"
+          },
+          {
+            "via": "trigger",
+            "id": "t_lodge_34",
+            "place": "the website proof in Menon's laptop bag",
+            "room": "lodge_hall",
+            "_why": "MCI H R1 M1(c): a third physical sigil route that no tamper fades. The handbag fades under word_out and the robing chest needs the vestry lock. A plain page proof of the chapter's officers' page, in the webmaster's bag, showing the Chair's ring. It sits in a locked bag so it is not an opening-room fact (DL8: the sigil alone makes Sworn). Oduya's codex leaf has three routes, so a third route does not single Quayle out; Quayle's physical routes are a D15 fill, not a tell"
           }
         ]
         }
@@ -4207,8 +4301,8 @@ CREDITS
             {
               "via": "mail",
               "room": "lodge_foyer",
-              "place": "Menon's mailbox, which opens after signing in as him on the members' portal PC",
-              "_why": "the mailbox is read on the foyer guest PC; DL8 infers no room for mail"
+              "place": "Menon's mailbox on the foyer guest PC, which opens once you know where he was at 21:13",
+              "_why": "the mailbox is read on the foyer guest PC, with no sign-in; it opens when lodge_menon_where is held (onEarn sets acct_lodge_menon). DL8 reaches it through the mailbox walks, not through this room"
             },
             {"via": "trigger", "id": "t_lodge_21", "place": "Ravi Menon's profile on the members' portal PC, after a raffle card is scanned", "room": "lodge_foyer"},
             {"via": "trigger", "id": "t_lodge_25", "place": "the moderation printout on the library copier", "room": "lodge_library"}
@@ -4321,9 +4415,9 @@ CREDITS
           },
           {
             "via": "mail",
-            "room": "lodge_office",
-            "place": "Oduya's mailbox, which opens after signing in as her on the members' portal PC",
-            "_why": "the mailbox is read in the secretary's office; DL8 infers no room for mail"
+            "room": "lodge_foyer",
+            "place": "Oduya's mailbox on the foyer guest PC, which opens once you know where she was at 21:13",
+            "_why": "the mailbox is read on the foyer guest PC (lodge_guest_pc), with no sign-in; it opens when lodge_oduya_where is held (onEarn sets acct_lodge_oduya). DL8 reaches it through the mailbox walks, which honour that gate, so the room can be the true one (MCI H R1 m1)"
           }
         ]
         }
@@ -4346,6 +4440,13 @@ CREDITS
               "id": "t_lodge_04",
               "place": "the door controller in the secretary's office",
               "room": "lodge_office"
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_32",
+              "place": "the bar receipt in Wrona's duffel",
+              "room": "lodge_bar",
+              "_why": "slice H payoff fill (rule 1d): a second physical whereabouts route; no tamper fades it"
             }
           ]
         }
@@ -4468,7 +4569,8 @@ CREDITS
             "place": "the membership roll on Siobhan's PC",
             "room": "lodge_office"
           },
-            {"via": "trigger", "id": "t_lodge_24", "place": "Mei Lin Hargreaves's profile on the members' portal PC, after a raffle card is scanned", "room": "lodge_foyer"}
+            {"via": "trigger", "id": "t_lodge_24", "place": "Mei Lin Hargreaves's profile on the members' portal PC, after a raffle card is scanned", "room": "lodge_foyer"},
+            {"via": "trigger", "id": "t_lodge_31", "place": "the forum printout in Oduya's briefcase", "room": "lodge_bar", "_why": "slice H payoff fill (rule 1d): her own name on the forum, read off paper; no tamper fades it"}
         ]
         }
       },
@@ -4507,7 +4609,7 @@ CREDITS
         }
       },
       "lodge_quayle_have_3": {
-        "text": "Prof. Quayle holds the Tidemark degree. Her member file says so.",
+        "text": "Prof. Quayle holds the Tidemark degree.",
         "label": "Quayle: the Tidemark degree",
         "subject": "ded_l_quayle",
         "source": "lodge_siobhan_pc",
@@ -4521,6 +4623,13 @@ CREDITS
               "place": "Prof. Quayle's member file on Siobhan's PC",
               "room": "lodge_office",
               "_why": "slice D second clue (rule 1a): a record, so it needs no talk. The partner route for the tattoo half of Tidemarked, which her show-me gives."
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_30",
+              "place": "the Tidemark Chapter summons in Quayle's handbag",
+              "room": "lodge_library",
+              "_why": "slice H payoff fill (rule 1d): a second degree route outside the office gate; no tamper fades it"
             }
           ]
         }
@@ -4539,7 +4648,7 @@ CREDITS
               "id": "t_lodge_28",
               "place": "the restricted-shelf loan register at the library desk",
               "room": "lodge_library",
-              "_why": "slice D second clue (rule 1a): a record in a different object from her briefcase, phone and mailbox"
+              "_why": "slice D second clue (rule 1a): a record in a different object from her briefcase, phone and mailbox. Duplication kept on purpose (H R1 m6): the register and the slip in Hargreaves's tote both pay both loan cells; the register is a separate object so Oduya's Scribe call keeps a second independent set, not a payoff of its own."
             },
             {
               "via": "trigger",
@@ -4564,7 +4673,7 @@ CREDITS
               "id": "t_lodge_28",
               "place": "the restricted-shelf loan register at the library desk",
               "room": "lodge_library",
-              "_why": "slice D second clue (rule 1a): she holds half of Scribe, which keeps the red-herring parity"
+              "_why": "slice D second clue (rule 1a): she holds half of Scribe, which keeps the red-herring parity. Duplication kept on purpose (H R1 m6): the register and the slip in Hargreaves's tote both pay both loan cells; the register is a separate object so Oduya's Scribe call keeps a second independent set, not a payoff of its own."
             },
             {
               "via": "trigger",
@@ -4710,6 +4819,190 @@ CREDITS
         "label": "Hargreaves: her phone",
         "subject": "ded_l_hargreaves",
         "source": "ask_about"
+      },
+      "lodge_hs_kwame_quayle_tattoo": {
+        "text": "Kwame says Professor Quayle has a wave tattoo.",
+        "label": "Kwame says: Harriet has a wave tattoo",
+        "subject": "ded_l_quayle",
+        "source": "ded_l_barman",
+        "hearsay": {
+          "suspect": "ded_l_quayle",
+          "clue": "wave_tattoo",
+          "slot": "have",
+          "source": "ded_l_barman"
+        }
+      },
+      "lodge_hs_kwame_wrona_terrace": {
+        "text": "Kwame says Tomasz was out on the terrace when the tide bell rang.",
+        "label": "Kwame says: Tomasz was on the terrace",
+        "subject": "ded_l_wrona",
+        "source": "ded_l_barman",
+        "hearsay": {
+          "suspect": "ded_l_wrona",
+          "clue": "on_terrace",
+          "slot": "where",
+          "source": "ded_l_barman"
+        }
+      },
+      "lodge_hs_gwen_hargreaves_vestry": {
+        "text": "Gwen says Mei Lin was at the vestry door when the tide bell rang.",
+        "label": "Gwen says: Mei Lin was at the vestry",
+        "subject": "ded_l_hargreaves",
+        "source": "ded_l_steward",
+        "hearsay": {
+          "suspect": "ded_l_hargreaves",
+          "clue": "at_vestry",
+          "slot": "where",
+          "source": "ded_l_steward"
+        }
+      },
+      "lodge_hs_siobhan_menon_deepone": {
+        "text": "Siobhan says Ravi posts as DeepOne, and that she set the account up herself.",
+        "label": "Siobhan says: Ravi posts as DeepOne",
+        "subject": "ded_l_menon",
+        "source": "ded_l_secretary",
+        "hearsay": {
+          "suspect": "ded_l_menon",
+          "clue": "posts_as_deepone",
+          "slot": "online",
+          "source": "ded_l_secretary"
+        }
+      },
+      "lodge_hs_siobhan_oduya_deepone": {
+        "text": "Siobhan says Delphine posts as DeepOne.",
+        "label": "Siobhan says: Delphine posts as DeepOne",
+        "subject": "ded_l_oduya",
+        "source": "ded_l_secretary",
+        "hearsay": {
+          "suspect": "ded_l_oduya",
+          "clue": "posts_as_deepone",
+          "slot": "online",
+          "source": "ded_l_secretary"
+        }
+      },
+      "lodge_hs_quayle_oduya_own_name": {
+        "text": "Harriet says Delphine posts under her own name.",
+        "label": "Harriet says: Delphine uses her own name",
+        "debriefText": "Harriet told you Delphine posts under her own name. She doesn't: Delphine posts as DeepOne.",
+        "subject": "ded_l_oduya",
+        "source": "ded_l_quayle",
+        "hearsay": {
+          "suspect": "ded_l_oduya",
+          "clue": "own_name",
+          "slot": "online",
+          "source": "ded_l_quayle"
+        }
+      },
+      "lodge_hs_menon_wrona_flask": {
+        "text": "Ravi says Tomasz carries a hip flask.",
+        "label": "Ravi says: Tomasz has a hip flask",
+        "subject": "ded_l_wrona",
+        "source": "ded_l_menon",
+        "hearsay": {
+          "suspect": "ded_l_wrona",
+          "clue": "hip_flask",
+          "slot": "have",
+          "source": "ded_l_menon"
+        }
+      },
+      "lodge_hs_menon_wrona_vestry": {
+        "text": "Ravi says Tomasz was at the vestry door when the tide bell rang.",
+        "label": "Ravi says: Tomasz was at the vestry",
+        "debriefText": "Ravi told you Tomasz was at the vestry door when the tide bell rang. He was out on the terrace; Ravi had it wrong.",
+        "subject": "ded_l_wrona",
+        "source": "ded_l_menon",
+        "hearsay": {
+          "suspect": "ded_l_wrona",
+          "clue": "at_vestry",
+          "slot": "where",
+          "source": "ded_l_menon"
+        }
+      },
+      "lodge_hs_oduya_hargreaves_codex": {
+        "text": "Delphine says Mei Lin has a copy of a leaf of the Codex.",
+        "label": "Delphine says: Mei Lin has a Codex copy",
+        "subject": "ded_l_hargreaves",
+        "source": "ded_l_oduya",
+        "hearsay": {
+          "suspect": "ded_l_hargreaves",
+          "clue": "codex_leaf",
+          "slot": "have",
+          "source": "ded_l_oduya"
+        }
+      },
+      "lodge_hs_oduya_hargreaves_deepone": {
+        "text": "Delphine says Mei Lin posts as DeepOne.",
+        "label": "Delphine says: Mei Lin posts as DeepOne",
+        "debriefText": "Delphine told you Mei Lin posts as DeepOne. She posts under her own name; Delphine was the one posting as DeepOne, on Ravi's login.",
+        "subject": "ded_l_hargreaves",
+        "source": "ded_l_oduya",
+        "hearsay": {
+          "suspect": "ded_l_hargreaves",
+          "clue": "posts_as_deepone",
+          "slot": "online",
+          "source": "ded_l_oduya"
+        }
+      },
+      "lodge_hs_wrona_quayle_own_name": {
+        "text": "Tomasz says Harriet posts under her own name.",
+        "label": "Tomasz says: Harriet uses her own name",
+        "subject": "ded_l_quayle",
+        "source": "ded_l_wrona",
+        "hearsay": {
+          "suspect": "ded_l_quayle",
+          "clue": "own_name",
+          "slot": "online",
+          "source": "ded_l_wrona"
+        }
+      },
+      "lodge_hs_hargreaves_menon_deepone": {
+        "text": "Mei Lin says Ravi posts as DeepOne.",
+        "label": "Mei Lin says: Ravi posts as DeepOne",
+        "subject": "ded_l_menon",
+        "source": "ded_l_hargreaves",
+        "hearsay": {
+          "suspect": "ded_l_menon",
+          "clue": "posts_as_deepone",
+          "slot": "online",
+          "source": "ded_l_hargreaves"
+        }
+      },
+      "lodge_hs_hargreaves_menon_codex": {
+        "text": "Mei Lin says Ravi has a copy of a leaf of the Codex.",
+        "label": "Mei Lin says: Ravi has a Codex copy",
+        "debriefText": "Mei Lin told you Ravi has a copy of a leaf of the Codex. He doesn't; Mei Lin was mistaken.",
+        "subject": "ded_l_menon",
+        "source": "ded_l_hargreaves",
+        "hearsay": {
+          "suspect": "ded_l_menon",
+          "clue": "codex_leaf",
+          "slot": "have",
+          "source": "ded_l_hargreaves"
+        }
+      },
+      "lodge_hs_kwame_oduya_deepone": {
+        "text": "Kwame says Delphine posts as DeepOne.",
+        "label": "Kwame says: Delphine posts as DeepOne",
+        "subject": "ded_l_oduya",
+        "source": "ded_l_barman",
+        "hearsay": {
+          "suspect": "ded_l_oduya",
+          "clue": "posts_as_deepone",
+          "slot": "online",
+          "source": "ded_l_barman"
+        }
+      },
+      "lodge_hs_kwame_quayle_vestry": {
+        "text": "Kwame says Professor Quayle was at the vestry door when the tide bell rang.",
+        "label": "Kwame says: Harriet was at the vestry",
+        "subject": "ded_l_quayle",
+        "source": "ded_l_barman",
+        "hearsay": {
+          "suspect": "ded_l_quayle",
+          "clue": "at_vestry",
+          "slot": "where",
+          "source": "ded_l_barman"
+        }
       }
     },
     "deduction": {
@@ -5770,6 +6063,21 @@ CREDITS
     "se_intel_lodge_lead_wrona_bench": false,
     "se_intel_lodge_lead_hargreaves_copies": false,
     "se_intel_lodge_lead_hargreaves_phone": false,
+    "se_intel_lodge_hs_kwame_quayle_tattoo": false,
+    "se_intel_lodge_hs_kwame_wrona_terrace": false,
+    "se_intel_lodge_hs_gwen_hargreaves_vestry": false,
+    "se_intel_lodge_hs_siobhan_menon_deepone": false,
+    "se_intel_lodge_hs_siobhan_oduya_deepone": false,
+    "se_intel_lodge_hs_quayle_oduya_own_name": false,
+    "se_intel_lodge_hs_menon_wrona_flask": false,
+    "se_intel_lodge_hs_menon_wrona_vestry": false,
+    "se_intel_lodge_hs_oduya_hargreaves_codex": false,
+    "se_intel_lodge_hs_oduya_hargreaves_deepone": false,
+    "se_intel_lodge_hs_wrona_quayle_own_name": false,
+    "se_intel_lodge_hs_hargreaves_menon_deepone": false,
+    "se_intel_lodge_hs_hargreaves_menon_codex": false,
+    "se_intel_lodge_hs_kwame_oduya_deepone": false,
+    "se_intel_lodge_hs_kwame_quayle_vestry": false,
     "ded_l_quayle_heard": false,
     "ded_l_menon_heard": false,
     "ded_l_oduya_heard": false,
@@ -6973,6 +7281,81 @@ CREDITS
         {
           "type": "grant_fact",
           "fact": "lodge_hargreaves_have_2"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_30",
+      "_why": "Slice H payoff fill (rule 1d): the Tidemark Chapter summons in Quayle's handbag, a second route on the degree outside the office gate. No fade.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_39"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_quayle_have_3"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_31",
+      "_why": "Slice H payoff fill: the forum printout in Oduya's briefcase, a confirmed route on Hargreaves's own-name posting. No fade.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_40"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_hargreaves_online"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_32",
+      "_why": "Slice H payoff fill: the 21:14 terrace receipt in Wrona's duffel, a second physical route on his whereabouts. No fade.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_41"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_wrona_where"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_33",
+      "_why": "MCI H R1 M1(c), R2 M1: the zoomed detail of Hargreaves's one photo (she never saw Quayle in it), a third route on Quayle's whereabouts. No fade.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_46"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_quayle_where"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_34",
+      "_why": "MCI H R1 M1(c): the officers' page proof in Menon's laptop bag, a third route on Quayle's sigil. No fade.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_47"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_quayle_have_2"
         }
       ]
     },
