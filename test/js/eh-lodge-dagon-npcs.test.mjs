@@ -44,3 +44,39 @@ test('hostile dagon tiers: pushable:false, never immovable; the fed stage is imm
         }
     }
 });
+
+// Combat slice 6 crowd numbers, authored (not generated): a revert of any of these fails here, whatever the golden says. A deliberate change edits
+// this test, the ERB comment and the lodge tide sim together.
+test('slice 6 authored pins: crowd, deep ones and backfire figures', () => {
+    const hostile = (id) => npcs.find((n) => n.id === id).behavior.hostile;
+    for (const id of ['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2', 'ded_l_robed_figure_1', 'ded_l_robed_figure_2']) {
+        const h = hostile(id);
+        assert.deepEqual([h.attackDamage, h.attackCooldown, h.fightStyle, h.maxHP], [5, 3600, 'brawler', 30], id);
+    }
+    for (const id of ['ded_l_deep_1', 'ded_l_deep_2', 'ded_l_deep_3']) {
+        const h = hostile(id);
+        assert.deepEqual([h.attackDamage, h.attackCooldown, h.fightStyle, h.maxHP], [7, 3500, 'slugger', 30], id);
+    }
+    for (const id of ['ded_l_backfire_a', 'ded_l_backfire_b']) {
+        const h = hostile(id);
+        assert.deepEqual([h.attackDamage, h.fightStyle, h.attackCooldown], [4, 'guarded', undefined], id);
+    }
+    assert.deepEqual(sc.playerRegen, { delayMs: 6000, tickMs: 1000, hpPerTick: 1, capFraction: 0.6 });
+});
+
+test('the deep ones keep their own damage and cooldown whatever the crowd keys are set to', () => {
+    const flip = (pairs) => {
+        let src = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
+        for (const [a, b] of pairs) { assert.ok(src.includes(a), a); src = src.replace(a, b); }
+        const q = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8', env: plainRubyEnv() });
+        assert.equal(q.status, 0, q.stderr);
+        return Object.values(JSON.parse(q.stdout).rooms).flatMap((room) => room.npcs || []);
+    };
+    const x = flip([['<% fb_crowd_damage = 5 %>', '<% fb_crowd_damage = 9 %>'], ['<% fb_crowd_cooldown = 3600 %>', '<% fb_crowd_cooldown = 1000 %>']]);
+    const of = (id) => x.find((n) => n.id === id).behavior.hostile;
+    assert.deepEqual([of('ded_l_robed_doorman_1').attackDamage, of('ded_l_robed_doorman_1').attackCooldown], [9, 1000], 'the flip reaches the crowd');
+    for (const id of ['ded_l_deep_1', 'ded_l_deep_2', 'ded_l_deep_3']) assert.deepEqual([of(id).attackDamage, of(id).attackCooldown], [7, 3500], id);
+    const y = flip([['<% fb_deep_damage = 7 %>', '<% fb_deep_damage = 8 %>'], ['<% fb_deep_cooldown = 3500 %>', '<% fb_deep_cooldown = 2500 %>']]);
+    const oy = (id) => y.find((n) => n.id === id).behavior.hostile;
+    assert.deepEqual([oy('ded_l_deep_1').attackDamage, oy('ded_l_deep_1').attackCooldown, oy('ded_l_robed_doorman_1').attackDamage], [8, 2500, 5]);
+});
