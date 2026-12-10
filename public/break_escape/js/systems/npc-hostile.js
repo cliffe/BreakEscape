@@ -90,7 +90,7 @@ function configuredHostileStats(npcId, config) {
     evaluateGlobalCondition
   });
   // The poise scale is fixed with the damage, at the same moments (room load, respawn), so a menu toggle never changes it mid-fight
-  return { ...stats, poiseScale: preset?.poise };
+  return { ...stats, poiseScale: preset?.poise, reactivityScale: preset?.guardReactivity };
 }
 
 /**
@@ -103,6 +103,7 @@ function applyHostileStats(state, stats) {
   if (stats.attackDamage) state.attackDamage = stats.attackDamage;
   if (typeof stats.bystander === 'boolean') state.bystander = stats.bystander;
   if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
+  if (typeof stats.reactivityScale === 'number') state.reactivityScale = stats.reactivityScale;
   if (stats.attackCooldown) state.attackCooldown = stats.attackCooldown;
   if (stats.attackRange) state.attackRange = stats.attackRange;
   if (stats.startHP) state.startHP = stats.startHP;
@@ -120,6 +121,7 @@ function applyHostileStats(state, stats) {
 function createHostileState(npcId, config = {}) {
   const state = buildHostileState(npcId, config, { combatConfig: COMBAT_CONFIG });
   if (typeof config.poiseScale === 'number') state.poiseScale = config.poiseScale;
+  if (typeof config.reactivityScale === 'number') state.reactivityScale = config.reactivityScale;
   return state;
 }
 
@@ -154,7 +156,8 @@ export function initNPCHostileSystem() {
 /**
  * Re-read the fight difficulty into every live NPC's damage. Called at each room entry and at a respawn, so a
  * Story toggle change applies at the next room load or respawn and never mid-fight. Only NPCs with a behavior
- * (a config to read) are touched; KO'd ones are left alone. Damage is the only stat re-read: a `statsWhen`
+ * (a config to read) are touched; KO'd ones are left alone. Damage, the poise scale and the guard reactivity scale
+ * are the only stats re-read (the two scales are the fight difficulty's, so they move with the damage): a `statsWhen`
  * row's damage is re-evaluated against the current globals at every room entry (so an eh_lodge tier follows
  * the globals at each door, not only at the turn), while cooldown and range keep the values from the turn.
  */
@@ -168,6 +171,7 @@ export function refreshHostileStats() {
     if (stats.attackDamage) { state.attackDamage = stats.attackDamage; n++; }
     // The poise scale follows the dial at the same moments as the damage (room entry, respawn), never mid-fight
     if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
+    if (typeof stats.reactivityScale === 'number') state.reactivityScale = stats.reactivityScale;
   }
   return n;
 }

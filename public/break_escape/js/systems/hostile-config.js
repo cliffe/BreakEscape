@@ -87,10 +87,13 @@ export function parseHostileConfig(config, deps) {
     // range-checked there; undefined for every NPC without it
     areaAttack: config.hostile?.areaAttack && typeof config.hostile.areaAttack === 'object'
       ? { ...config.hostile.areaAttack } : undefined,
-    // Combat plan keys, passed through as authored and not read yet (later packets add the readers):
-    // poise, staggerMs, bossBar, keepDamageOnRespawn, attacks. Absent stays undefined.
+    // Combat plan keys: poise, staggerMs, guardReactivity and guardBreakAt are read; bossBar, keepDamageOnRespawn and
+    // attacks are passed through as authored and not read yet (later packets add the readers). Absent stays undefined.
     poise: config.hostile?.poise,
     staggerMs: config.hostile?.staggerMs,
+    // Reactive guard (slice 3): chance 0 to 1, and the strain that breaks a guard
+    guardReactivity: config.hostile?.guardReactivity,
+    guardBreakAt: config.hostile?.guardBreakAt,
     bossBar: config.hostile?.bossBar,
     keepDamageOnRespawn: config.hostile?.keepDamageOnRespawn,
     attacks: config.hostile?.attacks

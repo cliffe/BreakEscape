@@ -9,7 +9,8 @@ import { engineModuleUrl } from './helpers/engine-module-url.mjs';
 ['log', 'warn', 'info'].forEach((k) => { console[k] = () => {}; });
 const behaviors = new Map();
 globalThis.window = globalThis;
-window.eventDispatcher = { emit: () => {}, on: () => {} };
+const handlers = {};
+window.eventDispatcher = { emit: (ev, d) => (handlers[ev] || []).forEach((f) => f(d)), on: (ev, f) => { (handlers[ev] = handlers[ev] || []).push(f); } };
 window.gameState = { globalVariables: {} };
 window.npcBehaviorManager = { getBehavior: (id) => behaviors.get(id) || null };
 window.gameScenario = { combat: { resolvedFightDifficulty: 'standard' } };
@@ -71,4 +72,21 @@ test('a toggle changes nothing mid-fight and applies at the next room entry (dam
 test('a guarded fighter stays at poise 0 under story', () => {
     const id = turn('guarded', 'story');
     assert.equal(combat.poiseLimit(id), 0);
+});
+
+test('Story zeroes the guard reactivity and room_entered, through the real dispatcher, re-reads poise and reactivity (R3 m1)', () => {
+    const id = turn('brawler', 'standard');
+    assert.equal(sys.getState(id).reactivityScale, 1);
+    assert.equal(combat.reactivityFor(id), 0.5);
+    window.beStoryMode = true;
+    assert.equal(combat.poiseLimit(id), 25, 'unchanged until the room is entered');
+    window.eventDispatcher.emit('room_entered', { roomId: 'next' });
+    assert.equal(sys.getState(id).poiseScale, 0.5);
+    assert.equal(combat.poiseLimit(id), 12.5, 'the brawler now breaks at 12.5 (two quick jabs)');
+    assert.equal(sys.getState(id).reactivityScale, 0);
+    assert.equal(combat.reactivityFor(id), 0, 'no reactive guard under Story');
+    window.beStoryMode = false;
+    window.eventDispatcher.emit('room_entered', { roomId: 'back' });
+    assert.equal(combat.reactivityFor(id), 0.5);
+    assert.equal(combat.reactivityFor(turn('brawler', 'hard')), 0.65);
 });
