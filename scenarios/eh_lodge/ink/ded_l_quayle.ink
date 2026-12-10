@@ -1,14 +1,17 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
 // Prof. Harriet Quayle, Society chair. A suspect. Every suspect's ink has the same shape (§2.2 parity):
 // an opener; three small-talk topics (free, none grants, each counts one <id>_questions); one "show me"
-// (grants one true thing seen); one gossip topic about another member (open once one small-talk topic
-// is asked, still open when wary or named); one refusal ("What's in the bag?"); a favour ask and
+// (grants one true thing seen); one gossip topic about another member (hearsay only, shown from the first line,
+// priced at +10 influence; named still closes nothing here, Cold closes it); one refusal ("What's in the bag?"); a favour ask and
 // hand-over; a trust beat; an accusation (ask, then a confirm with "Not yet" first); a wary greeting and
 // a wary show-me line. Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. Every cell grant sits on a true
-// thing seen or heard. DL8: show-me and gossip grants are gated only on se_intel_<fact> and
-// ded_l_quayle_questions. Her show-me: the wave tattoo. Her gossip: Oduya's DeepOne (§5.1 ring).
-// ded_l_quayle_wary is set by the scenario when she catches the player at her post. Once named, she stays
-// (lose_ally leave:false sets ded_l_<s>_named): a cold greeting, show-me closed, gossip still open (§5.1 R2-m10).
+// thing she shows. Her gossip grants hearsay H6 and is a lie: she says Delphine posts under her own name (cultist covering a
+// cultist; the debrief names it). It states the claim flatly, as she would say anything, with no hedge, so it reads like her
+// other talk. Her show-me: the wave tattoo, priced at +5 influence (MCI F1: Not yet / Ask anyway, a rendered roll,
+// closedBy Cold or her own refusal). ded_l_quayle_wary is the Cool band (and is still set by the catch mapping until slice G).
+// Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Mei Lin.
+// Recovery is physical (the owner picks up a dropped item of hers), greeted by the thanks and thaw lines. Once named, she stays
+// (lose_ally leave:false sets ded_l_<s>_named): a cold greeting, show-me closed (§5.1 R2-m10).
 // Backing out of the accusation gets a wary line of its own (<s>_accuse_off). Favours give a keepsake item.
 // lodge_got_cane is set by the cane's onPickup in the cloakroom. Resting point: hub.topics.
 // LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
@@ -19,6 +22,7 @@
 // final, the same text every time (never keyed on evidence). One named Narrator beat follows each #verdict,
 // with a branch for the tide already at the cap; the offline else stays silent. The favour line shows on the
 // first favour only, and the first wrong call says the every-call task is gone. Same lines in all five.
+EXTERNAL se_influence(delta, reason)
 VAR deduction_verdict_ded_l_quayle = ""
 VAR deduction_outcome_ded_l_quayle = ""
 VAR deduction_favour_ded_l_quayle = false
@@ -37,9 +41,33 @@ VAR deduction_favour_ded_l_hargreaves = false // Server-written (I1: the favour 
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_quayle_questions = 0
 VAR ded_l_quayle_wary = false
+VAR ded_l_quayle_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
+VAR ded_l_quayle_cold = false // Synced scenario global (the Cold band; stays true while Burned)
+VAR ded_l_quayle_burned = false // Synced scenario global
+VAR ded_l_quayle_recovered = false // Synced scenario global
+VAR ded_l_quayle_cascade_heard = false // Synced scenario global
+VAR ded_l_quayle_show_refused = false // Synced scenario global (a failed push closes that request for the evening)
+VAR ded_l_quayle_gossip_refused = false // Synced scenario global
+VAR quayle_push_owed = false
+VAR quayle_push_new = 0
+VAR lodge_push_quayle_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
+VAR lodge_push_quayle_gossip = 0 // Synced scenario global
+VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_cold = false // Synced scenario global
+VAR lodge_nar_burned = false // Synced scenario global
+VAR lodge_nar_cascade = false // Synced scenario global
+VAR lodge_nar_thaw = false // Synced scenario global
+VAR lodge_nar_push_ok = false // Synced scenario global
+VAR lodge_nar_hs_heard = false // Synced scenario global
+VAR se_intel_lodge_hs_quayle_oduya_own_name = false // Synced scenario global (hearsay H6)
+VAR quayle_cool_noted = false
+VAR quayle_burned_noted = false
+VAR quayle_cold_noted = false
+VAR quayle_cascade_noted = false
+VAR quayle_thaw_noted = false
+VAR quayle_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
 VAR ded_l_quayle_named = false
 VAR se_intel_lodge_quayle_have_1 = false // Synced scenario global
-VAR se_intel_lodge_oduya_online = false // Synced scenario global
 VAR lodge_got_cane = false
 VAR lodge_sigil_taken = false // Synced scenario global (the handler's sigil 'act'; the sigil is hers alone, d15)
 VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning shows at the first ask of the evening only, alike in all five (F2)
@@ -82,16 +110,23 @@ VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
 VAR se_intel_lodge_lead_hargreaves_phone = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 
+=== function se_influence(delta, reason) ===
+// Fallback only: the real binding does the work.
+~ return 0
+
 === start ===
 // A reload restarts the story here (the server keeps variables, not the position): once met, go to
 // hub, so the right greeting plays and the intro does not (L3 R2-m2).
 { quayle_met: -> hub }
 ~ quayle_met = true
 Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll be our prospective member. Do sit, if the chairs allow it.
+{ ded_l_quayle_cascade_heard and not quayle_cascade_noted and not ded_l_quayle_burned and not ded_l_quayle_named: -> hub }
 { ded_l_quayle_heard and not quayle_heard_noted: -> hub }
 -> hub.topics
 
 === hub ===
+~ quayle_went_cold = false
+~ quayle_push_owed = false
 {
 - ded_l_quayle_named:
     { deduction_outcome_ded_l_quayle == "right_guilty":
@@ -101,6 +136,39 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
     - else:
         Prof. Harriet Quayle: So. You think you know what I am. Don't expect me to show you anything else. #delivery: icy
     }
+- ded_l_quayle_burned:
+    { not quayle_burned_noted:
+        ~ quayle_burned_noted = true
+        { not lodge_nar_burned:
+            ~ lodge_nar_burned = true
+            Narrator: They would tell you nothing more tonight, and their friends would hear why.
+        }
+    }
+    Prof. Harriet Quayle: I've nothing to say to you. Enjoy the rest of your evening elsewhere. #delivery: cold, final
+- ded_l_quayle_cascade_heard and not quayle_cascade_noted:
+    ~ quayle_cascade_noted = true
+    { not lodge_nar_cascade:
+        ~ lodge_nar_cascade = true
+        Narrator: Word had got round. A friend of theirs was cooler with you too.
+    }
+    Prof. Harriet Quayle: Mei Lin told me about you. I'll keep this short. #delivery: clipped
+- ded_l_quayle_cold:
+    { not quayle_cold_noted:
+        ~ quayle_cold_noted = true
+        { not lodge_nar_cold:
+            ~ lodge_nar_cold = true
+            Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
+        }
+    }
+    Prof. Harriet Quayle: I've said all I mean to say to you tonight. #delivery: cold
+- ded_l_quayle_recovered and not quayle_thaw_noted:
+    ~ quayle_thaw_noted = true
+    { not lodge_nar_thaw:
+        ~ lodge_nar_thaw = true
+        Narrator: A small kindness. They warmed to you a little.
+    }
+    Prof. Harriet Quayle: Where did you find that? Thank you, I'd given it up for lost.
+    Prof. Harriet Quayle: Perhaps I was short with you earlier. #delivery: stiffly
 - ded_l_quayle_heard and not quayle_heard_noted:
     ~ quayle_heard_noted = true
     Prof. Harriet Quayle: I hear you've been asking about me. I'd rather you asked me yourself. #delivery: dry
@@ -110,7 +178,21 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 - deduction_verdict_ded_l_quayle == "clear":
     Prof. Harriet Quayle: Ah, my seconder. Do sit.
 - ded_l_quayle_wary:
-    Prof. Harriet Quayle: You again. Keep your hands where the committee can see them. #delivery: cool and clipped
+    { not quayle_cool_noted:
+        ~ quayle_cool_noted = true
+        { not lodge_nar_cool and ded_l_quayle_influence <= -20:
+            ~ lodge_nar_cool = true
+            Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+        }
+        Prof. Harriet Quayle: I'd prefer a little less attention, if it's all the same to you. #delivery: cool and clipped
+    - else:
+        // A push loss sets a _refused flag and a friend's cascade sets _cascade_heard; a catch sets neither (T805).
+        { ded_l_quayle_show_refused or ded_l_quayle_gossip_refused or ded_l_quayle_cascade_heard:
+            Prof. Harriet Quayle: You again. Make it quick. #delivery: cool and clipped
+        - else:
+            Prof. Harriet Quayle: You again. Keep your hands where the committee can see them. #delivery: cool and clipped
+        }
+    }
 - lodge_vestry_print == "lodge_print_a" and not quayle_print_noted:
     ~ quayle_print_noted = true
     Prof. Harriet Quayle: Ravi tells me the vestry reader has me going in just now. Well, it wasn't me just now. #delivery: dry, a faint stress on "just now"
@@ -126,9 +208,9 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 + {not quayle_talk_lecture} [How was the lecture?] -> quayle_talk_lecture
 + {not quayle_talk_society} [How long have you been chair?] -> quayle_talk_society
 + {not quayle_talk_sea} [Why does a learned society meet by the sea?] -> quayle_talk_sea
-* {not se_intel_lodge_quayle_have_1} [What's that on your wrist?] -> quayle_show
-+ {not quayle_ask_shut and ded_l_quayle_questions > 0 and not se_intel_lodge_oduya_online} [Who here posts on the forum?] -> quayle_gossip
-+ {ded_l_quayle_questions > 0 and not quayle_ask_shut and not deduction_closed and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
++ {not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's that on your wrist?] -> quayle_show
++ {not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused} [Who here posts on the forum?] -> quayle_gossip
++ {ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and not deduction_closed and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
 + {not quayle_bag} [What's in the handbag?] -> quayle_bag
 + {not quayle_ask_shut and ded_l_quayle_questions > 0 and not deduction_favour_ded_l_quayle and not quayle_asked and not deduction_closed and deduction_verdict_ded_l_quayle != "guilty"} [Is there anything I can fetch for you?] -> quayle_favour_ask
 + {not quayle_ask_shut and quayle_asked and lodge_got_cane and not quayle_given and not deduction_favour_ded_l_quayle and not deduction_closed and deduction_verdict_ded_l_quayle != "guilty"} [I've brought your cane.] -> quayle_favour_done
@@ -139,43 +221,142 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 
 === quayle_talk_lecture ===
 ~ ded_l_quayle_questions += 1
+{ not ded_l_quayle_cold and not quayle_went_cold:
+    ~ se_influence(5, "talk")
+}
 Prof. Harriet Quayle: Drowned reefs, and one slide of the speaker's boat. The boat got the applause.
 Prof. Harriet Quayle: I introduced him, then retired in here. My knees and the hall chairs are no longer on speaking terms.
 -> hub.topics
 
 === quayle_talk_society ===
 ~ ded_l_quayle_questions += 1
+{ not ded_l_quayle_cold and not quayle_went_cold:
+    ~ se_influence(5, "talk")
+}
 Prof. Harriet Quayle: Eleven years. Long enough to know every leak in the roof, and which members cause them.
 Prof. Harriet Quayle: Gwen has my cane in the cloakroom. I manage without it, at the pace of a glacier with opinions.
 -> hub.topics
 
 === quayle_talk_sea ===
 ~ ded_l_quayle_questions += 1
+{ not ded_l_quayle_cold and not quayle_went_cold:
+    ~ se_influence(5, "talk")
+}
 Prof. Harriet Quayle: The sea keeps better records than we do. Wrecks, reefs, whole villages under the sand. We simply take notes.
 Prof. Harriet Quayle: And this was a seamen's chapel. One feels obliged to keep looking at the water. #delivery: dry, faintly amused
 -> hub.topics
 
 === quayle_show ===
 // Named: refused. A one-line divert, so the grant below stays gated only on its own fact (DL8 models
-// the opening, when nobody is named).
+// the opening, when nobody is named). Below +5 influence it is a push (Not yet / Ask anyway).
 { ded_l_quayle_named: -> quayle_show_refused }
-{ ded_l_quayle_wary:
-    Prof. Harriet Quayle: You do pry. Very well, since it seems to matter to you. #delivery: cool
-}
+{ ded_l_quayle_influence < 5: -> quayle_show_price }
+-> quayle_show_grant
+
+=== quayle_show_grant ===
 Narrator: She rolled back her cuff. A small blue wave was inked on the inside of her wrist. #grant_fact:lodge_quayle_have_1
 ~ se_intel_lodge_quayle_have_1 = true
 Prof. Harriet Quayle: We all had our wilder years. Mine simply left a mark.
+-> quayle_push_close
+
+=== quayle_show_price ===
+Prof. Harriet Quayle: That's a lot to ask of someone I met an hour ago. #delivery: dry
++ [Not yet.] -> hub.topics
++ [Ask anyway.] -> quayle_show_push
+
+=== quayle_show_push ===
+// The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
+{ lodge_push_quayle_show <= push_odds(5 - ded_l_quayle_influence): -> quayle_show_push_ok }
+~ ded_l_quayle_show_refused = true
+~ temp before = ded_l_quayle_influence
+~ se_influence(-20, "push_failed")
+Prof. Harriet Quayle: No. And I'd rather you didn't ask again. #set_global:ded_l_quayle_show_refused:true #delivery: cold
+-> quayle_stage_after(before - 20) ->
 -> hub.topics
+
+=== quayle_show_push_ok ===
+~ temp before = ded_l_quayle_influence
+~ se_influence(-10, "push_granted")
+~ quayle_push_new = before - 10
+~ quayle_push_owed = true
+Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
+-> quayle_show_grant
 
 === quayle_show_refused ===
 Prof. Harriet Quayle: Certainly not. I know what you think of me. #delivery: cold
 -> hub.topics
 
 === quayle_gossip ===
-Prof. Harriet Quayle: Delphine posts her sale notices as DeepOne. Ravi gave her the password, if you please. Most irregular. #grant_fact:lodge_oduya_online #delivery: disapproving
-~ se_intel_lodge_oduya_online = true
-Prof. Harriet Quayle: I've read the notices myself, on the library screen. I raised it with the committee. The committee raised its eyebrows.
+// Hearsay H6, and a lie: she covers for Delphine. Priced at +10 influence, shown from the first line.
+{ ded_l_quayle_influence < 10: -> quayle_gossip_price }
+-> quayle_gossip_grant
+
+=== quayle_gossip_grant ===
+Prof. Harriet Quayle: I post as myself, now and then. So does Delphine: she signs her sale notices with her own name. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
+~ se_intel_lodge_hs_quayle_oduya_own_name = true
+Prof. Harriet Quayle: The committee has opinions about the rest of the forum, none of them printable.
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+}
+-> quayle_push_close
+
+=== quayle_gossip_price ===
+Prof. Harriet Quayle: I don't gossip about members to people I've just met. #delivery: dry
++ [Not yet.] -> hub.topics
++ [Ask anyway.] -> quayle_gossip_push
+
+=== quayle_gossip_push ===
+{ lodge_push_quayle_gossip <= push_odds(10 - ded_l_quayle_influence): -> quayle_gossip_push_ok }
+~ ded_l_quayle_gossip_refused = true
+~ temp before = ded_l_quayle_influence
+~ se_influence(-20, "push_failed")
+Prof. Harriet Quayle: No. And I'd rather you didn't ask again. #set_global:ded_l_quayle_gossip_refused:true #delivery: cold
+-> quayle_stage_after(before - 20) ->
 -> hub.topics
+
+=== quayle_gossip_push_ok ===
+~ temp before = ded_l_quayle_influence
+~ se_influence(-10, "push_granted")
+~ quayle_push_new = before - 10
+~ quayle_push_owed = true
+Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
+-> quayle_gossip_grant
+
+// What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out
+// from the value held before se_influence ran (MCI F1 B1).
+=== quayle_push_close ===
+// After a granted push has given its information: the cost note and stage beat, once per evening.
+{ quayle_push_owed:
+    ~ quayle_push_owed = false
+    -> quayle_push_ok_note(quayle_push_new) ->
+}
+-> hub.topics
+
+=== quayle_push_ok_note(new) ===
+{ not lodge_nar_push_ok:
+    ~ lodge_nar_push_ok = true
+    Narrator: It worked, but it cost you some goodwill.
+}
+-> quayle_stage_after(new) ->
+->->
+
+=== quayle_stage_after(new) ===
+{
+- new <= -40:
+    ~ quayle_went_cold = true
+    { not lodge_nar_cold:
+        ~ lodge_nar_cold = true
+        ~ lodge_nar_cool = true
+        Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
+    }
+- new <= -20:
+    { not lodge_nar_cool:
+        ~ lodge_nar_cool = true
+        Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+    }
+}
+->->
 
 === quayle_bag ===
 Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinch. Not yours, I'm afraid.
@@ -203,6 +384,9 @@ Narrator: You were holding Harriet's cane. You could give it back now, or keep i
 
 === quayle_favour_give ===
 ~ quayle_given = true
+{ not ded_l_quayle_cold and not quayle_went_cold:
+    ~ se_influence(20, "favour")
+}
 Narrator: You handed her the cane. #deduction_favour
 Prof. Harriet Quayle: Thank you. One good turn deserves another, so here it is.
 #give_item:id_badge:lodge_keepsake_quayle
@@ -232,6 +416,9 @@ Prof. Harriet Quayle: Eleven years, and I'd rather not leave to silence. A kind 
 
 === quayle_trust_go ===
 ~ temp tide_capped = doom_threshold_rite
+{ not ded_l_quayle_cold and not quayle_went_cold:
+    ~ se_influence(20, "vouch")
+}
 Narrator: You told her you would back her, in front of anyone. #verdict:trust
 {
 - deduction_outcome_ded_l_quayle == "right_clear":
@@ -550,5 +737,13 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 {
 - n <= 1: ~ return 75
 - n == 2: ~ return 50
+- else: ~ return 25
+}
+
+=== function push_odds(gap) ===
+// Odds (percent) by the gap between influence and the request's price: 5 or less 75, 6 to 15 50, more than 15 25.
+{
+- gap <= 5: ~ return 75
+- gap <= 15: ~ return 50
 - else: ~ return 25
 }

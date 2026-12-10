@@ -36,6 +36,7 @@ const val = (roll, j = 0) => (roll - 1) + 100 * j;
 /** Starts a fresh story with the given variables, runs from `path`; `picks` are choice texts (substring) chosen in order. */
 function play(s, vars, path, picks = []) {
     const story = new inkjs.Story(inkJson(s));
+    story.allowExternalFunctionFallbacks = true; // MCI F1: se_influence has an ink fallback
     for (const [k, v] of Object.entries(vars)) { assert.ok(story.variablesState.GlobalVariableExistsWithName(k), `${s}: VAR ${k}`); story.variablesState[k] = v; }
     story.ChoosePathString(path);
     const out = { text: '', tags: [], lines: [], choices: [], story };

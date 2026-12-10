@@ -1,9 +1,13 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
 // Mei Lin Hargreaves, new member and folklore PhD student. A suspect. The same shape as every suspect
-// (§2.2 parity; see ded_l_quayle.ink's header). Her show-me: her photocopy of a Codex leaf. Her gossip:
-// Menon's DeepOne (§5.1 ring). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: show-me and gossip
-// grants are gated only on se_intel_<fact> and ded_l_hargreaves_questions. ded_l_hargreaves_wary is set
-// by the scenario when she catches the player at her post. lodge_got_notebook is set by the notebook's
+// (§2.2 parity; see ded_l_quayle.ink's header). Her show-me: her photocopy of a Codex leaf, priced at +5 influence (MCI F1:
+// Not yet / Ask anyway, a rendered roll, closedBy Cold or her own refusal). Her gossip is hearsay only, shown from the first line and priced
+// at +10: H12 (Ravi posts as DeepOne, true) and H13 (Ravi has a Codex leaf copy, false). H13 is an honest mistake, not an invention:
+// she saw a page at the library copier and took it for a leaf, which is why the debrief says she was mistaken. She states it
+// flatly with the reason she believes it, and no hedge, as she states H12. Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: the show-me grant
+// is gated only on se_intel_<fact>. ded_l_hargreaves_wary is the Cool band (and is still set by the catch mapping until slice G).
+// Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Quayle.
+// Recovery is physical (she picks up a dropped item of hers), greeted by the thanks and thaw lines. lodge_got_notebook is set by the notebook's
 // onPickup in the cloakroom. Her favour hands over her grandmother's lucky charm, a keepsake (her itemsHeld; not a stakes give_item,
 // DL14). Resting point: hub.topics.
 // LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
@@ -14,6 +18,7 @@
 // final, the same text every time (never keyed on evidence). One named Narrator beat follows each #verdict,
 // with a branch for the tide already at the cap; the offline else stays silent. The favour line shows on the
 // first favour only, and the first wrong call says the every-call task is gone. Same lines in all five.
+EXTERNAL se_influence(delta, reason)
 VAR deduction_verdict_ded_l_hargreaves = ""
 VAR deduction_outcome_ded_l_hargreaves = ""
 VAR deduction_favour_ded_l_hargreaves = false
@@ -30,9 +35,34 @@ VAR deduction_favour_ded_l_wrona = false // Server-written (I1: the favour line 
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_hargreaves_questions = 0
 VAR ded_l_hargreaves_wary = false
+VAR ded_l_hargreaves_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
+VAR ded_l_hargreaves_cold = false // Synced scenario global (the Cold band; stays true while Burned)
+VAR ded_l_hargreaves_burned = false // Synced scenario global
+VAR ded_l_hargreaves_recovered = false // Synced scenario global
+VAR ded_l_hargreaves_cascade_heard = false // Synced scenario global
+VAR ded_l_hargreaves_show_refused = false // Synced scenario global (a failed push closes that request for the evening)
+VAR ded_l_hargreaves_gossip_refused = false // Synced scenario global
+VAR hargreaves_push_owed = false
+VAR hargreaves_push_new = 0
+VAR lodge_push_hargreaves_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
+VAR lodge_push_hargreaves_gossip = 0 // Synced scenario global
+VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_cold = false // Synced scenario global
+VAR lodge_nar_burned = false // Synced scenario global
+VAR lodge_nar_cascade = false // Synced scenario global
+VAR lodge_nar_thaw = false // Synced scenario global
+VAR lodge_nar_push_ok = false // Synced scenario global
+VAR lodge_nar_hs_heard = false // Synced scenario global
+VAR se_intel_lodge_hs_hargreaves_menon_deepone = false // Synced scenario global (hearsay H12)
+VAR se_intel_lodge_hs_hargreaves_menon_codex = false // Synced scenario global (hearsay H13)
+VAR hargreaves_cool_noted = false
+VAR hargreaves_burned_noted = false
+VAR hargreaves_cold_noted = false
+VAR hargreaves_cascade_noted = false
+VAR hargreaves_thaw_noted = false
+VAR hargreaves_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
 VAR ded_l_hargreaves_named = false
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
-VAR se_intel_lodge_menon_online = false // Synced scenario global
 VAR lodge_got_notebook = false
 VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning shows at the first ask of the evening only, alike in all five (F2)
 VAR hargreaves_asked = false
@@ -76,15 +106,22 @@ VAR se_intel_lodge_lead_wrona_duffel = false // Synced scenario global
 VAR se_intel_lodge_wrona_have_2 = false // Synced scenario global
 VAR se_intel_lodge_lead_wrona_bench = false // Synced scenario global
 
+=== function se_influence(delta, reason) ===
+// Fallback only: the real binding does the work.
+~ return 0
+
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { hargreaves_met: -> hub }
 ~ hargreaves_met = true
 Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month and I still can't find the toilets.
+{ ded_l_hargreaves_cascade_heard and not hargreaves_cascade_noted and not ded_l_hargreaves_burned and not ded_l_hargreaves_named: -> hub }
 { ded_l_hargreaves_heard and not hargreaves_heard_noted: -> hub }
 -> hub.topics
 
 === hub ===
+~ hargreaves_went_cold = false
+~ hargreaves_push_owed = false
 {
 - ded_l_hargreaves_named:
     { deduction_outcome_ded_l_hargreaves == "right_guilty":
@@ -92,6 +129,39 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
     - else:
         Mei Lin Hargreaves: I don't really want to talk to you. But fine. No more showing. #delivery: hurt, guarded
     }
+- ded_l_hargreaves_burned:
+    { not hargreaves_burned_noted:
+        ~ hargreaves_burned_noted = true
+        { not lodge_nar_burned:
+            ~ lodge_nar_burned = true
+            Narrator: They would tell you nothing more tonight, and their friends would hear why.
+        }
+    }
+    Mei Lin Hargreaves: I've got nothing to say to you. Please just go and enjoy the evening somewhere else. #delivery: tight, final
+- ded_l_hargreaves_cascade_heard and not hargreaves_cascade_noted:
+    ~ hargreaves_cascade_noted = true
+    { not lodge_nar_cascade:
+        ~ lodge_nar_cascade = true
+        Narrator: Word had got round. A friend of theirs was cooler with you too.
+    }
+    Mei Lin Hargreaves: Professor Quayle told me about you. I'll keep this quick. #delivery: guarded
+- ded_l_hargreaves_cold:
+    { not hargreaves_cold_noted:
+        ~ hargreaves_cold_noted = true
+        { not lodge_nar_cold:
+            ~ lodge_nar_cold = true
+            Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
+        }
+    }
+    Mei Lin Hargreaves: I've said everything I'm going to say tonight. Sorry. #delivery: quiet, closed
+- ded_l_hargreaves_recovered and not hargreaves_thaw_noted:
+    ~ hargreaves_thaw_noted = true
+    { not lodge_nar_thaw:
+        ~ lodge_nar_thaw = true
+        Narrator: A small kindness. They warmed to you a little.
+    }
+    Mei Lin Hargreaves: Oh, you found it! Thank you, I thought it was gone for good.
+    Mei Lin Hargreaves: Sorry I was a bit short with you earlier. #delivery: sheepish
 - ded_l_hargreaves_heard and not hargreaves_heard_noted:
     ~ hargreaves_heard_noted = true
     Mei Lin Hargreaves: I hear you've been asking about me. You could've just asked me! #delivery: a little hurt
@@ -101,7 +171,21 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 - deduction_verdict_ded_l_hargreaves == "clear":
     Mei Lin Hargreaves: My hero! Sit down, I've got so many footnotes to show you.
 - ded_l_hargreaves_wary:
-    Mei Lin Hargreaves: Um. Hi. I'm keeping my tote on my lap now, if that's okay. #delivery: nervous, polite
+    { not hargreaves_cool_noted:
+        ~ hargreaves_cool_noted = true
+        { not lodge_nar_cool and ded_l_hargreaves_influence <= -20:
+            ~ lodge_nar_cool = true
+            Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+        }
+        Mei Lin Hargreaves: Could you maybe give me a bit of space? Please? #delivery: nervous, polite
+    - else:
+        // A push loss sets a _refused flag and a friend's cascade sets _cascade_heard; a catch sets neither (T805).
+        { ded_l_hargreaves_show_refused or ded_l_hargreaves_gossip_refused or ded_l_hargreaves_cascade_heard:
+            Mei Lin Hargreaves: Oh. Hi. Is this going to be quick? #delivery: nervous, polite
+        - else:
+            Mei Lin Hargreaves: Um. Hi. I'm keeping my tote on my lap now, if that's okay. #delivery: nervous, polite
+        }
+    }
 - lodge_vestry_print != "" and not hargreaves_vestry_noted:
     ~ hargreaves_vestry_noted = true
     Mei Lin Hargreaves: You got into the vestry? Is the Codex really there? Did the reader beep at you?
@@ -117,9 +201,9 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 + {not hargreaves_talk_thesis} [What are you studying?] -> hargreaves_talk_thesis
 + {not hargreaves_talk_joining} [Why did you join the Society?] -> hargreaves_talk_joining
 + {not hargreaves_talk_lodge} [What do you make of the lodge?] -> hargreaves_talk_lodge
-* {not se_intel_lodge_hargreaves_have_1} [Can I see what you're working on?] -> hargreaves_show
-+ {not hargreaves_ask_shut and ded_l_hargreaves_questions > 0 and not se_intel_lodge_menon_online} [Who runs the forum?] -> hargreaves_gossip
-+ {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not deduction_closed and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
++ {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused} [Can I see what you're working on?] -> hargreaves_show
++ {not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_deepone and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Who runs the forum?] -> hargreaves_gossip
++ {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and not deduction_closed and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
 + {not hargreaves_bag} [What's in the tote?] -> hargreaves_bag
 + {not hargreaves_ask_shut and ded_l_hargreaves_questions > 0 and not deduction_favour_ded_l_hargreaves and not hargreaves_asked and not deduction_closed and deduction_verdict_ded_l_hargreaves != "guilty"} [Do you need help with anything?] -> hargreaves_favour_ask
 + {not hargreaves_ask_shut and hargreaves_asked and lodge_got_notebook and not hargreaves_given and not deduction_favour_ded_l_hargreaves and not deduction_closed and deduction_verdict_ded_l_hargreaves != "guilty"} [I've brought your notebook.] -> hargreaves_favour_done
@@ -130,43 +214,143 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 
 === hargreaves_talk_thesis ===
 ~ ded_l_hargreaves_questions += 1
+{ not ded_l_hargreaves_cold and not hargreaves_went_cold:
+    ~ se_influence(5, "talk")
+}
 Mei Lin Hargreaves: Coastal folklore! Drowned bells, sea brides, things that knock on harbour doors at night. Three years of it.
 Mei Lin Hargreaves: My supervisor says I'm too enthusiastic. I say she's not enthusiastic enough.
 -> hub.topics
 
 === hargreaves_talk_joining ===
 ~ ded_l_hargreaves_questions += 1
+{ not ded_l_hargreaves_cold and not hargreaves_went_cold:
+    ~ se_influence(5, "talk")
+}
 Mei Lin Hargreaves: The library! They have things the university doesn't. Restricted things. With actual locks.
 Mei Lin Hargreaves: Also my cat sits on my keyboard at home, so I come here to type.
 -> hub.topics
 
 === hargreaves_talk_lodge ===
 ~ ded_l_hargreaves_questions += 1
+{ not ded_l_hargreaves_cold and not hargreaves_went_cold:
+    ~ se_influence(5, "talk")
+}
 Mei Lin Hargreaves: It's gorgeous. And creepy. I went looking for the loo earlier and ended up somewhere very cold.
 Mei Lin Hargreaves: I took a photo. Then I ran. Very scholarly of me. #delivery: embarrassed laugh
 -> hub.topics
 
 === hargreaves_show ===
 // Named: refused. A one-line divert, so the grant below stays gated only on its own fact (DL8 models
-// the opening, when nobody is named).
+// the opening, when nobody is named). Below +5 influence it is a push (Not yet / Ask anyway).
 { ded_l_hargreaves_named: -> hargreaves_show_refused }
-{ ded_l_hargreaves_wary:
-    Mei Lin Hargreaves: I suppose so. Just don't touch, okay? #delivery: hesitant
-}
+{ ded_l_hargreaves_influence < 5: -> hargreaves_show_price }
+-> hargreaves_show_grant
+
+=== hargreaves_show_grant ===
 Narrator: She slid a photocopy across: a leaf of the Codex, its margins crowded with her notes. #grant_fact:lodge_hargreaves_have_1
 ~ se_intel_lodge_hargreaves_have_1 = true
 Mei Lin Hargreaves: It's only a copy, not the real thing. Please don't tell anyone where I copied it.
+-> hargreaves_push_close
+
+=== hargreaves_show_price ===
+Mei Lin Hargreaves: That's quite a lot to ask when we've only just met. #delivery: uneasy
++ [Not yet.] -> hub.topics
++ [Ask anyway.] -> hargreaves_show_push
+
+=== hargreaves_show_push ===
+// The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
+{ lodge_push_hargreaves_show <= push_odds(5 - ded_l_hargreaves_influence): -> hargreaves_show_push_ok }
+~ ded_l_hargreaves_show_refused = true
+~ temp before = ded_l_hargreaves_influence
+~ se_influence(-20, "push_failed")
+Mei Lin Hargreaves: No, sorry. Please don't ask me again. #set_global:ded_l_hargreaves_show_refused:true #delivery: firm, upset
+-> hargreaves_stage_after(before - 20) ->
 -> hub.topics
+
+=== hargreaves_show_push_ok ===
+~ temp before = ded_l_hargreaves_influence
+~ se_influence(-10, "push_granted")
+~ hargreaves_push_new = before - 10
+~ hargreaves_push_owed = true
+Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
+-> hargreaves_show_grant
 
 === hargreaves_show_refused ===
 Mei Lin Hargreaves: No. Not after that. #delivery: cold
 -> hub.topics
 
 === hargreaves_gossip ===
-Mei Lin Hargreaves: Ravi's DeepOne. He told me himself when I asked who moderates. #grant_fact:lodge_menon_online
-~ se_intel_lodge_menon_online = true
-Mei Lin Hargreaves: I'd assumed DeepOne was some ancient professor. Turns out it's a man with a band T-shirt.
+// Hearsay H12 (true) and H13 (an honest mistake). Priced at +10 influence, shown from the first line.
+{ ded_l_hargreaves_influence < 10: -> hargreaves_gossip_price }
+-> hargreaves_gossip_grant
+
+=== hargreaves_gossip_grant ===
+Mei Lin Hargreaves: Ravi's DeepOne. He told me himself when I asked who moderates. I'd assumed it was some ancient professor, and it's a man with a band T-shirt. #grant_fact:lodge_hs_hargreaves_menon_deepone
+~ se_intel_lodge_hs_hargreaves_menon_deepone = true
+Mei Lin Hargreaves: Oh, and Ravi's got a leaf of the Codex copied too. I saw a page at the library copier, same border as mine. #grant_fact:lodge_hs_hargreaves_menon_codex
+~ se_intel_lodge_hs_hargreaves_menon_codex = true
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+}
+-> hargreaves_push_close
+
+=== hargreaves_gossip_price ===
+Mei Lin Hargreaves: I don't really like talking about people behind their backs. #delivery: uneasy
++ [Not yet.] -> hub.topics
++ [Ask anyway.] -> hargreaves_gossip_push
+
+=== hargreaves_gossip_push ===
+{ lodge_push_hargreaves_gossip <= push_odds(10 - ded_l_hargreaves_influence): -> hargreaves_gossip_push_ok }
+~ ded_l_hargreaves_gossip_refused = true
+~ temp before = ded_l_hargreaves_influence
+~ se_influence(-20, "push_failed")
+Mei Lin Hargreaves: No, sorry. Please don't ask me again. #set_global:ded_l_hargreaves_gossip_refused:true #delivery: firm, upset
+-> hargreaves_stage_after(before - 20) ->
 -> hub.topics
+
+=== hargreaves_gossip_push_ok ===
+~ temp before = ded_l_hargreaves_influence
+~ se_influence(-10, "push_granted")
+~ hargreaves_push_new = before - 10
+~ hargreaves_push_owed = true
+Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
+-> hargreaves_gossip_grant
+
+// What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out
+// from the value held before se_influence ran (MCI F1 B1).
+=== hargreaves_push_close ===
+// After a granted push has given its information: the cost note and stage beat, once per evening.
+{ hargreaves_push_owed:
+    ~ hargreaves_push_owed = false
+    -> hargreaves_push_ok_note(hargreaves_push_new) ->
+}
+-> hub.topics
+
+=== hargreaves_push_ok_note(new) ===
+{ not lodge_nar_push_ok:
+    ~ lodge_nar_push_ok = true
+    Narrator: It worked, but it cost you some goodwill.
+}
+-> hargreaves_stage_after(new) ->
+->->
+
+=== hargreaves_stage_after(new) ===
+{
+- new <= -40:
+    ~ hargreaves_went_cold = true
+    { not lodge_nar_cold:
+        ~ lodge_nar_cold = true
+        ~ lodge_nar_cool = true
+        Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
+    }
+- new <= -20:
+    { not lodge_nar_cool:
+        ~ lodge_nar_cool = true
+        Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+    }
+}
+->->
 
 === hargreaves_bag ===
 Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
@@ -194,6 +378,9 @@ Narrator: You were holding Mei Lin's notebook. You could give it back now, or ke
 
 === hargreaves_favour_give ===
 ~ hargreaves_given = true
+{ not ded_l_hargreaves_cold and not hargreaves_went_cold:
+    ~ se_influence(20, "favour")
+}
 Narrator: You handed her the notebook. #deduction_favour
 Mei Lin Hargreaves: You absolute star. My transcriptions! Okay, I owe you.
 #give_item:key-ring:lodge_ward_charm
@@ -223,6 +410,9 @@ Mei Lin Hargreaves: If she asks, could you tell her I'm a proper researcher? I r
 
 === hargreaves_trust_go ===
 ~ temp tide_capped = doom_threshold_rite
+{ not ded_l_hargreaves_cold and not hargreaves_went_cold:
+    ~ se_influence(20, "vouch")
+}
 Narrator: You told her you would vouch for her with Siobhan. #verdict:trust
 {
 - deduction_outcome_ded_l_hargreaves == "right_clear":
@@ -541,5 +731,13 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 {
 - n <= 1: ~ return 75
 - n == 2: ~ return 50
+- else: ~ return 25
+}
+
+=== function push_odds(gap) ===
+// Odds (percent) by the gap between influence and the request's price: 5 or less 75, 6 to 15 50, more than 15 25.
+{
+- gap <= 5: ~ return 75
+- gap <= 15: ~ return 50
 - else: ~ return 25
 }
