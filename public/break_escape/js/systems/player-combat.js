@@ -843,7 +843,7 @@ export class PlayerCombat {
     if (!isKO) {
       if (armoured) {
         mode = 'flash';
-      } else if (window.npcHostileSystem.getState?.(npcId)?.bystander === false && npcCombat) {
+      } else if (window.npcHostileSystem?.getState?.(npcId)?.bystander === false && npcCombat) {
         if (npcCombat.isStaggered?.(npcId)) mode = 'flash';                                // rule 2
         else if (window.npcAreaAttacks?.isWindingUp?.(npcId)) mode = 'flash';              // rule 3
         else if (npcCombat.isInSwing?.(npcId)) mode = 'flash';                             // rule 4: committed
@@ -906,7 +906,7 @@ export class PlayerCombat {
       const hs = COMBAT_CONFIG.hitStop;
       const ms = mode === 'break' ? hs.breakMs : punchKind === 'cross' ? hs.crossMs : hs.jabMs;
       // A bystander keeps today's hit resolution exactly: its push starts at once, only the animation is held (R1 m2)
-      const bystander = window.npcHostileSystem.getState?.(npcId)?.bystander !== false;
+      const bystander = window.npcHostileSystem?.getState?.(npcId)?.bystander !== false;
       if (bystander && pushes) push();
       hitStop([npcSprite], ms, pushes && !bystander ? push : null, { timeApi: this.scene?.time, paused: attacksPausedByUI() });
     }

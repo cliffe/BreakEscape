@@ -166,6 +166,8 @@ export function refreshHostileStats() {
     if (!behavior?.config?.hostile) continue;
     const stats = configuredHostileStats(npcId);
     if (stats.attackDamage) { state.attackDamage = stats.attackDamage; n++; }
+    // The poise scale follows the dial at the same moments as the damage (room entry, respawn), never mid-fight
+    if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
   }
   return n;
 }

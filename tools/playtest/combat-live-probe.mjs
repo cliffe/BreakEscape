@@ -41,7 +41,7 @@ const out = arg('out');
 const spriteKey = arg('sprite', process.env.BE_SPRITE || null);
 const walkFirst = process.argv.includes('--walk-first'); // walk to the NPC with the bridge's real-physics moveToNear first (an NPC in another room)
 const enterRoom = arg('enter-room', null);              // walk through real doors to this room first (bridge enterRoom, real-physics)
-const story = process.argv.includes('--story');       // switch the Story dial on (window.beSetStoryMode) for every fight, off again at the end
+const story = process.argv.includes('--story');       // start every game with the Story dial on (localStorage be_display_settings, set before load)
 const maxMs = Number(arg('max-ms', '60000'));
 const traceFile = arg('trace', null);                  // write one row per loop (time, distance, phase, rest, push cooldown, keys) for the first fight of each cell
 const traceRows = [];
@@ -72,6 +72,8 @@ async function openGame() {
   page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
   page.on('pageerror', (e) => console.error('page error:', e.message.slice(0, 200)));
   await page.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch (e) {} });
+  // Story is set before the game loads (the dial applies on room entry, never mid-room): display-settings reads this at import
+  if (story) await page.addInitScript(() => { try { localStorage.setItem('be_display_settings', JSON.stringify({ storyMode: true })); } catch (e) {} });
   await page.goto(`http://127.0.0.1:${port}/break_escape/games/${id}?skip_resume=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => window.gameScenario && window.rooms && window.__test?.combat && window.player?.body, null, { timeout: 120000 });
   await page.waitForTimeout(3000);
@@ -85,7 +87,10 @@ async function openGame() {
   const th = await page.evaluate(() => window.__test.throttleFps?.(20));
   if (!th?.ok) console.error('throttleFps failed:', JSON.stringify(th));
   lastThrottle = th;
-  if (story) await page.evaluate(() => window.beSetStoryMode(true));
+  if (story) {
+    const live = await page.evaluate(() => ({ mode: window.beStoryMode === true, dial: window.npcHostileSystem?.fightDifficulty?.() }));
+    if (!live.mode || live.dial !== 'story') console.error('--story did not take effect:', JSON.stringify(live));
+  }
   return id;
 }
 
@@ -219,7 +224,6 @@ try {
   }
 } finally {
   await setHeld(new Set()).catch(() => {});
-  if (story && page) await page.evaluate(() => window.beSetStoryMode(false)).catch(() => {});
   await browser.close();
   for (const id of usedGames) { if (!existsSync(join(root, `tools/playtest/sprite-restore-${id}.txt`))) continue; try { execFileSync(join(root, 'tools/playtest/restore-sprite.sh'), [id], { stdio: 'ignore' }); } catch (e) { /* no restore file: nothing to do */ } }
   if (out) { writeFileSync(out, JSON.stringify(result, null, 1) + '\n'); console.log('wrote', out); }
