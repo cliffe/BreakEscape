@@ -1,6 +1,15 @@
-// Phone-viewport proof (combat slice 6): with the eh_lodge crowd chasing, hold one finger on the floor away from the nearest chaser (hold-to-walk, game.js
-// pointerdown/startHoldWalk) and record the gap to every chaser, the player's HP and the swings that landed. Real CDP touch events, never a bridge move.
-//   node tools/playtest/combat-touch-walkaway.mjs --port 3743 --game <id> [--ids a,b,c] [--ms 10000] [--out file]
+// Phone-viewport proof (combat slice 6, redone in R2): with the eh_lodge crowd chasing, a finger held on the screen walks the player (hold-to-walk, game.js
+// pointerdown/startHoldWalk) and the proof records the gap to every chaser, the player's HP and the swings that landed. Real CDP touch events, never a bridge move.
+//
+// Modes
+//   door   (default) the real way out: the finger is held on the west door the whole time (a fixed world point, no steering around the chasers). Once the
+//          player is in the vestry the proof keeps sampling for --after ms to show the chase is given up (leash: the chasers stay in the undercroft).
+//   corner  the bad route: the finger is held straight away from the nearest chaser until the player is cornered, with the block key (Q) held throughout.
+//
+//   node tools/playtest/combat-touch-walkaway.mjs --port 3743 --game <id> [--mode door|corner] [--ids a,b,c] [--start x,y] [--ms 15000] [--after 4000] [--out file]
+//
+// The chase speed is read from the behaviour config the engine chases with (npcBehaviorManager.getBehavior(id).config.hostile.chaseSpeed). --start x,y (room
+// tiles) places the player before the reveal, so the chase starts out of attack range; nothing steers after that.
 import { createRequire } from 'node:module';
 import { readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -9,9 +18,12 @@ import { homedir } from 'node:os';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
 const port = arg('port'), game = arg('game'), out = arg('out');
+const mode = arg('mode', 'door');
 const ids = arg('ids', 'ded_l_robed_doorman_1,ded_l_robed_doorman_2,ded_l_robed_figure_1,ded_l_robed_figure_2').split(',');
-const ms = Number(arg('ms', '10000'));
-if (!port || !game) { console.error('usage: --port --game [--ids] [--ms] [--out]'); process.exit(2); }
+const ms = Number(arg('ms', '15000'));
+const afterMs = Number(arg('after', '4000'));
+const startTiles = arg('start', null);
+if (!port || !game) { console.error('usage: --port --game [--mode door|corner] [--ids] [--start x,y] [--ms] [--after] [--out]'); process.exit(2); }
 if ([3000, 3001, 3085, 3086, 3098, 3099, 3742, 3744].includes(Number(port))) process.exit(2);
 const require = createRequire(join(root, 'package.json'));
 const { chromium } = require('playwright-core');
@@ -33,47 +45,58 @@ try {
     await page.keyboard.press('Escape'); await page.waitForTimeout(1000);
   }
   await page.evaluate(() => window.__test.throttleFps(20));
+  const geo = await page.evaluate(() => {
+    const r = window.rooms.lodge_undercroft; const p = r.position || { x: r.worldX, y: r.worldY };
+    return { ox: p.x, oy: p.y, px: window.player.x, py: window.player.y };
+  });
+  if (startTiles) {
+    const [tx, ty] = startTiles.split(',').map(Number);
+    await page.evaluate(([x, y]) => { window.player.setPosition(x, y); window.player.body?.reset?.(x, y); }, [geo.ox + tx * 32, geo.oy + ty * 32]);
+    await page.waitForTimeout(500);
+  }
   await page.evaluate((l) => { window.applyActions([{ type: 'reveal_hostiles', npcs: l }]); }, ids);
-  await page.waitForTimeout(1500);
-  const speeds = await page.evaluate((l) => l.map((id) => [id, window.npcHostileSystem?.getState?.(id)?.config?.chaseSpeed ?? window.npcHostileSystem?.getState?.(id)?.chaseSpeed ?? null]), ids);
-  // let them close on the player first: stand still until the nearest is inside 70 px (or 8 s)
+  await page.waitForTimeout(300);
+  const speeds = await page.evaluate((l) => l.map((id) => [id, window.npcBehaviorManager?.getBehavior?.(id)?.config?.hostile?.chaseSpeed ?? null]), ids);
   const snap = () => page.evaluate((l) => {
     const pl = window.player; const rows = [];
-    for (const id of l) { let sp = null; for (const r of Object.values(window.rooms || {})) { const s = (r.npcSprites || []).find((x) => x && x.npcId === id && !x.destroyed); if (s) { sp = s; break; } } const st = window.npcHostileSystem?.getState?.(id); rows.push({ id, x: sp?.x, y: sp?.y, d: sp ? Math.round(Math.hypot(sp.x - pl.x, sp.y - pl.y)) : null, ko: !!st?.isKO, rec: window.npcCombat?.attackRecord?.(id)?.phase ?? null }); }
+    for (const id of l) { let sp = null; for (const r of Object.values(window.rooms || {})) { const s = (r.npcSprites || []).find((x) => x && x.npcId === id && x.active); if (s) { sp = s; break; } } const st = window.npcHostileSystem?.getState?.(id); rows.push({ id, x: sp?.x, y: sp?.y, d: sp ? Math.round(Math.hypot(sp.x - pl.x, sp.y - pl.y)) : null, ko: !!st?.isKO, rec: window.npcCombat?.attackRecord?.(id)?.phase ?? null }); }
     const cam = window.game.cameras.main; const c = document.querySelector('#game-container canvas') || window.game.sys.game.canvas; const rc = c.getBoundingClientRect();
     return { px: pl.x, py: pl.y, hp: window.playerHealth?.getHP?.(), rows, cam: { x: cam.worldView.x, y: cam.worldView.y, zoom: cam.zoom, w: cam.width, h: cam.height }, rc: { l: rc.left, t: rc.top, w: rc.width, h: rc.height } };
   }, ids);
   const toScreen = (s, wx, wy) => ({ x: s.rc.l + ((wx - s.cam.x) * s.cam.zoom) * (s.rc.w / s.cam.w), y: s.rc.t + ((wy - s.cam.y) * s.cam.zoom) * (s.rc.h / s.cam.h) });
-  let s0 = await snap();
-  const CENTRE = { x: s0.px, y: s0.py }; // the new-game start is the room's middle
-  const near0 = Math.min(...s0.rows.map((r) => r.d ?? 1e9));
-  const t0 = Date.now(); const samples = []; let touching = false; let aim = null; let minGap = 1e9; const hp0 = s0.hp;
+  const s0 = await snap();
+  const startGap = Math.min(...s0.rows.map((r) => r.d ?? 1e9));
+  const door = { x: geo.ox - 40, y: geo.oy + 2.5 * 32 }; // the west door: the room's west edge at tile row 2.5, a little beyond so the finger stays on the vestry side
+  const t0 = Date.now(); const samples = []; let touching = false; let minGap = 1e9; const hp0 = s0.hp; let inVestryAt = null; let lastHp = hp0; let hpDrops = 0;
+  if (mode === 'corner') await page.keyboard.down('q');
   while (Date.now() - t0 < ms) {
     const s = await snap();
-    const live = s.rows.filter((r) => r.d != null && !r.ko);
-    const nearest = live.sort((a, b) => a.d - b.d)[0];
-    if (nearest) {
-      // aim 220 px beyond the player along the line away from the nearest chaser, clamped to the room's visible area
-      // the player steers like a person: away from the nearest chaser, bent toward the room's middle so the walk circles instead of ending in a wall
-      const dx = s.px - nearest.x, dy = s.py - nearest.y, len = Math.hypot(dx, dy) || 1;
-      const cx = CENTRE.x - s.px, cy = CENTRE.y - s.py, cl = Math.hypot(cx, cy) || 1;
-      const k = Math.min(1, cl / 220); // pull grows with distance from the middle
-      let ax = dx / len + (cx / cl) * k * 1.2, ay = dy / len + (cy / cl) * k * 1.2; const al = Math.hypot(ax, ay) || 1;
-      const wx = s.px + (ax / al) * 220, wy = s.py + (ay / al) * 220;
+    const live = s.rows.filter((r) => r.d != null && !r.ko).sort((a, b) => a.d - b.d);
+    const nearest = live[0];
+    const inVestry = s.px < geo.ox;
+    if (inVestry && inVestryAt == null) inVestryAt = Date.now() - t0;
+    if (inVestryAt != null && Date.now() - t0 > inVestryAt + afterMs) break;
+    let wx, wy;
+    if (mode === 'door') { wx = door.x; wy = door.y; }
+    else if (nearest) { const dx = s.px - nearest.x, dy = s.py - nearest.y, len = Math.hypot(dx, dy) || 1; wx = s.px + (dx / len) * 220; wy = s.py + (dy / len) * 220; }
+    if (wx != null) {
       const p = toScreen(s, wx, wy);
       p.x = Math.max(s.rc.l + 10, Math.min(s.rc.l + s.rc.w - 10, p.x)); p.y = Math.max(s.rc.t + 10, Math.min(s.rc.t + s.rc.h - 10, p.y));
       if (!touching) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] }); touching = true; }
       else await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: p.x, y: p.y }] });
-      aim = p;
-      minGap = Math.min(minGap, nearest.d);
     }
-    samples.push({ t: Date.now() - t0, px: Math.round(s.px), py: Math.round(s.py), hp: s.hp, nearest: nearest?.id ?? null, gap: nearest?.d ?? null, phases: s.rows.map((r) => r.rec) });
+    if (nearest && !inVestry) minGap = Math.min(minGap, nearest.d);
+    if (s.hp != null && lastHp != null && s.hp < lastHp) hpDrops++;
+    lastHp = s.hp;
+    samples.push({ t: Date.now() - t0, px: Math.round(s.px), py: Math.round(s.py), hp: s.hp, vestry: inVestry, nearest: nearest?.id ?? null, gap: nearest?.d ?? null, phases: s.rows.map((r) => r.rec), chasers: s.rows.map((r) => [Math.round(r.x), Math.round(r.y)]) });
     await page.waitForTimeout(250);
   }
   if (touching) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  if (mode === 'corner') await page.keyboard.up('q');
   const sEnd = await snap();
   const gaps = samples.filter((x) => x.gap != null).map((x) => x.gap);
-  result = { port: Number(port), game, viewport: '390x844 touch', ids, chaseSpeeds: speeds, startGap: near0, endGap: gaps[gaps.length - 1], minGap, maxGap: Math.max(...gaps), moved: Math.round(Math.hypot(sEnd.px - s0.px, sEnd.py - s0.py)), hpStart: hp0, hpEnd: sEnd.hp, damage: (hp0 ?? 0) - (sEnd.hp ?? 0), swingsStarted: samples.filter((x) => x.phases.some((p) => p === 'windup')).length, samples };
+  const inV = samples.filter((x) => x.vestry);
+  result = { port: Number(port), game, mode, viewport: '390x844 touch', ids, chaseSpeeds: speeds, startGap, minGapBeforeVestry: minGap, endGap: gaps[gaps.length - 1], moved: Math.round(Math.hypot(sEnd.px - s0.px, sEnd.py - s0.py)), hpStart: hp0, hpEnd: sEnd.hp, damage: (hp0 ?? 0) - (sEnd.hp ?? 0), hpDrops, windupSamples: samples.filter((x) => x.phases.some((p) => p === 'windup')).length, reachedVestryAtMs: inVestryAt, chasersAtVestryEntry: inV.length ? inV[0].chasers : null, chasersAtEnd: inV.length ? inV[inV.length - 1].chasers : null, samples };
 } finally { await browser.close(); }
 console.log(JSON.stringify({ ...result, samples: undefined }));
 if (out) writeFileSync(out, JSON.stringify(result, null, 1) + '\n');
