@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.window = globalThis.window || {};
-const { NPCPathfindingManager } = await import('../../public/break_escape/js/systems/npc-pathfinding.js');
+const { NPCPathfindingManager, carveNSDoorOpening } = await import('../../public/break_escape/js/systems/npc-pathfinding.js');
 
 // A 10x10-tile room at world (0,0); world grid at 8px, origin (0,0).
 function manager(blockedFn = () => false) {
@@ -50,16 +50,39 @@ test('no target when the room is fully blocked, or before the world grid exists'
 
 test('markDoorWalkable opens the door cells on the world grid using room bounds only', () => {
     const pm = manager(() => true);
-    pm.markDoorWalkable('r', 128, 0, 'north');   // 2-tile-wide N door at tile (4,0)
-    // Door spans x 128..192, y 0..32: its interior cells are open
+    pm.markDoorWalkable('r', 144, 0, 'north');   // 1-tile-wide N door at tile (4,0): x 128..160
+    // Door spans x 128..160, y 0..32: its interior cells are open
     assert.equal(pm.worldGrid[1][17], 0);
-    assert.equal(pm.worldGrid[2][22], 0);
+    assert.equal(pm.worldGrid[2][18], 0);
     assert.equal(pm.openDoorways.length, 1);
     // An unknown room still records the N/S doorway but touches no cells
     const before = JSON.stringify(manager(() => true).worldGrid);
     const pm2 = manager(() => true);
-    pm2.markDoorWalkable('nope', 128, 0, 'north');
+    pm2.markDoorWalkable('nope', 144, 0, 'north');
     assert.equal(JSON.stringify(pm2.worldGrid), before);
+});
+
+// The clerk stall (test_npc_walk_in_out, walk_clerk): an N/S door is one tile wide, but the carve opened
+// two, so the tile east of the doorway (wall, with a collider strip across it) read as floor until the
+// next grid rebuild, and a walker planned in that window was routed through the wall and stuck.
+test('an opened N/S door carves its own tile only: the wall tile beside it stays blocked', () => {
+    const pm = manager(() => true);
+    pm.markDoorWalkable('r', 144, 0, 'north');   // door tile x 128..160, y 0..32
+    const open = [];
+    for (let cx = 0; cx < 40; cx++) if (pm.worldGrid[1][cx] === 0) open.push(cx);
+    assert.deepEqual(open, [17, 18], 'only the cells inside the door tile (one cell padding each side) are open');
+    for (const cx of [20, 21, 22, 23, 24]) assert.equal(pm.worldGrid[1][cx], 1, `cell ${cx} east of the door is wall`);
+    for (const cx of [10, 14, 15, 16]) assert.equal(pm.worldGrid[1][cx], 1, `cell ${cx} west of the door is wall`);
+});
+
+test('carveNSDoorOpening opens the same cells a rebuild leaves open round a door tile', () => {
+    const grid = Array.from({ length: 12 }, () => new Array(40).fill(1));
+    const r = carveNSDoorOpening(grid, { minX: 0, minY: 0, cols: 40, rows: 12, step: 8 }, 32, 8);
+    assert.deepEqual([r.cx1, r.cx2], [5, 6]);
+    assert.equal(grid[2][4], 1);
+    assert.equal(grid[2][7], 1);
+    assert.equal(grid[2][5], 0);
+    assert.equal(grid[2][6], 0);
 });
 
 test('the removed per-room API is gone', () => {

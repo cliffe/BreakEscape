@@ -69,6 +69,28 @@ export function carveSideDoorCorridor(grid, bounds, worldX, worldY, direction) {
     return { cx1, cy1, cx2, cy2 };
 }
 
+/**
+ * Carve an opened N/S door's opening into `grid` (bounds { minX, minY, cols, rows, step }).
+ *
+ * The door is one tile wide (doors.js: 32 px wide, 64 px tall), so the opening is the one tile at
+ * (doorWorldX, doorWorldY) and no wider. The outermost cell each side is left blocked, as
+ * buildWorldGrid pads a wall body by one cell, so the carve equals what the next rebuild gives.
+ * (It used to open two tiles: the extra tile is wall, and a walker planned across it in the
+ * moment before the rebuild was routed through the wall beside the door and stalled there.)
+ * Returns the cell range carved: { cx1, cx2, cy1, cy2 }.
+ */
+export function carveNSDoorOpening(grid, bounds, doorWorldX, doorWorldY) {
+    const { minX, minY, cols, rows, step } = bounds;
+    const cx1 = Math.max(0, Math.floor((doorWorldX - minX) / step) + 1);
+    const cx2 = Math.min(cols - 1, Math.floor((doorWorldX + TILE_SIZE - 1 - minX) / step) - 1);
+    const cy1 = Math.max(0, Math.floor((doorWorldY - minY) / step));
+    const cy2 = Math.min(rows - 1, Math.ceil((doorWorldY + TILE_SIZE - minY) / step));
+    for (let cy = cy1; cy <= cy2; cy++) {
+        for (let cx = cx1; cx <= cx2; cx++) if (grid[cy]) grid[cy][cx] = 0;
+    }
+    return { cx1, cx2, cy1, cy2 };
+}
+
 /** The corner indices { cx1, cx2, cy2 } applyNSDoorCornerBlocks blocks: pure, no grid read or copy. */
 export function nsDoorCornerCells(bounds, doorWorldX, doorWorldY) {
     const { minX, minY, cols, rows, step } = bounds;
@@ -314,9 +336,15 @@ export class NPCPathfindingManager {
         // Unblock the door's cells in the world grid
         const doorWorldX = bounds.worldX + tileX * TILE_SIZE;
         const doorWorldY = bounds.worldY + tileY * TILE_SIZE;
-        const doorW = (direction === 'north' || direction === 'south') ? TILE_SIZE * 2 : TILE_SIZE;
-        const doorH = (direction === 'east'  || direction === 'west')  ? TILE_SIZE * 2 : TILE_SIZE;
-        this.markWorldCellsWalkable(doorWorldX, doorWorldY, doorW, doorH);
+        const isNS = direction === 'north' || direction === 'south';
+        if (isNS) {
+            if (this.worldGrid && this.worldGridBounds) {
+                carveNSDoorOpening(this.worldGrid, this.worldGridBounds, doorWorldX, doorWorldY);
+                this.worldPathfinder?.setGrid(this.worldGrid);
+            }
+        } else {
+            this.markWorldCellsWalkable(doorWorldX, doorWorldY, TILE_SIZE, TILE_SIZE * 2);
+        }
 
         // For N/S doors, keep one extra grid cell blocked on each outer corner of the
         // south (bottom) edge of the opening.  This prevents the player from clipping
