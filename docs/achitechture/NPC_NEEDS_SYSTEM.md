@@ -1433,6 +1433,15 @@ by a forced `closeDoor`; a path merely planned through the door no longer holds 
 barred player. (Commit 1e6e6dbba's earlier fix opened the gate for him after 5 s instead, which
 let an undisguised camper follow him in; replaced in 7721dcf50.)
 
+**Gate hold, scope and known limit.** While a gate is held, an openFor guard or needs walker
+waits at it (`heldGateAhead`), stands rather than glides when a replan fails near it
+(`heldGateNear`), and `DoorGates._keepSides` puts back one who is put into or jumps across the
+doorway (only when she was seen near it a moment ago and is still close; a placement elsewhere is
+not undone). Scripted walk-in/walk-out walkers (`npc-walk`, `_walk`) are excluded: they behave as
+before the hold. Known limit: the no-path glide fix applies only near a held gate. Elsewhere a
+failed replan still keeps the last velocity for the retry back-off (an NPC can drift through any
+shut door that has no NPC collider); the general re-path fix is planned (BE0).
+
 The PIN surf is unaffected: it needs the gate open (`len_at_door`) and the player within 64 px
 of the door by sprite centre, in Len's view; the bar measures the body centre (about 31 px
 lower) against 56 px, so the player can watch from just outside the bar. The badge-reader

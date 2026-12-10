@@ -114,9 +114,12 @@ test('M1: a non-trust verdict with the log never written gets a quiet second cue
     const t = byId[`ca12d_t_v${n}_log`];
     assert.ok(t, `v${n} log fail-safe timer`);
     assert.equal(t.startOnGlobal, `${i}_verdict`);
+    assert.equal(t.waitUntilIdle, true, 'held while the learner is in a chat (e.g. mid-log with Lorna)');
     assert.deepEqual(t.setGlobal, { [`${i}_flags`]: '-' }, 'the sentinel the log already writes for no pick (scores as unflagged)');
     assert.equal(t.condition, `globalVars.${i}_verdict !== 'trust' && globalVars.${i}_flags === ''`);
     // it fires after the first cue (3 s + 45 s) and the quiet one (starts 50 s, runs 45 s)
+    // LINKED VALUES: first cue 45 s, quiet cue starts 50 s (ends ~95 s), fail-safe 110 s. Change one and
+    // re-check the other two; these two range asserts are the only tie between them.
     assert.ok(t.delayMs >= 100000 && t.delayMs <= 120000, 'fail-safe about 60 s after the quiet cue starts');
     const q = lorna.eventMappings.filter((m) => m.eventPattern === `global_variable_changed:${i}_verdict` && m.askCueQuiet);
     assert.equal(q.length, 1, `v${n} one quiet re-nudge on Lorna`);
