@@ -51,8 +51,8 @@ const shown = (obj) => {
  * @param {string|null} tag - the item's needsTag
  * @param {number} [extraTiles] - widens every radius by this many tiles (the floating labels
  *   show a little before "Put in" is offered); 0 for the menu itself
- * @param {number} [atLeastTiles] - every radius is at least this many tiles (the near-miss snap
- *   of a floor drop, item-drop.js); a receptacle's own larger radius still wins
+ * @param {number} [atLeastTiles] - every radius WITHOUT an explicit `radius` is at least this many tiles (the
+ *   near-miss snap of a floor drop, item-drop.js); a receptacle that sets its own `radius` keeps exactly that
  */
 export function receptaclesInRange(roomObjects, point, tag, extraTiles = 0, atLeastTiles = 0) {
     if (!roomObjects || !point) return [];
@@ -62,8 +62,11 @@ export function receptaclesInRange(roomObjects, point, tag, extraTiles = 0, atLe
         const r = receptacleOf(obj);
         if (!r || !shown(obj)) continue;
         if (Array.isArray(r.accepts) && !r.accepts.includes(tag)) continue;
-        const own = (Number.isFinite(r.radius) && r.radius > 0 ? r.radius : DEFAULT_RECEPTACLE_RADIUS_TILES) + (extraTiles > 0 ? extraTiles : 0);
-        const radius = Math.max(own, atLeastTiles > 0 ? atLeastTiles : 0) * TILE_PX;
+        const explicit = Number.isFinite(r.radius) && r.radius > 0;
+        const own = (explicit ? r.radius : DEFAULT_RECEPTACLE_RADIUS_TILES) + (extraTiles > 0 ? extraTiles : 0);
+        // An explicit per-receptacle radius is authoritative: the near-miss snap never widens it, so a
+        // receptacle that sets a small radius (a box in a corner) never swallows a floor drop beside it.
+        const radius = (explicit ? own : Math.max(own, atLeastTiles > 0 ? atLeastTiles : 0)) * TILE_PX;
         const distance = distToRect(point, rectOf(obj));
         if (distance > radius) continue;
         const id = obj.scenarioData?.id ?? obj.objectId ?? '';

@@ -36,6 +36,15 @@ test('radius edge: measured from the drawn rectangle, default 1.25 tiles (40px)'
     assert.deepEqual(ids(receptaclesInRange(wide, at(100, 100), null)), ['r']);
 });
 
+test('an explicit radius is authoritative: the near-miss minimum widens only receptacles without one', () => {
+    const room = { small: rec('small', 200, 100, { label: 'S', radius: 1 }), plain: rec('plain', 400, 100, { label: 'P' }) };
+    // 80px from each rect edge: inside a 3 tile (96px) minimum, outside 1 tile (32px)
+    assert.deepEqual(ids(receptaclesInRange(room, at(104, 100), null, 0, 3)), []);
+    assert.deepEqual(ids(receptaclesInRange(room, at(304, 100), null, 0, 3)), ['plain']);
+    assert.deepEqual(ids(receptaclesInRange(room, at(160, 100), null, 0, 3)), ['small'], '24px from the edge, inside its own 32px');
+    assert.deepEqual(ids(receptaclesInRange({ big: rec('big', 200, 100, { label: 'B', radius: 6 }) }, at(20, 100), null, 0, 3)), ['big'], 'a bigger own radius still reaches');
+});
+
 test('accepts filters by needsTag; no accepts takes any item', () => {
     const room = {
         only: rec('only', 100, 100, { label: 'Only', accepts: ['ca16_desk_item'] }),

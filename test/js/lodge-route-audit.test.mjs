@@ -77,19 +77,15 @@ test('the audit finds the model it expects in eh_lodge', () => {
     for (const s of result.ix.ded.suspects) assert.ok(result.sets[s].sets.length > 0, `${s} has a settling set`);
     assert.equal(result.tampers.wrong_call.globals.length, 3);
     assert.equal(result.tampers.word_out.globals.length, 4);
-    assert.deepEqual(result.tampers.word_out.cold, ['ded_l_barman']);
-    assert.deepEqual(result.tampers.both.cold, ['ded_l_barman']);
+    // MCI F3: Kwame's answers are hearsay now, so word_out leaves no talk route Cold.
+    assert.deepEqual(result.tampers.word_out.cold, []);
+    assert.deepEqual(result.tampers.both.cold, []);
 });
 
-test('B1: word_out and both hands leave Kwame Cold, so his routes are closed there', () => {
-    const open = (h) => A.factOptions(result.ix, 'lodge_quayle_have_1', h).concat(A.factOptions(result.ix, 'lodge_wrona_where', h))
-        .filter((o) => o.route.via === 'npc' && o.route.id === 'ded_l_barman');
+test('MCI F3: Kwame has no talk route on any cell, so word_out and both hands have no route of his to close', () => {
+    for (const c of result.ix.cells) assert.ok(!c.routes.some((r) => r.via === 'npc' && r.id === 'ded_l_barman'), `${c.id}: no Kwame route`);
     const none = A.closures(result.ix).find((c) => c.id === 'none');
-    for (const [name, tamper] of Object.entries(result.tampers)) {
-        const h = A.makeHand(name, tamper, none);
-        assert.equal(h.cold.has('ded_l_barman'), name === 'word_out' || name === 'both', name);
-        assert.equal(open(h).length > 0, !(name === 'word_out' || name === 'both'), `${name}: Kwame's routes`);
-    }
+    for (const [name, tamper] of Object.entries(result.tampers)) assert.equal(A.makeHand(name, tamper, none).cold.has('ded_l_barman'), false, name);
 });
 
 test('every failure is on the pending list, and every pending entry still fails', () => {

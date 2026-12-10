@@ -1,19 +1,51 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.3, §5.1, §6.3).
 // Siobhan Doyle, secretary, in her office. A witness (koImmune). Her post is the closed office, so DL8
-// does not count her (n15). Two witness topics, one per DeepOne holder, written alike and both free:
-// Menon's and Oduya's DeepOne, each true and first-hand (she set the account up and has told Ravi off).
+// does not count her (n15). MCI F3: she has influence now. Her one small-talk topic pays +5. Two witness topics, one per
+// DeepOne holder, written alike: hearsay H4 (Ravi posts as DeepOne) and H5 (Delphine posts as DeepOne), each true and
+// each priced at +5 (Not yet / Ask anyway, a rendered roll, closedBy Cold or her own refusal of that topic).
 // She grants nothing else and gives no code (the key-safe code is only on her desk line, after the
-// pretext, L3s). ded_l_secretary_wary is set by the scenario when she catches the player at her post.
+// pretext, L3s). Cool: a push on a witness topic; Cold: both witness topics close; Burned: clam-up, one cascade to Gwen Pryce
+// (and she hears from Gwen). Recovery is physical (she picks up a dropped item of hers). ded_l_secretary_wary is the Cool band
+// (and is still set by the catch mapping when she catches the player at her post, until slice G); a Cool thaw clears it.
 // Resting point: hub.topics.
+EXTERNAL se_influence(delta, reason)
 VAR ded_l_secretary_wary = false
-VAR se_intel_lodge_menon_online = false // Synced scenario global
-VAR se_intel_lodge_oduya_online = false // Synced scenario global
+VAR ded_l_secretary_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
+VAR ded_l_secretary_cold = false // Synced scenario global (the Cold band; stays true while Burned)
+VAR ded_l_secretary_burned = false // Synced scenario global
+VAR ded_l_secretary_recovered = false // Synced scenario global
+VAR ded_l_secretary_cascade_heard = false // Synced scenario global
+VAR ded_l_secretary_menon_refused = false // Synced scenario global (a failed push closes that request for the evening)
+VAR ded_l_secretary_oduya_refused = false // Synced scenario global
+VAR siobhan_push_owed = false
+VAR siobhan_push_new = 0
+VAR lodge_push_secretary_menon = 0 // Synced scenario global (push roll 1..100, rendered once per game)
+VAR lodge_push_secretary_oduya = 0 // Synced scenario global
+VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_cold = false // Synced scenario global
+VAR lodge_nar_burned = false // Synced scenario global
+VAR lodge_nar_cascade = false // Synced scenario global
+VAR lodge_nar_thaw = false // Synced scenario global
+VAR lodge_nar_push_ok = false // Synced scenario global
+VAR lodge_nar_hs_heard = false // Synced scenario global
+VAR se_intel_lodge_hs_siobhan_menon_deepone = false // Synced scenario global (hearsay H4)
+VAR se_intel_lodge_hs_siobhan_oduya_deepone = false // Synced scenario global (hearsay H5)
+VAR siobhan_cool_noted = false
+VAR siobhan_burned_noted = false
+VAR siobhan_cold_noted = false
+VAR siobhan_cascade_noted = false
+VAR siobhan_thaw_noted = false
+VAR siobhan_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
 VAR siobhan_met = false
 VAR siobhan_tide_noted = false
 VAR siobhan_print_noted = false
 VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
 VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
 VAR lodge_desk_code_given = false // Synced scenario global: set on the desk line when the key-safe code is given (m7)
+
+=== function se_influence(delta, reason) ===
+// Fallback only: the real binding does the work.
+~ return 0
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
@@ -23,11 +55,61 @@ VAR lodge_desk_code_given = false // Synced scenario global: set on the desk lin
     Siobhan Doyle: Saltgate's engineer, are you? I hope the loop test went well.
 }
 Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foyer. She'll point you.
+{ ded_l_secretary_cascade_heard and not siobhan_cascade_noted and not ded_l_secretary_burned: -> hub }
 -> hub.topics
 
 === hub ===
-{ ded_l_secretary_wary:
-    Siobhan Doyle: You've a habit of turning up where you shouldn't. Make it quick. #delivery: brisk, suspicious
+~ siobhan_went_cold = false
+~ siobhan_push_owed = false
+{
+- ded_l_secretary_burned:
+    { not siobhan_burned_noted:
+        ~ siobhan_burned_noted = true
+        { not lodge_nar_burned:
+            ~ lodge_nar_burned = true
+            Narrator: They would tell you nothing more tonight, and their friends would hear why.
+        }
+    }
+    Siobhan Doyle: I've nothing to say to you. Go and enjoy the evening somewhere else. #delivery: flat, final
+- ded_l_secretary_cascade_heard and not siobhan_cascade_noted:
+    ~ siobhan_cascade_noted = true
+    { not lodge_nar_cascade:
+        ~ lodge_nar_cascade = true
+        Narrator: Word had got round. A friend of theirs was cooler with you too.
+    }
+    Siobhan Doyle: Gwen told me about you. I'll keep this quick. #delivery: guarded
+- ded_l_secretary_cold:
+    { not siobhan_cold_noted:
+        ~ siobhan_cold_noted = true
+        { not lodge_nar_cold:
+            ~ lodge_nar_cold = true
+            Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
+        }
+    }
+    Siobhan Doyle: I've said what I'm going to say tonight. Sorry. #delivery: quiet, closed
+- ded_l_secretary_recovered and not siobhan_thaw_noted:
+    ~ siobhan_thaw_noted = true
+    { not lodge_nar_thaw:
+        ~ lodge_nar_thaw = true
+        Narrator: A small kindness. They warmed to you a little.
+    }
+    Siobhan Doyle: Oh, you found that! Thank you, I'd given it up for lost.
+    Siobhan Doyle: Sorry I was short with you earlier. #delivery: sheepish
+- ded_l_secretary_wary:
+    { not siobhan_cool_noted:
+        ~ siobhan_cool_noted = true
+        { not lodge_nar_cool and ded_l_secretary_influence <= -20:
+            ~ lodge_nar_cool = true
+            Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+        }
+        Siobhan Doyle: I'd rather have a bit less attention tonight, if that's all right. #delivery: wary, polite
+    - else:
+        { ded_l_secretary_menon_refused or ded_l_secretary_oduya_refused or ded_l_secretary_cascade_heard:
+            Siobhan Doyle: Oh. You again. Is this going to be quick? #delivery: wary, polite
+        - else:
+            Siobhan Doyle: You've a habit of turning up where you shouldn't. Make it quick. #delivery: brisk, suspicious
+        }
+    }
 - else:
     {
     - lodge_vestry_print == "lodge_print_c" and not siobhan_print_noted:
@@ -44,27 +126,137 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 
 = topics
 + {not siobhan_talk_night} [Busy night for the office?] -> siobhan_talk_night
-+ {not se_intel_lodge_menon_online} [Who moderates the forum?] -> siobhan_menon
-+ {not se_intel_lodge_oduya_online} [Does anyone share the forum login?] -> siobhan_oduya
++ {not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum?] -> siobhan_menon
++ {not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login?] -> siobhan_oduya
 + [I'll let you get back to it.] -> siobhan_leave
 
 === siobhan_talk_night ===
+{ not ded_l_secretary_cold and not siobhan_went_cold:
+    ~ se_influence(5, "talk")
+}
 Siobhan Doyle: Forty members, one door system, and a volunteer who installed it himself.
 Siobhan Doyle: I've a confiscated notebook with Gwen and a forum password nobody will change. It's a normal Members' Night.
 -> hub.topics
 
 === siobhan_menon ===
-Siobhan Doyle: Ravi posts as DeepOne. I set the account up for him myself. #grant_fact:lodge_menon_online
-~ se_intel_lodge_menon_online = true
+// Hearsay H4 (true). Priced at +5 influence; below it is a push (Not yet / Ask anyway).
+{ ded_l_secretary_influence < 5: -> siobhan_menon_price }
+-> siobhan_menon_grant
+
+=== siobhan_menon_grant ===
+Siobhan Doyle: Ravi posts as DeepOne. I set the account up for him myself. #grant_fact:lodge_hs_siobhan_menon_deepone
+~ se_intel_lodge_hs_siobhan_menon_deepone = true
 Siobhan Doyle: A moderator's handle should be boring. That one came with the forum, and nobody will change it.
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+}
+-> siobhan_push_close
+
+=== siobhan_menon_price ===
+Siobhan Doyle: I don't talk about members' accounts with people I've only just met.
++ [Not yet.] -> hub.topics
++ [Ask anyway.] -> siobhan_menon_push
+
+=== siobhan_menon_push ===
+// The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
+{ lodge_push_secretary_menon <= push_odds(5 - ded_l_secretary_influence): -> siobhan_menon_push_ok }
+~ ded_l_secretary_menon_refused = true
+~ temp before = ded_l_secretary_influence
+~ se_influence(-20, "push_failed")
+Siobhan Doyle: No. And please don't ask me again. #set_global:ded_l_secretary_menon_refused:true #delivery: firm, upset
+-> siobhan_stage_after(before - 20) ->
 -> hub.topics
 
+=== siobhan_menon_push_ok ===
+~ temp before = ded_l_secretary_influence
+~ se_influence(-10, "push_granted")
+~ siobhan_push_new = before - 10
+~ siobhan_push_owed = true
+Siobhan Doyle: Oh, fine. Since you're so keen. #delivery: reluctant
+-> siobhan_menon_grant
+
 === siobhan_oduya ===
-Siobhan Doyle: Delphine posts her sale notices as DeepOne{se_intel_lodge_menon_online: too}. Ravi lent her the login, and I've told him off twice. #grant_fact:lodge_oduya_online
-~ se_intel_lodge_oduya_online = true
+// Hearsay H5 (true). Priced at +5 influence; below it is a push (Not yet / Ask anyway).
+{ ded_l_secretary_influence < 5: -> siobhan_oduya_price }
+-> siobhan_oduya_grant
+
+=== siobhan_oduya_grant ===
+Siobhan Doyle: Delphine posts her sale notices as DeepOne{se_intel_lodge_hs_siobhan_menon_deepone: too}. Ravi lent her the login, and I've told him off twice. #grant_fact:lodge_hs_siobhan_oduya_deepone
+~ se_intel_lodge_hs_siobhan_oduya_deepone = true
 Siobhan Doyle: One login, two people. Nobody knows who wrote what. That's exactly why we don't share them.
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+}
+-> siobhan_push_close
+
+=== siobhan_oduya_price ===
+Siobhan Doyle: I don't talk about members' accounts with people I've only just met.
++ [Not yet.] -> hub.topics
++ [Ask anyway.] -> siobhan_oduya_push
+
+=== siobhan_oduya_push ===
+// The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
+{ lodge_push_secretary_oduya <= push_odds(5 - ded_l_secretary_influence): -> siobhan_oduya_push_ok }
+~ ded_l_secretary_oduya_refused = true
+~ temp before = ded_l_secretary_influence
+~ se_influence(-20, "push_failed")
+Siobhan Doyle: No. And please don't ask me again. #set_global:ded_l_secretary_oduya_refused:true #delivery: firm, upset
+-> siobhan_stage_after(before - 20) ->
 -> hub.topics
+
+=== siobhan_oduya_push_ok ===
+~ temp before = ded_l_secretary_influence
+~ se_influence(-10, "push_granted")
+~ siobhan_push_new = before - 10
+~ siobhan_push_owed = true
+Siobhan Doyle: Oh, fine. Since you're so keen. #delivery: reluctant
+-> siobhan_oduya_grant
+
+// What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out
+// from the value held before se_influence ran (MCI F1 B1).
+=== siobhan_push_close ===
+// After a granted push has given its information: the cost note and stage beat, once per evening.
+{ siobhan_push_owed:
+    ~ siobhan_push_owed = false
+    -> siobhan_push_ok_note(siobhan_push_new) ->
+}
+-> hub.topics
+
+=== siobhan_push_ok_note(new) ===
+{ not lodge_nar_push_ok:
+    ~ lodge_nar_push_ok = true
+    Narrator: It worked, but it cost you some goodwill.
+}
+-> siobhan_stage_after(new) ->
+->->
+
+=== siobhan_stage_after(new) ===
+{
+- new <= -40:
+    ~ siobhan_went_cold = true
+    { not lodge_nar_cold:
+        ~ lodge_nar_cold = true
+        ~ lodge_nar_cool = true
+        Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
+    }
+- new <= -20:
+    { not lodge_nar_cool:
+        ~ lodge_nar_cool = true
+        Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+    }
+}
+->->
 
 === siobhan_leave ===
 Siobhan Doyle: Close the door on your way out. The reader logs it either way. #exit_conversation
 -> hub.topics
+
+=== function push_odds(gap) ===
+// Odds (percent) by the gap between influence and the request's price: 5 or less 75, 6 to 15 50, more than 15 25.
+{
+- gap <= 5: ~ return 75
+- gap <= 15: ~ return 50
+- else: ~ return 25
+}

@@ -11,8 +11,8 @@
 <% ask_names = %w[quayle menon oduya wrona hargreaves] %>
 <% ask_values = ask_names.product(ask_names).reject { |a, s| a == s }.to_h { |a, s| ["lodge_ask_#{a}_#{s}", Kernel.rand(6000)] } %>
 <%# Push rolls (MCI plan 4.3): one roll per (suspect, priced request), 1..100, rendered once per game so a reload cannot reroll. F1 holds Quayle and
-    Hargreaves, F2 adds Menon and Oduya; F3 adds the rest of the thirteen. Kernel#rand as above. %>
-<% push_reqs = { "quayle" => %w[show gossip], "hargreaves" => %w[show gossip], "menon" => %w[show gossip], "oduya" => %w[show gossip] } %>
+    Hargreaves, F2 adds Menon and Oduya; F3 adds Wrona, Gwen (the witness) and Siobhan, the rest of the thirteen. Kernel#rand as above. %>
+<% push_reqs = { "quayle" => %w[show gossip], "hargreaves" => %w[show gossip], "menon" => %w[show gossip], "oduya" => %w[show gossip], "wrona" => %w[show gossip], "steward" => %w[witness], "secretary" => %w[menon oduya] } %>
 <% push_values = push_reqs.flat_map { |n, rs| rs.map { |r| ["lodge_push_#{n}_#{r}", Kernel.rand(100) + 1] } }.to_h %>
 <%# The brass tide board mirrors the HUD to the tenth (LODGE_FIX_PLAN P1; doom.display scale 0.05, decimals 1): one variant per run of levels that read alike, first match wins. Lowest reachable level 14. %>
 <%
@@ -689,6 +689,15 @@
               "droppable": true,
               "needsTag": "lodge_signing",
               "observations": "Another bookplate with Mei Lin Hargreaves's name on it. It goes on the signing table, for good. Put it down well inside the library, near her, never in a doorway."
+            }
+          ],
+          "eventMappings": [
+            {
+              "_why": "MCI F3: filing a member's lost item in the lost property box thanks the player, and the filing thaws her (t_lodge_file_steward_*). Text only, no state.",
+              "eventPattern": "item_dropped:*",
+              "condition": "data.into === 'lodge_lost_property' && data.itemId.includes('lodge_lv_')",
+              "cooldown": 0,
+              "bark": "Someone will be glad of that. I'll see it gets back."
             }
           ]
         }
@@ -3020,6 +3029,11 @@
           "readDisplay": "gameDisplay",
           "addToNotes": false,
           "text": "Odd gloves, a child's mitten, three umbrellas nobody wants. The ticket book stops in 1987.",
+          "receptacle": {
+            "label": "the lost property box",
+            "radius": 1,
+            "accepts": ["lodge_av_kit", "lodge_chair_papers", "lodge_collection", "lodge_sign_in", "lodge_signing", "lodge_tide_papers"]
+          },
           "sprite": "lodge_lost_property1"
         },
         {
@@ -4180,10 +4194,6 @@ CREDITS
             "place": "her signed forum posts, on the catalogue PC"
           },
           {
-            "via": "npc",
-            "id": "ded_l_wrona"
-          },
-          {
             "via": "trigger",
             "id": "t_lodge_19",
             "place": "the membership roll on Siobhan's PC",
@@ -4207,10 +4217,6 @@ CREDITS
               "id": "ded_l_quayle",
               "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
             "closedBy": ["ded_l_quayle_cold", "ded_l_quayle_show_refused"]
-            },
-            {
-              "via": "npc",
-              "id": "ded_l_barman"
             },
             {
               "via": "object",
@@ -4294,10 +4300,6 @@ CREDITS
               "closedBy": ["ded_l_menon_cold", "ded_l_menon_show_refused"]
             },
             {
-              "via": "npc",
-              "id": "ded_l_secretary"
-            },
-            {
               "via": "mail",
               "room": "lodge_foyer",
               "place": "Menon's mailbox on the foyer guest PC, which opens once you know where he was at 21:13",
@@ -4374,10 +4376,6 @@ CREDITS
               "closedBy": ["ded_l_oduya_cold", "ded_l_oduya_show_refused"]
             },
             {
-              "via": "npc",
-              "id": "ded_l_secretary"
-            },
-            {
               "via": "osint",
               "room": "lodge_library",
               "place": "the live post's device details, on the catalogue PC"
@@ -4427,10 +4425,6 @@ CREDITS
           "suspect": "ded_l_wrona",
           "clue": "on_terrace",
           "routes": [
-            {
-              "via": "npc",
-              "id": "ded_l_barman"
-            },
             {
               "via": "trigger",
               "id": "t_lodge_04",
@@ -4483,7 +4477,8 @@ CREDITS
           {
             "via": "npc",
             "id": "ded_l_wrona",
-            "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does"
+            "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
+            "closedBy": ["ded_l_wrona_cold", "ded_l_wrona_show_refused"]
           },
           {
             "via": "object",
@@ -4528,10 +4523,6 @@ CREDITS
           "suspect": "ded_l_hargreaves",
           "clue": "at_vestry",
           "routes": [
-          {
-            "via": "npc",
-            "id": "ded_l_steward"
-          },
           {
             "via": "trigger",
             "id": "t_lodge_18",
@@ -4982,8 +4973,8 @@ CREDITS
         }
       },
       "lodge_hs_kwame_quayle_vestry": {
-        "text": "Kwame says Professor Quayle was at the vestry door when the tide bell rang.",
-        "label": "Kwame says: Harriet was at the vestry",
+        "text": "Kwame says Professor Quayle has been down the vestry corridor twice tonight.",
+        "label": "Kwame says: Harriet went down the vestry corridor",
         "subject": "ded_l_quayle",
         "source": "ded_l_barman",
         "hearsay": {
@@ -6112,7 +6103,7 @@ CREDITS
     "ded_l_wrona_burned": false,
     "ded_l_wrona_recovered": false,
     "ded_l_wrona_cascade_heard": false,
-    "ded_l_wrona_lure": false,
+    "ded_l_wrona_lure": "",
     "ded_l_wrona_caught_n": 0,
     "ded_l_wrona_caught_at": 0,
     "ded_l_wrona_show_refused": false,
@@ -6143,7 +6134,7 @@ CREDITS
     "ded_l_secretary_burned": false,
     "ded_l_secretary_recovered": false,
     "ded_l_secretary_cascade_heard": false,
-    "ded_l_secretary_lure": false,
+    "ded_l_secretary_lure": "",
     "ded_l_secretary_caught_n": 0,
     "ded_l_secretary_caught_at": 0,
     "ded_l_secretary_menon_refused": false,
@@ -6719,6 +6710,144 @@ CREDITS
       "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
       "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_4' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold === true",
       "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": -20, "reason": "thaw", "once": "ded_l_oduya_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_wrona_1", "on": "item_dropped:lodge_lv_wrona_1", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F3 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_wrona_influence <= -20 && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_wrona_lure", "value": "lodge_lv_wrona_1" } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_1_cool", "on": "npc_picked_up:lodge_lv_wrona_1", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_1' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold !== true && globalVars.ded_l_wrona_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": 0, "reason": "thaw", "once": "ded_l_wrona_recovered" }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" }, { "type": "set_global", "key": "ded_l_wrona_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_1_cold", "on": "npc_picked_up:lodge_lv_wrona_1", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_1' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": -20, "reason": "thaw", "once": "ded_l_wrona_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_wrona_2", "on": "item_dropped:lodge_lv_wrona_2", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F3 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_wrona_influence <= -20 && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_wrona_lure", "value": "lodge_lv_wrona_2" } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_2_cool", "on": "npc_picked_up:lodge_lv_wrona_2", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_2' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold !== true && globalVars.ded_l_wrona_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": 0, "reason": "thaw", "once": "ded_l_wrona_recovered" }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" }, { "type": "set_global", "key": "ded_l_wrona_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_2_cold", "on": "npc_picked_up:lodge_lv_wrona_2", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_2' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": -20, "reason": "thaw", "once": "ded_l_wrona_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_wrona_3", "on": "item_dropped:lodge_lv_wrona_3", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F3 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_wrona_influence <= -20 && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_wrona_lure", "value": "lodge_lv_wrona_3" } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_3_cool", "on": "npc_picked_up:lodge_lv_wrona_3", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_3' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold !== true && globalVars.ded_l_wrona_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": 0, "reason": "thaw", "once": "ded_l_wrona_recovered" }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" }, { "type": "set_global", "key": "ded_l_wrona_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_3_cold", "on": "npc_picked_up:lodge_lv_wrona_3", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_3' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": -20, "reason": "thaw", "once": "ded_l_wrona_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_wrona_4", "on": "item_dropped:lodge_lv_wrona_4", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F3 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_wrona_influence <= -20 && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_wrona_lure", "value": "lodge_lv_wrona_4" } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_4_cool", "on": "npc_picked_up:lodge_lv_wrona_4", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_4' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold !== true && globalVars.ded_l_wrona_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": 0, "reason": "thaw", "once": "ded_l_wrona_recovered" }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" }, { "type": "set_global", "key": "ded_l_wrona_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_4_cold", "on": "npc_picked_up:lodge_lv_wrona_4", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_4' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": -20, "reason": "thaw", "once": "ded_l_wrona_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_file_steward_cool", "on": "item_dropped:*", "where": { "itemId": { "prefix": "lodge_lv_" }, "into": "lodge_lost_property" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): Gwen's recovery is filing, not a pick-up: a member's lost item put in the lost property box thaws her once, from Cool to Friendly. Never from Burned; the influence action sets _recovered.",
+      "condition": "globalVars.ded_l_steward_burned !== true && globalVars.ded_l_steward_recovered !== true && globalVars.ded_l_steward_cold !== true && globalVars.ded_l_steward_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_steward", "set": 0, "reason": "thaw", "once": "ded_l_steward_recovered" }, { "type": "set_global", "key": "ded_l_steward_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_file_steward_cold", "on": "item_dropped:*", "where": { "itemId": { "prefix": "lodge_lv_" }, "into": "lodge_lost_property" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same filing while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_steward_burned !== true && globalVars.ded_l_steward_recovered !== true && globalVars.ded_l_steward_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_steward", "set": -20, "reason": "thaw", "once": "ded_l_steward_recovered", "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_lure_secretary_1", "on": "item_dropped:lodge_lv_siobhan_1", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F3 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_secretary_influence <= -20 && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_secretary_lure", "value": "lodge_lv_siobhan_1" } ]
+    },
+    {
+      "id": "t_lodge_thaw_secretary_1_cool", "on": "npc_picked_up:lodge_lv_siobhan_1", "where": { "npcId": "ded_l_secretary" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_secretary_lure === 'lodge_lv_siobhan_1' && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true && globalVars.ded_l_secretary_cold !== true && globalVars.ded_l_secretary_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "set": 0, "reason": "thaw", "once": "ded_l_secretary_recovered" }, { "type": "set_global", "key": "ded_l_secretary_lure", "value": "" }, { "type": "set_global", "key": "ded_l_secretary_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_secretary_1_cold", "on": "npc_picked_up:lodge_lv_siobhan_1", "where": { "npcId": "ded_l_secretary" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_secretary_lure === 'lodge_lv_siobhan_1' && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true && globalVars.ded_l_secretary_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "set": -20, "reason": "thaw", "once": "ded_l_secretary_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_secretary_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_secretary_2", "on": "item_dropped:lodge_lv_siobhan_2", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F3 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_secretary_influence <= -20 && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_secretary_lure", "value": "lodge_lv_siobhan_2" } ]
+    },
+    {
+      "id": "t_lodge_thaw_secretary_2_cool", "on": "npc_picked_up:lodge_lv_siobhan_2", "where": { "npcId": "ded_l_secretary" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_secretary_lure === 'lodge_lv_siobhan_2' && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true && globalVars.ded_l_secretary_cold !== true && globalVars.ded_l_secretary_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "set": 0, "reason": "thaw", "once": "ded_l_secretary_recovered" }, { "type": "set_global", "key": "ded_l_secretary_lure", "value": "" }, { "type": "set_global", "key": "ded_l_secretary_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_secretary_2_cold", "on": "npc_picked_up:lodge_lv_siobhan_2", "where": { "npcId": "ded_l_secretary" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_secretary_lure === 'lodge_lv_siobhan_2' && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true && globalVars.ded_l_secretary_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "set": -20, "reason": "thaw", "once": "ded_l_secretary_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_secretary_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_secretary_3", "on": "item_dropped:lodge_lv_siobhan_3", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F3 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_secretary_influence <= -20 && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_secretary_lure", "value": "lodge_lv_siobhan_3" } ]
+    },
+    {
+      "id": "t_lodge_thaw_secretary_3_cool", "on": "npc_picked_up:lodge_lv_siobhan_3", "where": { "npcId": "ded_l_secretary" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_secretary_lure === 'lodge_lv_siobhan_3' && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true && globalVars.ded_l_secretary_cold !== true && globalVars.ded_l_secretary_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "set": 0, "reason": "thaw", "once": "ded_l_secretary_recovered" }, { "type": "set_global", "key": "ded_l_secretary_lure", "value": "" }, { "type": "set_global", "key": "ded_l_secretary_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_secretary_3_cold", "on": "npc_picked_up:lodge_lv_siobhan_3", "where": { "npcId": "ded_l_secretary" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_secretary_lure === 'lodge_lv_siobhan_3' && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true && globalVars.ded_l_secretary_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "set": -20, "reason": "thaw", "once": "ded_l_secretary_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_secretary_lure", "value": "" } ]
     },
     {
       "id": "t_lodge_raffle_toast_quayle",

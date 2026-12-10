@@ -127,12 +127,15 @@ function tamperFacts(ix) {
         if (!acts.length) continue;
         word.push(...acts.flatMap((a) => a.facts));
         const m = /^global_variable_changed:(.+)_reported$/.exec(String(t.on || ''));
-        if (!m || !npcIds.has(m[1])) {
+        // A reporter with no talk route left (Kwame since MCI F3: his answers are hearsay now) leaves no route Cold, so it is
+        // allowed when it is a real influence character; anything else (a stray global) still throws.
+        const knownChar = !!m && !!((((ix.sc.social || {}).characters) || {})[m[1]]);
+        if (!m || !(npcIds.has(m[1]) || knownChar)) {
             throw new Error(`trigger ${t.id}: a deduction_tamper fires on "${t.on}", which is not "<npc>_reported" for a talk route's NPC. `
                 + 'The audit would apply it in every word-out hand. Model it as its own hand: add a tamper entry for it in tamperFacts and tamperHands '
                 + '(its own facts, and the NPCs it leaves Cold if any), then cross it with the closures.');
         }
-        cold.add(m[1]);
+        if (npcIds.has(m[1])) cold.add(m[1]);
     }
     const wordCold = [...cold];
     return { wrong: [...new Set(wrong)], wordOut: [...new Set(word)], wordCold };
