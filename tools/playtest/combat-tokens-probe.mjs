@@ -3,8 +3,8 @@
 // melee wind-ups overlap, how many tokens are held, and where the token-less fighters stand. Real keys only
 // (Playwright keyboard); reads come from the live systems. fps throttled to 20 with fixed steps on.
 //
-//   node tools/playtest/combat-tokens-probe.mjs --port 3743 --game <id> --out <json> [--policy mash|stand|block-hold]
-//     [--story] [--max-ms 60000] [--sprite key] [--shots <png prefix>] [--make-hostile id,id,...] [--guarded id,id,...]
+//   node tools/playtest/combat-tokens-probe.mjs --port 3743 --game <id> --out <json> [--policy mash|burst|stand|block-hold]
+//     [--story] [--max-ms 60000] [--sprite key] [--shots <png prefix>] [--make-hostile id,id,...] [--guarded id,id,...] [--target id]
 // --make-hostile stages a crowd through the page (setVisible + behaviour.setHostile) for NPCs a scenario never has hostile together
 // The server is a keyless one on a port from 3700 to 3799 (never 3742 or 3744 here); the game is one you made.
 import { createRequire } from 'node:module';
@@ -19,8 +19,9 @@ const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ?
 const port = arg('port'), gameId = arg('game'), out = arg('out'), policy = arg('policy', 'mash');
 const makeHostile = (arg('make-hostile', '') || '').split(',').filter(Boolean);
 const makeGuarded = (arg('guarded', '') || '').split(',').filter(Boolean);
+const target = arg('target', null);
 const story = process.argv.includes('--story'), maxMs = Number(arg('max-ms', '60000')), shots = arg('shots', null);
-if (!port || !gameId) { console.error('usage: combat-tokens-probe.mjs --port N --game ID --out file [--policy mash|stand|block-hold] [--story]'); process.exit(2); }
+if (!port || !gameId) { console.error('usage: combat-tokens-probe.mjs --port N --game ID --out file [--policy mash|burst|stand|block-hold] [--story]'); process.exit(2); }
 const require = createRequire(join(root, 'package.json'));
 const { chromium } = require('playwright-core');
 const cache = join(process.env.PLAYWRIGHT_BROWSERS_PATH || join(homedir(), '.cache/ms-playwright'));
@@ -75,7 +76,7 @@ await page.evaluate(async () => {
 // The sampler lives in the page: a record per 25 ms of real time
 await page.evaluate(() => {
   const S = window.__tok = { rows: 0, maxWindups: 0, maxRecords: 0, maxHolders: 0, ticksOver: 0, windupPairMs: 0, windupSingleMs: 0, holdDist: [], holdNear: 0, holdTicks: 0, inGapTicks: 0,
-    started: {}, landed: {}, seen: new Set(), samples: [], waiterPairMin: [], spotOverlapTicks: 0, pairTicks: 0, inOut: {}, wasWaiting: {}, guardUpTicks: 0, waiterTicks: 0, counterWhileWaiting: 0, counterIds: new Set(), maxWaiters: 0 };
+    started: {}, landed: {}, seen: new Set(), samples: [], waiterPairMin: [], spotOverlapTicks: 0, pairTicks: 0, inOut: {}, wasWaiting: {}, guardUpTicks: 0, waiterTicks: 0, counterWhileWaiting: 0, counterIds: new Set(), maxWaiters: 0, counterAny: 0, counterAnyIds: new Set() };
   let last = performance.now();
   const sprites = () => { const out = []; for (const r of Object.values(window.rooms || {})) for (const s of (r.npcSprites || [])) if (s && !s.destroyed && s.npcId) out.push(s); return out; };
   setInterval(() => {
@@ -106,6 +107,7 @@ await page.evaluate(() => {
       if (S.wasWaiting[s.npcId] !== undefined && S.wasWaiting[s.npcId] !== w) S.inOut[s.npcId] = (S.inOut[s.npcId] || 0) + 1;
       S.wasWaiting[s.npcId] = w;
     }
+    for (const s of live) { const r0 = nc.attackRecord(s.npcId); if (r0 && r0.kind === 'counter') { S.counterAny++; S.counterAnyIds.add(s.npcId + (tk.holds(s.npcId) ? ':held' : ':token-less')); } }
     for (let i = 0; i < waiters.length; i++) {
       S.waiterTicks++;
       if (nc.isGuarding(waiters[i].npcId)) S.guardUpTicks++;
@@ -124,15 +126,15 @@ const held = new Set();
 async function setHeld(want) { for (const k of [...held]) if (!want.has(k)) { await page.keyboard.up(k); held.delete(k); } for (const k of want) if (!held.has(k)) { await page.keyboard.down(k); held.add(k); } }
 let fDown = false;
 async function pressF() { if (fDown) return; fDown = true; await page.keyboard.down('f'); setTimeout(async () => { await page.keyboard.up('f').catch(() => {}); fDown = false; }, 60); }
-const look = () => page.evaluate(() => {
+const look = () => page.evaluate((want) => {
   const p = window.player; let best = null; const nc = window.npcCombat;
   for (const r of Object.values(window.rooms || {})) for (const s of (r.npcSprites || [])) {
     if (!s || s.destroyed || !s.npcId || s.visible === false) continue;
     const st = window.npcHostileSystem?.getState?.(s.npcId); if (!st || !st.isHostile || st.isKO || st.bystander !== false) continue;
-    const d = Math.hypot(s.x - p.x, s.y - p.y); if (!best || d < best.d) best = { id: s.npcId, x: s.x, y: s.y, d };
+    const d = Math.hypot(s.x - p.x, s.y - p.y); if (!best || (want && s.npcId === want && best.id !== want) || ((!want || best.id !== want) && d < best.d)) best = { id: s.npcId, x: s.x, y: s.y, d };
   }
   return { px: p.x, py: p.y, hp: window.playerHealth?.getHP?.(), ko: !!window.playerHealth?.isKO?.(), t: best, dial: window.npcHostileSystem?.fightDifficulty?.(), max: nc?.attackTokens?.getMax?.(), room: window.currentPlayerRoom };
-});
+}, target);
 
 const t0 = Date.now(); let shotDone = false, why = 'duration', minHp = 999, startHp = null;
 const kos = new Set();
@@ -151,7 +153,7 @@ for (;;) {
   }
   if (policy === 'block-hold') want.add('q');
   await setHeld(want);
-  if (policy === 'mash' && s.t.d < 48) await pressF();
+  if ((policy === 'mash' || (policy === 'burst' && (now - t0) % 2400 < 1200)) && s.t.d < 48) await pressF();
   if (shots && !shotDone) { const c = await page.evaluate(() => window.__tok.maxWindups); if (c >= 2 && story === false) { await page.screenshot({ path: `${shots}-two-windups.png` }); shotDone = true; } }
   await page.waitForTimeout(40);
 }
@@ -161,7 +163,7 @@ const res = await page.evaluate(() => {
   for (const id of S.seen) o[id] = nc.outcomesFor(id);
   const hd = S.holdDist.slice().sort((a, b) => a - b);
   return { rows: S.rows, maxWindups: S.maxWindups, maxRecords: S.maxRecords, maxHolders: S.maxHolders, ticksOverMax: S.ticksOver, windupPairMs: Math.round(S.windupPairMs), windupSingleMs: Math.round(S.windupSingleMs),
-    holdTicks: S.holdTicks, holdInsideAttackRange: S.holdNear, holdInDoorGapTicks: S.inGapTicks, gapCheckLoaded: !!window.__gapMod, holdDistMin: hd[0] ?? null, holdDistMedian: hd[Math.floor(hd.length / 2)] ?? null, reclaimedByAudit: nc.attackTokens.reclaimed, unheldOpen: nc.attackTokens.unheldOpen, maxWaiters: S.maxWaiters, waiterPairTicks: S.pairTicks, waiterPairMinDist: (S.waiterPairMin.length ? Math.min(...S.waiterPairMin) : null), waiterPairMedianDist: (S.waiterPairMin.length ? S.waiterPairMin.slice().sort((a, b) => a - b)[Math.floor(S.waiterPairMin.length / 2)] : null), waiterPairUnder26Ticks: S.spotOverlapTicks, waiterInOutSwaps: S.inOut, waiterTicks: S.waiterTicks, waiterGuardUpTicks: S.guardUpTicks, counterWhileWaitingTicks: S.counterWhileWaiting, counterWhileWaitingIds: [...S.counterIds], holdersNow: [...nc.attackTokens.holders],
+    holdTicks: S.holdTicks, holdInsideAttackRange: S.holdNear, holdInDoorGapTicks: S.inGapTicks, gapCheckLoaded: !!window.__gapMod, holdDistMin: hd[0] ?? null, holdDistMedian: hd[Math.floor(hd.length / 2)] ?? null, reclaimedByAudit: nc.attackTokens.reclaimed, unheldOpen: nc.attackTokens.unheldOpen, maxWaiters: S.maxWaiters, counterAnyTicks: S.counterAny, counterAnyIds: [...S.counterAnyIds], waiterPairTicks: S.pairTicks, waiterPairMinDist: (S.waiterPairMin.length ? Math.min(...S.waiterPairMin) : null), waiterPairMedianDist: (S.waiterPairMin.length ? S.waiterPairMin.slice().sort((a, b) => a - b)[Math.floor(S.waiterPairMin.length / 2)] : null), waiterPairUnder26Ticks: S.spotOverlapTicks, waiterInOutSwaps: S.inOut, waiterTicks: S.waiterTicks, waiterGuardUpTicks: S.guardUpTicks, counterWhileWaitingTicks: S.counterWhileWaiting, counterWhileWaitingIds: [...S.counterIds], holdersNow: [...nc.attackTokens.holders],
     maxAttackers: nc.attackTokens.getMax(), dial: window.npcHostileSystem.fightDifficulty(), seen: [...S.seen], outcomes: o, samples: S.samples.slice(0, 60) };
 });
 const result = { source: 'combat-tokens-probe', commit: hash, port: Number(port), game: gameId, policy, story, stoppedBecause: why, durationMs: Date.now() - t0, playerStartHp: startHp, playerMinHp: minHp, ...res };
