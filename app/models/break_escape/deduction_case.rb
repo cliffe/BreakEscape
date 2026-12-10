@@ -1090,7 +1090,7 @@ module BreakEscape
       return false if route['closedBy'].is_a?(String) && global_true?(route['closedBy'])
 
       case via
-      when 'npc' then npc_encountered?(id)
+      when 'npc' then npc_encountered?(id) && !npc_wrongly_named?(id)
       when 'object', 'trigger'
         room = BreakEscape::DeductionRoutes.room_of(scenario_data, route, story_texts: deduction_story_texts)
         room.is_a?(String) && player_reached_room?(room)
@@ -1098,6 +1098,17 @@ module BreakEscape
       when 'ops' then technique_finding_used?(route['id'])
       else true
       end
+    end
+
+    # MCI slice K: an NPC the player accused and was wrong about (a guilty verdict graded wrong_guilty) gives
+    # no more cells by talk. Read from the server's own verdict record (written by deduction/verdict), never
+    # from a client flag. A suspect id is its NPC's id. Physical routes are unaffected.
+    def npc_wrongly_named?(npc_id)
+      verdict = deduction_record&.dig('verdicts', npc_id)
+      return false unless verdict.is_a?(Hash) && verdict['outcome'] == 'wrong_guilty'
+
+      Rails.logger.info("[deduction] refused via npc claim: #{npc_id} was wrongly named (game #{id})")
+      true
     end
 
     def global_true?(name)
