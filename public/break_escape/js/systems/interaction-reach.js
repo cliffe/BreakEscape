@@ -146,6 +146,15 @@ const DESK_COMPUTER_TYPES = new Set(['pc', 'workstation', 'laptop', 'mail_termin
 /** A seated player's computer must lie within this many degrees of the way they face. */
 export const SEATED_PC_FRONT_DEG = 70;
 
+/** A door counts as faced when it lies within this many degrees of the way the player faces (E prefers it to an object no nearer, DOOR_NEARER_SLACK_PX aside; the same 70 the E turn uses). */
+export const DOOR_FACED_DEG = 70;
+/** ...and may be aimed this much worse than the object (a clearly better-aimed object keeps E). */
+export const DOOR_AIM_MARGIN_DEG = 20;
+/** ...but not when the object is already aimed this well (within this many degrees): E stays on what the player faces. */
+export const DOOR_OBJECT_AIMED_DEG = 15;
+/** A side door is measured to its anchor, the object to its nearest part, so the door may be this much further and still count as the nearer. */
+export const DOOR_NEARER_SLACK_PX = 16;
+
 /** Facing angle in degrees (right 0, down 90) for a player.direction; an unknown direction faces down. */
 export function directionAngle(dir) {
     switch (dir) {
@@ -571,6 +580,7 @@ export function pickInteractable(player, deps) {
     // The best desk computer in front of a seated player (isSeatedDeskPc), kept apart: it wins over everything but a better-aimed NPC
     let bestPc = null;
     let bestPcScore = Infinity;
+    let bestFacedDoor = null;
     let bestNpc = null; // the best NPC apart: a better-aimed colleague beats the PC even when a mug scored best overall
     let bestNpcScore = Infinity;
     const seatedOn = W().seating?.currentSeat?.() || null;
@@ -600,7 +610,9 @@ export function pickInteractable(player, deps) {
         // figure the aim at her centre is arbitrary (up to 180 x 1000), which the plain penalty would not outweigh.
         if (target && !npcSprite && W().seating?.isSeat(target) && !sofaFreePlaceWins(target)) score += sofaSitterTalkFirst(target) ? SOFA_SITTER_PENALTY : SEAT_PENALTY;
         if (npcSprite && npcGivesWay(player, npcSprite, inReachIds)) score += SEAT_PENALTY; // so does someone walking away (q55 d)
-        const pick = { kind, target: entity, objX: aim.x, objY: aim.y, fromX: aim.fromX, fromY: aim.fromY, score };
+        const pick = { kind, target: entity, objX: aim.x, objY: aim.y, fromX: aim.fromX, fromY: aim.fromY, score, dist, aimAngle };
+        // The nearest door in front of the player, kept apart: it takes E from an object that is no nearer (below)
+        if (kind === 'door' && aimAngle <= DOOR_FACED_DEG && (!bestFacedDoor || dist < bestFacedDoor.dist)) bestFacedDoor = pick;
         if (isSeatedDeskPc(seatedOn, npcSprite ? null : target, aimAngle) && score < bestPcScore) { bestPcScore = score; bestPc = pick; }
         if (npcSprite && score < bestNpcScore) { bestNpcScore = score; bestNpc = pick; }
         if (score < bestScore) { bestScore = score; best = pick; }
@@ -662,6 +674,13 @@ export function pickInteractable(player, deps) {
     npcsToConsider.forEach(sprite => consider('npc', sprite.x, sprite.y, INTERACTION_RANGE_SQ, sprite));
 
     if (bestPc) best = seatedPcWins(bestPcScore, bestNpcScore) ? bestPc : bestNpc; // the PC, or the NPC that is better aimed than it
+    // A door the player faces and stands nearest to is what E opens, not a prop behind or beside it that scored a
+    // few degrees better (the ca12 studio east door against the kiosk). Only against a plain object: a person, or
+    // the desk computer a seated player faces, keeps what the scoring gave it.
+    if (best && best.kind === 'object' && best !== bestPc && bestFacedDoor
+        && best.aimAngle > DOOR_OBJECT_AIMED_DEG
+        && bestFacedDoor.dist <= best.dist + DOOR_NEARER_SLACK_PX
+        && bestFacedDoor.aimAngle <= best.aimAngle + DOOR_AIM_MARGIN_DEG) best = bestFacedDoor;
     return best;
 }
 
