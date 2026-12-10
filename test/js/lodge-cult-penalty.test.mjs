@@ -4,6 +4,7 @@
 // scene's clocks with the real timer dispatcher (the 45 s fallback only when the chat never opened; the backstop never re-emits
 // lodge_lost after LOST; a reload mid-chat still ends LOST).
 // Run with: bin/test-js test/js/lodge-cult-penalty.test.mjs
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -20,7 +21,7 @@ const erbSource = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'
 function renderLodge(replace) {
     let src = erbSource;
     for (const [from, to] of replace || []) { assert.ok(src.includes(from), `the ERB has ${from}`); src = src.replace(from, to); }
-    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8' });
+    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8', env: plainRubyEnv() });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout);
 }

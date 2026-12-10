@@ -4,6 +4,7 @@
 // them server globals and turn the client mapping into a DL33 error. sc3_pass_off is the reverse: it is
 // written only by the favour rewards, never by a client mapping or trigger.
 // Run with: node test/js/sc3-client-only-globals.test.mjs
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +15,7 @@ import assert from 'node:assert/strict';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const dir = join(root, 'scenarios/showcase_deduction_favours');
 const erb = join(dir, 'scenario.json.erb');
-const out = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'puts ERB.new(File.read(ARGV[0])).result', erb], { encoding: 'utf8' });
+const out = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'puts ERB.new(File.read(ARGV[0])).result', erb], { encoding: 'utf8', env: plainRubyEnv() });
 assert.equal(out.status, 0, out.stderr);
 const scenario = JSON.parse(out.stdout);
 

@@ -2,6 +2,7 @@
 // stored catch state, and the immediate sync of a negative change.
 // Run with: node --test test/js/social-influence-mci.test.mjs
 
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -326,7 +327,7 @@ test('fail a push through the ink se_influence external, reload at once: influen
 
 const renderLodge = () => {
     const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
-        { input: readFileSync(join(js, '../../../scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8' });
+        { input: readFileSync(join(js, '../../../scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8', env: plainRubyEnv() });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout);
 };
