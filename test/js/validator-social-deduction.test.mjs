@@ -1720,6 +1720,21 @@ test('DL8 walk (MCI H R2 m3): a via mail route on an ungated given mailbox in an
   assert.ok(dl8Guilty(r).length >= 1, r.filter((x) => rule(x) === 8).join('\n'));
 });
 
+test('DL8 walk (MCI H R3 m4): an ungated given mailbox whose terminal sits behind a lock does not count as open', { skip }, () => {
+  // Negative control for the test above: the same given account, but its terminal is in b_server (PIN-locked, not an
+  // opening room), so the mail routes stay shut and DL8 stays quiet.
+  const mailRoutes = (j) => {
+    j.social.mailClient = { accounts: [{ id: 'b_okoro_mail', address: 'o@x.example', displayName: 'Okoro', kind: 'given', person: null, mailbox: 'b_okoro_box', spoofsFrom: false }],
+      mailboxes: [{ id: 'b_okoro_box' }],
+      seededMessages: [{ id: 'm1', mailbox: 'b_okoro_box', from: { name: 'A', address: 'a@x.example' }, to: 'o@x.example', subject: 's', body: 'one two', time: '09:00', unread: true, folder: 'inbox',
+        highlights: [{ id: 'h1', text: 'one', grants: 'b_okoro_access' }, { id: 'h2', text: 'two', grants: 'b_okoro_device' }] }] };
+    j.rooms.b_server.objects.push({ type: 'mail_terminal', id: 'b_okoro_pc', name: 'Server PC', takeable: false, observations: 'A terminal.', minigameData: { accountIds: ['b_okoro_mail'] } });
+    for (const k of ['b_okoro_access', 'b_okoro_device']) j.social.intelFacts[k].deduction.routes = [{ via: 'mail', room: 'b_server', place: 'Okoro\'s mailbox on the server PC' }];
+  };
+  const [r] = lintAll([{ json: mut(mailRoutes, B) }]);
+  assert.deepEqual(dl8Guilty(r), [], dl8Guilty(r).join('\n'));
+});
+
 test('trust/ DL10: a markedAtLeast profile whose text the brief never explains', { skip }, () => {
   // personal_device marked, and a second profile that reads the mark. The variant changes the truth: Haddad (a personal
   // device, no other match) now matches 'carrier', so the solution says so (DL5 stays quiet), and the opening rooms make
