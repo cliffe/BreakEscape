@@ -3,7 +3,7 @@ import { roomIdAtFeet, roomFloorRect } from './interaction-walls.js';
 import { CombatEvents } from '../events/combat-events.js';
 import { getNPCDirection } from './npc-sprites.js';
 import { evaluateGlobalCondition } from '../utils/global-condition.js';
-import { startingHP, configuredHostileStats as resolveConfiguredHostileStats, createHostileState as buildHostileState, resolveFightDifficulty, scenarioAuthorsHostiles } from './hostile-config.js';
+import { startingHP, configuredHostileStats as resolveConfiguredHostileStats, createHostileState as buildHostileState, resolveFightDifficulty, scenarioAuthorsHostiles, FIGHT_DIFFICULTIES } from './hostile-config.js';
 
 const npcHostileStates = new Map();
 const KO_FACINGS = new Set(['down', 'up', 'left', 'right', 'down-left', 'down-right', 'up-left', 'up-right']);
@@ -62,11 +62,19 @@ function recordHostility(npcId, state) {
   hostilityRecord.set(npcId, entry);
 }
 
-/** The fight difficulty now in force: the Story toggle, combat.fightDifficulty, story when nothing authors a hostile, else standard. */
+/**
+ * The fight difficulty now in force: the Story toggle, then the server's whole-scenario answer
+ * (combat.resolvedFightDifficulty in the bootstrap: the explicit dial, else standard when any room's NPC authors
+ * a hostile block, else story). Without it (a test harness, an old server) the client works it out from the
+ * NPCs it has loaded so far, which is the fallback and can change as rooms load.
+ */
 export function currentFightDifficulty() {
   const scenario = window.gameScenario;
+  const resolved = scenario?.combat?.resolvedFightDifficulty;
+  if (window.beStoryMode === true) return 'story';
+  if (FIGHT_DIFFICULTIES.includes(resolved)) return resolved;
   return resolveFightDifficulty({
-    storyToggle: window.beStoryMode === true,
+    storyToggle: false,
     scenarioValue: scenario?.combat?.fightDifficulty,
     authorsHostiles: scenarioAuthorsHostiles(scenario, window.npcManager?.npcs?.values?.())
   });
@@ -139,21 +147,11 @@ export function initNPCHostileSystem() {
 }
 
 /**
- * The player chose Restart after a knockout (7.1d; m05 D5, m07 U11): every
- * hostile NPC that isn't knocked out goes back to its start state, calm (or
- * hostile again if the scenario starts it hostile) and at full health. The
- * reload that follows puts it back at its post. A KO'd NPC stays down, so
- * what it dropped stays dropped; nothing here touches an NPC's itemsHeld, so
- * one that wasn't KO'd still holds its items. An NPC that goes hostile -> calm
- * emits NPC_HOSTILE_CHANGED { npcId, isHostile: false, reset: true } before it
- * is saved, so missions' mappings clear their hostile flags. No event when it
- * returns to hostile (startHostile): that is no change for a mapping to see.
- * @returns {string[]} the NPCs reset
- */
-/**
  * Re-read the fight difficulty into every live NPC's damage. Called at each room entry and at a respawn, so a
  * Story toggle change applies at the next room load or respawn and never mid-fight. Only NPCs with a behavior
- * (a config to read) are touched; KO'd ones are left alone.
+ * (a config to read) are touched; KO'd ones are left alone. Damage is the only stat re-read: a `statsWhen`
+ * row's damage is re-evaluated against the current globals at every room entry (so an eh_lodge tier follows
+ * the globals at each door, not only at the turn), while cooldown and range keep the values from the turn.
  */
 export function refreshHostileStats() {
   let n = 0;
@@ -167,6 +165,18 @@ export function refreshHostileStats() {
   return n;
 }
 
+/**
+ * The player chose Restart after a knockout (7.1d; m05 D5, m07 U11): every
+ * hostile NPC that isn't knocked out goes back to its start state, calm (or
+ * hostile again if the scenario starts it hostile) and at full health. The
+ * reload that follows puts it back at its post. A KO'd NPC stays down, so
+ * what it dropped stays dropped; nothing here touches an NPC's itemsHeld, so
+ * one that wasn't KO'd still holds its items. An NPC that goes hostile -> calm
+ * emits NPC_HOSTILE_CHANGED { npcId, isHostile: false, reset: true } before it
+ * is saved, so missions' mappings clear their hostile flags. No event when it
+ * returns to hostile (startHostile): that is no change for a mapping to see.
+ * @returns {string[]} the NPCs reset
+ */
 export function resetHostilesForRespawn() {
   refreshHostileStats();
   const reset = [];

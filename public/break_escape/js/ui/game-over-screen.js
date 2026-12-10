@@ -197,11 +197,26 @@ export class GameOverScreen {
     window.eventDispatcher.on(CombatEvents.PLAYER_KO, (payload) => {
       // Who did it, when the hit said (player-health.js); textContent only, names are scenario data
       this.message.textContent = knockoutMessage(payload?.cause);
+      this.lastCause = payload?.cause || null;
       // Add 1 second delay before showing game over screen
       setTimeout(() => {
         this.show();
       }, 1000);
     });
+  }
+
+  /**
+   * Whether the Story link can change anything: not when the fight is already story (the toggle is on, the
+   * scenario is a story one such as m01, m02 or a lab), and not when a bystander landed the knockout (a
+   * bystander's damage is never scaled).
+   */
+  storyModeWouldHelp() {
+    if (window.beStoryMode === true) return false;
+    const sys = window.npcHostileSystem;
+    if (sys?.fightDifficulty?.() === 'story') return false;
+    const npcId = this.lastCause?.npcId;
+    if (npcId && sys?.getState?.(npcId)?.bystander === true) return false;
+    return true;
   }
 
   show() {
@@ -212,7 +227,7 @@ export class GameOverScreen {
         this.storyLink.textContent = STORY_LINK_TEXT;
         this.storyLink.style.textDecoration = 'underline';
         this.storyLink.style.cursor = 'pointer';
-        this.storyLink.style.display = window.beStoryMode === true ? 'none' : '';
+        this.storyLink.style.display = this.storyModeWouldHelp() ? '' : 'none';
       }
       this.overlay.style.display = 'flex';
       this.isShowing = true;

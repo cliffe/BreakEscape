@@ -108,8 +108,8 @@ test('NPCBehavior applies its configured stats to a restored KO NPC and a restor
     const dom = new JSDOM('<!doctype html><body></body>');
     globalThis.document = dom.window.document;
     const savedWindow = globalThis.window;
-    // gameScenario: an authored fight at standard difficulty, so damage is not scaled by the Story default of a scenario with no hostiles
-    Object.assign(globalThis.window, { npcHostileSystem: sys, npcManager: { npcs: new Map() }, gameScenario: { combat: { fightDifficulty: 'standard' } } });
+    // The NPC manager holds an authored NPC record (behavior.hostile), as the lazy loader registers it: the real route to standard
+    Object.assign(globalThis.window, { npcHostileSystem: sys, npcManager: { npcs: new Map([['authored_guard', { behavior: { hostile: { attackDamage: 4 } } }]]) } });
     const quiet = ['log', 'info', 'warn', 'debug'].map(k => [k, console[k]]);
     quiet.forEach(([k]) => { console[k] = () => {}; });
     try {
@@ -357,8 +357,8 @@ async function withBehavior(fn) {
     const { JSDOM } = await import('jsdom');
     globalThis.document = new JSDOM('<!doctype html><body></body>').window.document;
     const savedWindow = globalThis.window;
-    // gameScenario: an authored fight at standard difficulty, so damage is not scaled by the Story default of a scenario with no hostiles
-    Object.assign(globalThis.window, { npcHostileSystem: sys, npcManager: { npcs: new Map() }, gameScenario: { combat: { fightDifficulty: 'standard' } } });
+    // The NPC manager holds an authored NPC record (behavior.hostile), as the lazy loader registers it: the real route to standard
+    Object.assign(globalThis.window, { npcHostileSystem: sys, npcManager: { npcs: new Map([['authored_guard', { behavior: { hostile: { attackDamage: 4 } } }]]) } });
     const quiet = ['log', 'info', 'warn', 'debug'].map(k => [k, console[k]]);
     quiet.forEach(([k]) => { console[k] = () => {}; });
     try {

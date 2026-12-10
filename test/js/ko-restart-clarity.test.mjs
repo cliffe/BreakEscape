@@ -59,6 +59,19 @@ test('KO screen: Respawn button and a line that progress is kept', () => {
     assert.ok(screen.message);
 });
 
+test('the Story link is shown only where it can change something (R1 m6)', () => {
+    const screen = new GameOverScreen();
+    const shown = () => screen.storyLink.style.display !== 'none';
+    const visit = (setup) => { screen.hide(); window.beStoryMode = false; window.npcHostileSystem = undefined; screen.lastCause = null; setup(); screen.show(); return shown(); };
+    assert.equal(visit(() => { window.npcHostileSystem = { fightDifficulty: () => 'standard', getState: () => ({ bystander: false }) }; screen.lastCause = { npcId: 'guard' }; }), true, 'an authored fight at standard');
+    assert.equal(visit(() => { window.npcHostileSystem = { fightDifficulty: () => 'hard', getState: () => ({ bystander: false }) }; }), true, 'hard');
+    assert.equal(visit(() => { window.npcHostileSystem = { fightDifficulty: () => 'story' }; }), false, 'already story (m01, m02, labs)');
+    assert.equal(visit(() => { window.beStoryMode = true; }), false, 'the toggle is on');
+    assert.equal(visit(() => { window.npcHostileSystem = { fightDifficulty: () => 'standard', getState: () => ({ bystander: true }) }; screen.lastCause = { npcId: 'clerk' }; }), false, 'a bystander landed it');
+    window.npcHostileSystem = undefined; window.beStoryMode = false;
+    screen.hide();
+});
+
 test('KO note says "nearby" when a respawnCheckpoint applies, "at the start" otherwise', () => {
     const rooms = { start: {}, undercroft: {} };
     const cp = { room: 'undercroft', x: 5, y: 6 };

@@ -232,13 +232,68 @@ test('a ring wind-up is not a melee wind-up', () => {
     assert.equal(combat.isInSwing('n'), false);
 });
 
-test('a knockout of the NPC mid-wind-up cancels as a phase change', () => {
+test('a knockout of the NPC mid-wind-up counts as cancelledByHit, not as a phase change (R1 M1)', () => {
     setup();
     combat.performAttack('n', sprite, state);
     state.isKO = true;
     scene.tick(600);
-    assert.equal(combat.outcomesFor('n').cancelledByPhase, 1);
+    const c = combat.outcomesFor('n');
+    assert.equal(c.cancelledByHit, 1);
+    assert.equal(c.cancelledByPhase, 0);
     assert.deepEqual(sprite.played, []);
+});
+
+test('the same KO seen by canAttack closes the swing as cancelledByHit', () => {
+    setup();
+    combat.performAttack('n', sprite, state);
+    state.isKO = true;
+    assert.equal(combat.canAttack('n'), false);
+    const c = combat.outcomesFor('n');
+    assert.equal(c.cancelledByHit, 1); assert.equal(c.cancelledByPhase, 0);
+});
+
+test('"the player cannot be attacked" is one key, pausedByUI, at the wind-up and at the landing (R1 M1)', () => {
+    setup();
+    combat.performAttack('n', sprite, state);
+    window.playerHealth.isKO = () => true; // knocked out during the wind-up
+    scene.tick(600);
+    let c = combat.outcomesFor('n');
+    assert.equal(c.pausedByUI, 1); assert.equal(c.cancelledByPhase, 0);
+    setup();
+    combat.performAttack('n', sprite, state);
+    scene.tick(600);
+    window.playerHealth.isKO = () => true; // knocked out during the swing
+    sprite.complete('npc-n-attack-down');
+    c = combat.outcomesFor('n');
+    assert.equal(c.pausedByUI, 1); assert.equal(c.cancelledByPhase, 0);
+    assert.deepEqual(dmg, []);
+});
+
+test('a leftover record is closed and counted as cancelledByPhase (R1 m1)', () => {
+    setup();
+    combat.performAttack('n', sprite, state);
+    combat.npcAttacking.delete('n');
+    combat.performAttack('n', sprite, state); // the first record is still there
+    const c = combat.outcomesFor('n');
+    assert.equal(c.started, 2); assert.equal(c.cancelledByPhase, 1);
+    assert.equal(scene.live() > 0, true);
+    scene.tick(600);
+    sprite.complete('npc-n-attack-down');
+    assert.equal(combat.outcomesFor('n').landed, 1, 'the second swing lands once');
+});
+
+test('with no record, the safety timer still frees the NPC (R1 m2)', () => {
+    setup();
+    combat.npcAttacking.add('n');
+    combat.playAttackAnimation(sprite, 'n', state); // no performAttack, so no record
+    assert.equal(combat.attackRecord('n'), null);
+    scene.tick(2100);
+    assert.equal(combat.npcAttacking.has('n'), false);
+    setup({ anims: false });
+    combat.npcAttacking.add('n');
+    combat.playAttackAnimation(sprite, 'n', state);
+    scene.tick(2100);
+    assert.equal(combat.npcAttacking.has('n'), false);
 });
 
 test('resetOutcomes zeroes one NPC or all', () => {
@@ -267,4 +322,57 @@ test('cancelAttack hides the telegraph', () => {
     assert.equal(telegraph.isActive('n'), true);
     combat.cancelAttack('n', 'phase');
     assert.equal(telegraph.isActive('n'), false);
+});
+
+// The PlayerCombat.applyDamage wiring with the real NPCCombat (R1 m8)
+const { PlayerCombat } = await imp('systems/player-combat.js');
+
+function wirePlayerCombat(hostile) {
+    setup();
+    window.npcCombat = combat;
+    window.rooms = { r: { npcSprites: [sprite] } };
+    state.hp = 50;
+    window.npcHostileSystem = {
+        getState: () => state, isNPCKO: () => state.isKO,
+        damageNPC: (id, d) => { state.hp -= d; if (state.hp <= 0) state.isKO = true; }
+    };
+    window.spriteEffects = { flashDamage() {} };
+    window.player.x = 100; window.player.y = 140;
+    return Object.create(PlayerCombat.prototype);
+}
+
+test('PlayerCombat.applyDamage: a hit animation that plays calls the swing off as cancelledByHit', () => {
+    const pc = wirePlayerCombat();
+    combat.performAttack('n', sprite, state);
+    scene.tick(600); // the swing is under way
+    assert.equal(combat.isInSwing('n'), true);
+    pc.applyDamage('n', 5);
+    assert.equal(combat.attackRecord('n'), null);
+    const c = combat.outcomesFor('n');
+    assert.equal(c.cancelledByHit, 1); assert.equal(c.landed, 0);
+    assert.ok(sprite.played.includes('npc-n-hit-down'));
+    sprite.complete('npc-n-hit-down');
+    assert.deepEqual(dmg, []);
+});
+
+test('PlayerCombat.applyDamage: a punch in the wind-up does not cancel (today\'s behaviour)', () => {
+    const pc = wirePlayerCombat();
+    combat.performAttack('n', sprite, state);
+    scene.tick(200);
+    pc.applyDamage('n', 5);
+    assert.equal(combat.isInWindup('n'), true);
+    assert.equal(combat.outcomesFor('n').cancelledByHit, 0);
+});
+
+test('PlayerCombat.applyDamage: the knockout punch defuses the swing in flight as cancelledByHit', () => {
+    const pc = wirePlayerCombat();
+    combat.performAttack('n', sprite, state);
+    scene.tick(600);
+    pc.applyDamage('n', 60); // knocks the NPC out
+    assert.equal(state.isKO, true);
+    assert.equal(combat.attackRecord('n'), null);
+    const c = combat.outcomesFor('n');
+    assert.equal(c.cancelledByHit, 1); assert.equal(c.cancelledByPhase, 0); assert.equal(c.landed, 0);
+    sprite.complete('npc-n-attack-down');
+    assert.deepEqual(dmg, []);
 });

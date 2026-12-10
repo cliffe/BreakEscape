@@ -150,3 +150,69 @@ test('a scenario whose fightDifficulty is story lowers authored damage live; a b
   assert.equal(sys.getState('by').attackDamage, 10);
   assert.equal(sys.getState('by').bystander, true);
 });
+
+test('the server answer combat.resolvedFightDifficulty is preferred; the Story toggle still wins (R1 M3)', () => {
+  window.beStoryMode = false;
+  // no hostile NPC loaded in the client, but the server saw one in a later room: standard from the start
+  window.npcManager = { npcs: new Map() };
+  window.gameScenario = { combat: { resolvedFightDifficulty: 'standard' }, rooms: { a: {} } };
+  assert.equal(hostile.currentFightDifficulty(), 'standard');
+  window.gameScenario = { combat: { resolvedFightDifficulty: 'hard' }, rooms: {} };
+  assert.equal(hostile.currentFightDifficulty(), 'hard');
+  window.gameScenario = { combat: { resolvedFightDifficulty: 'story' }, rooms: { a: {} } };
+  window.npcManager = { npcs: new Map([['g', { behavior: { hostile: { attackDamage: 30 } } }]]) };
+  assert.equal(hostile.currentFightDifficulty(), 'story', 'the server value is not overridden by the loaded-so-far fallback');
+  window.gameScenario = { combat: { resolvedFightDifficulty: 'standard' }, rooms: {} };
+  window.beStoryMode = true;
+  assert.equal(hostile.currentFightDifficulty(), 'story');
+  window.beStoryMode = false;
+  // an unknown word falls back to the client's own reading
+  window.gameScenario = { combat: { resolvedFightDifficulty: 'nonsense' }, rooms: {} };
+  assert.equal(hostile.currentFightDifficulty(), 'standard');
+  window.npcManager = undefined;
+  assert.equal(hostile.currentFightDifficulty(), 'story');
+});
+
+test('room_entered refreshes live hostile damage through the real event subscription (R1 M4)', () => {
+  const handlers = new Map();
+  const prevDispatcher = window.eventDispatcher;
+  window.eventDispatcher = {
+    emit: (name, data) => (handlers.get(name) || []).forEach((fn) => fn(data)),
+    on: (name, fn) => { handlers.set(name, [...(handlers.get(name) || []), fn]); }
+  };
+  try {
+    window.beStoryMode = false;
+    window.gameScenario = { combat: { resolvedFightDifficulty: 'standard' }, rooms: {} };
+    behaviors.set('door_guard', { config: { hostile: parse({ attackDamage: 30 }) } });
+    const own = hostile.initNPCHostileSystem(); // the dispatcher is set before init, as in the game
+    assert.equal((handlers.get('room_entered') || []).length, 1, 'init subscribed to room_entered');
+    own.setNPCHostile('door_guard', true);
+    assert.equal(own.getState('door_guard').attackDamage, 30);
+    window.beStoryMode = true; // the menu toggle: nothing changes mid-room
+    assert.equal(own.getState('door_guard').attackDamage, 30);
+    window.eventDispatcher.emit('room_entered', { roomId: 'next' });
+    assert.equal(own.getState('door_guard').attackDamage, 18, 'the next room entry applies it');
+    window.beStoryMode = false;
+    window.eventDispatcher.emit('room_entered', { roomId: 'back' });
+    assert.equal(own.getState('door_guard').attackDamage, 30);
+  } finally {
+    window.eventDispatcher = prevDispatcher;
+    window.beStoryMode = false;
+  }
+});
+
+test('a room-entry refresh re-evaluates statsWhen damage against the current globals and leaves cooldown alone (R1 m5)', () => {
+  window.beStoryMode = false;
+  window.gameScenario = { combat: { fightDifficulty: 'standard' }, rooms: {} };
+  window.gameState.globalVariables = { doom_level: 0 };
+  behaviors.set('tier', { config: { hostile: parse({ attackDamage: 10, attackCooldown: 2000,
+    statsWhen: [{ condition: 'globalVars.doom_level >= 50', attackDamage: 40, attackCooldown: 900 }] }) } });
+  sys.setNPCHostile('tier', true);
+  assert.equal(sys.getState('tier').attackDamage, 10);
+  assert.equal(sys.getState('tier').attackCooldown, 2000);
+  window.gameState.globalVariables = { doom_level: 60 };
+  sys.refreshStats();
+  assert.equal(sys.getState('tier').attackDamage, 40, 'the new row\'s damage applies at the door');
+  assert.equal(sys.getState('tier').attackCooldown, 2000, 'cooldown keeps the value from the turn');
+  window.gameState.globalVariables = {};
+});

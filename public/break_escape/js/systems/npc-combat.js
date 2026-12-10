@@ -55,7 +55,7 @@ export const OUTCOME_KEYS = ['started', 'landed', 'blocked', 'parried', 'cancell
   'cancelledByGuardBreak', 'cancelledByPhase', 'missedRange', 'missedWall', 'pausedByUI', 'timeout'];
 const CANCEL_REASON_KEYS = {
   hit: 'cancelledByHit', poise: 'cancelledByPoise', guardBreak: 'cancelledByGuardBreak', phase: 'cancelledByPhase',
-  parry: 'parried', ui: 'pausedByUI', timeout: 'timeout', range: 'missedRange', wall: 'missedWall'
+  parry: 'parried', ko: 'cancelledByHit', ui: 'pausedByUI', timeout: 'timeout', range: 'missedRange', wall: 'missedWall'
 };
 export function emptyOutcomes() {
   return Object.fromEntries(OUTCOME_KEYS.map((k) => [k, 0]));
@@ -143,7 +143,7 @@ export class NPCCombat {
    * poise, guard breaks, parries, phase changes). Hides the telegraph, drops every timer and listener,
    * counts the outcome under `reason` and opens the NPC's recovery.
    * @param {string} npcId
-   * @param {string} reason 'hit' | 'poise' | 'guardBreak' | 'phase' | 'ui' | 'timeout' | 'range' | 'wall'
+   * @param {string} reason 'hit' | 'ko' | 'poise' | 'guardBreak' | 'phase' | 'ui' | 'timeout' | 'range' | 'wall'
    * @returns {boolean} whether there was an attack to cancel
    */
   cancelAttack(npcId, reason = 'phase') {
@@ -156,7 +156,11 @@ export class NPCCombat {
     return !!rec;
   }
 
-  /** A punch interrupted a swing in progress (the hit animation replaced the attack animation). */
+  /**
+   * A punch interrupted a swing in progress (the hit animation replaced the attack animation).
+   * Intended (R1 m3): the NPC is free to move from the hit, not from the end of its flinch; the
+   * attack cooldown (counted from the wind-up start) is what keeps it from swinging again at once.
+   */
   cancelSwingOnHit(npcId) {
     if (this.attacks.get(npcId)?.phase !== 'swing') return false;
     return this.cancelAttack(npcId, 'hit');
@@ -215,7 +219,7 @@ export class NPCCombat {
     if (!state || !state.isHostile || state.isKO) {
       // If NPC is KO, make sure they're not stuck in attacking state
       if (state && state.isKO) {
-        this.cancelAttack(npcId, 'phase');
+        this.cancelAttack(npcId, 'ko');
       }
       return false;
     }
@@ -312,8 +316,11 @@ export class NPCCombat {
       window.attackTelegraph.show(npcId, npcSprite, windup);
     }
 
-    // A stale record (should not exist: canAttack refuses while attacking) is closed first
-    this.detachAttack(npcId);
+    // A stale record (should not exist: canAttack refuses while attacking) is closed first, and counted
+    if (this.detachAttack(npcId)) {
+      console.warn(`⚠️ ${npcId} had a leftover attack record; closing it as cancelledByPhase`);
+      this.countOutcome(npcId, 'cancelledByPhase');
+    }
     const id = ++this.attackSeq;
     const rec = { id, kind: 'melee', phase: 'windup', windupTimer: null, safetyTimer: null, landTimer: null,
       onComplete: null, animSprite: null, startedAt: this.sceneNow(), landAt: null };
@@ -348,7 +355,7 @@ export class NPCCombat {
 
     // The player was knocked out during the windup: stand down (CF-D)
     if (!playerCanBeAttacked()) {
-      this.cancelAttack(npcId, 'phase');
+      this.cancelAttack(npcId, 'ui'); // one key for "the player cannot be attacked": pausedByUI (also at the landing)
       return;
     }
 
@@ -362,7 +369,7 @@ export class NPCCombat {
     // Check if NPC became KO during windup
     if (window.npcHostileSystem && window.npcHostileSystem.isNPCKO(npcId)) {
       console.log(`${npcId} became KO during attack windup`);
-      this.cancelAttack(npcId, 'phase');
+      this.cancelAttack(npcId, 'ko');
       return;
     }
 
@@ -604,6 +611,8 @@ export class NPCCombat {
       // Safety timeout to ensure flag is cleared even if animation doesn't complete
       const maxAttackDuration = 2000; // 2 seconds max
       const safetyTimeout = this.scene.time.delayedCall(maxAttackDuration, () => {
+        // No record (a caller that never opened one): still free the NPC, as before records existed
+        if (!rec) { this.endAttack(npcId); return; }
         if (!current()) return;
         console.warn(`⚠️ Attack animation timeout for ${npcId}, clearing flag`);
         this.cancelAttack(npcId, 'timeout');
@@ -643,6 +652,8 @@ export class NPCCombat {
       // Safety timeout to ensure flag is cleared
       const maxAttackDuration = 2000;
       const safetyTimeout = this.scene.time.delayedCall(maxAttackDuration, () => {
+        // No record (a caller that never opened one): still free the NPC, as before records existed
+        if (!rec) { this.endAttack(npcId); return; }
         if (!current()) return;
         console.warn(`⚠️ Fallback attack timeout for ${npcId}, clearing flag`);
         this.cancelAttack(npcId, 'timeout');

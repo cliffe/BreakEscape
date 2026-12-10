@@ -196,6 +196,10 @@ app/models/break_escape/game.rb#released_npc_containers:
   action: keep
   why: walks objects or items held, not people; an account holds none that a player
     can reach
+app/models/break_escape/game.rb#resolved_fight_difficulty:
+  action: keep
+  why: only reads whether any NPC authors a hostile block, to pick one word (story, standard,
+    hard) for the bootstrap; an account holds no hostile block and nothing about a person leaves
 app/models/break_escape/game.rb#rfid_identity_passes?:
   action: keep
   why: reads accounts or cards from the NPC record; an account keeps it

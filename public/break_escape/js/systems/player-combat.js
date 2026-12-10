@@ -837,8 +837,8 @@ export class PlayerCombat {
       if (this.playHitAnimation(npcSprite, npcId)) window.npcCombat?.cancelSwingOnHit?.(npcId);
     }
 
-    // A knockout ends any swing still in flight (its record, timers and listener)
-    if (isKO) window.npcCombat?.cancelAttack?.(npcId, 'phase');
+    // A knockout ends any swing still in flight (its record, timers and listener); the punch defused it, so it counts as a hit
+    if (isKO) window.npcCombat?.cancelAttack?.(npcId, 'ko');
 
     // Visual + audio feedback on hit
     if (npcSprite && window.spriteEffects) {
