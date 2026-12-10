@@ -13,6 +13,8 @@ VAR kit_key_caught = false
 VAR hub_quiet = false
 VAR ca12d_v1_flags = ""
 VAR ca12d_v1_verdict = ""
+VAR ca12d_v1_flags = ""
+VAR ca12d_v1_verdict = ""
 VAR ca12d_v2_flags = ""
 VAR ca12d_v2_verdict = ""
 VAR ca12d_v3_flags = ""
@@ -79,6 +81,47 @@ VAR lg6 = ""
     ~ return id
 }
 ~ return acc + "," + id
+
+// The visitor log for visitor 1 (placeholder copy). The picks are that visitor's own tells;
+// "That's it" writes ca12d_v1_flags once ("-" for no pick, "none", or the ids comma-joined).
+=== log_v1 ===
+{ ca12d_v1_flags != "":
+    -> hub
+}
+-> log_v1_picks
+
+= log_v1_picks
+Lorna Easton: What was she counting on?
++ { not (lg1 ? "tailgating") } [That the desk would be too polite to ask for a pass.]
+    ~ lg1 = addtell(lg1, "tailgating")
+    -> log_v1_picks
++ { not (lg1 ? "no_escort") } [That nobody would walk her anywhere.]
+    ~ lg1 = addtell(lg1, "no_escort")
+    -> log_v1_picks
++ { not (lg1 ? "not_expected") } [That nobody would check the list for her.]
+    ~ lg1 = addtell(lg1, "not_expected")
+    -> log_v1_picks
++ { not (lg1 ? "uniform_pretext") } [That looking the part would be enough.]
+    ~ lg1 = addtell(lg1, "uniform_pretext")
+    -> log_v1_picks
++ { not (lg1 ? "secrecy_or_bypass") } [That a quick chat on the way past would cover it.]
+    ~ lg1 = addtell(lg1, "secrecy_or_bypass")
+    -> log_v1_picks
++ { lg1 == "" } [Nothing, she was above board.]
+    ~ ca12d_v1_flags = "none"
+    Lorna Easton: Noted, then.
+    #exit_conversation
+    -> DONE
++ [That's it.]
+    { lg1 == "":
+        ~ ca12d_v1_flags = "-"
+    - else:
+        ~ ca12d_v1_flags = lg1
+    }
+    ~ lg1 = ""
+    Lorna Easton: Thanks, that's the entry.
+    #exit_conversation
+    -> DONE
 
 // The visitor log for visitor 1 (placeholder copy). The picks are that visitor's own tells;
 // "That's it" writes ca12d_v1_flags once ("-" for no pick, "none", or the ids comma-joined).
