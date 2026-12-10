@@ -1160,17 +1160,20 @@ export function updatePlayerMovement() {
 }
 
 let doorCatchLatch = null; // the doorway the last frame slid towards
+/** Door catch wiring (path-doorways.js doorCatchVelocity): owns the latch life cycle. */
 function applyDoorCatch() {
     const b = player.body;
     const doorways = window.pathfindingManager?.openDoorways;
     if (!b || (b.velocity.x === 0 && b.velocity.y === 0) || !doorways?.length
         || (b.blocked.none && !doorCatchLatch)) { doorCatchLatch = null; return; }
+    const dt = Math.min(0.1, Math.max(1 / 60, (gameRef?.loop?.delta || 16.7) / 1000));
     const v = doorCatchVelocity({ x: b.center.x, y: b.center.y, halfW: b.halfWidth, halfH: b.halfHeight },
-        { x: b.velocity.x, y: b.velocity.y }, b.blocked, doorways, doorCatchLatch);
+        { x: b.velocity.x, y: b.velocity.y }, b.blocked, doorways, doorCatchLatch, dt);
     doorCatchLatch = v ? v.doorway : null;
     if (v) {
         b.setVelocity(v.x, v.y);
-        window.__doorCatchFrames = (window.__doorCatchFrames || 0) + 1; // live proofs read this
+        // Live proofs read this; test bridge only
+        if (window.__test) window.__doorCatchFrames = (window.__doorCatchFrames || 0) + 1;
     }
 }
 

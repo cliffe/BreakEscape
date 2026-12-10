@@ -48,8 +48,12 @@ export function canonicalDoorway(door) {
 export function addDoorway(list, door) {
     const d = canonicalDoorway(door);
     if (!d) return list;
-    if (!list.some(o => o.axis === d.axis && Math.abs(o.cx - d.cx) < 2 && Math.abs(o.cy - d.cy) < 2)) {
+    const have = list.find(o => o.axis === d.axis && Math.abs(o.cx - d.cx) < 2 && Math.abs(o.cy - d.cy) < 2);
+    if (!have) {
+        if (door.shut) d.shut = true;
         list.push(d);
+    } else if (!door.shut) {
+        delete have.shut; // the door has been opened since it was listed
     }
     return list;
 }
@@ -189,34 +193,50 @@ export function walkNoProgressArrived({ arrival, threshold, closing, moreWaypoin
  * it, steering at a side door's sprite centre put the 10px feet box under the 24px gap and
  * the wall pinned the player (combat slice 6, eh_lodge vestry: 25 s pinned, KO).
  *
- * Only open doorways count (pathfinding's openDoorways: a locked or shut door is never in
- * it), and this only sets velocity, so the physics colliders still decide where the body
- * can go. It acts only while the body is blocked on the side it is pushing towards, within
- * DOOR_CATCH_ALONG of the opening along the crossing axis, and with the body's near edge no
- * more than DOOR_CATCH_RANGE beyond the gap's edge.
+ * Only genuinely open doorways count (pathfinding's openDoorways, minus entries flagged
+ * `shut`: an unlocked N/S door is listed from creation so paths can cross it, but its
+ * sprite body is solid until it is opened, and pushing at it is not a doorway), and this
+ * only sets velocity, so the physics colliders still decide where the body can go. It acts
+ * only while the body is blocked on the side it is pushing towards AND stopped at the wall
+ * itself (DOOR_CONTACT, measured live; a desk or NPC a few px off the wall does not count),
+ * with the body's near edge no more than DOOR_CATCH_RANGE beyond the gap's edge.
  *
  * Gap half-widths: E/W openings are 24px tall (collision.js puts 8px bars on a 32px cut),
  * N/S openings one tile (32px) wide.
  */
 export const DOOR_CATCH_RANGE = 16;
-export const DOOR_CATCH_ALONG = 48;
-const DOOR_CATCH_ALIGNED = 2;
+/**
+ * Where the body centre rests against the wall, as the distance AHEAD of the doorway line in
+ * the push direction (negative = already past the line). Live proofs (10 Dec, 20 fps
+ * headless, test_vertical_layout / test_horizontal_layout):
+ * E/W 41 (wall face 32 + half body 9), pushing up into a north wall 37 (two collider rows),
+ * pushing down into a south wall -19 (one row, the feet pass the sprite line first).
+ */
+export const DOOR_CONTACT = { x: 41, up: 37, down: -19 };
+export const DOOR_CONTACT_TOL = 3;
+/** The body counts as lined up once it fits the gap with this much to spare (px). */
+const FIT_MARGIN = 1;
+/** A walk steering away from the door at least this fraction of its into-wall part keeps its course. */
+const AWAY_KEEP = 0.5;
 const GAP_HALF = { x: 12, y: 16 };
 
 /**
  * @param {{x:number,y:number,halfW:number,halfH:number}} body - feet collider centre and half sizes
  * @param {{x:number,y:number}} vel - the velocity movement has just chosen
  * @param {{left?:boolean,right?:boolean,up?:boolean,down?:boolean}} blocked - last step's contacts
- * @param {Array<{axis:'x'|'y',cx:number,cy:number}>} doorways - open doorways (canonicalDoorway)
+ * @param {Array<{axis:'x'|'y',cx:number,cy:number,shut?:boolean}>} doorways - open doorways (canonicalDoorway)
  * @param {object|null} latch - the doorway the last frame slid towards: the slide carries on
  *   without contact (a pure slide leaves the wall, so blocked clears)
+ * @param {number} dt - seconds one velocity is applied for (render frame time); the slide never
+ *   asks for more than the remaining offset in one frame, so a low frame rate cannot overshoot
  * @returns {{x:number,y:number,doorway:object}|null} the velocity to use instead, or null to leave it
  */
-export function doorCatchVelocity(body, vel, blocked, doorways, latch = null) {
+export function doorCatchVelocity(body, vel, blocked, doorways, latch = null, dt = 1 / 60) {
     const speed = Math.hypot(vel.x, vel.y);
     if (!speed || !blocked || !doorways?.length) return null;
     let best = null;
     for (const d of doorways) {
+        if (d.shut) continue;
         const ew = d.axis === 'x';
         const vAlong = ew ? vel.x : vel.y;
         const vAcross = ew ? vel.y : vel.x;
@@ -224,16 +244,20 @@ export function doorCatchVelocity(body, vel, blocked, doorways, latch = null) {
         // Blocked on the side the push goes towards
         const hit = ew ? (vAlong > 0 ? blocked.right : blocked.left) : (vAlong > 0 ? blocked.down : blocked.up);
         if (!hit && d !== latch) continue;
-        const along = ew ? d.cx - body.x : d.cy - body.y;
-        if (Math.abs(along) > DOOR_CATCH_ALONG) continue;
-        // The opening is ahead, or the body is already in its depth (one tile each side of the line)
-        if (Math.sign(along) !== Math.sign(vAlong) && Math.abs(along) > 32) continue;
+        // At the wall itself: distance of the line ahead, in the push direction
+        const ahead = (ew ? d.cx - body.x : d.cy - body.y) * Math.sign(vAlong);
+        const contact = ew ? DOOR_CONTACT.x : (vAlong < 0 ? DOOR_CONTACT.up : DOOR_CONTACT.down);
+        if (Math.abs(ahead - contact) > DOOR_CONTACT_TOL) continue;
         const across = ew ? d.cy - body.y : d.cx - body.x;
-        const reach = GAP_HALF[d.axis] + (ew ? body.halfH : body.halfW) + DOOR_CATCH_RANGE;
-        if (Math.abs(across) <= DOOR_CATCH_ALIGNED || Math.abs(across) > reach) continue;
-        // Mostly into the wall, or already steering towards the opening: a player sliding
-        // away along the wall on purpose keeps the walk they chose.
-        if (Math.abs(vAcross) > Math.abs(vAlong) && Math.sign(vAcross) !== Math.sign(across)) continue;
+        const half = ew ? body.halfH : body.halfW;
+        const reach = GAP_HALF[d.axis] + half + DOOR_CATCH_RANGE;
+        // Already fits the gap: the walk's own push carries the body through (this also ends the
+        // catch before a coarse step could overshoot back and forth across the line)
+        if (Math.abs(across) <= GAP_HALF[d.axis] - half - FIT_MARGIN || Math.abs(across) > reach) continue;
+        // Steering away from the door along the wall (a keyboard diagonal, a hold-walk aimed off
+        // the wall normal) keeps the walk the player chose; only a mostly-into-the-wall push,
+        // or one already steering towards the door, is helped.
+        if (Math.sign(vAcross) === -Math.sign(across) && Math.abs(vAcross) >= AWAY_KEEP * Math.abs(vAlong)) continue;
         if (!best || Math.abs(across) < Math.abs(best.across)) best = { ew, across, d };
     }
     if (!best) return null;
@@ -241,6 +265,7 @@ export function doorCatchVelocity(body, vel, blocked, doorways, latch = null) {
     // the corner of the doorway's 8px bar (with no gravity, arcade physics separates Y first).
     // Slow over the last few pixels so it settles on the line instead of overshooting; then
     // the walk's own push carries the body through.
-    const across = Math.sign(best.across) * Math.min(1, Math.abs(best.across) / 6) * speed;
+    const mag = Math.min(1, Math.abs(best.across) / 6) * speed;
+    const across = Math.sign(best.across) * Math.min(mag, Math.abs(best.across) / Math.max(dt, 1 / 240));
     return best.ew ? { x: 0, y: across, doorway: best.d } : { x: across, y: 0, doorway: best.d };
 }

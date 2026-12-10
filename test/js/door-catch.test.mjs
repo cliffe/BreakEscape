@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'door-catch-'));
 writeFileSync(join(dir, 'pd.mjs'), readFileSync(join(js, 'systems/path-doorways.js'), 'utf8'));
-const { doorCatchVelocity, canonicalDoorway, DOOR_CATCH_RANGE } = await import(pathToFileURL(join(dir, 'pd.mjs')).href);
+const { doorCatchVelocity, canonicalDoorway, addDoorway, DOOR_CATCH_RANGE, DOOR_CONTACT, DOOR_CONTACT_TOL } = await import(pathToFileURL(join(dir, 'pd.mjs')).href);
 
 // The player's feet collider: 18x10
 const feet = (x, y) => ({ x, y, halfW: 9, halfH: 5 });
@@ -24,7 +24,7 @@ const R = { right: true }, L = { left: true }, U = { up: true }, D = { down: tru
 const hyp = v => Math.hypot(v.x, v.y);
 
 test('the combat pin (feet 25px under the door row) is in reach', () => {
-    assert.ok(doorCatchVelocity(feet(352, 105), { x: -SPEED, y: -SPEED * 0.2 }, L, [EAST]).y < 0);
+    assert.ok(doorCatchVelocity(feet(361, 105), { x: -SPEED, y: -SPEED * 0.2 }, L, [EAST]).y < 0);
 });
 
 test('keyboard Right pinned below a side door slides up towards the gap', () => {
@@ -89,7 +89,8 @@ test('N/S door: pushing Up beside the opening slides sideways onto it', () => {
     // feet 20px right of the line, against the wall under the opening
     const v = doorCatchVelocity(feet(68, 70), { x: 0, y: -SPEED }, U, [NORTH]);
     assert.ok(v && v.x < 0 && v.y === 0);
-    const w = doorCatchVelocity(feet(30, -6), { x: 0, y: SPEED }, D, [NORTH]);
+    // pushing down into a south wall: the body rests 19px past the line
+    const w = doorCatchVelocity(feet(30, 32 + 19), { x: 0, y: SPEED }, D, [NORTH]);
     assert.ok(w && w.x > 0 && w.y === 0);
     // a side push does not trigger the N/S door
     assert.equal(doorCatchVelocity(feet(68, 70), { x: SPEED, y: 0 }, R, [NORTH]), null);
@@ -98,25 +99,139 @@ test('N/S door: pushing Up beside the opening slides sideways onto it', () => {
     assert.equal(doorCatchVelocity(feet(48 + 42, 70), { x: 0, y: -SPEED }, U, [NORTH]), null);
 });
 
-test('settles on the line: across speed shrinks near it and the step never overshoots far', () => {
-    // simulate 60 Hz steps against a wall at x = 288 (body right edge), gap y 68..92
-    let p = { x: 279, y: 100 };
-    let crossed = false;
+// A render frame applies one velocity for 1/fps seconds (fixed 60 Hz steps, 60/fps of them), against a
+// wall at x = 288 (body right edge) with the gap y 68..92. Returns where the walk ended.
+function crossSim({ fps, speed, y0 = 100, frames = 200 }) {
+    let p = { x: 279, y: y0 };
     let latch = null;
-    for (let i = 0; i < 120; i++) {
-        const blockedRight = p.x >= 279 && !(p.y - 5 >= 68 && p.y + 5 <= 92);
-        const c = doorCatchVelocity(feet(p.x, p.y), { x: SPEED, y: 0 }, blockedRight ? R : {}, [EAST], latch);
+    let blocked = true;
+    for (let i = 0; i < frames; i++) {
+        const c = doorCatchVelocity(feet(p.x, p.y), { x: speed, y: 0 }, blocked ? R : {}, [EAST], latch, 1 / fps);
         latch = c ? c.doorway : null;
-        const v = c || { x: SPEED, y: 0 };
-        const nx = p.x + v.x / 60;
-        p = { x: blockedRight ? Math.min(nx, 279) : nx, y: p.y + v.y / 60 };
-        if (p.x > 330) { crossed = true; break; }
+        const v = c || { x: speed, y: 0 };
+        const ny = p.y + v.y / fps;
+        const nx = p.x + v.x / fps;
+        const inGap = ny - 5 >= 68 && ny + 5 <= 92;
+        blocked = nx >= 279 && !inGap;
+        p = { x: blocked ? Math.min(nx, 279) : nx, y: ny };
+        if (p.x > 330) return { crossed: true, frames: i + 1, p };
     }
-    assert.ok(crossed, `crossed the doorway (ended at ${p.x.toFixed(1)},${p.y.toFixed(1)})`);
+    return { crossed: false, frames, p };
+}
+
+test('settles on the line and crosses at 60, 20, 15 and 12 fps (walk) and 15 fps (sprint)', () => {
+    for (const [fps, speed] of [[60, SPEED], [20, SPEED], [12, SPEED], [15, SPEED * 1.5], [10, SPEED * 1.5], [12, SPEED * 1.5]]) {
+        for (const y0 of [100, 62, 104]) {
+            const r = crossSim({ fps, speed, y0 });
+            assert.ok(r.crossed, `${fps} fps at ${speed}, from y ${y0}: ended ${r.p.x.toFixed(1)},${r.p.y.toFixed(1)}`);
+            assert.ok(r.frames < 60, `${fps} fps crossed in ${r.frames} frames`);
+        }
+    }
+});
+
+test('the catch lets go once the body fits the gap (no tug of war near the line)', () => {
+    // E/W: gap half 12, body half 5, margin 1: within 6 px of the line the walk is left alone
+    assert.equal(doorCatchVelocity(feet(279, 86), { x: SPEED, y: 0 }, R, [EAST]), null);
+    assert.ok(doorCatchVelocity(feet(279, 87), { x: SPEED, y: 0 }, R, [EAST]));
+    // N/S: gap half 16, body half 9, margin 1
+    assert.equal(doorCatchVelocity(feet(48 + 6, 69), { x: 0, y: -SPEED }, U, [NORTH]), null);
+    assert.ok(doorCatchVelocity(feet(48 + 7, 69), { x: 0, y: -SPEED }, U, [NORTH]));
+});
+
+test('one frame never asks for more across travel than the offset left', () => {
+    const v = doorCatchVelocity(feet(279, 90), { x: 225, y: 0 }, R, [EAST], null, 1 / 15);
+    assert.ok(Math.abs(v.y) <= 10 * 15 + 1e-9, `step ${(Math.abs(v.y) / 15).toFixed(2)} px`);
 });
 
 test('nearest doorway wins when two are in reach', () => {
     const other = { axis: 'x', cx: 320, cy: 116 }; // both within reach (33)
     assert.ok(doorCatchVelocity(feet(279, 100), { x: SPEED, y: 0 }, R, [EAST, other]).y > 0, 'y 116 is 16 away, y 80 is 20');
     assert.ok(doorCatchVelocity(feet(279, 97), { x: SPEED, y: 0 }, R, [other, EAST]).y < 0, 'y 80 is 17 away, y 116 is 19');
+});
+
+// ---- review R1 fixes ----
+
+const EDGE_E = { x: 279, y: 100 };  // against the east wall, 20 px below the door row (door is above: across -20)
+const D45 = SPEED / Math.SQRT2;
+
+test('M1: a keyboard diagonal away from the door along the wall is never reversed (E/W, above and below)', () => {
+    // below the door row (door above): Right+Down is away, Right+Up is towards
+    assert.equal(doorCatchVelocity(feet(279, 100), { x: D45, y: D45 }, R, [EAST]), null);
+    assert.equal(doorCatchVelocity(feet(279, 100), { x: D45, y: D45 }, {}, [EAST], EAST), null, 'with the latch too');
+    const toward = doorCatchVelocity(feet(279, 100), { x: D45, y: -D45 }, R, [EAST]);
+    assert.ok(toward && toward.y < 0, 'Right+Up still gets help');
+    // above the door row (door below)
+    assert.equal(doorCatchVelocity(feet(279, 60), { x: D45, y: -D45 }, R, [EAST]), null);
+    assert.equal(doorCatchVelocity(feet(279, 60), { x: D45, y: -D45 }, {}, [EAST], EAST), null);
+    assert.ok(doorCatchVelocity(feet(279, 60), { x: D45, y: D45 }, R, [EAST]).y > 0);
+    // from the far side, pushing Left
+    assert.equal(doorCatchVelocity(feet(361, 100), { x: -D45, y: D45 }, L, [EAST]), null);
+    assert.ok(doorCatchVelocity(feet(361, 100), { x: -D45, y: -D45 }, L, [EAST]).y < 0);
+    assert.equal(doorCatchVelocity(feet(361, 60), { x: -D45, y: -D45 }, L, [EAST]), null);
+    assert.ok(doorCatchVelocity(feet(361, 60), { x: -D45, y: D45 }, L, [EAST]).y > 0);
+});
+
+test('M1: a keyboard diagonal away from the door along the wall is never reversed (N/S)', () => {
+    // body right of the line (door to the left, across -20), against the north wall pushing Up
+    assert.equal(doorCatchVelocity(feet(68, 69), { x: D45, y: -D45 }, U, [NORTH]), null, 'Up+Right is away');
+    assert.equal(doorCatchVelocity(feet(68, 69), { x: D45, y: -D45 }, {}, [NORTH], NORTH), null);
+    assert.ok(doorCatchVelocity(feet(68, 69), { x: -D45, y: -D45 }, U, [NORTH]).x < 0, 'Up+Left is towards');
+    // body left of the line
+    assert.equal(doorCatchVelocity(feet(28, 69), { x: -D45, y: -D45 }, U, [NORTH]), null, 'Up+Left is away');
+    assert.ok(doorCatchVelocity(feet(28, 69), { x: D45, y: -D45 }, U, [NORTH]).x > 0);
+    // south wall (pushing Down, feet 19 past the line)
+    assert.equal(doorCatchVelocity(feet(68, 51), { x: D45, y: D45 }, D, [NORTH]), null);
+    assert.equal(doorCatchVelocity(feet(28, 51), { x: -D45, y: D45 }, D, [NORTH]), null);
+    assert.ok(doorCatchVelocity(feet(68, 51), { x: -D45, y: D45 }, D, [NORTH]).x < 0);
+});
+
+test('M1: hold-walk aims up to 45 degrees off the wall normal keep their course; shallow ones are helped', () => {
+    const at = (deg, sign) => ({ x: SPEED * Math.cos(deg * Math.PI / 180), y: sign * SPEED * Math.sin(deg * Math.PI / 180) });
+    for (const deg of [30, 35, 40, 45]) {
+        // below the door row, aimed further down (away): E/W
+        assert.equal(doorCatchVelocity(feet(279, 100), at(deg, 1), R, [EAST]), null, `E ${deg} deg away`);
+        assert.equal(doorCatchVelocity(feet(279, 60), at(deg, -1), R, [EAST]), null, `E ${deg} deg away, above`);
+        // N/S: pushing Up, body right of the line, aimed further right
+        const nv = { x: SPEED * Math.sin(deg * Math.PI / 180), y: -SPEED * Math.cos(deg * Math.PI / 180) };
+        assert.equal(doorCatchVelocity(feet(68, 69), nv, U, [NORTH]), null, `N ${deg} deg away`);
+        assert.equal(doorCatchVelocity(feet(28, 69), { x: -nv.x, y: nv.y }, U, [NORTH]), null, `N ${deg} deg away, left`);
+    }
+    for (const deg of [0, 10, 20, 25]) {
+        assert.ok(doorCatchVelocity(feet(279, 100), at(deg, 1), R, [EAST])?.y < 0, `E ${deg} deg is helped`);
+        assert.ok(doorCatchVelocity(feet(279, 100), at(deg, -1), R, [EAST])?.y < 0, `E ${deg} deg towards is helped`);
+    }
+});
+
+test('m3: only a body resting at the wall is helped (a desk or NPC a few px off the wall is not)', () => {
+    const push = (x, y, v, bl, d) => doorCatchVelocity(feet(x, y), v, bl, [d]);
+    // E/W: contact 41 ahead of the line (x 279), tolerance DOOR_CONTACT_TOL
+    assert.ok(push(279, 100, { x: SPEED, y: 0 }, R, EAST));
+    assert.ok(push(279 - DOOR_CONTACT_TOL, 100, { x: SPEED, y: 0 }, R, EAST));
+    assert.equal(push(274, 100, { x: SPEED, y: 0 }, R, EAST), null, '5 px off the wall face');
+    assert.equal(push(279 - DOOR_CONTACT_TOL - 1, 100, { x: SPEED, y: 0 }, R, EAST), null);
+    assert.equal(push(300, 100, { x: SPEED, y: 0 }, R, EAST), null, 'past the face, e.g. in the depth beside a pillar');
+    // N: contact 37 below the line; S: contact 19 past it
+    assert.ok(push(68, 32 + DOOR_CONTACT.up, { x: 0, y: -SPEED }, U, NORTH));
+    assert.equal(push(68, 32 + DOOR_CONTACT.up + 5, { x: 0, y: -SPEED }, U, NORTH), null);
+    assert.ok(push(68, 32 - DOOR_CONTACT.down, { x: 0, y: SPEED }, D, NORTH));
+    assert.equal(push(68, 32 - DOOR_CONTACT.down - 5, { x: 0, y: SPEED }, D, NORTH), null, 'a desk 5 px before the south wall');
+    assert.equal(push(68, 32 - DOOR_CONTACT.down + 5, { x: 0, y: SPEED }, D, NORTH), null);
+});
+
+test('m2: a shut (listed but still solid) doorway is skipped; opening it clears the flag', () => {
+    const list = [];
+    addDoorway(list, { x: 48, y: 32, direction: 'north', shut: true });
+    assert.equal(list.length, 1);
+    assert.equal(list[0].shut, true);
+    assert.equal(doorCatchVelocity(feet(68, 69), { x: 0, y: -SPEED }, U, list), null, 'shut: no catch');
+    // the far room's sprite creation does not re-shut it once opened, and the real open clears it
+    addDoorway(list, { x: 48, y: 32, direction: 'south' });
+    assert.equal(list.length, 1);
+    assert.equal(list[0].shut, undefined);
+    assert.ok(doorCatchVelocity(feet(68, 69), { x: 0, y: -SPEED }, U, list));
+    addDoorway(list, { x: 48, y: 32, direction: 'north', shut: true });
+    assert.equal(list[0].shut, undefined, 'a later shut listing of an already-open doorway changes nothing');
+    // pathfinding still sees the doorway either way (walkability unchanged)
+    const l2 = addDoorway([], { x: 48, y: 32, direction: 'north', shut: true });
+    assert.deepEqual({ axis: l2[0].axis, cx: l2[0].cx, cy: l2[0].cy }, { axis: 'y', cx: 48, cy: 32 });
 });
