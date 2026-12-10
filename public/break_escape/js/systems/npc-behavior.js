@@ -2410,7 +2410,7 @@ export class NPCBehavior {
                 } else {
                     // A stop beyond a shut gate of his own (E4 R2 M1): walk back to the gate first,
                     // as the route branch does, or he retries from where he stands for ever
-                    if (this._stopOnArrival && this._approachRouteGate(pathfindingManager, null)) return;
+                    if (this._stopOnArrival && this._approachRouteGate(pathfindingManager, this._moveDestRoom ? [this.roomId, this._moveDestRoom] : null)) return;
                     // Waypoint is unreachable — back off before retrying so we don't flood
                     // the pathfinding queue every 50ms. 2 s gives the scene time to settle
                     // (e.g. an NPC or object that was blocking a tile may have moved).
@@ -2817,6 +2817,14 @@ export class NPCBehavior {
             const rooms = [gate?.roomId, gate?.connectedRoom];
             return rooms.includes(here) && rooms.includes(far);
         }
+        // A needs trip (E-Gate item 3) wants to cross the gate joining the room it is in and the
+        // room the trip ends in. Runs though _stopOnArrival is set (the needs move is in flight).
+        if (this._moveOwner === 'needs' && this._stopOnArrival && this._moveDestRoom) {
+            const here = this.roomId, dest = this._moveDestRoom;
+            if (!here || here === dest) return false;
+            const rooms = [gate?.roomId, gate?.connectedRoom];
+            return rooms.includes(here) && rooms.includes(dest);
+        }
         const patrol = this.config?.patrol;
         if (!patrol?.enabled || !patrol.multiRoom || !patrol.route?.length) return false;
         if (this._stopOnArrival) return false;   // a move in flight, not the route (E4 R1 B1)
@@ -2839,6 +2847,12 @@ export class NPCBehavior {
         // A walker waits at the gate and falls back on the walk's timeoutMs instead
         if (this._walk) return false;
         if (!this.wantsToCrossGate(gate)) return false;
+        // A needs trip has no patrol route to resume: the needs system fails the job (gate_held)
+        // and walks her home, which resets _moveDestRoom so she stops wanting the gate (item 3).
+        if (this._moveOwner === 'needs') {
+            const ns = window.npcNeedsSystem;
+            return !!(ns?.onGateHeld && ns.onGateHeld(this.npcId));
+        }
         return this._resumeOnThisSide(`Gate to ${this.config.patrol.route[this.config.patrol.currentSegmentIndex].room} held shut`);
     }
 
@@ -3759,6 +3773,10 @@ export class NPCBehavior {
         // any other move drops it (scripts ignore the leash).
         if (opts?.owner !== 'needs') this._moveAvoidRooms = undefined;
         else if (Array.isArray(opts.avoidRooms)) this._moveAvoidRooms = opts.avoidRooms.slice();
+        // The room a needs trip ends in (E-Gate item 2). Heads the gate approach for the gate that
+        // joins this room and the destination, and gates the needs branch of wantsToCrossGate. A
+        // go-home move carries no destRoom, so it resets to undefined and never wants a gate.
+        this._moveDestRoom = (opts?.owner === 'needs' && opts?.destRoom) ? opts.destRoom : undefined;
         // Walk-home moves pause for a nearby player like a patrol does.
         this._moveYieldsToPlayer = !!opts?.yieldToPlayer;
         // A needs re-issue after a stall plans round other bodies (OFFICE_LIFE_STUCK_RETURN.md)
@@ -3841,6 +3859,7 @@ export class NPCBehavior {
         this._moveSilent = false;
         this._playerPass = null;
         this._moveAvoidRooms = undefined;
+        this._moveDestRoom = undefined;
         this._moveYieldsToPlayer = false;
         this._moveReroute = false;
         this.config.patrol.enabled = false;
@@ -3879,6 +3898,7 @@ export class NPCBehavior {
         this._moveOwner = undefined;
         this._playerPass = null;
         this._moveAvoidRooms = undefined;
+        this._moveDestRoom = undefined;
         this._moveYieldsToPlayer = false;
         this._moveReroute = false;
         this._stopOnArrival = false;

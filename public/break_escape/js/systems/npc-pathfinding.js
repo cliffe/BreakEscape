@@ -680,6 +680,10 @@ export class NPCPathfindingManager {
         // rings are removed in the finally straight after it (never in the callback, which runs a
         // tick later in async mode), cell by cell so the player's NPC-avoid set is kept.
         const ringed = opts?.avoidRooms?.length ? this._avoidRoomRings(opts.avoidRooms, startX, startY) : null;
+        // Let an openFor NPC plan through his own shut gate: carve the doorway cells to walkable
+        // for this search only. EasyStar reads the grid by reference during calculate(), so the
+        // in-place edit is seen without a setGrid(); the finally restores every cell's prior value.
+        const passed = opts?.passGatesFor ? this._carveGatesForPass(opts.passGatesFor) : null;
         // Seated chairs are out of the grid (rebuildWorldGrid), so every search avoids them while
         // seated. A search that then finds nothing runs again without them (opts.ignoreSeated), so
         // no home or seat becomes unreachable; in sync mode the callback runs inside calculate(),
@@ -727,6 +731,7 @@ export class NPCPathfindingManager {
         } finally {
             this._calcDepth--;
             if (ringed) for (const { cx, cy } of ringed) this.worldPathfinder.stopAvoidingAdditionalPoint(cx, cy);
+            if (passed) for (const { cx, cy, prev } of passed) { const row = this.worldGrid[cy]; if (row) row[cx] = prev; }
             if (byCondition) this.worldPathfinder.removeAllDirectionalConditions();
             for (const { cx, cy, pad } of seatCells) if (pad || !byCondition) this.worldPathfinder.stopAvoidingAdditionalPoint(cx, cy);
             if (costed || padCosted) this.worldPathfinder.removeAllAdditionalPointCosts();
@@ -740,6 +745,78 @@ export class NPCPathfindingManager {
      * walkability filter and no cache: doors.js edits the grid in place when a door opens, and an
      * avoid point on a blocked cell does nothing.
      */
+    /**
+     * Carve the doorway cells of every shut gate `npcId` may pass (door-gates shutGatesFor) to
+     * walkable in the world grid, saving each cell's prior value. Returns the saved list (or null)
+     * for findWorldPath's finally to restore. The grid is edited in place; EasyStar reads it by
+     * reference during calculate(), so no setGrid() is needed.
+     */
+    _carveGatesForPass(npcId) {
+        if (!this.worldGrid || !this.worldGridBounds) return null;
+        const W = (typeof window !== 'undefined') ? window : {};
+        const gates = W.doorGates?.shutGatesFor?.(npcId);
+        if (!gates || !gates.length) return null;
+        const seen = new Set();
+        const saved = [];
+        for (const gate of gates) {
+            for (const { cx, cy } of this._gateOpeningCells(gate)) {
+                const key = cx + ',' + cy;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                const row = this.worldGrid[cy];
+                if (!row) continue;
+                saved.push({ cx, cy, prev: row[cx] });
+                row[cx] = 0;
+            }
+        }
+        return saved.length ? saved : null;
+    }
+
+    /**
+     * The world-grid cells a shut gate's doorway occupies (mirrors markDoorWalkable for N/S and
+     * carveSideDoorCorridor for a side door). `gate` is a shutGatesFor() record.
+     */
+    _gateOpeningCells(gate) {
+        if (!this.worldGridBounds) return [];
+        const { minX, minY, cols, rows, step } = this.worldGridBounds;
+        const cells = [];
+        if (gate.side) {
+            // Side door: the two tiles either side of the boundary; clear the middle rows only,
+            // as carveSideDoorCorridor does (top and bottom rows stay blocked).
+            const halfTile = TILE_SIZE / 2;
+            const top = gate.y - halfTile;
+            const spanLeft = gate.direction === 'east' ? gate.x - halfTile : gate.x - halfTile - TILE_SIZE;
+            const spanWidth = TILE_SIZE * 2;
+            const cx1 = Math.max(0, Math.floor((spanLeft - minX) / step));
+            const cy1 = Math.max(0, Math.floor((top - minY) / step));
+            const cx2 = Math.min(cols - 1, Math.floor((spanLeft + spanWidth - 1 - minX) / step));
+            const cy2 = Math.min(rows - 1, Math.floor((top + TILE_SIZE - 1 - minY) / step));
+            for (let cy = cy1 + 1; cy <= cy2 - 1; cy++) {
+                for (let cx = cx1; cx <= cx2; cx++) cells.push({ cx, cy });
+            }
+            return cells;
+        }
+        // N/S door: the 1x2-tile opening, read from each joined room's own bounds (the far room may
+        // not be loaded). Width spans both tiles; height is one tile.
+        const w = TILE_SIZE * 2, h = TILE_SIZE;
+        for (const roomId of [gate.roomId, gate.connectedRoom]) {
+            const rb = this.roomBounds.get(roomId);
+            if (!rb) continue;
+            const tileX = Math.floor((gate.x - rb.worldX) / TILE_SIZE);
+            const tileY = Math.floor((gate.y - rb.worldY) / TILE_SIZE);
+            const doorWorldX = rb.worldX + tileX * TILE_SIZE;
+            const doorWorldY = rb.worldY + tileY * TILE_SIZE;
+            const cx1 = Math.max(0, Math.floor((doorWorldX - minX) / step));
+            const cy1 = Math.max(0, Math.floor((doorWorldY - minY) / step));
+            const cx2 = Math.min(cols - 1, Math.ceil((doorWorldX + w - minX) / step));
+            const cy2 = Math.min(rows - 1, Math.ceil((doorWorldY + h - minY) / step));
+            for (let cy = cy1; cy <= cy2; cy++) {
+                for (let cx = cx1; cx <= cx2; cx++) cells.push({ cx, cy });
+            }
+        }
+        return cells;
+    }
+
     _avoidRoomRings(roomIds, x, y) {
         const rooms = (typeof window !== 'undefined' && window.rooms) || {};
         const out = [];

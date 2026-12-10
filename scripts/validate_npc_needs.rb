@@ -1337,6 +1337,21 @@ module ValidateNpcNeeds
     v.is_a?(Array) ? v : (v.nil? ? [] : [v])
   end
 
+  # E-Gate: the NPC has scenario permission to unlock `room` (its `unlockable` names it, or an
+  # `unlockDoor` eventMapping does). Mirrors the client adapter's npcMayUnlock. Handles eventMappings
+  # as an array of hashes or a pattern->config hash.
+  def self.npc_may_unlock?(npc, room)
+    return false unless npc.is_a?(Hash)
+    return true if list(npc['unlockable']).include?(room)
+    maps = npc['eventMappings']
+    entries = maps.is_a?(Hash) ? maps.values : Array(maps)
+    entries.each do |m|
+      next unless m.is_a?(Hash)
+      return true if list(m['unlockDoor']).include?(room)
+    end
+    false
+  end
+
   # Slice 22: revealOutput or a print command's producer as a list of non-empty id strings.
   def self.printer_list(v)
     (v.is_a?(Array) ? v : [v]).select { |x| x.is_a?(String) && !x.empty? }
@@ -1746,7 +1761,7 @@ module ValidateNpcNeeds
         issues << "❌ ERROR: #{tag} does not exist."
         next
       end
-      issues << "❌ ERROR: #{tag} is locked; an NPC only opens an unlocked, shut room." if r['locked'] == true
+      issues << "❌ ERROR: #{tag} is locked; an NPC only opens an unlocked, shut room, unless the NPC has permission (unlockable or an unlockDoor mapping)." if r['locked'] == true && !npc_may_unlock?(npc, room)
       list.each do |need|
         if !(needs.is_a?(Hash) && needs.key?(need))
           issues << "❌ ERROR: #{tag} lists need '#{need}', which is not one of the NPC's needs."
@@ -1761,8 +1776,8 @@ module ValidateNpcNeeds
         issues << "❌ ERROR: #{tag} is #{why}; the leash forbids the NPC entering it."
       end
       doorway = known_room_doorway_entries(json, room, sources)
-      if doorway.any? { |d| d['gate'].is_a?(Hash) && d['gate']['enabled'] != false }
-        issues << "❌ ERROR: #{tag} has a gated door on the doorway the NPC would use; a gate is the player's to pass, so an NPC may not open it."
+      if doorway.any? { |d| d['gate'].is_a?(Hash) && d['gate']['enabled'] != false && !list(d.dig('gate', 'openFor')).include?(npc['id']) }
+        issues << "❌ ERROR: #{tag} has a gated door on the doorway the NPC would use; a gate is the player's to pass, so an NPC not on the gate's openFor may not open it."
       end
       if doorway.any? { |d| d['locked'] == true }
         issues << "❌ ERROR: #{tag} has a doors[] entry with locked: true on the doorway the NPC would use; the door stays locked though the room is not, and the NPC's open is refused."
