@@ -111,18 +111,22 @@ async function openGame() {
   // class the foe was in at that moment (staggered, inside the punish window, or closed) and whether the punch was open. Reset per fight or group.
   await page.evaluate(() => {
     const pc = window.playerCombat, nc = window.npcCombat;
-    const pw = window.__pw = { ids: {}, throws: [], presses: [] };
+    const pw = window.__pw = { ids: {}, throws: [], presses: [], hits: [] };
     const sn = () => Math.round(nc.sceneNow());
     const origAttack = pc.attack.bind(pc);
     pc.attack = (...a) => { const wasPunching = pc.isPunching; const q = pc.queuedPress; const r = origAttack(...a); if (pw.presses.length < 4000) pw.presses.push({ t: sn(), queuedArg: !!a[1]?.queued, busy: wasPunching, hadQueued: q, r }); return r; };
     const origMake = pc.makeThrow.bind(pc);
     pc.makeThrow = (step, fresh) => { const rec = origMake(step, fresh); if (pw.throws.length < 4000) pw.throws.push({ t: sn(), step, fresh }); return rec; };
+    // every damageNPC from a punch, so a hit can be matched to its classification (pw.hits, in the same order per foe)
+    const hs = window.npcHostileSystem; const origDmg = hs.damageNPC.bind(hs);
+    hs.damageNPC = (id, d, ...r) => { if (pw.hits.length < 300 && pc.isPunching !== undefined) pw.dmg = (pw.dmg || []).concat([{ t: sn(), id, d }]).slice(-300); return origDmg(id, d, ...r); };
     const origClass = pc.classifyHits.bind(pc);
     pc.classifyHits = (hits) => {
       const out = origClass(hits);
       for (const [id, info] of out) {
         const r = (pw.ids[id] ||= { landed: 0, staggered: 0, inWindow: 0, closed: 0, open: 0, glanced: 0, openInWindow: 0, freshOpen: 0, carried: 0 });
         r.landed++;
+        if (pw.hits.length < 300) pw.hits.push({ t: sn(), id, open: !!info.open, split: !!info.cleaveSplit, fresh: pc.throwRecord?.fresh === true });
         const stag = nc.isStaggered(id), win = !stag && nc.isInPunishWindow(id);
         if (stag) r.staggered++; else if (win) r.inWindow++; else r.closed++;
         if (info.open) r.open++; else r.glanced++;
@@ -380,7 +384,10 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
         comboLeft--; nextF = now + 260; await pressF();
       }
       // Adjacent and idle with no combo left (a NPC that has stopped swinging): jab every 700 ms, so a stall is never a policy artefact
-      if (!blocking && !attacking && adj && comboLeft === 0 && now >= nextF) { nextF = now + 700; await pressF(); }
+      // block-combo waits for the foe's first swing (or 6 s) before the stall jab: a jab thrown at a closed foe before any block is a probe artefact
+      // (the live proof showed exactly one glancing punch per run, the opening jab), not a post-block punch
+      const stallOk = policy !== 'block-combo' || res.swingsSeen > 0 || now - t0 > 6000;
+      if (!blocking && !attacking && adj && comboLeft === 0 && now >= nextF && stallOk) { nextF = now + 700; await pressF(); }
     }
     if (shotPrefix) {
       if (s.parried > shotParried && !shots.parry) { shots.parry = true; await page.screenshot({ path: `${shotPrefix}-parry-${policy}.png` }); }
@@ -413,7 +420,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   res.playerKoAtMs = res.playerKo ? Date.now() - t0 : null;
   res.playerHpEnd = end.pHp ?? null;
   res.glancing = await page.evaluate((id) => window.__test.combat.glancing?.(id) ?? null, npcId);
-  res.punish = await page.evaluate(() => { const pw = window.__pw; return pw ? { ids: pw.ids, throws: pw.throws.length, freshThrows: pw.throws.filter((x) => x.fresh).length, presses: pw.presses.length, queuedPresses: pw.presses.filter((x) => x.busy || x.hadQueued || (!x.r) ).length } : null; });
+  res.punish = await page.evaluate(() => { const pw = window.__pw; return pw ? { ids: pw.ids, throws: pw.throws.length, freshThrows: pw.throws.filter((x) => x.fresh).length, presses: pw.presses.length, queuedPresses: pw.presses.filter((x) => x.busy || x.hadQueued || (!x.r) ).length, hits: pw.hits.slice(0, 80), dmg: (pw.dmg || []).slice(0, 80) } : null; });
   if (policy === 'early-reply') res.earlyReply = await page.evaluate(() => ({ presses: window.__pw.presses.slice(0, 60), throws: window.__pw.throws.slice(0, 60) }));
   res.events = await page.evaluate((id) => window.__test.combat.events?.(id) ?? null, npcId);
   if (kite) res.kitePunches = kite.punches || 0;
