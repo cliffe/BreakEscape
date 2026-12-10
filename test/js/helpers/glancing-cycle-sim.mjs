@@ -75,7 +75,7 @@ export function simulate(opts) {
   const maxAttackers = opts.maxAttackers ?? dial.maxAttackers;
   const foes = foeKeys.map((k, i) => makeFoe({ id: k, ...FOES[k] }, i, dial, opts));
   const P = { hp: 0, isPunching: false, queued: false, timer: null, lastThrow: -1e9, lastKind: null, lastEnded: -1e9, comboStep: -1, carry: null, rec: null, landAt: null, n: 0, thrown: 0 };
-  const out = { timeMs: 0, hpTaken: 0, swingsLanded: 0, openHits: 0, glanceHits: 0, guardedHits: 0, resets: 0, landings: 0, glanceDamage: 0, fullDamage: 0, ko: false, punches: 0, ratioSum: 0, ratioN: 0 };
+  const out = { timeMs: 0, hpTaken: 0, swingsLanded: 0, openHits: 0, glanceHits: 0, guardedHits: 0, resets: 0, landings: 0, glanceDamage: 0, fullDamage: 0, ko: false, punches: 0, ratioSum: 0, ratioN: 0, tSum: 0, tN: 0, nSum: 0, nN: 0 };
   const alive = () => foes.filter((f) => !f.dead);
   const recoveryOf = (kind) => (cfg.interactionModes[kind] || cfg.interactionModes.jab).cooldown;
   const dmgOf = (kind) => cfg.interactionModes[kind].damage;
@@ -165,16 +165,16 @@ export function simulate(opts) {
         info.set(f.id, { open, closed: c });
       }
       const split = cleaveSplit(closed);
-      for (const f of hits) applyHit(f, kind, base, info.get(f.id), split);
+      hits.forEach((f, i) => applyHit(f, kind, base, info.get(f.id), split, i === 0));
     }
     if (P.queued) { P.queued = false; if (!P.timer) scheduleTimer(Math.max(t, P.lastThrow + recoveryOf(P.lastKind))); }
   }
 
-  function applyHit(f, kind, base, info, split) {
-    let damage = base;
+  function applyHit(f, kind, base, info, split, isTarget = true) {
+    let damage = base; let mult = 1; // mult: a riposte or a double, which is not part of the glancing rule's ratio
     const riposte = f.riposte && isStaggered(f, t);
-    if (riposte) { damage *= cfg.block.parryRiposteMult; f.riposte = false; }
-    const doubled = !riposte && f.doubled; if (doubled) { damage *= 2; f.doubled = false; }
+    if (riposte) { mult = cfg.block.parryRiposteMult; damage *= mult; f.riposte = false; }
+    const doubled = !riposte && f.doubled; if (doubled) { mult = 2; damage *= 2; f.doubled = false; }
     let guarded = false;
     // a guarded style's own guard, or a reactive guard that is up
     if (!isStaggered(f, t) && (isGuardingStyle(f, t) || t < f.guardUntil)) {
@@ -195,7 +195,7 @@ export function simulate(opts) {
       out.glanceHits++; out.glanceDamage += damage;
     }
     if (!guarded && (open || !glancing)) out.fullDamage += damage;
-    if (!guarded) { out.ratioSum += damage / base; out.ratioN++; }
+    if (!guarded) { const rr = damage / (base * mult); out.ratioSum += rr; out.ratioN++; if (isTarget) { out.tSum += rr; out.tN++; } else { out.nSum += rr; out.nN++; } }
     f.hp -= damage; f.lastPunchAt = t;
     if (f.hp <= 0) { killCheck(f); return; }
     // poise: a hit in the wind-up adds to the meter; a break staggers and calls the swing off
@@ -248,13 +248,30 @@ export function simulate(opts) {
 
 /** Means over seeds 0..runs-1. */
 export function cell(opts, runs = 120) {
-  const acc = { timeMs: 0, hpTaken: 0, swingsLanded: 0, openHits: 0, glanceHits: 0, resets: 0, glanceDamage: 0, glanceCount: 0, fullDamage: 0, ko: 0, landings: 0, ratioSum: 0, ratioN: 0 };
+  const acc = { timeMs: 0, hpTaken: 0, swingsLanded: 0, openHits: 0, glanceHits: 0, resets: 0, glanceDamage: 0, glanceCount: 0, fullDamage: 0, ko: 0, landings: 0, ratioSum: 0, ratioN: 0, tSum: 0, tN: 0, nSum: 0, nN: 0 };
   for (let s = 0; s < runs; s++) {
     const r = simulate({ ...opts, seed: s });
     for (const k of Object.keys(acc)) acc[k] += k === 'ko' ? (r.ko ? 1 : 0) : (k === 'glanceCount' ? r.glanceHits : r[k]);
   }
   for (const k of Object.keys(acc)) acc[k] /= runs;
   acc.openShare = acc.openHits + acc.glanceHits > 0 ? acc.openHits / (acc.openHits + acc.glanceHits) : 1;
+  acc.targetOverFull = acc.tN > 0 ? acc.tSum / acc.tN : 1; acc.neighbourOverFull = acc.nN > 0 ? acc.nSum / acc.nN : 1;
   acc.perLandingOverFull = acc.ratioN > 0 ? acc.ratioSum / acc.ratioN : 1; // mean damage per unguarded landing over its full value
   return acc;
+}
+
+/**
+ * Neighbour values for the tide sim (lodge-tide-sim.test.mjs), standard difficulty, crowd cleaveShare CROWD_CLEAVE, the neighbour in the cone for
+ * CONE_SHARE of the punches (a neighbour always in the cone would read lower and understate its damage). Each is a mean damage per landing over its
+ * full value: MASH_TARGET a masher's target, MASH_NEIGHBOUR a masher's neighbour, READ_NEIGHBOUR a reader's neighbour.
+ */
+export const CONE_SHARE = 0.5;
+let neighbourCache = null;
+export function neighbourValues(runs = 120) {
+  if (neighbourCache) return neighbourCache;
+  const base = { foes: GROUPS.crowd_pair, cleaveShare: CROWD_CLEAVE, coneShare: CONE_SHARE };
+  const mash = cell({ ...base, policy: 'mash' }, runs);
+  const read = cell({ ...base, policy: 'read' }, runs);
+  neighbourCache = { MASH_TARGET: mash.targetOverFull, MASH_NEIGHBOUR: mash.neighbourOverFull, READ_NEIGHBOUR: read.neighbourOverFull };
+  return neighbourCache;
 }
