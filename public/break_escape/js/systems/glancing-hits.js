@@ -82,3 +82,28 @@ export function resolveCleaveShare({ dialName = 'standard', dialValue = 0.5, sce
   if (typeof scenarioValue !== 'number' || !(scenarioValue > 0)) return dialValue;
   return dialName === 'story' ? Math.max(dialValue, scenarioValue) : scenarioValue;
 }
+
+/**
+ * A queued press counts as fresh when it is a lone deliberate press (a touch player's early reply tap), not a mash. `log` holds every
+ * real press as { seq, t } (scene time); `thrownSeq` is the seq of the last press the previous throw used up. The press is lone when
+ * exactly one press is waiting (a mash has two or more), no earlier press came within `windowMs` before it, and the press that threw
+ * the previous punch was itself not within `windowMs` of an earlier one (a mash at 333 ms has every press 333 ms after the last, so
+ * each queued press follows a pressed-in-a-run press; a combo tapped at its own 450 ms pace does not). The thrown press itself, the
+ * one the reply tap follows closely, is not counted against the reply. `windowMs` 0 turns the rule off.
+ */
+export function isLonePress(log, thrownSeq, windowMs) {
+  if (!(windowMs > 0) || !Array.isArray(log)) return false;
+  const waiting = log.filter((e) => e.seq > thrownSeq);
+  if (waiting.length !== 1) return false;
+  const at = waiting[0].t;
+  const earlier = log.filter((e) => e.seq < thrownSeq);
+  if (earlier.some((e) => at - e.t <= windowMs)) return false;
+  const thrown = log.find((e) => e.seq === thrownSeq);
+  if (thrown && earlier.some((e) => thrown.t - e.t <= windowMs)) return false;
+  return true;
+}
+
+/** The lone-press window in force: the scenario's combat.lonePressMs (0 to 1000, 0 = off) replaces the dial's value. */
+export function resolveLonePressMs({ dialValue = 400, scenarioValue } = {}) {
+  return typeof scenarioValue === 'number' && scenarioValue >= 0 ? scenarioValue : dialValue;
+}

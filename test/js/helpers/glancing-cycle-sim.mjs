@@ -8,7 +8,7 @@ import {
   shouldReactGuard, strainAfter, nextComboStep, blockedDamage, PUNCH_COMBO, COMBO_WINDOW_MS
 } from '../../../public/break_escape/js/systems/fight-styles.js';
 import {
-  punchIsOpen, punishWindow, inWindow, nextChain, glanceScale, glancedDamage, cleaveSplit, nextCarry
+  punchIsOpen, punishWindow, inWindow, nextChain, glanceScale, glancedDamage, cleaveSplit, nextCarry, isLonePress
 } from '../../../public/break_escape/js/systems/glancing-hits.js';
 
 export const SWING_MS = 750;      // npc-combat.js DEFAULT_SWING_MS (the tests pin it by reading the source)
@@ -74,12 +74,14 @@ export function simulate(opts) {
   const cleaveShare = opts.cleaveShare ?? dial.cleaveShare;
   const maxAttackers = opts.maxAttackers ?? dial.maxAttackers;
   const foes = foeKeys.map((k, i) => makeFoe({ id: k, ...FOES[k] }, i, dial, opts));
-  const P = { hp: 0, isPunching: false, queued: false, timer: null, lastThrow: -1e9, lastKind: null, lastEnded: -1e9, comboStep: -1, carry: null, rec: null, landAt: null, n: 0, thrown: 0 };
+  const P = { hp: 0, isPunching: false, queued: false, timer: null, lastThrow: -1e9, lastKind: null, lastEnded: -1e9, comboStep: -1, thrownSeq: 0, carry: null, rec: null, landAt: null, n: 0, thrown: 0 };
   const out = { timeMs: 0, hpTaken: 0, swingsLanded: 0, openHits: 0, glanceHits: 0, guardedHits: 0, resets: 0, landings: 0, glanceDamage: 0, fullDamage: 0, ko: false, punches: 0, ratioSum: 0, ratioN: 0, tSum: 0, tN: 0, nSum: 0, nN: 0 };
   const alive = () => foes.filter((f) => !f.dead);
   const recoveryOf = (kind) => (cfg.interactionModes[kind] || cfg.interactionModes.jab).cooldown;
   const dmgOf = (kind) => cfg.interactionModes[kind].damage;
   const presses = []; // [time] of pending scripted presses
+  const pressLog = []; let pressSeq = 0; // every real press, for the lone-press rule
+  const lonePressMs = opts.lonePressMs ?? dial.lonePressMs ?? 0;
   const reads = []; // reader/blocker: foes whose swing landed, awaiting the reply
   let t = 0;
   let replyLeft = 0; // punches the reader/blocker still has to throw in this reply
@@ -124,7 +126,9 @@ export function simulate(opts) {
     const recovery = P.lastKind ? recoveryOf(P.lastKind) : 0;
     if (t - P.lastThrow < recovery) { P.queued = true; scheduleTimer(P.lastThrow + recovery); return; }
     P.comboStep = step;
-    const fresh = queuedFresh ? true : (!fromTimer && !hadQueued);
+    const lone = fromTimer && isLonePress(pressLog, P.thrownSeq, lonePressMs);
+    const fresh = queuedFresh ? true : (lone || (!fromTimer && !hadQueued));
+    P.thrownSeq = pressSeq;
     const snapshotOpen = [];
     if (fresh) for (const f of alive()) if (isOpenNow(f, t)) snapshotOpen.push(f.id);
     let carryOpen = null;
@@ -140,6 +144,7 @@ export function simulate(opts) {
   }
   function scheduleTimer(at) { if (P.timer === null) P.timer = at; }
   function press() {
+    pressLog.push({ seq: ++pressSeq, t }); if (pressLog.length > 12) pressLog.shift();
     if (P.isPunching) { P.queued = true; return; }
     throwPunch(false);
   }

@@ -97,16 +97,55 @@ test('queued presses are never fresh: a scripted mash records one fresh throw', 
   assert.equal(fresh[0], true);
 });
 
-test('a press queued during a punch and thrown by the timer is not fresh even if the cooldown just ended', () => {
+test('a lone press queued during a punch (an early reply tap) is fresh; two presses queued together are not', () => {
   setup();
   const fresh = [];
   const orig = pc.makeThrow.bind(pc);
   pc.makeThrow = (step, f) => { fresh.push(f); return orig(step, f); };
   pc.attack();            // thrown now, lands at +500
   scene.tick(100);
-  pc.attack();            // queued while punching
-  scene.tick(2000);
-  assert.deepEqual(fresh, [true, false]);
+  pc.attack();            // the only press queued while punching: a lone deliberate press
+  scene.tick(2500);
+  assert.deepEqual(fresh, [true, true]);
+  fresh.length = 0;
+  scene.tick(3000);
+  pc.attack(); scene.tick(100); pc.attack(); scene.tick(100); pc.attack();   // a second press follows within 400 ms: a mash
+  scene.tick(3000);
+  assert.deepEqual(fresh, [true, false], 'the two queued presses are one throw, not fresh');
+});
+
+test('early reply on touch: a single tap 250 ms after the cross press is fresh', () => {
+  setup();
+  const fresh = [];
+  const orig = pc.makeThrow.bind(pc);
+  pc.makeThrow = (step, f) => { fresh.push(f); return orig(step, f); };
+  pc.attack(); scene.tick(450); pc.attack(); scene.tick(450); pc.attack();   // jab, jab, cross at the combo's own pace
+  scene.tick(250); pc.attack();                                              // the reply tap, 250 ms after the cross press
+  scene.tick(4000);
+  assert.equal(fresh.length, 4);
+  assert.equal(fresh[3], true, 'the lone reply tap counts as fresh');
+});
+
+test('the lone-press rule is off at combat.lonePressMs 0', () => {
+  setup({ scenario: { combat: { lonePressMs: 0 } } });
+  const fresh = [];
+  const orig = pc.makeThrow.bind(pc);
+  pc.makeThrow = (step, f) => { fresh.push(f); return orig(step, f); };
+  pc.attack(); scene.tick(100); pc.attack(); scene.tick(2500);
+  assert.deepEqual(fresh, [true, false], 'rule off: the queued press is never fresh');
+});
+
+test('a mash at 143 ms and at 333 ms: at most the first two punches are fresh (a lone second press), the rest never', () => {
+  for (const gap of [143, 333]) {
+    setup();
+    const fresh = [];
+    const orig = pc.makeThrow.bind(pc);
+    pc.makeThrow = (step, f) => { fresh.push(f); return orig(step, f); };
+    for (let i = 0; i < 24; i++) { pc.attack(); scene.tick(gap); }
+    scene.tick(2000);
+    assert.ok(fresh.length >= 5, `gap ${gap}: a mash throws many punches (${fresh.length})`);
+    assert.ok(fresh.slice(2).every((f) => !f), `gap ${gap}: no fresh press after the second (${fresh.join()})`);
+  }
 });
 
 test('a mash on an idle foe: 10, 6, 10, 3 and every one a glancing hit', () => {

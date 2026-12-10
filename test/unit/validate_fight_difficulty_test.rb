@@ -130,6 +130,23 @@ class ValidateFightDifficultyTest < ActiveSupport::TestCase
     end
   end
 
+  test 'the validator checks combat.lonePressMs (a whole number from 0 to 1000)' do
+    base = File.read(File.join(ROOT, 'scenarios/test_combat_arena/scenario.json.erb'))
+    assert_equal 'integer', schema.dig('properties', 'combat', 'properties', 'lonePressMs', 'type')
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'scenario.json.erb')
+      combat = ->(extra) { base.sub('"rooms": {', %("combat": { #{extra} }, "rooms": {)) }
+      [-1, 1001, 400.5, '"x"'].each do |bad|
+        File.write(path, combat.call(%("lonePressMs": #{bad})))
+        assert_match(/combat\.lonePressMs must be a whole number from 0 to 1000/, validator_output(path), bad.to_s)
+      end
+      [0, 400, 400.0, 1000].each do |good|
+        File.write(path, combat.call(%("lonePressMs": #{good})))
+        assert_no_match(/combat\.lonePressMs must/, validator_output(path), good.to_s)
+      end
+    end
+  end
+
   test 'the validator checks hostile.openAfterSwingMs (0 to 2000) and glanceFloor (0.1 to 1)' do
     base = File.read(File.join(ROOT, 'scenarios/test_combat_arena/scenario.json.erb'))
     Dir.mktmpdir do |dir|

@@ -90,3 +90,13 @@ test('G6h a gap of 1000 is at least 25% faster', { todo: 'sim 8 to 10%: open hit
 test('G6i the fresh rule: a sim that treats queued presses as fresh makes brawler mash under 9.5 s', { todo: 'sim 7.2 s against 7.3 s: queued presses already land open inside the window, so the flag changes nothing here' }, () => {
   assert.ok(run('arena_brawler', { policy: 'mash', queuedFresh: true }).timeMs < 9500);
 });
+
+test('G6j the lone-press rule (dial lonePressMs 400) leaves mash numbers alone: within 3% of the rule off on every foe, at 140 and 333 ms', () => {
+  for (const k of ALL) {
+    for (const mashMs of [140, 333]) {
+      const on = run(k, { policy: 'mash', mashMs, lonePressMs: 400 }), off = run(k, { policy: 'mash', mashMs, lonePressMs: 0 });
+      assert.ok(Math.abs(on.timeMs / off.timeMs - 1) <= 0.03, `${k} ${mashMs}: ${on.timeMs} vs ${off.timeMs}`);
+      assert.ok(Math.abs(on.hpTaken - off.hpTaken) <= 2, `${k} ${mashMs} hp: ${on.hpTaken} vs ${off.hpTaken}`);
+    }
+  }
+});

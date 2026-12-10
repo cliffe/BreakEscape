@@ -143,3 +143,20 @@ test('every style recovery is read through the max rule (brawler and cower 0, gu
   assert.equal(FS.resolveFightStyle('guarded').recoveryMs, 1000);
   assert.equal(FS.resolveFightStyle('slugger').recoveryMs, 1200);
 });
+
+test('isLonePress: one waiting press with nothing earlier in the window is lone; two waiting, or an earlier press inside it, is not', () => {
+  assert.equal(G.isLonePress([{ seq: 1, t: 0 }, { seq: 2, t: 250 }], 1, 400), true, 'the press that threw the last punch is ignored');
+  assert.equal(G.isLonePress([{ seq: 1, t: 0 }, { seq: 2, t: 100 }, { seq: 3, t: 200 }], 1, 400), false, 'two waiting');
+  assert.equal(G.isLonePress([{ seq: 1, t: 200 }, { seq: 2, t: 450 }, { seq: 3, t: 550 }], 2, 400), false, 'an earlier press within 400 ms of the waiting one');
+  assert.equal(G.isLonePress([{ seq: 1, t: 0 }, { seq: 2, t: 333 }, { seq: 3, t: 666 }], 2, 400), false, 'a mash at 333 ms: the thrown press followed an earlier one within the window');
+  assert.equal(G.isLonePress([{ seq: 1, t: 0 }, { seq: 2, t: 450 }, { seq: 3, t: 700 }], 2, 400), true, 'a combo tapped at 450 ms then a reply 250 ms after the cross press');
+  assert.equal(G.isLonePress([{ seq: 1, t: 0 }, { seq: 2, t: 500 }, { seq: 3, t: 800 }], 2, 400), true, 'the earlier presses are 500 and 800 ms before: outside the window');
+  assert.equal(G.isLonePress([{ seq: 1, t: 0 }, { seq: 2, t: 250 }], 1, 0), false, 'window 0 turns the rule off');
+});
+
+test('lonePressMs: dial column (story 500, standard 400, hard 400) and the scenario override', () => {
+  assert.deepEqual([dial.story.lonePressMs, dial.standard.lonePressMs, dial.hard.lonePressMs], [500, 400, 400]);
+  assert.equal(G.resolveLonePressMs({ dialValue: 400, scenarioValue: 0 }), 0);
+  assert.equal(G.resolveLonePressMs({ dialValue: 400 }), 400);
+  assert.equal(G.resolveLonePressMs({ dialValue: 400, scenarioValue: 250 }), 250);
+});

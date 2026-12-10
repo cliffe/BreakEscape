@@ -130,9 +130,9 @@ export const COMBAT_CONFIG = {
   // (never HP, never a bystander). The other columns are data for the slices that add their knobs and have no
   // effect until then.
   fightDifficulty: {
-    story:    { damage: 0.6, poise: 0.5, guardReactivity: 0,   parryWindow: 1.5,  parryLockoutMs: [400, 600, 900],  playerStrain: 0.5, maxAttackers: 1, glanceScales: [1, 0.85, 0.7],      cleaveShare: 0.75, openAfterSwingMs: 900 },
-    standard: { damage: 1,   poise: 1,   guardReactivity: 1,   parryWindow: 1,    parryLockoutMs: [600, 900, 1350], playerStrain: 1,   maxAttackers: 2, glanceScales: [1, 0.6, 0.4, 0.25], cleaveShare: 0.5,  openAfterSwingMs: 700 },
-    hard:     { damage: 1.4, poise: 1.3, guardReactivity: 1.3, parryWindow: 0.85, parryLockoutMs: [600, 900, 1350], playerStrain: 1.2, maxAttackers: 2, glanceScales: [1, 0.5, 0.3, 0.2],  cleaveShare: 0.5,  openAfterSwingMs: 600 }
+    story:    { damage: 0.6, poise: 0.5, guardReactivity: 0,   parryWindow: 1.5,  parryLockoutMs: [400, 600, 900],  playerStrain: 0.5, maxAttackers: 1, glanceScales: [1, 0.85, 0.7],      cleaveShare: 0.75, openAfterSwingMs: 900, lonePressMs: 500 },
+    standard: { damage: 1,   poise: 1,   guardReactivity: 1,   parryWindow: 1,    parryLockoutMs: [600, 900, 1350], playerStrain: 1,   maxAttackers: 2, glanceScales: [1, 0.6, 0.4, 0.25], cleaveShare: 0.5,  openAfterSwingMs: 700, lonePressMs: 400 },
+    hard:     { damage: 1.4, poise: 1.3, guardReactivity: 1.3, parryWindow: 0.85, parryLockoutMs: [600, 900, 1350], playerStrain: 1.2, maxAttackers: 2, glanceScales: [1, 0.5, 0.3, 0.2],  cleaveShare: 0.5,  openAfterSwingMs: 600, lonePressMs: 400 }
   },
   ui: {
     maxHearts: 5,

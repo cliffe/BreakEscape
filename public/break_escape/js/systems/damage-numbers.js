@@ -20,11 +20,13 @@ export const RISE_PX = 50;
  * Pure: the stepped fade (q105 R1 M1). Full colour to 70% of the time, half brightness for the
  * next 15%, then hidden. Half brightness is the fill's colour halved at full alpha: a partial
  * alpha would show the sprite under it and darken again where two glyphs' shadows overlap.
+ * A glancing number skips the half-brightness step (halfStep false): it lives 600 ms, so the step would be a 90 ms flicker, and
+ * the halved pale blue is weak on a dark background. It stays at full colour to 85% of its time, then is hidden.
  * Returns { visible, colour }.
  */
-export function damageFadeStep(progress, colour) {
+export function damageFadeStep(progress, colour, halfStep = true) {
   if (progress < 0.7) return { visible: true, colour };
-  if (progress < 0.85) return { visible: true, colour: (colour >> 1) & 0x7f7f7f };
+  if (progress < 0.85) return { visible: true, colour: halfStep ? (colour >> 1) & 0x7f7f7f : colour };
   return { visible: false, colour };
 }
 
@@ -75,7 +77,8 @@ export class DamageNumbersSystem {
       colour,
       startTime: Date.now(),
       duration: type === 'glance' ? GLANCE_MS : DAMAGE_MS,
-      rise: type === 'glance' ? GLANCE_RISE_PX : RISE_PX
+      rise: type === 'glance' ? GLANCE_RISE_PX : RISE_PX,
+      halfStep: type !== 'glance'
     });
   }
 
@@ -100,7 +103,7 @@ export class DamageNumbersSystem {
         // Rise in whole pixels; fade in steps, never by alpha
         const newY = item.startY - ((item.rise ?? RISE_PX) * progress);
         placePixelText(item.text, item.x, newY);
-        const step = damageFadeStep(progress, item.colour);
+        const step = damageFadeStep(progress, item.colour, item.halfStep !== false);
         setPixelColour(item.text, step.colour);
         item.text.setVisible(step.visible);
       }

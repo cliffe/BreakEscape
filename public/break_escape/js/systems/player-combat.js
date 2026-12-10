@@ -12,7 +12,7 @@ import { hitStop, poiseBreak, guardBreak, frozenMsSince } from './combat-feedbac
 import { attacksPausedByUI } from './npc-attack-guard.js';
 import { parryWindowFor, inParryWindow, classifyPress, registerMiss, topLockFloor, isLocked, strainGain, strainDrained } from './parry.js';
 import { isGone } from '../utils/phaser-alive.js';
-import { punchIsOpen, nextCarry, cleaveSplit, glanceScale, glancedDamage } from './glancing-hits.js';
+import { punchIsOpen, nextCarry, cleaveSplit, glanceScale, glancedDamage, isLonePress, resolveLonePressMs } from './glancing-hits.js';
 
 /**
  * True when the scenario turns player attacks off (top-level
@@ -112,6 +112,10 @@ export class PlayerCombat {
     this.pendingThrow = null;
     this.throwRecord = null;
     this.comboCarry = null;
+    // Every real punch press ({ seq, t } in scene time) and the seq the last throw used up: a queued press that is alone counts as fresh
+    this.pressLog = [];
+    this.pressSeq = 0;
+    this.thrownSeq = 0;
     this.isBlocking = false;
     // Parry (slice 4): the last fresh block press, the miss lock, and the guard strain meter
     this.blockPress = null;       // { at, source, canParry, used } (scene time); latched whether or not Q is still held
@@ -186,6 +190,7 @@ export class PlayerCombat {
     if (this.isStunned()) return false;
     if (this.fightingPaused()) return false;
     window.seating?.standUp(); // punching gets the player off a chair
+    if (!queued) this.notePress();
 
     if (this.isPunching) {
       this.queuedPress = true;
@@ -210,8 +215,11 @@ export class PlayerCombat {
 
     this.comboStep = step;
     // From here this call really throws (the call that only queued a press returned above), so only it sets, clears or spends the carry.
-    // A fresh press is a real press that throws at once: not from the queued-press timer, nothing already queued.
-    this.pendingThrow = this.makeThrow(step, !queued && !hadQueuedPress);
+    // A fresh press is a real press that throws at once (not from the queued-press timer, nothing already queued), or a queued press
+    // that is a lone deliberate press (isLonePress: a touch player's early reply tap, not a mash).
+    const lone = queued && isLonePress(this.pressLog, this.thrownSeq, this.lonePressMs());
+    this.pendingThrow = this.makeThrow(step, lone || (!queued && !hadQueuedPress));
+    this.thrownSeq = this.pressSeq;
     const thrown = this.punch(kind);
     if (!thrown) this.pendingThrow = null;
     if (thrown && window.getTutorialManager) window.getTutorialManager().notifyAttackedInCombatMode();
@@ -229,6 +237,17 @@ export class PlayerCombat {
         this.attack(undefined, { queued: true });
       }
     });
+  }
+
+  /** Log one real press (the queued-press timer's own call is not a press). */
+  notePress() {
+    this.pressLog.push({ seq: ++this.pressSeq, t: this.sceneNow() });
+    if (this.pressLog.length > 12) this.pressLog.shift();
+  }
+
+  /** The lone-press window (ms): the scenario's combat.lonePressMs, else the dial's column. */
+  lonePressMs() {
+    return resolveLonePressMs({ dialValue: this.dialRow().lonePressMs, scenarioValue: window.gameScenario?.combat?.lonePressMs });
   }
 
   /** Scene time for the glancing rules (never Date.now()). */

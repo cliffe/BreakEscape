@@ -413,3 +413,21 @@ test('damage numbers: a glancing hit is pale blue, shorter lived and rises less 
     d.update();
     assert.equal(d.active.length, 1, 'the glancing number is gone while the real one is still up');
 });
+
+test('damage numbers: a glancing number skips the half-brightness step, every other type keeps it', async () => {
+    const { DamageNumbersSystem, DAMAGE_COLOURS, damageFadeStep } = await imp('systems/damage-numbers.js');
+    const c = DAMAGE_COLOURS.glance;
+    assert.equal(damageFadeStep(0.8, c, false).colour, c);
+    assert.equal(damageFadeStep(0.8, c).colour, (c >> 1) & 0x7f7f7f);
+    assert.equal(damageFadeStep(0.9, c, false).visible, false);
+    const d = new DamageNumbersSystem(fakeScene());
+    d.show(40, 100, 6, 'glance');
+    d.show(80, 100, 10, 'damage');
+    d.show(120, 100, 3, 'blocked');
+    for (const item of d.active) item.startTime = Date.now() - item.duration * 0.8;
+    d.update();
+    const [g, hit, blocked] = d.active;
+    assert.equal(g.text.list[1].tint, DAMAGE_COLOURS.glance, 'glance stays at full colour at 80% of its life');
+    assert.equal(hit.text.list[1].tint, (DAMAGE_COLOURS.damage >> 1) & 0x7f7f7f);
+    assert.equal(blocked.text.list[1].tint, (DAMAGE_COLOURS.blocked >> 1) & 0x7f7f7f);
+});

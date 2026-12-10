@@ -735,7 +735,7 @@ def check_max_attackers(json_data)
   []
 end
 
-# combat.glancingHits (boolean) and combat.cleaveShare (0.1 to 1) of the open-hit and glancing-hit rule. glancingHits false on a
+# combat.glancingHits (boolean), combat.cleaveShare (0.1 to 1) and combat.lonePressMs (0 to 1000) of the open-hit and glancing-hit rule. glancingHits false on a
 # scenario that authors no hostile does nothing, so it is a warning.
 def check_glancing_hits(json_data)
   combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
@@ -753,6 +753,11 @@ def check_glancing_hits(json_data)
   if combat.key?('cleaveShare')
     v = combat['cleaveShare']
     issues << "❌ ERROR: combat.cleaveShare must be a number from 0.1 to 1 (got #{v.inspect})" unless v.is_a?(Numeric) && v.to_f.finite? && v >= 0.1 && v <= 1
+  end
+  if combat.key?('lonePressMs')
+    v = combat['lonePressMs']
+    whole = v.is_a?(Numeric) && v.to_f.finite? && v == v.to_i
+    issues << "❌ ERROR: combat.lonePressMs must be a whole number from 0 to 1000 (got #{v.inspect})" unless whole && v >= 0 && v <= 1000
   end
   issues
 end
