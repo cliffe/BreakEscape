@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: a needs NPC is refused the unlock",
+  "description": "Throwaway engine test for E-Gate. As test_needs_gate, but the print room carries an npcUnlockRequires that stays unmet, so the server refuses the clerk's unlock and her job fails.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "npc_needs",
+  "test_objective": "Verify a refused NPC unlock (a real server refusal) settles the handle open_refused, fails the job once with a cooldown, and warns once"
+}

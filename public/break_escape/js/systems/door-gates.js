@@ -621,6 +621,27 @@ export class DoorGates {
     }
 
     /**
+     * The shut gates that `npcId` is on the `openFor` of: the doorways that would open
+     * for him on approach but are blocking the walk grid right now. npc-pathfinding.js
+     * reads this so a needs NPC can PLAN a route through his own gate (the walk itself
+     * still heads for the approachPoint and the gate opens for him there). Open gates are
+     * already walkable (gateShowsOpen), so only shut ones are listed.
+     * @param {string} npcId
+     * @returns {{roomId:string,connectedRoom:string,direction:string,side:boolean,x:number,y:number}[]}
+     */
+    shutGatesFor(npcId) {
+        const out = [];
+        for (const g of this.groups.values()) {
+            if (!g.cfg || g.open || !g.cfg.openFor.includes(npcId)) continue;
+            out.push({
+                roomId: g.roomId, connectedRoom: g.connectedRoom, direction: g.direction,
+                side: !!g.side, x: g.x, y: g.y
+            });
+        }
+        return out;
+    }
+
+    /**
      * Where an `openFor` NPC should walk to get his own shut gate to open: the spot
      * just in front of the doorway, on his side of it. npc-behavior.js asks when a
      * route leg is unreachable. Returns null when no shut gate of his joins one of

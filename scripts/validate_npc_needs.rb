@@ -8,6 +8,8 @@
 # A scenario with no NPC `needs`/`interests` and no `droppable` item gets no output.
 require 'json'
 require_relative '../lib/break_escape/access_work' unless defined?(BreakEscape::AccessWork)
+require_relative '../lib/break_escape/server_evidence' unless defined?(BreakEscape::ServerEvidence)
+require_relative 'server_owned_globals'
 
 module ValidateNpcNeeds
   T1_WARN_MIN = 5.0
@@ -1337,6 +1339,22 @@ module ValidateNpcNeeds
     v.is_a?(Array) ? v : (v.nil? ? [] : [v])
   end
 
+  # E-Gate: the NPC has scenario permission to unlock `room` (its `unlockable` names it, or an
+  # `unlockDoor` eventMapping does). Mirrors the client adapter's npcMayUnlock. eventMappings is an
+  # array of hashes only: the server keys it by index and reads Array(...), so a pattern->config
+  # hash never matches there and is refused.
+  def self.npc_may_unlock?(npc, room)
+    return false unless npc.is_a?(Hash)
+    return true if list(npc['unlockable']).include?(room)
+    maps = npc['eventMappings']
+    return false unless maps.is_a?(Array)
+    maps.each do |m|
+      next unless m.is_a?(Hash)
+      return true if list(m['unlockDoor']).include?(room)
+    end
+    false
+  end
+
   # Slice 22: revealOutput or a print command's producer as a list of non-empty id strings.
   def self.printer_list(v)
     (v.is_a?(Array) ? v : [v]).select { |x| x.is_a?(String) && !x.empty? }
@@ -1746,7 +1764,10 @@ module ValidateNpcNeeds
         issues << "❌ ERROR: #{tag} does not exist."
         next
       end
-      issues << "❌ ERROR: #{tag} is locked; an NPC only opens an unlocked, shut room." if r['locked'] == true
+      if npc['eventMappings'].is_a?(Hash) && npc['eventMappings'].values.any? { |m| m.is_a?(Hash) && list(m['unlockDoor']).include?(room) }
+        issues << "❌ ERROR: #{tag} relies on an unlockDoor in a hash-shaped eventMappings; the server reads eventMappings as an array only (keyed by index), so it refuses that unlock. Make eventMappings an array."
+      end
+      issues << "❌ ERROR: #{tag} is locked; an NPC only opens an unlocked, shut room, unless the NPC has permission (unlockable or an unlockDoor mapping)." if r['locked'] == true && !npc_may_unlock?(npc, room)
       list.each do |need|
         if !(needs.is_a?(Hash) && needs.key?(need))
           issues << "❌ ERROR: #{tag} lists need '#{need}', which is not one of the NPC's needs."
@@ -1761,8 +1782,30 @@ module ValidateNpcNeeds
         issues << "❌ ERROR: #{tag} is #{why}; the leash forbids the NPC entering it."
       end
       doorway = known_room_doorway_entries(json, room, sources)
-      if doorway.any? { |d| d['gate'].is_a?(Hash) && d['gate']['enabled'] != false }
-        issues << "❌ ERROR: #{tag} has a gated door on the doorway the NPC would use; a gate is the player's to pass, so an NPC may not open it."
+      gates = doorway.select { |d| d['gate'].is_a?(Hash) && d['gate']['enabled'] != false }
+      if gates.any? { |d| !list(d.dig('gate', 'openFor')).include?(npc['id']) }
+        issues << "❌ ERROR: #{tag} has a gated door on the doorway the NPC would use; a gate is the player's to pass, so an NPC not on the gate's openFor may not open it."
+      elsif !gates.empty? || (r['locked'] == true && npc_may_unlock?(npc, room))
+        # The gate/locked-room route takes BOTH halves: the NPC on the gate's openFor and permitted
+        # to unlock the room, and a gate that splits the rooms (else her unlock would open the room
+        # for the player for good). Either half alone fails at runtime (a 403 on the room load, or an
+        # unsplit unlock) and is refused here.
+        locked_ok = r['locked'] == true && npc_may_unlock?(npc, room)
+        if gates.empty?
+          issues << "❌ ERROR: #{tag} is locked with an unlock permission but its doorway has no gate whose openFor names the NPC; without the gate her unlock opens the room for the player for good. Add the gate, or make the room unlocked."
+        elsif !locked_ok
+          issues << "❌ ERROR: #{tag} has a gate naming the NPC on its openFor but the room is not locked with an unlock permission (unlockable or an unlockDoor mapping naming the room); the gate route needs both halves, and a gate alone fails the room load."
+        else
+          owned = scenario_server_owned_globals(json)
+          if !BreakEscape::ServerEvidence.split_gate_into?(json, room, ->(n) { owned.include?(n.to_s) })
+            issues << "❌ ERROR: #{tag} has a gate that does not split the rooms: its playerMayPassIf must be a server-owned global (or the scenario needs a room rfid_cloner), and every NPC that can open the room must be on the gate's openFor; otherwise her unlock opens the room for the player for good."
+          elsif gates.none? { |d| d.dig('gate', 'playerMayPassIf').is_a?(String) && !d.dig('gate', 'playerMayPassIf').empty? }
+            # The page's bootstrap strips room objects, so the client cannot see a cloner; it plans
+            # the trip only from the gate's own playerMayPassIf (E-Gate R2 m1). The server would split
+            # on the cloner alone, but the NPC would then park with no message.
+            issues << "❌ ERROR: #{tag} has a gate that splits only through a room rfid_cloner; the client reads only the gate's own playerMayPassIf, so set a non-empty playerMayPassIf on the gate (a server-owned global, or any global name the cloner path credits) or the NPC never plans the trip."
+          end
+        end
       end
       if doorway.any? { |d| d['locked'] == true }
         issues << "❌ ERROR: #{tag} has a doors[] entry with locked: true on the doorway the NPC would use; the door stays locked though the room is not, and the NPC's open is refused."
@@ -1770,7 +1813,7 @@ module ValidateNpcNeeds
       each_hash(json['objectives']) do |h|
         next unless h['type'] == 'unlock_room' && h['targetRoom'] == room
 
-        issues << "❌ ERROR: #{tag} is the targetRoom of unlock_room task '#{h['taskId']}'; an NPC open unlocks the room on the server and fires door_opened_by_npc, never door_unlocked, so the task never completes (and the client has no unlocked-room list to reconcile it from on a reload)."
+        issues << "❌ ERROR: #{tag} is the targetRoom of unlock_room task '#{h['taskId']}'; a bridged NPC open of a locked room fires door_unlocked_by_npc, which would complete the task without the player earning it (and the client has no unlocked-room list to reconcile it from on a reload)."
       end
       each_hash(json) do |h|
         pat = h['eventPattern']
