@@ -1042,7 +1042,8 @@ export class DoorGates {
      * guard clocks only count her waiting. So she halts at the doorway's edge here, where
      * those clocks can run out and turn her back, and walks on once the gate is no longer
      * held (or opens). Only the step ahead (at most STEP_AHEAD_PX) is tested, and not from
-     * inside the doorway, so one already standing in it is never trapped.
+     * inside the doorway or its pad only until she is past the centre line, so one half way
+     * through it is never trapped.
      * @param {string} npcId
      * @param {{x:number,y:number}} from - the NPC's feet
      * @param {{x:number,y:number}} to - the waypoint she is walking to
@@ -1061,7 +1062,14 @@ export class DoorGates {
             if (!(now < g.forcedUntil || (this._playerBarred(g) && !this._heldUpCapped(g, now)))) continue;
             const r = doorRect(g);
             const pad = { left: r.left - STEP_PAD_PX, right: r.right + STEP_PAD_PX, top: r.top - STEP_PAD_PX, bottom: r.bottom + STEP_PAD_PX };
-            if (pointIn(from, pad) || !segmentHits(from, end, pad)) continue;
+            if (!pointIn(from, pad) && !segmentHits(from, end, pad)) continue;
+            // Halt until she is more than half way through: a walker who creeps onto the pad or
+            // into the doorway (a one-frame step, a bump) is still held, and only one already
+            // past the doorway's centre line, or heading away from it, walks on and is never
+            // trapped in it. (Live game 19857: a creep into the 2 px pad lost the old
+            // "never from inside the pad" exemption and she crossed a shut gate.)
+            const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+            if ((cx - from.x) * dx + (cy - from.y) * dy <= 0) continue;
             return this._gateInfo(g);
         }
         return null;

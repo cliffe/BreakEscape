@@ -133,7 +133,9 @@ test('heldGateAhead: only a step onto the doorway, only while held, never from i
     const g = s.gates;
     assert.ok(g.heldGateAhead('priya', { x: 100, y: 140 }, { x: 100, y: 20 }), 'step north onto the doorway edge');
     assert.equal(g.heldGateAhead('priya', { x: 100, y: 170 }, { x: 100, y: 20 }), null, 'a step still well short of it');
-    assert.equal(g.heldGateAhead('priya', { x: 100, y: 120 }, { x: 100, y: 20 }), null, 'already inside the doorway');
+    assert.ok(g.heldGateAhead('priya', { x: 100, y: 120 }, { x: 100, y: 20 }), 'inside the doorway but short of its centre line: still held');
+    assert.equal(g.heldGateAhead('priya', { x: 100, y: 90 }, { x: 100, y: 20 }), null, 'past the centre line: she finishes crossing, never trapped');
+    assert.equal(g.heldGateAhead('priya', { x: 100, y: 120 }, { x: 100, y: 170 }), null, 'heading back out: free to go');
     assert.equal(g.heldGateAhead('priya', { x: 100, y: 140 }, { x: 160, y: 140 }), null, 'a step sideways');
     assert.equal(g.heldGateAhead('other', { x: 100, y: 140 }, { x: 100, y: 20 }), null, 'not on the gate\'s openFor');
     window.player = at(FAR);
@@ -145,4 +147,31 @@ test('a walker whose move does not want this gate is never halted (no clock woul
     s.sprite.x = 100; s.sprite.y = 140;
     s.b.currentPath = [{ x: 100, y: 20 }]; s.b.pathIndex = 0;   // no needs trip: wantsToCrossGate is false
     assert.equal(s.b._waitAtHeldGate({ x: 100, y: 20 }, 100, 140), false);
+});
+
+test('creep into the pad: a walker nudged a few px at a time onto the doorway is never let through while held', () => {
+    // Live game 19857: she halted short of the doorway, then crept 4-5 px per 0.5 s until her feet
+    // were inside the 2 px pad, where the old "never from inside the pad" exemption let her walk on.
+    const s = setup(NEAR);
+    s.trip();
+    s.sprite.x = 100; s.sprite.y = 140;      // halted at the edge (rect bottom 132, pad 134)
+    let minY = s.sprite.y;
+    for (let t = 0; t <= 4400; t += 100) {
+        if (t % 500 === 0) s.sprite.y -= 4.5;   // the creep: one frame of movement every 0.5 s
+        quiet(() => frame(s, t));
+        minY = Math.min(minY, s.sprite.y);
+    }
+    // creep alone reaches y ~ 118 (inside the pad and the doorway); she never walks on by herself
+    assert.ok(minY > 100, `never past the doorway's centre line, got ${minY}`);
+    for (let t = 4500; t <= 9000; t += 100) { quiet(() => frame(s, t)); minY = Math.min(minY, s.sprite.y); }
+    assert.ok(minY > 100, `still on the near side after the turn-back window, got ${minY}`);
+    assert.deepEqual(s.failed, ['priya'], 'turned back (gate_held) before the cap');
+    assert.equal(s.events.filter(e => e[0] === 'npc_held_up_released').length, 0);
+});
+
+test('from inside the pad, held: halts; past the centre: walks on', () => {
+    const s = setup(NEAR);
+    assert.ok(s.gates.heldGateAhead('priya', { x: 100, y: 133 }, { x: 100, y: 20 }), 'in the 2 px pad');
+    assert.ok(s.gates.heldGateAhead('priya', { x: 100, y: 133 }, { x: 100, y: 125 }), 'short step from the pad');
+    assert.equal(s.gates.heldGateAhead('priya', { x: 100, y: 133 }, { x: 100, y: 170 }), null, 'leaving');
 });
