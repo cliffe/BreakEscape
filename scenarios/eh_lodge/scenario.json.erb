@@ -3927,6 +3927,83 @@ CREDITS
         ],
         "channels": { "person": "ded_l_barman" },
         "syncedVars": ["ded_l_barman_wary", "ded_l_barman_reported", "ded_l_barman_questions", "ded_l_barman_kind_given"]
+      },
+      "ded_l_quayle": {
+        "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
+        "influence": { "global": "ded_l_quayle_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
+        "friend": "ded_l_hargreaves",
+        "thresholds": [
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_wary", "value": true } ] },
+          { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_cold", "value": true, "clearOnRearm": true } ] },
+          { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_burned", "value": true }, { "type": "cascade" } ] }
+        ],
+        "syncedVars": ["ded_l_quayle_influence", "ded_l_quayle_cold", "ded_l_quayle_burned", "ded_l_quayle_recovered", "ded_l_quayle_cascade_heard", "ded_l_quayle_lure", "ded_l_quayle_caught_n", "ded_l_quayle_caught_at", "ded_l_quayle_show_refused", "ded_l_quayle_gossip_refused", "ded_l_quayle_wary"]
+      },
+      "ded_l_menon": {
+        "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
+        "influence": { "global": "ded_l_menon_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
+        "friend": "ded_l_oduya",
+        "thresholds": [
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_menon_wary", "value": true } ] },
+          { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_menon_cold", "value": true, "clearOnRearm": true } ] },
+          { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_menon_burned", "value": true }, { "type": "cascade" } ] }
+        ],
+        "syncedVars": ["ded_l_menon_influence", "ded_l_menon_cold", "ded_l_menon_burned", "ded_l_menon_recovered", "ded_l_menon_cascade_heard", "ded_l_menon_lure", "ded_l_menon_caught_n", "ded_l_menon_caught_at", "ded_l_menon_show_refused", "ded_l_menon_gossip_refused", "ded_l_menon_wary"]
+      },
+      "ded_l_oduya": {
+        "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
+        "influence": { "global": "ded_l_oduya_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
+        "friend": "ded_l_menon",
+        "thresholds": [
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_wary", "value": true } ] },
+          { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_cold", "value": true, "clearOnRearm": true } ] },
+          { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_burned", "value": true }, { "type": "cascade" } ] }
+        ],
+        "syncedVars": ["ded_l_oduya_influence", "ded_l_oduya_cold", "ded_l_oduya_burned", "ded_l_oduya_recovered", "ded_l_oduya_cascade_heard", "ded_l_oduya_lure", "ded_l_oduya_caught_n", "ded_l_oduya_caught_at", "ded_l_oduya_show_refused", "ded_l_oduya_gossip_refused", "ded_l_oduya_wary"]
+      },
+      "ded_l_wrona": {
+        "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
+        "influence": { "global": "ded_l_wrona_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
+        "friend": "ded_l_steward",
+        "thresholds": [
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_wrona_wary", "value": true } ] },
+          { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_wrona_cold", "value": true, "clearOnRearm": true } ] },
+          { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_wrona_burned", "value": true }, { "type": "cascade" } ] }
+        ],
+        "syncedVars": ["ded_l_wrona_influence", "ded_l_wrona_cold", "ded_l_wrona_burned", "ded_l_wrona_recovered", "ded_l_wrona_cascade_heard", "ded_l_wrona_lure", "ded_l_wrona_caught_n", "ded_l_wrona_caught_at", "ded_l_wrona_show_refused", "ded_l_wrona_gossip_refused", "ded_l_wrona_wary"]
+      },
+      "ded_l_hargreaves": {
+        "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
+        "influence": { "global": "ded_l_hargreaves_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
+        "friend": "ded_l_quayle",
+        "thresholds": [
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_wary", "value": true } ] },
+          { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_cold", "value": true, "clearOnRearm": true } ] },
+          { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_burned", "value": true }, { "type": "cascade" } ] }
+        ],
+        "syncedVars": ["ded_l_hargreaves_influence", "ded_l_hargreaves_cold", "ded_l_hargreaves_burned", "ded_l_hargreaves_recovered", "ded_l_hargreaves_cascade_heard", "ded_l_hargreaves_lure", "ded_l_hargreaves_caught_n", "ded_l_hargreaves_caught_at", "ded_l_hargreaves_show_refused", "ded_l_hargreaves_gossip_refused", "ded_l_hargreaves_wary"]
+      },
+      "ded_l_steward": {
+        "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
+        "influence": { "global": "ded_l_steward_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
+        "friend": "ded_l_secretary",
+        "thresholds": [
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_steward_wary", "value": true } ] },
+          { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_steward_cold", "value": true, "clearOnRearm": true } ] },
+          { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_steward_burned", "value": true }, { "type": "cascade" } ] }
+        ],
+        "syncedVars": ["ded_l_steward_influence", "ded_l_steward_cold", "ded_l_steward_burned", "ded_l_steward_recovered", "ded_l_steward_cascade_heard", "ded_l_steward_caught_n", "ded_l_steward_caught_at", "ded_l_steward_witness_refused", "ded_l_steward_wary"]
+      },
+      "ded_l_secretary": {
+        "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
+        "influence": { "global": "ded_l_secretary_influence", "min": -100, "max": 100, "start": 0, "rearmMargin": 10 },
+        "friend": "ded_l_steward",
+        "thresholds": [
+          { "id": "wary", "at": -20, "icon": "wary", "effects": [ { "type": "setGlobal", "global": "ded_l_secretary_wary", "value": true } ] },
+          { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_secretary_cold", "value": true, "clearOnRearm": true } ] },
+          { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_secretary_burned", "value": true }, { "type": "cascade" } ] }
+        ],
+        "syncedVars": ["ded_l_secretary_influence", "ded_l_secretary_cold", "ded_l_secretary_burned", "ded_l_secretary_recovered", "ded_l_secretary_cascade_heard", "ded_l_secretary_lure", "ded_l_secretary_caught_n", "ded_l_secretary_caught_at", "ded_l_secretary_menon_refused", "ded_l_secretary_oduya_refused", "ded_l_secretary_wary"]
       }
     },
     "intelFacts": {
@@ -5552,6 +5629,82 @@ CREDITS
     "ded_l_oduya_heard": false,
     "ded_l_wrona_heard": false,
     "ded_l_hargreaves_heard": false,
+    "ded_l_steward_wary": false,
+    "ded_l_quayle_influence": 0,
+    "ded_l_quayle_latched": "",
+    "ded_l_quayle_cold": false,
+    "ded_l_quayle_burned": false,
+    "ded_l_quayle_recovered": false,
+    "ded_l_quayle_cascade_heard": false,
+    "ded_l_quayle_lure": false,
+    "ded_l_quayle_caught_n": 0,
+    "ded_l_quayle_caught_at": 0,
+    "ded_l_quayle_show_refused": false,
+    "ded_l_quayle_gossip_refused": false,
+    "ded_l_menon_influence": 0,
+    "ded_l_menon_latched": "",
+    "ded_l_menon_cold": false,
+    "ded_l_menon_burned": false,
+    "ded_l_menon_recovered": false,
+    "ded_l_menon_cascade_heard": false,
+    "ded_l_menon_lure": false,
+    "ded_l_menon_caught_n": 0,
+    "ded_l_menon_caught_at": 0,
+    "ded_l_menon_show_refused": false,
+    "ded_l_menon_gossip_refused": false,
+    "ded_l_oduya_influence": 0,
+    "ded_l_oduya_latched": "",
+    "ded_l_oduya_cold": false,
+    "ded_l_oduya_burned": false,
+    "ded_l_oduya_recovered": false,
+    "ded_l_oduya_cascade_heard": false,
+    "ded_l_oduya_lure": false,
+    "ded_l_oduya_caught_n": 0,
+    "ded_l_oduya_caught_at": 0,
+    "ded_l_oduya_show_refused": false,
+    "ded_l_oduya_gossip_refused": false,
+    "ded_l_wrona_influence": 0,
+    "ded_l_wrona_latched": "",
+    "ded_l_wrona_cold": false,
+    "ded_l_wrona_burned": false,
+    "ded_l_wrona_recovered": false,
+    "ded_l_wrona_cascade_heard": false,
+    "ded_l_wrona_lure": false,
+    "ded_l_wrona_caught_n": 0,
+    "ded_l_wrona_caught_at": 0,
+    "ded_l_wrona_show_refused": false,
+    "ded_l_wrona_gossip_refused": false,
+    "ded_l_hargreaves_influence": 0,
+    "ded_l_hargreaves_latched": "",
+    "ded_l_hargreaves_cold": false,
+    "ded_l_hargreaves_burned": false,
+    "ded_l_hargreaves_recovered": false,
+    "ded_l_hargreaves_cascade_heard": false,
+    "ded_l_hargreaves_lure": false,
+    "ded_l_hargreaves_caught_n": 0,
+    "ded_l_hargreaves_caught_at": 0,
+    "ded_l_hargreaves_show_refused": false,
+    "ded_l_hargreaves_gossip_refused": false,
+    "ded_l_steward_influence": 0,
+    "ded_l_steward_latched": "",
+    "ded_l_steward_cold": false,
+    "ded_l_steward_burned": false,
+    "ded_l_steward_recovered": false,
+    "ded_l_steward_cascade_heard": false,
+    "ded_l_steward_caught_n": 0,
+    "ded_l_steward_caught_at": 0,
+    "ded_l_steward_witness_refused": false,
+    "ded_l_secretary_influence": 0,
+    "ded_l_secretary_latched": "",
+    "ded_l_secretary_cold": false,
+    "ded_l_secretary_burned": false,
+    "ded_l_secretary_recovered": false,
+    "ded_l_secretary_cascade_heard": false,
+    "ded_l_secretary_lure": false,
+    "ded_l_secretary_caught_n": 0,
+    "ded_l_secretary_caught_at": 0,
+    "ded_l_secretary_menon_refused": false,
+    "ded_l_secretary_oduya_refused": false,
     <% ask_values.each do |k, v| %>
     "<%= k %>": <%= v %>,
     <% end %>

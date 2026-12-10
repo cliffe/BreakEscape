@@ -2134,7 +2134,7 @@ module ValidateSocial
       d.cells.each do |f, cell|
         routes = Array(cell['routes']).grep(Hash)
         issues.concat(dl7_fade(d, f, routes)) if d.fadable.include?(f)
-        routes.select { |r| text?(r['closedBy']) }.each { |r| issues.concat(dl7_gate(d, f, r)) }
+        routes.each { |r| closed_by_list(r).each { |g| issues.concat(dl7_gate(d, f, r, g)) } }
       end
       issues
     end
@@ -2143,8 +2143,8 @@ module ValidateSocial
       faded = "deduction_faded_#{fact}"
       issues = []
       issues << err("DL7: fact '#{fact}' can be destroyed but '#{faded}' is not declared as false") unless d.ctx.own_globals[faded] == false
-      closed = routes.select { |r| r['closedBy'] == faded }
-      open = routes.reject { |r| text?(r['closedBy']) }
+      closed = routes.select { |r| closed_by_list(r).include?(faded) }
+      open = routes.select { |r| closed_by_list(r).empty? }
       issues << err("DL7: fact '#{fact}' can be destroyed but no route is closedBy '#{faded}'") if closed.empty?
       issues << err("DL7: fact '#{fact}' can be destroyed but has no other route") if open.empty?
       open.each do |r|
@@ -2156,9 +2156,16 @@ module ValidateSocial
       issues
     end
 
-    # A closedBy route is gated on its global: a trigger's or timer's condition names it, an NPC's ink tests it
-    def self.dl7_gate(d, fact, route)
-      g = route['closedBy']
+    # A route's `closedBy` as a list of global names: a string, or a list of up to two (any one true closes it)
+    def self.closed_by_list(route)
+      cb = route['closedBy']
+      return [cb] if text?(cb)
+
+      cb.is_a?(Array) ? cb.select { |g| text?(g) } : []
+    end
+
+    # A closedBy route is gated on each of its globals: a trigger's or timer's condition names it, an NPC's ink tests it
+    def self.dl7_gate(d, fact, route, g = closed_by_list(route).first)
       via = route['via']
       id = route['id']
       issues = []
@@ -3024,8 +3031,7 @@ module ValidateSocial
         fav = d.hash_at('favours')[route['id']] || {}
         return nil unless held&.include?(fav['unlockFact'])
       end
-      cb = route['closedBy']
-      return nil if cb.is_a?(String) && (d.fadable.any? { |f| cb == "deduction_faded_#{f}" } || w&.dig(:set)&.include?(cb))
+      return nil if closed_by_list(route).any? { |cb| d.fadable.any? { |f| cb == "deduction_faded_#{f}" } || w&.dig(:set)&.include?(cb) }
 
       room = route_room(d, route)
       return nil if room.is_a?(String) && beyond_close(d).include?(room)

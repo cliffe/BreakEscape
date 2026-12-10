@@ -33,6 +33,7 @@
     "fail_mission":      { "required": ["reason"], "optional": [] },
     "reveal_hostiles":   { "required": ["npcs"], "optional": [] },
     "lose_ally":         { "required": ["npc"], "optional": ["global", "leave", "text"] },
+    "influence":         { "required": ["npc"], "optional": ["delta", "set", "reason", "once", "window", "cap", "oneStage"] },
     "open_wifi_panel":   { "required": [], "optional": ["objectId"] },
     "lock_screen":       { "required": [], "optional": ["objectId"] },
     "doom_add":          { "required": ["source"], "optional": ["revealsOutcome"] }

@@ -40,7 +40,49 @@
     "se_intel_mci_ada_sign_1": false,
     "se_intel_mci_ben_sign_1": false,
     "se_intel_mci_ada_sign_2": false,
-    "se_intel_mci_ben_sign_2": false
+    "se_intel_mci_ben_sign_2": false,
+    "mci_ada_influence": 0,
+    "mci_ada_latched": "",
+    "mci_ada_wary": false,
+    "mci_ada_cold": false,
+    "mci_ada_burned": false,
+    "mci_ada_recovered": false,
+    "mci_ada_cascade_heard": false,
+    "mci_ada_lure": false,
+    "mci_ada_caught_n": 0,
+    "mci_ada_caught_at": 0,
+    "mci_ada_lockout_until": 0,
+    "mci_ada_lockout_channel": "",
+    "mci_ada_refused": false,
+    "mci_ada_press": false,
+    "mci_ben_influence": 0,
+    "mci_ben_latched": "",
+    "mci_ben_wary": false,
+    "mci_ben_cold": false,
+    "mci_ben_burned": false,
+    "mci_ben_recovered": false,
+    "mci_ben_cascade_heard": false,
+    "mci_ben_lure": false,
+    "mci_ben_caught_n": 0,
+    "mci_ben_caught_at": 0,
+    "mci_ben_lockout_until": 0,
+    "mci_ben_lockout_channel": "",
+    "mci_ben_refused": false,
+    "mci_ben_press": false,
+    "mci_gwen_influence": 0,
+    "mci_gwen_latched": "",
+    "mci_gwen_wary": false,
+    "mci_gwen_cold": false,
+    "mci_gwen_burned": false,
+    "mci_gwen_recovered": false,
+    "mci_gwen_cascade_heard": false,
+    "mci_gwen_lure": false,
+    "mci_gwen_caught_n": 0,
+    "mci_gwen_caught_at": 0,
+    "mci_gwen_lockout_until": 0,
+    "mci_gwen_lockout_channel": "",
+    "mci_gwen_refused": false,
+    "mci_gwen_press": false
   },
   "objectives": [
     {
@@ -90,7 +132,10 @@
           "spriteTalk": "assets/characters/lorna_easton_talk.png",
           "spriteVisemes": "assets/characters/lorna_easton_visemes.png",
           "storyPath": "scenarios/test_mistakes_cost_info/ink/mci_people.json",
-          "currentKnot": "ada"
+          "currentKnot": "ada",
+          "needsRooms": ["mci_hall"],
+          "needs": {},
+          "interests": { "mci_ada_papers": { "weight": 4, "noticeRooms": ["mci_hall"] } }
         },
         {
           "id": "mci_ben",
@@ -104,7 +149,21 @@
           "spriteTalk": "assets/characters/julian_sallow_talk.png",
           "spriteVisemes": "assets/characters/julian_sallow_visemes.png",
           "storyPath": "scenarios/test_mistakes_cost_info/ink/mci_people.json",
-          "currentKnot": "ben"
+          "currentKnot": "ben",
+          "needsRooms": ["mci_hall"],
+          "needs": {},
+          "interests": { "mci_ben_papers": { "weight": 4, "noticeRooms": ["mci_hall"] } }
+        },
+        {
+          "id": "mci_gwen",
+          "displayName": "Gwen Pritchard",
+          "npcType": "person",
+          "position": { "x": 1.5, "y": 6 },
+          "spriteSheet": "gwen_pritchard",
+          "spriteTalk": "assets/characters/gwen_pritchard_talk.png",
+          "spriteVisemes": "assets/characters/gwen_pritchard_visemes.png",
+          "storyPath": "scenarios/test_mistakes_cost_info/ink/mci_gwen.json",
+          "currentKnot": "gwen"
         }
       ],
       "objects": [
@@ -231,11 +290,347 @@
               "place": "the locker list"
             }
           ]
+        },
+        {
+          "type": "checklist",
+          "id": "lodge_lv_mci_ada_1",
+          "name": "Ada's running order",
+          "sprite": "checklist",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "mci_ada_papers",
+          "observations": "Ada's running order. It belongs on the hall table.",
+          "position": {
+            "x": 4.2,
+            "y": 4.2
+          }
+        },
+        {
+          "type": "checklist",
+          "id": "lodge_lv_mci_ada_2",
+          "name": "Ada's seating plan",
+          "sprite": "checklist",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "mci_ada_papers",
+          "observations": "Ada's seating plan. It belongs on the hall table.",
+          "position": {
+            "x": 4.8,
+            "y": 4.2
+          }
+        },
+        {
+          "type": "checklist",
+          "id": "lodge_lv_mci_ben_1",
+          "name": "Ben's ledger slip",
+          "sprite": "checklist",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "mci_ben_papers",
+          "observations": "Ben's ledger slip. It belongs on the hall table.",
+          "position": {
+            "x": 6.0,
+            "y": 4.2
+          }
+        },
+        {
+          "type": "checklist",
+          "id": "mci_gwen_item_1",
+          "name": "Gwen's cloakroom ticket",
+          "sprite": "checklist",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "mci_gwen_item",
+          "observations": "A cloakroom ticket for the lost property box.",
+          "position": {
+            "x": 5.4,
+            "y": 4.6
+          }
+        },
+        {
+          "type": "table",
+          "id": "mci_table",
+          "name": "Hall table",
+          "takeable": false,
+          "position": {
+            "x": 5,
+            "y": 5.6
+          },
+          "observations": "The hall table. The members' papers belong here.",
+          "sprite": "sideboard1",
+          "affordance": {
+            "accepts": [
+              "mci_ada_papers",
+              "mci_ben_papers"
+            ],
+            "useSeconds": 6,
+            "useFrom": {
+              "dx": 0,
+              "dy": -0.5
+            }
+          }
+        },
+        {
+          "type": "notes",
+          "id": "mci_lost_property",
+          "name": "Lost property box",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 1.5,
+            "y": 4.5
+          },
+          "observations": "The lost property box. Things left in the hall go in here.",
+          "sprite": "lodge_lost_property1",
+          "receptacle": {
+            "label": "the lost property box",
+            "accepts": [
+              "mci_gwen_item"
+            ]
+          }
         }
       ]
     }
   },
+  "triggers": [
+    {
+      "id": "t_mci_press_ada", "on": "global_variable_changed:mci_ada_press", "where": { "value": true }, "once": false,
+      "_why": "A failed push on Ada: -25, counted once inside 60 s, at most twice, never more than one stage.",
+      "actions": [ { "type": "influence", "npc": "mci_ada", "delta": -25, "reason": "press", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_mci_press_ben", "on": "global_variable_changed:mci_ben_press", "where": { "value": true }, "once": false,
+      "actions": [ { "type": "influence", "npc": "mci_ben", "delta": -25, "reason": "press", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_mci_press_gwen", "on": "global_variable_changed:mci_gwen_press", "where": { "value": true }, "once": false,
+      "actions": [ { "type": "influence", "npc": "mci_gwen", "delta": -25, "reason": "press", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_mci_lure_ada", "on": "item_dropped:*", "where": { "itemId": { "prefix": "lodge_lv_mci_ada_" }, "into": { "present": false } }, "once": false,
+      "_why": "An owner's item put on the floor lures them: only worth a thaw while they are Cool or Cold, not burned, not already thawed.",
+      "condition": "globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_wary === true",
+      "actions": [ { "type": "set_global", "key": "mci_ada_lure", "value": true } ]
+    },
+    {
+      "id": "t_mci_lure_ben", "on": "item_dropped:*", "where": { "itemId": { "prefix": "lodge_lv_mci_ben_" }, "into": { "present": false } }, "once": false,
+      "condition": "globalVars.mci_ben_burned !== true && globalVars.mci_ben_recovered !== true && globalVars.mci_ben_wary === true",
+      "actions": [ { "type": "set_global", "key": "mci_ben_lure", "value": true } ]
+    },
+    {
+      "id": "t_mci_thaw_ada_cool", "on": "npc_picked_up:*", "where": { "npcId": "mci_ada", "itemId": { "prefix": "lodge_lv_mci_ada_" } }, "once": false,
+      "condition": "globalVars.mci_ada_lure === true && globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_cold !== true",
+      "actions": [ { "type": "influence", "npc": "mci_ada", "set": 0, "reason": "thaw", "once": "mci_ada_recovered" } ]
+    },
+    {
+      "id": "t_mci_thaw_ada_cold", "on": "npc_picked_up:*", "where": { "npcId": "mci_ada", "itemId": { "prefix": "lodge_lv_mci_ada_" } }, "once": false,
+      "condition": "globalVars.mci_ada_lure === true && globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_cold === true",
+      "actions": [ { "type": "influence", "npc": "mci_ada", "set": -20, "reason": "thaw", "once": "mci_ada_recovered", "oneStage": true } ]
+    },
+    {
+      "id": "t_mci_thaw_ben_cool", "on": "npc_picked_up:*", "where": { "npcId": "mci_ben", "itemId": { "prefix": "lodge_lv_mci_ben_" } }, "once": false,
+      "condition": "globalVars.mci_ben_lure === true && globalVars.mci_ben_burned !== true && globalVars.mci_ben_recovered !== true && globalVars.mci_ben_cold !== true",
+      "actions": [ { "type": "influence", "npc": "mci_ben", "set": 0, "reason": "thaw", "once": "mci_ben_recovered" } ]
+    },
+    {
+      "id": "t_mci_thaw_ben_cold", "on": "npc_picked_up:*", "where": { "npcId": "mci_ben", "itemId": { "prefix": "lodge_lv_mci_ben_" } }, "once": false,
+      "condition": "globalVars.mci_ben_lure === true && globalVars.mci_ben_burned !== true && globalVars.mci_ben_recovered !== true && globalVars.mci_ben_cold === true",
+      "actions": [ { "type": "influence", "npc": "mci_ben", "set": -20, "reason": "thaw", "once": "mci_ben_recovered", "oneStage": true } ]
+    },
+    {
+      "id": "t_mci_file_gwen_cool", "on": "item_dropped:*", "where": { "itemId": "mci_gwen_item_1", "into": "mci_lost_property" }, "once": false,
+      "_why": "Filing an item in the lost property box thaws Gwen once, from Cool to Friendly or from Cold to Cool; never from Burned.",
+      "condition": "globalVars.mci_gwen_burned !== true && globalVars.mci_gwen_recovered !== true && globalVars.mci_gwen_wary === true && globalVars.mci_gwen_cold !== true",
+      "actions": [ { "type": "influence", "npc": "mci_gwen", "set": 0, "reason": "thaw", "once": "mci_gwen_recovered" } ]
+    },
+    {
+      "id": "t_mci_file_gwen_cold", "on": "item_dropped:*", "where": { "itemId": "mci_gwen_item_1", "into": "mci_lost_property" }, "once": false,
+      "condition": "globalVars.mci_gwen_burned !== true && globalVars.mci_gwen_recovered !== true && globalVars.mci_gwen_cold === true",
+      "actions": [ { "type": "influence", "npc": "mci_gwen", "set": -20, "reason": "thaw", "once": "mci_gwen_recovered", "oneStage": true } ]
+    }
+  ],
   "social": {
+      "characters": {
+        "mci_ada": {
+          "displayName": "Ada",
+          "syncedVars": ["mci_ada_influence", "mci_ada_refused", "mci_ada_press"],
+          "channels": {
+            "person": "mci_ada"
+          },
+          "influence": {
+            "global": "mci_ada_influence",
+            "min": -100,
+            "max": 100,
+            "start": 0,
+            "rearmMargin": 10
+          },
+          "friend": "mci_ben",
+          "thresholds": [
+            {
+              "id": "wary",
+              "at": -20,
+              "icon": "wary",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_ada_wary",
+                  "value": true,
+                  "clearOnRearm": true
+                }
+              ]
+            },
+            {
+              "id": "cold",
+              "at": -40,
+              "icon": "refuses",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_ada_cold",
+                  "value": true,
+                  "clearOnRearm": true
+                }
+              ]
+            },
+            {
+              "id": "burned",
+              "at": -60,
+              "icon": "hostile",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_ada_burned",
+                  "value": true
+                },
+                {
+                  "type": "endConversation"
+                },
+                {
+                  "type": "cascade"
+                }
+              ]
+            }
+          ]
+        },
+        "mci_ben": {
+          "displayName": "Ben",
+          "syncedVars": ["mci_ben_influence", "mci_ben_refused", "mci_ben_press"],
+          "channels": {
+            "person": "mci_ben"
+          },
+          "influence": {
+            "global": "mci_ben_influence",
+            "min": -100,
+            "max": 100,
+            "start": 0,
+            "rearmMargin": 10
+          },
+                    "friend": "mci_ada",
+          "thresholds": [
+            {
+              "id": "wary",
+              "at": -20,
+              "icon": "wary",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_ben_wary",
+                  "value": true,
+                  "clearOnRearm": true
+                }
+              ]
+            },
+            {
+              "id": "cold",
+              "at": -40,
+              "icon": "refuses",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_ben_cold",
+                  "value": true,
+                  "clearOnRearm": true
+                }
+              ]
+            },
+            {
+              "id": "burned",
+              "at": -60,
+              "icon": "hostile",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_ben_burned",
+                  "value": true
+                },
+                {
+                  "type": "endConversation"
+                },
+                {
+                  "type": "cascade"
+                }
+              ]
+            }
+          ]
+        },
+        "mci_gwen": {
+          "displayName": "Gwen",
+          "syncedVars": ["mci_gwen_influence", "mci_gwen_cold", "mci_gwen_refused", "mci_gwen_press"],
+          "channels": {
+            "person": "mci_gwen"
+          },
+          "influence": {
+            "global": "mci_gwen_influence",
+            "min": -100,
+            "max": 100,
+            "start": 0,
+            "rearmMargin": 10
+          },
+          "thresholds": [
+            {
+              "id": "wary",
+              "at": -20,
+              "icon": "wary",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_gwen_wary",
+                  "value": true,
+                  "clearOnRearm": true
+                }
+              ]
+            },
+            {
+              "id": "cold",
+              "at": -40,
+              "icon": "refuses",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_gwen_cold",
+                  "value": true,
+                  "clearOnRearm": true
+                }
+              ]
+            },
+            {
+              "id": "burned",
+              "at": -60,
+              "icon": "hostile",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_gwen_burned",
+                  "value": true
+                },
+                {
+                  "type": "endConversation"
+                }
+              ]
+            }
+          ]
+        }
+      },
     "people": [
       {
         "id": "mci_ada",
@@ -246,6 +641,11 @@
         "id": "mci_ben",
         "name": "Ben Rowe",
         "role": "Lodge member"
+      },
+      {
+        "id": "mci_gwen",
+        "name": "Gwen Pritchard",
+        "role": "Cloakroom attendant"
       }
     ],
     "intelFacts": {
@@ -262,6 +662,11 @@
               "via": "object",
               "id": "mci_register",
               "place": "the hall register"
+            },
+            {
+              "via": "npc",
+              "id": "mci_gwen",
+              "closedBy": ["mci_gwen_cold", "mci_gwen_refused"]
             }
           ]
         }
@@ -279,6 +684,11 @@
               "via": "object",
               "id": "mci_camera",
               "place": "the terrace camera"
+            },
+            {
+              "via": "npc",
+              "id": "mci_gwen",
+              "closedBy": "mci_gwen_cold"
             }
           ]
         }

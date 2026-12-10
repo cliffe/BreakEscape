@@ -393,12 +393,19 @@ function routePlace(S, route, ctx, suspectId) {
     return S.placeUnknown;
 }
 
+/** A route's `closedBy` as a list of global names: a string, or a list of up to two (any one true closes it). */
+export function closedByList(route) {
+    const cb = route && route.closedBy;
+    if (typeof cb === 'string') return cb ? [cb] : [];
+    return Array.isArray(cb) ? cb.filter((g) => typeof g === 'string' && g) : [];
+}
+
 /** The place of a fact's first open route, else of its first route (then closed: true), §4.2. */
 function placeOf(ctx, fact) {
     const entry = ctx.intel[fact];
     const suspectId = entry && entry.deduction ? entry.deduction.suspect : null;
     const routes = (entry && entry.deduction && Array.isArray(entry.deduction.routes)) ? entry.deduction.routes : [];
-    const isOpen = (r) => !(r.closedBy && ctx.globals[r.closedBy] === true);
+    const isOpen = (r) => !closedByList(r).some((g) => ctx.globals[g] === true);
     const open = routes.find(isOpen);
     if (!routes.length) {
         const fav = ctx.ded.favours && suspectId && ctx.ded.favours[suspectId];
@@ -406,7 +413,7 @@ function placeOf(ctx, fact) {
     }
     const chosen = open || routes[0];
     const closed = !open;
-    const note = closed ? (String(chosen.closedBy || '').startsWith('deduction_faded_') ? ctx.S.cellDestroyed : ctx.S.closedRoute) : null;
+    const note = closed ? (closedByList(chosen).some((g) => g.startsWith('deduction_faded_') && ctx.globals[g] === true) ? ctx.S.cellDestroyed : ctx.S.closedRoute) : null;
     return { place: routePlace(ctx.S, chosen, ctx, suspectId), closed, note };
 }
 
