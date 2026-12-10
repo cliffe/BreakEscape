@@ -19,7 +19,7 @@ sys.path.insert(0, HERE)
 import proof5  # noqa: E402
 
 TWIN14 = 'ca14_social_media_defend'
-TWIN12 = 'ca12_visitor_tailgater_defend'
+TWIN16 = 'ca16_insider_risk_defend'   # generated twin whose ink the tamper edits (ca12 is hand-authored)
 
 
 def write(path, text):
@@ -70,7 +70,7 @@ class ProofTest(unittest.TestCase):
     def test_differences_are_named(self):
         def tamper(head):
             sc = os.path.join(head, 'scenarios')
-            ink = os.path.join(sc, TWIN12, 'ink', 'lorna_easton.ink')
+            ink = os.path.join(sc, TWIN16, 'ink', 'anjali_rao.ink')
             with open(ink, 'a') as f:
                 f.write(' ')
             erb = os.path.join(sc, TWIN14, 'scenario.json.erb')
@@ -82,7 +82,7 @@ class ProofTest(unittest.TestCase):
             write(m, json.dumps(d))                          # value change: must fail
         fails, _ = self.run_proof(tamper)
         self.assertEqual(len(fails), 2, fails)
-        self.assertTrue(any(f.startswith(f'scenarios/{TWIN12}/ink/lorna_easton.ink') for f in fails), fails)
+        self.assertTrue(any(f.startswith(f'scenarios/{TWIN16}/ink/anjali_rao.ink') for f in fails), fails)
         self.assertTrue(any(f.startswith(f'scenarios/{TWIN14}/mission.json') for f in fails), fails)
 
 
