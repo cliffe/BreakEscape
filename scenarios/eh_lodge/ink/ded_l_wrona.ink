@@ -1,9 +1,11 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
 // Tomasz Wrona, harbour pilot. A suspect. The same shape as every suspect (§2.2 parity; see
-// ded_l_quayle.ink's header). His show-me: the wave tattoo on his forearm. His gossip: Quayle posts under
-// her own name (§5.1 ring). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: show-me and gossip grants
-// are gated only on se_intel_<fact> and ded_l_wrona_questions. ded_l_wrona_wary is set by the scenario
-// when he catches the player at his post. lodge_got_tin is set by the tin's onPickup in the cloakroom.
+// ded_l_quayle.ink's header). His show-me: the wave tattoo on his forearm, priced at +5 influence (MCI F3: Not yet / Ask anyway, a rendered roll, closedBy Cold or his own refusal).
+// His gossip is hearsay H11 (Quayle posts under her own name, true), shown from the first line and priced at +10.
+// Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Gwen Pryce (Gwen and Tomasz row over his pipe on the terrace every
+// week and would still cover for each other). Recovery is physical (he picks up a dropped item of his). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: show-me and gossip grants
+// are gated only on se_intel_<fact> and ded_l_wrona_questions. ded_l_wrona_wary is the Cool band (and is still set by the catch mapping
+// when he catches the player at his post, until slice G); a Cool thaw clears it. lodge_got_tin is set by the tin's onPickup in the cloakroom.
 // His favour also hands over the harbour lamp (his itemsHeld; give_item in a stakes list is a DL14 error).
 // Resting point: hub.topics.
 // LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
@@ -14,6 +16,7 @@
 // final, the same text every time (never keyed on evidence). One named Narrator beat follows each #verdict,
 // with a branch for the tide already at the cap; the offline else stays silent. The favour line shows on the
 // first favour only, and the first wrong call says the every-call task is gone. Same lines in all five.
+EXTERNAL se_influence(delta, reason)
 VAR deduction_verdict_ded_l_wrona = ""
 VAR deduction_outcome_ded_l_wrona = ""
 VAR deduction_favour_ded_l_wrona = false
@@ -30,9 +33,33 @@ VAR deduction_favour_ded_l_hargreaves = false // Server-written (I1: the favour 
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_wrona_questions = 0
 VAR ded_l_wrona_wary = false
+VAR ded_l_wrona_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
+VAR ded_l_wrona_cold = false // Synced scenario global (the Cold band; stays true while Burned)
+VAR ded_l_wrona_burned = false // Synced scenario global
+VAR ded_l_wrona_recovered = false // Synced scenario global
+VAR ded_l_wrona_cascade_heard = false // Synced scenario global
+VAR ded_l_wrona_show_refused = false // Synced scenario global (a failed push closes that request for the evening)
+VAR ded_l_wrona_gossip_refused = false // Synced scenario global
+VAR wrona_push_owed = false
+VAR wrona_push_new = 0
+VAR lodge_push_wrona_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
+VAR lodge_push_wrona_gossip = 0 // Synced scenario global
+VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_cold = false // Synced scenario global
+VAR lodge_nar_burned = false // Synced scenario global
+VAR lodge_nar_cascade = false // Synced scenario global
+VAR lodge_nar_thaw = false // Synced scenario global
+VAR lodge_nar_push_ok = false // Synced scenario global
+VAR lodge_nar_hs_heard = false // Synced scenario global
+VAR se_intel_lodge_hs_wrona_quayle_own_name = false // Synced scenario global (hearsay H11)
+VAR wrona_cool_noted = false
+VAR wrona_burned_noted = false
+VAR wrona_cold_noted = false
+VAR wrona_cascade_noted = false
+VAR wrona_thaw_noted = false
+VAR wrona_went_cold = false // This conversation only: a push just took him to Cold, before the global has synced back
 VAR ded_l_wrona_named = false
 VAR se_intel_lodge_wrona_have_1 = false
-VAR se_intel_lodge_quayle_online = false
 VAR lodge_got_tin = false
 VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning shows at the first ask of the evening only, alike in all five (F2)
 VAR wrona_asked = false
@@ -75,15 +102,22 @@ VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
 VAR se_intel_lodge_lead_hargreaves_phone = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 
+=== function se_influence(delta, reason) ===
+// Fallback only: the real binding does the work.
+~ return 0
+
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { wrona_met: -> hub }
 ~ wrona_met = true
 Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit. The stool is sturdier than it looks.
+{ ded_l_wrona_cascade_heard and not wrona_cascade_noted and not ded_l_wrona_burned and not ded_l_wrona_named: -> hub }
 { ded_l_wrona_heard and not wrona_heard_noted: -> hub }
 -> hub.topics
 
 === hub ===
+~ wrona_went_cold = false
+~ wrona_push_owed = false
 {
 - ded_l_wrona_named:
     { deduction_outcome_ded_l_wrona == "right_guilty":
@@ -91,6 +125,39 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
     - else:
         Tomasz Wrona: I hear what you think of me. I have nothing more to show you. #delivery: slow, hurt
     }
+- ded_l_wrona_burned:
+    { not wrona_burned_noted:
+        ~ wrona_burned_noted = true
+        { not lodge_nar_burned:
+            ~ lodge_nar_burned = true
+            Narrator: They would tell you nothing more tonight, and their friends would hear why.
+        }
+    }
+    Tomasz Wrona: I have nothing more to say to you. Go and enjoy your evening somewhere else. #delivery: flat, final
+- ded_l_wrona_cascade_heard and not wrona_cascade_noted:
+    ~ wrona_cascade_noted = true
+    { not lodge_nar_cascade:
+        ~ lodge_nar_cascade = true
+        Narrator: Word had got round. A friend of theirs was cooler with you too.
+    }
+    Tomasz Wrona: Gwen told me about you. I will keep this short. #delivery: guarded
+- ded_l_wrona_cold:
+    { not wrona_cold_noted:
+        ~ wrona_cold_noted = true
+        { not lodge_nar_cold:
+            ~ lodge_nar_cold = true
+            Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
+        }
+    }
+    Tomasz Wrona: I have said what I will say tonight. I am sorry. #delivery: quiet, closed
+- ded_l_wrona_recovered and not wrona_thaw_noted:
+    ~ wrona_thaw_noted = true
+    { not lodge_nar_thaw:
+        ~ lodge_nar_thaw = true
+        Narrator: A small kindness. They warmed to you a little.
+    }
+    Tomasz Wrona: Ah, you found that! Thank you. I had given it up for lost.
+    Tomasz Wrona: I was short with you earlier. I am sorry. #delivery: gruff, sheepish
 - ded_l_wrona_heard and not wrona_heard_noted:
     ~ wrona_heard_noted = true
     Tomasz Wrona: I hear you ask about me. Ask me, not them. #delivery: gruff
@@ -100,7 +167,20 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 - deduction_verdict_ded_l_wrona == "clear":
     Tomasz Wrona: My friend. Sit. The tide can wait for both of us.
 - ded_l_wrona_wary:
-    Tomasz Wrona: You. I keep an eye on my bag now. You taught me that. #delivery: gruff, slow
+    { not wrona_cool_noted:
+        ~ wrona_cool_noted = true
+        { not lodge_nar_cool and ded_l_wrona_influence <= -20:
+            ~ lodge_nar_cool = true
+            Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+        }
+        Tomasz Wrona: I would like a little less attention tonight, if you do not mind. #delivery: wary, polite
+    - else:
+        { ded_l_wrona_show_refused or ded_l_wrona_gossip_refused or ded_l_wrona_cascade_heard:
+            Tomasz Wrona: Ah. You again. Is this going to be quick? #delivery: wary, polite
+        - else:
+            Tomasz Wrona: You. I keep an eye on my bag now. You taught me that. #delivery: gruff, slow
+        }
+    }
 - doom_threshold_stirs and not wrona_tide_noted:
     ~ wrona_tide_noted = true
     Tomasz Wrona: The tide is two hours early, and the harbour has not rung me. Both are wrong.
@@ -113,9 +193,9 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 + {not wrona_talk_job} [What does a harbour pilot actually do?] -> wrona_talk_job
 + {not wrona_talk_night} [Are you working tonight?] -> wrona_talk_night
 + {not wrona_talk_pipe} [Is that a pipe in your pocket?] -> wrona_talk_pipe
-* {not se_intel_lodge_wrona_have_1} [Are those tattoos from your time at sea?] -> wrona_show
-+ {not wrona_ask_shut and ded_l_wrona_questions > 0 and not se_intel_lodge_quayle_online} [Do you follow the Society's forum?] -> wrona_gossip
-+ {ded_l_wrona_questions > 0 and not wrona_ask_shut and not deduction_closed and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
++ {not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Are those tattoos from your time at sea?] -> wrona_show
++ {not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Do you follow the Society's forum?] -> wrona_gossip
++ {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not deduction_closed and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
 + {not wrona_bag} [What's in the duffel?] -> wrona_bag
 + {not wrona_ask_shut and ded_l_wrona_questions > 0 and not deduction_favour_ded_l_wrona and not wrona_asked and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [Anything I can do for you?] -> wrona_favour_ask
 + {not wrona_ask_shut and wrona_asked and lodge_got_tin and not wrona_given and not deduction_favour_ded_l_wrona and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [I've brought your tobacco tin.] -> wrona_favour_done
@@ -126,43 +206,143 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 
 === wrona_talk_job ===
 ~ ded_l_wrona_questions += 1
+{ not ded_l_wrona_cold and not wrona_went_cold:
+    ~ se_influence(5, "talk")
+}
 Tomasz Wrona: A ship comes to the bar, I climb up a rope ladder, I tell the captain where the rocks are. Then I climb down.
 Tomasz Wrona: Thirty years I do this. The rocks have not moved. The captains still argue.
 -> hub.topics
 
 === wrona_talk_night ===
 ~ ded_l_wrona_questions += 1
+{ not ded_l_wrona_cold and not wrona_went_cold:
+    ~ se_influence(5, "talk")
+}
 Tomasz Wrona: On call for the night tide. If the phone rings, I go. If not, I sit here and listen to people talk about coral.
 Tomasz Wrona: The sea is strange tonight. Flat as a plate, and the gulls won't settle. #delivery: quiet, matter of fact
 -> hub.topics
 
 === wrona_talk_pipe ===
 ~ ded_l_wrona_questions += 1
+{ not ded_l_wrona_cold and not wrona_went_cold:
+    ~ se_influence(5, "talk")
+}
 Tomasz Wrona: My pipe, yes. Gwen won't have it indoors, so I smoke on the terrace by the old sea steps, like a criminal.
 Tomasz Wrona: My tin is in my coat in the cloakroom, which is the worst place for it. Never mind.
 -> hub.topics
 
 === wrona_show ===
 // Named: refused. A one-line divert, so the grant below stays gated only on its own fact (DL8 models
-// the opening, when nobody is named).
+// the opening, when nobody is named). Below +5 influence it is a push (Not yet / Ask anyway).
 { ded_l_wrona_named: -> wrona_show_refused }
-{ ded_l_wrona_wary:
-    Tomasz Wrona: After you went through my things? Fine. Look, then. #delivery: grudging
-}
+{ ded_l_wrona_influence < 5: -> wrona_show_price }
+-> wrona_show_grant
+
+=== wrona_show_grant ===
 Narrator: He pushed up a sleeve. Among the faded anchors curled a blue wave. #grant_fact:lodge_wrona_have_1
 ~ se_intel_lodge_wrona_have_1 = true
 Tomasz Wrona: Every pilot on this coast has one. We had them done together, the night we qualified. Stupid and young.
+-> wrona_push_close
+
+=== wrona_show_price ===
+Tomasz Wrona: That is a big thing to ask of a man I met an hour ago.
++ [Not yet.] -> hub.topics
++ [Ask anyway.] -> wrona_show_push
+
+=== wrona_show_push ===
+// The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
+{ lodge_push_wrona_show <= push_odds(5 - ded_l_wrona_influence): -> wrona_show_push_ok }
+~ ded_l_wrona_show_refused = true
+~ temp before = ded_l_wrona_influence
+~ se_influence(-20, "push_failed")
+Tomasz Wrona: No. And please do not ask me again. #set_global:ded_l_wrona_show_refused:true #delivery: firm, upset
+-> wrona_stage_after(before - 20) ->
 -> hub.topics
+
+=== wrona_show_push_ok ===
+~ temp before = ded_l_wrona_influence
+~ se_influence(-10, "push_granted")
+~ wrona_push_new = before - 10
+~ wrona_push_owed = true
+Tomasz Wrona: Fine. Since you are so keen. #delivery: reluctant
+-> wrona_show_grant
 
 === wrona_show_refused ===
 Tomasz Wrona: No. Not for you, not now. #delivery: cold
 -> hub.topics
 
 === wrona_gossip ===
-Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar. "Professor H. Quayle", every one. Never a handle. #grant_fact:lodge_quayle_online
-~ se_intel_lodge_quayle_online = true
+// Hearsay H11 (true). Priced at +10 influence, shown from the first line.
+{ ded_l_wrona_influence < 10: -> wrona_gossip_price }
+-> wrona_gossip_grant
+
+=== wrona_gossip_grant ===
+Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar. "Professor H. Quayle", every one. Never a handle. #grant_fact:lodge_hs_wrona_quayle_own_name
+~ se_intel_lodge_hs_wrona_quayle_own_name = true
 Tomasz Wrona: She signs everything. I respect that. A pilot signs the log.
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+}
+-> wrona_push_close
+
+=== wrona_gossip_price ===
+Tomasz Wrona: I do not gossip about people I have only just met.
++ [Not yet.] -> hub.topics
++ [Ask anyway.] -> wrona_gossip_push
+
+=== wrona_gossip_push ===
+// The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
+{ lodge_push_wrona_gossip <= push_odds(10 - ded_l_wrona_influence): -> wrona_gossip_push_ok }
+~ ded_l_wrona_gossip_refused = true
+~ temp before = ded_l_wrona_influence
+~ se_influence(-20, "push_failed")
+Tomasz Wrona: No. And please do not ask me again. #set_global:ded_l_wrona_gossip_refused:true #delivery: firm, upset
+-> wrona_stage_after(before - 20) ->
 -> hub.topics
+
+=== wrona_gossip_push_ok ===
+~ temp before = ded_l_wrona_influence
+~ se_influence(-10, "push_granted")
+~ wrona_push_new = before - 10
+~ wrona_push_owed = true
+Tomasz Wrona: Fine. Since you are so keen. #delivery: reluctant
+-> wrona_gossip_grant
+
+// What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out
+// from the value held before se_influence ran (MCI F1 B1).
+=== wrona_push_close ===
+// After a granted push has given its information: the cost note and stage beat, once per evening.
+{ wrona_push_owed:
+    ~ wrona_push_owed = false
+    -> wrona_push_ok_note(wrona_push_new) ->
+}
+-> hub.topics
+
+=== wrona_push_ok_note(new) ===
+{ not lodge_nar_push_ok:
+    ~ lodge_nar_push_ok = true
+    Narrator: It worked, but it cost you some goodwill.
+}
+-> wrona_stage_after(new) ->
+->->
+
+=== wrona_stage_after(new) ===
+{
+- new <= -40:
+    ~ wrona_went_cold = true
+    { not lodge_nar_cold:
+        ~ lodge_nar_cold = true
+        ~ lodge_nar_cool = true
+        Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
+    }
+- new <= -20:
+    { not lodge_nar_cool:
+        ~ lodge_nar_cool = true
+        Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+    }
+}
+->->
 
 === wrona_bag ===
 Tomasz Wrona: My duffel? A pilot's business. Not for show.
@@ -190,6 +370,9 @@ Narrator: You were holding Tomasz's tobacco tin. You could give it back now, or 
 
 === wrona_favour_give ===
 ~ wrona_given = true
+{ not ded_l_wrona_cold and not wrona_went_cold:
+    ~ se_influence(20, "favour")
+}
 Narrator: You handed him the tin. #deduction_favour
 Tomasz Wrona: Good. A pilot pays his debts. Mark this down.
 #give_item:lamp:lodge_harbour_lamp
@@ -219,6 +402,9 @@ Tomasz Wrona: If they ask you, tell them I'm fit to take the night tide.
 
 === wrona_trust_go ===
 ~ temp tide_capped = doom_threshold_rite
+{ not ded_l_wrona_cold and not wrona_went_cold:
+    ~ se_influence(20, "vouch")
+}
 Narrator: You told him you would vouch for him to the harbour office. #verdict:trust
 {
 - deduction_outcome_ded_l_wrona == "right_clear":
@@ -537,5 +723,13 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 {
 - n <= 1: ~ return 75
 - n == 2: ~ return 50
+- else: ~ return 25
+}
+
+=== function push_odds(gap) ===
+// Odds (percent) by the gap between influence and the request's price: 5 or less 75, 6 to 15 50, more than 15 25.
+{
+- gap <= 5: ~ return 75
+- gap <= 15: ~ return 50
 - else: ~ return 25
 }
