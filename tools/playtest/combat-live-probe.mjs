@@ -41,6 +41,8 @@ const out = arg('out');
 const spriteKey = arg('sprite', process.env.BE_SPRITE || null);
 const walkFirst = process.argv.includes('--walk-first'); // walk to the NPC with the bridge's real-physics moveToNear first (an NPC in another room)
 const enterRoom = arg('enter-room', null);              // walk through real doors to this room first (bridge enterRoom, real-physics)
+const revealIds = arg('reveal', '').split(',').filter(Boolean); // after load, reveal these hidden hostiles through the game's own reveal_hostiles action (applyActions), as a trigger would
+const chainIds = arg('chain', '').split(',').filter(Boolean);   // after the target is down, fight these next in the same game (a group fought in order); damage and time are per target
 const makeHostile = process.argv.includes('--make-hostile'); // after walking next to the NPC, turn it hostile through its behavior (a calm bystander)
 const story = process.argv.includes('--story');       // start every game with the Story dial on (localStorage be_display_settings, set before load)
 const maxMs = Number(arg('max-ms', '60000'));
@@ -157,8 +159,12 @@ function humanLatency(run, recId) {
   return Math.max(150, Math.min(350, 250 + z * 50));
 }
 
-async function fight(npcId, policy, run = 0) {
-  const gid = await openGame();
+async function fight(npcId, policy, run = 0, reuseGame = null) {
+  const gid = reuseGame || await openGame();
+  if (!reuseGame && revealIds.length) {
+    console.error('reveal', JSON.stringify(await page.evaluate((ids) => { window.applyActions([{ type: 'reveal_hostiles', npcs: ids }]); return ids; }, revealIds)));
+    await page.waitForTimeout(1500);
+  }
   await page.evaluate((id) => { window.npcCombat?.resetOutcomes?.(id); window.__test.combat.observe?.(id); }, npcId);
   if (enterRoom) console.error('enterRoom', JSON.stringify(await page.evaluate(async (r) => { const x = await window.__test.enterRoom(r, { timeoutMs: 60000 }); return { ok: x?.ok ?? null, reason: x?.reason ?? null, room: window.currentPlayerRoom }; }, enterRoom).catch((e) => String(e))));
   if (walkFirst) await page.evaluate((id) => window.__test.moveToNear(id, { timeoutMs: 40000 }).catch(() => null), npcId);
@@ -331,7 +337,17 @@ try {
     result.measured[npc] = {};
     for (const policy of policies) {
       const rows = [];
-      for (let i = 0; i < runs; i++) rows.push(await fight(npc, policy, i));
+      for (let i = 0; i < runs; i++) {
+        const row = await fight(npc, policy, i);
+        if (chainIds.length) {
+          row.chain = [];
+          for (const c of chainIds) { if (row.chain.length ? row.chain[row.chain.length - 1].stoppedBecause !== 'npc-ko' : row.stoppedBecause !== 'npc-ko') break; row.chain.push(await fight(c, policy, i, row.game)); }
+          const all = [row, ...row.chain];
+          row.groupDamage = all.reduce((a, x) => a + x.playerDamage, 0);
+          row.groupTimeMs = all.every((x) => x.timeToKoMs != null) ? all.reduce((a, x) => a + x.timeToKoMs, 0) : null;
+        }
+        rows.push(row);
+      }
       result.measured[npc][policy] = rows;
     }
   }
