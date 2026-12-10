@@ -1030,14 +1030,14 @@
      "startHP": null,
      "attackDamage": 7,
      "attackRange": 32,
-     "attackCooldown": 3000,
+     "attackCooldown": 3500,
      "attackDamageResolved": 7,
      "bystander": false,
      "poise": 30,
      "staggerMs": 1000,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 1350
+     "restMs": 1850
     },
     "ded_l_deep_2": {
      "chaseSpeed": 100,
@@ -1055,14 +1055,14 @@
      "startHP": null,
      "attackDamage": 7,
      "attackRange": 32,
-     "attackCooldown": 3000,
+     "attackCooldown": 3500,
      "attackDamageResolved": 7,
      "bystander": false,
      "poise": 30,
      "staggerMs": 1000,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 1350
+     "restMs": 1850
     },
     "ded_l_deep_3": {
      "chaseSpeed": 100,
@@ -1080,14 +1080,14 @@
      "startHP": null,
      "attackDamage": 7,
      "attackRange": 32,
-     "attackCooldown": 3000,
+     "attackCooldown": 3500,
      "attackDamageResolved": 7,
      "bystander": false,
      "poise": 30,
      "staggerMs": 1000,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 1350
+     "restMs": 1850
     },
     "ded_l_manifest_dim": {
      "chaseSpeed": 110,
