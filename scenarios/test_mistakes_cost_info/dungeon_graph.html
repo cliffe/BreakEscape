@@ -275,20 +275,34 @@
   rc_mci_camera_3{"Terrace camera"}
   rc_mci_photo_4{"Staff photo"}
   rc_mci_lockers_5{"Locker list"}
-  rc_npc_ada_quill_6("Ada Quill")
-  rc_npc_ben_rowe_7("Ben Rowe")
+  rc_lodge_lv_mci_ada_1_6{"Ada's running order"}
+  rc_lodge_lv_mci_ada_2_7{"Ada's seating plan"}
+  rc_lodge_lv_mci_ben_1_8{"Ben's ledger slip"}
+  rc_mci_gwen_item_1_9{"Gwen's cloakroom ticket"}
+  rc_mci_table_10{"Hall table"}
+  rc_mci_lost_property_11{"Lost property box"}
+  rc_npc_ada_quill_12("Ada Quill")
+  rc_npc_ben_rowe_13("Ben Rowe")
+  rc_npc_gwen_pritchard_14("Gwen Pritchard")
 
   mci_hall --> rc_mci_case_file_1
   mci_hall --> rc_mci_register_2
   mci_hall --> rc_mci_camera_3
   mci_hall --> rc_mci_photo_4
   mci_hall --> rc_mci_lockers_5
-  mci_hall --> rc_npc_ada_quill_6
-  mci_hall --> rc_npc_ben_rowe_7
+  mci_hall --> rc_lodge_lv_mci_ada_1_6
+  mci_hall --> rc_lodge_lv_mci_ada_2_7
+  mci_hall --> rc_lodge_lv_mci_ben_1_8
+  mci_hall --> rc_mci_gwen_item_1_9
+  mci_hall --> rc_mci_table_10
+  mci_hall --> rc_mci_lost_property_11
+  mci_hall --> rc_npc_ada_quill_12
+  mci_hall --> rc_npc_ben_rowe_13
+  mci_hall --> rc_npc_gwen_pritchard_14
 
   class mci_hall room
-  class rc_mci_case_file_1,rc_mci_register_2,rc_mci_camera_3,rc_mci_photo_4,rc_mci_lockers_5 item
-  class rc_npc_ada_quill_6,rc_npc_ben_rowe_7 npc
+  class rc_mci_case_file_1,rc_mci_register_2,rc_mci_camera_3,rc_mci_photo_4,rc_mci_lockers_5,rc_lodge_lv_mci_ada_1_6,rc_lodge_lv_mci_ada_2_7,rc_lodge_lv_mci_ben_1_8,rc_mci_gwen_item_1_9,rc_mci_table_10,rc_mci_lost_property_11 item
+  class rc_npc_ada_quill_12,rc_npc_ben_rowe_13,rc_npc_gwen_pritchard_14 npc
   class node_start start`
     };
     const rendered = {};

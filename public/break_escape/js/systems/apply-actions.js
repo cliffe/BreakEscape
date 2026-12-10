@@ -215,6 +215,8 @@ function runtimeCall(fn, type) {
  *   grant_facts    { facts, place?, route?, entries? } — one "Case file" toast for the batch
  *   deduction_tamper { facts, text?, emptyText? }  fail_mission { reason }
  *   reveal_hostiles { npcs }        lose_ally { npc, global?, leave?, text? }
+ *   influence      { npc, delta | set, reason?, once?, window?, cap?, oneStage? } — a change to a social
+ *                  character's influence (systems/social-influence.js applyAction)
  *
  * Any action may carry a `condition` on the globals, in the syntax of timers and text
  * variants plus `||` ("!globalVars.a && globalVars.b === true"). It is read when the
@@ -855,6 +857,17 @@ export function applyActions(actions, options = {}) {
                     window.eventDispatcher?.emit?.('npc_became_hostile', { npcId: id });
                 }
                 try { window.stateSync?.requestSoon?.(); } catch (e) { /* the periodic sync saves it */ }
+                break;
+            }
+
+            // A relative or absolute change to a social character's influence (mistakes-cost plan 9):
+            // the service does the work, with the catch window and cap read from stored globals.
+            // action: { type: 'influence', npc, delta | set, reason?, once?, window?, cap?, oneStage? }
+            case 'influence': {
+                const svc = window.socialInfluence;
+                if (!svc || typeof svc.applyAction !== 'function') { console.warn('[applyActions] influence: no social influence service'); break; }
+                if (typeof action.npc !== 'string' || !action.npc) { console.warn('[applyActions] influence: no npc'); break; }
+                try { svc.applyAction(action, { source }); } catch (e) { console.warn('[applyActions] influence failed:', e); }
                 break;
             }
 

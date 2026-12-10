@@ -90,7 +90,9 @@ function hasLockoutEffect(t) {
 function bandRank(t) {
   if (!t || !isStr(t.id)) return 0;
   if (t.id === 'wary') return 1;
-  if (t.id === 'refuses') return 2;
+  if (t.id === 'refuses' || t.id === 'cold') return 2;
+  // MCI Burned refuses every channel; it is not "reported" (3). A lockout effect still makes it 4.
+  if (t.id === 'burned') return hasLockoutEffect(t) ? 4 : 2;
   if (t.id === 'reports') return 3;
   if (t.id === 'lockout') return 4;
   if (hasLockoutEffect(t) && t.id !== 'reports') return 4;
