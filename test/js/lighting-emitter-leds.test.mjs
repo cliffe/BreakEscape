@@ -1,6 +1,7 @@
 // Room emitters can give an object rack-style blinking LEDs (`leds`), so a mission's own
 // rack art (qdc_, hce_, hq_ racks) blinks like the stock racks (7.6a, m05 D16, m06 D9,
 // m08 E14). Run with: node --test test/js/lighting-emitter-leds.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';

@@ -11,6 +11,7 @@ import { nextComboStep, PUNCH_COMBO, directionToward, blockedDamage } from './fi
 import { hitStop, poiseBreak, guardBreak, frozenMsSince } from './combat-feedback.js';
 import { attacksPausedByUI } from './npc-attack-guard.js';
 import { parryWindowFor, inParryWindow, classifyPress, registerMiss, topLockFloor, isLocked, strainGain, strainDrained } from './parry.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 /**
  * True when the scenario turns player attacks off (top-level
@@ -240,7 +241,7 @@ export class PlayerCombat {
     let bestDist = range;
     for (const roomId in window.rooms) {
       for (const sprite of window.rooms[roomId]?.npcSprites || []) {
-        if (!sprite?.npcId || !sprite.visible || sprite.destroyed) continue;
+        if (!sprite?.npcId || !sprite.visible || isGone(sprite)) continue;
         if (!window.npcHostileSystem.isNPCHostile(sprite.npcId)) continue;
         if (window.npcHostileSystem.isNPCKO(sprite.npcId)) continue;
         const d = Math.hypot(sprite.x - player.x, sprite.y + (sprite._reachDy || 0) - player.y);
@@ -417,7 +418,7 @@ export class PlayerCombat {
    */
   showGuardPose() {
     const player = window.player;
-    if (!player?.anims || player.destroyed) return;
+    if (!player?.anims || isGone(player)) return;
     // A punch thrown just before the guard went up finishes (and lands) first
     if (this.isPunching) return;
     const current = player.anims.currentAnim?.key || '';
@@ -491,7 +492,7 @@ export class PlayerCombat {
    */
   resumeMovementAnimation(idleDirection) {
     const player = window.player;
-    if (!player?.anims || player.destroyed) return;
+    if (!player?.anims || isGone(player)) return;
     if (player.isMoving) {
       const dir = player.direction || idleDirection;
       // Legacy sprites have no left walks; they flip the right one instead
@@ -562,7 +563,7 @@ export class PlayerCombat {
       this.scene.time.delayedCall(COMBAT_CONFIG.player.punchAnimationDuration, () => {
         this.checkForHits();
         this.finishPunch();
-        if (window.spriteEffects && player && !player.destroyed) {
+        if (window.spriteEffects && player && !isGone(player)) {
           window.spriteEffects.clearAttackTint(player);
         }
       });
@@ -1044,7 +1045,7 @@ export class PlayerCombat {
     // Knockback (only if NPC is not KO, nor armoured, nor holding its swing). It starts when the hit-stop ends,
     // so the room clamp in applyKnockback watches the whole push.
     const push = () => {
-      if (!npcSprite || npcSprite.destroyed || !window.player) return;
+      if (!npcSprite || isGone(npcSprite) || !window.player) return;
       const kb = punchKnockbackFor(window.gameScenario);
       if (mode === 'break') {
         const strength = Math.min(kb ? kb.strength : 120, 120); // a short push

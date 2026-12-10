@@ -27,6 +27,7 @@ import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { parseHostileConfig } from './hostile-config.js';
 import { hostileMayChase, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN } from './npc-chase-leash.js';
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 // How long an NPC's "can I see the player to turn to them" answer is reused (canSeePlayerToFace)
 const FACE_SIGHT_MS = 150;
@@ -347,7 +348,7 @@ export class NPCBehaviorManager {
         let n = 0;
         for (const behavior of this.behaviors.values()) {
             const sprite = behavior?.sprite;
-            if (!sprite?.body || sprite.destroyed) continue;
+            if (!sprite?.body || isGone(sprite)) continue;
             try {
                 sprite.body.setVelocity(0, 0);
                 behavior.isMoving = false;
@@ -1066,7 +1067,7 @@ export class NPCBehavior {
     update(time, delta, playerPos) {
         try {
             // Validate sprite
-            if (!this.sprite || !this.sprite.body || this.sprite.destroyed) {
+            if (!this.sprite || !this.sprite.body || isGone(this.sprite)) {
                 console.warn(`⚠️ Invalid sprite for ${this.npcId}, skipping update`);
                 return;
             }

@@ -4,6 +4,7 @@
 // walkToObjectThenUse, farObjectCandidate, the pending use...) out of the source text and runs
 // that text as it is, with the real tap-pick.js and interaction-reach.js and stubs only for the
 // engine edges (reach, rooms, movement, the menu). A change to the handler is a change here.
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,6 +12,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as tapPick from '../../public/break_escape/js/systems/tap-pick.js';
 import * as npcReach from '../../public/break_escape/js/systems/npc-reach.js';
+import { isGone } from '../../public/break_escape/js/utils/phaser-alive.js';
 import * as reachMod from '../../public/break_escape/js/systems/interaction-reach.js';
 import { worldObservations } from '../../public/break_escape/js/utils/pc-observations.js';
 // The menu icons live in ui/interaction-menu.js (shared with the action menu); it sets
@@ -94,8 +96,8 @@ const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pend
 // These fixtures model reach as a distance to the sprite's top-left corner; a sprite flagged topLeftReach keeps
 // that measure through reachX/reachY so the overlap-walk logic is tested on its own geometry, not on the span
 const legacyOr = (fn, pos) => (s, v) => (s && s.topLeftReach ? s[pos] : fn(s, v));
-const IMPORTS = { ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
-const IMPORT_NAMES = ['tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
+const IMPORTS = { isGone, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
+const IMPORT_NAMES = ['isGone', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'overlapStandPoint', 'overlapRetryTarget',
     'seatsGiveWay', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides'];
@@ -1274,7 +1276,7 @@ test('far NPC tap: she is knocked out mid-walk and is not talked to on arrival',
 });
 
 test('far NPC tap: she is gone (destroyed or hidden) mid-walk and is not talked to', () => {
-    for (const gone of [(n) => { n.destroyed = true; }, (n) => { n.visible = false; }, (n) => { n.active = false; }]) {
+    for (const gone of [(n) => { n.active = false; n.scene = undefined; }, (n) => { n.visible = false; }, (n) => { n.active = false; }]) {
         const player = { x: 100, y: 100 };
         const graham = npc('graham', 220, 100, { depth: 50 });
         const w = world({ player, npcs: [graham] });

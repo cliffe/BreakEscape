@@ -14,6 +14,7 @@
 // phone-reopen-and-persistence.test.mjs. Uses the vendored inkjs and the
 // fixture test/js/fixtures/global_sync.ink (compiled to .json).
 
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

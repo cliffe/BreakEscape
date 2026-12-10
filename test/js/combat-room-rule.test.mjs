@@ -3,6 +3,7 @@
 // behind a wall; roomIdAtFeet agrees with core/rooms.js updatePlayerRoom; an NPC
 // that falls in a room other than its home drops its items in the room it fell in.
 // Run with: node --test test/js/combat-room-rule.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

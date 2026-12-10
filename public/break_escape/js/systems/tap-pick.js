@@ -27,6 +27,8 @@
  * No imports, so the node tests load this file on its own; game.js passes the engine pieces.
  */
 
+import { isGone } from '../utils/phaser-alive.js';
+
 /**
  * Whether the tap lands on an opaque pixel of the sprite's current frame, not only inside its
  * bounds. NPC frames are 80 px boxes with the figure in the middle, so "under the tap" for an
@@ -205,7 +207,7 @@ export function pixelHits({ objectsUnderTap = [], npcsUnderTap = [], doorUnderTa
     const doorOpen = deps.doorOpen || ((d) => !!d?.doorProperties?.open);
     const hostile = deps.hostile || (() => false);
     const stackKey = deps.stackKey || (() => null);
-    const shown = (s) => s && !s.destroyed && s.active !== false && s.visible !== false && !(s.alpha <= 0);
+    const shown = (s) => s && !isGone(s) && s.active !== false && s.visible !== false && !(s.alpha <= 0);
     const hits = [];
     for (const o of objectsUnderTap || []) {
         if (shown(o) && o.interactable === true && sameRoom(o) && deps.onPixels(o)) hits.push(o);
@@ -608,7 +610,7 @@ const PROGRESS_PX = 2;          // feet movement that counts as progress
 export function createPendingTapUse(deps) {
     let pending = null;
     const busy = deps.busy || deps.minigameOpen || (() => false);
-    const alive = deps.alive || ((o) => !!o && !o.destroyed && o.active !== false && o.visible !== false && !!o.interactable);
+    const alive = deps.alive || ((o) => !!o && !isGone(o) && o.active !== false && o.visible !== false && !!o.interactable);
     const feetNow = () => { try { return deps.feet?.() || null; } catch (e) { return null; } };
     return {
         arm(obj, at = Date.now()) {

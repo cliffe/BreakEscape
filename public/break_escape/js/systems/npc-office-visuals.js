@@ -37,6 +37,7 @@ import { hearingLevel, THROUGH_DOOR, openDoorHearing } from './room-hearing.js';
 // Moved to room-hearing.js (the chatter voice needs it too); kept exported from here for its callers
 export { openDoorHearing };
 import { pixelText, setPixelText, pixelTextBox } from '../utils/pixel-text.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 /**
  * Pure: the dark backing for a text stand-in (q105 R1 m4), sized from the text's drawn box
@@ -271,7 +272,7 @@ export class NpcOfficeVisuals {
             const sp = held?.sprite;
             const b = mgr.getBehavior?.(id);
             const npc = b?.sprite;
-            if (!sp || sp.destroyed || !npc) continue;
+            if (!sp || isGone(sp) || !npc) continue;
             const p = heldPlacement({ x: npc.x, y: npc.y, depth: npc.depth, visible: npc.visible && npc.active },
                 sp, b.direction);
             if (sp.x !== p.x || sp.y !== p.y) sp.setPosition ? sp.setPosition(p.x, p.y) : (sp.x = p.x, sp.y = p.y);
@@ -363,7 +364,7 @@ export class NpcOfficeVisuals {
     _station(objectId) {
         for (const [roomId, room] of Object.entries(win().rooms || {})) {
             for (const sp of Object.values(room?.objects || {})) {
-                if (sp?.scenarioData?.id === objectId && !sp.destroyed) return { sprite: sp, roomId };
+                if (sp?.scenarioData?.id === objectId && !isGone(sp)) return { sprite: sp, roomId };
             }
         }
         return null;
@@ -427,9 +428,9 @@ export class NpcOfficeVisuals {
         const later = (ms, fn) => { const t = scene.time?.delayedCall?.(ms, fn); if (t) timers.push(t); else setTimeout(fn, ms); };
         const handle = {
             box, state: first,
-            destroy: () => { timers.forEach(t => t.remove?.()); if (!box.destroyed) box.destroy(); this.glyphs.delete(objectId); }
+            destroy: () => { timers.forEach(t => t.remove?.()); if (!isGone(box)) box.destroy(); this.glyphs.delete(objectId); }
         };
-        later(GLYPH_SWAP_MS, () => { if (!box.destroyed && box.scene) { draw(end); handle.state = end; } });
+        later(GLYPH_SWAP_MS, () => { if (!isGone(box) && box.scene) { draw(end); handle.state = end; } });
         later(GLYPH_MS, () => { if (this.glyphs.get(objectId) === handle) handle.destroy(); });
         this.glyphs.set(objectId, handle);
         return true;
@@ -485,7 +486,7 @@ export class NpcOfficeVisuals {
         const tween = scene.tweens?.add?.({ targets: box, alpha: { from: 1, to: 0.35 }, duration: 300, yoyo: true, repeat: -1 });
         const handle = {
             box,
-            destroy: () => { try { tween?.remove?.(); } catch (e) { /* ok */ } if (!box.destroyed) box.destroy(); this.glyphs.delete(objectId); }
+            destroy: () => { try { tween?.remove?.(); } catch (e) { /* ok */ } if (!isGone(box)) box.destroy(); this.glyphs.delete(objectId); }
         };
         const t = scene.time?.delayedCall?.(RING_CUE_MS, () => { if (this.glyphs.get(objectId) === handle) handle.destroy(); });
         if (!t) setTimeout(() => { if (this.glyphs.get(objectId) === handle) handle.destroy(); }, RING_CUE_MS);
@@ -504,7 +505,7 @@ export class NpcOfficeVisuals {
             delay: RATTLE_STEP_MS, repeat: steps - 1,
             callback: () => {
                 n++;
-                if (sprite.destroyed || !sprite.scene) return;
+                if (isGone(sprite) || !sprite.scene) return;
                 sprite.x = n >= steps ? baseX : baseX + (n % 2 ? 1 : -1);
                 if (n >= steps) sprite._rattle = null;
             }

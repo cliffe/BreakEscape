@@ -2,6 +2,7 @@
 // examine view (sprite at 2x, name, observations, text); everything with an
 // action keeps it (systems/examine.js, interactions.js).
 // Run with: node --test test/js/examine-minigame.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';

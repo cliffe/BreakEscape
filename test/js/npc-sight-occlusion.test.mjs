@@ -1,6 +1,7 @@
 // Walls, closed doors and tall props block NPC sight (npc-sight-occlusion.js),
 // and npc-los.js isInLineOfSight asks it before saying an NPC sees the player.
 // Run with: node --test test/js/npc-sight-occlusion.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

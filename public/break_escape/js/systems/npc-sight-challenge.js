@@ -46,6 +46,7 @@
  * from the target counts as out of sight. The payload gains targetId / targetType.
  */
 import { isInLineOfSight } from './npc-los.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 export const SIGHT_CHECK_INTERVAL_MS = 150;
 export const DEFAULT_CHALLENGE_COOLDOWN_MS = 10000;
@@ -78,7 +79,7 @@ export function resolveNearTarget(near, from = null) {
         const sprites = [];
         for (const room of Object.values(rooms)) {
             for (const d of room?.doorSprites || []) {
-                if (!d || d.destroyed || d.active === false || !d.doorProperties) continue;
+                if (!d || isGone(d) || d.active === false || !d.doorProperties) continue;
                 sprites.push(d);
             }
         }
@@ -95,7 +96,7 @@ export function resolveNearTarget(near, from = null) {
             if (!objs) continue;
             let sp = objs[near.id];
             if (!sp) sp = Object.values(objs).find(o => o?.scenarioData?.id === near.id);
-            if (sp && sp.active !== false && !sp.destroyed) return { x: sp.x, y: sp.y };
+            if (sp && sp.active !== false && !isGone(sp)) return { x: sp.x, y: sp.y };
         }
         return null;
     }

@@ -2,6 +2,7 @@
 // world grid leaves seated chairs (and the NPCs on them) out, every path search avoids them while
 // they are seated, and a search that then finds nothing runs again without them.
 // Run with: node test/js/path-seated-chairs.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

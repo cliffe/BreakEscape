@@ -6,6 +6,7 @@
 // mapping is marked triggered when it asks, so a re-emit of the same trigger never asks twice; the
 // agreed/held path re-runs it with _endingConfirmed, which bypasses the once/cooldown check.
 // Run with: node --test test/js/ending-check-mapping.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

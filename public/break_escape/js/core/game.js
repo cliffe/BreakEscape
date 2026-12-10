@@ -64,6 +64,7 @@ import { collectCharacterSprites, queueCharacterAtlases, ensureCharacterTexture 
 import { mailScheduler, flattenSavedMailState } from '../systems/mail-scheduler.js';  // Mail jobs and mailState (social missions)
 import { installTimedEmails } from '../systems/mail-ink.js';  // Ink-driven plain email: contacts' timedEmails
 import { writeGlobal as writeMailGlobal } from '../systems/global-writer.js';
+import { isGone } from '../utils/phaser-alive.js';
 import '../systems/mail-runner.js';  // Registers the ink-job runner on the mail scheduler (P1-J); self-installs on import after mailScheduler
 import { notifyNewMail } from '../minigames/mail-client/mail-notification.js';  // HUD/bark for delivered mail (P1-F)
 import { watchReadinessGlobals } from '../systems/social-intel.js';  // needsGlobal readiness slots re-check on a global change
@@ -3120,7 +3121,7 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
         // NPCs
         if (room.npcSprites && Array.isArray(room.npcSprites)) {
             room.npcSprites.forEach(sprite => {
-                if (!sprite || sprite.destroyed || !sprite.visible || !sprite._isNPC) return;
+                if (!sprite || isGone(sprite) || !sprite.visible || !sprite._isNPC) return;
                 if (koSystem && sprite.npcId && koSystem.isNPCKO(sprite.npcId)) return;
                 if (!isObjectInInteractionRange(sprite)) return;
                 if (!tapHits(sprite.x, sprite.y, sprite)) return;
@@ -3194,7 +3195,7 @@ function allNpcSprites() {
     const out = [];
     for (const room of Object.values(window.rooms || {})) {
         if (!Array.isArray(room?.npcSprites)) continue;
-        for (const s of room.npcSprites) if (s && !s.destroyed) out.push(s);
+        for (const s of room.npcSprites) if (s && !isGone(s)) out.push(s);
     }
     return out;
 }
@@ -3308,7 +3309,7 @@ const pendingNpcTalk = createPendingTapUse({
         movePlayerToPoint(t.x, t.y, t.arrival ? { avoidNpcs: true, arrival: t.arrival } : { avoidNpcs: true });   // re-arms the direct-walk stall watch
         return true;
     },
-    alive: (npc) => !!npc && !npc.destroyed && npc.active !== false && npc.visible !== false
+    alive: (npc) => !!npc && !isGone(npc) && npc.active !== false && npc.visible !== false
         && !npcWalkingOut(npc)
         && !(npc.npcId && window.npcHostileSystem && (window.npcHostileSystem.isNPCHostile(npc.npcId) || window.npcHostileSystem.isNPCKO(npc.npcId))),
     feet: () => (window.player ? playerFeet(window.player) : null),
@@ -3631,7 +3632,7 @@ function feetWithin(p, d) {
 
 // A hit of the overlap walk is still there to reach
 function stillThere(h) {
-    if (!h || h.destroyed || h.active === false || h.visible === false) return false;
+    if (!h || isGone(h) || h.active === false || h.visible === false) return false;
     if (h.doorProperties) return !h.doorProperties.open;
     if (h._isNPC) return !(h.npcId && window.npcHostileSystem?.isNPCKO?.(h.npcId));
     return !!h.interactable;
@@ -3659,7 +3660,7 @@ const pendingDoorUse = createPendingTapUse({
         if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
         if (window.handleDoorInteraction) window.handleDoorInteraction(door);
     },
-    alive: (door) => !!door && !door.destroyed && door.active !== false && door.scene !== null && !!door.doorProperties && !door.doorProperties.open,
+    alive: (door) => !!door && !isGone(door) && door.active !== false && door.scene !== null && !!door.doorProperties && !door.doorProperties.open,
     feet: () => (window.player ? playerFeet(window.player) : null),
     onBlocked: () => tapWalkBlocked(),
     onStoppedShort: () => tapWalkStoppedShort(),
@@ -3766,7 +3767,7 @@ function findNPCsAtPosition(worldX, worldY) {
     Object.values(window.rooms || {}).forEach(room => {
         if (!room.npcSprites || !Array.isArray(room.npcSprites)) return;
         room.npcSprites.forEach(npcSprite => {
-            if (!npcSprite || npcSprite.destroyed || !npcSprite.visible) return;
+            if (!npcSprite || isGone(npcSprite) || !npcSprite.visible) return;
             if (koSystem && npcSprite.npcId && koSystem.isNPCKO(npcSprite.npcId)) return;
             const bounds = npcSprite.getBounds();
             if (worldX >= bounds.left && worldX <= bounds.right && worldY >= bounds.top && worldY <= bounds.bottom) {

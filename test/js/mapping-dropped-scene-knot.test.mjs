@@ -4,6 +4,7 @@
 // move left in place, a later voluntary click after an X-close (or the end of the story) entered
 // the challenge knot (lab Len "tailgate_warning", m10 Fonoti "challenge").
 // Run with: node test/js/mapping-dropped-scene-knot.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld } from './phone-ring-harness.mjs';

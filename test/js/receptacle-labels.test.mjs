@@ -1,5 +1,6 @@
 // ca16 M-1: the tray menu's avoid box and the floating labels' visibility logic.
 // Run with: node test/js/receptacle-labels.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';

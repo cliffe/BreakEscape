@@ -3,6 +3,7 @@
 // item in the NPC's itemsHeld and calls carryObject; consumeHeld calls
 // consumeCarried; dropHeld and placeHeld call putDownObject. No carry path calls
 // removeItemFromRoom (the call that 422'd). Run: node --test test/js/npc-carry-wiring.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEngineWorld } from '../../public/break_escape/js/systems/npc-needs.js';

@@ -12,6 +12,8 @@
  * No imports, so the node tests load this file on its own; game.js passes the engine pieces.
  */
 
+import { isGone } from '../utils/phaser-alive.js';
+
 export const PENDING_GATE_WALK_MS = 10000;
 const STOPPED_SHORT_MS = 400;   // not moving this long after the click: he stopped short
 
@@ -39,7 +41,7 @@ export function createPendingGateWalk(deps) {
             if (!p) return;
             const player = deps.player();
             if (!player) return;
-            if (now - p.at > PENDING_GATE_WALK_MS || p.door?.destroyed) { pending = null; return; }
+            if (now - p.at > PENDING_GATE_WALK_MS || isGone(p.door)) { pending = null; return; }
             if (deps.minigameOpen?.()) { pending = null; return; }
             const d = Math.hypot(p.door.x - player.x, p.door.y - player.y);
             if (d <= deps.range) {

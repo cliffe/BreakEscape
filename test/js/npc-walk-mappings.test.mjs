@@ -6,6 +6,7 @@
 //
 // npc-manager.js has relative imports and the repo has no "type": "module", so it is copied
 // to a temp dir as .mjs (as npc-manager-triggers.test.mjs does).
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

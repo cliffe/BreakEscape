@@ -2,6 +2,7 @@
 // ApiClient.unlock and mfa-client; only the network is stubbed, from the shared answer fixture.
 // state(), click(label), type(text, { enter }) and close() read and drive the pane by real events.
 // Run with: bin/test-js test/js/test-bridge-lock-step.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';

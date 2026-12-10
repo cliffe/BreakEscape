@@ -6,6 +6,7 @@
 // server answer is read from the shared fixture (test/js/helpers/lock-step-answers.mjs). The
 // mfa-client request function is built as pc-sessions.js builds it (api.get / api.post).
 // Run with: bin/test-js test/js/lock-step-wiring.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';

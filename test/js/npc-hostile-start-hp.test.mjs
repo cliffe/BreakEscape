@@ -1,6 +1,7 @@
 // behavior.hostile.startHP (owner pick lodge_solved_finale): an NPC may start a fight below its maxHP, so its health
 // bar opens part-full. Opt-in; ignored unless a positive number below maxHP; a respawn reset goes back to it.
 // Run with: bin/test-js test/js/npc-hostile-start-hp.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

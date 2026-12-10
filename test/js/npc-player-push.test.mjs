@@ -4,6 +4,7 @@
 // player slides past (an unpushable NPC would press the player into the 8 px wall boxes).
 // The live path (Len in lab_physical_pentest, test-npc-patrol) is proved headless at setFPS(20).
 // Run with: node test/js/npc-player-push.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

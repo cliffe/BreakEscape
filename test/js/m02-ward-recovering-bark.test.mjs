@@ -2,6 +2,7 @@
 // mapping) must not fire on the combined route, where HaX and the console say four more hours on paper.
 // Uses the real NPCManager condition evaluator (NPCManager._mappingWouldFire), not a re-implementation.
 // Run with: node --test test/js/m02-ward-recovering-bark.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

@@ -4,6 +4,7 @@
 // object lock comes from (1) the pad that is up (its lockable), (2) those sprites, walking their contents,
 // (3) the tray. Here gameScenario holds the bootstrap only, as the page does.
 // Run with: bin/test-js test/js/lock-step-pane-title.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildStack, makeNetwork, settle, quickTimers, bootPage, payloads, deep } from './helpers/lock-step-real-stack.mjs';
