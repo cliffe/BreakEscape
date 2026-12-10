@@ -8,7 +8,7 @@ import { overheadLift } from '../utils/constants.js';
 import { applyKnockback, punchKnockbackFor } from '../utils/knockback.js';
 import { wallClearFrom, playerFeet } from './interaction-walls.js';
 import { nextComboStep, PUNCH_COMBO, directionToward, blockedDamage } from './fight-styles.js';
-import { hitStop, poiseBreak } from './combat-feedback.js';
+import { hitStop, poiseBreak, guardBreak } from './combat-feedback.js';
 import { attacksPausedByUI } from './npc-attack-guard.js';
 
 /**
@@ -815,13 +815,24 @@ export class PlayerCombat {
     const npcCombat = window.npcCombat;
     const punchKind = kind || this.currentPunch || 'jab';
 
-    // Rule 1: a guarded fighter (fight-styles.js) takes a fifth of the punch on its guard and isn't pushed
-    // back; one that is armoured in its windup takes the full punch but carries on with its swing
-    const guarded = npcCombat?.isGuarding?.(npcId) === true;
-    const armoured = !guarded && npcCombat?.isArmoured?.(npcId) === true;
-    if (guarded) {
-      damage = blockedDamage(damage, npcCombat.styleFor(npcId).guardDamageScale);
+    // Rule 1: a guarded fighter (fight-styles.js, or an authored NPC's reactive guard, slice 3) takes a share of the
+    // punch on its guard and isn't pushed back; one that is armoured in its windup takes the full punch but
+    // carries on with its swing. Punches into a guard add strain, and enough of it breaks the guard.
+    const authored = window.npcHostileSystem?.getState?.(npcId)?.bystander === false && !!npcCombat;
+    // The punch after a guard break does double damage
+    if (authored && npcCombat.takeDoublePunch?.(npcId)) damage *= 2;
+    let guarded = false;
+    let guardBroke = false;
+    if (authored && npcCombat.guardIntake) {
+      const g = npcCombat.guardIntake(npcId, punchKind);
+      guarded = g.guarded;
+      guardBroke = g.broke;
+      if (guarded) damage = blockedDamage(damage, g.scale);
+    } else {
+      guarded = npcCombat?.isGuarding?.(npcId) === true;
+      if (guarded) damage = blockedDamage(damage, npcCombat.styleFor(npcId).guardDamageScale);
     }
+    const armoured = !guarded && npcCombat?.isArmoured?.(npcId) === true;
 
     // Apply damage
     window.npcHostileSystem.damageNPC(npcId, damage);
@@ -830,8 +841,17 @@ export class PlayerCombat {
     const isKO = window.npcHostileSystem && window.npcHostileSystem.isNPCKO(npcId);
 
     if (guarded && !isKO) {
-      this.showBlockedHit(npcSprite, damage);
-      console.log(`🛡️ ${npcId} blocked the punch: ${damage} damage got through`);
+      if (guardBroke) {
+        // The guard breaks: a grey flash, the heavy knock, the hit animation and a hit-stop, no push (it stays in reach)
+        if (npcSprite) this.playHitAnimation(npcSprite, npcId);
+        guardBreak(npcSprite, damage, { effects: window.spriteEffects, sound: window.soundManager, numbers: window.damageNumbers, y: npcSprite ? npcSprite.y - 30 - overheadLift(npcSprite) : undefined });
+        if (npcSprite) hitStop([npcSprite], COMBAT_CONFIG.hitStop.breakMs, null, { timeApi: this.scene?.time, paused: attacksPausedByUI() });
+        if (window.screenEffects) window.screenEffects.shakeNPCHit?.();
+        console.log(`💥 ${npcId} guard broken: ${damage} damage`);
+      } else {
+        this.showBlockedHit(npcSprite, damage);
+        console.log(`🛡️ ${npcId} blocked the punch: ${damage} damage got through`);
+      }
       return;
     }
 

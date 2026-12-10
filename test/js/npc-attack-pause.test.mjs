@@ -51,7 +51,7 @@ test('npc-combat: no windup while open or in the grace; a running windup does no
     const combat = readFileSync(join(sys, 'npc-combat.js'), 'utf8');
     assert.match(combat, /import \{[^}]*attacksPausedByUI[^}]*minigameBlocksAttacks[^}]*ATTACK_RESUME_GRACE_MS[^}]*\} from '\.\/npc-attack-guard\.js'/);
 
-    const canAttack = combat.slice(combat.indexOf('canAttack(npcId) {'), combat.indexOf('attemptAttack('));
+    const canAttack = combat.slice(combat.indexOf('canAttack(npcId, opts = {}) {'), combat.indexOf('attemptAttack('));
     assert.match(canAttack, /if \(minigameBlocksAttacks\(\)\) \{\s*this\.lastMinigameOpenAt = Date\.now\(\)/);
     assert.match(canAttack, /Date\.now\(\) - this\.lastMinigameOpenAt < ATTACK_RESUME_GRACE_MS/);
 

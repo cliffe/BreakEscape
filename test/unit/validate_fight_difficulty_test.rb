@@ -55,4 +55,17 @@ class ValidateFightDifficultyTest < ActiveSupport::TestCase
       assert_no_match(/hostile\.(poise|staggerMs)/, validator_output(path))
     end
   end
+
+  test 'the validator checks hostile.guardReactivity (0 to 1) and guardBreakAt (20 to 400)' do
+    base = File.read(File.join(ROOT, 'scenarios/test_combat_arena/scenario.json.erb'))
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'scenario.json.erb')
+      File.write(path, base.sub('"fightStyle": "slugger"', '"fightStyle": "slugger", "guardReactivity": 2, "guardBreakAt": 5'))
+      out = validator_output(path)
+      assert_match(/hostile\.guardReactivity must be a number from 0 to 1/, out)
+      assert_match(/hostile\.guardBreakAt must be a number from 20 to 400/, out)
+      File.write(path, base.sub('"fightStyle": "slugger"', '"fightStyle": "slugger", "guardReactivity": 0.4, "guardBreakAt": 60'))
+      assert_no_match(/hostile\.(guardReactivity|guardBreakAt)/, validator_output(path))
+    end
+  end
 end
