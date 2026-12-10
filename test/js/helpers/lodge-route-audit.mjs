@@ -26,8 +26,7 @@
 //   - m8 (a route's payoff counted only on cells no other object gives at the same or lower cost) and the unchecked payoff
 //     of talk routes are not modelled; talk-route payoff lands with slices E and F.
 
-// Settling sets are enumerated in full. The cap is a safety stop, never a rule: if a minimal set reaches it the audit throws.
-export const MAX_SET_SIZE = 12;
+// Settling sets are enumerated in full (no cap); a bounded search throws rather than drop larger sets.
 
 // Friend pairs of plan 4.6 (the character entries do not carry `friend` yet).
 export const FRIEND_PAIRS = [
@@ -81,18 +80,26 @@ function collectAccessValues(sc) {
 }
 
 // Globals something reads: any `condition` or `eventPattern` string in the scenario that names them.
+// Each reader is { text, trigger }: `trigger` is the id of the top-level trigger it sits in, so a trigger that sets a key is
+// not counted as reading it.
 function collectGlobalReaders(sc) {
-    const texts = [];
-    (function walk(x) {
+    const readers = [];
+    const scan = (root, trigger) => (function walk(x) {
         if (Array.isArray(x)) return x.forEach(walk);
         if (!x || typeof x !== 'object') return;
         for (const [k, v] of Object.entries(x)) {
-            if ((k === 'condition' || k === 'eventPattern' || k === 'on') && typeof v === 'string') texts.push(v);
+            if ((k === 'condition' || k === 'eventPattern' || k === 'on') && typeof v === 'string') readers.push({ text: v, trigger });
             else walk(v);
         }
-    })(sc);
-    return texts;
+    })(root);
+    for (const [k, v] of Object.entries(sc)) if (k !== 'triggers') scan(v, null);
+    for (const t of sc.triggers || []) scan(t, t.id);
+    return readers;
 }
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// A whole token: not preceded or followed by a letter, digit or underscore.
+const tokenRe = (s) => new RegExp(`(?<![A-Za-z0-9_])${escapeRe(s)}(?![A-Za-z0-9_])`);
 
 function tamperFacts(ix) {
     // The wrong-call tamper sits in the doom block's escalation (wrongCount 1); word_out is a trigger.
@@ -108,13 +115,21 @@ function tamperFacts(ix) {
         }
         Object.values(x).forEach(walk);
     })(ix.sc);
-    const wordOut = ix.triggers.get('t_lodge_word_out');
-    const word = (wordOut ? wordOut.actions : []).filter((a) => a.type === 'deduction_tamper').flatMap((a) => a.facts);
-    // The trigger fires on `<npc>_reported`; that NPC has reported below his refusal point, so he is Cold in every such hand.
+    // Every trigger with a deduction_tamper action is a word-out tamper (found by its action, not its id). One that fires on
+    // `<npc>_reported` means that NPC has reported below his refusal point, so he is Cold in every such hand. A tamper
+    // trigger keyed on some other event is not modelled here: it would need its own hand.
     const npcIds = new Set();
     for (const c of ix.cells) for (const r of c.routes) if (r.via === 'npc') npcIds.add(r.id);
-    const m = wordOut && /^global_variable_changed:(.+)_reported$/.exec(String(wordOut.on || ''));
-    const wordCold = m && npcIds.has(m[1]) ? [m[1]] : [];
+    const word = [];
+    const cold = new Set();
+    for (const t of ix.triggers.values()) {
+        const acts = (t.actions || []).filter((a) => a.type === 'deduction_tamper');
+        if (!acts.length) continue;
+        word.push(...acts.flatMap((a) => a.facts));
+        const m = /^global_variable_changed:(.+)_reported$/.exec(String(t.on || ''));
+        if (m && npcIds.has(m[1])) cold.add(m[1]);
+    }
+    const wordCold = [...cold];
     return { wrong: [...new Set(wrong)], wordOut: [...new Set(word)], wordCold };
 }
 
@@ -124,9 +139,10 @@ export function objectOf(ix, route, cell) {
     switch (route.via) {
     case 'npc': return `npc:${route.id}`;
     case 'osint': {
-        const o = ((ix.sc.rooms[route.room] || {}).objects || []).find((x) => x.type === 'osint-workstation');
-        if (!o) throw new Error(`osint route in ${route.room}: no osint-workstation there`);
-        return o.id;
+        const os = ((ix.sc.rooms[route.room] || {}).objects || []).filter((x) => x.type === 'osint-workstation');
+        if (!os.length) throw new Error(`osint route in ${route.room}: no osint-workstation there`);
+        if (os.length > 1) throw new Error(`osint route in ${route.room}: ${os.length} osint-workstations (${os.map((x) => x.id)}); the route cannot say which`);
+        return os[0].id;
     }
     case 'object': {
         const c = ix.containers.get(route.id);
@@ -154,19 +170,21 @@ export function objectOf(ix, route, cell) {
         }
         // A global-fired trigger: the object whose own actions set that global (a log terminal's flag, the portal PC).
         const g = String(t.on || '').replace(/^global_variable_changed:/, '');
-        for (const info of ix.containers.values()) {
-            if (info.item) continue;
-            if (setsGlobal(info.node, g)) return info.obj;
-        }
+        const setters = [...ix.containers.values()].filter((info) => !info.item && setsGlobal(info.node, g));
+        const setterObjs = [...new Set(setters.map((i) => i.obj))];
+        if (setterObjs.length > 1) throw new Error(`route ${route.id}: ${setterObjs.length} objects set "${g}" (${setterObjs}); the audit cannot tell which one the trigger reads`);
+        if (setterObjs.length) return setterObjs[0];
         // A profile file read on a login PC sets it (accountProfiles.<g>.contents[].onRead.setVariable): the PC that admits that person.
         const prof = (ix.sc.accountProfiles || {})[g];
         if (prof && JSON.stringify(prof.contents || []).includes(`"${g}"`)) {
             const people = (prof.for && prof.for.people) || [];
-            for (const info of ix.containers.values()) {
-                if (info.item || info.type !== 'pc') continue;
+            const pcs = [...ix.containers.values()].filter((info) => {
+                if (info.item || info.type !== 'pc') return false;
                 const access = (info.node.access && info.node.access.people) || [];
-                if (people.length && people.every((p) => access.includes(p))) return info.obj;
-            }
+                return people.length && people.every((p) => access.includes(p));
+            });
+            if (pcs.length > 1) throw new Error(`route ${route.id}: ${pcs.length} PCs admit ${people} (${pcs.map((i) => i.obj)}); the audit cannot tell which one reads the profile`);
+            if (pcs.length) return pcs[0].obj;
         }
         throw new Error(`route ${route.id}: no object sets "${g}" (trigger on "${t.on}")`);
     }
@@ -251,7 +269,9 @@ export function objectRoom(ix, obj) {
 
 // ---- Settling sets -----------------------------------------------------------------------------------------
 
-export function settlingSets(ix, D, suspect, max = MAX_SET_SIZE) {
+// Every minimal set is enumerated. `max` exists only so a test can prove the guard: a bound below the cell count cuts the
+// search short, which would drop larger sets silently, so it throws.
+export function settlingSets(ix, D, suspect, max = Infinity) {
     const truth = D.truth(ix.ded, ix.facts)[suspect].status;
     const ids = ix.cells.map((c) => c.id);
     const found = [];
@@ -266,8 +286,8 @@ export function settlingSets(ix, D, suspect, max = MAX_SET_SIZE) {
             if (settles(cur)) found.push(cur.slice());
         });
     }
-    if (max < ids.length && found.some((f) => f.length >= max)) {
-        throw new Error(`${suspect}: a minimal settling set reached the safety cap of ${max} facts, so larger sets may be missing. Raise MAX_SET_SIZE (and decide whether the audit should rule on sets that big).`);
+    if (max < ids.length) {
+        throw new Error(`${suspect}: the settling-set search was cut short at ${max} facts of ${ids.length}, so larger minimal sets may be missing. Enumerate to the cell count.`);
     }
     return { truth, sets: found };
 }
@@ -461,28 +481,33 @@ function objectCells(ix) {
 export function givesAccess(ix, item) {
     const ids = [item.key_id, item.keyId, item.card_id, item.fingerprintOwner, ...idsOf(item.unlocks)].filter(Boolean);
     if (ids.some((v) => ix.accessValues.has(v))) return true;
-    if (item.unlocks || item.key_id || item.keyId) return true;
     const text = `${item.text || ''}\n${item.observations || ''}`;
-    for (const v of ix.accessValues) if (v.length >= MIN_SECRET && text.includes(v)) return true;
+    for (const v of ix.accessValues) if (v.length >= MIN_SECRET && tokenRe(v).test(text)) return true;
     return false;
 }
 
 // Globals that entering a room sets (a print accepted at its door) and something reads (a display, an NPC, a trigger).
+// Read by whole key, and never by the trigger that sets it.
 export function roomOutputs(ix, room) {
     const out = new Set();
+    if (!room) return [];
     for (const t of ix.triggers.values()) {
         if (!t.where || t.where.targetId !== room) continue;
         for (const a of t.actions || []) {
-            if (a.type === 'set_global' && ix.globalReaders.some((r) => r.includes(a.key))) out.add(a.key);
+            if (a.type !== 'set_global') continue;
+            const re = tokenRe(a.key);
+            if (ix.globalReaders.some((r) => r.trigger !== t.id && re.test(r.text))) out.add(a.key);
         }
     }
     return [...out];
 }
 
+const routeRoom = (ix, route, cell) => objectRoom(ix, objectOf(ix, route, cell)) || route.room;
+
 // What a physical route pays besides its own cell: other cells at the same object, other cells its trigger grants,
 // access items beside the clue item (by what they give), clues about someone else (the container's other items that
-// reveal facts), and outputs the route's room carries (the vestry print).
-export function routePayoff(ix, route, cell, byObject = objectCells(ix)) {
+// reveal facts), and outputs the route's room carries that its rivals' rooms do not (the vestry print against the door log).
+export function routePayoff(ix, route, cell, byObject = objectCells(ix), rivals = []) {
     const pay = { cells: [], access: [], aboutOthers: [], outputs: [] };
     const obj = objectOf(ix, route, cell);
     pay.cells.push(...[...(byObject.get(obj) || [])].filter((f) => f !== cell.id));
@@ -500,7 +525,9 @@ export function routePayoff(ix, route, cell, byObject = objectCells(ix)) {
             for (const f of it.revealsFacts || []) pay.aboutOthers.push(f);
         }
     }
-    pay.outputs.push(...roomOutputs(ix, objectRoom(ix, obj) || route.room));
+    // A room output is a property of the gate, so it sets a route apart only from rivals in rooms that do not carry it.
+    const rivalOutputs = new Set(rivals.flatMap((o) => roomOutputs(ix, routeRoom(ix, o, cell))));
+    pay.outputs.push(...roomOutputs(ix, routeRoom(ix, route, cell)).filter((k) => !rivalOutputs.has(k)));
     return pay;
 }
 
@@ -515,7 +542,7 @@ export function payoffGaps(ix) {
             const cost = routeCost(ix, r, cell);
             const rivals = cell.routes.filter((o) => o !== r && routeCost(ix, o, cell) <= cost);
             if (!rivals.length) continue;
-            const pay = routePayoff(ix, r, cell, byObject);
+            const pay = routePayoff(ix, r, cell, byObject, rivals);
             if (pay.cells.length || pay.access.length || pay.aboutOthers.length || pay.outputs.length) continue;
             gaps.push({ key: `${r.id || r.via}@${cell.id}`, route: r, cell: cell.id, cost,
                 rivals: rivals.map((o) => `${o.id || o.via}(${routeCost(ix, o, cell)})`) });

@@ -250,18 +250,76 @@ test('payoff: an access payoff is judged by what the item gives, a written passw
     assert.deepEqual(A.payoffGaps(ix).map((g) => g.key), [], 'the written password turns the gap green');
 });
 
-test('payoff: the same-or-lower rule flags both routes of a pair that pay nothing, and a room output counts as a payoff', () => {
+// Two routes to one cell at the same cost, nothing cheaper: only `<=` flags both (strict `<` flags neither).
+function twinFixture() {
     const f = fixtureScenario();
+    f.social.intelFacts.f_b_where.deduction.routes = [{ via: 'trigger', id: 't_b' }, { via: 'trigger', id: 't_b2' }];
     f.rooms.r.objects.push({ id: 'c2', type: 'suitcase', locked: true, lockType: 'key', contents: [{ id: 'it3', type: 'notes' }] });
     f.triggers.push({ id: 't_b2', on: 'item_picked_up:notes', where: { itemId: 'it3' }, actions: [{ type: 'grant_fact', fact: 'f_b_where' }] });
-    f.social.intelFacts.f_b_where.deduction.routes.push({ via: 'trigger', id: 't_b2' });
-    assert.deepEqual(A.payoffGaps(A.indexScenario(f)).map((g) => g.key).sort(), ['t_b2@f_b_where', 't_b@f_b_where']);
-    // the room's gate hands out a print that a display reads: both routes in that room then pay it
+    return f;
+}
+
+test('payoff: the same-or-lower rule flags both routes of an equal-cost pair that pay nothing (pins <= over <)', () => {
+    const ix = A.indexScenario(twinFixture());
+    const [a, b] = ix.cellById.get('f_b_where').routes;
+    assert.equal(A.routeCost(ix, a, ix.cellById.get('f_b_where')), A.routeCost(ix, b, ix.cellById.get('f_b_where')));
+    assert.deepEqual(A.payoffGaps(ix).map((g) => g.key).sort(), ['t_b2@f_b_where', 't_b@f_b_where']);
+});
+
+test('payoff: a gate output in a shared room does not separate two peers there, but pays against a rival elsewhere', () => {
+    const f = twinFixture();
     f.triggers.push({ id: 't_print', on: 'biometric_scan', where: { targetId: 'r' }, actions: [{ type: 'set_global', key: 'the_print', value: 'a' }] });
     f.rooms.r.objects.push({ id: 'disp', type: 'notes', observationVariants: [{ condition: 'globalVars.the_print === "a"', value: 'Last print: A' }] });
-    const ix = A.indexScenario(f);
+    let ix = A.indexScenario(f);
     assert.deepEqual(A.roomOutputs(ix, 'r'), ['the_print']);
+    assert.deepEqual(A.payoffGaps(ix).map((g) => g.key).sort(), ['t_b2@f_b_where', 't_b@f_b_where'], 'two equal routes in the gated room are both gaps');
+    // one route in the gated room against a rival in a room without the output: the print pays it
+    f.social.intelFacts.f_b_where.deduction.routes = [{ via: 'trigger', id: 't_b' }, { via: 'object', id: 'far' }];
+    f.rooms.r2 = { objects: [{ id: 'far', type: 'notes' }] };
+    ix = A.indexScenario(f);
     assert.deepEqual(A.payoffGaps(ix).map((g) => g.key), []);
+    assert.deepEqual(A.routePayoff(ix, ix.cellById.get('f_b_where').routes[0], ix.cellById.get('f_b_where'), undefined,
+        [ix.cellById.get('f_b_where').routes[1]]).outputs, ['the_print']);
+});
+
+test('room outputs: readers match by whole key, and the setting trigger does not read its own key', () => {
+    const f = fixtureScenario();
+    f.triggers.push({ id: 't_print', on: 'biometric_scan', where: { targetId: 'r' }, actions: [{ type: 'set_global', key: 'the_print', value: 'a' }] });
+    f.rooms.r.objects.push({ id: 'disp', type: 'notes', observationVariants: [{ condition: 'globalVars.the_print_log === "a"', value: 'x' }] });
+    assert.deepEqual(A.roomOutputs(A.indexScenario(f), 'r'), [], 'the_print_log is a different key');
+    f.triggers[1].condition = 'globalVars.the_print';
+    assert.deepEqual(A.roomOutputs(A.indexScenario(f), 'r'), [], 'the setter itself is not a reader');
+    f.triggers.push({ id: 't_read', on: 'global_variable_changed:the_print', actions: [] });
+    assert.deepEqual(A.roomOutputs(A.indexScenario(f), 'r'), ['the_print']);
+});
+
+test('access: a key id counts only when some lock asks for it, and a PIN matches as a whole token', () => {
+    const f = fixtureScenario();
+    f.rooms.r.objects.push({ id: 'door', type: 'safe', locked: true, lockType: 'pin', pin: '1403' });
+    const ix = A.indexScenario(f);
+    assert.ok(!A.givesAccess(ix, { id: 'x', type: 'key', key_id: 'decoy_key' }), 'a decoy key opens nothing');
+    f.rooms.r.objects.push({ id: 'door2', type: 'safe', locked: true, lockType: 'key', requires: 'real_key' });
+    assert.ok(A.givesAccess(A.indexScenario(f), { id: 'x', type: 'key', key_id: 'real_key' }));
+    assert.ok(A.givesAccess(ix, { id: 'x', type: 'notes', text: 'Code 1403 for the cellar' }));
+    assert.ok(!A.givesAccess(ix, { id: 'x', type: 'notes', text: 'Opens at 214035 hours' }), 'a PIN inside a longer number is not the PIN');
+});
+
+test('ambiguity: two objects that set one global, or two osint desks in a room, throw instead of taking the first', () => {
+    const f = fixtureScenario();
+    f.triggers.push({ id: 't_g', on: 'global_variable_changed:flag_x', actions: [{ type: 'grant_fact', fact: 'f_a_where' }] });
+    f.social.intelFacts.f_a_where.deduction.routes.push({ via: 'trigger', id: 't_g' });
+    const setter = (id) => ({ id, type: 'notes', onRead: { actions: [{ type: 'set_global', key: 'flag_x', value: true }] } });
+    f.rooms.r.objects.push(setter('s1'));
+    const route = f.social.intelFacts.f_a_where.deduction.routes.at(-1);
+    const cell = (x) => x.cellById.get('f_a_where');
+    try { A.objectOf(A.indexScenario(f), route, cell(A.indexScenario(f))); } catch (e) { assert.fail(`one setter should resolve: ${e.message}`); }
+    f.rooms.r.objects.push(setter('s2'));
+    const ix = A.indexScenario(f);
+    assert.throws(() => A.objectOf(ix, route, cell(ix)), /2 objects set "flag_x"/);
+    const g = fixtureScenario();
+    g.rooms.r.objects.push({ id: 'o1', type: 'osint-workstation' }, { id: 'o2', type: 'osint-workstation' });
+    const ig = A.indexScenario(g);
+    assert.throws(() => A.objectOf(ig, { via: 'osint', room: 'r' }, ig.cells[0]), /2 osint-workstations/);
 });
 
 test('one object is one id: an object route and a trigger route on the same container share it', () => {
@@ -321,8 +379,11 @@ test('contradiction: a hand that closes every route to the cells loses it, and a
     assert.equal(A.contradictable(ix, D, { id: 'h2', suspect: 'b', clue: 'room' }, hand()).false, false);
 });
 
-test('settling sets: a minimal set that reaches the safety cap throws instead of being cut off', () => {
+test('settling sets: a bounded search throws whenever it is cut short, even when no set reaches the bound', () => {
     const ix = A.indexScenario(fixtureScenario());
-    assert.ok(A.settlingSets(ix, D, 'a').sets.length > 0);
-    assert.throws(() => A.settlingSets(ix, D, 'a', 1), /safety cap/);
+    const full = A.settlingSets(ix, D, 'a');
+    assert.ok(full.sets.length > 0);
+    assert.equal(A.settlingSets(ix, D, 'a', ix.cells.length).sets.length, full.sets.length);
+    assert.throws(() => A.settlingSets(ix, D, 'a', ix.cells.length - 1), /cut short/);
+    assert.throws(() => A.settlingSets(ix, D, 'a', 1), /cut short/);
 });
