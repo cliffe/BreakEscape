@@ -26,6 +26,8 @@ export const WALK_FADE_MS = 400;
 export const WALK_VIEW_MARGIN = TILE_SIZE;
 export const WALK_LOAD_WAIT_MS = 3000;
 export const WALK_STALL_MS = 3000;       // no movement for this long: re-plan, then fall back to the fade
+export const WALK_PLAYER_BLOCK_MS = 800;   // held still this long with the player against it: re-path round the player
+export const WALK_PLAYER_BLOCK_PX = 44;    // centre to centre: the player's body is what holds it
 export const WALK_MAX_REPLANS = 4;        // walk-out re-plans after arriving in view
 export const WALK_RESPAWN_GAP_PX = 48;     // a stall re-spawn lands at least this far from the spawns already tried
 export const WALK_ARRIVE_PX = 10;         // a walk-in ends within this of its position (goToAndStay stops at 1 tile otherwise)
@@ -922,6 +924,25 @@ export function installNpcWalk(manager, env = {}) {
         onTimeout(w);   // the fade, reported as 'faded'
     }
 
+    /**
+     * A walker held still by the player's body (parked on its path) re-plans round the player
+     * after WALK_PLAYER_BLOCK_MS instead of waiting out the stall timer: otherwise the player's
+     * next tap lands on the visitor. The player's tile is avoided by the search; nobody passes
+     * through the player. Rate limited to one re-plan per WALK_PLAYER_BLOCK_MS.
+     */
+    function watchPlayerBlock(w, here, now) {
+        const b = w.behavior;
+        const pl = E.player();
+        const moving = b?.currentPath?.length > 0 || b?.pathFollowingActive;
+        if (!pl || !moving || typeof b.repathAroundPlayer !== 'function' || dist(here, pl) > WALK_PLAYER_BLOCK_PX) { w.blockRef = null; return; }
+        if (!w.blockRef || dist(here, w.blockRef.pos) > 3) { w.blockRef = { pos: here, since: now }; return; }
+        if (now - w.blockRef.since < WALK_PLAYER_BLOCK_MS) return;
+        w.blockRef.since = now;
+        w.playerRepaths = (w.playerRepaths || 0) + 1;
+        log(`${w.id}: held by the player for ${WALK_PLAYER_BLOCK_MS} ms, re-pathing round them (${w.playerRepaths})`);
+        b.repathAroundPlayer();
+    }
+
     function tick() {
         if (!walks.size) return;
         const now = E.now();
@@ -931,6 +952,7 @@ export function installNpcWalk(manager, env = {}) {
             if (w.phase !== 'walking') continue;
             openDoorsNear(w);
             const here = bodyPos(w.behavior);
+            watchPlayerBlock(w, here, now);
             if (!w.lastPos || dist(here, w.lastPos) > 3) { w.lastPos = here; w.lastMoveAt = now; }
             else if (now - w.lastMoveAt > WALK_STALL_MS) { w.lastMoveAt = now; onStall(w); continue; }
             if (w.dir !== 'out') continue;

@@ -469,6 +469,17 @@ export class NPCBehaviorManager {
      * @param {string} npcId - The NPC ID
      * @param {boolean} visible - True to show, false to hide
      */
+    /**
+     * The room the scenario lists the NPC in. A walk-out moves npc.roomId and behavior.roomId
+     * to the room she walked to; the server's update_npc_state! refuses a room that does not
+     * list her (npc_in_room?, access control), so state syncs name her scenario room.
+     */
+    scenarioRoomOf(npcId) {
+        const b = this.behaviors.get(npcId);
+        return b?.homeRoomId || window.npcManager?.getNPC(npcId)?.homeRoomId
+            || window.npcManager?.getNPC(npcId)?.roomId || null;
+    }
+
     setNPCVisible(npcId, visible) {
         // Always record the desired visibility on the NPC data so sprite creation
         // (room not yet loaded) honours it instead of behavior.initiallyHidden.
@@ -503,8 +514,9 @@ export class NPCBehaviorManager {
         const sprite = behavior?.sprite;
         if (!behavior || !sprite) {
             console.warn(`⚠️ setNPCVisible: no ${behavior ? 'sprite' : 'behavior'} for ${npcId} yet, recorded isVisible=${visible} for when it is created`);
-            if (npcData && window.RoomStateSync && npcData.roomId) {
-                window.RoomStateSync.updateNpcState(npcData.roomId, npcId, {
+            const syncRoom = this.scenarioRoomOf(npcId);
+            if (npcData && window.RoomStateSync && syncRoom) {
+                window.RoomStateSync.updateNpcState(syncRoom, npcId, {
                     isVisible: visible
                 }).catch(err => {
                     console.error('Failed to sync NPC visibility state to server:', err);
@@ -540,8 +552,9 @@ export class NPCBehaviorManager {
         
         // Sync NPC visibility state to server for persistence (like KO state)
         const npc = window.npcManager?.getNPC(npcId);
-        if (npc && window.RoomStateSync && npc.roomId) {
-            window.RoomStateSync.updateNpcState(npc.roomId, npcId, {
+        const syncRoom = this.scenarioRoomOf(npcId);
+        if (npc && window.RoomStateSync && syncRoom) {
+            window.RoomStateSync.updateNpcState(syncRoom, npcId, {
                 isVisible: visible
             }).catch(err => {
                 console.error('Failed to sync NPC visibility state to server:', err);
@@ -1490,7 +1503,7 @@ export class NPCBehavior {
                             console.log(`✅ [${this.npcId}] Recalculated path with ${path.length} waypoints after collision`);
                         } else {
                             console.warn(`⚠️ [${this.npcId}] Path recalculation failed after collision`);
-                            this._haltNearHeldGate();   // no path: stand if a held gate is near (door-gates heldGateNear)
+                            this._haltNoPath();   // no path: stand, never glide
                         }
                     }
                 );
@@ -1556,8 +1569,11 @@ export class NPCBehavior {
             // respect the retry backoff set after a failed path request.
             // With no path to follow she stands: a body left at its last walking velocity
             // glides through anything with no collider, a shut gate included (live game 19876)
-            if (this._pathfindingInProgress) { if (this.currentPath.length === 0) this._haltNearHeldGate(); return; }
-            if (this._pathRetryAfter > 0 && time < this._pathRetryAfter) { this._haltNearHeldGate(); return; }
+            if (this._pathfindingInProgress) { if (this.currentPath.length === 0) this._haltNoPath(); return; }
+            if (this._pathRetryAfter > 0 && time < this._pathRetryAfter) {
+                if (this.currentPath.length === 0 || !this.patrolTarget) this._haltNoPath();
+                return;
+            }
             this.chooseNewPatrolTarget(time);
             return;
         }
@@ -1823,7 +1839,7 @@ export class NPCBehavior {
                 this.pathFollowingActive = true;
             } else {
                 this._keepRouteLeg(target);
-                this._haltNearHeldGate();
+                this._haltNoPath();
                 this.currentPath = [];
                 this.patrolTarget = null;
                 this.pathFollowingActive = false;
@@ -2281,6 +2297,36 @@ export class NPCBehavior {
         search(held ? 'held' : 'moving');
     }
 
+    /**
+     * The player's body has held this walker still on its path (npc-walk.js watches for it):
+     * plan again round every moving body, the player's included, and follow that path. Unlike
+     * _requestDetour it does not depend on the look-ahead lane seeing the player, so a body
+     * pressed against the player from the side or at an angle is covered too. With no path round
+     * the player nothing changes: the walk's own stall and squeeze rules go on. Never opens the
+     * player's collider: the walker still cannot pass through the player.
+     * @returns {boolean} true when a re-plan was asked for
+     */
+    repathAroundPlayer() {
+        const pfm = this.pathfindingManager || window.pathfindingManager;
+        const target = this.patrolTarget;
+        if (!target || typeof pfm?.findWorldPath !== 'function' || this._pathfindingInProgress) return false;
+        const pos = this.npcBodyPos();
+        const from = pfm.findNearestWalkableStartCell?.(pos.x, pos.y) || pos;
+        this._pathfindingInProgress = true;
+        pfm.findWorldPath(from.x, from.y, target.x, target.y, (path) => {
+            this._pathfindingInProgress = false;
+            if (this.patrolTarget !== target) return;   // re-targeted meanwhile
+            if (path && path.length > 0) {
+                this.currentPath = path;
+                this.pathIndex = 0;
+                this.pathFollowingActive = true;
+                this._avoid = null;
+                console.log(`↪️ [${this.npcId}] Re-pathed round the player (${path.length} waypoints)`);
+            }
+        }, false, { avoidDynamic: { exceptSprite: this.sprite, includeHeld: false } });
+        return true;
+    }
+
     /** Options for the tight held-aware search (npc-pathfinding.js), with the needs room leash. */
     _tightOpts(rooms) {
         const o = { avoidDynamic: { exceptSprite: this.sprite, includeHeld: true, tight: true, laneHalf: AVOID_LANE_HALF_PX } };
@@ -2445,7 +2491,7 @@ export class NPCBehavior {
                     // (e.g. an NPC or object that was blocking a tile may have moved).
                     this._pathRetryAfter = this.clockNow() + 2000;
                     console.warn(`⚠️ [${this.npcId}] No path found to waypoint, will retry in 2s`);
-                    this._haltNearHeldGate();   // no path: stand if a held gate is near (door-gates heldGateNear)
+                    this._haltNoPath();   // no path: stand, never glide
                     this.currentPath = [];
                     this.patrolTarget = null;
                     this.pathFollowingActive = false;
@@ -2612,7 +2658,7 @@ export class NPCBehavior {
                     if (this._approachRouteGate(pathfindingManager, [currentSegment.room])) return;
                     console.warn(`⚠️ [${this.npcId}] Waypoint (${nextWaypoint.x}, ${nextWaypoint.y}) in ${currentSegment.room} unreachable, retrying in 2s`);
                     this._pathRetryAfter = this.clockNow() + 2000;
-                    this._haltNearHeldGate();   // no path: stand if a held gate is near (door-gates heldGateNear)
+                    this._haltNoPath();   // no path: stand, never glide
                     this.currentPath = [];
                     this.patrolTarget = null;
                     this.pathFollowingActive = false;
@@ -2664,7 +2710,7 @@ export class NPCBehavior {
                 this.pathIndex = 0;
                 this.pathFollowingActive = true;
             } else {
-                this._haltNearHeldGate();
+                this._haltNoPath();
                 this._pathRetryAfter = this.clockNow() + 2000;
                 this.currentPath = [];
                 this.patrolTarget = null;
@@ -2708,11 +2754,19 @@ export class NPCBehavior {
         if (typeof gates?.heldGateNear !== 'function') return false;
         // A scripted walk (walk-in/walk-out) is not held: it behaves as it did before gate-hold
         if (this._walk) return false;
-        // Known limit (GATE_HOLD review m4): only a held gate halts a no-path glide. Everywhere
-        // else a failed replan still keeps the last velocity for the retry back-off; BE0's
-        // re-path fix covers the general case.
+        // Every no-path branch now halts through _haltNoPath(); this stays as the held-gate query.
         const { x, y } = this.npcBodyPos();
         if (!gates.heldGateNear(this.npcId, { x, y })) return false;
+        this._haltForRoute();
+        return true;
+    }
+
+    /**
+     * No path to follow, for any NPC: zero the body. A body left on its last walking velocity
+     * glides through anything with no collider (a shut gate, a closed door) for the 2 s retry
+     * back-off (GATE_HOLD review m4). Replaces the held-gate-only halt.
+     */
+    _haltNoPath() {
         this._haltForRoute();
         return true;
     }
