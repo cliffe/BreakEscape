@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const {
-    rectInView, npcRectAt, bfsOutOfView, viewGap, doorsOfRoom, doorUsable, inRoomBounds, roomAt, placeBody
+    rectInView, npcRectAt, bfsOutOfView, nearestWalkableInRoom, mouthIsPocket, viewGap, doorsOfRoom, doorUsable, inRoomBounds, roomAt, placeBody
 } = await import('../../public/break_escape/js/systems/npc-walk.js');
 
 const view = { x: 0, y: 0, width: 300, height: 320 };
@@ -239,4 +239,93 @@ test('spawn search: avoidWalls skips the wall bands (north two rows, one tile el
     assert.ok(clear && inRoomFloor(room, clear.x, clear.y));
     const none = bfsOutOfView({ grid: grid(80, 40, (cx, cy) => cy >= 8), gridBounds, start, roomBounds: room, isOutOfView: outOf(view2), avoidWalls: true });
     assert.equal(none, null, 'a room whose only reachable cells are band cells gives none (the caller fades in)');
+});
+
+test('spawn pocket: a shut door blocks its lane, the snapped mouth lands in the wall seam, and the far-side start escapes it', () => {
+    // ca12_visitor_tailgater: rooms meet at x 320. Walls x 280-303 and 336-359 leave a walkable 32 px seam
+    // (x 304-335) between them; the door lane (y 72-103) is blocked across both walls while the door is shut.
+    const g = grid(80, 40, (cx, cy) => {
+        const x = cx * 8;
+        const wall = (x >= 280 && x < 304) || (x >= 336 && x < 360);
+        const lane = cy >= 9 && cy <= 12 && x >= 280 && x < 360;
+        return wall || lane;
+    });
+    const view1 = { x: 0, y: 0, width: 300, height: 320 };
+    const seamMouth = { x: 308, y: 108 };   // what findNearestWalkableWorldCell gives for the door point
+    assert.equal(bfsOutOfView({ grid: g, gridBounds, start: seamMouth, roomBounds: dock, isOutOfView: outOf(view1), avoidWalls: true }), null,
+        'a search from inside the seam finds no spawn (the old behaviour: doorway fade into the pocket)');
+    const far = nearestWalkableInRoom({ grid: g, gridBounds, x: 304, y: 80, roomBounds: dock });
+    assert.ok(far, 'a far-side start exists');
+    assert.ok(far.x >= 360, `on the lobby floor, past the wall band (got ${far.x})`);
+    const cell = bfsOutOfView({ grid: g, gridBounds, start: far, roomBounds: dock, isOutOfView: outOf(view1), avoidWalls: true });
+    assert.ok(cell, 'the search from the far side finds a spawn');
+    assert.ok(cell.x >= 360, 'spawn is on the floor, not in the seam');
+});
+
+test('nearestWalkableInRoom: nothing within the radius or no room is null', () => {
+    const blocked = grid(80, 40, () => true);
+    assert.equal(nearestWalkableInRoom({ grid: blocked, gridBounds, x: 340, y: 100, roomBounds: dock }), null);
+    assert.equal(nearestWalkableInRoom({ grid: grid(80, 40), gridBounds, x: 340, y: 100, roomBounds: null }), null);
+    assert.equal(nearestWalkableInRoom({ grid: grid(80, 40), gridBounds, x: 100, y: 100, roomBounds: dock }), null, 'dock floor is out of the radius');
+});
+
+const hallB = { worldX: 0, worldY: 0, mapWidth: 10, mapHeight: 10 };
+const seamGrid = () => grid(80, 40, (cx, cy) => {
+    const x = cx * 8;
+    return (x >= 280 && x < 304) || (x >= 336 && x < 360) || (cy >= 9 && cy <= 12 && x >= 280 && x < 360);
+});
+
+test('mouthIsPocket: the seam behind a shut door is a pocket, an open door joins it to the floor, a plain door mouth is not', () => {
+    assert.equal(mouthIsPocket({ grid: seamGrid(), gridBounds, start: { x: 308, y: 108 }, floors: [hallB, dock] }), true, 'seam cell');
+    // open door: the lane is clear, so the seam reaches the hall floor
+    const open = grid(80, 40, (cx, cy) => { const x = cx * 8; return ((x >= 280 && x < 304) || (x >= 336 && x < 360)) && !(cy >= 9 && cy <= 12); });
+    assert.equal(mouthIsPocket({ grid: open, gridBounds, start: { x: 308, y: 108 }, floors: [hallB, dock] }), false, 'open lane');
+    assert.equal(mouthIsPocket({ grid: grid(80, 40), gridBounds, start: { x: 320, y: 160 }, floors: [hallB, dock] }), false, 'open ground');
+    assert.equal(mouthIsPocket({ grid: null, gridBounds, start: { x: 1, y: 1 }, floors: [dock] }), false, 'no grid is not a pocket');
+});
+
+test('island: an open door whose far side is walled off by furniture is not a pocket, so no far-side island spawn is taken', () => {
+    // door open (lane clear into the hall), but a desk line walls the dock side of the seam
+    const g = grid(80, 40, (cx, cy) => {
+        const x = cx * 8;
+        return ((x >= 280 && x < 304) || (x >= 336 && x < 360)) && !(cy >= 9 && cy <= 12) || (x >= 336 && x < 372 && cy >= 9 && cy <= 12);
+    });
+    assert.equal(mouthIsPocket({ grid: g, gridBounds, start: { x: 308, y: 108 }, floors: [hallB, dock] }), false, 'the mouth reaches the hall floor');
+});
+
+test('mouthIsPocket: a seam that leaks into the void is still a pocket (the search is bounded by the two rooms, not a cell count)', () => {
+    // 400 x 400 cells of open void round the rooms; hall and dock walls and a blocked ring (cy 39-41) keep the rooms shut,
+    // except the seam column x 304-335, which runs out through the ring into the void.
+    const gb = { minX: 0, minY: 0, cols: 400, rows: 400, step: 8 };
+    const g = grid(400, 400, (cx, cy) => {
+        const x = cx * 8, seam = x >= 304 && x < 336;
+        if (cy < 40 && ((x >= 280 && x < 304) || (x >= 336 && x < 360) || x >= 608)) return true;   // the wall bands and the dock's east wall
+        return cy >= 39 && cy <= 41 && x < 640 && !seam;                                // the ring under the rooms
+    });
+    for (let cy = 9; cy <= 12; cy++) for (let cx = 35; cx < 45; cx++) g[cy][cx] = 1;     // the shut lane across the seam
+    assert.equal(mouthIsPocket({ grid: g, gridBounds: gb, start: { x: 308, y: 108 }, floors: [hallB, dock] }), true,
+        'bounded by the rooms: the leak is a pocket (a cell cap would call 100k void cells open)');
+});
+
+test('mouthIsPocket: a north or south seam, shut lane versus open lane', () => {
+    // hall above (y 0-319), lobby below (worldY 320, floor from y 384). Seam rows y 320-351 between the bands.
+    const lobby = { worldX: 0, worldY: 320, mapWidth: 10, mapHeight: 10 };
+    const gb = { minX: 0, minY: 0, cols: 40, rows: 80, step: 8 };
+    const mk = (shut) => grid(40, 80, (cx, cy) => {
+        const band = (cy >= 36 && cy <= 39) || (cy >= 44 && cy <= 47);
+        const lane = cx >= 18 && cx <= 21 && cy >= 36 && cy <= 47;
+        return lane ? shut : band;
+    });
+    assert.equal(mouthIsPocket({ grid: mk(true), gridBounds: gb, start: { x: 200, y: 324 }, floors: [hallB, lobby] }), true, 'shut lane: pocket');
+    assert.equal(mouthIsPocket({ grid: mk(false), gridBounds: gb, start: { x: 200, y: 324 }, floors: [hallB, lobby] }), false, 'open lane reaches the hall floor');
+});
+
+test('south door: the far floor sits further than 4 tiles from the door point, and is still found', () => {
+    // hall above, lobby below (worldY 320). Door at y 288; lobby floor starts at y 384, its first four rows blocked by props
+    const lobby = { worldX: 0, worldY: 320, mapWidth: 10, mapHeight: 10 };
+    const gb = { minX: 0, minY: 0, cols: 40, rows: 80, step: 8 };
+    // rows 48-55 are y 384-447 (floor); block the first four rows (y 384-415) so the nearest floor cell is 130+ px away
+    const g2 = grid(40, 80, (cx, cy) => cy >= 48 && cy < 52);
+    const c = nearestWalkableInRoom({ grid: g2, gridBounds: gb, x: 160, y: 288, roomBounds: lobby });
+    assert.ok(c && c.y >= 416 && c.y <= 288 + 5 * 32, `found on the lobby floor (got ${JSON.stringify(c)})`);
 });

@@ -84,7 +84,7 @@ const HELPERS = ['findObjectsAtPosition',
     'findNPCsAtPosition', 'findNPCAtPosition', 'findDoorAtPosition', 'allNpcSprites', 'npcBesidePlayer',
     'standPointDeps', 'isSeatOrSwivel', 'hitStackKey', 'playerAtFeet', 'inReachFrom', 'inReachNow',
     'feetWithin', 'standsInsideNpc', 'stillThere', 'roomHasActiveHostile', 'walkToDoor', 'showTapMenu', 'tapWalkBlocked',
-    'tapWalkStoppedShort', 'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'tappedScreenBox'];
+    'tapWalkStoppedShort', 'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'tappedScreenBox'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
     'isObjectInInteractionRange', 'sameRoomFrom', 'playerFeet', 'wallClearFrom', 'findClearStandPoint',
     'movePlayerToPoint', 'facePlayerToward', 'startHoldWalk', 'showInteractionMenu', 'isInteractionMenuOpen',
@@ -98,7 +98,7 @@ const IMPORTS = { ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'
 const IMPORT_NAMES = ['tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'overlapStandPoint', 'overlapRetryTarget',
-    'seatsGiveWay', 'occupantUnderTap', 'npcStandPoint'];
+    'seatsGiveWay', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides'];
 const body = [
     ...HELPERS.map(fnSource),
     stmtSource('const pendingTapUse = createPendingTapUse({'),
@@ -1651,4 +1651,104 @@ test('far door 8: a walk that keeps moving without progress is told it is blocke
     assert.ok(w.log.some(l => l.startsWith('alert:') && l.includes("in the way")), w.log.join());
     assert.ok(!w.log.includes('door:door1'));
     assert.equal(w.pendingDoorUse.get(), null);
+});
+
+// ── tap on a person: the all-sides stand wiring in walkTowardNpc (R1 m4). Reverting game.js to a plain
+// movePlayerToPoint(stand) must fail these ──
+function standWorld({ blocked = [], berth = [], lineClear = true, hostile = [], feet = { x: 164, y: 320 }, seatedKeys = [], start = null, roomOf }) {
+    const COLS = 60, ROWS = 60, STEP = 8;
+    const grid = Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
+    for (const [x0, y0, x1, y1] of blocked) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) grid[y][x] = 1;
+    const player = { x: feet.x, y: feet.y };
+    const ben = npc('ben', 164, 160, { depth: 80 });
+    const w = world({ player, npcs: [ben], hostile, ...(roomOf ? { roomOf } : {}) });
+    w.win.pathfindingManager = {
+        worldGrid: grid, worldGridBounds: { minX: 0, minY: 0, cols: COLS, rows: ROWS, step: STEP },
+        _npcBerthBoxes: () => berth, hasPlayerLineOfSight: () => lineClear,
+        findNearestWalkableStartCell: (x, y) => start || ({ x, y }), seatedCellKeys: () => new Set(seatedKeys)
+    };
+    return { w, ben };
+}
+const walkTarget = (log) => { const m = log.find(l => l.startsWith('walk:')).slice(5).split(',').map(Number); return { x: m[0], y: m[1] }; };
+const NPC_FIGURE = [164, 160];
+
+test('stand wiring: open floor walks to the line stand and the all-sides search stays silent', () => {
+    const { w } = standWorld({});
+    w.tap(...NPC_FIGURE);
+    const t = walkTarget(w.log);
+    assert.equal(w.win.__npcStandAllSides.alt, null);
+    assert.ok(Math.abs(t.x - 164) <= 1 && Math.abs(t.y - 182) <= 1, `the line stand 22px south of her: ${t.x},${t.y}`);
+    assert.ok(!w.state.moveOpts?.arrival, 'default arrival');
+});
+
+test('stand wiring: a table on the line moves the walk to an open cell round the table, in range', () => {
+    // Table south of her (rows 21-27, cols 8-32): the line stand (row 23) is in it
+    const { w } = standWorld({ blocked: [[8, 21, 32, 27]] });
+    w.tap(...NPC_FIGURE);
+    const t = walkTarget(w.log);
+    const alt = w.win.__npcStandAllSides.alt;
+    assert.ok(alt, 'the search found a stand');
+    assert.deepEqual(t, { x: Math.round(alt.x), y: Math.round(alt.y) }, 'the walk goes to it, not to the line stand');
+    assert.notDeepEqual(t, { x: Math.round(w.win.__npcStandAllSides.line.x), y: Math.round(w.win.__npcStandAllSides.line.y) });
+    assert.ok(Math.hypot(t.x - 164, t.y - 160) <= 30, 'inside talk range of her');
+});
+
+test('stand wiring: a counter with a gap: the 23-30px cell straight across wins, walked with arrival 2', () => {
+    // The reviewer's R1 M1 grid: counter rows 21-22 from col 5 to 40; the gap lies at col 41 and beyond
+    const { w } = standWorld({ blocked: [[5, 21, 40, 22]] });
+    w.tap(...NPC_FIGURE);
+    const t = walkTarget(w.log);
+    assert.ok(t.y > 182, `a cell south of the counter, not behind it: ${t.x},${t.y}`);
+    assert.equal(w.state.moveOpts?.arrival, 2);
+});
+
+test('stand wiring: a line stand in her berth with no direct line is searched, with a direct line it is kept', () => {
+    const berth = [{ cx1: 17, cy1: 18, cx2: 24, cy2: 24 }];
+    const blockedLine = standWorld({ berth, lineClear: false });
+    blockedLine.w.tap(...NPC_FIGURE);
+    assert.ok(blockedLine.w.win.__npcStandAllSides.alt, 'berth and no line: a stand is searched');
+    const clear = standWorld({ berth, lineClear: true });
+    clear.w.tap(...NPC_FIGURE);
+    assert.equal(clear.w.win.__npcStandAllSides.alt, null);
+});
+
+test('stand wiring: a hostile is not walked round a counter (the line stand is kept)', () => {
+    const { w } = standWorld({ blocked: [[8, 21, 32, 27]], hostile: ['ben'] });
+    w.tap(...NPC_FIGURE);
+    assert.equal(w.win.__npcStandAllSides.alt, null);
+});
+
+test('stand wiring: a seated chair cell is never the stand', () => {
+    const seatedKeys = [];
+    for (let y = 21; y <= 27; y++) for (let x = 8; x <= 32; x++) seatedKeys.push(`${x},${y}`);
+    const { w } = standWorld({ blocked: [[8, 21, 32, 27]], seatedKeys });
+    w.tap(...NPC_FIGURE);
+    const alt = w.win.__npcStandAllSides.alt;
+    assert.ok(alt);
+    assert.ok(!seatedKeys.includes(`${Math.floor(alt.x / 8)},${Math.floor(alt.y / 8)}`));
+});
+
+test('R2 m2 stand wiring: seat cells that are open in the grid are still never the stand (seated passed through)', () => {
+    const seatedKeys = [];
+    for (let y = 21; y <= 27; y++) for (let x = 8; x <= 32; x++) seatedKeys.push(`${x},${y}`);
+    const { w } = standWorld({ seatedKeys });   // no grid block: the line stand (row 23) is open floor but seated
+    w.tap(...NPC_FIGURE);
+    const alt = w.win.__npcStandAllSides.alt;
+    assert.ok(alt, 'the seated line stand is searched, not kept');
+    assert.ok(!seatedKeys.includes(`${Math.floor(alt.x / 8)},${Math.floor(alt.y / 8)}`));
+});
+
+test('R2 m2 stand wiring: an NPC in another room is not walked round a counter', () => {
+    const { w } = standWorld({ blocked: [[8, 21, 32, 27]], roomOf: (t) => (t.npcId ? 'r2' : 'r1') });
+    w.tap(...NPC_FIGURE);
+    assert.equal(w.win.__npcStandAllSides.alt, null);
+});
+
+test('R2 m2 stand wiring: the walk start from the pathfinder steers the stand', () => {
+    const west = standWorld({ blocked: [[8, 21, 32, 27]], start: { x: 20, y: 196 } });
+    west.w.tap(...NPC_FIGURE);
+    const east = standWorld({ blocked: [[8, 21, 32, 27]], start: { x: 300, y: 196 } });
+    east.w.tap(...NPC_FIGURE);
+    assert.ok(west.w.win.__npcStandAllSides.alt.x < 164, 'west start: west stand');
+    assert.ok(east.w.win.__npcStandAllSides.alt.x > 164, 'east start: east stand');
 });
