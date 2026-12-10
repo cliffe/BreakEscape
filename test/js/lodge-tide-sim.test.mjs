@@ -14,6 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { freshState, levelOf, driftOf, applySource, tick, readout } from '../../public/break_escape/js/systems/doom-model.js';
+import { COMBAT_CONFIG } from '../../public/break_escape/js/config/combat-config.js';
 import { evaluateActionCondition } from '../../public/break_escape/js/utils/global-condition.js';
 import { hostileMayChase, resolveChaseRange } from '../../public/break_escape/js/systems/npc-chase-leash.js';
 import { resolveObjectField } from '../../public/break_escape/js/utils/conditional-text.js';
@@ -741,14 +742,14 @@ test('worst-case fallbacks: every switch renders, defaults match the plan, and e
     assert.ok(Object.values(MANIFEST).every((id) => npcOf(near, id).behavior.hostile.aggroDistance === 160));
     assert.deepEqual(one('<% fb_doormen = 2 %>', '<% fb_doormen = 0 %>').triggers.filter((t) => /stage_door/.test(t.id)), []);
     assert.deepEqual(rowsOf(one('<% fb_doormen = 2 %>', '<% fb_doormen = 0 %>')).filter((id) => /doorman/.test(id)), []);
-    const crowd = one('<% fb_crowd_damage = 2 %>', '<% fb_crowd_damage = 5 %>').rooms.lodge_undercroft.npcs.filter((n) => /doorman|robed_figure/.test(n.id));
+    const crowd = one('<% fb_crowd_damage = 3 %>', '<% fb_crowd_damage = 5 %>').rooms.lodge_undercroft.npcs.filter((n) => /doorman|robed_figure/.test(n.id));
     assert.ok(crowd.length === 4 && crowd.every((n) => n.behavior.hostile.attackDamage === 5));
     const fired = one('<% fb_backfire_damage = 4 %>', '<% fb_backfire_damage = 6 %>');
     assert.deepEqual(['ded_l_backfire_a', 'ded_l_backfire_b'].map((id) => npcOf(fired, id).behavior.hostile.attackDamage), [6, 6]);
     const fast = one('<% fb_crowd_speed = 100 %>', '<% fb_crowd_speed = 145 %>');
     assert.ok(fast.rooms.lodge_undercroft.npcs.filter((n) => !/manifest/.test(n.id)).every((n) => n.behavior.hostile.chaseSpeed === 145));
-    assert.deepEqual(sc.playerRegen, { delayMs: 5000, tickMs: 1000, hpPerTick: 2, capFraction: 0.8 });
-    assert.equal(one("<% fb_regen = { 'delayMs' => 5000, 'tickMs' => 1000, 'hpPerTick' => 2, 'capFraction' => 0.8 } %>", '<% fb_regen = nil %>').playerRegen, undefined);
+    assert.deepEqual(sc.playerRegen, { delayMs: 6000, tickMs: 1000, hpPerTick: 1, capFraction: 0.6 });
+    assert.equal(one("<% fb_regen = { 'delayMs' => 6000, 'tickMs' => 1000, 'hpPerTick' => 1, 'capFraction' => 0.6 } %>", '<% fb_regen = nil %>').playerRegen, undefined);
     // fb_staged = false is the old shape: every figure at Finish by its onClose row, no stage triggers, the old wake distance
     const old = one('<% fb_staged = true %>', '<% fb_staged = false %>');
     assert.deepEqual(rowsOf(old).filter((id) => /doorman|figure_|backfire/.test(id)).sort(),
@@ -1082,10 +1083,23 @@ const DAGON_MULT = 1.875; // every Dreamer tier's HP over the old 45/80/140/160 
 const pressesFor = (hp) => { let d = 0, n = 0; while (d < hp) { d += COMBO[n % 3]; n++; } return n; };
 const ttk = (hp) => pressesFor(hp) / 0.7;
 const hostileOf = (id) => UNDER.npcs.find((n) => n.id === id).behavior.hostile;
-function groupCost(ids) { // all of the group at once, killed one by one, the hardest hitter last
-    const list = ids.map((id) => ({ dps: hostileOf(id).attackDamage / 2, t: ttk(hostileOf(id).startHP || hostileOf(id).maxHP) })).sort((a, b) => a.dps - b.dps);
-    let clock = 0, cost = 0;
-    for (const f of list) { clock += f.t; cost += f.dps * clock; }
+// Slice 6: each NPC swings once per its own attackCooldown (engine default 2000), and at most the scenario's `combat.maxAttackers` (the dial's
+// standard value, 2, when the scenario sets none) hold a melee wind-up at once (attack-tokens.js). The group is killed weakest-hitter first, so
+// while one dies the attackers are the hardest hitters still standing, capped at maxAttackers. A lone NPC's dps is damage per cooldown second.
+const DEFAULT_COOLDOWN_MS = 2000;
+const MAX_ATTACKERS = (sc.combat && sc.combat.maxAttackers) || COMBAT_CONFIG.fightDifficulty.standard.maxAttackers;
+const dpsOf = (id) => hostileOf(id).attackDamage / ((hostileOf(id).attackCooldown || DEFAULT_COOLDOWN_MS) / 1000);
+function burstOf(ids) { // the most HP/s that can land at once: the hardest hitters, capped at maxAttackers
+    return ids.map(dpsOf).sort((a, b) => b - a).slice(0, MAX_ATTACKERS).reduce((s, d) => s + d, 0);
+}
+function groupCost(ids) { // killed one by one, the weakest hitter first; only maxAttackers of those still up are swinging
+    const alive = ids.map((id) => ({ dps: dpsOf(id), t: ttk(hostileOf(id).startHP || hostileOf(id).maxHP) })).sort((a, b) => a.dps - b.dps);
+    let cost = 0;
+    while (alive.length) {
+        const f = alive.shift(); // this one dies after f.t seconds; the rest of the group still swings meanwhile
+        const swinging = [f, ...alive].sort((a, b) => b.dps - a.dps).slice(0, MAX_ATTACKERS);
+        cost += swinging.reduce((s, x) => s + x.dps, 0) * f.t;
+    }
     return cost;
 }
 function dreamerCost(id, { dodge = false } = {}) {
@@ -1099,6 +1113,9 @@ const STAGES = { doormen: ['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2'], fi
 test('worst-case arithmetic: no stage alone is a KO; the stands worst case is under two bars (at most one KO, KO\'d foes stay down) and still costs most of one', () => {
     assert.deepEqual([pressesFor(30), pressesFor(40), pressesFor(80), pressesFor(140), pressesFor(160)], [3, 3, 6, 10, 12]);
     const stages = Object.values(STAGES).map(groupCost);
+    // Slice 6 ceilings, recomputed with the cooldown and maxAttackers model: the crowd stages (3 a swing, 2.4 s, 30 HP) come to 3 x 4.29 s x 3 / 2.4 = 16.1 HP,
+    // under 30; the sent stage is unchanged at 34.3. With the crowd at 5 a swing the careful stands run was 116 HP (over one bar), so the plan's 5 became 3, the
+    // highest whole value that holds the invariant (careful 95). The invariants themselves are untouched.
     // the cult penalty's tougher backfire figures (50 HP, 4 a swing): their stage is the one over 30, still under 35 (34.3)
     for (const [name, ids] of Object.entries(STAGES)) {
         const c = groupCost(ids);
@@ -1126,7 +1143,8 @@ test('worst-case arithmetic: no stage alone is a KO; the stands worst case is un
     // Part 5 run 1, the old shape: seven at once (the burst the persona met)
     const oldBurst = [...STAGES.doormen, ...STAGES.figures].length * (2 / 2) + 2 * (6 / 2) + 8 / 2;
     assert.ok(oldBurst >= 14, `old pile-up ${oldBurst} HP/s`);
-    const worstStageBurst = Math.max(...Object.values(STAGES).map((ids) => ids.reduce((s, id) => s + hostileOf(id).attackDamage / 2, 0)), hostileOf('ded_l_manifest_stands').attackDamage / 2);
+    // slice 6: the burst reads each NPC's own cooldown and caps the swingers at maxAttackers (2 on standard), so the crowd's 3 a swing at 2.4 s is 2.5 HP/s
+    const worstStageBurst = Math.max(...Object.values(STAGES).map(burstOf), dpsOf('ded_l_manifest_stands'));
     assert.ok(worstStageBurst <= 4, `the most that hits at once now is ${worstStageBurst} HP/s (the two backfires, 4 a swing since the cult penalty)`);
 });
 test('the credits status row does not say COMPLETE: the cyber theme default is overridden in both places the lodge opens the credits', () => {

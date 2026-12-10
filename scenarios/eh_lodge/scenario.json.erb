@@ -49,7 +49,9 @@
 <% fb_figures = 2 %>            <%# robed figures for unnamed cultists, 0 to 2 (one per cultist missed): figure_1 at deduction_missed >= 1, figure_2 at >= 2 %>
 <% fb_deep = 3 %>              <%# deep ones that rise from the font before Dagon wakes, 0 to 3: deep_N is there only when eh_lodge_wrong_calls >= N (one per wrong call) %>
 <% fb_doormen = 2 %>            <%# doormen at the stair foot when the robes latch, 0 to 2 %>
-<% fb_crowd_damage = 2 %>       <%# attackDamage of every doorman and robed figure; was 5 before live run 2 %>
+<% fb_crowd_damage = 3 %>       <%# attackDamage of every doorman and robed figure; was 5 before live run 2, then 2 (a swing that never mattered); 3 in combat slice 6 (plan said 5: at 5 the lodge tide sim put the careful stands run at 116 HP, over one bar; 3 is the highest whole value that keeps it under, 95), now that swings are readable, blockable and capped at maxAttackers %>
+<% fb_crowd_cooldown = 2400 %>   <%# attackCooldown (ms) of every doorman and robed figure; was the engine default 2000; a slower swing is what a brawler crowd gives the player time to answer %>
+<% fb_deep_damage = 7 %>        <%# attackDamage of the deep ones (ded_l_deep_1 to _3, sluggers: slow, heavy, one punishes a wrong call); they used fb_crowd_damage (2) before combat slice 6 %>
 <% fb_backfire_damage = 4 %>    <%# attackDamage of the two backfire figures (was 6; Part 5 run 1; 3 until the cult penalty, CULT_PENALTY_PLAN §2) %>
 <% fb_crowd_speed = 100 %>      <%# chaseSpeed of the doormen and figures (engine default 145; the player walks at 150): they can be seen coming and out-walked %>
 <% fb_dagon_hp = { 'dim' => 85, 'dim_start' => 55, 'waking' => 150, 'risen' => 260, 'stands' => 300 } %>  <%# Dagon boss fight (owner: "much more health, as a boss"; BE0 combat plan slice 5: 300 or more on the strongest tier for a 60-75 s fight with good play once the phases land). Old 45 (starts 30) / 80 / 140 / 160, now about x1.875 on every tier. Measured live under the current engine (tmp/handover/eh/proofs/dagon-hp): mashing F once punches land does about 20 HP/s to Dagon (jab 10, jab 10, cross 25; its swings are cancelled), so the strongest tier is about 15 s of landing punches until the phases, guarded style and poise arrive. %>
@@ -61,7 +63,7 @@
 <% fb_ring_radius = 2 %>        <%# tiles: every Dreamer tier's ring (was 3, which met both corner walls of the Dreamer's corner); 2 tiles is about 0.43 s of walking to leave, inside the wind-up %>
 <% fb_sea_hold = true %>        <%# true (L7 follow-ups S2): the doormen stand at the stair foot, in the south-west corner, 4 or more tiles from the tide gate and the Dreamer's fight, so a player who comes in by the sea door never wakes them (the stair foot is the only place their 3.5-tile wake reaches). false: the old posts, mid-floor, which the gate and the circle fight were within 3 tiles of %>
 <% fb_free_ward = false %>      <%# true: the ward is up on entering the undercroft in the rite tier, whatever Hargreaves's favour did %>
-<% fb_regen = { 'delayMs' => 5000, 'tickMs' => 1000, 'hpPerTick' => 2, 'capFraction' => 0.8 } %> <%# out-of-combat regen (engine default: 10 s delay, 1 HP per 2 s, to 50 %); nil keeps the engine default %>
+<% fb_regen = { 'delayMs' => 6000, 'tickMs' => 1000, 'hpPerTick' => 1, 'capFraction' => 0.6 } %> <%# out-of-combat regen (engine default: 10 s delay, 1 HP per 2 s, to 50 %); was delayMs 5000, hpPerTick 2, capFraction 0.8 until combat slice 6, which trims it so chip damage counts (still kinder than the engine default); nil keeps the engine default %>
 <%# The cult penalty (CULT_PENALTY_PLAN final, 24435d3fe; owner answers 3 Dec: route a, lost scoring a, right-name tide a, fed threshold a).
     M = deduction_wrong_calls + deduction_missed + eh_end_a + eh_end_b (a cultist's favour). At M >= cp_fed_at the rite is complete when the player goes
     below: onClose sets lodge_fed (server-written), no crowd and no tier is revealed, and t_lodge_fed_scene raises the non-hostile fifth stage at
@@ -3240,7 +3242,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
           "globalVarOnKO": "lodge_ko_doorman_1",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 3.6, "y": 2.8, "dwellTime": 500 } ] }<% end %> }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "attackCooldown": <%= fb_crowd_cooldown %>, "fightStyle": "brawler", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 3.6, "y": 2.8, "dwellTime": 500 } ] }<% end %> }
         },
         {
           "id": "ded_l_robed_doorman_2",
@@ -3251,7 +3253,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
           "globalVarOnKO": "lodge_ko_doorman_2",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 3.1, "y": 3.6, "dwellTime": 500 } ] }<% end %> }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "attackCooldown": <%= fb_crowd_cooldown %>, "fightStyle": "brawler", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 3.1, "y": 3.6, "dwellTime": 500 } ] }<% end %> }
         },
         {
           "id": "ded_l_robed_figure_1",
@@ -3262,7 +3264,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "figure",
           "globalVarOnKO": "lodge_ko_figure_1",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "attackCooldown": <%= fb_crowd_cooldown %>, "fightStyle": "brawler", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
         {
           "id": "ded_l_robed_figure_2",
@@ -3273,7 +3275,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "figure",
           "globalVarOnKO": "lodge_ko_figure_2",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "attackCooldown": <%= fb_crowd_cooldown %>, "fightStyle": "brawler", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
         {
           "id": "ded_l_backfire_a",
@@ -3284,7 +3286,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "backfire",
           "globalVarOnKO": "lodge_ko_backfire_a",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_backfire_damage %>, "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_backfire_damage %>, "fightStyle": "guarded", "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
         {
           "id": "ded_l_backfire_b",
@@ -3295,7 +3297,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "backfire",
           "globalVarOnKO": "lodge_ko_backfire_b",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_backfire_damage %>, "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_backfire_damage %>, "fightStyle": "guarded", "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
 <% if fb_staged && fb_deep >= 1 %><% if fb_deep >= 1 %>        {
           "id": "ded_l_deep_1",
@@ -3305,7 +3307,7 @@
           "position": { "x": 8.5, "y": 3.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_deep_1",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
         },
 <% end %><% if fb_deep >= 2 %>        {
           "id": "ded_l_deep_2",
@@ -3315,7 +3317,7 @@
           "position": { "x": 11.5, "y": 3.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_deep_2",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
         },
 <% end %><% if fb_deep >= 3 %>        {
           "id": "ded_l_deep_3",
@@ -3325,7 +3327,7 @@
           "position": { "x": 14.5, "y": 3.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_deep_3",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
         },
 <% end %><% end %>        {
           "id": "ded_l_manifest_dim",
