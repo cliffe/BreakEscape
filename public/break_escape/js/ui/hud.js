@@ -266,6 +266,15 @@ export class PlayerHUD {
     };
   }
 
+  /** Grey the block button while the parry is locked out (blocking still works). */
+  updateParryLock() {
+    if (!this.blockButton) return;
+    const locked = window.playerCombat?.parryLocked?.() === true;
+    if (this._parryLocked === locked) return;
+    this._parryLocked = locked;
+    this.blockButton.classList.toggle('parry-locked', locked);
+  }
+
   /** Show the guard strain as lit pips (a quarter each); hidden at 0. */
   updateStrain() {
     if (!this.strainStrip) return;
@@ -314,6 +323,7 @@ export class PlayerHUD {
   update() {
     this._syncBlockLook?.();
     this.updateStrain();
+    this.updateParryLock();
     // No fight buttons over the knockout screen
     if (this.combatButtons) {
       const hide = window.playerHealth?.isKO?.() === true;

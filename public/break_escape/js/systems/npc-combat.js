@@ -657,9 +657,11 @@ export class NPCCombat {
     console.log(`🥊 ${npcId} starting attack sequence, added to attacking set (size: ${this.npcAttacking.size})`);
     
     this.attackCount.set(npcId, (this.attackCount.get(npcId) || 0) + 1);
-    // Bystander: the next swing may start one attackCooldown after this one started (start to start, as before the rework)
+    // Bystander: the next swing may start one attackCooldown after this one started (start to start, as before the rework),
+    // with the same seeded jitter an authored NPC's rest has, so a metronome tapper cannot lock onto a fixed 2000 ms (R2 m3)
     if (this.isBystander(npcId)) {
-      this.restUntil.set(npcId, this.sceneNow() + (state?.attackCooldown ?? COMBAT_CONFIG.npc.defaultAttackCooldown));
+      const cooldown = state?.attackCooldown ?? COMBAT_CONFIG.npc.defaultAttackCooldown;
+      this.restUntil.set(npcId, this.sceneNow() + Math.round(cooldown * restJitterFactor(npcId, this.attackCount.get(npcId) || 0, COMBAT_CONFIG.npc.restJitter)));
     }
 
     // Show telegraph, as long as the NPC's style winds up for

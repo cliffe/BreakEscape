@@ -283,6 +283,9 @@ export class PlayerCombat {
     return true;
   }
 
+  /** Is the parry locked out right now? (the HUD greys the block button) */
+  parryLocked() { return isLocked(this.parryLock, this.now()); }
+
   /** Scene time in ms (the clock the NPC side uses). */
   now() { return this.scene?.time?.now ?? Date.now(); }
 
@@ -318,7 +321,9 @@ export class PlayerCombat {
     const locked = isLocked(this.parryLock, now);
     this.lastPressAt = now;
     if (kind === 'early') this.earlyRecId = pending.recId;
-    if (kind === 'miss' || (locked && kind === 'candidate')) {
+    // Only a true miss counts (and extends the lock). A locked press at the cue just cannot parry: renewing the lock for it trapped an
+    // honest reader whose lock outlasted the swing cycle (R2 M1)
+    if (kind === 'miss') {
       this.parryLock = registerMiss(this.parryLock, now, this.dialRow().parryLockoutMs, cfg.parryLockoutResetMs, topLockFloor(windowMs, cfg.parryTopLockMult));
     }
     this.blockPress = { at: now, source, windowMs, recId: pending?.recId ?? null, canParry: !locked && kind !== 'miss', used: false, kind };

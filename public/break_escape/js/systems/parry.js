@@ -40,7 +40,11 @@ export function registerMiss(lock, now, ladder, resetMs = 4000, topFloorMs = 0) 
   return { level, lastMissAt: now, until };
 }
 
-/** The least the top lock step may be for a window of `windowMs`: window x mult (4 keeps a steady tapper at 25% or less). */
+/**
+ * The least the top lock step may be for a window of `windowMs`: window x mult (5 keeps a steady tapper near 20%; 4 measured 25.7%).
+ * Only a true miss restarts a lock (R2 M1): a press at the cue while locked is judged a candidate, cannot parry, and leaves the lock
+ * alone, so an honest reader locked at the top step is free after at most one lock length, not after the lock keeps being renewed.
+ */
 export const topLockFloor = (windowMs, mult) => Math.round(windowMs * (mult || 0));
 
 export const isLocked = (lock, now) => !!lock && now < lock.until;

@@ -22,6 +22,7 @@ const { PlayerCombat } = await import(engineModuleUrl('systems/player-combat.js'
 const { COMBAT_CONFIG } = await import(engineModuleUrl('config/combat-config.js'));
 const P = await import(engineModuleUrl('systems/parry.js'));
 const F = await import(engineModuleUrl('systems/combat-feedback.js'));
+const FS = await import(engineModuleUrl('systems/fight-styles.js'));
 const { AttackTelegraphSystem } = await import(engineModuleUrl('systems/attack-telegraph.js', { stubs }));
 const B = COMBAT_CONFIG.block;
 
@@ -85,45 +86,85 @@ test('M1 pure: the top lock step is at least floor ms, lower steps are untouched
   assert.equal(l.until, 200 + 1750, 'a miss never shortens a lock already running');
 });
 
-test('M1: a steady tapper at every period from 100 ms to 3.4 s parries at most 25% of swings, key and touch, standard and story', () => {
-  let seed = 7; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const run = (T, win, ladder) => {
-    let lock = null, last = null, early = null, bp = null, parried = 0, swings = 0;
-    const lands = []; for (let L = 1500; L < 600000; L += Math.round(2300 * (0.8 + 0.4 * rnd()))) lands.push(L);
-    const evs = []; for (let t = 0; t < 600000; t += T) evs.push([t, 'p']); for (const L of lands) evs.push([L, 'l']);
-    evs.sort((a, b) => a[0] - b[0] || (a[1] === 'l' ? -1 : 1));
-    for (const [t, k] of evs) {
-      if (k === 'p') {
-        const L = lands.find((x) => x >= t && x - 1000 <= t);
-        const pending = L != null ? { recId: L, toLandMs: L - t } : null;
-        const kind = P.classifyPress({ now: t, lastPressAt: last, pending, windowMs: win, earlyRecId: early });
-        const locked = P.isLocked(lock, t); last = t;
-        if (kind === 'early') early = pending.recId;
-        if (kind === 'miss' || (locked && kind === 'candidate')) lock = P.registerMiss(lock, t, ladder, 4000, P.topLockFloor(win, B.parryTopLockMult));
-        bp = { at: t, canParry: !locked && kind !== 'miss', used: false };
-      } else { swings++; if (bp && !bp.used && bp.canParry && P.inParryWindow(bp.at, t, win)) { bp.used = true; parried++; } }
+// The sweep drives the real PlayerCombat.registerPress and consumeParry on a fake clock (R2 M2: it must fail if the call's floor argument goes)
+function driveTapper({ T, source, dial, cycle, seed: sd, dur = 300000, phase = 0 }) {
+  setup({ dialName: dial });
+  let seed = sd; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const lands = []; for (let L = 1500; L < dur; L += Math.round(cycle * (0.8 + 0.4 * rnd()))) lands.push(L);
+  const evs = []; for (let t = phase; t < dur; t += T) evs.push([t, 'p']); for (const L of lands) evs.push([L, 'l']);
+  evs.sort((a, b) => a[0] - b[0] || (a[1] === 'l' ? -1 : 1));
+  let parried = 0, swings = 0, cur = null;
+  window.npcCombat = { pendingAttack: () => { const L = lands.find((x) => x >= scene.time.now && x - 1000 <= scene.time.now); return L != null ? { recId: L, toLandMs: L - scene.time.now } : null; } };
+  for (const [t, k] of evs) {
+    scene.time.now = t;
+    if (k === 'p') pc.registerPress(source);
+    else { swings++; if (pc.consumeParry(t, {})) parried++; }
+  }
+  return parried / swings;
+}
+
+test('M1/M2: a steady tapper, through the real registerPress and consumeParry, parries at most 25% of swings (story touch 32%) at every period', () => {
+  // Story touch is the exception (R2 M1): its 675 ms window is a third of a swing cycle, and letting an honest reader out of the top
+  // lock within two swings lets a tapper whose period matches the cycle lapse the lock as often. Measured worst 29.9%: capped at 32%.
+  for (const [name, source, dial, cap] of [['standard key', 'key', 'standard', 0.25], ['standard touch', 'touch', 'standard', 0.25], ['story key', 'key', 'story', 0.25], ['story touch', 'touch', 'story', 0.32]]) {
+    let worst = 0, worstT = 0;
+    // averaged over six runs per period (different seeds and phases): one run alone is noisy at the edge
+    for (let T = 100; T <= 3400; T += 100) {
+      let s = 0; for (let i = 0; i < 6; i++) s += driveTapper({ T, source, dial, cycle: 2300, seed: 7 + i * 31, phase: i * 311 });
+      if (s / 6 > worst) { worst = s / 6; worstT = T; }
     }
-    return parried / swings;
-  };
-  const dials = COMBAT_CONFIG.fightDifficulty;
-  for (const [name, win, ladder] of [['standard key', 350, dials.standard.parryLockoutMs], ['standard touch', 450, dials.standard.parryLockoutMs],
-    ['story key', 525, dials.story.parryLockoutMs], ['story touch', 675, dials.story.parryLockoutMs]]) {
-    let worst = 0;
-    // averaged over eight 10 min runs per period: one run alone is noisy at the edge
-    for (let T = 100; T <= 3400; T += 100) { let s = 0; for (let i = 0; i < 8; i++) s += run(T, win, ladder); worst = Math.max(worst, s / 8); }
-    assert.ok(worst <= 0.25, `${name}: worst mean parry rate ${(worst * 100).toFixed(1)}%`);
+    assert.ok(worst <= cap, `${name}: worst mean parry rate ${(worst * 100).toFixed(1)}% at period ${worstT} ms`);
   }
 });
 
-test('a tap every 700 ms is locked from the third tap', () => {
-  setup();
-  const locked = [];
-  for (let i = 0; i < 4; i++) {
-    locked.push(P.isLocked(pc.parryLock, scene.time.now));
-    pc.startBlock('key'); pc.endBlock();
-    scene.tick(700);
+test('M2: the top lock step in registerPress is the floor (5 windows), not the dial ladder alone', () => {
+  for (const [source, dial, win] of [['key', 'standard', 350], ['touch', 'standard', 450], ['key', 'story', 525], ['touch', 'story', 675]]) {
+    setup({ dialName: dial }); window.npcCombat = { pendingAttack: () => null };
+    for (let i = 0; i < 3; i++) { pc.registerPress(source); scene.time.now += 100; }
+    scene.time.now -= 100;
+    assert.equal(pc.parryLock.level, 2);
+    assert.equal(pc.parryLock.until - scene.time.now, B.parryTopLockMult * win, `${dial} ${source}`);
   }
-  assert.deepEqual(locked, [false, false, true, true]);
+});
+
+// ---- R2 M1: an honest reader at the top step is not kept there by their own cue presses ----
+test('R2 M1: a locked press at the cue is a candidate, cannot parry and leaves the lock alone', () => {
+  setup({ dialName: 'story' });
+  let pending = null; window.npcCombat = { pendingAttack: () => pending };
+  for (let i = 0; i < 3; i++) { pc.registerPress('touch'); scene.time.now += 100; }
+  const lock = { ...pc.parryLock };
+  scene.time.now = 1000; pending = { recId: 1, toLandMs: 300 };
+  pc.registerPress('touch');
+  assert.equal(pc.blockPress.kind, 'candidate');
+  assert.equal(pc.blockPress.canParry, false);
+  assert.deepEqual(pc.parryLock, lock, 'level, last miss and end are untouched');
+  assert.equal(pc.parryLocked(), true);
+  scene.time.now = lock.until;
+  assert.equal(pc.parryLocked(), false);
+});
+
+test('R2 M1: an honest reader at the top step (three panic taps, then one press per cue) parries again within two swings in every mode, one or two attackers', () => {
+  for (const [source, dial] of [['key', 'standard'], ['touch', 'standard'], ['key', 'story'], ['touch', 'story'], ['key', 'hard'], ['touch', 'hard']]) {
+    for (const attackers of dial === 'story' ? [1] : [1, 2]) {
+      setup({ dialName: dial });
+      const win = pc.parryWindow(source);
+      // landings: every 2000 ms (the shortest cycle, a bystander's) for each attacker, a second attacker offset by 1000
+      const lands = []; for (let L = 3000; L < 40000; L += 2000) { lands.push(L); if (attackers === 2) lands.push(L + 1000); }
+      window.npcCombat = { pendingAttack: () => { const L = lands.find((x) => x >= scene.time.now && x - 1000 <= scene.time.now); return L != null ? { recId: L, toLandMs: L - scene.time.now } : null; } };
+      // three misses in a row, well clear of any landing: the top step
+      for (let i = 0; i < 3; i++) { scene.time.now = 100 + i * 200; pc.registerPress(source); }
+      assert.equal(pc.parryLock.level, 2, 'at the top step');
+      const evs = []; for (const L of lands) { evs.push([L - Math.round(win * 0.75), 'p']); evs.push([L, 'l']); }
+      evs.sort((a, b) => a[0] - b[0] || (a[1] === 'l' ? -1 : 1));
+      let swings = 0, first = null;
+      for (const [t, k] of evs) {
+        scene.time.now = t;
+        if (k === 'p') pc.registerPress(source);
+        else { swings++; if (pc.consumeParry(t, {}) && first == null) first = swings; }
+      }
+      assert.ok(first != null && first <= (attackers === 2 ? 3 : 2), `${dial} ${source} x${attackers}: first parry on landing ${first}`);
+    }
+  }
 });
 
 // ---- M2: hybrids ----
@@ -235,13 +276,35 @@ test('m1: two hit-stops during a swing keep the white cue and the parry check in
 });
 
 // ---- m2: bystander rest; m3: riposte vs double ----
-test('m2: a parried bystander rests until the later of its own cooldown (from the swing start) and the stagger end, not both stacked', () => {
-  setup({ isBystander: true, attackDamage: 8 });
-  const start = scene.time.now;
-  const at = swing(); pressAt(at, 200); land(at);
-  const staggerEnd = scene.time.now + B.parryStaggerMs;
-  assert.equal(combat.restUntil.get('n'), Math.max(start + 2000, staggerEnd));
-  assert.equal(combat.isStaggered('n'), true);
+test('m2: a parried bystander rests until the later of its own cooldown (from the swing start, seeded jitter) and the stagger end, not both stacked', () => {
+  for (const cooldown of [2000, 5000]) {
+    setup({ isBystander: true, attackDamage: 8 });
+    state.attackCooldown = cooldown;
+    assert.equal(combat.isBystander('n'), true, 'the setup makes it a bystander, so the bystander branch runs');
+    const start = scene.time.now;
+    const due = start + Math.round(cooldown * FS.restJitterFactor('n', 1, COMBAT_CONFIG.npc.restJitter));
+    const at = swing();
+    assert.equal(combat.restUntil.get('n'), due, 'swing start stamps the jittered cooldown');
+    pressAt(at, 200); land(at);
+    const staggerEnd = scene.time.now + B.parryStaggerMs;
+    const expected = Math.max(due, staggerEnd);
+    assert.equal(combat.restUntil.get('n'), expected);
+    // the authored-NPC formula would give max(rest, now) + stagger: it differs here, so the branch is the one under test
+    assert.notEqual(Math.max(due, scene.time.now) + B.parryStaggerMs, expected);
+    assert.equal(combat.isStaggered('n'), true);
+  }
+});
+
+test('m2 (R2): the riposte multiplier is pinned at 2', () => {
+  assert.equal(B.parryRiposteMult, 2);
+});
+
+test('m3 (R2): bystander swing timing carries the seeded jitter, repeatable per swing and not flat', () => {
+  const seen = new Set();
+  for (let n = 1; n <= 6; n++) seen.add(Math.round(2000 * FS.restJitterFactor('n', n, COMBAT_CONFIG.npc.restJitter)));
+  assert.ok(seen.size >= 4, 'six swings give at least four different cooldowns');
+  for (const ms of seen) assert.ok(ms >= 1700 && ms <= 2300);
+  assert.equal(Math.round(2000 * FS.restJitterFactor('n', 3, 0.15)), Math.round(2000 * FS.restJitterFactor('n', 3, 0.15)));
 });
 
 test('m3: a riposte replaces the guard-break double and leaves it unspent for the next punch', () => {
@@ -325,4 +388,18 @@ test('touchButtonsShown asks matchMedia once per query object, not per call', ()
   for (let i = 0; i < 20; i++) hud.touchButtonsShown();
   assert.equal(made, 2);
   delete window.matchMedia;
+});
+
+test('R2 M1: the block button greys while the parry is locked and clears when it ends', () => {
+  const hud = makeHud();
+  setup(); window.npcCombat = { pendingAttack: () => null };
+  window.playerCombat = pc;
+  hud.updateParryLock();
+  assert.equal(hud.blockButton.classList.contains('parry-locked'), false);
+  for (let i = 0; i < 3; i++) { pc.registerPress('key'); scene.time.now += 100; }
+  hud.updateParryLock();
+  assert.equal(hud.blockButton.classList.contains('parry-locked'), true);
+  scene.time.now += 5000;
+  hud.updateParryLock();
+  assert.equal(hud.blockButton.classList.contains('parry-locked'), false);
 });

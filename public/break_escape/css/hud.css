@@ -266,6 +266,9 @@ html .game-display-dialog {
 
 #hud-punch-button:active { --bezel: #ff5a28; }
 #hud-block-button.held { --bezel: #28c8ff; }
+/* Parry locked out (a mistimed press): the face greys and the bezel goes dull. Blocking still works. Hard edges, no radius. */
+#hud-block-button.parry-locked { --bezel: #6a6a6a; }
+#hud-block-button.parry-locked .combat-button-icon { filter: grayscale(1) brightness(0.6); }
 
 /* ===== HEALTH UI ===== */
 
