@@ -490,3 +490,27 @@ test('m3: the reactive guard drops for good when the NPC starts walking, with no
   combat.tickReactiveGuard('n');
   assert.equal(combat.counterDueAt.has('n'), false);
 });
+
+test('S3 R2 m1: tickReactiveGuard reads isMoving first, so a guard dropped by walking owes no counter', () => {
+  setup();
+  hit('jab'); hit('jab');
+  assert.equal(combat.reactiveGuardUntil.has('n'), true, 'the guard is up');
+  scene.tick(800);
+  moving = true;
+  combat.tickReactiveGuard('n');
+  assert.equal(combat.counterDueAt.has('n'), false, 'no counter owed to a walker');
+  assert.equal(combat.reactiveGuardUntil.has('n'), false, 'the record is dropped');
+});
+
+test('S3 R2 m2: tryRaiseReactive ignores a walking NPC and burns no guard cooldown, though the hits still count', () => {
+  setup();
+  moving = true;
+  hit('jab'); hit('jab');
+  assert.equal(combat.reactiveGuardUntil.has('n'), false, 'no guard rises while walking');
+  assert.equal(combat.reactiveGuardCooldownUntil.has('n'), false, 'no cooldown burned');
+  assert.equal(combat.guardRolls.get('n') || 0, 0, 'no roll spent');
+  assert.equal((combat.hitHistory.get('n') || []).length, 2, 'the hits counted');
+  moving = false;
+  hit('jab');
+  assert.equal(combat.reactiveGuardUntil.has('n'), true, 'once it stops, the next hit raises the guard');
+});
