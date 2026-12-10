@@ -177,6 +177,12 @@
       "optional": false
     },
     {
+      "id": "lock_lodge_library_drawer",
+      "label": "Library desk drawer<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "mug",
       "label": "Mug",
       "kind": "item",
@@ -416,6 +422,11 @@
     {
       "from": "lodge_library",
       "to": "lock_lodge_hargreaves_phone",
+      "soft": false
+    },
+    {
+      "from": "lodge_library",
+      "to": "lock_lodge_library_drawer",
       "soft": false
     },
     {
