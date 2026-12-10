@@ -2,6 +2,7 @@
 // ({ forced: [...], live }) leaves with the contact's thread, comes back with it, and on game_loaded
 // forced calls ring again and every other saved call is missed (row, no toast, event after load).
 // Also the delivered mark of a ring timedConversation, and `callEvent` on a thread row.
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, endCall } from './phone-ring-harness.mjs';

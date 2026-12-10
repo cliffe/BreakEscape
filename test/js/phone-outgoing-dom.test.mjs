@@ -1,6 +1,7 @@
 // A5: the real adapter and NPCManager for outgoing calls: which contacts show the call button,
 // what the button and #place_call dial, the params the call opens with, the rows its end leaves
 // and the phone coming back (plan 2.5). The harness is the A2b one (jsdom, fake clock, fake framework).
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld } from './phone-ring-harness.mjs';

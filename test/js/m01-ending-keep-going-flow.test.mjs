@@ -7,6 +7,7 @@
 // Only the browser (Phaser, real DOM chat UI) is missing: the live recheck covers that.
 // Copy list (shared with phone-ring-harness.mjs): npc-manager.js (npc-los.js, phone-chat-speaker.js),
 // phone-ringer-dom.js (phone-ringer.js, phone-ring-config.js); ending-check.js (utils/display-dashes.js).
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync } from 'node:fs';

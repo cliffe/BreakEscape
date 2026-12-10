@@ -2,6 +2,7 @@
 // opened first (draft_seen / roster_seen), not on the optional decode task. The mappings are read from the
 // rendered m03 scenario and run through NPCManager's real mapping path.
 // Run with: node test/js/m03-pc-call-mapping.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

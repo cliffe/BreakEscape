@@ -3,6 +3,7 @@
 // checks what the engine does: the global, find_zds_invoice, the next flag task and the 5 s text.
 // Also the reconcile path, the WhiteHat letter text and the boardroom-proposal text, and the XML copy.
 // Run with: node --test test/js/m02-zds-chain.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

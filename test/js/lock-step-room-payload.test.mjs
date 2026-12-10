@@ -8,6 +8,7 @@
 // gated door in exactly that shape through the real unlock-system.js, doors.js, api-client.js, lock-step.js,
 // the pane and mfa-client.js, with only the network stubbed from the shared answer fixture.
 // Run with: bin/test-js test/js/lock-step-room-payload.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadAnswer } from './helpers/lock-step-answers.mjs';

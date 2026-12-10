@@ -2,6 +2,7 @@
 // thread in the saved story, its voice: lines kept as voice-message lines, its tags applied, the story
 // left on the home knot in one save with the ink VARs it set, and the saved state held until then.
 // Real NPCManager (harness), real ink, real PhoneChatConversation.
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

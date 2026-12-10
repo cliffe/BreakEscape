@@ -3,6 +3,7 @@
 // A14 (the Zero Day name is offered only once heard), A18 (the reception hide ignores a night knock-out),
 // and the M1/M6 Ffion lines. Mappings run through NPCManager's real path, ink through the compiled json.
 // Run with: node test/js/m03-direct-build-r1.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
