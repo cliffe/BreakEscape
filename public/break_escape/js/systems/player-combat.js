@@ -833,8 +833,12 @@ export class PlayerCombat {
     // Play hit animation if available (only if not KO - death anim takes
     // priority; not while armoured, which would cut its swing short)
     if (npcSprite && !isKO && !armoured) {
-      this.playHitAnimation(npcSprite, npcId);
+      // A hit that replaces the swing's animation calls the swing off (one route, with its record)
+      if (this.playHitAnimation(npcSprite, npcId)) window.npcCombat?.cancelSwingOnHit?.(npcId);
     }
+
+    // A knockout ends any swing still in flight (its record, timers and listener)
+    if (isKO) window.npcCombat?.cancelAttack?.(npcId, 'phase');
 
     // Visual + audio feedback on hit
     if (npcSprite && window.spriteEffects) {
@@ -892,7 +896,7 @@ export class PlayerCombat {
    * @param {string} npcId - The NPC ID
    */
   playHitAnimation(sprite, npcId) {
-    if (!sprite || !sprite.scene || !npcId) return;
+    if (!sprite || !sprite.scene || !npcId) return false;
 
     // Get NPC's current direction from behavior or animation
     let direction = 'down';
@@ -917,7 +921,9 @@ export class PlayerCombat {
     
     if (sprite.scene.anims.exists(hitAnimKey)) {
       sprite.play(hitAnimKey);
+      return true;
     }
+    return false;
   }
 
   /**

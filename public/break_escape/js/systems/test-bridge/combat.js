@@ -20,6 +20,7 @@
 import { keyDown, keyUp, sleepFrames } from './input.js';
 import { COMBAT_CONFIG } from '../../config/combat-config.js';
 
+let _observer = null;
 const OPPORTUNITY_PX = 48;
 const PUNCH_EVERY_MS = 140;
 
@@ -54,6 +55,48 @@ export const combatBridge = {
 
     /** Hold (true) or release (false) the block key (Q). */
     block(on = true) { if (on) keyDown('q'); else keyUp('q'); return { ok: true, blocking: !!on }; },
+
+    /** The outcome counters of an NPC (fixed keys; see npc-combat.js OUTCOME_KEYS), or null. */
+    outcomes(npcId) { return window.npcCombat?.outcomesFor?.(npcId) ?? null; },
+
+    /** Zero the counters of one NPC (or all with no id). */
+    resetOutcomes(npcId) { window.npcCombat?.resetOutcomes?.(npcId); return { ok: true }; },
+
+    /**
+     * Start a per-frame recorder for one NPC: time, player HP, NPC HP, the attack phase
+     * ('windup' | 'swing' | null), whether the telegraph is up, the counters and the gap since the last frame.
+     * observeStop() returns the rows with a summary (frames, fps).
+     */
+    observe(npcId) {
+        if (_observer) cancelAnimationFrame(_observer.raf);
+        const obs = { npcId, rows: [], t0: performance.now(), last: performance.now(), raf: 0 };
+        const frame = () => {
+            const now = performance.now();
+            const p = readHp(), n = readHp(npcId);
+            obs.rows.push({
+                t: Math.round(now - obs.t0), dt: Math.round(now - obs.last),
+                playerHp: p?.hp ?? null, npcHp: n?.hp ?? null,
+                phase: window.npcCombat?.attackRecord?.(npcId)?.phase ?? null,
+                telegraph: !!window.attackTelegraph?.isActive?.(npcId),
+                counters: window.npcCombat?.outcomesFor?.(npcId) ?? null
+            });
+            obs.last = now;
+            obs.raf = requestAnimationFrame(frame);
+        };
+        _observer = obs;
+        obs.raf = requestAnimationFrame(frame);
+        return { ok: true };
+    },
+
+    observeStop() {
+        const obs = _observer;
+        if (!obs) return { ok: false, reason: 'not-observing' };
+        cancelAnimationFrame(obs.raf);
+        _observer = null;
+        const ms = Math.max(1, performance.now() - obs.t0);
+        return { ok: true, npcId: obs.npcId, frames: obs.rows.length, elapsedMs: Math.round(ms),
+            fps: Math.round((obs.rows.length / ms) * 10000) / 10, rows: obs.rows };
+    },
 
     /** { hp, maxHP, hostile, ko } of an NPC, or { hp, maxHP, ko } of the player with no id. */
     hp(npcId) { return readHp(npcId); },
