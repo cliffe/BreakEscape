@@ -54,7 +54,7 @@ test('the per-NPC confirm before the hand-over is untouched', () => {
 });
 
 test('C6: Menon\'s spare charger is droppable, so the handler\'s "leave something of theirs" can be tried with it', () => {
-    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'puts ERB.new(STDIN.read).result(binding)'],
+    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
         { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     const sc = JSON.parse(r.stdout);

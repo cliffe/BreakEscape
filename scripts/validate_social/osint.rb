@@ -319,6 +319,22 @@ module ValidateSocial
       out
     end
 
+    # `#grant_fact:<id>` tags in the NPC ink sources (ASK_ABOUT_PLAN slice 1). Only a tip whose `source` is
+    # `ask_about` may count one as its award path (it has no cell, no OSINT element and no JSON action).
+    # Limit: a tag counts if it is in the file outside // and /* */ comments; the validator does not check that a knot reaches it.
+    def self.ink_grants(ctx)
+      out = Hash.new { |h, k| h[k] = [] }
+      ValidateSocial.npc_records(ctx.json).each do |n|
+        src = ValidateSocial.ink_source_path(ctx.repo_root, n['storyPath'])
+        next unless src && File.exist?(src)
+
+        ValidateSocial.ink_files(src).each do |f|
+          ValidateSocial.ink_lines(f).map(&:first).join.scan(/#\s*grant_fact\s*:\s*(\w+)/) { |(fid)| out[fid] << "ink #{n['id']}" }
+        end
+      end
+      out
+    end
+
     # Item-shaped hashes outside social.osint that carry `revealsFacts` (S7): a take of the item
     # earns each fact it names, so the fact has an award path.
     def self.item_reveals(ctx)
@@ -358,6 +374,7 @@ module ValidateSocial
       calls = call_grants(ctx)
       reveals = item_reveals(ctx)
       actions = action_grants(ctx)
+      inks = ink_grants(ctx)
       by_fact = Hash.new { |h, k| h[k] = [] }
       elements(osint).each { |e| by_fact[e[:fact]] << e }
       feed_elements(ctx).each { |e| by_fact[e[:fact]] << e }
@@ -365,6 +382,7 @@ module ValidateSocial
       Mail.facts(ctx).each do |fid, f|
         els = by_fact[fid]
         outside = hl.key?(fid) || calls.key?(fid) || reveals.key?(fid)
+        ask_about = f['source'] == 'ask_about' && inks.key?(fid) && !f['deduction']
         if els.length > 1
           issues << err("fact '#{fid}' is granted by more than one OSINT element (#{els.map { |e| e[:id] }.join(', ')}); each fact has one award path, and the second page shows the same words unmarked")
         elsif els.length == 1
@@ -374,7 +392,7 @@ module ValidateSocial
           end
           issues << err("fact '#{fid}' is granted by OSINT element '#{e[:id]}' and also by a #{hl.key?(fid) ? 'mail highlight' : 'pretext call'}; each fact has one award path") if outside
           issues << warn_("fact '#{fid}' is granted by OSINT element '#{e[:id]}' and also by a grant_fact action (#{actions[fid].first}); two award paths") if actions.key?(fid)
-        elsif !outside && !deduction_routed?(ctx, fid, f)
+        elsif !outside && !ask_about && !deduction_routed?(ctx, fid, f)
           if actions.key?(fid)
             issues << warn_("fact '#{fid}' is granted only by a grant_fact action (#{actions[fid].first}), not by an OSINT element; fine for a stand-in, but the lab needs one OSINT element per fact")
           else
