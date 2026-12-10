@@ -136,7 +136,7 @@ test('the frame time comes from scene.game.loop: a Scene-level .loop is ignored,
     hitch.player.body = fakeBody(279, 100, 150, 0, { right: true });
     hitch.api.applyDoorCatch();
     assert.equal(hitch.dts[0], 0.09, 'a hitch frame (raw above smoothed) widens dt');
-    assert.doesNotMatch(playerSrc, /gameRef\?\.loop/, 'a Scene has no .loop');
+    assert.doesNotMatch(fnSrc, /gameRef\?\.loop/, 'a Scene has no .loop');
 });
 
 // A sprint at a low frame rate, 30 px off an east door, through the real applyDoorCatch dt path: the
@@ -163,6 +163,7 @@ test('a sprint at 10 and 12 fps with the player 30 px off an east door crosses t
 
 // ---- the `shut` flag wiring (doors.js creation and openDoor, npc-pathfinding.js markDoorWalkable) ----
 const doorsSrc = readFileSync(join(js, 'systems/doors.js'), 'utf8');
+globalThis.window = globalThis.window || {};
 const { NPCPathfindingManager } = await import('../../public/break_escape/js/systems/npc-pathfinding.js');
 
 test('markDoorWalkable: created shut, cleared by the real open, never re-flagged by the far room', () => {

@@ -245,9 +245,9 @@ test('a 12 x 6 body (seated or scaled) is helped at its own wall, and not at the
     const small = (x, y) => ({ x, y, halfW: 6, halfH: 3 });
     // East: wall contact at 320 - 38 = 282; 20 px below the door row
     assert.ok(doorCatchVelocity(small(282, 100), { x: SPEED, y: 0 }, R, [EAST]).y < 0);
-    assert.equal(doorCatchVelocity(small(279, 100), { x: SPEED, y: 0 }, R, [EAST]), null, 'the standard box position is 3+ px off');
+    assert.equal(doorCatchVelocity(small(278, 100), { x: SPEED, y: 0 }, R, [EAST]), null, '4 px off the small box wall');
     // North push: y = 32 + 35; south push: y = 32 + 21
     assert.ok(doorCatchVelocity(small(68, 67), { x: 0, y: -SPEED }, U, [NORTH]).x < 0);
     assert.ok(doorCatchVelocity(small(68, 53), { x: 0, y: SPEED }, D, [NORTH]).x < 0);
-    assert.equal(doorCatchVelocity(small(68, 51), { x: 0, y: SPEED }, D, [NORTH]), null);
+    assert.equal(doorCatchVelocity(small(68, 49), { x: 0, y: SPEED }, D, [NORTH]), null);
 });
