@@ -93,3 +93,77 @@ test('berth: cells in the NPC berth (no path to a goal there) are never chosen',
     assert.ok(!(cx >= 17 && cx <= 23 && cy >= 19 && cy <= 22), 'outside the berth');
     assert.ok(Math.hypot(r.x - npc.x, r.y - npc.y) <= 30, 'still in reach');
 });
+
+// ── R1 fixes ──
+const bigBounds = { minX: 0, minY: 0, cols: 60, rows: 60, step: STEP };
+function bigGrid(blocked) {
+    const g = Array.from({ length: 60 }, () => new Array(60).fill(0));
+    for (const [x0, y0, x1, y1] of blocked) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) g[y][x] = 1;
+    return g;
+}
+const tiers = (centre) => ({ inReach: reach(centre, 10), inReachNear: reach(centre, 2) });
+
+test('R1 M1: counter with a gap: the 28px cell straight across wins over the 16px cell behind it', () => {
+    // NPC at (164,160); counter rows 21-22, cols 5-40, gap from col 41; the player is 160px south
+    const centre = { x: 164, y: 160 };
+    const grid = bigGrid([[5, 21, 40, 22]]);
+    const feet = { x: 164, y: 320 };
+    const stand = npcStandPoint({ playerSprite: feet, npcCentre: centre, maxOffset: 22 });
+    const r = npcStandPointAllSides({ stand, feet, centre, radius: 32, grid, bounds: bigBounds, ...tiers(centre) });
+    assert.ok(r, 'a stand is found');
+    assert.ok(r.y > 182, `south of the counter: ${r.x},${r.y}`);
+    assert.equal(r.arrival, 2, 'near tier: a tight arrival');
+    assert.ok(Math.hypot(r.x - centre.x, r.y - centre.y) <= 30);
+});
+
+test('R1 M1: a sure cell about as far as a near cell still wins (no arrival flag)', () => {
+    const centre = npc;
+    const { grid, stand, feet } = setup({ x: cellC(20), y: cellC(8) });
+    const r = npcStandPointAllSides({ stand, feet, centre, radius: 32, grid, bounds, ...tiers(centre) });
+    assert.ok(r);
+    assert.equal(r.arrival, undefined);
+});
+
+test('R1 M2: a table 25-40px beside her, stand in her berth with no direct line: the stand is searched', () => {
+    // Table cols 10-15 (x 80-128) west of her at cell 20; the player is west of the table
+    const centre = { x: 164, y: 164 };
+    const grid = bigGrid([[10, 15, 15, 25]]);
+    const feet = { x: 40, y: 164 };
+    const stand = npcStandPoint({ playerSprite: feet, npcCentre: centre, maxOffset: 22 });
+    const berth = [{ cx1: 17, cy1: 18, cx2: 24, cy2: 23 }];
+    const sc = { cx: Math.floor(stand.x / STEP), cy: Math.floor(stand.y / STEP) };
+    assert.equal(grid[sc.cy][sc.cx], 0, 'the line stand is on open floor');
+    assert.ok(sc.cx >= 17 && sc.cx <= 24 && sc.cy >= 18 && sc.cy <= 23, 'and inside her berth');
+    const base = { stand, feet, centre, radius: 32, grid, bounds: bigBounds, ...tiers(centre), berth };
+    assert.equal(npcStandPointAllSides({ ...base, standLineClear: true }), null, 'a direct line: kept (open floor unchanged)');
+    const r = npcStandPointAllSides({ ...base, standLineClear: false });
+    assert.ok(r, 'no line: searched');
+    const cx = Math.floor(r.x / STEP), cy = Math.floor(r.y / STEP);
+    assert.ok(!(cx >= 17 && cx <= 24 && cy >= 18 && cy <= 23), 'outside the berth');
+    assert.ok(Math.hypot(r.x - centre.x, r.y - centre.y) <= 30);
+});
+
+test('R1 m1: seated cells are neither candidates nor steps', () => {
+    const { grid, stand, feet } = setup({ x: cellC(20), y: cellC(8) });
+    const seatedRows = (cx, cy) => cy >= 19;   // everything south of the table is a chair
+    const r = npcStandPointAllSides({ stand, feet, centre: npc, radius: 32, grid, bounds, inReach: reach(npc, 10), seated: seatedRows });
+    assert.equal(r, null, 'only seated cells are in reach');
+});
+
+test('R1 m3: the search stops at the cost bound (a far walk round a room is not taken)', () => {
+    // She stands 8 cells from the player behind a wall that is 200 cells long: the way round is far past 3x + 20
+    const centre = { x: 164, y: 164 };
+    const grid = bigGrid([[0, 25, 59, 26]]);   // a full-width wall south of her, player below it
+    const feet = { x: 164, y: 232 };
+    const r = npcStandPointAllSides({ stand: { x: 164, y: 186 }, feet, centre, radius: 32, grid, bounds: bigBounds, ...tiers(centre) });
+    assert.equal(r, null);
+});
+
+test('R1 m7: a given start is used, a start in a blocked cell falls back to the nearest open cell', () => {
+    const { grid, stand, feet } = setup({ x: cellC(20), y: cellC(8) });
+    const r = npcStandPointAllSides({ stand, feet, start: { x: cellC(2), y: cellC(2) }, centre: npc, radius: 32, grid, bounds, inReach: reach(npc, 10) });
+    assert.ok(r);
+    const blockedStart = { x: cellC(20), y: cellC(15) };
+    assert.equal(grid[15][20], 1);
+    assert.ok(npcStandPointAllSides({ stand, feet, start: blockedStart, centre: npc, radius: 32, grid, bounds, inReach: reach(npc, 10) }));
+});

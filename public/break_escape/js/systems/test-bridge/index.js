@@ -39,7 +39,7 @@ import {
 } from './input.js';
 import { chooseAimPoint, rivalsAt } from './aim.js';
 import { opaqueAt } from '../tap-pick.js';
-import { reachX, reachY, npcStandPointAllSides } from '../interaction-reach.js';
+import { reachX, reachY } from '../interaction-reach.js';
 import { wallClearFrom, sameRoomFrom } from '../interaction-walls.js';
 import { getState, scanNearby, activeMinigameSummary, detectBlockingUi, sessionOverlayShowing, sessionOverlayButtons, interactionMenuState, solveStandingPoint, engineInteractDistance, plainNearestEntity, roomContents, doorways } from './state.js';
 import {
@@ -1056,7 +1056,7 @@ const bridge = {
      * did it, 'move-interrupted-by-game-event' (`interrupted`) when the game
      * started it with no click behind it. See flagTriggeredMove.
      */
-    async moveTo(x, y, { timeoutMs = 20000, wait = true, pointer = true } = {}) {
+    async moveTo(x, y, { timeoutMs = 20000, wait = true, pointer = true, arrival: tightArrival = 0 } = {}) {
         const blocked = blockedByMinigame();
         if (blocked) return blocked;
         if (!window.player) return fail('no-player');
@@ -1083,7 +1083,7 @@ const bridge = {
             const refused = noClickMoveGuard();
             if (refused) { logAction('moveTo', { x, y }, refused); return refused; }
             via = 'pathfinder-direct(no-click)';
-            movePlayerToPoint(x, y);
+            if (tightArrival > 0) movePlayerToPoint(x, y, { arrival: tightArrival }); else movePlayerToPoint(x, y);
             if (!wait) {
                 const started = { ok: true, via, waited: false };
                 logAction('moveTo', { x, y }, started);
@@ -1280,23 +1280,13 @@ const bridge = {
             if (!moved) break;
         }
         // A person behind a table: the solved spot can sit on the near side where the walk ends out of range.
-        // Search every side for the cell with the shortest real walk, as a tap on her does (core/game.js)
+        // Ask the game for the stand a real tap on her walks to (core/game.js __npcStandFor: the same reach, seat,
+        // wall and arrival rules), null on open floor, and walk there with that arrival
         if (targetSprite?._isNPC && !(findEntity(id) || entity).inRange) {
-            const pfm = window.pathfindingManager, pk = window.player;
-            const f = playerFeet();
-            const centre = { x: targetSprite.x, y: targetSprite.y + (targetSprite._reachDy || 0) };
-            const reachOk = (c, margin) => {
-                const sx = c.x - (f.x - pk.x), sy = c.y - (f.y - pk.y);
-                return Math.hypot(sx - centre.x, sy - centre.y) <= INTERACTION_RANGE - margin;
-            };
-            const run = (margin) => pfm?.worldGrid ? npcStandPointAllSides({
-                stand: null, feet: f, centre, radius: INTERACTION_RANGE, grid: pfm.worldGrid, bounds: pfm.worldGridBounds,
-                inReach: (c) => reachOk(c, margin), wallClear: (c) => wallClearFrom({ x: c.x, y: c.y, half: f.half }, targetSprite),
-                berth: pfm._npcBerthBoxes?.() || [] }) : null;
-            const alt = run(10) || run(2);
+            const alt = window.__npcStandFor?.(targetSprite);
             if (alt) {
-                const m2 = await bridge.moveTo(alt.x, alt.y, { timeoutMs, pointer: false });
-                nudges.push({ otherSide: { x: Math.round(alt.x), y: Math.round(alt.y) }, via: m2.via });
+                const m2 = await bridge.moveTo(alt.x, alt.y, { timeoutMs, pointer: false, arrival: alt.arrival });
+                nudges.push({ otherSide: { x: Math.round(alt.x), y: Math.round(alt.y) }, arrival: alt.arrival || null, via: m2.via });
             }
         }
         const after = findEntity(id) || entity;
