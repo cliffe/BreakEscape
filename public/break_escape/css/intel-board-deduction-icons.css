@@ -502,6 +502,6 @@
 .ded-root .ded-hs-inked .ded-hs-cap { color: #1a1a1a; }
 .ded-root .ded-hs-inked .ded-hs-word { background: #1f1f1f; color: #fffaf0; border-top: 2px solid #1f1f1f; }
 .ded-root .ded-hs-struck { border-style: solid; border-color: #9a2e2e; background: #f3dcd6; color: #5a1a1a; }
-.ded-root .ded-hs-struck .ded-hs-cap { color: #5a1a1a; text-decoration: line-through; text-decoration-thickness: 2px; }
+.ded-root .ded-hs-struck .ded-hs-cap { color: #1f0606; text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: #9a2e2e; } /* MCI B R2 m5: near-black text on pink, the red strike keeps the state */
 .ded-root .ded-hs-struck .ded-hs-icon { filter: grayscale(1); }
 .ded-root .ded-hs-struck .ded-hs-word { background: #9a2e2e; color: #fffaf0; border-top: 2px solid #9a2e2e; }
