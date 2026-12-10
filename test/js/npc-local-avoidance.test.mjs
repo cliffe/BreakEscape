@@ -3,6 +3,7 @@
 // there is no way round) backs off / gently squeezes — it never shoves into the
 // body. A body behind or beside is ignored (the tailgate lever). Tie-breaks are
 // deterministic. Run with: node test/js/npc-local-avoidance.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

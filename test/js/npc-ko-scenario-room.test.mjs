@@ -1,6 +1,7 @@
 // NPC walk fixes M4: the KO sync posts under the NPC's scenario room (scenarioRoomOf), not the room a
 // walk-in or walk-out has moved npc.roomId to, which the server refuses with a 422.
 // Run with: node --test test/js/npc-ko-scenario-room.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

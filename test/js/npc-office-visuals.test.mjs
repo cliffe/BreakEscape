@@ -1,6 +1,7 @@
 // Office life slice 3 (OFFICE_LIFE_PLAN 2.12): sprite action icons, the held item in hand,
 // use sounds heard by room and distance, the room/dark rule, the seated typing bob and the
 // validator's visuals lints. Run with: node test/js/npc-office-visuals.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

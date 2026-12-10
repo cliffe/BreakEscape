@@ -7,6 +7,7 @@
 // The dock and port-17 rows are read from the rendered scenario's own objects (bed2_pump_dock,
 // bed3_pump_dock, port17_lead) and checked over every state the strike can reach.
 // Run with: node --test test/js/m02-ghost-strike.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

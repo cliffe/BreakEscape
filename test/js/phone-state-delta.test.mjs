@@ -3,6 +3,7 @@
 // by the plan's rules and answers phoneSeq / phoneResync. No Rails, no browser.
 // Run with: node --test test/js/phone-state-delta.test.mjs
 
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

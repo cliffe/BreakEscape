@@ -1,5 +1,6 @@
 // A2b: the busy rule (plan 2.2, 2.9): a connected or opening ringer call is not torn down by a
 // scripted conversation, which waits behind it; a stale `_scriptedCall` never blocks a call.
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, endCall } from './phone-ring-harness.mjs';

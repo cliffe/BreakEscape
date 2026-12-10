@@ -2,6 +2,7 @@
 // routes a network jack and a network link item to network-links.js and never to the generic
 // flow (no triggerOnInteract, no unlock, no pickup, no examine).
 // Run with: node test/js/network-links-routing.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';

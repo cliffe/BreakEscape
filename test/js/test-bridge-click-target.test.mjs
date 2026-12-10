@@ -6,6 +6,7 @@
 // the claimant list (hidden objects, KO'd NPCs, the target door's far side,
 // shut-door reach); moveTo/moveToNear telling a click the bridge sent apart
 // from something the game started; and the no-click move's click guards.
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';

@@ -1,6 +1,7 @@
 // Slice A4: the thread rows of rows 20, 21, 25, 17, 18 and 32 (plan 2.6): `type: 'call'` messages with
 // fixed plain text, written by the ringer's outcomes through the real adapter and NPCManager; their
 // preview and unread count; and the places that must not treat a row as a conversation.
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

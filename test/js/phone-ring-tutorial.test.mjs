@@ -2,6 +2,7 @@
 // the ring fully; while a step panel shows, the ring is held for at most 20 s of unpaused time from the
 // offer, or until the current step completes, or the tutorial ends, whichever first. Then it rings, with
 // the banner moved clear of SKIP TUTORIAL and the step counter. Forced calls follow the same rule.
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld } from './phone-ring-harness.mjs';

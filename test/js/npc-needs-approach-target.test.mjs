@@ -1,6 +1,7 @@
 // Where an NPC stands to use an item (approachTarget / approachProbes and the engine world's
 // approachCell): feet at the item's floor base, not a tile from its centre. Owner report: NPCs at
 // the coffee machine and water cooler "stand a bit far away".
+import './helpers/phaser-alive-fs.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { approachTarget, approachProbes, createEngineWorld } from '../../public/break_escape/js/systems/npc-needs.js';

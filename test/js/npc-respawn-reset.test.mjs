@@ -3,6 +3,7 @@
 // A KO'd NPC stays down, so its dropped items stay dropped; an NPC that wasn't
 // KO'd keeps its itemsHeld. game-over-screen.js saves the reset before reloading.
 // Run with: node --test test/js/npc-respawn-reset.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

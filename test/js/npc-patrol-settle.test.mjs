@@ -2,6 +2,7 @@
 // make progress: the settle is a short pause, not a lock (T100: waypoint_fast stood 87 s at
 // its first path point, beside waypoint_with_face and the player).
 // Run with: node test/js/npc-patrol-settle.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

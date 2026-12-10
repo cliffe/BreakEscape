@@ -1,3 +1,4 @@
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seatOccupant, seatOccupants, occupantUnderTap } from '../../public/break_escape/js/systems/interaction-reach.js';
@@ -20,7 +21,7 @@ test('a sofa reading full, or an unknown or hidden or destroyed occupant, gives 
     assert.equal(seatOccupant({ seatedBy: 'full' }, [amara]), null);
     assert.equal(seatOccupant({ seatedBy: 'ghost' }, [amara]), null);
     assert.equal(seatOccupant(taken, [{ ...amara, visible: false }]), null);
-    assert.equal(seatOccupant(taken, [{ ...amara, destroyed: true }]), null);
+    assert.equal(seatOccupant(taken, [{ ...amara, active: false, scene: undefined }]), null);
     assert.equal(seatOccupant(taken, null), null);
 });
 

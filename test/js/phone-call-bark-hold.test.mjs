@@ -2,6 +2,7 @@
 // minigame-manager.js endMinigame (drain, then end hook), the real NPCBarkSystem._shouldDefer,
 // and the real ringer adapter. Also: the end hook still runs when a cleanup throws.
 // Copy list: minigame-manager.js, base-minigame.js, display-dashes.js, escape-html.js, npc-barks.js (imports stubbed).
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';

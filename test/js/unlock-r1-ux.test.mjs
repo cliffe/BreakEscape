@@ -2,6 +2,7 @@
 // koDropSpots), and which password locks get the case-lock look (password-minigame.js
 // isCaseLockTarget).
 // Run with: node --test test/js/unlock-r1-ux.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

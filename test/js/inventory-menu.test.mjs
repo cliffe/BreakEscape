@@ -3,6 +3,7 @@
 // in a doorway, the entries mapped onto the existing functions, and the overlay itself
 // (keys 1 to 3, Esc, a greyed entry that does nothing).
 // Run with: node test/js/inventory-menu.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

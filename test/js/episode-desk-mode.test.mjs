@@ -5,6 +5,7 @@
 // debrief opening, and a read-only reopen. Plus desk-mode.js helpers and the _rescoreDefend ==
 // live-result equality.
 // Run with: node --test test/js/episode-desk-mode.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';

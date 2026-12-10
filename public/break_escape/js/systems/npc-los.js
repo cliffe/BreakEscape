@@ -21,6 +21,8 @@
  * holding), otherwise "body".
  */
 
+import { isGone } from '../utils/phaser-alive.js';
+
 /**
  * The torch hand, in 80x80 atlas-frame pixels from the frame centre (40, 40); the
  * feet are on row 69. Measured on ray_hollis and terry_mott idle and walk frames:
@@ -344,7 +346,7 @@ export function losVisualSuppressed(npc, isKO = false) {
   if (isKO) return true;
   if (npc.isVisible === false) return true;
   const sprite = npc._sprite || npc.sprite;
-  if (sprite && (sprite.visible === false || sprite.active === false || sprite.destroyed)) return true;
+  if (sprite && (sprite.visible === false || sprite.active === false || isGone(sprite))) return true;
   return false;
 }
 

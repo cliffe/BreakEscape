@@ -2,6 +2,7 @@
 // mapping (walk, bark and flag) waits behind whenPerceivable, and re-checks ca16_w1_live when it runs.
 // Same copy list and rig as ask-cue.test.mjs.
 // Copy list: ask-cue.js (no imports), npc-manager.js (npc-los, phone-chat-speaker), npc-barks.js (imports stubbed).
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync, readdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

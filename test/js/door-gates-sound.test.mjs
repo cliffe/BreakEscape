@@ -3,6 +3,7 @@
 // only from the doorway's two rooms and falling to silence with distance; the RFID lock paths
 // in unlock-system.js play the same sound through the shared ui-sounds.js helper.
 // Run with: node test/js/door-gates-sound.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

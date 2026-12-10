@@ -5,6 +5,7 @@
 // so they are copied to a temp dir as .mjs (as npc-walk-mappings.test.mjs and
 // npc-patrol-settle.test.mjs do). No static import was added by E4, so the copy lists are unchanged.
 // Run with: node --test test/js/e4-mapping-actions.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

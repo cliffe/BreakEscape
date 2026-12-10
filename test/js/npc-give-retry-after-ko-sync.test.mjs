@@ -4,6 +4,7 @@
 // trackKoSync / pendingKoSyncs) and one state sync, then asks once more. A give that is refused
 // twice fails as before and the item stays with the NPC.
 // Run with: node test/js/npc-give-retry-after-ko-sync.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

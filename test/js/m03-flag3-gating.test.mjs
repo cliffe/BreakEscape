@@ -1,6 +1,7 @@
 // m03 story fixes (m5): the flag-3 text names Sterling's own shift, so it needs draft_seen; a neutral
 // twin appended last on HaX's list covers everyone else and sets flag_http_submitted itself (a false
 // condition stops the whole mapping, setGlobal included). Run with: node test/js/m03-flag3-gating.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';

@@ -2,6 +2,7 @@
 // an irregular warm flicker plus small rising flame tongues, flash-safe (no more than
 // three flashes a second, WCAG 2.3.1) and still under prefers-reduced-motion.
 // Run with: node --test test/js/lighting-fire-effect.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
