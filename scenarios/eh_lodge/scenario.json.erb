@@ -1684,10 +1684,7 @@
               "eventPattern": "object_interacted",
               "condition": "data.objectName === \"Oduya's phone\" && !globalVars.lodge_away_ded_l_oduya",
               "cooldown": 30000,
-              "bark": "That's my phone. Please leave it be.",
-              "setGlobal": {
-                "ded_l_oduya_wary": true
-              }
+              "bark": "That's my phone. Please leave it be."
             },
             {
               "eventPattern": "npc_caught_at_post:ded_l_oduya",
@@ -1979,7 +1976,7 @@
               "name": "Forum printout",
               "takeable": true,
               "readable": true,
-              "text": "A printed forum thread, 'Reading list for new members'. Three replies, every one signed 'Mei Lin Hargreaves', her real name."
+              "text": "A printed forum thread, 'Reading list for new members'. Three replies, every one signed 'Mei Lin Hargreaves', her real name. One of them says the Odd Volumes stall has a copy of the book."
             }
           ]
         },
@@ -6589,7 +6586,7 @@ CREDITS
       "id": "t_lodge_thaw_menon_1_cool", "on": "npc_picked_up:lodge_lv_menon_1", "where": { "npcId": "ded_l_menon" }, "once": false,
       "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_1' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold !== true && globalVars.ded_l_menon_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_wary", "value": false }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" }, { "type": "set_global", "key": "ded_l_menon_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_menon_1_cold", "on": "npc_picked_up:lodge_lv_menon_1", "where": { "npcId": "ded_l_menon" }, "once": false,
@@ -6607,7 +6604,7 @@ CREDITS
       "id": "t_lodge_thaw_menon_2_cool", "on": "npc_picked_up:lodge_lv_menon_2", "where": { "npcId": "ded_l_menon" }, "once": false,
       "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_2' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold !== true && globalVars.ded_l_menon_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_wary", "value": false }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" }, { "type": "set_global", "key": "ded_l_menon_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_menon_2_cold", "on": "npc_picked_up:lodge_lv_menon_2", "where": { "npcId": "ded_l_menon" }, "once": false,
@@ -6625,7 +6622,7 @@ CREDITS
       "id": "t_lodge_thaw_menon_3_cool", "on": "npc_picked_up:lodge_lv_menon_3", "where": { "npcId": "ded_l_menon" }, "once": false,
       "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_3' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold !== true && globalVars.ded_l_menon_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_wary", "value": false }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" }, { "type": "set_global", "key": "ded_l_menon_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_menon_3_cold", "on": "npc_picked_up:lodge_lv_menon_3", "where": { "npcId": "ded_l_menon" }, "once": false,
@@ -6643,7 +6640,7 @@ CREDITS
       "id": "t_lodge_thaw_menon_4_cool", "on": "npc_picked_up:lodge_lv_menon_4", "where": { "npcId": "ded_l_menon" }, "once": false,
       "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_4' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold !== true && globalVars.ded_l_menon_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_wary", "value": false }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" }, { "type": "set_global", "key": "ded_l_menon_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_menon_4_cold", "on": "npc_picked_up:lodge_lv_menon_4", "where": { "npcId": "ded_l_menon" }, "once": false,
@@ -6661,7 +6658,7 @@ CREDITS
       "id": "t_lodge_thaw_oduya_1_cool", "on": "npc_picked_up:lodge_lv_oduya_1", "where": { "npcId": "ded_l_oduya" }, "once": false,
       "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_1' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold !== true && globalVars.ded_l_oduya_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_wary", "value": false }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" }, { "type": "set_global", "key": "ded_l_oduya_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_oduya_1_cold", "on": "npc_picked_up:lodge_lv_oduya_1", "where": { "npcId": "ded_l_oduya" }, "once": false,
@@ -6679,7 +6676,7 @@ CREDITS
       "id": "t_lodge_thaw_oduya_2_cool", "on": "npc_picked_up:lodge_lv_oduya_2", "where": { "npcId": "ded_l_oduya" }, "once": false,
       "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_2' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold !== true && globalVars.ded_l_oduya_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_wary", "value": false }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" }, { "type": "set_global", "key": "ded_l_oduya_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_oduya_2_cold", "on": "npc_picked_up:lodge_lv_oduya_2", "where": { "npcId": "ded_l_oduya" }, "once": false,
@@ -6697,7 +6694,7 @@ CREDITS
       "id": "t_lodge_thaw_oduya_3_cool", "on": "npc_picked_up:lodge_lv_oduya_3", "where": { "npcId": "ded_l_oduya" }, "once": false,
       "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_3' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold !== true && globalVars.ded_l_oduya_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_wary", "value": false }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" }, { "type": "set_global", "key": "ded_l_oduya_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_oduya_3_cold", "on": "npc_picked_up:lodge_lv_oduya_3", "where": { "npcId": "ded_l_oduya" }, "once": false,
@@ -6715,7 +6712,7 @@ CREDITS
       "id": "t_lodge_thaw_oduya_4_cool", "on": "npc_picked_up:lodge_lv_oduya_4", "where": { "npcId": "ded_l_oduya" }, "once": false,
       "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
       "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_4' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold !== true && globalVars.ded_l_oduya_wary === true",
-      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_wary", "value": false }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" }, { "type": "set_global", "key": "ded_l_oduya_wary", "value": false } ]
     },
     {
       "id": "t_lodge_thaw_oduya_4_cold", "on": "npc_picked_up:lodge_lv_oduya_4", "where": { "npcId": "ded_l_oduya" }, "once": false,

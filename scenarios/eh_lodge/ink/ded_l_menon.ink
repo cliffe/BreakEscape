@@ -5,7 +5,7 @@
 // Ravi saw a dark coat go down the corridor and took it for Tomasz's, which is why the debrief says he had it wrong). He states both flatly, the reason with the second.
 // Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Oduya. Recovery is physical (he picks up a dropped item of his). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. Cell grants sit only on a true thing
 // seen first-hand. DL8: show-me and gossip grants are gated only on se_intel_<fact> and
-// ded_l_menon_questions. ded_l_menon_wary is set by the scenario when he catches the player at his post.
+// ded_l_menon_questions. ded_l_menon_wary is the Cool band (and is still set by the catch mapping until slice G); a Cool thaw clears it.
 // lodge_got_cable is set by the cable's onPickup in the cloakroom. Resting point: hub.topics.
 // LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
 // reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
@@ -314,8 +314,8 @@ Ravi Menon: No. And please don't ask me again. #set_global:ded_l_menon_gossip_re
 Ravi Menon: Oh, fine. Since you're so keen. #delivery: reluctant
 -> menon_gossip_grant
 
-// What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left (the
-// global syncs back only after this line, so it is worked out here).
+// What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out
+// from the value held before se_influence ran (MCI F1 B1).
 === menon_push_close ===
 // After a granted push has given its information: the cost note and stage beat, once per evening.
 { menon_push_owed:

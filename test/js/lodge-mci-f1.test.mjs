@@ -203,7 +203,7 @@ test('T805: wary is not band-owned (a catch-set wary survives a reload) and a Co
         const band = sc.match(new RegExp(`"global": "ded_l_${s}_wary", "value": true[^}]*}`));
         assert.ok(band && !band[0].includes('clearOnRearm'), `${s}: wary band effect must not own the flag`);
     }
-    const thaws = [...sc.matchAll(/"id": "t_lodge_thaw_(\w+?)_\d_cool"[^\n]*\n[^\n]*\n[^\n]*\n\s*"actions": (\[[^\n]*\])/g)];
+    const thaws = [...sc.matchAll(/"id": "t_lodge_thaw_(quayle|hargreaves)_\d_cool"[^\n]*\n[^\n]*\n[^\n]*\n\s*"actions": (\[[^\n]*\])/g)];
     assert.equal(thaws.length, 8);
     for (const m of thaws) assert.ok(m[2].includes(`"key": "ded_l_${m[1]}_wary", "value": false`), `${m[1]}: ${m[2]}`);
 });

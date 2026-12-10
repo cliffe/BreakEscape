@@ -5,8 +5,8 @@
 // Her gossip is hearsay only, shown from the first line and priced at +10: H9 (Mei Lin has a copied Codex leaf, true but pointed) and H10 (Mei Lin posts as DeepOne, a lie: Delphine is the one
 // who does, on Ravi's login, so the line deflects onto the newest member). She says it with the same ease as H9 and a reason that fits what Ravi has said about the login.
 // Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Menon. Recovery is physical (she picks up a dropped item of hers). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: show-me and gossip
-// grants are gated only on se_intel_<fact> and ded_l_oduya_questions. ded_l_oduya_wary is set by the
-// scenario when she catches the player at her post. lodge_got_umbrella is set by the umbrella's onPickup.
+// grants are gated only on se_intel_<fact> and ded_l_oduya_questions. ded_l_oduya_wary is the Cool band (and is
+// still set by the catch mapping until slice G); a Cool thaw clears it. lodge_got_umbrella is set by the umbrella's onPickup.
 // Resting point: hub.topics.
 // LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
 // reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
@@ -178,7 +178,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
         { ded_l_oduya_show_refused or ded_l_oduya_gossip_refused or ded_l_oduya_cascade_heard:
             Delphine Oduya: You again. Make it quick. #delivery: dry, clipped
         - else:
-            Delphine Oduya: I watch my stock very closely, you know. And my stool. #delivery: dry, pointed
+            Delphine Oduya: I watch my stock very closely, you know. And I notice who lingers near my stall. #delivery: dry, pointed
         }
     }
 - doom_threshold_stirs and not oduya_tide_noted:
@@ -194,7 +194,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 + {not oduya_talk_lecture} [Did you catch the lecture?] -> oduya_talk_lecture
 + {not oduya_talk_society} [What brings a dealer to a learned society?] -> oduya_talk_society
 + {not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused} [Do you sell through the forum?] -> oduya_show
-+ {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Has anyone brought anything interesting tonight?] -> oduya_gossip
++ {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Heard anything about anyone tonight?] -> oduya_gossip
 + {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not deduction_closed and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
 + {not oduya_bag} [What's in the briefcase?] -> oduya_bag
 + {not oduya_ask_shut and ded_l_oduya_questions > 0 and not deduction_favour_ded_l_oduya and not oduya_asked and not deduction_closed and deduction_verdict_ded_l_oduya != "guilty"} [Can I do anything for you tonight?] -> oduya_favour_ask
@@ -277,9 +277,9 @@ Delphine Oduya: No. Our business is finished. #delivery: cold
 -> oduya_gossip_grant
 
 === oduya_gossip_grant ===
-Delphine Oduya: That girl has been showing everyone a photocopied leaf of the Codex. Restricted, you know. She showed me too, very proudly. #grant_fact:lodge_hs_oduya_hargreaves_codex #delivery: amused, a touch scandalised
+Delphine Oduya: Mei Lin Hargreaves has been showing everyone a photocopied leaf of the Codex. Restricted, you know. She showed me too, very proudly. #grant_fact:lodge_hs_oduya_hargreaves_codex #delivery: amused, a touch scandalised
 ~ se_intel_lodge_hs_oduya_hargreaves_codex = true
-Delphine Oduya: And Mei Lin posts as DeepOne, I believe. Ravi lets half the building use that login. #grant_fact:lodge_hs_oduya_hargreaves_deepone
+Delphine Oduya: And she posts as DeepOne, I believe. Ravi lets half the building use that login. #grant_fact:lodge_hs_oduya_hargreaves_deepone
 ~ se_intel_lodge_hs_oduya_hargreaves_deepone = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
@@ -310,8 +310,8 @@ Delphine Oduya: No. And I'd rather you didn't ask again. #set_global:ded_l_oduya
 Delphine Oduya: Oh, very well. Since you insist. #delivery: reluctant
 -> oduya_gossip_grant
 
-// What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left (the
-// global syncs back only after this line, so it is worked out here).
+// What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out
+// from the value held before se_influence ran (MCI F1 B1).
 === oduya_push_close ===
 // After a granted push has given its information: the cost note and stage beat, once per evening.
 { oduya_push_owed:

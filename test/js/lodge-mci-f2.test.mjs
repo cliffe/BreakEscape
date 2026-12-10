@@ -130,13 +130,16 @@ test('the lies are flat, with no giveaway: no hedge on the true line, no "but I 
     assert.ok(/dark coat/.test(vestry) && /one just like it/.test(vestry), 'H8 carries its honest reason');
     const [codex, deepone] = lines('oduya');
     assert.ok(!/\b(I think|probably|I believe|apparently|might|maybe)\b/i.test(codex), 'H9 flat');
-    assert.ok(!/\\b(lie|lying|untrue|not sure|may be wrong|mistaken)\\b/i.test(deepone), 'H10 no tell');
+    // "I believe" is allowed on H10 (plan 11 m4: a hedge may fall on a cultist); an outright tell is not.
+    assert.ok(!/\b(lie|lying|untrue|not sure|may be wrong|mistaken)\b/i.test(deepone), 'H10 no tell');
+    assert.ok(/I believe/.test(deepone), 'H10 keeps its hedge');
+    assert.ok(/Mei Lin/.test(codex) && /\bshe\b/.test(deepone), 'H9 names her, H10 follows with "she"');
 });
 
 test('the Cold greeting closes show-me, gossip and ask-about; a Cold NPC offers no push', () => {
     const LABELS = {
         menon: { show: 'Can I see how the forum works behind the scenes?', gossip: 'Who here likes a drink on the quiet?', ask: 'What do you make of the other members?' },
-        oduya: { show: 'Do you sell through the forum?', gossip: 'Has anyone brought anything interesting tonight?', ask: 'What do you make of the other members?' },
+        oduya: { show: 'Do you sell through the forum?', gossip: 'Heard anything about anyone tonight?', ask: 'What do you make of the other members?' },
     };
     for (const s of DONE) {
         const open = play(s, 'hub', { [`ded_l_${s}_questions`]: 1, [`ded_l_${s}_influence`]: 0 });
@@ -225,8 +228,15 @@ test('the Burned greeting is final and says so in plain words', () => {
     }
 });
 
-test('the friend pairing is wired both ways in the scenario', () => {
-    for (const s of DONE) assert.ok(new RegExp(`"ded_l_${s}"[\\s\\S]{0,1500}?"friend": "ded_l_${FRIEND[s]}"`).test(sc) || sc.includes(`ded_l_${FRIEND[s]}`), s);
+test('the friend pairing is wired both ways in the scenario, and Burned cascades', () => {
+    for (const s of DONE) {
+        const block = sc.match(new RegExp(`"global": "ded_l_${s}_influence"[^}]*\\},\\s*"friend": "(ded_l_\\w+)",[\\s\\S]*?"syncedVars": \\[([^\\]]*)\\]`));
+        assert.ok(block, `${s}: se_npcs entry`);
+        assert.equal(block[1], `ded_l_${FRIEND[s]}`, `${s}: friend`);
+        assert.ok(/"id": "burned"[^\n]*"type": "cascade"/.test(block[0]), `${s}: Burned cascades to the friend`);
+        assert.ok(block[2].includes(`"ded_l_${s}_cascade_heard"`), `${s}: cascade_heard is synced`);
+        assert.ok(!/"id": "(wary|cold)"[^\n]*"type": "cascade"/.test(block[0]), `${s}: only Burned cascades`);
+    }
 });
 
 test('thaw triggers exist for both suspects (lure and thaw, cool and cold) and the _cool ones check _wary', () => {
@@ -258,7 +268,77 @@ test('the show-me routes close when the NPC is Cold or has refused; the old goss
     }
 });
 
-test('F1 pair untouched: Oduya show-me still strikes H6', () => {
-    assert.ok(/lodge_oduya_online/.test(src('oduya')), 'grant kept');
-    assert.ok(/H6|own_name|lodge_hs_quayle_oduya_own_name/.test(sc), 'H6 present');
+test('F1 pair untouched: Oduya show-me still strikes H6 (same suspect and slot, and a live show-me route on the cell)', () => {
+    assert.ok(new RegExp(`#grant_fact:${SHOW_CELL.oduya}`).test(src('oduya')), 'the show-me grant is kept');
+    const h6 = sc.slice(sc.indexOf('"lodge_hs_quayle_oduya_own_name": {'));
+    assert.match(h6.slice(0, 900), /"hearsay": \{\s*"suspect": "ded_l_oduya",\s*"clue": "own_name",\s*"slot": "online"/, 'H6 sits on Oduya online');
+    const cell = sc.slice(sc.indexOf('"lodge_oduya_online": {'));
+    const head = cell.slice(0, 2600);
+    assert.match(head, /"suspect": "ded_l_oduya",\s*"clue": "posts_as_deepone"/, 'the cell is her online clue');
+    assert.match(head, /"via": "npc",\s*"id": "ded_l_oduya",[\s\S]*?"closedBy": \["ded_l_oduya_cold", "ded_l_oduya_show_refused"\]/, 'Oduya show-me route is present');
+});
+
+// ---- MCI F2 minors: lure, Cold thaw, T805 wary ownership, the phone tap ------------------------------------
+
+const trig = (id) => {
+    const i = sc.indexOf(`"id": "${id}"`);
+    assert.ok(i > 0, id);
+    const end = sc.indexOf('\n    },', i);
+    return sc.slice(i, end);
+};
+
+test('lure: an item dropped on the floor lures its owner only while Cool or Cold, not burned, not already thawed; it records the item id', () => {
+    for (const s of DONE) for (let n = 1; n <= 4; n++) {
+        const x = trig(`t_lodge_lure_${s}_${n}`);
+        assert.ok(x.includes(`"on": "item_dropped:lodge_lv_${s}_${n}"`), `${s} ${n}: event`);
+        assert.ok(x.includes('"where": { "into": { "present": false } }'), `${s} ${n}: only onto the floor`);
+        assert.ok(x.includes(`globalVars.ded_l_${s}_influence <= -20`), `${s} ${n}: Cool or worse`);
+        assert.ok(x.includes(`globalVars.ded_l_${s}_burned !== true`) && x.includes(`globalVars.ded_l_${s}_recovered !== true`), `${s} ${n}: not burned or thawed`);
+        assert.ok(x.includes(`"key": "ded_l_${s}_lure", "value": "lodge_lv_${s}_${n}"`), `${s} ${n}: records the item id`);
+        const thaw = trig(`t_lodge_thaw_${s}_${n}_cool`);
+        assert.ok(thaw.includes(`"on": "npc_picked_up:lodge_lv_${s}_${n}"`) && thaw.includes(`ded_l_${s}_lure === 'lodge_lv_${s}_${n}'`), `${s} ${n}: only that item thaws`);
+    }
+});
+
+test('Cold thaw: sets -20 for one stage, once, clears the lure and leaves wary alone (slice G owns that)', () => {
+    for (const s of DONE) for (let n = 1; n <= 4; n++) {
+        const x = trig(`t_lodge_thaw_${s}_${n}_cold`);
+        assert.ok(x.includes(`globalVars.ded_l_${s}_cold === true`), `${s} ${n}: needs Cold`);
+        assert.ok(x.includes(`"set": -20`) && x.includes('"oneStage": true') && x.includes(`"once": "ded_l_${s}_recovered"`), `${s} ${n}: one stage to -20, once`);
+        assert.ok(x.includes(`"key": "ded_l_${s}_lure", "value": ""`), `${s} ${n}: lure cleared`);
+        assert.ok(!x.includes(`ded_l_${s}_wary`), `${s} ${n}: wary untouched`);
+    }
+});
+
+test('Cool thaw action order matches F1: influence, then lure cleared, then wary cleared', () => {
+    for (const s of ['quayle', ...DONE]) {
+        const x = trig(`t_lodge_thaw_${s}_1_cool`);
+        const a = x.indexOf('"type": "influence"'), b = x.indexOf(`"key": "ded_l_${s}_lure"`), c = x.indexOf(`"key": "ded_l_${s}_wary"`);
+        assert.ok(a > 0 && a < b && b < c, `${s}: ${x}`);
+    }
+});
+
+test('T805: wary is not band-owned for Menon and Oduya, and every Cool thaw sets wary false', () => {
+    for (const s of DONE) {
+        const band = sc.match(new RegExp(`"global": "ded_l_${s}_wary", "value": true[^}]*}`));
+        assert.ok(band && !band[0].includes('clearOnRearm'), `${s}: wary band effect must not own the flag`);
+    }
+    const thaws = [...sc.matchAll(/"id": "t_lodge_thaw_(menon|oduya)_\d_cool"[^\n]*\n[^\n]*\n[^\n]*\n\s*"actions": (\[[^\n]*\])/g)];
+    assert.equal(thaws.length, 8);
+    for (const m of thaws) assert.ok(m[2].includes(`"key": "ded_l_${m[1]}_wary", "value": false`), `${m[1]}: ${m[2]}`);
+});
+
+test('plan 4.4: tapping Oduya\'s phone only barks; it sets no wary, no influence', () => {
+    const i = sc.indexOf('"bark": "That\'s my phone. Please leave it be."');
+    assert.ok(i > 0, 'phone mapping');
+    const start = sc.lastIndexOf('{', sc.lastIndexOf('"eventPattern"', i));
+    const end = sc.indexOf('\n            }', i);
+    const m = sc.slice(start, end);
+    assert.ok(!/setGlobal|wary|influence/.test(m), m);
+});
+
+test('H10 printout: one reply points to Oduya\'s own stall, and never names DeepOne', () => {
+    const m = sc.match(/"id": "lodge_item_40"[\s\S]*?"text": "([^"]*)"/);
+    assert.ok(m, 'printout');
+    assert.ok(/Odd Volumes stall/.test(m[1]) && !/DeepOne/i.test(m[1]), m[1]);
 });
