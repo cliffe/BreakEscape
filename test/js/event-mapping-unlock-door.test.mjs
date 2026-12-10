@@ -111,6 +111,44 @@ test('the bridge: quietIfRepeat stays quiet only when the server says alreadyUnl
     }
 });
 
+test('the bridge (E-Gate R3 m1): a retry of this page\'s own unlock announces once; a fresh page stays quiet', async () => {
+    const dispatcher = makeDispatcher();
+    let answer = null;
+    window.ApiClient = { unlock: async () => { if (answer instanceof Error) throw answer; return answer; } };
+    window.breakEscapeConfig = { gameId: 7 };
+    window.eventDispatcher = dispatcher;
+    window.gameScenario = { rooms: { vault: { locked: true } } };
+    const fired = () => dispatcher.emitted.filter(([n]) => n === 'door_unlocked_by_npc').length;
+    try {
+        // Lost answer: the server recorded the unlock, the client never heard back.
+        let bridge = new NPCGameBridge();
+        answer = new Error('network lost');
+        let r = await bridge.unlockDoor('vault', 'handler', { quietIfRepeat: true });
+        assert.equal(r.success, false);
+        assert.equal(fired(), 0);
+        answer = { success: true, alreadyUnlocked: true };
+        r = await bridge.unlockDoor('vault', 'handler', { quietIfRepeat: true });
+        assert.equal(fired(), 1, 'the retry after a lost answer announces');
+        assert.equal(r.repeat, false, 'this page sent it: not a repeat');
+        assert.equal(r.alreadyUnlocked, true);
+        // A further retry (the room failed to load, say) does not announce twice.
+        r = await bridge.unlockDoor('vault', 'handler', { quietIfRepeat: true });
+        assert.equal(fired(), 1, 'announced once per page');
+        assert.equal(r.repeat, false);
+        // A fresh page (a reload or a second device) on the same run stays quiet.
+        bridge = new NPCGameBridge();
+        r = await bridge.unlockDoor('vault', 'handler', { quietIfRepeat: true });
+        assert.equal(fired(), 1, 'a fresh page stays quiet');
+        assert.equal(r.repeat, true);
+        // Another NPC's unlock of the same room is its own key.
+        answer = { success: true, alreadyUnlocked: false };
+        await bridge.unlockDoor('vault', 'clerk', { quietIfRepeat: true });
+        assert.equal(fired(), 2);
+    } finally {
+        delete window.ApiClient; delete window.breakEscapeConfig; delete window.eventDispatcher; delete window.gameScenario;
+    }
+});
+
 const ruby = spawnSync('ruby', ['--version']);
 test('validator: unlockDoor is a known mapping field and its rooms must exist',
     { skip: ruby.status !== 0 && 'ruby not found' }, () => {

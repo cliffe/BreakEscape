@@ -396,6 +396,21 @@ test('unlockRoomForNpc (R2 M2): a room already unlocked on the client (no unlock
     assert.equal(h.repeat, true);
 });
 
+test('unlockRoomForNpc (R3 m1): the bridge\'s repeat wins over alreadyUnlocked, so a retry of this page\'s own unlock announces', async () => {
+    const { win } = fakeWindow({
+        scenarioRooms: { annex: { locked: true } },
+        bridge: async () => ({ success: true, alreadyUnlocked: true, repeat: false }),
+        loadRoom: async room => { win.rooms[room] = {}; }
+    });
+    let h;
+    await withWindow(win, async () => {
+        h = createEngineWorld().unlockRoomForNpc({ roomId: 'annex' }, 'clerk');
+        await new Promise(r => setTimeout(r, 450));
+    });
+    assert.equal(h.state, 'opened');
+    assert.equal(h.repeat, undefined, 'not a repeat: npc_opened_room still fires');
+});
+
 // ---- R2 m3, m4 ----------------------------------------------------------------------------------
 
 test('findWorldPath (R2 m3): a throw in the middle of the carve itself still restores every cell written', () => {
