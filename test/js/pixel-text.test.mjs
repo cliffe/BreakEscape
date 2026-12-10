@@ -392,3 +392,24 @@ test('speech bubble: sized from the sheet glyphs, text placed on whole pixels in
     assert.ok(Number.isInteger(bb.text.x) && Number.isInteger(bb.text.y));
     assert.equal(bb.text.x, -bb.w / 2 + BORDER_PX + 4);
 });
+
+test('damage numbers: a glancing hit is pale blue, shorter lived and rises less than a real hit', async () => {
+    const { DamageNumbersSystem, DAMAGE_COLOURS, DAMAGE_MS, RISE_PX, GLANCE_MS, GLANCE_RISE_PX } = await imp('systems/damage-numbers.js');
+    assert.notEqual(DAMAGE_COLOURS.glance, DAMAGE_COLOURS.blocked);
+    assert.equal(DAMAGE_COLOURS.glance, 0x9cc4ff);
+    assert.ok(GLANCE_MS < DAMAGE_MS && GLANCE_RISE_PX < RISE_PX);
+    const d = new DamageNumbersSystem(fakeScene());
+    d.show(40, 100, 6, 'glance');
+    d.show(80, 100, 10, 'damage');
+    const [g, hit] = d.active;
+    assert.equal(g.text.list[1].tint, DAMAGE_COLOURS.glance);
+    assert.deepEqual([g.duration, g.rise], [GLANCE_MS, GLANCE_RISE_PX]);
+    assert.deepEqual([hit.duration, hit.rise], [DAMAGE_MS, RISE_PX]);
+    for (const item of [g, hit]) item.startTime = Date.now() - item.duration / 2;
+    d.update();
+    assert.ok(100 - g.text.y < 100 - hit.text.y, 'the glancing number has risen less at the same point of its life');
+    g.startTime = Date.now() - GLANCE_MS - 1;
+    hit.startTime = Date.now() - GLANCE_MS - 1;
+    d.update();
+    assert.equal(d.active.length, 1, 'the glancing number is gone while the real one is still up');
+});

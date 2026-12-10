@@ -322,10 +322,11 @@ test('a guarded hit keeps its own scale, does not advance the chain and keeps it
 
 test('a bystander takes 10 on five jabs in a row, no chain', () => {
   setup({ bystander: true });
-  for (let i = 0; i < 12; i++) { pc.attack(); scene.tick(140); }
-  scene.tick(2000);
-  const jabs = dealt().filter((d) => d === 10);
-  assert.ok(jabs.length >= 2);
+  for (let i = 0; i < 30; i++) { pc.attack(); scene.tick(140); }
+  scene.tick(3000);
+  assert.ok(dealt().length >= 5);
+  assert.ok(dealt().every((d) => d === 10 || d === 25), `full damage on every hit: ${dealt()}`);
+  assert.deepEqual(dealt().slice(0, 5), [10, 10, 25, 10, 10], 'five punches in a row, none scaled');
   assert.equal(combat.glanceChain.size, 0);
   assert.equal(g().glanceHits, 0);
 });
