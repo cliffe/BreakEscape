@@ -4889,6 +4889,14 @@
     "victoria_sterling"
    ]
   },
+  "test_mistakes_cost_info": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "mci_ada",
+    "mci_ben"
+   ]
+  },
   "test_mixed_room_sizes": {
    "fightDifficulty": "story",
    "hostile": {},
