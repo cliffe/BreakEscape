@@ -1,0 +1,114 @@
+// Live proof for the fight difficulty dial (combat rework slice 1). Real keys and real menu clicks through
+// Playwright; reads the live systems. One fresh game per mode (tools/playtest/new-game.sh <mission>), one
+// browser at a time, closed at the end.
+//
+//   node tools/playtest/combat-difficulty-proof.mjs --port 3742 --mode swing  --game <id> --npc sarah_martinez
+//       walks next to the NPC, turns it hostile (its behavior's own setHostile) and stands still: prints the
+//       player's HP drop for each landed swing and the NPC's resolved damage.
+//   node tools/playtest/combat-difficulty-proof.mjs --port 3742 --mode toggle --game <id> --npc arena_guarded
+//       reads the NPC's damage, turns Story mode on through the menu (Esc menu, Display page, checkbox), reads it
+//       again (unchanged: nothing applies mid-fight), reloads the page (what a Respawn does) and reads it a third
+//       time (scaled).
+//   node tools/playtest/combat-difficulty-proof.mjs --port 3742 --mode bystander --game <id>
+//       punches the nearest calm NPC with a real F press and prints its damage, speed flag and bystander state.
+import { createRequire } from 'node:module';
+import { readdirSync, existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { homedir } from 'node:os';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
+const port = arg('port'), mode = arg('mode'), game = arg('game'), npc = arg('npc');
+if (!port || !mode || !game) { console.error('usage: --port N --mode swing|toggle|bystander --game ID [--npc id]'); process.exit(2); }
+if ([3000, 3001, 3085, 3086, 3098, 3099].includes(Number(port))) { console.error('refusing port', port); process.exit(2); }
+const require = createRequire(join(root, 'package.json'));
+const { chromium } = require('playwright-core');
+const cache = process.env.PLAYWRIGHT_BROWSERS_PATH || join(homedir(), '.cache/ms-playwright');
+const shell = readdirSync(cache).find((d) => d.startsWith('chromium_headless_shell'));
+const exe = process.env.PLAYWRIGHT_EXEC || join(cache, shell, readdirSync(join(cache, shell)).find((d) => existsSync(join(cache, shell, d, 'chrome-headless-shell'))), 'chrome-headless-shell');
+const browser = await chromium.launch({ headless: true, executablePath: exe, args: ['--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+page.on('pageerror', (e) => console.error('page error:', e.message.slice(0, 200)));
+await page.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch (e) {} });
+const url = `http://127.0.0.1:${port}/break_escape/games/${game}?skip_resume=1`;
+
+async function load() {
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForFunction(() => window.gameScenario && window.rooms && window.__test?.combat && window.player?.body, null, { timeout: 120000 });
+  await page.waitForTimeout(3000);
+  for (let i = 0; i < 12; i++) {
+    const open = await page.evaluate(() => window.__test?.minigame?.which?.()?.id ?? null);
+    if (!open) { await page.waitForTimeout(1000); if (!(await page.evaluate(() => window.__test?.minigame?.which?.()?.id ?? null))) break; continue; }
+    await page.keyboard.press('Escape'); await page.waitForTimeout(1000);
+  }
+  await page.evaluate(() => window.__test.throttleFps?.(20));
+}
+const me = () => page.evaluate(() => ({ x: window.player.x, y: window.player.y, hp: window.playerHealth.getHP() }));
+const held = new Set();
+async function walkNear(id, stop = 26, maxMs = 25000) {
+  const t0 = Date.now();
+  for (;;) {
+    const n = await page.evaluate((i) => { for (const r of Object.values(window.rooms || {})) { const s = (r.npcSprites || []).find((x) => x && x.npcId === i && !x.destroyed); if (s) return { x: s.x, y: s.y }; } return null; }, id);
+    const p = await me();
+    if (!n) throw new Error('no sprite for ' + id);
+    const dx = n.x - p.x, dy = n.y - p.y;
+    const want = new Set();
+    if (Math.hypot(dx, dy) > stop) { if (Math.abs(dx) > 14) want.add(dx > 0 ? 'ArrowRight' : 'ArrowLeft'); if (Math.abs(dy) > 14 || !want.size) want.add(dy > 0 ? 'ArrowDown' : 'ArrowUp'); }
+    for (const k of [...held]) if (!want.has(k)) { await page.keyboard.up(k); held.delete(k); }
+    for (const k of want) if (!held.has(k)) { await page.keyboard.down(k); held.add(k); }
+    if (!want.size) return p;
+    if (Date.now() - t0 > maxMs) throw new Error('could not reach ' + id);
+    await page.waitForTimeout(80);
+  }
+}
+const readNpc = (id) => page.evaluate((i) => { const s = window.npcHostileSystem.getState(i); return { id: i, attackDamage: s.attackDamage, maxHP: s.maxHP, bystander: s.bystander, hostile: s.isHostile, difficulty: window.npcHostileSystem.fightDifficulty(), storyMode: window.beStoryMode, scenarioValue: window.gameScenario?.combat?.fightDifficulty ?? null }; }, id);
+const out = { mode, game, npc };
+try {
+  await load();
+  if (mode === 'swing') {
+    out.before = await readNpc(npc);
+    await walkNear(npc);
+    for (const k of [...held]) { await page.keyboard.up(k); held.delete(k); }
+    await page.evaluate((i) => window.npcBehaviorManager.getBehavior(i).setHostile(true), npc);
+    const hits = []; let last = (await me()).hp; const t0 = Date.now();
+    while (Date.now() - t0 < 20000 && hits.length < 2) {
+      await page.waitForTimeout(100);
+      const hp = (await me()).hp;
+      if (hp < last) hits.push(last - hp);
+      last = hp;
+      if (hp <= 0) break;
+    }
+    out.after = await readNpc(npc); out.landedDamage = hits;
+  } else if (mode === 'toggle') {
+    out.beforeToggle = await readNpc(npc);
+    await page.click('#hud-menu-button'); await page.waitForTimeout(400);
+    await page.click('.game-menu-item[data-page="display"]'); await page.waitForTimeout(300);
+    await page.click('input[data-setting="storyMode"]'); await page.waitForTimeout(300);
+    out.stored = await page.evaluate(() => localStorage.getItem('be_display_settings'));
+    out.afterToggleSamePage = await readNpc(npc);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await load();
+    out.afterReload = await readNpc(npc);
+    await page.evaluate(() => window.beSetStoryMode(false)); // leave the proof browser's setting off
+  } else if (mode === 'bystander') {
+    const id = npc || await page.evaluate(() => {
+      const p = window.player; let best = null;
+      for (const r of Object.values(window.rooms || {})) for (const s of (r.npcSprites || [])) {
+        if (!s || s.destroyed || !s.npcId || s.visible === false) continue;
+        if (window.npcHostileSystem.isNPCHostile(s.npcId)) continue;
+        const d = Math.hypot(s.x - p.x, s.y - p.y); if (!best || d < best.d) best = { id: s.npcId, d };
+      }
+      return best?.id;
+    });
+    out.npc = id; out.before = await readNpc(id);
+    await walkNear(id, 24);
+    for (const k of [...held]) { await page.keyboard.up(k); held.delete(k); }
+    for (let i = 0; i < 4; i++) { await page.keyboard.down('f'); await page.waitForTimeout(80); await page.keyboard.up('f'); await page.waitForTimeout(500); }
+    out.after = await readNpc(id);
+  }
+} finally {
+  for (const k of [...held]) await page.keyboard.up(k).catch(() => {});
+  console.log(JSON.stringify(out, null, 1));
+  await page.close().catch(() => {}); await browser.close().catch(() => {});
+}

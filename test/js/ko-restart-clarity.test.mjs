@@ -53,7 +53,8 @@ test('KO screen: Respawn button and a line that progress is kept', () => {
     assert.match(document.getElementById('game-over-respawn-note').textContent, /progress is kept/i);
     assert.match(RESPAWN_NOTE, /start/i);
     const labels = [...document.querySelectorAll('#game-over-screen button')].map(b => b.textContent);
-    assert.deepEqual(labels, ['Respawn', 'Main Menu']);
+    // the third button is the Story mode link (combat rework slice 1)
+    assert.deepEqual(labels, ['Respawn', 'Main Menu', 'Fights too hard? Turn on Story mode (lighter enemy damage).']);
     assert.ok(!labels.includes('Restart'));
     assert.ok(screen.message);
 });
