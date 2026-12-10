@@ -336,7 +336,10 @@ test('DL12: verdictBeat "ink" warns about a #verdict line with no deduction_outc
 
 test('DL14: stakes.wrongNameClosesTalk must be a boolean, and warns when no cell has a via npc route naming a suspect', { skip }, () => {
   const r = lintAll([
-    { json: mut((j) => { ded(j).stakes.wrongNameClosesTalk = true; }) },
+    { json: mut((j) => {
+      ded(j).stakes.wrongNameClosesTalk = true;
+      j.social.intelFacts.b_okoro_device.deduction.routes.push({ via: 'npc', id: ded(j).suspects[0] });
+    }) },
     { json: mut((j) => { ded(j).stakes.wrongNameClosesTalk = 'yes'; }) },
     { json: mut((j) => {
       ded(j).stakes.wrongNameClosesTalk = true;
