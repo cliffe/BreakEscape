@@ -164,17 +164,17 @@ test('a tap released before the landing still parries; a block held from before 
   assert.deepEqual(dmg, [6], 'held through: an ordinary block');
 });
 
-test('a parry staggers the attacker for 1200 ms, ignores armour, and opens one riposte at double damage', () => {
+test('a parry staggers the attacker for 1200 ms, ignores armour, and opens one riposte at the config multiplier', () => {
   setup();
   const at = swing(); pressAt(at, 200); land(at);
   assert.equal(combat.isStaggered('n'), true);
-  scene.tick(1100);
+  scene.tick(B.parryStaggerMs - 100);
   assert.equal(combat.isStaggered('n'), true);
   pc.endBlock();
   pc.applyDamage({ id: 'n', sprite }, 20, 'jab');
-  assert.equal(hp, 1000 - 40, 'riposte: 2 x 20');
+  assert.equal(hp, 1000 - B.parryRiposteMult * 20, 'riposte: multiplier x 20');
   pc.applyDamage({ id: 'n', sprite }, 20, 'jab');
-  assert.equal(hp, 1000 - 40 - 20, 'once only');
+  assert.equal(hp, 1000 - B.parryRiposteMult * 20 - 20, 'once only');
   scene.tick(200);
   assert.equal(combat.isStaggered('n'), false);
 });
