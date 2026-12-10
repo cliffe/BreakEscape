@@ -54,6 +54,9 @@ try {
     await page.evaluate(([x, y]) => { window.player.setPosition(x, y); window.player.body?.reset?.(x, y); }, [geo.ox + tx * 32, geo.oy + ty * 32]);
     await page.waitForTimeout(500);
   }
+  // new-game --start-room skips the way in, so the west door is still locked; a player who walked down the stair has opened it. Open it the engine's own way.
+  await page.evaluate(() => { const d = window.rooms.lodge_undercroft.doorSprites.find((x) => x.doorProperties?.direction === 'west'); if (d) window.unlockDoor(d); });
+  await page.waitForTimeout(1500);
   await page.evaluate((l) => { window.applyActions([{ type: 'reveal_hostiles', npcs: l }]); }, ids);
   await page.waitForTimeout(300);
   const speeds = await page.evaluate((l) => l.map((id) => [id, window.npcBehaviorManager?.getBehavior?.(id)?.config?.hostile?.chaseSpeed ?? null]), ids);
@@ -66,9 +69,9 @@ try {
   const toScreen = (s, wx, wy) => ({ x: s.rc.l + ((wx - s.cam.x) * s.cam.zoom) * (s.rc.w / s.cam.w), y: s.rc.t + ((wy - s.cam.y) * s.cam.zoom) * (s.rc.h / s.cam.h) });
   const s0 = await snap();
   const startGap = Math.min(...s0.rows.map((r) => r.d ?? 1e9));
-  const door = { x: geo.ox - 40, y: geo.oy + 2.5 * 32 }; // the west door: the room's west edge at tile row 2.5, a little beyond so the finger stays on the vestry side
+  const door = { x: geo.ox - 40, y: geo.oy + 2.5 * 32 }, doorSprite = { x: geo.ox + 16, y: geo.oy + 2.5 * 32 }; // the west door: the room's west edge at tile row 2.5, a little beyond so the finger stays on the vestry side
   const t0 = Date.now(); const samples = []; let touching = false; let minGap = 1e9; const hp0 = s0.hp; let inVestryAt = null; let lastHp = hp0; let hpDrops = 0;
-  if (mode === 'corner') await page.keyboard.down('q');
+  let qDown = false;
   while (Date.now() - t0 < ms) {
     const s = await snap();
     const live = s.rows.filter((r) => r.d != null && !r.ko).sort((a, b) => a.d - b.d);
@@ -76,8 +79,9 @@ try {
     const inVestry = s.px < geo.ox;
     if (inVestry && inVestryAt == null) inVestryAt = Date.now() - t0;
     if (inVestryAt != null && Date.now() - t0 > inVestryAt + afterMs) break;
+    if (mode === 'corner' && !qDown && nearest && nearest.d < 170) { await page.keyboard.down('q'); qDown = true; } // block held from the moment they close in
     let wx, wy;
-    if (mode === 'door') { wx = door.x; wy = door.y; }
+    if (mode === 'door') { const dx = door.x - s.px, dy = door.y - s.py, len = Math.hypot(dx, dy) || 1; wx = s.px + (dx / len) * 160; wy = s.py + (dy / len) * 160; } // always the direction of the door, a fixed 160 px ahead so the screen clamp never bends it
     else if (nearest) { const dx = s.px - nearest.x, dy = s.py - nearest.y, len = Math.hypot(dx, dy) || 1; wx = s.px + (dx / len) * 220; wy = s.py + (dy / len) * 220; }
     if (wx != null) {
       const p = toScreen(s, wx, wy);
@@ -92,11 +96,12 @@ try {
     await page.waitForTimeout(250);
   }
   if (touching) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  if (mode === 'corner') await page.keyboard.up('q');
+  if (qDown) await page.keyboard.up('q');
+  const doorState = await page.evaluate(() => { const d = window.rooms.lodge_undercroft.doorSprites.find((x) => x.doorProperties?.direction === 'west'); return d ? { active: d.active, open: d.doorProperties.open, locked: d.doorProperties.locked, bodyEnabled: d.body?.enable } : null; });
   const sEnd = await snap();
   const gaps = samples.filter((x) => x.gap != null).map((x) => x.gap);
   const inV = samples.filter((x) => x.vestry);
-  result = { port: Number(port), game, mode, viewport: '390x844 touch', ids, chaseSpeeds: speeds, startGap, minGapBeforeVestry: minGap, endGap: gaps[gaps.length - 1], moved: Math.round(Math.hypot(sEnd.px - s0.px, sEnd.py - s0.py)), hpStart: hp0, hpEnd: sEnd.hp, damage: (hp0 ?? 0) - (sEnd.hp ?? 0), hpDrops, windupSamples: samples.filter((x) => x.phases.some((p) => p === 'windup')).length, reachedVestryAtMs: inVestryAt, chasersAtVestryEntry: inV.length ? inV[0].chasers : null, chasersAtEnd: inV.length ? inV[inV.length - 1].chasers : null, samples };
+  result = { port: Number(port), game, mode, viewport: '390x844 touch', ids, chaseSpeeds: speeds, startGap, minGapBeforeVestry: minGap, endGap: gaps[gaps.length - 1], moved: Math.round(Math.hypot(sEnd.px - s0.px, sEnd.py - s0.py)), hpStart: hp0, hpEnd: sEnd.hp, damage: (hp0 ?? 0) - (sEnd.hp ?? 0), hpDrops, windupSamples: samples.filter((x) => x.phases.some((p) => p === 'windup')).length, reachedVestryAtMs: inVestryAt, doorState, chasersAtVestryEntry: inV.length ? inV[0].chasers : null, chasersAtEnd: inV.length ? inV[inV.length - 1].chasers : null, samples };
 } finally { await browser.close(); }
 console.log(JSON.stringify({ ...result, samples: undefined }));
 if (out) writeFileSync(out, JSON.stringify(result, null, 1) + '\n');
