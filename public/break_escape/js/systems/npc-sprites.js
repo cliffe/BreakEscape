@@ -80,6 +80,11 @@ export function createNPCSprite(scene, npc, roomData) {
         const sprite = scene.add.sprite(worldPos.x, worldPos.y, spriteSheet, initialFrame);
         sprite.npcId = npc.id; // Tag for identification
         sprite._isNPC = true; // Mark as NPC sprite
+        // Any way the sprite is destroyed gives back its fighter's attack record, token and hold (slice 5 R2 m1)
+        sprite.once?.('destroy', () => {
+            window.npcCombat?.cancelAttack?.(npc.id, 'phase');
+            window.npcCombat?.clearHold?.(npc.id);
+        });
         sprite.isAtlas = isAtlas; // Store for depth calculation
         
         console.log(`🎭 NPC ${npc.id} created with ${isAtlas ? 'atlas' : 'legacy'} sprite (${spriteSheet}), initial frame: ${initialFrame}`);
