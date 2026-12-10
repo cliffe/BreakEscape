@@ -8,6 +8,20 @@ import { overlayDepth, overheadLift } from '../utils/constants.js';
 import { CombatEvents } from '../events/combat-events.js';
 import { healthBarColours } from './theme-colours.js';
 
+// Hostile marker: while an NPC is hostile its bar wears a hard 2px red rim (in place of the
+// theme's 1px accent rim) and a small pixel skull at the left. Both are fixed colours, not
+// theme colours, so hostility reads the same in every theme. The sprite itself is never tinted.
+export const HOSTILE_RIM = 0xd42a2a;
+export const HOSTILE_SKULL = 0xf2e8d5;
+// 5x5 skull, row by row (1 = bone)
+export const SKULL_BITMAP = [
+  '01110',
+  '11111',
+  '10101',
+  '01110',
+  '01010'
+];
+
 export class NPCHealthBars {
   constructor(scene) {
     this.scene = scene;
@@ -116,41 +130,76 @@ export class NPCHealthBars {
       console.log(`🏥 Updating ${npcId}: HP=${state.currentHP}/${state.maxHP} (${Math.round(hpPercent * 100)}%)`);
     }
 
-    if (healthBar.drawnHP === state.currentHP) return;
+    // A bar exists only for a hostile, standing NPC; the marker follows the live state so it
+    // clears the moment the NPC is calmed or knocked out
+    const hostile = NPCHealthBars.isHostileState(state);
+    if (healthBar.drawnHP === state.currentHP && healthBar.drawnHostile === hostile) return;
     healthBar.drawnHP = state.currentHP;
-    NPCHealthBars.drawGauge(healthBar.graphics, hpPercent, this.colours);
+    healthBar.drawnHostile = hostile;
+    NPCHealthBars.drawGauge(healthBar.graphics, hpPercent, this.colours, hostile);
   }
 
   /**
    * The gauge, in the theme's colours (css/ui-themes.css --ui-bar-*): a dark
    * outline with its corners knocked off, a 1px rim in the theme's accent, the
    * track, and the fill (shrinking from the right) with a lighter top row.
+   * When `hostile` is set (the only way a bar is shown in play) the rim is a 2px red,
+   * with a dark line inside it and a pixel skull to the left: the sprite is not tinted.
    * Drawn around (0, 0) in whole game pixels.
    */
-  static drawGauge(g, hpPercent, c) {
+  static drawGauge(g, hpPercent, c, hostile = false) {
     const w = COMBAT_CONFIG.ui.healthBarWidth;
     const h = COMBAT_CONFIG.ui.healthBarHeight;
-    const x0 = -Math.round(w / 2) - 2;
-    const y0 = -Math.round(h / 2) - 2;
-    const W = w + 4;
-    const H = h + 4;
+    // Hostile: a 2px red rim, then a 1px dark line before the track so the rim never merges
+    // with a red fill, so the gauge is 4px wider and taller than the calm one
+    const pad = hostile ? 4 : 2; // gauge edge to track
+    const x0 = -Math.round(w / 2) - pad;
+    const y0 = -Math.round(h / 2) - pad;
+    const W = w + 2 * pad;
+    const H = h + 2 * pad;
+    const inner = pad;
 
     g.clear();
     g.fillStyle(c.outline, 1);
     g.fillRect(x0 + 1, y0, W - 2, H);
     g.fillRect(x0, y0 + 1, W, H - 2);
-    g.fillStyle(c.frame, 1);
+    g.fillStyle(hostile ? HOSTILE_RIM : c.frame, 1);
     g.fillRect(x0 + 1, y0 + 1, W - 2, H - 2);
+    if (hostile) {
+      g.fillStyle(c.outline, 1);
+      g.fillRect(x0 + 3, y0 + 3, W - 6, H - 6);
+    }
     g.fillStyle(c.track, 1);
-    g.fillRect(x0 + 2, y0 + 2, w, h);
+    g.fillRect(x0 + inner, y0 + inner, w, h);
 
     const fillW = Math.round(w * hpPercent);
     if (fillW > 0) {
       g.fillStyle(c.fill, 1);
-      g.fillRect(x0 + 2, y0 + 2, fillW, h);
+      g.fillRect(x0 + inner, y0 + inner, fillW, h);
       g.fillStyle(c.fillHi, 1);
-      g.fillRect(x0 + 2, y0 + 2, fillW, 1);
+      g.fillRect(x0 + inner, y0 + inner, fillW, 1);
     }
+
+    if (hostile) NPCHealthBars.drawSkull(g, x0 - 7, y0 + Math.round((H - 5) / 2), c);
+  }
+
+  /** The skull glyph with a 1px dark outline, top-left of the bone pixels at (sx, sy). */
+  static drawSkull(g, sx, sy, c) {
+    g.fillStyle(c.outline ?? 0x000000, 1);
+    // 7x7 outline with its corners knocked off, like the gauge
+    g.fillRect(sx, sy - 1, 5, 7);
+    g.fillRect(sx - 1, sy, 7, 5);
+    g.fillStyle(HOSTILE_SKULL, 1);
+    SKULL_BITMAP.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] === '1') g.fillRect(sx + x, sy + y, 1, 1);
+      }
+    });
+  }
+
+  /** A state that should wear the hostile marker: hostile (or unspecified, for a bar that exists) and standing. */
+  static isHostileState(state) {
+    return !!state && state.isHostile !== false && state.isKO !== true;
   }
 
   removeHealthBar(npcId) {
@@ -215,7 +264,15 @@ export class NPCHealthBars {
       // room while the NPC itself was hidden, giving the ambush away (m10 R3 G2)
       healthBar.graphics.setVisible(healthBar.npcSprite.visible !== false);
 
-      // Redraws only when the HP (or theme) changed
+      // A bar never outlives hostility: calmed (stand-down, reset) or knocked out clears it,
+      // marker and all, even if the event was missed
+      const state = window.npcHostileSystem?.getState?.(npcId);
+      if (state && !NPCHealthBars.isHostileState(state)) {
+        this.removeHealthBar(npcId);
+        return;
+      }
+
+      // Redraws only when the HP, hostile marker or theme changed
       this.updateHealthBar(npcId);
     });
   }

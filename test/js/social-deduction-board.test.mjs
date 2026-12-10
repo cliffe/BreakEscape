@@ -25,7 +25,7 @@ const FX = JSON.parse(readFileSync(join(here, 'fixtures/social/deduction-board.j
 const dir = mkdtempSync(join(tmpdir(), 'social-deduction-board-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of ['minigames/intel-board/intel-board-minigame.js', 'minigames/intel-board/board-model.js',
-    'minigames/intel-board/deduction-model.js', 'minigames/intel-board/deduction-view.js', 'minigames/intel-board/deduction-icon-view.js', 'systems/doom-model.js',
+    'minigames/intel-board/deduction-model.js', 'minigames/intel-board/deduction-view.js', 'minigames/intel-board/deduction-icon-view.js', 'minigames/intel-board/icon-art.js', 'systems/doom-model.js',
     'systems/social-deduction.js', 'systems/deduction-strings.js', 'utils/global-condition.js', 'utils/npc-headshot.js',
     'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js',
@@ -582,6 +582,23 @@ test('the debrief: every dismissal route runs Finish once (F-093)', async () => 
     const b = await open({ social, globals });
     b.scene.cleanup();
     assert.equal(finishes(b.rt), 0, 'the plain board never runs Finish on leaving');
+});
+
+test('leaving() in board view marks the clues seen once (Esc, forced close, harness dismiss); not in debrief', async () => {
+    const seen = (rt) => rt.calls.filter((c) => c[0] === 'markSeen').length;
+    const { social, globals } = pub('B', ['b_okoro_access']);
+    const routes = { 'Escape': () => esc(), 'forced close': (scene) => scene.complete(false), 'harness dismiss': (scene) => scene.cleanup() };
+    for (const [name, go] of Object.entries(routes)) {
+        const b = await open({ social, globals });
+        go(b.scene);
+        b.scene.cleanup();
+        assert.equal(seen(b.rt), 1, `${name}: markSeen ran once`);
+    }
+    const r = revealed('B', { ded_b_okoro: 'right_guilty' });
+    const cv = { closed: true, disclosed: true, retry: 'used', verdicts: { ded_b_okoro: { value: 'guilty', kind: 'final' } } };
+    const d = await open({ ...r, caseView: cv });
+    d.scene.cleanup();
+    assert.equal(seen(d.rt), 0, 'the debrief never marks clues seen on leaving');
 });
 
 test('getTestState().board.deduction carries every §6.8 key and no truth before disclosure', async () => {

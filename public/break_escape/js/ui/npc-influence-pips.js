@@ -85,7 +85,7 @@ export class NPCInfluencePips {
 
     _hostile(npcId) {
         const state = (typeof window !== 'undefined') ? window.npcHostileSystem?.getState?.(npcId) : null;
-        return !!(state && state.hostile && state.ko !== true);
+        return !!(state && state.isHostile && !state.isKO);
     }
 
     _spriteFor(npcId) {

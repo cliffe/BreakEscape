@@ -329,5 +329,10 @@ export function createPlayerHUD(scene) {
     if (!window.__hudLanesDisabled && typeof window.MutationObserver === 'function') m.startHudLanes(document, window);
   }).catch(e => console.debug('[hud-lanes] not started:', e));
 
+  // The carried casebook's HUD button (and its "new" count). Dynamic, like hud-lanes, so no static import.
+  import('./casebook-button.js').then(m => {
+    if (typeof document !== 'undefined' && !window.__casebookButtonDisabled) m.startCasebookButton(document, window);
+  }).catch(e => console.debug('[casebook-button] not started:', e));
+
   return hud;
 }

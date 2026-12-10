@@ -14,7 +14,7 @@ import {
 } from '../utils/constants.js';
 import { ensureCharacterTexture } from '../systems/character-textures.js';
 import { playerTalkPath, syncScenarioPlayer } from '../utils/player-avatar.js';
-import { insertDoorwayWaypoints, directWalkStall } from '../systems/path-doorways.js';
+import { insertDoorwayWaypoints, directWalkStall, walkNoProgressArrived } from '../systems/path-doorways.js';
 import { openModalCount } from '../ui/modal-stack.js';
 
 export let player = null;
@@ -83,6 +83,8 @@ let playerFinalGoal = null;    // Original click destination (world coords); cle
 let playerLosOpts = null;
 // A direct walk's stall watch (directWalkStall): armed only on movePlayerToPoint's straight walk
 let directWalk = { armed: false, hist: [], replanned: false };
+// How close the feet must get to end a walk: ARRIVAL_THRESHOLD, or a tighter opts.arrival for a short last step
+let walkArrival = ARRIVAL_THRESHOLD;
 let waypointApproach = { target: null, distSq: Infinity }; // last frame's distance to targetPoint
 let pathDebugGraphics = null;  // Phaser Graphics object used to draw the path overlay
 
@@ -786,6 +788,8 @@ export function movePlayerToPoint(x, y, opts = null) {
     if (!replan) window.seating?.onMoveIntent(); // a static chair: hop off first
     playerLosOpts = opts?.avoidNpcs ? { avoidNpcs: true } : null;
     directWalk = { armed: false, hist: [], replanned: replan };
+    // A stall replan keeps the walk's own arrival (R2 m1); a fresh walk sets it.
+    if (!replan) walkArrival = opts?.arrival > 0 ? Math.min(opts.arrival, ARRIVAL_THRESHOLD) : ARRIVAL_THRESHOLD;
     const worldBounds = gameRef.physics.world.bounds;
 
     // Ensure coordinates are within bounds
@@ -1385,13 +1389,16 @@ function updatePlayerMouseMovement() {
     // pinned (doorway) waypoints must be reached within WAYPOINT_TIGHT, and any
     // other waypoint is left early only if the next one is clear from here.
     const WAYPOINT_TIGHT = 3;
-    let arrived = distanceSq < ARRIVAL_THRESHOLD * ARRIVAL_THRESHOLD;
+    let arrived = distanceSq < walkArrival * walkArrival;
     // Only hold out for the tight radius while still closing in. Once the
     // player stops getting closer (a big frame step overshooting it, or the
     // body touching something) move on as before, so it can never jitter
     // round a point or push at one it can't reach.
     const closing = waypointApproach.target !== targetPoint || distanceSq < waypointApproach.distSq;
     waypointApproach = { target: targetPoint, distSq: distanceSq };
+    // A tight arrival (opts.arrival) ends once the final target stops getting closer (R2 m2)
+    if (!arrived && walkNoProgressArrived({ arrival: walkArrival, threshold: ARRIVAL_THRESHOLD, closing,
+        moreWaypoints: playerPathIndex < playerPath.length, distSq: distanceSq })) arrived = true;
     if (arrived && playerFollowingPath && playerPathIndex < playerPath.length
         && distanceSq >= WAYPOINT_TIGHT * WAYPOINT_TIGHT && closing && player.body.blocked.none) {
         const next = playerPath[playerPathIndex];

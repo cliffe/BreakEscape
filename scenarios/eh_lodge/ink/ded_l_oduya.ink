@@ -34,7 +34,7 @@ VAR ded_l_oduya_named = false
 VAR se_intel_lodge_oduya_online = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
 VAR lodge_got_umbrella = false
-VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning itself now shows at every ask, alike in all five (CULT_PENALTY §5)
+VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning shows at the first ask of the evening only, alike in all five (F2)
 VAR oduya_asked = false
 VAR oduya_given = false
 VAR oduya_met = false
@@ -137,13 +137,15 @@ Delphine Oduya: My briefcase? Trade. A dealer never opens her case at the bar.
     Delphine Oduya: You could, as it happens. My umbrella is on a hook in the cloakroom, and I'd rather not queue at the hatch.
     Delphine Oduya: The mist off the harbour soaks you through, and the shop is three streets away.
 }
+{ not lodge_favour_warned:
+    Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
+}
 ~ lodge_favour_warned = true
-Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
 -> hub.topics
 
 === oduya_favour_done ===
 // F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: That left the question of whether Delphine got her umbrella back.
+Narrator: You were holding Delphine's umbrella. You could give it back now, or keep it a while longer.
 + [Not yet.] -> oduya_not_yet
 + [Give it to her.] -> oduya_favour_give
 

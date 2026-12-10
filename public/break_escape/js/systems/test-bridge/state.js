@@ -14,11 +14,11 @@
  */
 
 import { isWorldPointOnScreen, getCanvas } from './input.js';
-import { staticNpcBodyDistSq } from '../npc-reach.js';
+import { npcReachDistSq } from '../npc-reach.js';
 // Reach also needs no wall between (interactions.js asks the same function)
 import { interactionLineClear, wallClearFrom, sameRoomFrom, playerFeet as wallsPlayerFeet } from '../interaction-walls.js';
 // Reach runs to the nearest part of a wide object, in the game and here
-import { reachX, reachY, aimX, TALL_PROP_PX } from '../interaction-reach.js';
+import { reachX, reachY, aimX, TALL_PROP_PX, seatedNpcReachDistSq, npcTalkBlocked } from '../interaction-reach.js';
 // The engine's own door placement: door sprites (doors.js) and the wall gaps
 // cut for them (collision.js) both come from this one function, so a doorway
 // computed with it is where the gap really is, sprite or no sprite.
@@ -457,7 +457,7 @@ function describeDoor(door, roomId, px, py) {
     };
 }
 
-function describeNPC(sprite, roomId, px, py, mx, my) {
+export function describeNPC(sprite, roomId, px, py, mx, my) {
     // NPCs go through the SAME two-stage gate as objects, despite an earlier
     // comment here claiming otherwise: tryInteractWithNearest() selects on
     // plain distance, then tryInteractWithNPC() (interactions.js) re-checks
@@ -465,11 +465,14 @@ function describeNPC(sprite, roomId, px, py, mx, my) {
     // interactions.js:1670. Report both numbers, as for objects.
     const npcId = sprite.npcId || null;
     const npc = npcId ? window.npcManager?.npcs?.get?.(npcId) : null;
-    // Static-sprite NPCs are also measured to their collision body (npc-reach.js)
-    const edgeSq = staticNpcBodyDistSq(window.player, sprite);
-    const edge = edgeSq === null ? Infinity : Math.sqrt(edgeSq);
-    const d = Math.min(dist(px, py, sprite.x, sprite.y), edge);
-    const di = Math.min(dist(mx, my, sprite.x, sprite.y), d);
+    // The measure the game uses (interactions.js): static-sprite NPCs are also measured to their collision body
+    // (npc-reach.js) and a seated one from her seat (interaction-reach.js)
+    const composed = (x, y) => {
+        const plain = (x - sprite.x) ** 2 + (y - sprite.y) ** 2;
+        return Math.sqrt(seatedNpcReachDistSq(window.player, sprite, npcReachDistSq(window.player, sprite, plain)));
+    };
+    const d = composed(px, py);
+    const di = Math.min(composed(mx, my), d);
     const hostile = npcId ? !!window.npcHostileSystem?.isNPCHostile?.(npcId) : false;
     const ko = npcId ? !!window.npcHostileSystem?.isNPCKO?.(npcId) : false;
     return {
@@ -488,6 +491,8 @@ function describeNPC(sprite, roomId, px, py, mx, my) {
         // A KO'd NPC is skipped by tryInteractWithNearest, so it is not
         // interactable even when physically in range.
         inRange: di <= INTERACTION_RANGE && !ko && interactionLineClear(window.player, sprite),
+        // The talk icon shows and a tap talks: the plain composed measure (d, as the icon loop and the tap use), visible, and not hostile or walking out (npcTalkBlocked)
+        talkable: d <= INTERACTION_RANGE && sprite.visible !== false && !ko && interactionLineClear(window.player, sprite) && !npcTalkBlocked(sprite),
         otherRoom: di <= INTERACTION_RANGE && !sameRoomFrom(wallsPlayerFeet(window.player), sprite),
         wallBetween: di <= INTERACTION_RANGE && sameRoomFrom(wallsPlayerFeet(window.player), sprite) && !interactionLineClear(window.player, sprite),
         onScreen: isWorldPointOnScreen(sprite.x, sprite.y),

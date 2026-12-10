@@ -13,6 +13,7 @@
 //
 // deduction-view.js and this file import each other; both only use the other's exports at call time.
 
+import { ICON_ART_PX } from './icon-art.js';
 import { fillString } from '../../systems/deduction-strings.js';
 import { h, txt, icon, radioGroup, popState, teardownPop, popoverFor, headshot, outcomeRow, deducedStamp } from './deduction-view.js';
 
@@ -378,12 +379,90 @@ function markCell(model, s, sx, row, handlers, pop, st) {
         }
         if (held.length) extra.appendChild(fs);
     }
-    if (extra) { vrow.appendChild(extra); cell.dataset.pop = '1'; }
+    // The icon board does not put the popover in the narrow mark cell: the card places it as a full-width row under
+    // the card's own content (in the flow), so the rows below move down instead of being covered.
+    if (extra) { cell.popoverEl = extra; cell.dataset.pop = '1'; }
     cell.appendChild(vrow);
     return cell;
 }
 
 // ---------------------------------------------------------------- the board
+
+// The icon art size: one source, icon-art.js (this branch needs the 48 px art; no 32 px path). Re-exported for the tests.
+export { ICON_ART_PX };
+
+// Picks the board's size from its own measured width, not the viewport: .ded-narrow (card layout, 1x) on a phone (body.hud-compact)
+// or when the 1x columns overflow the board; else .ded-2x when the columns, supply icons included, still fit at 2x. The panel
+// is never widened. With no layout (a test DOM) the board stays at 1x in the grid layout.
+// BOARD_2X_MIN_PX is the CSS container query's gate (@container ded-board (min-width: 1000px)); a test ties the two. The measure is
+// the container's real content box (fractions kept, scrollbar and padding out), and JS asks for 1 px more than the CSS, so a
+// rounding difference can never leave .ded-2x on a board the CSS still draws at 1x.
+const BOARD_2X_MIN_PX = 1000;
+const num = (v) => parseFloat(v) || 0;
+function contentWidth(host) {
+    const cs = typeof getComputedStyle === 'function' ? getComputedStyle(host) : null;
+    const rect = typeof host.getBoundingClientRect === 'function' ? host.getBoundingClientRect().width : 0;
+    if (!cs || !rect) return host.clientWidth - (cs ? num(cs.paddingLeft) + num(cs.paddingRight) : 0);
+    const border = num(cs.borderLeftWidth) + num(cs.borderRightWidth);
+    const scrollbar = Math.max(0, (host.offsetWidth || rect) - host.clientWidth - border);
+    return rect - border - scrollbar - num(cs.paddingLeft) - num(cs.paddingRight);
+}
+export function fitBoard(wrap) {
+    if (!wrap) return;
+    wrap.classList.remove('ded-narrow', 'ded-2x');
+    if (typeof document !== 'undefined' && document.body && document.body.classList.contains('hud-compact')) { wrap.classList.add('ded-narrow'); return; }
+    const host = wrap.parentElement;
+    if (!host || !host.clientWidth) return;
+    const over = () => host.scrollWidth > host.clientWidth + 1;
+    if (over()) { wrap.classList.add('ded-narrow'); return; }
+    if (contentWidth(host) < BOARD_2X_MIN_PX + 1) return;
+    wrap.classList.add('ded-2x');
+    if (over()) wrap.classList.remove('ded-2x');
+}
+
+// Re-fit when the panel is resized (the viewport), when body.hud-compact toggles (it also turns on by height alone, which leaves the
+// panel's width unchanged) and once when the fonts settle (the mark column is max-content). One watcher per host; it is stopped by
+// stopWatch() (called by deduction-view.js) when the board is closed or replaced by the text, retry or debrief view. A redraw keeps it.
+function watchBoard(host, st) {
+    if (host._dedWatchOff) return;
+    const compact = () => typeof document !== 'undefined' && !!document.body && document.body.classList.contains('hud-compact');
+    let key = `${host.clientWidth}|${compact()}`;
+    let live = true;
+    const refit = (force) => {
+        if (!live) return;
+        const k = `${host.clientWidth}|${compact()}`;
+        if (k === key && !force) return;
+        key = k;
+        const wrap = host.querySelector(':scope > .ded-icons');
+        fitBoard(wrap);
+        // The key sheet is a phone-layout (.ded-narrow) thing: on a wider board the key is a static section and its bar is hidden,
+        // so a sheet left open could never be closed (and would hold the more-below cue off for good).
+        if (st && st.keyOpen && wrap && !wrap.classList.contains('ded-narrow')) {
+            st.keyOpen = false;
+            const bar = host.querySelector('[data-control="key-sheet"]');
+            if (bar) bar.setAttribute('aria-expanded', 'false');
+            const sec = host.querySelector('.ded-key');
+            if (sec) sec.classList.remove('is-open');
+            if (host.ownerDocument.defaultView) host.dispatchEvent(new host.ownerDocument.defaultView.Event('scroll'));
+        }
+    };
+    const stops = [];
+    if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => refit(false));
+        ro.observe(host);
+        stops.push(() => ro.disconnect());
+    }
+    if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
+        const mo = new MutationObserver(() => refit(false));
+        mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        stops.push(() => mo.disconnect());
+    }
+    if (typeof document !== 'undefined' && document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+        document.fonts.ready.then(() => refit(true), () => {});
+    }
+    host._dedWatchOff = () => { live = false; for (const f of stops) f(); host._dedWatchOff = null; };
+}
+export function stopWatch(host) { if (host && host._dedWatchOff) host._dedWatchOff(); }
 
 export function renderIconBoard(root, model, handlers, st) {
     teardownPop(root);
@@ -486,7 +565,7 @@ export function renderIconBoard(root, model, handlers, st) {
         }
         card.appendChild(mc);
         if (sx.verdictLine && !r.result) card.appendChild(h('p', { class: 'ded-verdict', text: sx.verdictLine }));
-        if (mc.dataset.pop) card.classList.add('ded-card-pop');
+        if (mc.dataset.pop) { card.classList.add('ded-card-pop'); if (mc.popoverEl) card.appendChild(mc.popoverEl); }
         if (r.result) {
             const strip = stripEl(r, r.result, ib, S, sx.name);
             strip.id = `ded-strip-${s}`;
@@ -520,7 +599,10 @@ export function renderIconBoard(root, model, handlers, st) {
         foot.appendChild(b);
     }
     if (foot.childNodes.length) wrap.appendChild(foot);
+    wrap.dataset.artPx = String(ICON_ART_PX); // the art size the JS was built for (a test compares it to --ded-art-px)
     root.appendChild(wrap);
+    fitBoard(wrap);
+    watchBoard(root, st);
 
     // a tap anywhere else closes the tile popover (the tile's own click toggles it)
     if (st.tilePop) {

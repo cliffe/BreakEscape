@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as tapPick from '../../public/break_escape/js/systems/tap-pick.js';
+import * as npcReach from '../../public/break_escape/js/systems/npc-reach.js';
 import * as reachMod from '../../public/break_escape/js/systems/interaction-reach.js';
 import { worldObservations } from '../../public/break_escape/js/utils/pc-observations.js';
 // The menu icons live in ui/interaction-menu.js (shared with the action menu); it sets
@@ -83,7 +84,7 @@ const HELPERS = ['findObjectsAtPosition',
     'findNPCsAtPosition', 'findNPCAtPosition', 'findDoorAtPosition', 'allNpcSprites', 'npcBesidePlayer',
     'standPointDeps', 'isSeatOrSwivel', 'hitStackKey', 'playerAtFeet', 'inReachFrom', 'inReachNow',
     'feetWithin', 'standsInsideNpc', 'stillThere', 'roomHasActiveHostile', 'walkToDoor', 'showTapMenu', 'tapWalkBlocked',
-    'tapWalkStoppedShort', 'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'tappedScreenBox'];
+    'tapWalkStoppedShort', 'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'tappedScreenBox'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
     'isObjectInInteractionRange', 'sameRoomFrom', 'playerFeet', 'wallClearFrom', 'findClearStandPoint',
     'movePlayerToPoint', 'facePlayerToward', 'startHoldWalk', 'showInteractionMenu', 'isInteractionMenuOpen',
@@ -97,10 +98,13 @@ const IMPORTS = { ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'
 const IMPORT_NAMES = ['tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'overlapStandPoint', 'overlapRetryTarget',
-    'seatsGiveWay', 'occupantUnderTap'];
+    'seatsGiveWay', 'occupantUnderTap', 'npcStandPoint'];
 const body = [
     ...HELPERS.map(fnSource),
     stmtSource('const pendingTapUse = createPendingTapUse({'),
+    src.match(/^const NPC_STAND_OFFSET = .*;$/m)[0],
+    src.match(/^const NPC_RETRY_OFFSET = \d+;$/m)[0],
+    'let npcRetry = { used: false, stepAt: 0, sawMove: false };',
     stmtSource('const pendingNpcTalk = createPendingTapUse({'),
     src.match(/^const RETRY_GRACE_MS = \d+;$/m)[0],
     'let overlapRetry = { stand: null, used: false };',
@@ -133,7 +137,7 @@ function npc(id, x, y, extra = {}) {
         shape: (lx, ly) => lx >= 30 && lx < 50 && ly >= 22 && ly < 62, ...extra });
 }
 
-function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko = [], roomOf = () => 'r1', confirmOpen = false, inUse = {} }) {
+function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko = [], roomOf = () => 'r1', confirmOpen = false, inUse = {}, findStand = () => null }) {
     const log = [];
     const sprites = new Map([...objects, ...npcs].map(s => [s.id, s]));
     const state = { menuOpen: false, moving: false };
@@ -169,7 +173,7 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         sameRoomFrom: (from, t) => roomOf(from) === roomOf(t),
         playerFeet: (p) => ({ x: p.x, y: p.y, room: p.room }),
         wallClearFrom: () => true,
-        findClearStandPoint: () => null,
+        findClearStandPoint: (...a) => findStand(...a),
         movePlayerToPoint: (x, y, opts) => { log.push(`walk:${Math.round(x)},${Math.round(y)}`); state.moveOpts = opts; state.moving = true; },
         facePlayerToward: () => {},
         startHoldWalk: () => {},
@@ -668,7 +672,7 @@ test('overlap 22c2 (R3 m3): the hand-over to a topmost NPC walks toward her and 
     const w = world({ player, npcs: [guard], objects: [copierAt()] });
     w.overlapStoppedShort([guard, w.win.rooms.r1.objects.copier]);
     assert.equal(w.log.filter(l => l.startsWith('walk:')).length, 1, w.log.join());
-    assert.equal(w.log[0], 'walk:119,155', 'walkTowardNpc\'s stop-short point (an object stand point differs)');
+    assert.equal(w.log[0], 'walk:116,116', 'walkTowardNpc\'s stand: 22 px from her centre along the line to the player (npcStandPoint; an object stand point differs)');
     assert.equal(w.pendingTapUse.get(), null);
     assert.equal(w.pendingNpcTalk.get(), null, 'a walk only: no talk armed for her either');
     assert.ok(!w.log.some(l => l.startsWith('alert') || l.startsWith('talk') || l.startsWith('use:')), w.log.join());
@@ -867,7 +871,7 @@ test('overlap 24: two NPC frames, the nearer off her figure, the other on hers: 
     const a = npc('a', 150, 45), b = npc('b', 150, 0);
     const w = world({ player, npcs: [a, b] });
     w.tap(150, 23);                              // 22 px from a's centre (off her figure), 23 from b's (on his)
-    assert.deepEqual(w.log, ['walk:150,64'], 'stops short of b, not a (a would be 150,109)');
+    assert.deepEqual(w.log, ['walk:150,22'], 'a stand 22 px below b (npcStandPoint), not a (a would be 150,67)');
 });
 
 test('overlap 25 and 29: a door under a transparent object corner is the door\'s (D4); in reach it acts once (D10)', () => {
@@ -1132,13 +1136,14 @@ test('handler R3 n1: the free-name check is scope-aware', () => {
     assert.deepEqual([...free].sort(), ['p', 'x']);
 });
 
-test('handler R3 n1: the cut source uses player free, so dropping its stub would be caught', () => {
-    // A name that is also a local in one helper (const player = window.player) must still show
-    // as free where it is used outside that helper (the far-NPC branch)
-    assert.ok(freeNames(codeOnly(body)).has('player'), 'player is a free name of the cut source');
-    const allowed = new Set([...STUBS.filter(n => n !== 'player'), ...IMPORT_NAMES, 'deps']);
+test('handler R3 n1: a stub that is no longer used is caught (player: walkTowardNpc reads window.player now)', () => {
+    // walkTowardNpc used the module's `player` binding as a free name; it reads window.player since the stand
+    // point moved to npcStandPoint. The stub stays in the list (a local of the same name elsewhere would still
+    // need it), but the cut source must not use it free: if it does again, the harness must pass it in.
+    assert.ok(!freeNames(codeOnly(body)).has('player'), 'player is no longer a free name of the cut source');
+    const allowed = new Set([...STUBS, ...IMPORT_NAMES, 'deps']);
     const missing = [...freeNames(codeOnly(body))].filter(n => !allowed.has(n));
-    assert.deepEqual(missing, ['player']);
+    assert.deepEqual(missing, []);
 });
 
 // ── seated NPC click (fix/seated-npc-click): the person, not "A chair." ──
@@ -1331,7 +1336,9 @@ test('far NPC tap: the target beside the feet is not "someone in the way"; a bys
     const w = named(world({ player, npcs: [graham] }));
     w.ovr.out.add('graham');
     w.pendingNpcTalk.arm(graham, Date.now());
-    w.pendingNpcTalk.update(Date.now() + 500);
+    w.pendingNpcTalk.update(Date.now() + 500);          // stopped short: the one retry step is spent first
+    w.state.moving = false;
+    w.pendingNpcTalk.update(Date.now() + 1500);         // ...and ends out of reach: the message
     assert.ok(w.log.includes("alert:Can't reach Graham Hale from here."), w.log.join());
     assert.ok(!w.log.some(l => l.includes('in the way')), w.log.join());
     const bystander = npc('sam', 110, 100, { depth: 50 });
@@ -1339,6 +1346,8 @@ test('far NPC tap: the target beside the feet is not "someone in the way"; a bys
     w2.ovr.out.add('graham');
     w2.pendingNpcTalk.arm(graham, Date.now());
     w2.pendingNpcTalk.update(Date.now() + 500);
+    w2.state.moving = false;
+    w2.pendingNpcTalk.update(Date.now() + 1500);
     assert.ok(w2.log.includes("alert:Someone's in the way."), w2.log.join());
 });
 
@@ -1367,4 +1376,194 @@ test('far NPC tap: a walk that stalls says "Something\'s in the way."; a bystand
     w3.pendingNpcTalk.update(Date.now() + 1500);
     assert.ok(w3.log.includes("alert:Something's in the way."), w3.log.join());
     assert.ok(w2.log.includes("alert:Someone's in the way."), w2.log.join());
+});
+
+// ── NPC talk reach (plan npc-talk-reach): the watcher's three parts, through the cut game.js source ──
+test('npc talk reach 1b: a far tap walks to a stand 22 px from her centre, on the player\'s side, from every side', () => {
+    const graham = (x, y) => npc('graham', x, y, { depth: 50 });
+    for (const [px, py] of [[300, 100], [100, 300], [-100, 100], [100, -100], [300, 300], [-100, -100], [300, -100], [-100, 300]]) {
+        const w = world({ player: { x: px, y: py }, npcs: [graham(100, 100)] });
+        w.tap(100, 100);
+        const [x, y] = w.log.find(l => l.startsWith('walk:')).slice(5).split(',').map(Number);
+        const d = Math.hypot(x - 100, y - 100);
+        assert.ok(Math.abs(d - 22) < 1, `from ${px},${py}: stand ${x},${y} is ${d.toFixed(1)} from her`);
+        assert.ok(d + 8 <= RANGE + 1e-6, 'a walk that ends 8 px short still ends in reach');
+    }
+});
+
+test('npc talk reach 1a: in reach while the walk moves, she is talked to at once, the walk stopped, via moving', () => {
+    const player = { x: 300, y: 100 };
+    const graham = npc('graham', 100, 100, { depth: 50 });
+    const w = world({ player, npcs: [graham] });
+    let cancelled = 0; w.win.cancelClickToMove = () => { cancelled++; };
+    w.tap(100, 100);
+    assert.ok(w.pendingNpcTalk.get(), 'armed');
+    const t = Date.now();
+    w.pendingNpcTalk.update(t + 50);
+    assert.ok(!w.log.some(l => l.startsWith('talk:')), 'still far');
+    player.x = 125;                                    // 25 px: in reach, the walk still moving
+    w.pendingNpcTalk.update(t + 100);
+    assert.deepEqual(w.log.filter(l => l.startsWith('talk:')), ['talk:graham']);
+    assert.equal(w.state.stopped, 1, 'the walk was stopped first');
+    assert.equal(cancelled, 1, 'and an in-flight replan cancelled with it (m1)');
+    assert.equal(w.win.__npcTalkVia, 'moving');
+    assert.equal(w.pendingNpcTalk.get(), null);
+});
+
+test('npc talk reach 1a: a person across a doorway is not talked to while the walk moves', () => {
+    const player = { x: 300, y: 100 };
+    const graham = npc('graham', 100, 100, { depth: 50 });
+    const roomOf = (t) => t.room || 'south';
+    const w = world({ player, npcs: [graham], roomOf });
+    w.tap(100, 100);
+    const far = w.win.rooms.r1.npcSprites[0];
+    player.x = 125;
+    player.room = 'north';                            // the walk crossed into another room
+    w.pendingNpcTalk.update(Date.now() + 100);
+    assert.ok(!w.log.some(l => l.startsWith('talk:')), 'no talk through the opening: ' + w.log.join());
+    assert.equal(far, graham);
+});
+
+test('npc talk reach: a person who starts walking out on the way is dropped, with no talk and no stop', () => {
+    const player = { x: 300, y: 100 };
+    const graham = npc('graham', 100, 100, { depth: 50 });
+    const w = world({ player, npcs: [graham] });
+    w.tap(100, 100);
+    w.win.npcBehaviorManager = { isWalkingOut: (id) => id === 'graham' };
+    player.x = 125;
+    w.pendingNpcTalk.update(Date.now() + 100);
+    assert.deepEqual(w.log.filter(l => l.startsWith('talk:')), []);
+    assert.ok(!w.state.stopped, 'the walk was not stopped for a talk that would do nothing');
+    assert.equal(w.pendingNpcTalk.get(), null);
+});
+
+test('npc talk reach 1c: a walk that stops 33 px out takes one retry step past the first stand, then talks via retried', () => {
+    const player = { x: 133, y: 100 };
+    const graham = npc('graham', 100, 100, { depth: 50 });
+    const w = world({ player, npcs: [graham] });
+    w.deps.lineClear = undefined;
+    w.ovr.out.add('graham');                           // 33 px: the first walk ended just out of reach
+    w.pendingNpcTalk.arm(graham, Date.now());
+    const t = Date.now();
+    w.state.moving = false;
+    w.pendingNpcTalk.update(t + 100);
+    assert.ok(!w.log.some(l => l.startsWith('walk:')), 'the grace period after the last progress has not passed');
+    w.pendingNpcTalk.update(t + 400);
+    const walks = w.log.filter(l => l.startsWith('walk:'));
+    assert.equal(walks.length, 1, w.log.join());
+    const [x] = walks[0].slice(5).split(',').map(Number);
+    assert.ok(Math.abs(x - 110) < 1, 'aimed 10 px from her centre: ' + walks[0]);
+    assert.deepEqual(w.state.moveOpts, { avoidNpcs: true });
+    assert.ok(w.win.__npcTalkRetried && w.win.__npcTalkRetried.to, 'the proof hook records it');
+    w.state.moving = false; w.state.stopped = 0;
+    w.ovr.out.clear(); player.x = 110;
+    w.pendingNpcTalk.update(t + 1200);
+    assert.deepEqual(w.log.filter(l => l.startsWith('talk:')), ['talk:graham']);
+    assert.equal(w.win.__npcTalkVia, 'retried');
+});
+
+test('npc talk reach 1c: a desk on the line to her: the retry aims at the nearest in-reach cell with a clear line (nook)', () => {
+    const player = { x: 133, y: 100 };
+    const graham = npc('graham', 100, 100, { depth: 50 });
+    const asked = [];
+    const w = world({ player, npcs: [graham], findStand: (target, p, pfm, range, opts) => { asked.push(opts); return { x: 120, y: 80 }; } });
+    w.deps.lineClear = undefined;
+    // A desk: the straight line to the point past the stand is blocked; the cell round it is clear
+    w.win.pathfindingManager = { hasPlayerLineOfSight: (fx, fy, tx, ty) => !(Math.abs(tx - 110) < 1 && Math.abs(ty - 100) < 1) };
+    w.ovr.out.add('graham');
+    w.pendingNpcTalk.arm(graham, Date.now());
+    const t = Date.now();
+    w.state.moving = false;
+    w.pendingNpcTalk.update(t + 400);
+    const walks = w.log.filter(l => l.startsWith('walk:'));
+    assert.deepEqual(walks, ['walk:120,80'], w.log.join());
+    assert.equal(typeof asked[0].accept, 'function', 'candidates are filtered by a clear line from the feet');
+    assert.equal(asked[0].accept({ x: 110, y: 100 }), false);
+    assert.equal(asked[0].accept({ x: 120, y: 80 }), true);
+    assert.ok(w.win.__npcTalkRetried && w.win.__npcTalkRetried.to.x === 120);
+});
+
+test('npc talk reach 1c: the only cell in reach is within 8px of the feet: the walk goes to that cell with a 2px arrival so it moves (nook)', () => {
+    const player = { x: 133, y: 100 };
+    const graham = npc('graham', 100, 100, { depth: 50 });
+    const w = world({ player, npcs: [graham], findStand: () => ({ x: 130, y: 96 }) });
+    w.win.pathfindingManager = { hasPlayerLineOfSight: (fx, fy, tx, ty) => !(Math.abs(tx - 110) < 1 && Math.abs(ty - 100) < 1) };
+    w.ovr.out.add('graham');
+    w.pendingNpcTalk.arm(graham, Date.now());
+    w.state.moving = false;
+    w.pendingNpcTalk.update(Date.now() + 400);
+    // feet (133,100) to cell (130,96) is 5px: the cell itself, with the 8px arrival slack cut to 2
+    assert.deepEqual(w.log.filter(l => l.startsWith('walk:')), ['walk:130,96'], w.log.join());
+    assert.equal(w.state.moveOpts.arrival, 2);
+});
+
+test('npc talk reach 1b: a tall-atlas NPC (_reachDy 25) is walked to on her shifted centre, 22px out from it (R2 m5)', () => {
+    const player = { x: 100, y: 300 };
+    const dagon = npc('dagon', 100, 100, { depth: 50, _reachDy: 25 });
+    const w = world({ player, npcs: [dagon] });
+    w.tap(100, 100);
+    assert.deepEqual(w.log, ['walk:100,147'], w.log.join());   // 100 + 25 + 22; an 80px atlas would aim at 122
+    const plain = npc('plain', 100, 100, { depth: 50 });
+    const w2 = world({ player: { x: 100, y: 300 }, npcs: [plain] });
+    w2.tap(100, 100);
+    assert.deepEqual(w2.log, ['walk:100,122']);
+});
+
+test('tap pick: a seat under the tap gives way to a far NPC on her figure: the walk goes to her, no sit (seat_hacker)', () => {
+    const player = { x: 100, y: 125 };
+    const chair = sprite('chair', 90, 90, 20, 20, { depth: 10, seat: true });
+    const hacker = npc('hacker', 100, 70, { depth: 50 });
+    const w = world({ player, objects: [chair], npcs: [hacker] });
+    w.ovr.out.add('hacker');                           // she is far; the chair is in reach
+    w.tap(100, 91);                                    // her legs over the chair's top edge
+    assert.ok(!w.log.some(l => l.startsWith('sit:')), 'no sit: ' + w.log.join());
+    assert.ok(w.log.some(l => l.startsWith('walk:')), 'walks to her: ' + w.log.join());
+});
+
+test('npc talk reach 1c: with a desk in the way and no cell with a clear line, no retry step is taken', () => {
+    const player = { x: 133, y: 100 };
+    const graham = npc('graham', 100, 100, { depth: 50 });
+    const w = world({ player, npcs: [graham] });
+    w.win.pathfindingManager = { hasPlayerLineOfSight: () => false };
+    w.ovr.out.add('graham');
+    w.pendingNpcTalk.arm(graham, Date.now());
+    w.state.moving = false;
+    w.pendingNpcTalk.update(Date.now() + 400);
+    assert.deepEqual(w.log.filter(l => l.startsWith('walk:')), []);
+});
+
+test('npc talk reach 1c: one retry per tap; the next tap on her retries again; a placement with no step still says so', () => {
+    const player = { x: 133, y: 100 };
+    const graham = npc('graham', 100, 100, { depth: 50 });
+    const w = world({ player, npcs: [graham] });
+    w.ovr.out.add('graham');
+    w.tap(100, 100);                                   // walkTowardNpc resets the once-per-tap flag
+    const t = Date.now();
+    w.state.moving = false;
+    w.pendingNpcTalk.update(t + 400);                  // the retry
+    w.state.moving = false;
+    w.pendingNpcTalk.update(t + 1500);                 // no second retry: the message
+    assert.equal(w.log.filter(l => l.startsWith('walk:')).length, 2, 'the tap walk and one retry: ' + w.log.join());
+    assert.ok(w.log.some(l => l.startsWith('alert:')), 'still out of reach: ' + w.log.join());
+    const before = w.log.filter(l => l.startsWith('walk:')).length;
+    w.tap(100, 100);                                   // a second tap on the same person
+    w.state.moving = false;
+    w.pendingNpcTalk.update(Date.now() + 400);
+    assert.equal(w.log.filter(l => l.startsWith('walk:')).length, before + 2, 'the second tap walks and retries again');
+});
+
+test('overlapReachSpan agrees with staticNpcBodyDistSq for a static NPC from four sides', () => {
+    const fx = 0, fy = 31;
+    const body = { x: 90, y: 110, width: 20, height: 16 };
+    const guard = npc('guard', 100, 100, { _staticNpc: true, body });
+    const w = world({ player: { x: 0, y: 0, body: { center: { x: 0, y: 31 } } }, npcs: [guard] });
+    for (const [sx, sy] of [[100, 40], [100, 200], [20, 100], [190, 100], [20, 40]]) {
+        const p = { x: sx, y: sy, body: { center: { x: sx + fx, y: sy + fy } } };
+        w.win.player = p;
+        const span = w.overlapReachSpan(guard);
+        const cx = Math.max(span.left, Math.min(sx, span.right)), cy = Math.max(span.top, Math.min(sy, span.bottom));
+        const viaSpan = Math.hypot(sx - cx, sy - cy);
+        const viaBody = Math.sqrt(reachMod.staticNpcBodyDistSq ? reachMod.staticNpcBodyDistSq(p, guard) : npcReach.staticNpcBodyDistSq(p, guard));
+        assert.ok(Math.abs(viaSpan - viaBody) < 1e-6, `from ${sx},${sy}: span ${viaSpan} vs body ${viaBody}`);
+    }
 });

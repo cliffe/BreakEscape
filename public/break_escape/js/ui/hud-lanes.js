@@ -567,7 +567,8 @@ export function measureHud(doc = document, win = window) {
   let menuLeft = vw;
   for (const sel of ['#music-widget-btn-anchor', '#toggle-buttons-container']) {
     const r = shownRect(doc.querySelector(sel));
-    if (r && r.top < vh / 2 && r.left > vw / 2) menuLeft = Math.min(menuLeft, r.left);
+    // The cluster is on the right when its middle is: three buttons (VM, music, casebook) can start left of vw / 2 on a phone
+    if (r && r.top < vh / 2 && (r.left + r.right) / 2 > vw / 2) menuLeft = Math.min(menuLeft, r.left);
   }
   // The notify lane starts where it always did on a wide screen (86 px below the top, zoomed),
   // under the music and VM buttons even before they draw
@@ -1128,6 +1129,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       if (doc.documentElement.style.getPropertyValue('--hud-pill-room') !== room) {
         doc.documentElement.style.setProperty('--hud-pill-room', room);
       }
+    } else if (pr && doc.documentElement.style.getPropertyValue('--hud-pill-room')) {
+      // The menu buttons are gone: give the pill its CSS width back (review HUD_LANES_CENTRE m2)
+      doc.documentElement.style.removeProperty('--hud-pill-room');
     }
   }
   const body = doc.body;

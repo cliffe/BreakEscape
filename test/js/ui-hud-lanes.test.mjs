@@ -875,3 +875,32 @@ test('older bug: on short landscape phones the replies fit inside the phone fram
     assert.ok(thread < parseInt(replies[1], 10), 'the thread gives way first');
     assert.doesNotMatch(block[1], /border-radius|box-shadow:(?!\s*none)|gradient/);
 });
+
+test('measureHud: a three-button menu cluster that starts left of mid-screen still sets menuLeft (casebook button, 390 wide)', async () => {
+    const L = await imp('ui/hud-lanes.js');
+    const d = new JSDOM('<!doctype html><body><div id="music-widget-btn-anchor"></div></body>').window.document;
+    const el = d.querySelector('#music-widget-btn-anchor');
+    const setBox = (left, width) => { el.getBoundingClientRect = () => ({ left, right: left + width, top: 14, bottom: 76, width, height: 62 }); };
+    setBox(174, 202);
+    assert.equal(L.measureHud(d, { innerWidth: 390, innerHeight: 844 }).menuLeft, 174, 'counts although its left edge is under 195');
+    setBox(10, 60);
+    assert.equal(L.measureHud(d, { innerWidth: 390, innerHeight: 844 }).menuLeft, 390, 'a left-side element still does not count');
+});
+
+test('measureHud menuLeft edge cases: 360 wide, bottom container, exactly at centre, no buttons (review HUD_LANES_CENTRE m1)', async () => {
+    const L = await imp('ui/hud-lanes.js');
+    const win = { innerWidth: 390, innerHeight: 844 };
+    const doc = (html) => new JSDOM(`<!doctype html><body>${html}</body>`).window.document;
+    const box = (el, left, width, top = 14) => { el.getBoundingClientRect = () => ({ left, right: left + width, top, bottom: top + 62, width, height: 62 }); };
+    let d = doc('<div id="music-widget-btn-anchor"></div>');
+    box(d.querySelector('#music-widget-btn-anchor'), 144, 202);
+    assert.equal(L.measureHud(d, { innerWidth: 360, innerHeight: 800 }).menuLeft, 144, '360 wide: the cluster starts at 144 and counts');
+    d = doc('<div id="toggle-buttons-container"></div>');
+    box(d.querySelector('#toggle-buttons-container'), 300, 80, 760);
+    assert.equal(L.measureHud(d, win).menuLeft, 390, 'a container in the bottom half (top over vh/2) does not count');
+    d = doc('<div id="music-widget-btn-anchor"></div>');
+    box(d.querySelector('#music-widget-btn-anchor'), 155, 80);
+    assert.equal(L.measureHud(d, win).menuLeft, 390, 'a cluster centred exactly at vw/2 does not count');
+    d = doc('');
+    assert.equal(L.measureHud(d, win).menuLeft, 390, 'no buttons: menuLeft is vw');
+});

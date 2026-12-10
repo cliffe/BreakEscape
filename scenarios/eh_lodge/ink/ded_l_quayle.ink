@@ -42,7 +42,7 @@ VAR se_intel_lodge_quayle_have_1 = false // Synced scenario global
 VAR se_intel_lodge_oduya_online = false // Synced scenario global
 VAR lodge_got_cane = false
 VAR lodge_sigil_taken = false // Synced scenario global (the handler's sigil 'act'; the sigil is hers alone, d15)
-VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning itself now shows at every ask, alike in all five (CULT_PENALTY §5)
+VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning shows at the first ask of the evening only, alike in all five (F2)
 VAR quayle_asked = false
 VAR quayle_given = false
 VAR quayle_met = false
@@ -151,13 +151,15 @@ Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinc
     Prof. Harriet Quayle: Since you offer. {quayle_talk_society:My cane, which you've heard about.|My cane is in the cloakroom, and Gwen's hatch has a mind of its own.}
     Prof. Harriet Quayle: Bring it here, would you? The chair of the Society does not wait on her own cloakroom.
 }
+{ not lodge_favour_warned:
+    Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
+}
 ~ lodge_favour_warned = true
-Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
 -> hub.topics
 
 === quayle_favour_done ===
 // F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: That left the question of whether Harriet got her cane back.
+Narrator: You were holding Harriet's cane. You could give it back now, or keep it a while longer.
 + [Not yet.] -> quayle_not_yet
 + [Give it to her.] -> quayle_favour_give
 

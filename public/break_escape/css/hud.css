@@ -441,7 +441,8 @@ html .game-display-dialog {
 }
 
 .inventory-slot .phone-badge,
-.inventory-slot .tray-badge {
+.inventory-slot .tray-badge,
+#hud-casebook-button .tray-badge {
     display: block;
     position: absolute;
     top: -5px;
@@ -459,6 +460,11 @@ html .game-display-dialog {
     box-shadow: 0 2px 4px rgba(0,0,0,0.8);
     z-index: 10;
     border-radius: 0; /* Maintain pixel-art aesthetic */
+}
+
+#hud-casebook-button .tray-badge {
+    font-family: 'GNF', monospace;
+    pointer-events: none;
 }
 
 /* A filed item's slot (systems/inventory.js refreshInventoryTray): hidden, but its
@@ -636,6 +642,27 @@ html .game-display-dialog {
 .vm-controls-hud-btn:hover,
 .vm-controls-hud-btn.panel-open {
     filter: brightness(1.25);
+}
+
+/* Casebook button (ui/casebook-button.js) reuses .vm-controls-hud-btn for its frame, hover and theme skin.
+   casebook.png is 28x23, shown at exactly 2x like vm-launcher.png. Row order: VM, music, casebook, menu. */
+.hud-casebook-icon {
+    display: block;
+    width: 56px;
+    height: 46px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    pointer-events: none;
+}
+
+#vm-controls-btn { order: 0; }
+#music-widget-btn { order: 1; }
+#hud-casebook-button { order: 2; }
+#hud-menu-button { order: 3; }
+
+#hud-casebook-button:focus-visible {
+    outline: 2px solid #5fcf69;
+    outline-offset: 2px;
 }
 
 /* vm-launcher.png is 28×23px — render at 2× for pixel-art crispness */

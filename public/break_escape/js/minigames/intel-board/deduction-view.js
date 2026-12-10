@@ -25,13 +25,14 @@ import { applyHeadshotBox, headshotSourceFor, npcRecordFor, SILHOUETTE_URL } fro
 import { displayDashes } from '../../utils/display-dashes.js';
 import { deductionStrings, fillString } from '../../systems/deduction-strings.js';
 import { readout as doomReadout } from '../../systems/doom-model.js';
-import { renderIconBoard, closeIconLayers, newIconState, iconTestState } from './deduction-icon-view.js';
+import { ICON_ART_PX } from './icon-art.js';
+import { renderIconBoard, closeIconLayers, newIconState, iconTestState, stopWatch } from './deduction-icon-view.js';
 
 const ICON = '/break_escape/assets/icons/';
 export const DEDUCTION_VIEWS = ['board', 'retry', 'debrief'];
 export const DEDUCTION_ROOT_CLASS = 'ded-root';
-/** The icon art size in px (one source of truth beside --ded-icon-size in the icon stylesheet). */
-export const ICON_PX = 32; // matches the art; 48 when the 48 px art lands
+/** The icon art size in px: the one source is icon-art.js (the board shows it at 1x, and at 2x when the board's measured width fits). */
+export const ICON_PX = ICON_ART_PX;
 
 export const txt = (s) => displayDashes(s == null ? '' : String(s));
 
@@ -61,15 +62,14 @@ export function outcomeRow(word, good) {
     return h('p', { class: `ded-outcome ${good ? 'ded-good' : 'ded-bad'}` }, icon(good ? 'mark-tick' : 'mark-cross'), h('span', { class: 'ded-outcome-word', text: word }));
 }
 
-// The Deduced stamp's art (plan 11.8). Until the 48 px deduced.png lands (the A3 art batch) the mark-tick stands in,
-// drawn at 3x (48 px; 6x on a wide debrief) so the stamp already has its final size. Swap the one path to ship the art.
-export const DEDUCED_ART = '/break_escape/assets/icons/mark-tick.png';
+// The Deduced stamp's art (plan 11.8): one ICON_PX square PNG, drawn at 1x (2x on a wide debrief, set in the stylesheet).
+export const DEDUCED_ART = '/break_escape/assets/icons/deduced.png';
 
 /** The Deduced stamp: one element for the board row and the debrief card. `first` flashes it once (the first show). */
 export function deducedStamp(S, profile, label, first) {
     const stamp = S.deducedStamp || 'Deduced';
     return h('span', { class: `ded-deduced${first ? ' just-deduced' : ''}`, 'data-control': 'deduced-stamp', 'data-profile': profile },
-        h('img', { class: 'ded-deduced-img', src: DEDUCED_ART, alt: '', 'aria-hidden': 'true', width: 48, height: 48 }),
+        h('img', { class: 'ded-deduced-img', src: DEDUCED_ART, alt: '', 'aria-hidden': 'true', width: ICON_PX, height: ICON_PX }),
         h('span', { class: 'ded-deduced-word', text: stamp }),
         h('span', { class: 'ded-sr ded-deduced-for', text: fillString(S.deducedFor, { stamp, 'profile label': label || '' }) }));
 }
@@ -160,9 +160,9 @@ function partsList(parts, withLead) {
 
 // ---------------------------------------------------------------- the verdict popover
 
-/** The popover state lives on the board's body, which outlives every re-render: { suspect, focus, off }. */
+/** The popover state lives on the board's body, which outlives every re-render: { suspect, focus, off, lastH, lastSuspect }. */
 export function popState(root) {
-    if (!root._dedPop) root._dedPop = { suspect: null, focus: false, off: null };
+    if (!root._dedPop) root._dedPop = { suspect: null, focus: false, off: null, lastH: null, lastSuspect: null };
     return root._dedPop;
 }
 
@@ -181,45 +181,59 @@ export function popoverFor(model, s, mark) {
 /**
  * After a render: place the open popover (flip it above its row when there is no room below, and cap its
  * height to the room there is), move focus into it when it was opened by a pick or click, and listen for
- * Esc and a click outside. The popover is absolutely positioned, so nothing below it moves.
+ * Esc and a click outside. On the text board the popover is absolutely positioned, so nothing below it moves. On
+ * the icon board it is a row in the card's flow (rows below move down) and nothing is flipped or capped; the board's
+ * scroll area is moved by hand so the picker (Done included) shows when it opens or changes size.
  */
 export function settlePopover(root) {
     const pop = popState(root);
     teardownPop(root);
     const box = pop.suspect ? root.querySelector(`.ded-popover[data-suspect="${pop.suspect}"]`) : null;
-    if (!box) { pop.suspect = null; return; }
+    // No picker now (a re-render dropped it): forget the last one too, so reopening it scrolls again.
+    if (!box) { pop.suspect = null; pop.lastSuspect = null; pop.lastH = null; return; }
     const row = box.parentNode;
-    const vh = (typeof window !== 'undefined' && window.innerHeight) || 0;
-    const area = root.getBoundingClientRect();
-    const top = Math.max(area.top, 0);
-    const bottom = vh ? Math.min(area.bottom || vh, vh) : (area.bottom || 0);
-    box.classList.remove('ded-popover-up');
-    box.style.maxHeight = '';
-    // The icon board anchors the popover to the whole card (the mark cell is too narrow), so measure from that.
-    const oc = box.offsetParent;
-    const anchor = oc && oc !== row && root.contains(oc) && oc.classList && oc.classList.contains('ded-card') ? oc : row;
-    const rr = anchor.getBoundingClientRect();
-    const need = box.scrollHeight + 4;
-    const below = bottom - rr.bottom;
-    const above = rr.top - top;
-    // The clear reasons are ticked from the card's own clues, which sit above the row: they open upward
-    // only when there is no usable room below and the whole box fits above (otherwise capped, below).
-    const clearBox = box.dataset.kind === 'clear';
-    const flip = clearBox ? (below < 88 && above >= need) : above > below;
-    if (bottom > top && need > below && flip) {
-        box.classList.add('ded-popover-up');
-        if (need > above) box.style.maxHeight = `${Math.max(88, Math.floor(above - 4))}px`;
-    } else if (bottom > top && need > below) {
-        box.style.maxHeight = `${Math.max(88, Math.floor(below - 4))}px`;
+    // On the icon board the picker is a row in the card's flow: nothing to flip or cap, the scroll area carries it.
+    const inFlow = row.classList.contains('ded-card');
+    if (!inFlow) {
+        const vh = (typeof window !== 'undefined' && window.innerHeight) || 0;
+        const area = root.getBoundingClientRect();
+        const top = Math.max(area.top, 0);
+        const bottom = vh ? Math.min(area.bottom || vh, vh) : (area.bottom || 0);
+        box.classList.remove('ded-popover-up');
+        box.style.maxHeight = '';
+        const rr = row.getBoundingClientRect();
+        const need = box.scrollHeight + 4;
+        const below = bottom - rr.bottom;
+        const above = rr.top - top;
+        // The clear reasons are ticked from the card's own clues, which sit above the row: they open upward
+        // only when there is no usable room below and the whole box fits above (otherwise capped, below).
+        const clearBox = box.dataset.kind === 'clear';
+        const flip = clearBox ? (below < 88 && above >= need) : above > below;
+        if (bottom > top && need > below && flip) {
+            box.classList.add('ded-popover-up');
+            if (need > above) box.style.maxHeight = `${Math.max(88, Math.floor(above - 4))}px`;
+        } else if (bottom > top && need > below) {
+            box.style.maxHeight = `${Math.max(88, Math.floor(below - 4))}px`;
+        }
     }
+    // What counts as "inside": the popover, plus its row (text board) or, in the flow, only the card's mark cell. A tap on
+    // a clue tile in the same card is outside, so it closes the picker.
+    const inside = (t) => {
+        if (!t || !t.nodeType) return false;
+        if (box.contains(t)) return true;
+        if (!inFlow) return row.contains(t);
+        const mc = row.querySelector(':scope > [data-pop]');
+        return !!(mc && mc.contains(t));
+    };
     const mark = row.querySelector('.ded-marks .ded-radio.is-on');
     const close = (refocus) => {
         teardownPop(root);
-        pop.suspect = null;
+        pop.suspect = null; pop.lastSuspect = null; pop.lastH = null;
         const card = row.closest('.ded-card');
         box.remove();
         if (card) card.classList.remove('ded-card-pop');
         if (refocus && mark && mark.isConnected) mark.focus();
+        pingBody(root);
     };
     const onKey = (e) => {
         if (e.key !== 'Escape') return;
@@ -227,13 +241,13 @@ export function settlePopover(root) {
         e.stopPropagation();
         close(true);
     };
-    const onDown = (e) => { if (!row.contains(e.target)) close(false); };
+    const onDown = (e) => { if (!inside(e.target)) close(false); };
     // On window, not document: the overlay's own Esc rule (blur a focused input, stop the event) listens on
     // document in the capture phase, and window capture runs before it, so one Esc closes the popover.
     const win = typeof window !== 'undefined' ? window : document;
     win.addEventListener('keydown', onKey, true);
     // Tab (or a click) out of the row closes it; a focus loss with no target (a re-render) does not.
-    const onOut = (e) => { if (e.relatedTarget && !row.contains(e.relatedTarget)) close(false); };
+    const onOut = (e) => { if (e.relatedTarget && !inside(e.relatedTarget)) close(false); };
     row.addEventListener('focusout', onOut);
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('click', onDown, true);
@@ -254,11 +268,36 @@ export function settlePopover(root) {
     bar.className = 'ded-popover-actions';
     bar.appendChild(done);
     box.appendChild(bar);
+    const focusNow = pop.focus;
     if (pop.focus) {
         pop.focus = false;
         const first = box.querySelector('.ded-radio.is-on, .ded-radio, input');
-        if (first) first.focus();
+        if (first) first.focus({ preventScroll: true });
     }
+    // Bring the popover (Done included) into view when it opens or changes size (the chosen profile's line), not on
+    // every re-render, so a player who scrolled away on purpose is left alone.
+    const h0 = box.offsetHeight;
+    const changed = pop.lastSuspect !== pop.suspect || pop.lastH !== h0 || focusNow;
+    pop.lastSuspect = pop.suspect;
+    pop.lastH = h0;
+    if (changed) scrollBoxIntoView(root, box);
+}
+
+/**
+ * Scroll only the board's own scroll area (never the minigame shell or the page, which element.scrollIntoView would also
+ * move). Done, at the bottom of the box, has priority: a box taller than the area ends with its bottom edge in view.
+ */
+export function scrollBoxIntoView(body, box) {
+    const br = body.getBoundingClientRect();
+    const xr = box.getBoundingClientRect();
+    if (xr.bottom > br.bottom) body.scrollTop += xr.bottom - br.bottom;
+    else if (xr.top < br.top && xr.height <= br.height) body.scrollTop -= br.top - xr.top;
+}
+
+/** Tell the view the picker closed (it was hiding the more-below cue); a scroll event on the body refreshes the cue. */
+function pingBody(root) {
+    const view = root.ownerDocument && root.ownerDocument.defaultView;
+    if (view && view.Event) root.dispatchEvent(new view.Event('scroll'));
 }
 
 /** Close an open popover (the board's Esc reaches here first). True when one was open. */
@@ -267,13 +306,14 @@ export function closePopover(root) {
     if (!pop || !pop.suspect) return false;
     const box = root.querySelector(`.ded-popover[data-suspect="${pop.suspect}"]`);
     teardownPop(root);
-    pop.suspect = null;
+    pop.suspect = null; pop.lastSuspect = null; pop.lastH = null;
     if (box) {
         const card = box.closest('.ded-card');
         const mark = box.parentNode.querySelector('.ded-marks .ded-radio.is-on');
         box.remove();
         if (card) card.classList.remove('ded-card-pop');
         if (mark) mark.focus();
+        pingBody(root);
     }
     return true;
 }
@@ -381,6 +421,7 @@ function suspectCard(s, model, social, handlers, pop) {
  * makeCall(), viewDebrief(), retryDue }. Returns { destroy, getState }.
  */
 export function renderDeductionBoard(root, model, handlers) {
+    stopWatch(root); // the text view replaces an icon board: its re-fit observers go
     teardownPop(root);
     root.textContent = '';
     const L = model.labels;
@@ -411,6 +452,33 @@ export function renderDeductionBoard(root, model, handlers) {
     }
     if (foot.childNodes.length) root.appendChild(foot);
     return { destroy: () => { teardownPop(root); pop.suspect = null; root.textContent = ''; }, getState: () => ({ view: 'board' }) };
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/**
+ * The "more below" cue: a pixel-art down chevron in a 2px-bordered tab, laid over the bottom edge of the scroll area.
+ * Hidden until updateMoreCue() shows it. Not a control (pointer-events none, out of the tab order and the reading order).
+ */
+export function moreBelowCue() {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 9 5');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('class', 'ded-more-chevron');
+    svg.setAttribute('aria-hidden', 'true');
+    // a chevron drawn in whole pixels: 9 wide, 5 tall, two cells thick
+    for (const [x, y, w] of [[0, 0, 2], [7, 0, 2], [1, 1, 2], [6, 1, 2], [2, 2, 2], [5, 2, 2], [3, 3, 3], [4, 4, 1]]) {
+        const r = document.createElementNS(SVG_NS, 'rect');
+        r.setAttribute('x', String(x)); r.setAttribute('y', String(y)); r.setAttribute('width', String(w)); r.setAttribute('height', '1');
+        r.setAttribute('fill', 'currentColor');
+        svg.appendChild(r);
+    }
+    const tab = document.createElement('div');
+    tab.className = 'ded-more-cue';
+    tab.setAttribute('data-control', 'more-below');
+    tab.setAttribute('aria-hidden', 'true');
+    tab.hidden = true;
+    tab.appendChild(svg);
+    return tab;
 }
 
 /** The final call's confirm: a modal panel in the shared confirm look, focus on "Go back". */
@@ -599,8 +667,10 @@ export class DeductionBoard {
         this.live = h('div', { class: 'ib-live ded-live', role: 'status', 'aria-live': 'polite' });
         this.body = h('div', { class: 'ib-scroll ded-body pixel-scroll', tabindex: '0', role: 'region' });
         const head = h('header', { class: 'ib-head ded-head' }, this.title, this.progress, sc.buildCloseControl());
-        sc.root = h('div', { class: `ib-root ${DEDUCTION_ROOT_CLASS}`, tabindex: '-1', 'data-mode': 'deduction' }, head, this.live, this.body);
+        this.moreCue = moreBelowCue();
+        sc.root = h('div', { class: `ib-root ${DEDUCTION_ROOT_CLASS}`, tabindex: '-1', 'data-mode': 'deduction' }, head, this.live, this.body, this.moreCue);
         sc.gameContainer.appendChild(sc.root);
+        this._watchMore();
         this.showView(this.pickView(sc.params.view));
     }
 
@@ -616,7 +686,7 @@ export class DeductionBoard {
     showView(view) {
         if (!DEDUCTION_VIEWS.includes(view)) return false;
         this._closeConfirm();
-        if (view !== 'board') teardownPop(this.body);
+        if (view !== 'board') { teardownPop(this.body); stopWatch(this.body); }
         if (this._popLayer) { this._popLayer(); this._popLayer = null; }
         this._busy = false;
         this.view = view;
@@ -695,6 +765,8 @@ export class DeductionBoard {
         this._restoreFocus(key);
         this.body.scrollTop = scrollTop;
         if (this.view === 'board') settlePopover(this.body);
+        this._observeContent();
+        this.updateMoreCue();
         // The one-time count tip is marked seen last, after the baseline is kept (the runtime's write may re-render)
         if (tipFire) { try { this.runtime?.markTipSeen?.('count'); } catch (e) { /* the tip shows again next time */ } }
     }
@@ -762,6 +834,7 @@ export class DeductionBoard {
         const pop = this.scene.pushLayer(() => this.goBack(), 'final-confirm');
         const view = renderFinalConfirm(this.scene.root, p, { onConfirm: () => this.confirmCall(), onGoBack: () => this.goBack() });
         this._confirm = { pop, view };
+        this.updateMoreCue();
     }
 
     _closeConfirm() {
@@ -769,6 +842,7 @@ export class DeductionBoard {
         this._confirm.pop();
         this._confirm.view.destroy();
         this._confirm = null;
+        this.updateMoreCue();
         return true;
     }
 
@@ -823,6 +897,8 @@ export class DeductionBoard {
      */
     leaving() {
         if (this.view === 'debrief') this.runFinish();
+        // Esc, a forced close or a harness dismiss also count as having looked (casebook "new" badge).
+        if (this.view === 'board') this.markSeen();
     }
 
     /** × and Esc (when no layer is open) reach here through the scene's requestClose(). */
@@ -882,8 +958,46 @@ export class DeductionBoard {
         };
     }
 
+    /** Show the "more below" tab while the scroll area has more under the fold; hide it at the end (or with no overflow). */
+    updateMoreCue() {
+        const b = this.body;
+        if (!b || !this.moreCue) return;
+        // Not while a modal layer sits over the board (the final-call confirm, the phone key sheet) or the verdict picker is open
+        // (the cue would sit on the picker's lower edge, by Done).
+        const covered = !!(this.scene.root && this.scene.root.querySelector('.ded-confirm-wrap, [data-control="key-sheet"][aria-expanded="true"]'))
+            || !!b.querySelector('.ded-popover');
+        this.moreCue.hidden = covered || !(b.scrollHeight - b.scrollTop - b.clientHeight > 2);
+    }
+
+    /** Watch the board's content box too (the body's own box does not change when the content does), after each render. */
+    _observeContent() {
+        const ro = this._moreRo;
+        if (!ro) return;
+        if (this._moreContent && typeof ro.unobserve === 'function') ro.unobserve(this._moreContent);
+        this._moreContent = this.body.firstElementChild || null;
+        if (this._moreContent) ro.observe(this._moreContent);
+    }
+
+    _watchMore() {
+        const b = this.body;
+        const update = () => this.updateMoreCue();
+        b.addEventListener('scroll', update);
+        const stops = [() => b.removeEventListener('scroll', update)];
+        if (typeof window !== 'undefined') { window.addEventListener('resize', update); stops.push(() => window.removeEventListener('resize', update)); }
+        if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(update);
+            ro.observe(b);
+            this._moreRo = ro;
+            stops.push(() => { ro.disconnect(); this._moreRo = null; this._moreContent = null; });
+        }
+        this._moreOff = () => { for (const f of stops) f(); this._moreOff = null; };
+        this.updateMoreCue();
+    }
+
     destroy() {
+        if (this._moreOff) this._moreOff();
         teardownPop(this.body);
+        stopWatch(this.body); // the icon board's re-fit observers (ResizeObserver, body class, fonts)
         if (this._icon?.offTile) { this._icon.offTile(); this._icon.offTile = null; }
         this._closeConfirm();
         if (this._popLayer) { this._popLayer(); this._popLayer = null; }

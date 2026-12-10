@@ -34,7 +34,7 @@ VAR ded_l_wrona_named = false
 VAR se_intel_lodge_wrona_have_1 = false
 VAR se_intel_lodge_quayle_online = false
 VAR lodge_got_tin = false
-VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning itself now shows at every ask, alike in all five (CULT_PENALTY §5)
+VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning shows at the first ask of the evening only, alike in all five (F2)
 VAR wrona_asked = false
 VAR wrona_given = false
 VAR wrona_met = false
@@ -137,13 +137,15 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
     Tomasz Wrona: Yes. {wrona_talk_pipe:That tin I told you about.|My tobacco tin, in my coat in the cloakroom.} My knees are too old for that hatch.
     Tomasz Wrona: A pipe on the terrace before the night tide. That is all I ask of this evening.
 }
+{ not lodge_favour_warned:
+    Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
+}
 ~ lodge_favour_warned = true
-Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
 -> hub.topics
 
 === wrona_favour_done ===
 // F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: That left the question of whether Tomasz got his tobacco tin back.
+Narrator: You were holding Tomasz's tobacco tin. You could give it back now, or keep it a while longer.
 + [Not yet.] -> wrona_not_yet
 + [Give it to him.] -> wrona_favour_give
 

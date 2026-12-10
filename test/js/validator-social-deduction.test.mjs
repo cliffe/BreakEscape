@@ -139,6 +139,75 @@ test('DL24: allowSubmit on a launch route, in every tag form and on a mapping', 
   assert.deepEqual(r[4], [], 'a launch tag with no allowSubmit is clean');
 });
 
+test('DL20/DL24: a carried casebook (start item) is a board; allowSubmit true on it is DL24, false is silent', { skip }, () => {
+  const carry = (md) => (j) => {
+    j.rooms.b_office.objects = j.rooms.b_office.objects.filter((o) => o.id !== 'b_board');
+    j.startItemsInInventory = [...(j.startItemsInInventory || []), { type: 'case-file', id: 'b_casebook', name: 'Casebook', takeable: true, minigameData: { mode: 'deduction', ...md } }];
+  };
+  const r = lintAll([
+    { json: mut(carry({})) },
+    { json: mut(carry({ allowSubmit: true })) },
+    { json: mut(carry({ allowSubmit: false })) },
+    { json: mut((j) => { carry({})(j); delete j.social.deduction; }) },
+  ]);
+  assert.deepEqual(r[0], [], 'a carried casebook with no allowSubmit is clean');
+  expectOnly(r[1], 24, "allowSubmit on a carried case-file 'b_casebook' is ignored");
+  assert.deepEqual(r[2].filter((s) => s.includes('DL24')), [], 'allowSubmit false is silent');
+  expectOnly(r[3], 20, "case-file item 'b_casebook' is a deduction board but the scenario has no social.deduction");
+});
+
+test('DL20/DL24: a board an NPC holds (itemsHeld) counts as a carried board too', { skip }, () => {
+  const held = (md) => (j) => {
+    j.rooms.b_office.objects = j.rooms.b_office.objects.filter((o) => o.id !== 'b_board');
+    j.rooms.b_office.npcs.find((n) => n.id === 'ded_b_okoro').itemsHeld = [{ type: 'case-file', id: 'b_held_casebook', name: 'Casebook', takeable: true, minigameData: { mode: 'deduction', ...md } }];
+  };
+  const r = lintAll([
+    { json: mut(held({})) },
+    { json: mut(held({ allowSubmit: true })) },
+    { json: mut((j) => { held({})(j); delete j.social.deduction; }) },
+  ]);
+  assert.deepEqual(r[0].filter((s) => /DL20|DL24/.test(s)), [], 'a held casebook with no allowSubmit is clean');
+  assert.ok(r[1].some((s) => s.includes('DL24') && s.includes("'b_held_casebook'")), 'allowSubmit on a held board is DL24');
+  assert.ok(r[2].some((s) => s.includes('DL20') && s.includes("'b_held_casebook'")), 'a held board with no social.deduction is DL20');
+});
+
+test('DL24: a takeable placed case-file gets the carried checks too (allowSubmit true is flagged; a fixed board is not)', { skip }, () => {
+  const r = lintAll([
+    { json: mut((j) => { j.rooms.b_office.objects.find((o) => o.id === 'b_board').takeable = true; }) },
+    { json: mut((j) => { const o = j.rooms.b_office.objects.find((o) => o.id === 'b_board'); o.takeable = true; o.minigameData.allowSubmit = true; ded(j).verdicts.allowed = [...new Set([...ded(j).verdicts.allowed, 'final'])]; }) },
+    { json: mut((j) => { const o = j.rooms.b_office.objects.find((o) => o.id === 'b_board'); o.minigameData.allowSubmit = true; ded(j).verdicts.allowed = [...new Set([...ded(j).verdicts.allowed, 'final'])]; }) },
+  ]);
+  assert.deepEqual(r[0].filter((s) => s.includes('DL24')), [], 'a takeable board with no allowSubmit is clean');
+  expectOnly(r[1], 24, "allowSubmit on a carried case-file 'b_board' is ignored");
+  assert.deepEqual(r[2].filter((s) => s.includes('DL24')), [], 'a fixed board may submit');
+});
+
+test('DL20b: a carried casebook with `mode` at its top level is warned, naming the item and minigameData', { skip }, () => {
+  const carry = (extra) => (j) => {
+    j.rooms.b_office.objects = j.rooms.b_office.objects.filter((o) => o.id !== 'b_board');
+    j.startItemsInInventory = [...(j.startItemsInInventory || []), { type: 'case-file', id: 'b_casebook', name: 'Casebook', takeable: true, ...extra }];
+  };
+  const r = lintAll([
+    { json: mut(carry({ mode: 'deduction' })) },
+    { json: mut(carry({ minigameData: { mode: 'deduction' } })) },
+    { json: mut(carry({ mode: 'deduction', minigameData: { mode: 'deduction' } })) },
+  ]);
+  assert.ok(r[0].some((s) => s.includes('DL20b') && s.includes("'b_casebook'") && s.includes('minigameData')), r[0].join('\n'));
+  assert.deepEqual(r[1].filter((s) => s.includes('DL20b')), [], 'mode inside minigameData is clean');
+  assert.deepEqual(r[2].filter((s) => s.includes('DL20b')), [], 'both set: the engine reads minigameData, so clean');
+});
+
+test('DL24: an item both held by an NPC and granted by give_item is reported once', { skip }, () => {
+  const casebook = { type: 'case-file', id: 'b_casebook', name: 'Casebook', takeable: true, minigameData: { mode: 'deduction', allowSubmit: true } };
+  const r = lintAll([{ json: mut((j) => {
+    j.rooms.b_office.objects = j.rooms.b_office.objects.filter((o) => o.id !== 'b_board');
+    const npc = j.rooms.b_office.npcs.find((n) => n.id === 'ded_b_okoro');
+    npc.itemsHeld = [...(npc.itemsHeld || []), { ...casebook }];
+    j.rooms.b_office.objects.push({ type: 'phone', id: 'b_desk_phone', name: 'Desk phone', takeable: false, triggerOnInteract: [{ type: 'give_item', item: { ...casebook } }] });
+  }) }]);
+  assert.equal(r[0].filter((s) => s.includes('DL24') && s.includes("'b_casebook'")).length, 1, r[0].join('\n'));
+});
+
 // ---- DL1 to DL4 ---------------------------------------------------------------------------------------------
 
 test('DL1: shape, suspects and names', { skip }, () => {

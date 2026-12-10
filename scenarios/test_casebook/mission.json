@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: carried casebook",
+  "description": "Fixture B with the board moved into the start kit as a carried casebook; two rooms, one clue each. Not a mission.",
+  "difficulty_level": 1,
+  "scoring": "completion",
+  "secgen_scenario": null,
+  "collection": "testing",
+  "playtest": "not_ready"
+}

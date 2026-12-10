@@ -15,7 +15,7 @@ const KO_FACINGS = new Set(['down', 'up', 'left', 'right', 'down-left', 'down-ri
 // before any room's NPCs load.
 const hostilityRecord = new Map();
 // Restored as hostile (and not KO'd): the NPC's behavior announces it once its
-// sprite exists (takeRestoredHostility), so its tint and health bar come back.
+// sprite exists (takeRestoredHostility), so its hostile health bar (red rim and skull) comes back.
 const restoredPending = new Map();
 
 // Server trust S8: the KO POST of each NPC still in flight (npcId -> promise, settled either way),
@@ -299,7 +299,7 @@ function setNPCHostile(npcId, isHostile, config) {
 
   // A hostile turn while the NPC is still hidden (a mapping hid it, or its sprite is hidden)
   // is recorded but not announced: the threat cue would fire for nobody, and the reveal
-  // (setNPCVisible) announces it again. Re-arm the pending start so the reveal tints it and
+  // (setNPCVisible) announces it again. Re-arm the pending start so the reveal shows its hostile health bar and
   // gives exactly one cue. A visible NPC is unchanged.
   if (isHostile && wasHostile !== isHostile) {
     const hiding = window.npcBehaviorManager?.getBehavior?.(npcId);

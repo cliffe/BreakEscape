@@ -95,6 +95,7 @@ AWARENESS_RULE_OF_THUMB_OVERRIDES = {
     'e19_malware_and_updates_defend': "Install updates and restart the same day your device or IT asks: a restart put off leaves a known hole open. Don't enable content, allow a blocked app or take an update from a web page. If anything looks off, report it straight away.",
     'e12_visitor_tailgater': "Anyone who isn't on today's list waits at the desk while you call their host. If they push past a check or wander off, report it.",
     'e12_visitor_tailgater_defend': "Anyone who isn't on today's list waits at the desk while you call their host. If they push past a check or wander off, report it.",
+    'e17_acceptable_use_defend': "When you want to install something, pause a safety tool, or use someone else's sign-in or a file store you weren't given, stop and ask the service desk first. Asking takes a minute, and it is always a fair thing to do.",
 }
 
 

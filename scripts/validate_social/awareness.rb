@@ -1327,9 +1327,44 @@ module ValidateSocial
 
     SD_FIND_KINDS = %w[oneSlip bothStopped visitThrough].freeze
     SD_TEXT_KEYS = %w[heading intro unsetLabel stripLabel runLabel runHint carryLabel carryHint repliesLabel visitsLabel findsLabel
-                      pointsLabel stillLabel earliestLabel stateOpen stateStopped statePassed].freeze
+                      pointsLabel stillLabel earliestLabel stateOpen stateStopped statePassed rerunLabel findShownLabel findNotShownLabel chipSetLabel chipUnsetLabel replyHeldTag replySlipTag].freeze
     SD_WEEK_KEYS = (%w[mode week visits finds minRuns points pickGlobals] + SD_TEXT_KEYS).freeze
     SD_MAX_CALLS = 10
+
+    SD_MAX_SHORT = 6
+    SD_FIND_PLACEHOLDERS = %w[held slips].freeze
+
+    # A find's near / none text: a plain string, or { zero?, one?, many } with many present. Any {word} must be
+    # {held} or {slips}: a typo such as {slipz} would show its braces to the learner.
+    def self.sd_count_text_checks(value, label, issues)
+      if value.is_a?(Hash)
+        unknown = value.keys - %w[zero one many]
+        issues << err("#{label} has unknown keys #{unknown.inspect}; use zero, one and many") unless unknown.empty?
+        issues << err("#{label}.many is empty or missing; it is the wording for any other count") unless sd_str?(value['many'])
+        value.each do |k, v|
+          next unless %w[zero one many].include?(k)
+
+          issues << err("#{label}.#{k} is empty or not a string") unless sd_str?(v)
+          sd_placeholder_check(issues, "#{label}.#{k}", v, SD_FIND_PLACEHOLDERS) if v.is_a?(String)
+        end
+      elsif !sd_str?(value)
+        issues << err("#{label} is empty or not a string (or a { zero?, one?, many } object)")
+      else
+        sd_placeholder_check(issues, label, value, SD_FIND_PLACEHOLDERS)
+      end
+    end
+
+    # Reports a {word} that is not in `allowed`, or a stray brace. Returns true when clean.
+    def self.sd_placeholder_check(issues, label, text, allowed)
+      return true unless text.is_a?(String)
+
+      bad = text.scan(/\{[^{}]*\}/).reject { |t| allowed.include?(t[1..-2]) }
+      bad << '{' if text.gsub(/\{[^{}]*\}/, '').match?(/[{}]/)
+      return true if bad.empty?
+
+      issues << err("#{label} has #{bad.map { |b| "'#{b}'" }.join(', ')}; the only placeholders are #{allowed.empty? ? 'none (no braces here)' : allowed.map { |a| "{#{a}}" }.join(' and ')}")
+      false
+    end
 
     def self.sd_str?(value)
       value.is_a?(String) && !Mail.blank?(value)
@@ -1459,7 +1494,7 @@ module ValidateSocial
     end
 
     def self.sd_options_checks(options, label, issues)
-      return sd_bad(issues, "#{label}.options must be an array of { id, label, holds, reply? }") unless options.is_a?(Array)
+      return sd_bad(issues, "#{label}.options must be an array of { id, label, holds, reply?, result? }") unless options.is_a?(Array)
 
       ok = true
       options.each_with_index do |o, j|
@@ -1468,6 +1503,9 @@ module ValidateSocial
 
         %w[id label].each { |k| ok = sd_bad(issues, "#{ol}.#{k} is empty or missing") unless sd_str?(o[k]) }
         ok = sd_bad(issues, "#{ol}.holds must be true or false") unless [true, false].include?(o['holds'])
+        ok = sd_bad(issues, "#{ol}.result is empty or not a plain string") if o.key?('result') && !sd_str?(o['result'])
+        ok = sd_bad(issues, "#{ol}.short is empty, not a plain string or longer than #{SD_MAX_SHORT} characters (it sits on a day chip)") if o.key?('short') && !(sd_str?(o['short']) && o['short'].length <= SD_MAX_SHORT)
+        ok = sd_placeholder_check(issues, "#{ol}.result", o['result'], []) && ok if o['result'].is_a?(String)
         next unless o.key?('reply')
 
         ok = sd_bad(issues, "#{ol}.reply is empty or not a plain string") unless sd_str?(o['reply'])
@@ -1575,7 +1613,8 @@ module ValidateSocial
         next issues << err("#{label} must be an object") unless f.is_a?(Hash)
 
         %w[id ask shown].each { |k| issues << err("#{label}.#{k} is empty or missing") unless sd_str?(f[k]) }
-        issues << err("#{label}.near is empty or not a string") if f.key?('near') && !sd_str?(f['near'])
+        %w[near none].each { |k| sd_count_text_checks(f[k], "#{label}.#{k}", issues) if f.key?(k) }
+        sd_placeholder_check(issues, "#{label}.shown", f['shown'], []) if f['shown'].is_a?(String)
         test = f['test']
         next issues << err("#{label}.test must be one of { kind: #{SD_FIND_KINDS.join(' | ')} }") unless test.is_a?(Hash) && SD_FIND_KINDS.include?(test['kind'])
         next issues << err("#{label}.test.visit #{test['visit'].inspect} is not a visit id (#{visit_ids.join(', ')})") if test['kind'] == 'visitThrough' && !visit_ids.include?(test['visit'])

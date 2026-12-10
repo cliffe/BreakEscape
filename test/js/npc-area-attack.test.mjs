@@ -528,6 +528,94 @@ test('R2-m4: keepTint leaves a punch flash alone until it ends, then puts the te
     } finally { delete globalThis.window.spriteEffects; }
 });
 
+test('R2-M1: a tell that starts inside a punch flash restores the resting tint, never the flash red', async () => {
+    const { SpriteEffectsSystem } = await import(join(js, 'systems/sprite-effects.js'));
+    const quiet = console.log; console.log = () => {};
+    try {
+        for (const resting of [null, 0x8844cc]) {
+            const sc = fakeScene();
+            const fx = new SpriteEffectsSystem(sc);
+            globalThis.window.spriteEffects = fx;
+            try {
+                const v = new AreaTellView(sc, () => {});
+                const sp = fakeSprite();
+                if (resting !== null) sp.setTint(resting);
+                fx.flashDamage(sp);                         // the punch's red flash
+                assert.equal(sp.tintTopLeft, 0xff0000);
+                assert.equal(fx.restingTint(sp), resting, 'the resting tint is reported while the flash runs');
+                v.tell('d', sp, { x: 0, y: 0 }, SPEC_N, false); // wind-up starts inside the flash
+                assert.equal(sp.tintTopLeft, AREA_TELL_COLOUR);
+                sc.made_tweens.find(t => t.cfg.onComplete)?.cfg.onComplete(); // the flash ends
+                v.keepTint('d', sp);
+                assert.equal(sp.tintTopLeft, AREA_TELL_COLOUR, 'tell tint back after the flash');
+                v.clear('d', sp);                           // the tell ends
+                if (resting === null) assert.equal(sp.isTinted, false, 'no red left on the sprite');
+                else assert.equal(sp.tintTopLeft, resting, 'the resting tint is back');
+                assert.notEqual(sp.tintTopLeft, 0xff0000);
+                // a second flash inside the first's window keeps the first's resting tint
+                const sp2 = fakeSprite();
+                if (resting !== null) sp2.setTint(resting);
+                fx.flashDamage(sp2); fx.flashHit(sp2);
+                assert.equal(fx.restingTint(sp2), resting);
+            } finally { delete globalThis.window.spriteEffects; }
+        }
+    } finally { console.log = quiet; }
+});
+
+test('R2 of hostile bar, M1: a punch flash inside a wind-up, then the wave lands, then the flash ends: no violet left', async () => {
+    const { SpriteEffectsSystem } = await import(join(js, 'systems/sprite-effects.js'));
+    const quiet = console.log; console.log = () => {};
+    try {
+        for (const resting of [null, 0x8844cc]) {
+            const sc = fakeScene();
+            const fx = new SpriteEffectsSystem(sc);
+            globalThis.window.spriteEffects = fx;
+            try {
+                const v = new AreaTellView(sc, () => {});
+                const sp = fakeSprite();
+                if (resting !== null) sp.setTint(resting);
+                v.tell('d', sp, { x: 0, y: 0 }, SPEC_N, false);  // wind-up: violet
+                assert.equal(sp.tintTopLeft, AREA_TELL_COLOUR);
+                fx.flashDamage(sp);                              // punch flash records violet as its resting tint
+                assert.equal(fx.restingTint(sp), AREA_TELL_COLOUR);
+                v.clear('d', sp);                                // the wave lands while the flash runs
+                assert.equal(sp.tintTopLeft, 0xff0000, 'the flash is not cut short');
+                assert.equal(fx.restingTint(sp), resting, 'the flash now restores the pre-tell tint');
+                sc.made_tweens.filter(t => t.cfg.onComplete).at(-1).cfg.onComplete(); // the flash ends
+                if (resting === null) assert.equal(sp.isTinted, false, 'no violet left on the sprite');
+                else assert.equal(sp.tintTopLeft, resting, 'the resting tint is back');
+                assert.notEqual(sp.tintTopLeft, AREA_TELL_COLOUR);
+                assert.equal(fx.setRestingTint(sp, 0x123456), false, 'no flash running: setRestingTint does nothing');
+            } finally { delete globalThis.window.spriteEffects; }
+        }
+    } finally { console.log = quiet; }
+});
+
+test('R3 of hostile bar: a second flash replaces the first; the first one\'s late end leaves the second\'s entry alone', async () => {
+    const { SpriteEffectsSystem } = await import(join(js, 'systems/sprite-effects.js'));
+    const quiet = console.log; console.log = () => {};
+    try {
+        const sc = fakeScene();
+        const fx = new SpriteEffectsSystem(sc);
+        const sp = fakeSprite();
+        sp.setTint(0x8844cc);                                  // resting tint
+        fx.flashDamage(sp);
+        const first = sc.made_tweens.filter(t => t.cfg.onComplete).at(-1);
+        fx.flashHit(sp);                                       // second flash inside the first's window
+        const second = sc.made_tweens.filter(t => t.cfg.onComplete).at(-1);
+        assert.notEqual(first, second);
+        assert.equal(first.removed, true, 'the first flash tween is removed');
+        assert.equal(fx.restingTint(sp), 0x8844cc, 'the second flash keeps the first\'s resting tint');
+        const entry = fx.activeTints.get(sp);
+        first.cfg.onComplete();                                // a stale first end still fires
+        assert.equal(fx.activeTints.get(sp), entry, 'the guard keeps the second flash\'s entry');
+        assert.equal(fx.setRestingTint(sp, null), true, 'setRestingTint still reaches the live flash');
+        second.cfg.onComplete();
+        assert.equal(sp.isTinted, false, 'the updated resting tint (none) is what the second flash restores');
+        assert.equal(fx.activeTints.has(sp), false);
+    } finally { console.log = quiet; }
+});
+
 test('regression (L4 revert): the area-attack system is built unconditionally; room NPCs arrive only via the lazy room fetch, so the bootstrap scenario never shows hostile.areaAttack', () => {
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.doesNotMatch(game, /scenarioHasAreaAttack/, 'no bootstrap-scenario gate');

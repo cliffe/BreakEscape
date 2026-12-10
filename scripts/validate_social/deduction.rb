@@ -5,6 +5,7 @@ require_relative '../../lib/break_escape/deduction_routes' unless defined?(Break
 require_relative '../../lib/break_escape/action_condition' unless defined?(BreakEscape::ActionCondition)
 require_relative '../../lib/break_escape/network_model' unless defined?(BreakEscape::NetworkModel)
 require_relative '../../lib/break_escape/credential_model' unless defined?(BreakEscape::CredentialModel)
+require_relative '../../lib/break_escape/declared_grants' unless defined?(BreakEscape::DeclaredGrants)
 
 # The deduction board lints (deduction plan §8, §5.10). Called as its own hook beside Exercises.check, before
 # ValidateSocial.check's `social` early return, so DL20 fires on a scenario with a deduction board and no `social`
@@ -62,6 +63,7 @@ module ValidateSocial
 
       issues = dl20(ded, boards)
       issues.concat(dl24(boards))
+      issues.concat(dl_carried_mode(boards))
       issues.concat(dl_x10(ctx)) if ded
       return issues.concat(task_keys_without_case(ctx)) unless ded
 
@@ -255,8 +257,19 @@ module ValidateSocial
             next unless [o['mode'], md['mode']].include?('deduction')
 
             out << { kind: :object, where: o['id'] || o['name'], data: md.merge(o.slice('mode', 'allowSubmit')) }
+            # A takeable placed board ends up in the tray, where a carried casebook never submits: it gets the
+            # carried checks as well (DL24). `placed` keeps DL20 and the top-level `mode` warning (DL20b) to one report.
+            out << { kind: :item, placed: true, where: o['id'] || o['name'], data: md.merge(o.slice('mode', 'allowSubmit')) } if o['takeable'] == true
           end
         end
+      end
+      # A held board (start items, an NPC's itemsHeld, a declared give_item grant) is a carried casebook. A board
+      # inside a placed container's `contents` stays :object above (it is a placed object until taken).
+      carried_items(ctx).each do |label, item|
+        md = item['minigameData'].is_a?(Hash) ? item['minigameData'] : {}
+        next unless item['type'] == 'case-file' && [item['mode'], md['mode']].include?('deduction')
+
+        out << { kind: :item, where: label, top_mode: item['mode'], md_mode: md['mode'], data: md.merge(item.slice('mode', 'allowSubmit')) }
       end
       ValidateSocial.npc_records(ctx.json).each do |npc|
         Array(npc['eventMappings']).each do |m|
@@ -271,6 +284,21 @@ module ValidateSocial
         out << { kind: :tag, where: story, data: data } if data['mode'] == 'deduction'
       end
       out
+    end
+
+    # [[label, item]] for every item the player can carry: startItemsInInventory, each NPC's itemsHeld and the
+    # scenario's declared give_item grants. One entry per item id (an item an NPC holds and also grants is one item).
+    def self.carried_items(ctx)
+      out = []
+      Array(ctx.json['startItemsInInventory']).each { |i| out << [i['id'] || i['name'], i] if i.is_a?(Hash) }
+      ValidateSocial.npc_records(ctx.json).each do |npc|
+        Array(npc['itemsHeld']).each { |i| out << [i['id'] || i['name'], i] if i.is_a?(Hash) }
+      end
+      BreakEscape::DeclaredGrants.for(ctx.json).each do |g|
+        i = g['item']
+        out << [i['id'] || i['name'], i] if i.is_a?(Hash)
+      end
+      out.uniq(&:first)
     end
 
     def self.walk_objects(obj, &block)
@@ -339,9 +367,10 @@ module ValidateSocial
     def self.dl20(ded, boards)
       issues = []
       if ded.nil?
-        boards.each do |b|
+        boards.reject { |b| b[:placed] }.each do |b|
           issues << case b[:kind]
           when :object then err("DL20: case-file '#{b[:where]}' is a deduction board but the scenario has no social.deduction")
+          when :item then err("DL20: case-file item '#{b[:where]}' is a deduction board but the scenario has no social.deduction")
           when :tag then err("DL20: #trigger_minigame:case-file mode=deduction in '#{b[:where]}' but the scenario has no social.deduction")
           else err("DL20: openMinigame on '#{b[:where]}' opens a deduction board but the scenario has no social.deduction")
           end
@@ -376,6 +405,18 @@ module ValidateSocial
       issues
     end
 
+    # A carried casebook opens from the tray with the item's own minigameData (startIntelBoardMinigame reads
+    # sprite.scenarioData.minigameData.mode and nothing at the item's top level), so a top-level `mode` alone opens
+    # it in recon mode. Placed objects with this slip are DL20b's errors.
+    def self.dl_carried_mode(boards)
+      boards.filter_map do |b|
+        next unless b[:kind] == :item && !b[:placed] && b[:top_mode] == 'deduction' && b[:md_mode] != 'deduction'
+
+        warn_("DL20b: carried case-file '#{b[:where]}' has `mode` at the item's top level: the engine reads only " \
+              "minigameData.mode, so it opens in recon mode; move it into minigameData (\"minigameData\": { \"mode\": \"deduction\" })")
+      end
+    end
+
     def self.dl24(boards)
       boards.filter_map do |b|
         next unless b[:data].key?('allowSubmit')
@@ -385,6 +426,10 @@ module ValidateSocial
           err("DL24: allowSubmit on #trigger_minigame:case-file in '#{b[:where]}' is ignored: the final call lives only on a placed case-file object")
         when :mapping
           err("DL24: openMinigame on '#{b[:where]}' sets allowSubmit: put the final call on a case-file object")
+        when :item
+          next unless b[:data]['allowSubmit'] == true
+
+          err("DL24: allowSubmit on a carried case-file '#{b[:where]}' is ignored: the final call lives only on a placed case-file object")
         end
       end
     end

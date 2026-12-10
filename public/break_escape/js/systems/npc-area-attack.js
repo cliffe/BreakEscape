@@ -245,7 +245,9 @@ export class AreaTellView {
     // Stand-in for the tell animation: tint the creature while it gathers itself
     // (the tint it had, from lighting or a scenario action, comes back after)
     if (sprite?.setTint) {
-      parts.prevTint = sprite.isTinted ? sprite.tintTopLeft : null;
+      const fx = globalThis.window?.spriteEffects;
+      // Save the resting tint, not a punch's live red flash, or the flash colour sticks
+      parts.prevTint = fx?.restingTint ? fx.restingTint(sprite) : (sprite.isTinted ? sprite.tintTopLeft : null);
       sprite.setTint(AREA_TELL_COLOUR);
     }
     this.tells.set(npcId, parts);
@@ -280,8 +282,13 @@ export class AreaTellView {
     parts.edge?.destroy?.();
     parts.fill?.destroy?.();
     if (!spriteGone(sprite) && sprite.setTint) {
-      if (parts.prevTint !== null && parts.prevTint !== undefined) sprite.setTint(parts.prevTint);
-      else sprite.clearTint?.();
+      const prev = parts.prevTint ?? null;
+      // A punch flash running now recorded the tell's violet as its resting tint: hand it the
+      // tint from before the tell instead, and let the flash put that back when it ends
+      if (!globalThis.window?.spriteEffects?.setRestingTint?.(sprite, prev)) {
+        if (prev !== null) sprite.setTint(prev);
+        else sprite.clearTint?.();
+      }
     }
     this.tells.delete(npcId);
   }

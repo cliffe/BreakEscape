@@ -664,3 +664,58 @@ export function pickInteractable(player, deps) {
     if (bestPc) best = seatedPcWins(bestPcScore, bestNpcScore) ? bestPc : bestNpc; // the PC, or the NPC that is better aimed than it
     return best;
 }
+
+// ── Tap-to-talk stand point and the talk blocker (NPC talk-reach plan) ──────────────────────────────
+
+/**
+ * Where a tap-walk to a person should aim, as a feet target. Reach to a person is measured from the player's
+ * sprite centre to hers (interactions.js), so the stand is built in that frame: the point `maxOffset` from the
+ * `npcCentre` the caller passes along the line to the player. That centre is her reach centre (sprite.y plus her
+ * `_reachDy`, game.js `npcReachCentre`), so a tall atlas's shifted centre is already in it; a 64px legacy
+ * sprite's different feet offset is inside the measure the talk uses. The walk ends up to ARRIVAL_THRESHOLD (8px)
+ * short of its target, so callers pass `maxOffset` of INTERACTION_RANGE - ARRIVAL_THRESHOLD - 2 (22px) and the
+ * walk can never end past the 32px talk range. The old stop-short point (24px short of a point 3px below her
+ * feet) ended 27 to 35px away, so the walk lost the coin toss at the edge of range.
+ *
+ * A static NPC (a body that can cover the sprite) is also reached to her body rectangle, the smaller measure
+ * winning (npc-reach.js), so the stand is also built `maxOffset` outside that rectangle, and the shorter walk
+ * of the two is returned. Her body is read by the caller, live, as { x, y, width, height }.
+ *
+ * @param {object} o
+ * @param {{x:number,y:number}} o.playerSprite - the player's sprite position (the reach is measured from it)
+ * @param {{x:number,y:number}} [o.playerFootD] - the player's body centre minus its sprite position
+ * @param {{x:number,y:number}} o.npcCentre - her reach centre (sprite position plus `_reachDy`)
+ * @param {?{x:number,y:number,width:number,height:number}} [o.bodyRect] - her body, for a static NPC only
+ * @param {number} o.maxOffset
+ * @returns {{x:number,y:number}} the feet target
+ */
+export function npcStandPoint({ playerSprite, playerFootD = { x: 0, y: 0 }, npcCentre, bodyRect = null, maxOffset }) {
+    const fx = Number.isFinite(playerFootD.x) ? playerFootD.x : 0;
+    const fy = Number.isFinite(playerFootD.y) ? playerFootD.y : 0;
+    const unit = (dx, dy) => { const l = Math.hypot(dx, dy); return l > 0.001 ? { x: dx / l, y: dy / l } : { x: 0, y: 1 }; };
+    const u = unit(playerSprite.x - npcCentre.x, playerSprite.y - npcCentre.y);
+    const centreStand = { x: npcCentre.x + u.x * maxOffset + fx, y: npcCentre.y + u.y * maxOffset + fy };
+    if (!bodyRect || !(bodyRect.width > 0) || !(bodyRect.height > 0)) return centreStand;
+    const feet = { x: playerSprite.x + fx, y: playerSprite.y + fy };
+    const nx = Math.max(bodyRect.x, Math.min(feet.x, bodyRect.x + bodyRect.width));
+    const ny = Math.max(bodyRect.y, Math.min(feet.y, bodyRect.y + bodyRect.height));
+    if (nx === feet.x && ny === feet.y) return centreStand;   // the feet are inside the body: no side to stand on
+    const e = unit(feet.x - nx, feet.y - ny);
+    const edgeStand = { x: nx + e.x * maxOffset, y: ny + e.y * maxOffset };
+    const walk = (p) => Math.hypot(p.x - feet.x, p.y - feet.y);
+    return walk(edgeStand) < walk(centreStand) ? edgeStand : centreStand;
+}
+
+/**
+ * Is a talk with this person refused outright? True for a hostile one (a tap or E punches her instead) and for
+ * one walking out of the room (systems/npc-walk.js; handleObjectInteraction ignores her). Not the same as
+ * npcWalkingAway, the follower tracker E and the tap use to let a leaving owner give way. A locked social
+ * channel is left out: its refusal explains itself with a toast. Drives the talk icon and tryInteractWithNPC,
+ * so the icon shows exactly when a talk would open.
+ */
+export function npcTalkBlocked(sprite) {
+    if (!sprite || !sprite.npcId) return false;
+    const w = W();
+    if (w.npcHostileSystem?.isNPCHostile?.(sprite.npcId)) return true;
+    return !!w.npcBehaviorManager?.isWalkingOut?.(sprite.npcId);
+}

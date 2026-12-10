@@ -300,7 +300,9 @@ export function interactionLineClear(player, target, opts = {}) {
  * A feet position the player can walk to and use `target` from: within `range`
  * of it (sprite centre to target centre, as interactions.js measures) and with
  * no wall between. Shortest straight walk wins. pfm: the pathfinding manager
- * (findNearestWalkableWorldCell). Null when nothing fits.
+ * (findNearestWalkableWorldCell). Null when nothing fits. opts.centre: the point
+ * the rings (and the default reach) centre on, when it is not the target's own
+ * x/y (a tall NPC's reach centre sits _reachDy below her sprite centre).
  */
 export function findClearStandPoint(target, player, pfm, range, opts = {}) {
     if (!target || !player || !pfm?.findNearestWalkableWorldCell) return null;
@@ -308,7 +310,8 @@ export function findClearStandPoint(target, player, pfm, range, opts = {}) {
     if (!feet) return null;
     const footDx = feet.x - player.x, footDy = feet.y - player.y;
     const room = opts.room;
-    const reachOf = opts.reachOf || ((c) => Math.hypot(c.x - footDx - target.x, c.y - footDy - target.y));
+    const ctr = opts.centre || target;
+    const reachOf = opts.reachOf || ((c) => Math.hypot(c.x - footDx - ctr.x, c.y - footDy - ctr.y));
     // Walkable cells are coarse (a desk in front of the target can leave the
     // nearest one ~28px off), so allow up to 1px short of the full range
     const maxReach = opts.maxReach ?? range - 1;
@@ -319,12 +322,13 @@ export function findClearStandPoint(target, player, pfm, range, opts = {}) {
         for (let a = 0; a < steps; a++) {
             const ang = (a / steps) * Math.PI * 2;
             const c = pfm.findNearestWalkableWorldCell(
-                target.x + Math.cos(ang) * r + footDx, target.y + Math.sin(ang) * r + footDy, 3);
+                ctr.x + Math.cos(ang) * r + footDx, ctr.y + Math.sin(ang) * r + footDy, 3);
             if (!c) continue;
             const key = `${Math.round(c.x)},${Math.round(c.y)}`;
             if (seen.has(key)) continue;
             seen.add(key);
             if (reachOf(c) > maxReach) continue;
+            if (opts.accept && !opts.accept(c)) continue;   // a caller's own test (the retry wants a clear straight line from the feet)
             if (!wallClearFrom({ x: c.x, y: c.y, half: feet.half }, target, { room, occ: opts.occ })) continue;
             const walk = Math.hypot(c.x - feet.x, c.y - feet.y);
             if (walk < bestWalk) { best = { x: c.x, y: c.y }; bestWalk = walk; }

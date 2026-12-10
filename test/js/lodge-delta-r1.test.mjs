@@ -27,7 +27,7 @@ test('vestry reader log: rows are located at the vestry door (not the log object
     assert.ok(src.seedRows.some((row) => row.id === log.minigameData.anomaly.rowId));
 });
 
-test('favour warning: shown in each favour ask, every time (cult penalty §5), identical in all five; the handler no longer says it after the fact', () => {
+test('favour warning: shown at the first favour ask of the evening only (F2), identical in all five; the handler no longer says it after the fact', () => {
     const favours = Object.keys(sc.social.deduction.favours);
     assert.equal(favours.length, 5);
     assert.equal(sc.globalVariables.lodge_favour_warned, false, 'lodge_favour_warned declared false in the scenario');
@@ -40,10 +40,9 @@ test('favour warning: shown in each favour ask, every time (cult penalty §5), i
         const short = s.replace(/^ded_l_/, '');
         const knot = src.match(new RegExp(`^=== ${short}_favour_ask ===\\n([\\s\\S]*?)^-> hub\\.topics$`, 'm'));
         assert.ok(knot, `${s} favour ask knot`);
-        // CULT_PENALTY §5: no gate, the warning shows at every ask; the shared global still marks the first ask
-        assert.ok(!/\{ not lodge_favour_warned:/.test(knot[1]), `${s}: the warning is no longer first-ask only`);
-        const line = knot[1].match(/^~ lodge_favour_warned = true\n(Narrator: .*)$/m);
-        assert.ok(line, `${s}: the warning follows the shared global's set, unconditionally`);
+        // F2: the warning reads the shared global before the write sets it, so only the first ask of the evening shows it
+        const line = knot[1].match(/^\{ not lodge_favour_warned:\n    (Narrator: .*)\n\}\n~ lodge_favour_warned = true$/m);
+        assert.ok(line, `${s}: the warning is gated on lodge_favour_warned, then the global is set`);
         bodies.push(line[1]);
         assert.ok(!/goes on your board/.test(src), `${s}: the tip goes in the notes, not the board`);
         const compiled = readFileSync(join(root, `scenarios/eh_lodge/ink/${s}.json`), 'utf8');
