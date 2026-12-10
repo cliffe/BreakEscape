@@ -188,6 +188,17 @@ test('the guard drops after 700 ms, or once the player stops punching, or when t
   assert.equal(combat.counterDueAt.has('n'), false, 'and owes no counter');
 });
 
+test('a hit landed during its swing counts toward the two quick hits, though the guard rises only while it is idle', () => {
+  setup();
+  combat.npcAttacking.add('n');
+  hit('jab');
+  assert.equal(combat.eventsFor('n').guardsRaised, 0, 'attacking: no guard');
+  combat.npcAttacking.delete('n');
+  scene.tick(300);
+  hit('jab');
+  assert.equal(combat.eventsFor('n').guardsRaised, 1, 'the idle hit is the second inside 1200 ms');
+});
+
 test('a raised guard holds the ordinary swing back, so it ends in the counter-jab', () => {
   setup();
   hit('jab'); hit('jab');

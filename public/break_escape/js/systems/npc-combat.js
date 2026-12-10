@@ -292,10 +292,12 @@ export class NPCCombat {
   /** Record a hit on an NPC that is not attacking and maybe raise its reactive guard (the hit is then absorbed). */
   tryRaiseReactive(npcId, now) {
     const cfg = COMBAT_CONFIG.npc;
-    if (this.npcAttacking.has(npcId) || this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId)) return false;
+    // Every landed hit counts toward the window, including ones that land while the NPC winds up or swings (it rests for under a second
+    // between swings, so a masher lands one or two hits in a rest); the guard itself only rises while the NPC is idle
     const hits = (this.hitHistory.get(npcId) || []).filter((t) => now - t <= cfg.guardHitWindowMs);
     hits.push(now);
     this.hitHistory.set(npcId, hits);
+    if (this.npcAttacking.has(npcId) || this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId)) return false;
     const reactivity = this.reactivityFor(npcId);
     const n = this.guardRolls.get(npcId) || 0;
     const verdict = shouldReactGuard({ hits, now, afterHits: cfg.guardAfterHits, windowMs: cfg.guardHitWindowMs, reactivity,
