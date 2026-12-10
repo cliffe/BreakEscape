@@ -8,8 +8,12 @@ const VERDICTS = Object.freeze(['trust', 'verify', 'delete', 'report']);
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.length > 0;
 
-/** The panel's default text; `strings.desk.heading` and `strings.desk.status` ({n}, {total}) replace each. */
-export const DESK_COPY = Object.freeze({ heading: 'Reception desk', status: 'Visitors seen: {n} of {total}' });
+/** The panel's default text; `strings.desk.heading`, `.status` ({n}, {total}) and `.unscored` replace each. */
+export const DESK_COPY = Object.freeze({
+    heading: 'Reception desk',
+    status: 'Visitors seen: {n} of {total}',
+    unscored: 'The desk round could not be scored. Tell your facilitator.'
+});
 
 /** How many items are done, of how many: `{ done, total, complete }`. */
 export function deskProgress(cfg, globals) {
@@ -25,6 +29,11 @@ export function deskStatusText(strings, progress) {
     return own.split('{n}').join(String(progress.done)).split('{total}').join(String(progress.total));
 }
 
+/** The line shown when every item is done but the round cannot be scored. */
+export function deskUnscoredText(strings) {
+    return isObj(strings?.desk) && isStr(strings.desk.unscored) ? strings.desk.unscored : DESK_COPY.unscored;
+}
+
 export function deskHeading(strings) {
     return isObj(strings?.desk) && isStr(strings.desk.heading) ? strings.desk.heading : DESK_COPY.heading;
 }
@@ -38,18 +47,26 @@ export function deskHeading(strings) {
  *   flags "a,b"      { flags: ['a','b'] }                                       (ids the message does not offer are dropped)
  * A call item also carries `action`, as a live call answer does. `messages` are the built triage
  * messages (their kind and chips decide `action` and which flag ids are kept).
+ * A verdict may be written as a call action id (comply, escalate, refuse, verify_callback): it maps
+ * to its verdict and the action is kept. Any other non-empty value is skipped and passed to
+ * `onUnknown(messageId, value)`, if given (an empty value is an item not yet answered).
  */
-export function deskAnswers(cfg, globals, set, messages) {
+export function deskAnswers(cfg, globals, set, messages, onUnknown = null) {
     const g = isObj(globals) ? globals : {};
     const byId = new Map((Array.isArray(messages) ? messages : []).map((m) => [m.id, m]));
     const out = [];
     for (const [id, it] of Object.entries(cfg?.items || {})) {
-        const verdict = g[it.verdict];
-        if (!VERDICTS.includes(verdict)) continue;
+        const raw = g[it.verdict];
+        const named = CALL_ACTIONS.find((a) => a.id === raw) || null;
+        const verdict = named ? named.verdict : raw;
+        if (!VERDICTS.includes(verdict)) {
+            if (raw !== undefined && raw !== null && raw !== '' && typeof onUnknown === 'function') onUnknown(id, raw);
+            continue;
+        }
         const msg = byId.get(id) || null;
         const answer = { id, verdict, flags: [], ms: 0 };
         if (msg && kindOf(msg) === 'call') {
-            const action = CALL_ACTIONS.find((a) => a.verdict === verdict)?.id;
+            const action = named ? named.id : CALL_ACTIONS.find((a) => a.verdict === verdict)?.id;
             if (action && action !== verdict) answer.action = action;
         }
         if (verdict === 'trust') {

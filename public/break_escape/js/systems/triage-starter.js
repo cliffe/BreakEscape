@@ -507,7 +507,9 @@ function saveContextFor(set, launchStage, conclusionTaskId = null) {
  */
 export function saveTriageResultFor(spec = {}, result, deps = {}) {
     const ctx = saveContextFor(spec.set, spec.stage, spec.conclusionTaskId);
-    return persistTriageResult(result, ctx, deps);
+    // No overlay is open on a desk finish, so the default is savingNotifier's alert fallback (a fresh
+    // params object never matches an open minigame).
+    return persistTriageResult(result, ctx, { ...deps, onSaving: deps.onSaving || savingNotifier({}) });
 }
 
 /**

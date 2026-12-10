@@ -42,7 +42,7 @@ const { writeGlobal: starterWriter } = await import(pathToFileURL(join(dir, 'glo
 const {
     startInboxTriageMinigame, persistTriageResult, saveTriageResultFor, reemitTriageDone, resolvePrefix,
     hostPassPercent, showResultSetting, effectivePassPercent,
-    TRIAGE_DONE_EVENT, _resetTriageStarterForTests
+    TRIAGE_DONE_EVENT, SAVING_NOTICE, _resetTriageStarterForTests
 } = starter;
 
 const quiet = { log: () => {}, warn: () => {}, error: () => {} };
@@ -577,4 +577,29 @@ test('saveTriageResultFor builds the same ctx as the starter (stage, prefix with
     assert.equal(env.globals.triage_pre_percent, 50, 'prefix resolved with the set stage, as startInboxTriageMinigame does');
     sync.settleAll(true);
     await pending;
+});
+
+test('saveTriageResultFor shows the saving alert when the sync needs a retry (no overlay is open)', async () => {
+    setup({ sets: [preSet] });
+    const alerts = [];
+    globalThis.window.gameAlert = (text, kind) => alerts.push([text, kind]);
+    const sync = stubSync();
+    const pending = saveTriageResultFor({ set: preSet }, { percent: 50, reportRate: 0.5 }, { stateSync: sync });
+    await tick();
+    sync.calls[0].opts.onRetry?.(0);
+    sync.settleAll(true);
+    await pending;
+    assert.ok(alerts.some(([text, kind]) => text === SAVING_NOTICE && kind === 'info'), JSON.stringify(alerts));
+    // an explicit onSaving still wins
+    setup({ sets: [preSet] });
+    const states = [];
+    globalThis.window.gameAlert = (text) => alerts.push([text, 'again']);
+    const sync2 = stubSync();
+    const p2 = saveTriageResultFor({ set: preSet }, { percent: 51, reportRate: 0.5 }, { stateSync: sync2, onSaving: (s) => states.push(s) });
+    await tick();
+    sync2.calls[0].opts.onRetry?.(0);
+    sync2.settleAll(true);
+    await p2;
+    assert.ok(states.includes('saving'));
+    assert.ok(!alerts.some(([, kind]) => kind === 'again'));
 });
