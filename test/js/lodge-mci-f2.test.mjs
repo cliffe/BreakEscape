@@ -183,16 +183,16 @@ test('B2: the cost lands before the outcome line is output, for both branches an
     }
 });
 
-test('M1: a Cool greeting after a push is neutral at -15, -20 and -25; the catch line still plays at 0', () => {
+test('M1: the Cool greeting is neutral once a push loss set a refusal flag (any influence), and the catch line plays when none is set', () => {
     const CATCH = { menon: /counted my cables/, oduya: /watch my stock/ };
     for (const s of DONE) {
         const common = { [`ded_l_${s}_wary`]: true, [`${s}_cool_noted`]: true };
-        for (const infl of [-10, -15, -20, -25]) {
-            const r = play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: infl });
-            assert.ok(!CATCH[s].test(r.text), `${s} at ${infl}: no catch line: ${r.text}`);
-            assert.ok(/quick/i.test(r.text), `${s} at ${infl}: ${r.text}`);
+        for (const flag of ['show_refused', 'gossip_refused']) for (const infl of [-5, -15, -20, -25]) {
+            const r = play(s, 'hub', { ...common, [`ded_l_${s}_${flag}`]: true, [`ded_l_${s}_influence`]: infl });
+            assert.ok(!CATCH[s].test(r.text), `${s} ${flag} at ${infl}: no catch line: ${r.text}`);
+            assert.ok(/quick/i.test(r.text), `${s} ${flag} at ${infl}: ${r.text}`);
         }
-        assert.ok(CATCH[s].test(play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: 0 }).text), `${s}: catch line kept`);
+        for (const infl of [0, -15, -20]) assert.ok(CATCH[s].test(play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: infl }).text), `${s}: catch line with no refusal at ${infl}`);
     }
 });
 
@@ -235,6 +235,10 @@ test('thaw triggers exist for both suspects (lure and thaw, cool and cold) and t
         }
         const conds = [...sc.matchAll(new RegExp(`"id": "t_lodge_thaw_${s}_\\d_cool"[^\\n]*\\n[^\\n]*\\n\\s*"condition": "([^"]*)"`, 'g'))];
         assert.equal(conds.length, 4, s);
+        assert.ok(!new RegExp(`"global": "ded_l_${s}_wary"[^}]*clearOnRearm`).test(sc), `${s}: wary band has no clearOnRearm (a catch mapping sets it directly)`);
+        const thaws = [...sc.matchAll(new RegExp(`"id": "t_lodge_thaw_${s}_\\d_cool"[\\s\\S]*?"actions": (\\[[^\\n]*\\])`, 'g'))];
+        assert.equal(thaws.length, 4, s);
+        for (const m of thaws) assert.ok(m[1].includes(`"key": "ded_l_${s}_wary", "value": false`), `${s}: thaw clears wary explicitly: ${m[1]}`);
         for (const m of conds) assert.ok(m[1].includes(`ded_l_${s}_wary === true`), `${s}: ${m[1]}`);
     }
 });
