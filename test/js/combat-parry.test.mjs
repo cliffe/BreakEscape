@@ -290,3 +290,16 @@ test('story gives a 1.5 times window and gentler lockout; hard 0.85 times', () =
   setup({ dialName: 'hard' });
   assert.equal(pc.parryWindow('key'), 298);
 });
+
+test('BE0 decision: the cue window is the touch window whenever the touch HUD buttons are shown, even before any touch press', () => {
+  setup();
+  assert.equal(pc.blockPress, null, 'no press yet');
+  window.playerHUD = { touchButtonsShown: () => false };
+  assert.equal(pc.cueWindowMs(), 350, 'no touch buttons: the key window');
+  window.playerHUD = { touchButtonsShown: () => true };
+  assert.equal(pc.cueWindowMs(), 450, 'touch buttons shown: 450 ms, with no press at all');
+  pc.blockPress = { at: 0, source: 'key', canParry: true, used: false, kind: 'miss' };
+  assert.equal(pc.cueWindowMs(), 450, 'still 450 ms after a key press while the touch buttons are shown');
+  window.playerHUD = null;
+  assert.equal(pc.cueWindowMs(), 350);
+});

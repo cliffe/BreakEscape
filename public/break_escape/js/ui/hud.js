@@ -298,6 +298,14 @@ export class PlayerHUD {
     return button;
   }
 
+  /** True when the Punch and Block buttons are on screen on a touch device (a coarse pointer): the parry cue then uses the touch window. */
+  touchButtonsShown() {
+    if (!this.combatButtons || this._combatHidden) return false;
+    const mm = typeof window !== 'undefined' ? window.matchMedia : null;
+    if (typeof mm !== 'function') return false;
+    return !!(mm.call(window, '(pointer: coarse)').matches || mm.call(window, '(any-pointer: coarse)').matches);
+  }
+
   /**
    * Update HUD (called every frame)
    */

@@ -297,8 +297,11 @@ export class PlayerCombat {
     return parryWindowFor(source, COMBAT_CONFIG.block, this.dialRow().parryWindow);
   }
 
-  /** The window the white step of the "!" uses: the touch window when the last press was a touch. */
-  cueWindowMs() { return this.parryWindow(this.blockPress?.source || 'key'); }
+  /** The window the white step of the "!" uses: the touch window whenever the touch HUD buttons are shown, else the last press's source. */
+  cueWindowMs() {
+    const touchHud = window.playerHUD?.touchButtonsShown?.() === true;
+    return this.parryWindow(touchHud ? 'touch' : (this.blockPress?.source || 'key'));
+  }
 
   /**
    * A fresh block press: a parry candidate, an isolated early guess (never locks), or a miss (locks parry for a while).
