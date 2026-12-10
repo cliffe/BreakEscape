@@ -160,7 +160,8 @@ async function fight(npcId, policy) {
     const attacking = s.phase !== null;
 
     // walking: toward the NPC whenever out of reach (every policy walks in; stand then stands)
-    const approaching = !adj;
+    // block-hold and read close to punch range (32 px) before they jab: an idle NPC at 35 to 40 px is inside 'adj' but outside the punch reach
+    const approaching = (policy === 'block-hold' || policy === 'read') ? dist > 32 : !adj;
     if (policy === 'kite') {
       // No punches: back away from the NPC while it is within 110 px, otherwise wait (records what a retreating player takes)
       const dx = s.px - s.nx, dy = s.py - s.ny;
@@ -181,6 +182,8 @@ async function fight(npcId, policy) {
       if (!blocking && !attacking && adj && comboLeft > 0 && now >= nextF) {
         comboLeft--; nextF = now + (policy === 'read' ? 300 : 260); await pressF();
       }
+      // Adjacent and idle with no combo left (a NPC that has stopped swinging): jab every 700 ms, so a stall is never a policy artefact
+      if (policy === 'block-hold' && !blocking && !attacking && adj && comboLeft === 0 && now >= nextF) { nextF = now + 700; await pressF(); }
     }
     if (s.attacking && !wasSeen) res.swingsSeen++;
     wasSeen = s.attacking;
