@@ -79,6 +79,27 @@ test('1: repathAroundPlayer asks the pathfinder for a route avoiding the player 
     assert.deepEqual(b.currentPath, [{ x: 150, y: 160 }]);
 });
 
+test('1: a walk-owned move held by the player asks for a route round them before any squeeze', () => {
+    const b = Object.create(NPCBehavior.prototype);
+    b.npcId = 'visitor'; b._moveOwner = 'walk'; b.sprite = { body: { setVelocity() {} } };
+    b.playAnimation = () => {}; b.npcBodyPos = () => ({ x: 100, y: 160 });
+    b.patrolTarget = { x: 200, y: 160 }; b.currentPath = [{ x: 150, y: 160 }];
+    let calls = 0, answer = null;
+    b.pathfindingManager = { findWorldPath(sx, sy, ex, ey, cb) { calls++; answer = cb; } };
+    assert.equal(b._holdForPlayerDetour(0), true, 'waits first');
+    assert.equal(calls, 0);
+    assert.equal(quiet(() => b._holdForPlayerDetour(700)), true, 'then asks');
+    assert.equal(calls, 1);
+    assert.equal(b._holdForPlayerDetour(750), true, 'holds still while the answer is out');
+    quiet(() => answer(null));                       // no way round the player
+    assert.equal(b._holdForPlayerDetour(800), false, 'no route: the last-resort squeeze may run');
+    b._playerDetour = null;
+    b._holdForPlayerDetour(1000);
+    quiet(() => b._holdForPlayerDetour(1700));
+    quiet(() => answer([{ x: 120, y: 200 }, { x: 200, y: 160 }]));
+    assert.deepEqual(b.currentPath.map(p => p.y), [200, 160], 'a route round the player is followed');
+});
+
 // ── 2. no-path halt for every NPC ───────────────────────────────────────────
 test('2: no path on the retry back-off, in flight or after a failed plan zeroes any NPC (no held gate)', () => {
     window.doorGates = undefined;

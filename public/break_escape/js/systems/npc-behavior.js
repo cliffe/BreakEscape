@@ -2021,7 +2021,7 @@ export class NPCBehavior {
         if (!hit && held?.yieldTo && time < held.yieldUntil) {
             hit = ahead(blockers.filter(b => b.id === held.yieldTo && coming(b)), AVOID_YIELD_HOLD_PX);
         }
-        if (!hit) { this._avoid = null; this._notePlayerBlock(time, false); return false; }
+        if (!hit) { this._avoid = null; this._playerDetour = null; this._notePlayerBlock(time, false); return false; }
 
         // A needs walk that may not pass (opted out with squeezePastPlayer: false, hostile or KO'd) keeps the older bounded squeeze for
         // a player at its pickup or use cell (games 1099 to 1124): the errand only fires there, so a
@@ -2034,6 +2034,11 @@ export class NPCBehavior {
         // The player's body in the way of a needs walk: after AVOID_PLAYER_PASS_MS (AVOID_WAIT_MS
         // when the player stands at the walk's target, games 1099 to 1124) walk on through the
         // player instead of holding or detouring for ever (games 8412 to 8420).
+        // A scripted walk-in/out held by the player's body: plan round the player before any
+        // squeeze through them (a walker that ends inside the player's body leaves the next tap
+        // landing on the walker). With no way round, the squeeze below is the last resort.
+        if (hit.isPlayer && this._moveOwner === 'walk' && this._holdForPlayerDetour(time)) return true;
+        if (!hit.isPlayer) this._playerDetour = null;
         if (hit.isPlayer && this._notePlayerBlock(time, true, hit)) {
             this._avoid = null;
             return false;
@@ -2306,7 +2311,7 @@ export class NPCBehavior {
      * player's collider: the walker still cannot pass through the player.
      * @returns {boolean} true when a re-plan was asked for
      */
-    repathAroundPlayer() {
+    repathAroundPlayer(done = null) {
         const pfm = this.pathfindingManager || window.pathfindingManager;
         const target = this.patrolTarget;
         if (!target || typeof pfm?.findWorldPath !== 'function' || this._pathfindingInProgress) return false;
@@ -2315,7 +2320,8 @@ export class NPCBehavior {
         this._pathfindingInProgress = true;
         pfm.findWorldPath(from.x, from.y, target.x, target.y, (path) => {
             this._pathfindingInProgress = false;
-            if (this.patrolTarget !== target) return;   // re-targeted meanwhile
+            if (this.patrolTarget !== target) { done?.(false); return; }   // re-targeted meanwhile
+            done?.(!!(path && path.length > 0));
             if (path && path.length > 0) {
                 this.currentPath = path;
                 this.pathIndex = 0;
@@ -2324,6 +2330,46 @@ export class NPCBehavior {
                 console.log(`↪️ [${this.npcId}] Re-pathed round the player (${path.length} waypoints)`);
             }
         }, false, { avoidDynamic: { exceptSprite: this.sprite, includeHeld: false } });
+        return true;
+    }
+
+    /**
+     * Walk held by the player's body: stand for AVOID_WAIT_MS, then ask for a route round the
+     * player (repathAroundPlayer). Found: it is followed (the block clears); asked again, at
+     * most WALK_PLAYER_DETOUR_TRIES times if the player steps back into the way. None: returns
+     * false for good while the block lasts, so the squeeze past the player (last resort) runs.
+     * @returns {boolean} true while the walker should hold still for the answer
+     */
+    _holdForPlayerDetour(time) {
+        const d = this._playerDetour || (this._playerDetour = { since: time, asked: false, pending: false, failed: false, tries: 0 });
+        // No route round the player: the squeeze clock counts from when the block began, not from now
+        if (d.failed && !d.pending) {
+            if (!this._playerPass) this._playerPass = { since: d.since, lastSeen: time, active: false };
+            return false;
+        }
+        if (d.pending) { this._stopHere(); return true; }
+        if (!d.asked) {
+            if (time - d.since < AVOID_WAIT_MS) { this._stopHere(); return true; }
+            if (d.tries >= 3) { d.failed = true; return this._holdForPlayerDetour(time); }
+            d.asked = true;
+            d.tries++;
+            d.pending = true;   // before the call: a synchronous answer clears it
+            const asked = this.repathAroundPlayer((found) => {
+                d.pending = false;
+                if (found) { d.asked = false; d.since = time + AVOID_REPATH_MS; }   // followed; looked at again if still held
+                else d.failed = true;
+            });
+            if (!asked) {
+                d.pending = false;
+                d.asked = false;
+                if (this._pathfindingInProgress) return true;   // a search already in flight: next frame
+                d.failed = true;                                  // cannot plan at all: squeeze as before
+                return this._holdForPlayerDetour(time);
+            }
+            if (d.failed) return this._holdForPlayerDetour(time);
+            this._stopHere();
+            return true;
+        }
         return true;
     }
 
