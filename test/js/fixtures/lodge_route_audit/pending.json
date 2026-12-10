@@ -4,17 +4,8 @@
     "m2": "The Oduya mail route (lodge_oduya_have_1, via mail) names lodge_office, but the only terminal holding lodge_oduya_mail is lodge_guest_pc in lodge_foyer, and the route's _why says it is read in the secretary's office. The audit prices the route from that room (+1 gate). Read on the guest PC it shares an object with Menon's mail and pays his cell, so payoff:mail@lodge_oduya_have_1 no longer shows. Slice H corrects the route data (room and _why); scenarios/eh_lodge was not edited here."
   },
   "pending": {
-    "light:part:quayle:tidemarked/wave_tattoo": {
-      "hands": 4
-    },
     "moderate:call:hargreaves": {
       "hands": 1
-    },
-    "moderate:call:oduya": {
-      "hands": 1
-    },
-    "moderate:part:oduya:scribe/codex_leaf": {
-      "hands": 4
     },
     "moderate:part:quayle:sworn/drowned_sigil": {
       "hands": 4
@@ -22,8 +13,8 @@
     "moderate:part:quayle:tidemarked/at_vestry": {
       "hands": 4
     },
-    "moderate:part:quayle:tidemarked/wave_tattoo": {
-      "hands": 4
+    "moderate:part:quayle:tidemarked/wave_tattoo|tidemark_degree": {
+      "hands": 1
     },
     "payoff:t_lodge_09@lodge_quayle_have_2": {
       "hands": 1
@@ -32,9 +23,6 @@
       "hands": 1
     },
     "payoff:t_lodge_13@lodge_oduya_have_1": {
-      "hands": 1
-    },
-    "payoff:t_lodge_15@lodge_hargreaves_have_1": {
       "hands": 1
     }
   }
