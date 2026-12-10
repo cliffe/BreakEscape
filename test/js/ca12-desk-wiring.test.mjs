@@ -104,7 +104,34 @@ test('timers: next _go follows each _done, both _done timers and the _there fail
     const lingers = n === 6 || LINGERERS.includes(n);
     assert.equal(dt.delayMs, lingers ? 8000 : 18000, `v${n} done_trust delay`);
   }
-  for (const t of scenario.timers.filter((t) => /_(there|done_trust|done_flags)$/.test(t.id))) assert.ok(t.condition, `${t.id} has a condition`);
+  for (const t of scenario.timers.filter((t) => /_(there|done_trust|done_flags|log)$/.test(t.id))) assert.ok(t.condition, `${t.id} has a condition`);
+});
+
+test('M1: a non-trust verdict with the log never written gets a quiet second cue, then a "-" fail-safe', () => {
+  const byId = Object.fromEntries(scenario.timers.map((t) => [t.id, t]));
+  for (const n of VISITORS) {
+    const i = `ca12d_v${n}`;
+    const t = byId[`ca12d_t_v${n}_log`];
+    assert.ok(t, `v${n} log fail-safe timer`);
+    assert.equal(t.startOnGlobal, `${i}_verdict`);
+    assert.deepEqual(t.setGlobal, { [`${i}_flags`]: '-' }, 'the sentinel the log already writes for no pick (scores as unflagged)');
+    assert.equal(t.condition, `globalVars.${i}_verdict !== 'trust' && globalVars.${i}_flags === ''`);
+    // it fires after the first cue (3 s + 45 s) and the quiet one (starts 50 s, runs 45 s)
+    assert.ok(t.delayMs >= 100000 && t.delayMs <= 120000, 'fail-safe about 60 s after the quiet cue starts');
+    const q = lorna.eventMappings.filter((m) => m.eventPattern === `global_variable_changed:${i}_verdict` && m.askCueQuiet);
+    assert.equal(q.length, 1, `v${n} one quiet re-nudge on Lorna`);
+    assert.equal(q[0].condition, `value !== 'trust' && value !== '' && globalVars.${i}_flags === ''`);
+    assert.equal(q[0].onceOnly, true);
+    assert.equal(q[0].askCue, true);
+    assert.equal(q[0].whenPerceivable, true);
+    assert.equal(q[0].askCueUntil, `${i}_flags`);
+    assert.ok(q[0].delayMs >= 48000 && q[0].delayMs < t.delayMs, 'after the first cue ends, before the fail-safe');
+    assert.ok(!q[0].bark && !q[0].walkIn && !q[0].walkOut, 'quiet: a marker only');
+    // it is appended after Lorna's landed mappings (indices never move)
+    const idx = lorna.eventMappings.indexOf(q[0]);
+    const firstReload = lorna.eventMappings.findIndex((m) => m.eventPattern === 'game_loaded');
+    assert.ok(idx > firstReload, 'appended last');
+  }
 });
 
 test('no Lorna mapping moves anyone; every npc_arrived mapping filters the walk owner', () => {
@@ -240,7 +267,8 @@ test('re-arm mappings are not onceOnly, carry a delay, and are the last mappings
     const ms = npcs[id].eventMappings;
     const firstReload = ms.findIndex((m) => m.eventPattern === 'game_loaded');
     assert.ok(firstReload >= 0, `${id} has re-arms`);
-    for (const m of ms.slice(firstReload)) assert.equal(m.eventPattern, 'game_loaded', `${id}: re-arms come last`);
+    // Lorna's M1 quiet re-nudges were appended after the re-arms (landed indices never move)
+    for (const m of ms.slice(firstReload)) assert.ok(m.eventPattern === 'game_loaded' || (id === 'lorna_easton' && m.askCueQuiet && /^global_variable_changed:ca12d_v[1-6]_verdict$/.test(m.eventPattern)), `${id}: re-arms come last`);
     for (const m of ms.filter((m) => m.eventPattern === 'game_loaded')) {
       assert.notEqual(m.onceOnly, true, `${id} re-arm is not onceOnly`);
       assert.ok(m.delayMs >= 1000, `${id} re-arm has a delay`);
