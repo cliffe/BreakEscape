@@ -350,6 +350,8 @@ does not wait for P1; a test after both land checks story gives 450. P2 calls sh
 lands the telegraph ignores it. P3 is retired (dodge dropped; its one remaining item, the parry tutorial prompt, is in P2; nothing needs hud.css, core/player.js, ui/hud.js or combat-input.js any more). Packet numbers are kept so other notes still resolve. Order: P0, P0.5, then P1 and P2 in parallel, then P4, P6, P7. Each packet: unit tests, golden and baseline
 unchanged (P0-P4), validator 0 errors, one live proof, a short report, commit by explicit path.
 
+**Slice 4 parry tuning notes (R3).** The steady-tapper cap is 25% of swings everywhere except story touch, which is capped at 31% (measured 29.9% on the real code; the pure sim says 25.2%, so the sim is not a stand-in for that cell). The parry lock is judged at the press, not the landing (kept on purpose). A KO or a fight starting clears the lock. A locked and held block button keeps the cyan bezel with a grey icon.
+
 ## 9. Owner questions
 
 Default-on for every mission (visual only): the punch warning circle shrinks from 60 px to the true reach

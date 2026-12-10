@@ -113,6 +113,10 @@ export class PlayerCombat {
     this.parryLock = null;        // { level, lastMissAt, until }
     this.strain = { value: 0, from: 0, lastBlockedAt: null };
     this.stunUntil = 0;
+    // R3 m2: a KO or a fight starting begins with a clean lock. A reload (respawn, room change) builds a fresh PlayerCombat, so this
+    // covers the in-page cases. Stale instances ignore the events.
+    window.eventDispatcher?.on?.('player_ko', () => { if (window.playerCombat === this) this.clearParryLock(); });
+    window.eventDispatcher?.on?.('npc_hostile_state_changed', (d) => { if (d?.isHostile && !d.restored && window.playerCombat === this) this.clearParryLock(); });
 
     console.log('✅ Player combat system initialized');
   }
@@ -283,6 +287,9 @@ export class PlayerCombat {
     return true;
   }
 
+  /** Forget the miss lock and the level (KO, respawn, a fight starting). */
+  clearParryLock() { this.parryLock = null; this.lastPressAt = null; this.earlyRecId = null; }
+
   /** Is the parry locked out right now? (the HUD greys the block button) */
   parryLocked() { return isLocked(this.parryLock, this.now()); }
 
@@ -318,6 +325,9 @@ export class PlayerCombat {
     const windowMs = Math.max(this.parryWindow(source), this.cueWindowMs());
     const pending = window.npcCombat?.pendingAttack?.() ?? null;
     const kind = classifyPress({ now, lastPressAt: this.lastPressAt, pending, windowMs, earlyRecId: this.earlyRecId, quietMs: cfg.parryEarlyQuietMs });
+    // R3 m1 (kept on purpose): the lock is judged at the press, not at the landing. A press a few tens of ms before the lock ends
+    // is dead for that swing. The sim's honest-reader numbers already count those swings, and judging at the landing would move the
+    // tapper sweep, so it stays unless the sweep is re-run with it.
     const locked = isLocked(this.parryLock, now);
     this.lastPressAt = now;
     if (kind === 'early') this.earlyRecId = pending.recId;
