@@ -17,6 +17,12 @@
 // game it used (a quiet no-op unless an older swap left a restore file), so the owner's own pick is never left changed.
 // Punch and swing lengths depend on the atlas, so the sprite is part of the result.
 //
+// Slice combo flags: --punch-touch (with --touch: F is a CDP tap on the Punch button), --mash-ms <n> (mash press period, default 140),
+// --make-hostile-all (target and every --chain member turned hostile through their behaviours), policies block-combo (block, then a whole
+// jab, jab, cross) and early-reply (jab, jab, cross then a reply tap 250 ms after the cross, in its cooldown). Every row also carries playerKo,
+// glancing (bridge counters), punish (page tracker: landed punches by foe class, press and throw counts) and, for groups, groupPlayerKo,
+// groupSwingsLanded, groupGlancing and groupPunish. tools/playtest/combo-gate-summary.mjs reads the JSON.
+//
 // Policies in this build: kite (steps in, punches once, steps out), retreat (backs away, no punches), combo (jab, jab, cross at 450 ms, 1100 ms pause), mash, mash-approach, stand, block-hold, read (before the parry slice: it blocks
 // like block-hold and throws jab, jab, cross in each NPC recovery). The slice 2 and 4 policies (read-human,
 // guess-early, q-mash, q-mash-slow) are added by those slices.
@@ -45,6 +51,9 @@ const revealIds = arg('reveal', '').split(',').filter(Boolean); // after load, r
 const chainIds = arg('chain', '').split(',').filter(Boolean);   // after the target is down, fight these next in the same game (a group fought in order); damage and time are per target
 const makeHostile = process.argv.includes('--make-hostile'); // after walking next to the NPC, turn it hostile through its behavior (a calm bystander)
 const story = process.argv.includes('--story');       // start every game with the Story dial on (localStorage be_display_settings, set before load)
+const makeHostileAll = process.argv.includes('--make-hostile-all'); // turn the target and every --chain member hostile through their behaviours (a calm trio, such as m10's security office)
+const punchTouch = process.argv.includes('--punch-touch');       // with --touch: F becomes a CDP tap on the Punch button (press 60 ms, release), the way a phone player throws it
+const mashMs = Number(arg('mash-ms', '140'));                    // mash and mash-approach press period (ms): 143 is a fast keyboard masher, 333 a phone masher
 const maxMs = Number(arg('max-ms', '60000'));
 const traceFile = arg('trace', null);                  // write one row per loop (time, distance, phase, rest, push cooldown, keys) for the first fight of each cell
 const traceRows = [];
@@ -52,7 +61,7 @@ const cueTraceFile = arg('cue-trace', null);           // write per-frame cue/la
 const pool = readFileSync(gamesFile, 'utf8').split(/\s+/).filter(Boolean);
 const usedGames = [];
 
-const KNOWN = ['mash', 'mash-approach', 'stand', 'block-hold', 'read', 'read-human', 'q-mash', 'q-mash-slow', 'q-mash-steady', 'guess-early', 'read-punch', 'q-hold', 'kite', 'retreat', 'combo'];
+const KNOWN = ['block-combo', 'early-reply', 'mash', 'mash-approach', 'stand', 'block-hold', 'read', 'read-human', 'q-mash', 'q-mash-slow', 'q-mash-steady', 'guess-early', 'read-punch', 'q-hold', 'kite', 'retreat', 'combo'];
 const touch = process.argv.includes('--touch');       // 390x844 with touch: Q taps become CDP touchStart/touchEnd on the Block button
 const tapMs = Number(arg('tap-ms', '1800'));           // q-mash-steady period: the top lock step plus 50 ms (standard key 1750 + 50; story key 2625 + 50 = 2675)
 const shotPrefix = arg('shots', null);                 // screenshot prefix: first PARRY on screen, and the strain pips when two are lit
@@ -98,6 +107,31 @@ async function openGame() {
   const th = await page.evaluate(() => window.__test.throttleFps?.(20));
   if (!th?.ok) console.error('throttleFps failed:', JSON.stringify(th));
   lastThrottle = th;
+  // Press and landing tracker (in the page): every call to attack() and makeThrow(), and for every punch decided by classifyHits which punish-window
+  // class the foe was in at that moment (staggered, inside the punish window, or closed) and whether the punch was open. Reset per fight or group.
+  await page.evaluate(() => {
+    const pc = window.playerCombat, nc = window.npcCombat;
+    const pw = window.__pw = { ids: {}, throws: [], presses: [] };
+    const sn = () => Math.round(nc.sceneNow());
+    const origAttack = pc.attack.bind(pc);
+    pc.attack = (...a) => { const wasPunching = pc.isPunching; const q = pc.queuedPress; const r = origAttack(...a); if (pw.presses.length < 4000) pw.presses.push({ t: sn(), queuedArg: !!a[1]?.queued, busy: wasPunching, hadQueued: q, r }); return r; };
+    const origMake = pc.makeThrow.bind(pc);
+    pc.makeThrow = (step, fresh) => { const rec = origMake(step, fresh); if (pw.throws.length < 4000) pw.throws.push({ t: sn(), step, fresh }); return rec; };
+    const origClass = pc.classifyHits.bind(pc);
+    pc.classifyHits = (hits) => {
+      const out = origClass(hits);
+      for (const [id, info] of out) {
+        const r = (pw.ids[id] ||= { landed: 0, staggered: 0, inWindow: 0, closed: 0, open: 0, glanced: 0, openInWindow: 0, freshOpen: 0, carried: 0 });
+        r.landed++;
+        const stag = nc.isStaggered(id), win = !stag && nc.isInPunishWindow(id);
+        if (stag) r.staggered++; else if (win) r.inWindow++; else r.closed++;
+        if (info.open) r.open++; else r.glanced++;
+        if (win && info.open) r.openInWindow++;
+        if (pc.throwRecord?.carryOpen?.has?.(id)) r.carried++;
+      }
+      return out;
+    };
+  });
   if (story) {
     const live = await page.evaluate(() => ({ mode: window.beStoryMode === true, dial: window.npcHostileSystem?.fightDifficulty?.() }));
     if (!live.mode || live.dial !== 'story') console.error('--story did not take effect:', JSON.stringify(live));
@@ -149,7 +183,18 @@ async function blockDown() { if (touch) { const p = await blockPoint(); if (p) a
 async function blockUp() { if (touch) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).catch(() => {}); else await page.keyboard.up('q').catch(() => {}); }
 async function tapQ(ms = 80) { if (qDown) return; qDown = true; await blockDown(); setTimeout(async () => { await blockUp(); qDown = false; }, ms); }
 let fDown = false;
-async function pressF() { if (fDown) return; fDown = true; await page.keyboard.down('f'); setTimeout(async () => { await page.keyboard.up('f').catch(() => {}); fDown = false; }, 60); }
+const punchPoint = () => page.evaluate(() => { const r = document.getElementById('hud-punch-button')?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; });
+async function pressF() {
+  if (fDown) return; fDown = true;
+  if (touch && punchTouch) {
+    // A real touch on the Punch button. Its own touch id (1), so a held Block touch (id 0) is not lifted by it.
+    const p = await punchPoint();
+    if (p) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...p, id: 1 }] });
+    setTimeout(async () => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).catch(() => {}); fDown = false; }, 60);
+    return;
+  }
+  await page.keyboard.down('f'); setTimeout(async () => { await page.keyboard.up('f').catch(() => {}); fDown = false; }, 60);
+}
 
 // Seeded reaction time for one swing: mean 250 ms, spread 50 ms (sum of three uniforms), clipped to 250 +/- 100. Seeded by run and swing id, so runs differ.
 function humanLatency(run, recId) {
@@ -187,10 +232,12 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     requestAnimationFrame(tick);
   }, grpIds);
   if (!grpFollow && !grpIds) await page.evaluate((id) => { window.npcCombat?.resetOutcomes?.(id); }, npcId);
+  if (!grpFollow) await page.evaluate((ids) => { for (const id of ids) { window.npcCombat?.resetGlancingCounts?.(id); window.npcCombat?.resetGlancing?.(id); } const pw = window.__pw; if (pw) { pw.ids = {}; pw.throws.length = 0; pw.presses.length = 0; } }, grpIds || [npcId]);
   await page.evaluate((id) => { window.__test.combat.observe?.(id); }, npcId);
   if (enterRoom) console.error('enterRoom', JSON.stringify(await page.evaluate(async (r) => { const x = await window.__test.enterRoom(r, { timeoutMs: 60000 }); return { ok: x?.ok ?? null, reason: x?.reason ?? null, room: window.currentPlayerRoom }; }, enterRoom).catch((e) => String(e))));
   if (walkFirst) await page.evaluate((id) => window.__test.moveToNear(id, { timeoutMs: 40000 }).catch(() => null), npcId);
   if (makeHostile) await page.evaluate((id) => window.npcBehaviorManager.getBehavior(id).setHostile(true), npcId);
+  if (makeHostileAll && !grpFollow) console.error('make-hostile-all', JSON.stringify(await page.evaluate((ids) => ids.map((id) => { try { window.npcBehaviorManager.getBehavior(id).setHostile(true); return [id, true]; } catch (e) { return [id, String(e).slice(0, 80)]; } }), grpIds || [npcId])));
   if (traceFile) await page.evaluate(() => {
     const pc = window.playerCombat; const ev = (window.__traceEv = []); const T = () => Math.round(performance.now());
     for (const name of ['attack', 'punch', 'checkForHits', 'applyDamage', 'startBlock', 'endBlock', 'finishPunch']) {
@@ -247,7 +294,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
 
     // walking: toward the NPC whenever out of reach (every policy walks in; stand then stands)
     // block-hold and read close to punch range (32 px) before they jab: an idle NPC at 35 to 40 px is inside 'adj' but outside the punch reach
-    const approaching = (policy === 'block-hold' || policy === 'read' || policy === 'read-human' || policy === 'guess-early' || policy === 'read-punch' || policy === 'q-hold') ? dist > 32 : !adj;
+    const approaching = (policy === 'block-hold' || policy === 'block-combo' || policy === 'read' || policy === 'read-human' || policy === 'guess-early' || policy === 'read-punch' || policy === 'q-hold') ? dist > 32 : !adj;
     if (policy === 'kite') {
       // Plan kite: step in, punch once, step out. After each punch (or whenever the NPC is winding up or swinging inside 70 px) retreat to
       // 70 px and wait out its swing and rest; step back in only once the NPC is idle and its rest is over, then punch once more.
@@ -274,8 +321,21 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
       await setHeld(want);
     } else await setHeld(approaching ? steer(s, ADJ) : new Set());
 
-    if (policy === 'mash') { if (adjacentSeen) { if (now >= nextF) { nextF = now + 140; await pressF(); } } }
-    else if (policy === 'mash-approach') { if (now >= nextF) { nextF = now + 140; await pressF(); } }
+    if (policy === 'mash') { if (adjacentSeen) { if (now >= nextF) { nextF = now + mashMs; await pressF(); } } }
+    else if (policy === 'mash-approach') { if (now >= nextF) { nextF = now + mashMs; await pressF(); } }
+    else if (policy === 'early-reply') {
+      // The early tap of a touch player (plan G4 note): jab, jab, cross at the combo's own pace (450 ms), then a reply tap 250 ms after the cross press,
+      // while the cross cooldown (1100 ms) still runs, so the press only queues and the timer throws it (never fresh). Then wait out 1700 ms and repeat.
+      // press log: window.__pw.presses / throws (queued or fresh, and when the swing really started)
+      if (adj && now >= nextF) {
+        comboLeft = comboLeft > 0 ? comboLeft - 1 : 3;
+        if (comboLeft === 3) { nextF = now + 450; }
+        else if (comboLeft === 2) { nextF = now + 450; }
+        else if (comboLeft === 1) { nextF = now + 250; }
+        else { nextF = now + 1700; }
+        await pressF();
+      }
+    }
     else if (policy === 'combo') {
       // jab, jab, cross at the combo's own pace (450 ms apart), then a pause, whenever adjacent: the cross that breaks a guard
       if (adj && now >= nextF) { comboLeft = comboLeft > 0 ? comboLeft - 1 : 2; nextF = now + (comboLeft === 0 ? 1100 : 450); await pressF(); }
@@ -308,12 +368,13 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
       if (adj && !blocking && !s.stunned) { await blockDown(); blocking = true; }
       if (s.stunned && !res.guardBrokeAt) { res.guardBrokeAt = { swingsStarted: (await page.evaluate((id) => window.npcCombat.outcomesFor(id), npcId)).started, strain: s.strain }; res.stoppedBecause = 'guard-break'; break; }
     }
-    else if (policy === 'block-hold') {
+    else if (policy === 'block-hold' || policy === 'block-combo') {
+      // block-combo: the same, but a whole fresh jab, jab, cross after each block (the plan's block-then-combo; the combo credit makes the whole combo open)
       if (attacking && !blocking) { await blockDown(); blocking = true; }
       if (blocking && !attacking && wasAttacking) { qUpAt = now + 100; }
       if (blocking && !attacking && qUpAt && now >= qUpAt) {
         await blockUp(); blocking = false; qUpAt = 0;
-        comboLeft = 2; nextF = now + 100;
+        comboLeft = policy === 'block-combo' ? 3 : 2; nextF = now + 100;
       }
       if (!blocking && !attacking && adj && comboLeft > 0 && now >= nextF) {
         comboLeft--; nextF = now + 260; await pressF();
@@ -348,6 +409,12 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     res.damageFromOthers = Math.round(g.other);
   }
   res.counters = obs.counters;
+  res.playerKo = end.pKo || res.stoppedBecause === 'player-ko';
+  res.playerKoAtMs = res.playerKo ? Date.now() - t0 : null;
+  res.playerHpEnd = end.pHp ?? null;
+  res.glancing = await page.evaluate((id) => window.__test.combat.glancing?.(id) ?? null, npcId);
+  res.punish = await page.evaluate(() => { const pw = window.__pw; return pw ? { ids: pw.ids, throws: pw.throws.length, freshThrows: pw.throws.filter((x) => x.fresh).length, presses: pw.presses.length, queuedPresses: pw.presses.filter((x) => x.busy || x.hadQueued || (!x.r) ).length } : null; });
+  if (policy === 'early-reply') res.earlyReply = await page.evaluate(() => ({ presses: window.__pw.presses.slice(0, 60), throws: window.__pw.throws.slice(0, 60) }));
   res.events = await page.evaluate((id) => window.__test.combat.events?.(id) ?? null, npcId);
   if (kite) res.kitePunches = kite.punches || 0;
   if (keepFrames) { const rows = []; let prev = ''; for (const r of obs.rows || []) { const k = JSON.stringify([r.phase, r.npcHp, r.guard]); if (k !== prev) { rows.push({ t: r.t, phase: r.phase, npcHp: r.npcHp, playerHp: r.playerHp, guard: r.guard }); prev = k; } } res.frames = rows.slice(0, 400); }
@@ -376,6 +443,14 @@ try {
           const all = [row, ...row.chain];
           row.groupDamage = all.reduce((a, x) => a + x.playerDamage, 0);                    // the sum of what each NPC did, now charged to the right NPC
           row.groupTimeMs = all.every((x) => x.timeToKoMs != null) ? Math.max(...all.map((x) => x.timeToKoMs)) : null; // time to clear the whole group from its start
+          row.groupPlayerKo = all.some((x) => x.playerKo);
+          row.groupSwingsLanded = all.reduce((a, x) => a + (x.counters?.landed ?? 0), 0);   // swings that hit the player, every member
+          row.groupSwingsStarted = all.reduce((a, x) => a + (x.counters?.started ?? 0), 0);
+          const sum = (k) => all.reduce((a, x) => a + (x.glancing?.[k] ?? 0), 0);
+          row.groupGlancing = { openHits: sum('openHits'), glanceHits: sum('glanceHits'), cleaveGlances: sum('cleaveGlances'), chainResets: sum('chainResets'), maxChain: Math.max(...all.map((x) => x.glancing?.maxChain ?? 0)) };
+          const pu = { landed: 0, staggered: 0, inWindow: 0, closed: 0, open: 0, glanced: 0 };
+          for (const v of Object.values(all[all.length - 1].punish?.ids || {})) for (const k of Object.keys(pu)) pu[k] += v[k] || 0; // the page tracker covers every member, so read it once, from the last snapshot
+          row.groupPunish = pu;
           row.cleavedWithFirst = all.slice(1).filter((x) => x.timeToKoMs != null && row.timeToKoMs != null && x.timeToKoMs <= row.timeToKoMs + 100).map((x) => x.npcId); // KO'd in the same punch (within one frame step)
         }
         rows.push(row);
