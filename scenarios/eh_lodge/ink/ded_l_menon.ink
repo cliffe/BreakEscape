@@ -41,12 +41,45 @@ VAR menon_given = false
 VAR menon_met = false
 VAR menon_lure_heard = false
 VAR menon_caught = false
+// Ask-about (ASK_ABOUT_PLAN): ask the others about each other; a success gives one lead tip.
+VAR ded_l_menon_heard = false // Synced scenario global (ask-about: set when another member's ask about this one failed; tone only)
+VAR menon_heard_noted = false
+VAR menon_ask_priced = false
+VAR menon_ask_count = 0
+VAR menon_ask_shut = false
+VAR menon_asked_quayle = false
+VAR lodge_ask_menon_quayle = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
+VAR ded_l_quayle_heard = false // Synced scenario global
+VAR se_intel_lodge_lead_quayle_ring = false // Synced scenario global
+VAR se_intel_lodge_quayle_have_2 = false // Synced scenario global
+VAR se_intel_lodge_lead_quayle_reader = false // Synced scenario global
+VAR se_intel_lodge_quayle_where = false // Synced scenario global
+VAR menon_asked_oduya = false
+VAR lodge_ask_menon_oduya = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
+VAR ded_l_oduya_heard = false // Synced scenario global
+VAR se_intel_lodge_lead_oduya_sleeve = false // Synced scenario global
+VAR se_intel_lodge_oduya_have_1 = false // Synced scenario global
+VAR se_intel_lodge_lead_oduya_phone = false // Synced scenario global
+VAR se_intel_lodge_oduya_where = false // Synced scenario global
+VAR menon_asked_wrona = false
+VAR lodge_ask_menon_wrona = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
+VAR ded_l_wrona_heard = false // Synced scenario global
+VAR se_intel_lodge_lead_wrona_duffel = false // Synced scenario global
+VAR se_intel_lodge_lead_wrona_bench = false // Synced scenario global
+VAR menon_asked_hargreaves = false
+VAR lodge_ask_menon_hargreaves = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
+VAR ded_l_hargreaves_heard = false // Synced scenario global
+VAR se_intel_lodge_lead_hargreaves_copies = false // Synced scenario global
+VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
+VAR se_intel_lodge_lead_hargreaves_phone = false // Synced scenario global
+VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { menon_met: -> hub }
 ~ menon_met = true
 Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug. Mind the cables, they bite.
+{ ded_l_menon_heard and not menon_heard_noted: -> hub }
 -> hub.topics
 
 === hub ===
@@ -57,6 +90,9 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
     - else:
         Ravi Menon: Oh. You. I'm not showing you anything else, just so we're clear. #delivery: cold, hurt
     }
+- ded_l_menon_heard and not menon_heard_noted:
+    ~ menon_heard_noted = true
+    Ravi Menon: I hear you've been asking about me. You could just ask me. #delivery: a bit stung
 - lodge_lure_forum_landed and not menon_lure_heard:
     ~ menon_lure_heard = true
     Ravi Menon: I typed the forum password into a fake renewal page before I'd read the address. Changed it the second I realised, and told Siobhan. We're turning on two-factor now. #delivery: sheepish, then steadier
@@ -80,10 +116,11 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 + {not menon_talk_site} [You run the Society's website?] -> menon_talk_site
 + {not menon_talk_doors} [Did you put in the door system too?] -> menon_talk_doors
 * {not se_intel_lodge_menon_online} [Can I see how the forum works behind the scenes?] -> menon_show
-+ {ded_l_menon_questions > 0 and not se_intel_lodge_wrona_have_2} [Who here likes a drink on the quiet?] -> menon_gossip
++ {not menon_ask_shut and ded_l_menon_questions > 0 and not se_intel_lodge_wrona_have_2} [Who here likes a drink on the quiet?] -> menon_gossip
++ {ded_l_menon_questions > 0 and not menon_ask_shut and not deduction_closed and menon_ask_open()} [What do you make of the other members?] -> menon_ask_about
 + {not menon_bag} [What's in the laptop bag?] -> menon_bag
-+ {ded_l_menon_questions > 0 and not deduction_favour_ded_l_menon and not menon_asked and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [Need a hand with anything?] -> menon_favour_ask
-+ {menon_asked and lodge_got_cable and not menon_given and not deduction_favour_ded_l_menon and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [I've brought your cable.] -> menon_favour_done
++ {not menon_ask_shut and ded_l_menon_questions > 0 and not deduction_favour_ded_l_menon and not menon_asked and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [Need a hand with anything?] -> menon_favour_ask
++ {not menon_ask_shut and menon_asked and lodge_got_cable and not menon_given and not deduction_favour_ded_l_menon and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [I've brought your cable.] -> menon_favour_done
 + {ded_l_menon_questions > 0 and not menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [You keep glancing at the door. Everything okay?] -> menon_worry
 + {menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [About the forum login.] -> menon_trust_ask
 + {deduction_verdict_ded_l_menon == "" and not deduction_closed} [I know what you are, Ravi. You're one of the circle.] -> menon_accuse
@@ -263,3 +300,244 @@ Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
 }
 ~ menon_caught = true
 -> hub.topics
+
+// ---- Ask-about: the other members (ASK_ABOUT_PLAN) ----
+=== menon_ask_about ===
+{ not menon_ask_priced:
+    ~ menon_ask_priced = true
+    Ravi Menon: I can tell you what I've seen. Ask me too much and I'll stop, no more gossip and no favours, and the others will hear you've been asking about them.
+}
+Ravi Menon: Who do you mean?
++ [Never mind.] -> hub.topics
++ {not menon_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle.] -> menon_ask_quayle
++ {not menon_asked_oduya and oduya_leads_left() > 0} [Delphine Oduya.] -> menon_ask_oduya
++ {not menon_asked_wrona and wrona_leads_left() > 0} [Tomasz Wrona.] -> menon_ask_wrona
++ {not menon_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves.] -> menon_ask_hargreaves
+
+=== menon_ask_quayle ===
+~ menon_asked_quayle = true
+~ menon_ask_count += 1
+{ ask_roll(lodge_ask_menon_quayle) > ask_odds(menon_ask_count): -> menon_ask_fail_quayle }
+~ temp k = ask_pick(lodge_ask_menon_quayle, quayle_leads_left())
+{ quayle_lead_ring_open():
+    ~ k -= 1
+    { k == 0:
+        -> menon_says_quayle_ring ->
+        -> menon_ask_after
+    }
+}
+-> menon_says_quayle_reader ->
+-> menon_ask_after
+
+=== menon_says_quayle_ring ===
+Ravi Menon: Harriet took a ring off when I clipped her microphone on, and put it in her handbag. #grant_fact:lodge_lead_quayle_ring
+~ se_intel_lodge_lead_quayle_ring = true
+->->
+
+=== menon_says_quayle_reader ===
+Ravi Menon: I enrolled Harriet's print on the vestry reader myself. It keeps a log of everyone it lets in. #grant_fact:lodge_lead_quayle_reader
+~ se_intel_lodge_lead_quayle_reader = true
+->->
+
+=== menon_ask_fail_quayle ===
+~ menon_ask_shut = true
+~ ded_l_quayle_heard = true
+Ravi Menon: Right, that's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_quayle_heard:true #delivery: cooler, flat
+Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+-> hub.topics
+
+=== menon_ask_oduya ===
+~ menon_asked_oduya = true
+~ menon_ask_count += 1
+{ ask_roll(lodge_ask_menon_oduya) > ask_odds(menon_ask_count): -> menon_ask_fail_oduya }
+~ temp k = ask_pick(lodge_ask_menon_oduya, oduya_leads_left())
+{ oduya_lead_sleeve_open():
+    ~ k -= 1
+    { k == 0:
+        -> menon_says_oduya_sleeve ->
+        -> menon_ask_after
+    }
+}
+-> menon_says_oduya_phone ->
+-> menon_ask_after
+
+=== menon_says_oduya_sleeve ===
+Ravi Menon: When Delphine opened her briefcase at the bar, I saw an old sheet of paper in a plastic sleeve. #grant_fact:lodge_lead_oduya_sleeve
+~ se_intel_lodge_lead_oduya_sleeve = true
+->->
+
+=== menon_says_oduya_phone ===
+Ravi Menon: Delphine had her phone up all through the lecture, taking photos. I could see the screen from the AV desk. #grant_fact:lodge_lead_oduya_phone
+~ se_intel_lodge_lead_oduya_phone = true
+->->
+
+=== menon_ask_fail_oduya ===
+~ menon_ask_shut = true
+~ ded_l_oduya_heard = true
+Ravi Menon: Right, that's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_oduya_heard:true #delivery: cooler, flat
+Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+-> hub.topics
+
+=== menon_ask_wrona ===
+~ menon_asked_wrona = true
+~ menon_ask_count += 1
+{ ask_roll(lodge_ask_menon_wrona) > ask_odds(menon_ask_count): -> menon_ask_fail_wrona }
+~ temp k = ask_pick(lodge_ask_menon_wrona, wrona_leads_left())
+{ wrona_lead_duffel_open():
+    ~ k -= 1
+    { k == 0:
+        -> menon_says_wrona_duffel ->
+        -> menon_ask_after
+    }
+}
+-> menon_says_wrona_bench ->
+-> menon_ask_after
+
+=== menon_says_wrona_duffel ===
+Ravi Menon: Tomasz has a spare flask in his duffel. I saw it when he topped up in the AV cupboard. #grant_fact:lodge_lead_wrona_duffel
+~ se_intel_lodge_lead_wrona_duffel = true
+->->
+
+=== menon_says_wrona_bench ===
+Ravi Menon: Tomasz keeps going out to the bench on the terrace. I hear the door go. #grant_fact:lodge_lead_wrona_bench
+~ se_intel_lodge_lead_wrona_bench = true
+->->
+
+=== menon_ask_fail_wrona ===
+~ menon_ask_shut = true
+~ ded_l_wrona_heard = true
+Ravi Menon: Right, that's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_wrona_heard:true #delivery: cooler, flat
+Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+-> hub.topics
+
+=== menon_ask_hargreaves ===
+~ menon_asked_hargreaves = true
+~ menon_ask_count += 1
+{ ask_roll(lodge_ask_menon_hargreaves) > ask_odds(menon_ask_count): -> menon_ask_fail_hargreaves }
+~ temp k = ask_pick(lodge_ask_menon_hargreaves, hargreaves_leads_left())
+{ hargreaves_lead_copies_open():
+    ~ k -= 1
+    { k == 0:
+        -> menon_says_hargreaves_copies ->
+        -> menon_ask_after
+    }
+}
+-> menon_says_hargreaves_phone ->
+-> menon_ask_after
+
+=== menon_says_hargreaves_copies ===
+Ravi Menon: Mei Lin keeps photocopies in her tote. She asked me how to work the copier. #grant_fact:lodge_lead_hargreaves_copies
+~ se_intel_lodge_lead_hargreaves_copies = true
+->->
+
+=== menon_says_hargreaves_phone ===
+Ravi Menon: Mei Lin has been taking pictures on her phone all evening. She had me pose by the projector. #grant_fact:lodge_lead_hargreaves_phone #delivery: wry
+~ se_intel_lodge_lead_hargreaves_phone = true
+->->
+
+=== menon_ask_fail_hargreaves ===
+~ menon_ask_shut = true
+~ ded_l_hargreaves_heard = true
+Ravi Menon: Right, that's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_hargreaves_heard:true #delivery: cooler, flat
+Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+-> hub.topics
+
+=== menon_ask_after ===
+{ menon_ask_count == 1:
+    Ravi Menon: That's one. Ask about anyone else and I might clam up for the night. Favours too.
+}
+-> hub.topics
+
+=== function menon_ask_open() ===
+{ not menon_asked_quayle and quayle_leads_left() > 0:
+    ~ return true
+}
+{ not menon_asked_oduya and oduya_leads_left() > 0:
+    ~ return true
+}
+{ not menon_asked_wrona and wrona_leads_left() > 0:
+    ~ return true
+}
+{ not menon_asked_hargreaves and hargreaves_leads_left() > 0:
+    ~ return true
+}
+~ return false
+
+=== function quayle_lead_ring_open() ===
+~ return not se_intel_lodge_lead_quayle_ring and not se_intel_lodge_quayle_have_2
+
+=== function quayle_lead_reader_open() ===
+~ return not se_intel_lodge_lead_quayle_reader and not se_intel_lodge_quayle_where
+
+=== function quayle_leads_left() ===
+~ temp n = 0
+{ quayle_lead_ring_open():
+    ~ n += 1
+}
+{ quayle_lead_reader_open():
+    ~ n += 1
+}
+~ return n
+
+=== function oduya_lead_sleeve_open() ===
+~ return not se_intel_lodge_lead_oduya_sleeve and not se_intel_lodge_oduya_have_1
+
+=== function oduya_lead_phone_open() ===
+~ return not se_intel_lodge_lead_oduya_phone and (not se_intel_lodge_oduya_where or not se_intel_lodge_oduya_have_1)
+
+=== function oduya_leads_left() ===
+~ temp n = 0
+{ oduya_lead_sleeve_open():
+    ~ n += 1
+}
+{ oduya_lead_phone_open():
+    ~ n += 1
+}
+~ return n
+
+=== function wrona_lead_duffel_open() ===
+~ return not se_intel_lodge_lead_wrona_duffel and not se_intel_lodge_wrona_have_2
+
+=== function wrona_lead_bench_open() ===
+~ return not se_intel_lodge_lead_wrona_bench and not se_intel_lodge_wrona_have_2
+
+=== function wrona_leads_left() ===
+~ temp n = 0
+{ wrona_lead_duffel_open():
+    ~ n += 1
+}
+{ wrona_lead_bench_open():
+    ~ n += 1
+}
+~ return n
+
+=== function hargreaves_lead_copies_open() ===
+~ return not se_intel_lodge_lead_hargreaves_copies and not se_intel_lodge_hargreaves_have_1
+
+=== function hargreaves_lead_phone_open() ===
+~ return not se_intel_lodge_lead_hargreaves_phone and (not se_intel_lodge_hargreaves_where or not se_intel_lodge_hargreaves_have_1)
+
+=== function hargreaves_leads_left() ===
+~ temp n = 0
+{ hargreaves_lead_copies_open():
+    ~ n += 1
+}
+{ hargreaves_lead_phone_open():
+    ~ n += 1
+}
+~ return n
+
+=== function ask_roll(v) ===
+// v is this pair's rendered value, 0..5999. The last two digits are the success roll, 1..100.
+~ return v mod 100 + 1
+
+=== function ask_pick(v, n) ===
+// The rest (0..59) picks among n leads. 60 divides evenly by 1 to 6.
+~ return (v / 100) mod n + 1
+
+=== function ask_odds(n) ===
+{
+- n <= 1: ~ return 75
+- n == 2: ~ return 50
+- else: ~ return 25
+}

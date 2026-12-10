@@ -1629,5 +1629,26 @@ test('far door 6: a walk that stops out of reach is dropped after the stopped-sh
     w.pendingDoorUse.update(t);
     w.pendingDoorUse.update(t + 1200);
     assert.ok(!w.log.includes('door:door1'));
+    assert.ok(w.log.some(l => l.startsWith('alert:') && l.includes("Can't reach it from here")), 'told it stopped short: ' + w.log.join());
+    assert.equal(w.pendingDoorUse.get(), null);
+});
+
+test('far door 7: a busy state (an open minigame) drops the use, nothing opened', () => {
+    const w = world({ player: { x: 300, y: 300 }, doors: [doorAt('door1', 100, 100)] });
+    w.tap(100, 100);
+    w.win.MinigameFramework.currentMinigame = {};
+    w.win.player.x = 100; w.win.player.y = 140; w.state.moving = false;
+    w.pendingDoorUse.update(Date.now());
+    assert.ok(!w.log.includes('door:door1'), w.log.join());
+    assert.equal(w.pendingDoorUse.get(), null);
+});
+
+test('far door 8: a walk that keeps moving without progress is told it is blocked, nothing opened', () => {
+    const w = world({ player: { x: 300, y: 300 }, doors: [doorAt('door1', 100, 100)] });
+    w.tap(100, 100);
+    const t = Date.now();
+    w.pendingDoorUse.update(t + 5000);   // still moving, feet unchanged
+    assert.ok(w.log.some(l => l.startsWith('alert:') && l.includes("in the way")), w.log.join());
+    assert.ok(!w.log.includes('door:door1'));
     assert.equal(w.pendingDoorUse.get(), null);
 });

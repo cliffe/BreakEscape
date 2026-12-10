@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const fx = join(root, 'test/js/fixtures/social_osint');
@@ -242,4 +243,49 @@ test('C3: a fact on a feed reply is not granted by it; the same post as an own p
   assert.deepEqual(hits(granted, /feed_fact' is granted by nothing/), [], granted.join('\n'));
   const reply = lint(withPost({ replyTo: 'tom_vent', insteadOf: 'ivy_vent', when: { global: 'x' } }));
   assert.equal(hits(reply, /feed_fact' is granted by nothing/).length, 1, reply.join('\n'));
+});
+
+// ASK_ABOUT_PLAN slice 1: a tip whose source is ask_about is awarded by an NPC ink #grant_fact tag.
+test('ask-about: a tip with source ask_about granted by an ink tag passes; one granted by nothing still errors', { skip }, () => {
+  const withTip = (fact, npcStory) => mutated((s) => {
+    s.social.intelFacts.ask_tip = { label: 'Her key', subject: 'pierce', text: 'Ivy keeps a spare key in her bag.', ...fact };
+    s.globalVariables = { ...(s.globalVariables || {}), se_intel_ask_tip: false };
+    s.rooms.lab.npcs = [...(s.rooms.lab.npcs || []), { id: 'ivy', displayName: 'Ivy', npcType: 'person', storyPath: npcStory }];
+  });
+  const story = 'test/js/fixtures/social_osint/ask_about_npc.json';
+  const ok = lint(withTip({ source: 'ask_about' }, story));
+  assert.deepEqual(hits(ok, /ask_tip/), [], ok.join('\n'));
+  // the same tag, but the tip is not marked ask_about: still no award path
+  const other = lint(withTip({ source: 'ivy' }, story));
+  assert.equal(hits(other, /ask_tip' is granted by nothing/).length, 1, other.join('\n'));
+  // ask_about with no ink naming it
+  const none = lint(withTip({ source: 'ask_about' }, null));
+  assert.equal(hits(none, /ask_tip' is granted by nothing/).length, 1, none.join('\n'));
+  // a cell (deduction block) with source ask_about is not exempt: a chance-gated ask must not be its only award path
+  const cell = lint(withTip({ source: 'ask_about', deduction: { suspect: 'pierce' } }, story));
+  assert.equal(hits(cell, /ask_tip' is granted by nothing/).length, 1, cell.join('\n'));
+  // a tag inside a /* */ block comment cannot fire, so it does not count
+  const commented = lint(withTip({ source: 'ask_about' }, 'test/js/fixtures/social_osint/ask_about_commented_npc.json'));
+  assert.equal(hits(commented, /ask_tip' is granted by nothing/).length, 1, commented.join('\n'));
+});
+
+// ASK_ABOUT_PLAN 5: the real eh_lodge scenario prints no award-path error or warning for its ten lead tips.
+test('eh_lodge: the real validator run prints no DL18 or DL39 line for the lodge_lead_* facts', { skip }, () => {
+  const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/eh_lodge/scenario.json.erb')], { encoding: 'utf8', env });
+  const out = `${r.stdout}\n${r.stderr}`;
+  assert.equal(r.status, 0, `the validator ran to completion\n${out.slice(-2000)}`);
+  assert.match(out, /^Result: 0 errors\b/m, 'the validator printed its result line with no errors');
+  assert.deepEqual(out.split('\n').filter((l) => /DL18|DL39|granted by nothing/.test(l) && /lodge_lead_/.test(l)), []);
+});
+
+// R2 m1: a /* inside a // comment opens no block (the ink compiler ignores it), so later lines and tags still count.
+test('ink_lines: a /* inside a // comment does not swallow the lines after it', { skip }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'osint-cmt-'));
+  const f = join(dir, 'c.ink');
+  writeFileSync(f, 'a // see /* here\nb #grant_fact:x\n/* c\nd */ e\n');
+  const code = `require ${JSON.stringify(join(root, "scripts/validate_social.rb"))}; ` +
+    `puts ValidateSocial.ink_lines(ARGV[0]).map { |l, i| "#{i + 1}:#{l.chomp}" }`;
+  const r = spawnSync('ruby', ['-e', code, f], { encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.stdout.trim().split('\n'), ['1:a // see /* here', '2:b #grant_fact:x', '3:', '4: e']);
 });
