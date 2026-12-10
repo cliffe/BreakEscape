@@ -93,7 +93,7 @@ import {
     stepAwayOn, STEP_AWAY_READY_GLOBAL, STEP_AWAY_EVENT, defendPrefix,
     stepAwayBeats, postDefendBeat, stageFollowing, RESUME_GRACE_MS, deskModeOf
 } from './episode-model.js';
-import { deskProgress, deskStatusText, deskHeading, deskAnswers } from './desk-mode.js';
+import { deskProgress, deskStatusText, deskHeading, deskUnscoredText, deskAnswers } from './desk-mode.js';
 
 /**
  * A pretext call that did not land (reported or walked away) means the attacker never got
@@ -1162,11 +1162,20 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this._deskStarted = true;
         const progress = deskProgress(cfg, g);
         if (progress.complete && this._finishDesk(cfg)) return;
-        const panel = this._panel(deskHeading(this.strings), deskStatusText(this.strings, progress));
+        // Complete but not scorable: say so, rather than a silent "6 of 6" with nothing to press.
+        const text = progress.complete ? deskUnscoredText(this.strings) : deskStatusText(this.strings, progress);
+        const panel = this._panel(deskHeading(this.strings), text);
         panel.classList.add('epr-desk');
+        // A live region announces a change to a node that is already there, so a visitor done
+        // updates this line in place; only the finish (or an unscorable finish) rebuilds the panel.
         panel.querySelector('.epr-text')?.setAttribute('aria-live', 'polite');
-        this._watchReady(() => { if (this.gameState.isActive && this.state?.stage === 'defend') this._render(); },
-            Object.values(cfg.items).map((it) => it.done));
+        this._watchReady(() => {
+            if (!this.gameState.isActive || this.state?.stage !== 'defend') return;
+            const now = deskProgress(cfg, this.globals);
+            const line = this.body?.querySelector('.epr-desk .epr-text');
+            if (!now.complete && line) line.textContent = deskStatusText(this.strings, now);
+            else this._render();
+        }, Object.values(cfg.items).map((it) => it.done));
     }
 
     /**
@@ -1177,13 +1186,19 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
      * Returns false when the round could not be scored (the status panel stays).
      */
     _finishDesk(cfg) {
+        // Set once the round is scored and left set: the stage moving to debrief is what stops a second
+        // finish; this only covers a re-entry while the save and measure below are running.
         if (this._deskFinishing) return true;
         let result = null;
         let answers = [];
         const set = this.defendSet;
         try {
             const probe = buildTriageMessages(set, { mailState: this.mailState, social: this.social, globals: this.globals || {} });
-            answers = deskAnswers(cfg, this.globals, set, probe.messages);
+            answers = deskAnswers(cfg, this.globals, set, probe.messages, (id, value) => {
+                if (this._deskWarned) return;
+                this._deskWarned = true;
+                console.error(`[episode] desk item '${id}' has an unrecognised verdict ${JSON.stringify(value)}; the ink must write trust, verify, delete or report`);
+            });
             result = this._rescoreDefend(answers);
         } catch (e) {
             console.error('[episode] could not score the desk round:', e);
@@ -1205,7 +1220,6 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         }
         const keep = debriefAfter(this.episode, 'defend') ? { defendProgress: answers } : {};
         this._saveState(completeStage(this.episode, this._readState(), 'defend', { defend: defendSummary(result), ...keep }));
-        this._deskFinishing = false;
         this._render();
         this._focus();
         return true;
@@ -1397,7 +1411,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     /**
      * The result of `answers` scored with the live round's scorer over the built `messages`, in the
      * live result's shape (E1a: triage-result.js builds it for the live round, a reopened debrief
-     * and the desk finish alike). The stage is the set's own, as in the live round.
+     * and the desk finish alike). The stage is the launch option's, else the set's, else 'mission', as in the live round.
      */
     _scoreAnswers(set, messages, answers) {
         const profile = set.scoringProfile === 'analyst' ? 'analyst' : 'awareness';
@@ -1407,7 +1421,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             bands: set.bands, passPercent, scoring: set.scoring || null,
             caughtVerdicts: set.outcome?.messageCaughtVerdicts
         });
-        return buildTriageResult(s, answers, { setId: set.id, stage: set.stage, profile, passPercent, total: messages.length });
+        const launched = childLaunch(this.episode, 'defend')?.options || {};
+        return buildTriageResult(s, answers, { setId: set.id, stage: launched.stage || set.stage || 'mission', profile, passPercent, total: messages.length });
     }
 
     /**

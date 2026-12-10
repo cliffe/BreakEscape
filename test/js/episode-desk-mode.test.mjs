@@ -27,6 +27,7 @@ for (const rel of [
     'systems/awareness-measure.js', 'systems/global-writer.js', 'systems/triage-starter.js',
     'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js',
     'minigames/inbox-triage/triage-flags.js', 'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js', 'systems/phish-rules.js',
+    'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/header-panel.js', 'minigames/inbox-triage/triage-comparison.js',
     'minigames/mail-client/mail-reader.js', 'minigames/mail-client/mail-data.js',
     'ui/influence-bar.js', 'systems/social-influence.js',
     'minigames/framework/minigame-manager.js', 'minigames/framework/base-minigame.js',
@@ -88,8 +89,9 @@ FW.registerScene('episode-runner', EpisodeRunnerMinigame);
 FW.registerScene('inbox-triage', StubOverlay);
 
 
-const { deskAnswers, deskProgress, deskStatusText, deskHeading, DESK_COPY } = await load('minigames/episode-runner/desk-mode.js');
+const { deskAnswers, deskProgress, deskStatusText, deskHeading, deskUnscoredText, DESK_COPY } = await load('minigames/episode-runner/desk-mode.js');
 const { buildTriageResult } = await load('minigames/inbox-triage/triage-result.js');
+const { InboxTriageMinigame } = await load('minigames/inbox-triage/inbox-triage-minigame.js');
 
 // ── fixtures ─────────────────────────────────────────────────────────────────
 const SET = JSON.parse(readFileSync(join(here, '../../planning_notes/phishing_and_social_engineering/awareness/e12/defend.json'), 'utf8')).triageSets[0];
@@ -333,8 +335,161 @@ test('_rescoreDefend on desk answers equals the shared builder over scoreTriage,
     const answers = deskAnswers(deskCfg(), g, credited, probe.messages);
     const viaRunner = cur()._rescoreDefend(answers);
     const s = scoreTriage({ messages: probe.messages, answers, profile: 'awareness', bands: credited.bands, passPercent: 0, scoring: credited.scoring, caughtVerdicts: credited.outcome?.messageCaughtVerdicts });
-    const direct = buildTriageResult(s, answers, { setId: credited.id, stage: credited.stage, profile: 'awareness', passPercent: 0, total: probe.messages.length });
+    const direct = buildTriageResult(s, answers, { setId: credited.id, stage: credited.stage || 'mission', profile: 'awareness', passPercent: 0, total: probe.messages.length });
     assert.deepEqual(viaRunner, direct);
     assert.ok(viaRunner.answers.some((a) => a.tellsCredited === true), 'tellsCredited carried on credited answers');
     assert.ok('pass' in viaRunner && 'passPercent' in viaRunner);
+});
+
+// ── S1 R1 fixes ──────────────────────────────────────────────────────────────
+
+test('M2a: a call action id as the verdict maps to its verdict and keeps the action', () => {
+    const probe = buildTriageMessages(SET, { mailState: window.mailState || {}, social: {}, globals: {} });
+    const cfg = deskCfg();
+    const call = probe.messages.findIndex((m) => m.kind === 'call');
+    assert.ok(call >= 0, 'the fixture set has a call');
+    const byAction = { comply: 'trust', escalate: 'report', refuse: 'delete', verify_callback: 'verify' };
+    for (const [action, verdict] of Object.entries(byAction)) {
+        const g = { [`d${call}_verdict`]: action, [`d${call}_flags`]: 'none' };
+        const unknown = [];
+        const out = deskAnswers(cfg, g, SET, probe.messages, (id, v) => unknown.push([id, v]));
+        assert.equal(unknown.length, 0, `${action} is recognised`);
+        assert.equal(out.length, 1);
+        assert.equal(out[0].verdict, verdict);
+        assert.equal(out[0].action, action, 'the action is kept');
+    }
+});
+
+test('M2b: an unrecognised verdict is reported to the callback; an empty one is not', () => {
+    const probe = buildTriageMessages(SET, { mailState: window.mailState || {}, social: {}, globals: {} });
+    const seen = [];
+    const out = deskAnswers(deskCfg(), { d0_verdict: 'maybe', d1_verdict: '', d2_verdict: 'trust' }, SET, probe.messages, (id, v) => seen.push([id, v]));
+    assert.deepEqual(seen, [[IDS[0], 'maybe']]);
+    assert.equal(out.length, 1);
+});
+
+test('M2b: the runner logs one console.error for unrecognised verdicts, however many items', () => {
+    const ep = deskEpisode();
+    const g = {};
+    for (let i = 0; i < N; i++) { g[`d${i}_verdict`] = i < 2 ? 'bogus' : PLAN[i][0]; g[`d${i}_flags`] = PLAN[i][1]; g[`d${i}_done`] = true; }
+    setup(ep, { ...g, desk_started: true });
+    open(ep);
+    const bad = errors.filter((m) => /unrecognised verdict/.test(m));
+    assert.equal(bad.length, 1, errors.join('\n'));
+    assert.equal(calls.save.length, 1, 'the four scorable items still save');
+    assert.equal(stored(ep.id).defendProgress.length, N - 2, 'only the four scorable answers are stored');
+});
+
+test('M2c: complete but unscorable shows the plain unscored line, no 6 of 6, and saves nothing', () => {
+    const ep = deskEpisode();
+    const g = {};
+    for (let i = 0; i < N; i++) { g[`d${i}_verdict`] = 'nonsense'; g[`d${i}_flags`] = ''; g[`d${i}_done`] = true; }
+    setup(ep, { ...g, desk_started: true });
+    open(ep);
+    assert.equal(q('.epr-desk .epr-text').textContent, 'The desk round could not be scored. Tell your facilitator.');
+    assert.equal(calls.save.length, 0);
+    assert.equal(calls.debrief.length, 0);
+    assert.equal(deskUnscoredText({ desk: { unscored: 'Ask a colleague.' } }), 'Ask a colleague.');
+    assert.equal(deskUnscoredText({}), DESK_COPY.unscored);
+    // the call-action spelling is scored, not stranded
+    const ok = {};
+    for (let i = 0; i < N; i++) { ok[`d${i}_verdict`] = PLAN[i][0]; ok[`d${i}_flags`] = PLAN[i][1]; ok[`d${i}_done`] = true; }
+    setup(ep, { ...ok, desk_started: true });
+    open(ep);
+    assert.equal(calls.save.length, 1);
+});
+
+test('m1: a visitor done updates the status line in place (same node, focus kept)', () => {
+    const ep = deskEpisode();
+    setup(ep);
+    open(ep);
+    const line = q('.epr-desk .epr-text');
+    assert.equal(line.getAttribute('aria-live'), 'polite');
+    finishItem(0);
+    assert.equal(q('.epr-desk .epr-text'), line, 'the same node');
+    assert.equal(line.textContent, `Visitors seen: 1 of ${N}`);
+    finishItem(1);
+    assert.equal(q('.epr-desk .epr-text'), line);
+    assert.equal(line.textContent, `Visitors seen: 2 of ${N}`);
+});
+
+test('m5d: a done event after the finish does nothing', () => {
+    const ep = deskEpisode();
+    setup(ep);
+    open(ep);
+    for (let i = 0; i < N; i++) finishItem(i);
+    assert.equal(calls.save.length, 1);
+    const writes = calls.writes.length;
+    const stateBefore = JSON.stringify(stored(ep.id));
+    setGlobal('d0_done', true);
+    setGlobal('d3_done', false);
+    setGlobal('d3_done', true);
+    assert.equal(calls.save.length, 1);
+    assert.equal(calls.measure.length, 1);
+    assert.equal(calls.debrief.length, 1);
+    assert.equal(calls.writes.length, writes);
+    assert.equal(JSON.stringify(stored(ep.id)), stateBefore);
+});
+
+test('m5b: a Trust on a risky visitor gives the "What gave them away" row; a verify with none gives no such row', () => {
+    const ep = deskEpisode();
+    const g = {};
+    // IDS[0] is risky: trusting it is a wrong verdict with no sheet. The rest: verify with "none".
+    for (let i = 0; i < N; i++) { g[`d${i}_verdict`] = i === 0 ? 'trust' : 'verify'; g[`d${i}_flags`] = i === 0 ? '' : 'none'; g[`d${i}_done`] = true; }
+    setup(ep, { ...g, desk_started: true });
+    open(ep);
+    const { result } = calls.debrief[0];
+    const by = Object.fromEntries(result.answers.map((a) => [a.id, a]));
+    assert.equal(by[IDS[0]].sheetless, true);
+    assert.equal(by[IDS[1]].none, true);
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    realRenderDebrief(host, { ...calls.debrief[0], onFinish() {}, readOnly: true });
+    const gave = host.textContent.match(/What gave them away/g) || [];
+    assert.equal(gave.length, 1, `one "What gave them away" heading, for the trusted risky visitor:\n${host.textContent.slice(0, 500)}`);
+    // the same round with the risky visitor verified instead has no such row
+    const g2 = { ...g, d0_verdict: 'verify', d0_flags: 'none' };
+    setup(ep, { ...g2, desk_started: true });
+    open(ep);
+    const host2 = document.createElement('div');
+    document.body.appendChild(host2);
+    realRenderDebrief(host2, { ...calls.debrief[0], onFinish() {}, readOnly: true });
+    assert.ok(!/What gave them away/.test(host2.textContent));
+});
+
+test('m5c: without a saveResult dep the runner saves through the real starter (complete is written)', async () => {
+    const ep = deskEpisode();
+    setup(ep);
+    const real = await load('systems/triage-starter.js');
+    window.saveTriageResultFor = real.saveTriageResultFor;
+    const { saveResult, ...rest } = deps; // eslint-disable-line no-unused-vars
+    const prefix = SET.outcome?.setGlobalPrefix || '';
+    startEpisodeRunner(kiosk(ep.id), { deps: rest });
+    for (let i = 0; i < N; i++) finishItem(i);
+    await new Promise((r) => setTimeout(r, 100));
+    const complete = events.filter((e) => e.name === `global_variable_changed:${prefix}complete`);
+    assert.ok(prefix, 'the set has a global prefix');
+    assert.ok(complete.length >= 1 || window.gameState.globalVariables[`${prefix}complete`] === true,
+        `${prefix}complete not written; events: ${events.map((e) => e.name).join(', ')}`);
+});
+
+test('m5a/m7: the rebuilt result equals a live round restored from the same answers, stage included', () => {
+    const ep = deskEpisode();
+    setup(ep);
+    open(ep);
+    const probe = buildTriageMessages(SET, { mailState: window.mailState, social: {}, globals: {} });
+    const g = {};
+    PLAN.forEach(([v, f], i) => { g[`d${i}_verdict`] = v; g[`d${i}_flags`] = f; });
+    const answers = deskAnswers(deskCfg(), g, SET, probe.messages);
+    const rebuilt = cur()._rescoreDefend(answers);
+    assert.ok(rebuilt);
+    assert.equal(rebuilt.stage, SET.stage || 'mission', 'the live round stage fallback');
+    const box = document.createElement('div');
+    document.body.appendChild(box);
+    const live = new InboxTriageMinigame(box, { set: SET, social: { triageSets: [SET] }, restoreAnswers: answers });
+    live._sceneType = 'inbox-triage';
+    live.init();
+    live.start();
+    const built = live._buildResult();
+    assert.deepEqual(rebuilt, built);
 });

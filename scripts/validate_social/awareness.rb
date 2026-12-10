@@ -3602,6 +3602,10 @@ module ValidateSocial
         has = key == 'practice' ? ep.dig('defend', 'practice') : ep[key]
         issues << warn_("defend.deskMode is set with #{key}; a desk-mode episode opens no triage round, so #{key} never runs") unless has.nil?
       end
+      issues << warn_('defend.deskMode is set with facilitated: true; the desk finish does not pause for the group, so the facilitator pause never shows') if ep['facilitated'] == true
+      post_defend = ep['stepAway'] == true ||
+                    (ep['stepAways'].is_a?(Array) && ep['stepAways'].any? { |b| b.is_a?(Hash) && b['after'] == 'defend' })
+      issues << warn_('defend.deskMode is set with a step-away beat after defend; the desk finish does not open it, so the beat panel never shows') if post_defend
       issues
     end
 

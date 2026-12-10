@@ -110,3 +110,22 @@ test('schema: a bad item key or a missing required key is an error', { skip }, (
     const noStart = schemaErrors(withDesk((d) => { delete d.startGlobal; }));
     assert.ok(noStart.some((s) => /startGlobal/.test(s)), noStart.join('\n'));
 });
+
+test('schema: strings.desk (heading, status, unscored) is accepted; an unknown key under it is not', { skip }, () => {
+    const ok = schemaErrors(withDesk((d, j) => { j.social.awarenessEpisode.strings = { ...(j.social.awarenessEpisode.strings || {}), desk: { heading: 'Front desk', status: '{n} of {total} seen', unscored: 'Ask your facilitator.' } }; }));
+    assert.deepEqual(ok.filter((s) => /desk|strings/.test(s)), []);
+    const bad = schemaErrors(withDesk((d, j) => { j.social.awarenessEpisode.strings = { ...(j.social.awarenessEpisode.strings || {}), desk: { colour: 'red' } }; }));
+    assert.ok(bad.some((s) => /desk|colour/.test(s)), bad.join('\n'));
+});
+
+test('WARN: deskMode with facilitated, or with a step-away beat after defend', { skip }, () => {
+    const fac = deskIssues(withDesk((d, j) => { j.social.awarenessEpisode.facilitated = true; }));
+    assert.ok(hit(fac, /facilitated: true/), fac.join('\n'));
+    const legacy = deskIssues(withDesk((d, j) => { j.social.awarenessEpisode.stepAway = true; }));
+    assert.ok(hit(legacy, /step-away beat after defend/), legacy.join('\n'));
+    const beats = deskIssues(withDesk((d, j) => { j.social.awarenessEpisode.stepAways = [{ id: 'b1', after: 'defend' }]; }));
+    assert.ok(hit(beats, /step-away beat after defend/), beats.join('\n'));
+    const earlier = deskIssues(withDesk((d, j) => { j.social.awarenessEpisode.stepAways = [{ id: 'b1', after: 'brief' }]; }));
+    assert.ok(!hit(earlier, /step-away beat/), earlier.join('\n'));
+    assert.ok(!hit(deskIssues(withDesk()), /facilitated|step-away beat/));
+});
