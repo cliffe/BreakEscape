@@ -320,7 +320,7 @@ export class DoorGates {
             }
             g = {
                 key, cfg, sprites: new Set(), open: false, lastNpcNear: -Infinity, forcedUntil: 0,
-                guardBlockedSince: -1, heldMs: 0, heldTickAt: -Infinity, guardLastNear: -Infinity, barredLastSeen: -Infinity, heldYield: false,
+                guardBlockedSince: -1, guardWaitLastSeen: -Infinity, heldMs: 0, heldTickAt: -Infinity, guardLastNear: -Infinity, barredLastSeen: -Infinity, heldYield: false,
                 playerHoldUntil: 0, exitHoldUntil: 0, lastBumpAt: -Infinity,
                 // The guards this open period belongs to (noHold): set by open(), added to
                 // each tick while open, cleared by close()
@@ -915,7 +915,8 @@ export class DoorGates {
      */
     _holdGuards(g, now) {
         const waiting = this._guardsWaiting(g);
-        if (!waiting.length) { g.guardBlockedSince = -1; return; }
+        if (!waiting.length) { this._guardWaitGap(g, now); return; }
+        g.guardWaitLastSeen = now;
         if (g.guardBlockedSince < 0) { g.guardBlockedSince = now; return; }
         if (now - g.guardBlockedSince < GUARD_TURN_BACK_MS) return;
         g.guardBlockedSince = -1;
@@ -926,6 +927,16 @@ export class DoorGates {
             console.log(`↩️ Gate ${g.roomId} ↔ ${g.connectedRoom} held shut: ${id} turns back`);
             this._turnedBack(g, id, false);
         }
+    }
+
+    /**
+     * No guard is waiting this tick (she is lapping round the player's body, or out of
+     * the radius). The turn-back clock survives a gap of up to HELD_UP_GAP_MS, the same
+     * rule _trackHeldUp uses, so the two clocks agree and the turn-back wins over the cap;
+     * a longer gap starts it over.
+     */
+    _guardWaitGap(g, now) {
+        if (g.guardBlockedSince >= 0 && now - g.guardWaitLastSeen > HELD_UP_GAP_MS) g.guardBlockedSince = -1;
     }
 
     /**
@@ -1149,7 +1160,7 @@ export class DoorGates {
                     this.open(g, now);
                 }
                 else if (npcNear) this._holdGuards(g, now);
-                else g.guardBlockedSince = -1;
+                else this._guardWaitGap(g, now);
                 continue;
             }
             if (this.playerHoldsDoorway(g)) continue;      // never shut on a player crossing
