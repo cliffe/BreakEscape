@@ -279,26 +279,24 @@
   lobby("Reception")
   rc_training_kiosk_1{"Training kiosk"}
   rc_kit_sofa_2{"Sofa"}
-  rc_ca12d_visitor_log_3{"Visitor log"}
-  rc_npc_lorna_easton_4("Lorna Easton")
-  rc_npc_thandiwe_moyo_5("Thandiwe Moyo")
-  rc_npc_julian_sallow_6("Julian Sallow")
-  rc_npc_efua_owusu_7("Efua Owusu")
-  rc_ca12d_badge_reader_8{"Studio door badge reader"}
+  rc_npc_lorna_easton_3("Lorna Easton")
+  rc_npc_thandiwe_moyo_4("Thandiwe Moyo")
+  rc_npc_julian_sallow_5("Julian Sallow")
+  rc_npc_efua_owusu_6("Efua Owusu")
+  rc_ca12d_badge_reader_7{"Studio door badge reader"}
 
   training_room --> lobby
   training_room --> rc_training_kiosk_1
   training_room --> rc_kit_sofa_2
-  training_room --> rc_ca12d_visitor_log_3
-  training_room --> rc_npc_lorna_easton_4
-  training_room --> rc_npc_thandiwe_moyo_5
-  training_room --> rc_npc_julian_sallow_6
-  training_room --> rc_npc_efua_owusu_7
-  lobby --> rc_ca12d_badge_reader_8
+  training_room --> rc_npc_lorna_easton_3
+  training_room --> rc_npc_thandiwe_moyo_4
+  training_room --> rc_npc_julian_sallow_5
+  training_room --> rc_npc_efua_owusu_6
+  lobby --> rc_ca12d_badge_reader_7
 
   class training_room,lobby room
-  class rc_training_kiosk_1,rc_kit_sofa_2,rc_ca12d_visitor_log_3,rc_ca12d_badge_reader_8 item
-  class rc_npc_lorna_easton_4,rc_npc_thandiwe_moyo_5,rc_npc_julian_sallow_6,rc_npc_efua_owusu_7 npc
+  class rc_training_kiosk_1,rc_kit_sofa_2,rc_ca12d_badge_reader_7 item
+  class rc_npc_lorna_easton_3,rc_npc_thandiwe_moyo_4,rc_npc_julian_sallow_5,rc_npc_efua_owusu_6 npc
   class node_start start`
     };
     const rendered = {};
