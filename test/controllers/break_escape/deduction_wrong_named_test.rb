@@ -162,18 +162,24 @@ module BreakEscape
       end
     end
 
-    test 'under reveal end the route stays open until disclosure, then closes' do
+    test 'under reveal end the route stays open before disclosure (the hidden grade is no oracle)' do
       game = new_game(reveal: 'end')
       accuse(game, 'ded_b')
       assert_equal 'wrong_guilty', game.reload.player_state.dig('deduction', 'verdicts', 'ded_b', 'outcome')
       assert_nil game.player_state.dig('globalVariables', 'deduction_outcome_ded_b')
-      assert claim(game, fact: 'c_a_said', via: 'npc', id: 'ded_a')['granted']
-      assert claim(game, NPC)['granted'], 'the hidden grade must not act as an oracle'
+      assert claim(game, NPC)['granted']
+      assert_includes earned(game), CELL
+    end
+
+    test 'under reveal end the route closes once the case is disclosed' do
+      game = new_game(reveal: 'end')
+      accuse(game, 'ded_b')
       post deduction_close_game_url(game), params: {}, as: :json
       assert_response :success
       assert game.reload.player_state.dig('deduction', 'disclosed')
       assert_equal 'wrong_guilty', game.player_state.dig('globalVariables', 'deduction_outcome_ded_b')
-      assert_equal({ 'granted' => false, 'facts' => {} }, claim(game, fact: CELL, via: 'npc', id: 'ded_b'))
+      assert_equal({ 'granted' => false, 'facts' => {} }, claim(game, NPC))
+      assert_empty earned(game)
     end
 
     test 'under reveal end a rightly named NPC stays open after disclosure' do
