@@ -15,6 +15,8 @@ export const SWING_MS = 750;      // npc-combat.js DEFAULT_SWING_MS (the tests p
 export const PUNCH_LAND_MS = 500; // the player's punch animation: the landing is this long after the throw
 export const STEP_MS = 50;
 export const MAX_MS = 120000;
+// the eh_lodge crowd's scenario cleaveShare (scenarios/eh_lodge combat.cleaveShare); the sim's crowd rows use it, the dial's 0.5 otherwise
+export const CROWD_CLEAVE = 0.2;
 
 /** The foes the plan's table names (standard numbers). */
 export const FOES = {
@@ -73,7 +75,7 @@ export function simulate(opts) {
   const maxAttackers = opts.maxAttackers ?? dial.maxAttackers;
   const foes = foeKeys.map((k, i) => makeFoe({ id: k, ...FOES[k] }, i, dial, opts));
   const P = { hp: 0, isPunching: false, queued: false, timer: null, lastThrow: -1e9, lastKind: null, lastEnded: -1e9, comboStep: -1, carry: null, rec: null, landAt: null, n: 0, thrown: 0 };
-  const out = { timeMs: 0, hpTaken: 0, swingsLanded: 0, openHits: 0, glanceHits: 0, guardedHits: 0, resets: 0, landings: 0, glanceDamage: 0, fullDamage: 0, ko: false, punches: 0 };
+  const out = { timeMs: 0, hpTaken: 0, swingsLanded: 0, openHits: 0, glanceHits: 0, guardedHits: 0, resets: 0, landings: 0, glanceDamage: 0, fullDamage: 0, ko: false, punches: 0, ratioSum: 0, ratioN: 0 };
   const alive = () => foes.filter((f) => !f.dead);
   const recoveryOf = (kind) => (cfg.interactionModes[kind] || cfg.interactionModes.jab).cooldown;
   const dmgOf = (kind) => cfg.interactionModes[kind].damage;
@@ -157,6 +159,7 @@ export function simulate(opts) {
       const info = new Map(); let closed = 0;
       for (const f of hits) {
         const open = punchIsOpen({ openAtLanding: isOpenNow(f, t), fresh: rec.fresh, openAtThrow: rec.snapshotOpen.has(f.id), carried: !!rec.carryOpen && rec.carryOpen.has(f.id) });
+        if (opts.trace) opts.trace({ t, kind, fresh: rec.fresh, atThrow: rec.snapshotOpen.has(f.id), carried: !!rec.carryOpen && rec.carryOpen.has(f.id), atLanding: isOpenNow(f, t), staggered: isStaggered(f, t), open, winFrom: f.winFrom, nextWindupAt: f.nextWindupAt, hasRecord: !!f.record });
         const guarding = isGuardingStyle(f, t) || t < f.guardUntil;
         const c = !open && !guarding; if (c) closed++;
         info.set(f.id, { open, closed: c });
@@ -187,11 +190,12 @@ export function simulate(opts) {
       out.openHits++; f.chain.lastLandedAt = t;
     } else {
       const c = nextChain(f.chain, t, chainGapMs); if (c.reset) { f.chain.n = 0; out.resets++; }
-      scale = glanceScale(f.chain.n, dial.glanceScales); f.chain.n++; f.chain.lastLandedAt = t;
+      scale = glanceScale(f.chain.n, opts.glanceScales || dial.glanceScales); f.chain.n++; f.chain.lastLandedAt = t;
       damage = glancedDamage(damage, scale, info.closed && split, cleaveShare, cfg.player.glancing.minDamage);
       out.glanceHits++; out.glanceDamage += damage;
     }
     if (!guarded && (open || !glancing)) out.fullDamage += damage;
+    if (!guarded) { out.ratioSum += damage / base; out.ratioN++; }
     f.hp -= damage; f.lastPunchAt = t;
     if (f.hp <= 0) { killCheck(f); return; }
     // poise: a hit in the wind-up adds to the meter; a break staggers and calls the swing off
@@ -222,7 +226,11 @@ export function simulate(opts) {
     }
     // the player
     if (policy === 'mash') { if (t % Math.max(stepMs, Math.round(mashMs / stepMs) * stepMs) === 0) press(); }
-    for (let i = reads.length - 1; i >= 0; i--) if (t >= reads[i].at) { replyLeft = reads[i].count; reads.splice(i, 1); press(); }
+    // A deliberate reply (reader or blocker) presses once the player is free, so the press is fresh: a press while the last combo's
+    // cross cooldown is still running would queue and be thrown by the timer, which the engine never counts as fresh (that is the
+    // masher's case, not a reader's). The plan's "block, then one fresh jab, jab, cross" means exactly this.
+    const free = !P.isPunching && !P.queued && P.timer === null && t - P.lastThrow >= (P.lastKind ? recoveryOf(P.lastKind) : 0);
+    for (let i = reads.length - 1; i >= 0; i--) if (t >= reads[i].at && free) { replyLeft = reads[i].count; reads.splice(i, 1); press(); break; }
     if (P.timer !== null && t >= P.timer) { P.timer = null; if (P.queued && !P.isPunching) { P.queued = false; throwPunch(true); } }
     if (P.isPunching && t >= P.landAt) {
       landPunch();
@@ -240,13 +248,13 @@ export function simulate(opts) {
 
 /** Means over seeds 0..runs-1. */
 export function cell(opts, runs = 120) {
-  const acc = { timeMs: 0, hpTaken: 0, swingsLanded: 0, openHits: 0, glanceHits: 0, resets: 0, glanceDamage: 0, glanceCount: 0, fullDamage: 0, ko: 0, landings: 0 };
+  const acc = { timeMs: 0, hpTaken: 0, swingsLanded: 0, openHits: 0, glanceHits: 0, resets: 0, glanceDamage: 0, glanceCount: 0, fullDamage: 0, ko: 0, landings: 0, ratioSum: 0, ratioN: 0 };
   for (let s = 0; s < runs; s++) {
     const r = simulate({ ...opts, seed: s });
     for (const k of Object.keys(acc)) acc[k] += k === 'ko' ? (r.ko ? 1 : 0) : (k === 'glanceCount' ? r.glanceHits : r[k]);
   }
   for (const k of Object.keys(acc)) acc[k] /= runs;
   acc.openShare = acc.openHits + acc.glanceHits > 0 ? acc.openHits / (acc.openHits + acc.glanceHits) : 1;
-  acc.perLandingOverFull = acc.glanceCount > 0 ? acc.glanceDamage / acc.glanceCount : 0;
+  acc.perLandingOverFull = acc.ratioN > 0 ? acc.ratioSum / acc.ratioN : 1; // mean damage per unguarded landing over its full value
   return acc;
 }

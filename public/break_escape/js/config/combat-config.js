@@ -72,7 +72,7 @@ export const COMBAT_CONFIG = {
     // Open hits and glancing hits (systems/glancing-hits.js). A punch on an authored foe that is open does full
     // damage; any other glances and falls off along the dial's glanceScales.
     glancing: {
-      chainGapMs: 1300,          // a foe's glancing chain resets when a punch lands after this long with no landed punch on it (cross cooldown + 100 .. 1350)
+      chainGapMs: 1350,          // a foe's glancing chain resets when a punch lands after this long with no landed punch on it (cross cooldown + 100 .. 1350)
       minDamage: 1,
       openAfterSwingMs: 700,     // punish window after a swing or a stagger; the style's recoveryMs wins when longer (the dial row overrides)
       glanceSoundVolume: 0.35,
