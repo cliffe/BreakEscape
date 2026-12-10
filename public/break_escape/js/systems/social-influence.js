@@ -183,7 +183,7 @@ function thresholdRank(t) {
         case 'refuses': return 2;
         case 'cold': return 2;
         case 'reports': return 3;
-        case 'burned': return 3;
+        case 'burned': return t.effects.some(e => e?.type === 'lockout') ? 4 : 3;
         case 'lockout': return 4;
         default:
             return t.effects.some(e => e?.type === 'lockout') ? 4 : 0;

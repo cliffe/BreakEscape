@@ -1,0 +1,252 @@
+// The mistakes-cost influence engine (MCI plan E): the `influence` action, stages, cascade, recovery,
+// stored catch state, and the immediate sync of a negative change.
+// Run with: node --test test/js/social-influence-mci.test.mjs
+
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dir = mkdtempSync(join(tmpdir(), 'social-influence-mci-'));
+const copy = (src, name, fix = s => s) => writeFileSync(join(dir, name), fix(readFileSync(join(js, src), 'utf8')));
+copy('systems/npc-conversation-state.js', 'npc-conversation-state.mjs');
+copy('systems/global-writer.js', 'global-writer.mjs');
+copy('systems/social-influence.js', 'social-influence.mjs', s => s.replace("'./global-writer.js'", "'./global-writer.mjs'"));
+
+globalThis.window = { gameState: { globalVariables: {} } };
+const { default: stateSingleton } = await import(pathToFileURL(join(dir, 'npc-conversation-state.mjs')).href);
+const StateManager = stateSingleton.constructor;
+const { installSocialInfluence } = await import(pathToFileURL(join(dir, 'social-influence.mjs')).href);
+
+const quiet = (fn) => {
+    const { log, warn } = console;
+    console.log = () => {}; console.warn = () => {};
+    try { return fn(); } finally { console.log = log; console.warn = warn; }
+};
+
+function makeDispatcher() {
+    const listeners = new Map();
+    const emitted = [];
+    return {
+        emitted,
+        on(name, cb) { listeners.set(name, [...(listeners.get(name) || []), cb]); },
+        off(name, cb) { listeners.set(name, (listeners.get(name) || []).filter(f => f !== cb)); },
+        emit(name, data) { emitted.push([name, data]); (listeners.get(name) || []).slice().forEach(cb => cb(data)); }
+    };
+}
+
+const thresholds = (s, friendEffects = []) => [
+    { id: 'wary', at: -20, icon: 'wary', effects: [{ type: 'setGlobal', global: `${s}_wary`, value: true, clearOnRearm: true }] },
+    { id: 'cold', at: -40, icon: 'refuses', effects: [{ type: 'setGlobal', global: `${s}_cold`, value: true, clearOnRearm: true }] },
+    { id: 'burned', at: -60, icon: 'hostile', effects: [
+        { type: 'setGlobal', global: `${s}_burned`, value: true }, { type: 'endConversation' }, ...friendEffects] }
+];
+const character = (s, friend, extra = []) => ({
+    displayName: s, channels: { person: `${s}_npc` },
+    influence: { global: `${s}_influence`, min: -100, max: 100, start: 0, rearmMargin: 10 },
+    ...(friend ? { friend } : {}),
+    thresholds: thresholds(s, extra)
+});
+const scenario = () => {
+    const globalVariables = {};
+    for (const s of ['ada', 'ben', 'kwame']) {
+        Object.assign(globalVariables, { [`${s}_influence`]: 0, [`${s}_latched`]: '', [`${s}_wary`]: false, [`${s}_cold`]: false,
+            [`${s}_burned`]: false, [`${s}_lockout_until`]: 0, [`${s}_lockout_channel`]: '' });
+    }
+    return {
+        globalVariables,
+        social: { characters: {
+            ada: character('ada', 'ben', [{ type: 'cascade' }]),
+            ben: character('ben', 'ada', [{ type: 'cascade' }]),
+            kwame: character('kwame', null, [])
+        } }
+    };
+};
+
+function setup({ saved = {}, sc = scenario() } = {}) {
+    const manager = new StateManager();
+    const dispatcher = makeDispatcher();
+    const clock = { t: 1000 };
+    const wall = { t: 1_700_000_000 };
+    const calls = { end: [], syncs: 0 };
+    globalThis.window = {
+        gameScenario: sc,
+        gameState: { globalVariables: { ...sc.globalVariables, ...saved } },
+        eventDispatcher: dispatcher,
+        npcConversationStateManager: manager,
+        npcManager: { inkEngineCache: new Map() },
+        stateSync: { sync: () => { calls.syncs++; } }
+    };
+    manager.setDeclaredGlobals(Object.keys(sc.globalVariables));
+    const hooks = { now: () => clock.t, wallSeconds: () => wall.t, toast: () => {}, endConversation: (i) => calls.end.push(i), setHostile: () => {} };
+    const service = quiet(() => installSocialInfluence({ scenario: sc, dispatcher, hooks }));
+    return { service, g: window.gameState.globalVariables, clock, wall, calls, dispatcher };
+}
+const push = (s, npc, delta, extra = {}) => quiet(() => s.service.applyAction({ npc, delta, ...extra }));
+const flush = () => new Promise(r => setImmediate(r));
+
+test('stage edges: -19 friendly, -20 cool, -39 cool, -40 cold, -59 cold, -60 burned', () => {
+    const edges = [[-19, false, false, false], [-20, true, false, false], [-39, true, false, false],
+        [-40, true, true, false], [-59, true, true, false], [-60, true, true, true]];
+    for (const [v, wary, cold, burned] of edges) {
+        const s = setup();
+        quiet(() => s.service.setInfluence('ada', v, 'test'));
+        assert.equal(s.g.ada_wary, wary, `wary at ${v}`);
+        assert.equal(s.g.ada_cold, cold, `cold at ${v}`);
+        assert.equal(s.g.ada_burned, burned, `burned at ${v}`);
+    }
+});
+
+test('rearm: Cool and Cold clear above the margin, Burned and the cold flag rules hold', () => {
+    const s = setup();
+    quiet(() => s.service.setInfluence('ada', -45, 'test'));
+    assert.equal(s.g.ada_cold, true);
+    quiet(() => s.service.setInfluence('ada', -29, 'test')); // -40 + 10 rearm = -30 clears Cold
+    assert.equal(s.g.ada_cold, false);
+    assert.equal(s.g.ada_wary, true);
+    quiet(() => s.service.setInfluence('ada', -9, 'test'));
+    assert.equal(s.g.ada_wary, false);
+    // Burned never clears
+    const b = setup();
+    quiet(() => b.service.setInfluence('ada', -70, 'test'));
+    quiet(() => b.service.setInfluence('ada', 50, 'test'));
+    assert.equal(b.g.ada_burned, true);
+});
+
+test('delta pushes and one-stage clamp', () => {
+    const s = setup();
+    push(s, 'ada', -60, { oneStage: true });
+    assert.equal(s.service.getInfluence('ada'), -39, 'a -60 push from Friendly stops one stage down (just inside Cool... -39 is last Cool value)');
+    assert.equal(s.g.ada_cold, false);
+    push(s, 'ada', -60, { oneStage: true });
+    assert.equal(s.service.getInfluence('ada'), -59);
+    assert.equal(s.g.ada_burned, false);
+});
+
+test('five taps of a push with a window move nothing past the first', () => {
+    const s = setup();
+    for (let i = 0; i < 5; i++) push(s, 'ada', -10, { window: 60 });
+    assert.equal(s.service.getInfluence('ada'), -10);
+});
+
+test('a catch inside 60 s counts once; outside it counts again; cap stops at 2', () => {
+    const s = setup();
+    push(s, 'ada', -10, { window: 60, cap: 2 });
+    s.wall.t += 59;
+    const r = push(s, 'ada', -10, { window: 60, cap: 2 });
+    assert.equal(r.skipped, 'window');
+    assert.equal(s.g.ada_caught_n, 1);
+    s.wall.t += 2;
+    push(s, 'ada', -10, { window: 60, cap: 2 });
+    assert.equal(s.g.ada_caught_n, 2);
+    s.wall.t += 600;
+    const c = push(s, 'ada', -10, { window: 60, cap: 2 });
+    assert.equal(c.skipped, 'cap');
+    assert.equal(s.service.getInfluence('ada'), -20);
+});
+
+test('a reload inside the window keeps it; a game-clock rewind does not reopen it', () => {
+    const s = setup();
+    push(s, 'ada', -10, { window: 60, cap: 2 });
+    const saved = { ...s.g };
+    const r = setup({ saved });
+    r.wall.t = s.wall.t + 5;
+    assert.equal(push(r, 'ada', -10, { window: 60, cap: 2 }).skipped, 'window');
+    r.clock.t -= 100000; // the game clock goes backwards
+    assert.equal(push(r, 'ada', -10, { window: 60, cap: 2 }).skipped, 'window');
+    r.wall.t -= 30; // the wall clock set back: still inside
+    assert.equal(push(r, 'ada', -10, { window: 60, cap: 2 }).skipped, 'window');
+});
+
+test('once: a named bool applies a change a single time', () => {
+    const s = setup();
+    push(s, 'ada', -5, { once: 'ada_once_x' });
+    assert.equal(push(s, 'ada', -5, { once: 'ada_once_x' }).skipped, 'once');
+    assert.equal(s.service.getInfluence('ada'), -5);
+});
+
+test('exactly one of delta and set; an unknown npc does nothing', () => {
+    const s = setup();
+    assert.equal(quiet(() => s.service.applyAction({ npc: 'ada', delta: -5, set: 0 })), null);
+    assert.equal(quiet(() => s.service.applyAction({ npc: 'nobody', delta: -5 })), null);
+});
+
+test('cascade: friend takes one step once, never chains, never into Burned', async () => {
+    const s = setup();
+    quiet(() => s.service.setInfluence('ada', -70, 'test'));
+    assert.equal(s.service.getInfluence('ben'), -20);
+    assert.equal(s.g.ben_cascade_heard, true);
+    assert.equal(s.g.ben_burned, false);
+    assert.equal(s.g.ada_burned, true);
+    // ben going Burned later does not cascade back to a Burned ada, and nothing chains
+    quiet(() => s.service.setInfluence('ben', -70, 'test'));
+    assert.equal(s.service.getInfluence('ada'), -70);
+});
+
+test('cascade fires once: a second Burned of the pair does not drop the friend again', () => {
+    const s = setup();
+    quiet(() => s.service.setInfluence('ada', -70, 'test'));
+    quiet(() => s.service.setInfluence('ben', -5, 'test')); // ben recovers a little (not from Burned)
+    s.g.ada_burned = true;
+    quiet(() => s.service.setInfluence('ada', -80, 'test'));
+    assert.equal(s.service.getInfluence('ben'), -5);
+});
+
+test('cascade clamps to one stage and stops above Burned', () => {
+    const s = setup();
+    quiet(() => s.service.setInfluence('ben', -45, 'test')); // Cold
+    quiet(() => s.service.setInfluence('ada', -70, 'test'));
+    assert.equal(s.service.getInfluence('ben'), -59);
+    assert.equal(s.g.ben_burned, false);
+});
+
+test('cascade never reaches a character with no friend (Kwame) and never from Kwame', () => {
+    const sc = scenario();
+    sc.social.characters.ada.friend = 'kwame';
+    const s = setup({ sc });
+    quiet(() => s.service.setInfluence('ada', -70, 'test'));
+    assert.equal(s.service.getInfluence('kwame'), 0);
+    quiet(() => s.service.setInfluence('kwame', -70, 'test'));
+    assert.equal(s.service.getInfluence('ada'), -70);
+});
+
+test('cascade ends no chat: only the Burned NPC runs endConversation', () => {
+    const s = setup();
+    quiet(() => s.service.setInfluence('ada', -70, 'test'));
+    assert.equal(s.calls.end.length, 1);
+    const ended = s.dispatcher.emitted.filter(([e]) => e === 'social_conversation_ended');
+    assert.ok(ended.length <= 1);
+});
+
+test('recovery: a rise from Cool or Cold works once, never from Burned', () => {
+    const cool = setup();
+    quiet(() => cool.service.setInfluence('ada', -25, 'test'));
+    assert.equal(quiet(() => cool.service.applyAction({ npc: 'ada', set: 0, reason: 'thaw' })).applied, true);
+    assert.equal(cool.service.getInfluence('ada'), 0);
+    const cold = setup();
+    quiet(() => cold.service.setInfluence('ada', -45, 'test'));
+    quiet(() => cold.service.applyAction({ npc: 'ada', set: -20, reason: 'thaw', oneStage: true }));
+    assert.equal(cold.service.getInfluence('ada'), -20);
+    const burned = setup();
+    quiet(() => burned.service.setInfluence('ada', -70, 'test'));
+    const r = quiet(() => burned.service.applyAction({ npc: 'ada', set: -20, reason: 'thaw' }));
+    assert.equal(r.skipped, 'burned');
+    assert.equal(burned.service.getInfluence('ada'), -70);
+    assert.equal(quiet(() => burned.service.applyAction({ npc: 'ada', delta: 10 })).skipped, 'burned');
+});
+
+test('a negative change syncs at once (microtask); a positive one does not', async () => {
+    const s = setup();
+    const before = s.calls.syncs;
+    push(s, 'ada', -10);
+    assert.equal(s.calls.syncs, before, 'not synchronous: after the current Continue ends');
+    await flush();
+    assert.equal(s.calls.syncs, before + 1);
+    quiet(() => s.service.setInfluence('ada', 5, 'test'));
+    await flush();
+    assert.equal(s.calls.syncs, before + 1);
+});

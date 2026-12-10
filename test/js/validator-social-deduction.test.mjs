@@ -1282,6 +1282,27 @@ test('R1 F11: a DL7 closedBy gate must close on the global, not merely name it',
   assert.deepEqual(r[1].filter((s) => rule(s) === 7 && s.includes('closing term')), []);
 });
 
+test('DL7: a list closedBy closes on either global; each listed global needs its own closing condition', { skip }, () => {
+  const faded = (cond, closedBy) => (j) => {
+    j.timers = [{ id: 'b_t_wipe', delayMs: 60000, actions: [{ type: 'deduction_tamper', facts: ['b_okoro_access'] }] }];
+    j.globalVariables.deduction_faded_b_okoro_access = false;
+    j.globalVariables.b_okoro_cold = false;
+    j.triggers.push({ id: 't_b_badge_copy', on: 'global_variable_changed:b_badge_log_done', condition: cond,
+      actions: [{ type: 'grant_fact', fact: 'b_okoro_access' }] });
+    j.social.intelFacts.b_okoro_access.deduction.routes.push({ via: 'trigger', id: 't_b_badge_copy', place: 'a copy of the badge log', closedBy });
+  };
+  const both = '!globalVars.deduction_faded_b_okoro_access && !globalVars.b_okoro_cold';
+  const onlyFade = '!globalVars.deduction_faded_b_okoro_access';
+  const r = lintAll([
+    { json: mut(faded(both, ['deduction_faded_b_okoro_access', 'b_okoro_cold'])) },
+    { json: mut(faded(onlyFade, ['deduction_faded_b_okoro_access', 'b_okoro_cold'])) },
+    { json: mut(faded(onlyFade, 'deduction_faded_b_okoro_access')) },
+  ]);
+  assert.deepEqual(r[0].filter((s) => rule(s) === 7), [], r[0].join('\n'));
+  assert.ok(r[1].some((s) => rule(s) === 7 && s.includes("closedBy 'b_okoro_cold' but its condition does not name it")), r[1].join('\n'));
+  assert.deepEqual(r[2].filter((s) => rule(s) === 7), [], 'a string closedBy still works');
+});
+
 test('R1 F13: victory words in a header are caught in any case', { skip }, () => {
   const out = rubyEval(`
     V = ValidateSocial::Deduction::VICTORY_WORDS
