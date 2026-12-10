@@ -63,7 +63,13 @@
     "kit_ep": "ca12",
     "kit_ca12_host_said": false,
     "kit_key_caught": false,
-    "kit_ca12_hivis_caught": false
+    "kit_ca12_hivis_caught": false,
+    "ca12d_desk_started": false,
+    "ca12d_v2_go": false,
+    "ca12d_v2_there": false,
+    "ca12d_v2_verdict": "",
+    "ca12d_v2_flags": "",
+    "ca12d_v2_done": false
   },
   "chatter": {
     "kit_merrin": {
@@ -576,7 +582,17 @@
       "defend": {
         "setId": "e12_reception_desk",
         "stage": null,
-        "reportAlwaysVisible": true
+        "reportAlwaysVisible": true,
+        "deskMode": {
+          "startGlobal": "ca12d_desk_started",
+          "items": {
+            "e12_call_expected_client": {
+              "verdict": "ca12d_v2_verdict",
+              "flags": "ca12d_v2_flags",
+              "done": "ca12d_v2_done"
+            }
+          }
+        }
       },
       "strings": {
         "brief": "You're on a training day at Merrin & Sallow Architects. You're covering the reception desk, and visitors arrive one at a time: some are expected, some are not, and one or two are trying to talk their way in. Handle each one, and check or report anyone who pushes past a check. Checking first is always safe.",
@@ -657,7 +673,9 @@
           }
         ]
       },
-      "connections": {},
+      "connections": {
+        "east": "lobby"
+      },
       "npcs": [
         {
           "id": "lorna_easton",
@@ -714,6 +732,32 @@
               "setGlobal": {
                 "kit_quiet": false
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v2_verdict",
+              "condition": "value !== 'trust' && value !== ''",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "For the log: what was she counting on?",
+              "targetKnot": "log_v2",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v2_verdict",
+              "condition": "value !== 'trust' && value !== ''",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "ca12d_v2_flags",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v2_flags",
+              "condition": "value !== ''",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "That was our ten o'clock. Checking was fine, and signing her in was too."
             }
           ]
         },
@@ -816,6 +860,91 @@
               }
             }
           }
+        },
+        {
+          "id": "ca12d_v2",
+          "displayName": "Abena Asante",
+          "npcType": "person",
+          "position": {
+            "x": 6.5,
+            "y": 4.5
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "spriteSheet": "abena_asante",
+          "spriteTalk": "assets/characters/abena_asante_talk.png",
+          "spriteVisemes": "assets/characters/abena_asante_visemes.png",
+          "voice": {
+            "name": "Vindemiatrix",
+            "style": "A visitor in her 40s, British Ghanaian, warm and unhurried, arriving for a ten o'clock meeting. Speak with a consistent London accent with a light Ghanaian inflection throughout, and do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "storyPath": "scenarios/ca12_visitor_tailgater_defend/ink/ca12d_v2.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ca12d_v2_go",
+              "condition": "value === true",
+              "onceOnly": true,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 6.5,
+                  "y": 4.5
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:ca12d_v2",
+              "condition": "data.owner === 'walk' && !globalVars.ca12d_v2_there",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca12d_v2_there": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v2_there",
+              "condition": "value === true && !globalVars.ca12d_v2_verdict",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "askCue": true,
+              "whenInView": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "ca12d_v2_verdict",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v2_verdict",
+              "condition": "value === 'trust'",
+              "onceOnly": true,
+              "bark": "Thank you. They said the day's list had me on it.",
+              "barkDelay": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_v2_flags",
+              "condition": "value !== ''",
+              "onceOnly": true,
+              "delayMs": 3500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "npc_left:ca12d_v2",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca12d_v2_done": true
+              }
+            }
+          ]
         }
       ],
       "objects": [
@@ -853,8 +982,83 @@
             "capacity": 2,
             "chatter": "kit_merrin"
           }
+        },
+        {
+          "type": "clipboard",
+          "id": "ca12d_visitor_log",
+          "name": "Visitor log",
+          "sprite": "clipboard1",
+          "position": {
+            "x": 4.6,
+            "y": 3.5
+          },
+          "takeable": false,
+          "interactable": false,
+          "active": true,
+          "observations": "Lorna's visitor log: who came, who they saw, and whether anyone checked."
+        }
+      ]
+    },
+    "lobby": {
+      "type": "room_aw_merrin_lobby",
+      "door_sign": "Reception",
+      "connections": {
+        "west": "training_room"
+      },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "hq_badge_reader",
+          "id": "ca12d_badge_reader",
+          "name": "Studio door badge reader",
+          "sprite": "hq_badge_reader1",
+          "position": {
+            "x": 1.0,
+            "y": 1.6
+          },
+          "takeable": false,
+          "interactable": false,
+          "active": true,
+          "observations": "The badge reader beside the studio door. Staff badge in; visitors go via the desk."
         }
       ]
     }
-  }
+  },
+  "timers": [
+    {
+      "id": "ca12d_t_v2_go",
+      "startOnGlobal": "ca12d_desk_started",
+      "delayMs": 6000,
+      "setGlobal": {
+        "ca12d_v2_go": true
+      }
+    },
+    {
+      "id": "ca12d_t_v2_there",
+      "startOnGlobal": "ca12d_v2_go",
+      "delayMs": 14000,
+      "condition": "!globalVars.ca12d_v2_there",
+      "setGlobal": {
+        "ca12d_v2_there": true
+      }
+    },
+    {
+      "id": "ca12d_t_v2_done_trust",
+      "startOnGlobal": "ca12d_v2_verdict",
+      "delayMs": 18000,
+      "condition": "globalVars.ca12d_v2_verdict === 'trust' && !globalVars.ca12d_v2_done",
+      "setGlobal": {
+        "ca12d_v2_done": true
+      }
+    },
+    {
+      "id": "ca12d_t_v2_done_flags",
+      "startOnGlobal": "ca12d_v2_flags",
+      "delayMs": 18000,
+      "condition": "!globalVars.ca12d_v2_done",
+      "setGlobal": {
+        "ca12d_v2_done": true
+      }
+    }
+  ]
 }

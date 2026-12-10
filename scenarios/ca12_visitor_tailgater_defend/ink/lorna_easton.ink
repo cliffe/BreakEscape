@@ -5,12 +5,15 @@
 // completes the task when episode_e12_visitor_tailgater_defend_defend_complete changes (11 S5.1), so the ink only reads that global.
 // Resting point is the hub (m03 hub_quiet pattern): the goodbye parks there
 // quietly, and a re-talk re-enters it and says the line that fits the moment.
-// Written by planning_notes/phishing_and_social_engineering/awareness/gen_e8_e17_shells.py.
+// Hand-authored from the walk-in build (slice 2 onward): the generator no longer writes this file.
 // ================================================
 
 VAR episode_e12_visitor_tailgater_defend_defend_complete = false
 VAR kit_key_caught = false
 VAR hub_quiet = false
+VAR ca12d_v2_flags = ""
+// Story-local: the tells picked so far in the current log entry (not a game global).
+VAR lg2 = ""
 
 === start ===
 -> hub
@@ -28,7 +31,7 @@ VAR hub_quiet = false
             Lorna Easton: Slipping in behind a badge, a stranger gets the run of the studio floor, with client plans and screens open. A busy morning helps.
         }
     - else:
-        Lorna Easton: You're on reception this morning. Visitors arrive one at a time, some expected and some not. Sign people in, escort them, and report anyone who won't be checked.
+        Lorna Easton: You're on reception with me this morning. Visitors come to the desk or through the side door. Talk to each one, and I'll keep the visitor log.
     }
 }
 + [Thanks, Lorna.]
@@ -36,3 +39,52 @@ VAR hub_quiet = false
     ~ hub_quiet = true
     #exit_conversation
     -> hub
+
+=== function addtell(acc, id) ===
+{ acc == "":
+    ~ return id
+}
+~ return acc + "," + id
+
+// The visitor log for visitor 2 (slice 3 placeholder copy). The picks are that visitor's own tells;
+// "That's it" writes ca12d_v2_flags once ("-" for no pick, "none", or the ids comma-joined).
+=== log_v2 ===
+{ ca12d_v2_flags != "":
+    Lorna Easton: Already in the book, thanks.
+    -> hub
+}
+-> log_v2_picks
+
+= log_v2_picks
+Lorna Easton: What was she counting on?
++ { not (lg2 ? "not_expected") } [That her host's name would get her waved through.]
+    ~ lg2 = addtell(lg2, "not_expected")
+    -> log_v2_picks
++ { not (lg2 ? "uniform_pretext") } [That a smart suit would pass for belonging.]
+    ~ lg2 = addtell(lg2, "uniform_pretext")
+    -> log_v2_picks
++ { not (lg2 ? "borrowed_authority") } [That a senior name would end the questions.]
+    ~ lg2 = addtell(lg2, "borrowed_authority")
+    -> log_v2_picks
++ { not (lg2 ? "secrecy_or_bypass") } [That nobody would ask her to sign in.]
+    ~ lg2 = addtell(lg2, "secrecy_or_bypass")
+    -> log_v2_picks
++ { not (lg2 ? "no_escort") } [That nobody would walk her anywhere.]
+    ~ lg2 = addtell(lg2, "no_escort")
+    -> log_v2_picks
++ [Nothing, she was above board.]
+    Lorna Easton: Noted, then.
+    ~ ca12d_v2_flags = "none"
+    ~ lg2 = ""
+    #exit_conversation
+    -> DONE
++ [That's it.]
+    Lorna Easton: Thanks, that's the entry.
+    { lg2 == "":
+        ~ ca12d_v2_flags = "-"
+    - else:
+        ~ ca12d_v2_flags = lg2
+    }
+    ~ lg2 = ""
+    #exit_conversation
+    -> DONE
