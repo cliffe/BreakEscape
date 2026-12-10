@@ -1,7 +1,7 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
 // Mei Lin Hargreaves, new member and folklore PhD student. A suspect. The same shape as every suspect
 // (§2.2 parity; see ded_l_quayle.ink's header). Her show-me: her photocopy of a Codex leaf. Her gossip:
-// Menon's DeepOne (§5.1 ring). Truth rule (S12, amended by the mistakes-cost plan 6.1: only a confirmed source or the narrator never states anything false; hearsay is reported speech and may be false): nothing false stated as fact. DL8: show-me and gossip
+// Menon's DeepOne (§5.1 ring). Truth rule (S12 as amended by MCI 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: show-me and gossip
 // grants are gated only on se_intel_<fact> and ded_l_hargreaves_questions. ded_l_hargreaves_wary is set
 // by the scenario when she catches the player at her post. lodge_got_notebook is set by the notebook's
 // onPickup in the cloakroom. Her favour hands over her grandmother's lucky charm, a keepsake (her itemsHeld; not a stakes give_item,

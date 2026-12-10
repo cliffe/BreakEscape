@@ -85,6 +85,17 @@ test('exactly four items are false, found by the evaluator on the full truth; th
     for (const i of items) assert.equal(!!facts[i.id].debriefText, !!LIES[i.id], i.id);
 });
 
+test('each lie\'s debriefText states the true clue of the correcting cell, matching the inks (MCI C R1 M1)', () => {
+    const must = {
+        lodge_hs_quayle_oduya_own_name: [/DeepOne/, /Delphine posts as DeepOne/],
+        lodge_hs_menon_wrona_vestry: [/terrace/, /out on the terrace/],
+        lodge_hs_oduya_hargreaves_deepone: [/own name/, /Delphine was the one posting as DeepOne, on Ravi's login/],
+        lodge_hs_hargreaves_menon_codex: [/doesn't/, /Mei Lin was mistaken/],
+    };
+    for (const [id, pats] of Object.entries(must)) for (const p of pats) assert.match(facts[id].debriefText, p, id);
+    assert.doesNotMatch(facts.lodge_hs_oduya_hargreaves_deepone.debriefText, /account was Delphine's own/);
+});
+
 test('parity: three items about each suspect, and the four lies are about four different suspects', () => {
     for (const s of ix.ded.suspects) assert.equal(items.filter((i) => i.suspect === s).length, 3, s);
     const subjLies = Object.keys(LIES).map((id) => items.find((i) => i.id === id).suspect);
@@ -117,15 +128,34 @@ test('H8 and H10 name slice H corrections: the bar receipt and the forum printou
     assert.ok(routes('lodge_hargreaves_online').includes('t_lodge_31'), 'forum printout');
 });
 
-test('nothing grants a hearsay item yet: no trigger, route, ink or mapping names one (slice F adds the grants)', () => {
+// Slice F deletes this test and the osint.rb downgrade it pins (MISTAKES_COST_INFO_PLAN slice F checklist).
+test('all fifteen hearsay items are ungranted, or all fifteen are granted: a half-granted state fails (slice F adds the grants)', () => {
     const ids = items.map((i) => i.id);
-    const blob = JSON.stringify({ triggers: sc.triggers, rooms: sc.rooms, deduction: sc.social.deduction, mappings: sc.eventMappings });
-    for (const id of ids) assert.ok(!blob.includes(id), `${id} appears in triggers, rooms or deduction`);
     const inkDir = join(root, 'scenarios/eh_lodge/ink');
-    for (const f of readdirSync(inkDir).filter((f) => /\.(ink|json)$/.test(f))) {
-        const src = readFileSync(join(inkDir, f), 'utf8');
-        for (const id of ids) assert.ok(!src.includes(id), `${f} names ${id}`);
-    }
+    const blobs = [JSON.stringify({ triggers: sc.triggers, rooms: sc.rooms, deduction: sc.social.deduction, mappings: sc.eventMappings })];
+    for (const f of readdirSync(inkDir).filter((f) => /\.(ink|json)$/.test(f))) blobs.push(readFileSync(join(inkDir, f), 'utf8'));
+    const granted = ids.filter((id) => blobs.some((b) => b.includes(id)));
+    assert.ok(granted.length === 0 || granted.length === 15,
+        `${granted.length} of 15 hearsay items are granted; the osint.rb downgrade only allows none, so grant all fifteen or none (granted: ${granted.join(', ')})`);
+});
+
+test('pinning the osint.rb downgrade: ungranted eh_lodge hearsay warns, never errors (slice F reverts the downgrade and deletes this)', () => {
+    const rb = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      j = JSON.parse(STDIN.read)
+      one = ->(doc) { ValidateSocial.check(doc, repo_root: ${JSON.stringify(root)}, valid_item_types: nil, scenario_dir: ${JSON.stringify(join(root, 'scenarios/eh_lodge'))}) }
+      plain = Marshal.load(Marshal.dump(j))
+      plain['social']['intelFacts']['lodge_hs_kwame_quayle_tattoo'].delete('hearsay')
+      puts JSON.generate([one.(j), one.(plain)])`;
+    const v = spawnSync('ruby', ['-e', rb], { input: r.stdout, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(v.status, 0, v.stderr);
+    const [issues, plainIssues] = JSON.parse(v.stdout.trim().split('\n').pop());
+    const isErr = (i) => i.startsWith('\u274c');
+    const hs = (i) => i.includes('lodge_hs_');
+    assert.equal(issues.filter((i) => hs(i) && i.includes('hearsay that nothing grants yet') && !isErr(i)).length, 15, 'fifteen warnings');
+    assert.deepEqual(issues.filter((i) => hs(i) && isErr(i)), [], 'no hearsay error');
+    assert.deepEqual(issues.filter((i) => i.includes('is granted by nothing')), [], 'no granted-by-nothing error on the scenario');
+    // the downgrade is scoped to hearsay: the same fact without its hearsay block is still an error
+    assert.ok(plainIssues.some((i) => isErr(i) && i.includes("'lodge_hs_kwame_quayle_tattoo' is granted by nothing")), 'a plain ungranted fact still errors');
 });
 
 test('the old truth rule is reworded in the lodge ink headers: confirmed sources and the narrator only', () => {
@@ -133,13 +163,15 @@ test('the old truth rule is reworded in the lodge ink headers: confirmed sources
     for (const f of readdirSync(inkDir).filter((f) => /^ded_l_.*\.ink$/.test(f))) {
         const src = readFileSync(join(inkDir, f), 'utf8');
         if (!/Truth rule/.test(src)) continue;
-        assert.match(src, /Truth rule \(S12, amended by the mistakes-cost plan 6\.1: only a confirmed source or the narrator never states anything false; hearsay is reported speech and may be false\)/, f);
+        assert.match(src, /Truth rule \(S12 as amended by MCI 6\.1\): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false\./, f);
     }
 });
 
 test('D2: no lie is corrected only from its own speaker\'s container (a caught lie is not a guilt tell)', () => {
-    const LIAR = { lodge_hs_quayle_oduya_own_name: 'quayle', lodge_hs_menon_wrona_vestry: 'menon',
-        lodge_hs_oduya_hargreaves_deepone: 'oduya', lodge_hs_hargreaves_menon_codex: 'hargreaves' };
+    // Explicit liar -> that liar's own bag (a container id, not a substring match).
+    const LIAR = { lodge_hs_quayle_oduya_own_name: 'lodge_quayle_handbag', lodge_hs_menon_wrona_vestry: 'lodge_menon_bag',
+        lodge_hs_oduya_hargreaves_deepone: 'lodge_oduya_briefcase', lodge_hs_hargreaves_menon_codex: 'lodge_hargreaves_tote' };
+    for (const [id, cont] of Object.entries(LIAR)) assert.ok(ix.containers.has(cont), `${id}: container ${cont} exists`);
     const tampers = A.tamperHands(ix);
     const severe = A.makeHand('both', tampers.both, A.closures(ix).find((c) => c.id === 'all_talk'));
     for (const [id, cell] of Object.entries(LIES)) {
@@ -147,9 +179,9 @@ test('D2: no lie is corrected only from its own speaker\'s container (a caught l
             if (route.via !== 'trigger') return false;
             const t = ix.triggers.get(route.id);
             const c = t && t.where && t.where.itemId ? ix.containers.get(t.where.itemId) : null;
-            return !!c && c.obj.toLowerCase().includes(LIAR[id]);
+            return !!c && c.obj === LIAR[id];
         };
         const others = A.factOptions(ix, cell, severe).filter((o) => o.route.via !== 'npc' && !ownedByLiar(o.route));
-        assert.ok(others.length > 0, `${id}: ${cell} has a talk-free route outside ${LIAR[id]}'s own container (severe hand)`);
+        assert.ok(others.length > 0, `${id}: ${cell} has a talk-free route outside ${LIAR[id]} (severe hand)`);
     }
 });

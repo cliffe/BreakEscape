@@ -62,7 +62,7 @@ From `reviews/P10_BL_RESULTS.md` and `reviews/final_R1.md`; each is a build chec
 | Flag cues on logs | The door controller and the vestry panel are ops-log with `flagCue: true`; a cell that waits on a flag says so in the log | §3, §6.2 |
 | Every clue findable | Every one of the 17 cells has at least two routes, one of them reachable without the lockpick; a scripted run reaches all 17 (§19 slice L9); contained clue notes are `takeable: true` | §5, §19 |
 | No early close | "Go below" is never on the handler's opening knot; it appears once the player has made one call (any of the server counts above 0), or once the tide has passed its `rite` threshold; always with its confirm. Rev 8 (m6): the 9-cell condition is cut, because no global counts the cells held | §8.2 |
-| Truth-only grants | A grant sits only on a true thing seen or said truly: a "show me", a gossip topic, a record, a device's contents. A claim, a lie or a rumour never grants (S12) | §5 |
+| Truth-only grants | A grant sits only on a true thing seen or said truly: a "show me", a gossip topic, a record, a device's contents. A claim, a lie or a rumour never grants a cell (S12). Amended by the mistakes-cost plan 6.1: no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false, and never carries a `deduction` block | §5 |
 | Mechanics parity | Every new tool and topic has the same shape for all five: one gossip topic each (the same gate), the same raffle card and interest weight, the same first-punch confirm, the same fridge numbers | §2.2, §6.4 |
 | The nudge must not lean | The nudge's "how" line (count or card) is checked per suspect in the persona run: a guilty and an innocent each get both kinds somewhere in the play matrix | §19 |
 | A narrated true clue can read as a lean | The handler never recites a profile rule over a clue ("There's only one"); the sigil knot asks "What do you want to do?" (final_R1 R1-F6) | §8.3 |
@@ -392,6 +392,7 @@ printed post, a handle someone admitted to, a thing carried), one `#grant_fact`.
   the innocent. Rev 7's ring, in which
   exactly the three innocents granted cult signs, is withdrawn, and with it the "harmless to the circle"
   sentence.
+- **Truth (S12, L-Q7), amended by the mistakes-cost plan 6.1:** no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false (a hearsay item never grants a cell). The text below is the original rule, which now holds for confirmed sources only.
 - **Truth (S12, L-Q7).** A cultist's line is true, and only a true line grants. Authoring rule: no suspect
   states a falsehood as fact; a denial is written as an evasion ("I couldn't say"), never as a false
   statement, so the rule also holds under the stricter reading "an NPC who lies never grants".

@@ -4,7 +4,7 @@
 // (grants one true thing seen); one gossip topic about another member (open once one small-talk topic
 // is asked, still open when wary or named); one refusal ("What's in the bag?"); a favour ask and
 // hand-over; a trust beat; an accusation (ask, then a confirm with "Not yet" first); a wary greeting and
-// a wary show-me line. Truth rule (S12, amended by the mistakes-cost plan 6.1: only a confirmed source or the narrator never states anything false; hearsay is reported speech and may be false): she states nothing false as fact; every grant sits on a true
+// a wary show-me line. Truth rule (S12 as amended by MCI 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. Every cell grant sits on a true
 // thing seen or heard. DL8: show-me and gossip grants are gated only on se_intel_<fact> and
 // ded_l_quayle_questions. Her show-me: the wave tattoo. Her gossip: Oduya's DeepOne (§5.1 ring).
 // ded_l_quayle_wary is set by the scenario when she catches the player at her post. Once named, she stays
