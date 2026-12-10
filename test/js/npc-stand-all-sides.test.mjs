@@ -82,3 +82,14 @@ test('wallClear filters cells', () => {
 test('missing grid or feet: null, no throw', () => {
     assert.equal(npcStandPointAllSides({ stand: null, feet: null, centre: npc, radius: 32, grid: null, bounds: null, inReach: () => true }), null);
 });
+
+test('berth: cells in the NPC berth (no path to a goal there) are never chosen', () => {
+    const { grid, stand, feet } = setup({ x: cellC(20), y: cellC(8) });
+    // The berth round her body covers the cells beside her, rows 19-22
+    const berth = [{ cx1: 17, cy1: 19, cx2: 23, cy2: 22 }];
+    const r = npcStandPointAllSides({ stand, feet, centre: npc, radius: 32, grid, bounds, inReach: reach(npc, 2), berth });
+    assert.ok(r);
+    const cx = Math.floor(r.x / STEP), cy = Math.floor(r.y / STEP);
+    assert.ok(!(cx >= 17 && cx <= 23 && cy >= 19 && cy <= 22), 'outside the berth');
+    assert.ok(Math.hypot(r.x - npc.x, r.y - npc.y) <= 30, 'still in reach');
+});

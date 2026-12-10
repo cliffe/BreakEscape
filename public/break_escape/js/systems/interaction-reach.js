@@ -743,17 +743,22 @@ export function npcStandPoint({ playerSprite, playerFootD = { x: 0, y: 0 }, npcC
  * @param {{minX:number,minY:number,cols:number,rows:number,step:number}} o.bounds
  * @param {function({x:number,y:number}): boolean} o.inReach - the talk would open from feet here (with the walk's slack)
  * @param {function({x:number,y:number}): boolean} [o.wallClear]
+ * @param {Array<{cx1:number,cy1:number,cx2:number,cy2:number}>} [o.berth] - cells the player's walk avoids round a
+ *   movable NPC body (npc-pathfinding.js _npcBerthBoxes). A goal inside one has no path, so such a cell is neither a
+ *   candidate nor a step on the way. The cell the feet stand in is never avoided, as the search does.
  * @returns {?{x:number,y:number}} a feet target, or null
  */
-export function npcStandPointAllSides({ stand, feet, centre, radius, grid, bounds, inReach, wallClear = () => true }) {
+export function npcStandPointAllSides({ stand, feet, centre, radius, grid, bounds, inReach, wallClear = () => true, berth = [] }) {
     if (!grid || !bounds || !feet || !centre) return null;
     const { minX, minY, cols, rows, step } = bounds;
-    const open = (cx, cy) => cx >= 0 && cy >= 0 && cx < cols && cy < rows && grid[cy]?.[cx] === 0;
     const cellOf = (x, y) => ({ cx: Math.floor((x - minX) / step), cy: Math.floor((y - minY) / step) });
+    const own = cellOf(feet.x, feet.y);
+    const avoided = (cx, cy) => !(cx === own.cx && cy === own.cy) && berth.some(b => cx >= b.cx1 && cx <= b.cx2 && cy >= b.cy1 && cy <= b.cy2);
+    const open = (cx, cy) => cx >= 0 && cy >= 0 && cx < cols && cy < rows && grid[cy]?.[cx] === 0 && !avoided(cx, cy);
     const centreOf = (cx, cy) => ({ x: minX + cx * step + step / 2, y: minY + cy * step + step / 2 });
     if (stand) {
         const sc = cellOf(stand.x, stand.y);
-        if (open(sc.cx, sc.cy)) return null;   // open floor: the line-based point is fine, unchanged
+        if (grid[sc.cy]?.[sc.cx] === 0) return null;   // open floor: the line-based point is fine, unchanged
     }
     // Every walkable cell near her that the talk accepts
     const want = new Map();

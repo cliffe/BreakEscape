@@ -1291,7 +1291,8 @@ const bridge = {
             };
             const run = (margin) => pfm?.worldGrid ? npcStandPointAllSides({
                 stand: null, feet: f, centre, radius: INTERACTION_RANGE, grid: pfm.worldGrid, bounds: pfm.worldGridBounds,
-                inReach: (c) => reachOk(c, margin), wallClear: (c) => wallClearFrom({ x: c.x, y: c.y, half: f.half }, targetSprite) }) : null;
+                inReach: (c) => reachOk(c, margin), wallClear: (c) => wallClearFrom({ x: c.x, y: c.y, half: f.half }, targetSprite),
+                berth: pfm._npcBerthBoxes?.() || [] }) : null;
             const alt = run(10) || run(2);
             if (alt) {
                 const m2 = await bridge.moveTo(alt.x, alt.y, { timeoutMs, pointer: false });

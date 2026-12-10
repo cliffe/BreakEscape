@@ -3323,7 +3323,8 @@ function npcStandAllSides(npc, stand, feet) {
     if (!pfm?.worldGrid || !pfm.worldGridBounds || !feet) return null;
     const run = (margin) => npcStandPointAllSides({
         stand, feet, centre: npcReachCentre(npc), radius: INTERACTION_RANGE, grid: pfm.worldGrid, bounds: pfm.worldGridBounds,
-        inReach: (c) => inReachFrom(c, npc, margin), wallClear: (c) => wallClearFrom({ x: c.x, y: c.y, half: feet.half }, npc) });
+        inReach: (c) => inReachFrom(c, npc, margin), wallClear: (c) => wallClearFrom({ x: c.x, y: c.y, half: feet.half }, npc),
+        berth: pfm._npcBerthBoxes?.() || [] });
     const sure = run(ARRIVAL_THRESHOLD + 2);
     if (sure) return sure;
     const near = run(2);
@@ -3352,6 +3353,7 @@ function walkTowardNpc(npc, { walkOnly = false } = {}) {
     // on the near side: search every side for the cell with the shortest real walk that is in talk range
     const alt = npcStandAllSides(npc, stand, feet);
     let arrival = null;
+    window.__npcStandAllSides = { line: { x: stand.x, y: stand.y }, alt: alt ? { x: alt.x, y: alt.y } : null };   // read-only proof hook
     if (alt) { stand = alt; arrival = alt.arrival || null; }
     if (arrival) movePlayerToPoint(stand.x, stand.y, { arrival }); else movePlayerToPoint(stand.x, stand.y);
     // Talk on arrival: her own room only (a far person of another room is only walked towards)
