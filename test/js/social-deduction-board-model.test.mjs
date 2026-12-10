@@ -1205,3 +1205,21 @@ test('BC3: notClause words a negated profile leaf; without it "no <label>" stays
     assert.match(whyLine(), /yes, not seen elsewhere at nine/);
     assert.match(whyLine((d) => { delete d.clues.seen_elsewhere.notClause; }), /yes, no seen elsewhere at nine/);
 });
+
+test('closedByList: a string or a list, and either global closes the route', () => {
+    assert.deepEqual(M.closedByList({}), []);
+    assert.deepEqual(M.closedByList({ closedBy: 'a' }), ['a']);
+    assert.deepEqual(M.closedByList({ closedBy: ['a', 'b'] }), ['a', 'b']);
+    const held = ['b_okoro_grievance'];
+    const spec = { suspects: { ded_b_okoro: { held, outcome: 'wrong_guilty' } }, heldNow: held };
+    const verdicts = { ded_b_okoro: { value: 'guilty', kind: 'final' } };
+    const route = { via: 'trigger', id: 't', place: 'the coat', closedBy: ['x_cold', 'x_refused'] };
+    for (const [globals, closed] of [[{}, false], [{ x_cold: true }, true], [{ x_refused: true }, true]]) {
+        const r = revealed('B', { ...spec, globals }, (s) => {
+            s.deduction.reveal.suspects.ded_b_okoro.settling = ['b_okoro_device'];
+            s.intelFacts.b_okoro_device.deduction.routes = [route];
+        });
+        const c = card(M.buildDebriefModel(r.social, r.globals, { verdicts, disclosed: true }), 'ded_b_okoro');
+        assert.equal(c.settling[0].closed, closed, JSON.stringify(globals));
+    }
+});

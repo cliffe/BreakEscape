@@ -342,3 +342,102 @@ test("a top-level trigger's condition may use '||' (no generic '||' warning); a 
   bad.triggers[0].condition = 'globalVars.a ||';
   assert.ok(only(lint(bad), 16).some((s) => /condition has an empty term/.test(s)));
 });
+
+// ---- DL48: the meaning of `influence`, `cascade` and `friend` (mistakes-cost plan, slice E) ----------------------
+
+const char = (s, friend, extra = []) => ({
+  channels: { person: `${s}_npc` },
+  influence: { global: `${s}_influence`, min: -100, max: 100, start: 0, rearmMargin: 10 },
+  ...(friend ? { friend } : {}),
+  thresholds: [
+    { id: 'wary', at: -20, effects: [{ type: 'setGlobal', global: `${s}_wary`, value: true }] },
+    { id: 'burned', at: -60, effects: [{ type: 'setGlobal', global: `${s}_burned`, value: true }, ...extra] },
+  ],
+});
+// A clean pair (ada and ben, each the other's friend; Ada's Burned cascades) and one influence trigger that uses
+// delta, window, cap and a string once.
+function influenceBase() {
+  const j = clone();
+  for (const s of ['ada', 'ben']) {
+    Object.assign(j.globalVariables, { [`${s}_influence`]: 0, [`${s}_wary`]: false, [`${s}_burned`]: false,
+      [`${s}_cascade_heard`]: false, [`${s}_caught_n`]: 0, [`${s}_caught_at`]: 0, [`${s}_recovered`]: false });
+  }
+  j.social = { characters: { ada: char('ada', 'ben', [{ type: 'cascade' }]), ben: char('ben', 'ada') } };
+  j.rooms.office.npcs = [...(j.rooms.office.npcs || []), { id: 'ada_npc', needs: {} }, { id: 'ben_npc', needs: {} }];
+  j.triggers.push({ id: 't_inf', on: 'global_variable_changed:ada_press', where: { value: true }, once: false,
+    actions: [{ type: 'influence', npc: 'ada', delta: -25, reason: 'press', window: 60, cap: 2, once: 'ada_recovered' }] });
+  return j;
+}
+const inf = (mutate) => { const j = influenceBase(); mutate(j); return j; };
+const act = (j) => j.triggers.find((t) => t.id === 't_inf').actions[0];
+const dl48 = (issues) => only(issues, 48);
+
+test('DL48: the clean pair and its influence trigger raise nothing', { skip }, () => {
+  assert.deepEqual(dl48(lint(influenceBase())), []);
+});
+
+test('DL48: npc must resolve to a character key or a channel npc id', { skip }, () => {
+  const [bad, byKey, byChannel] = lintAll([inf((j) => { act(j).npc = 'adda'; }), influenceBase(), inf((j) => { act(j).npc = 'ada_npc'; })]);
+  assert.ok(dl48(bad).some((s) => s.includes("npc 'adda' is not a social.characters entry")), bad.join('\n'));
+  assert.deepEqual(dl48(byKey), []);
+  assert.deepEqual(dl48(byChannel), []);
+});
+
+test('DL48: exactly one of delta and set', { skip }, () => {
+  const [both, neither, setOnly] = lintAll([
+    inf((j) => { act(j).set = 0; }),
+    inf((j) => { delete act(j).delta; }),
+    inf((j) => { delete act(j).delta; act(j).set = 0; }),
+  ]);
+  assert.ok(dl48(both).some((s) => s.includes('exactly one of `delta` and `set` (it has both)')), both.join('\n'));
+  assert.ok(dl48(neither).some((s) => s.includes('exactly one of `delta` and `set` (it has neither)')), neither.join('\n'));
+  assert.deepEqual(dl48(setOnly), []);
+});
+
+test('DL48: friend names another character, not itself, not a stranger', { skip }, () => {
+  const [stranger, self, ok] = lintAll([
+    inf((j) => { j.social.characters.ben.friend = 'nobody'; }),
+    inf((j) => { j.social.characters.ben.friend = 'ben'; }),
+    inf((j) => { delete j.social.characters.ben.friend; j.social.characters.ada.thresholds[1].effects.pop(); }),
+  ]);
+  assert.ok(dl48(stranger).some((s) => s.includes("characters.ben.friend 'nobody' is not a social.characters entry")), stranger.join('\n'));
+  assert.ok(dl48(self).some((s) => s.includes('characters.ben.friend names the character itself')), self.join('\n'));
+  assert.deepEqual(dl48(ok), [], 'no friend at all is fine (Kwame)');
+});
+
+test('DL48: once, caught_n, caught_at, cascade_heard and burned must be declared where the engine writes them', { skip }, () => {
+  const cases = [
+    ['a string once', (j) => { delete j.globalVariables.ada_recovered; }, "'ada_recovered'"],
+    ['once true (derived key)', (j) => { act(j).once = true; }, "'ada_once_press'"],
+    ['cap', (j) => { delete j.globalVariables.ada_caught_n; }, "'ada_caught_n'"],
+    ['window', (j) => { delete j.globalVariables.ada_caught_at; }, "'ada_caught_at'"],
+    ['a cascade target', (j) => { delete j.globalVariables.ben_cascade_heard; }, "'ben_cascade_heard'"],
+    ['a burned threshold', (j) => { delete j.globalVariables.ben_burned; }, "'ben_burned'"],
+  ];
+  const results = lintAll([...cases.map(([, m]) => inf(m)), inf((j) => { act(j).once = true; j.globalVariables.ada_once_press = false; })]);
+  cases.forEach(([name, , sub], i) => {
+    assert.ok(dl48(results[i]).some((s) => s.includes(sub) && s.includes('not declared')), `${name}: ${results[i].join('\n')}`);
+  });
+  assert.deepEqual(dl48(results[cases.length]), [], 'once true with its derived key declared passes');
+});
+
+test('DL48: a cascade needs a friend that is another character', { skip }, () => {
+  const [noFriend, ok, kwame] = lintAll([inf((j) => { delete j.social.characters.ada.friend; }), influenceBase(),
+    inf((j) => { delete j.social.characters.ben.friend; })]);
+  assert.ok(dl48(noFriend).some((s) => s.includes('has a cascade effect but no friend')), noFriend.join('\n'));
+  assert.ok(dl48(kwame).some((s) => s.includes("reaches 'ben', which has no `friend` of its own")), 'a friendless target is warned');
+  assert.deepEqual(dl48(ok), []);
+});
+
+test('DL48: a trigger on an NPC pickup warns when the NPC has no needs or needsHome; "needs": {} clears it', { skip }, () => {
+  const pick = (j) => j.triggers.push({ id: 't_pick', on: 'npc_picked_up:*', where: { npcId: 'ada_npc' }, once: false,
+    actions: [{ type: 'influence', npc: 'ada', set: 0, reason: 'thaw', once: 'ada_recovered' }] });
+  const [bare, withNeeds, home] = lintAll([
+    inf((j) => { pick(j); const n = j.rooms.office.npcs.find((x) => x.id === 'ada_npc'); n.interests = { coffee: 1 }; delete n.needs; }),
+    inf(pick),
+    inf((j) => { pick(j); const n = j.rooms.office.npcs.find((x) => x.id === 'ada_npc'); delete n.needs; n.needsHome = {}; }),
+  ]);
+  assert.ok(dl48(bare).some((s) => s.includes("relies on 'ada_npc' picking an item up") && s.includes('"needs": {}')), bare.join('\n'));
+  assert.deepEqual(dl48(withNeeds), []);
+  assert.deepEqual(dl48(home), []);
+});

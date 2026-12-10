@@ -400,3 +400,13 @@ test('uninstall removes every listener', () => {
     assert.equal(s.ran.length, 0);
     assert.equal(window.scenarioTriggers, undefined);
 });
+
+test('matchesWhere: prefix and present matchers', () => {
+    assert.equal(matchesWhere({ itemId: { prefix: 'lodge_lv_' } }, { itemId: 'lodge_lv_ada_1' }), true);
+    assert.equal(matchesWhere({ itemId: { prefix: 'lodge_lv_' } }, { itemId: 'other' }), false);
+    assert.equal(matchesWhere({ itemId: { prefix: 'lodge_lv_' } }, {}), false);
+    assert.equal(matchesWhere({ into: { present: false } }, { itemId: 'x' }), true);
+    assert.equal(matchesWhere({ into: { present: false } }, { into: 'box' }), false);
+    assert.equal(matchesWhere({ into: { present: true } }, { into: 'box' }), true);
+    assert.equal(matchesWhere({ into: { present: true } }, {}), false);
+});
