@@ -1,7 +1,7 @@
 # sis01_healthcare gate playtest 2026-12-11 (COMPLETE)
 
 ## STATUS
-COMPLETE: credits reached (game 21803, port 3414, Sonnet, blind). Scores: fun 4/5, pacing 3/5, goal clarity 4/5, teaching 5/5. Tasks: all required and all five optional tasks done (about 30 tasks across 6 objectives). Findings: B 0, M 2, m 10. Cleanup done.
+COMPLETE: credits reached (game 21803, port 3414, Sonnet, blind). Scores: fun 4/5, pacing 3/5, goal clarity 4/5, teaching 5/5. Tasks: all required and all five optional tasks done (about 30 tasks across 6 objectives). Findings: B 0, M 2 (M1 needs a one-driver repro), m 11. Cleanup done.
 
 HEAD at start c3e4466a4e, branch sis-gate-1211. Shots are in tmp/handover/sis01/gate_1211/shots/ (numbers 01-19 first tester, 20-30 second).
 
@@ -102,6 +102,13 @@ HEAD at start c3e4466a4e, branch sis-gate-1211. Shots are in tmp/handover/sis01/
 - The 72-hour ICO clock runs from awareness, and detail can follow in phases; patients are told when the risk is high.
 - Do not restore until the attacker is out; do not pay as a first move.
 - Known, accepted gaps that nobody revisits become the breach.
+
+## Addendum from the first tester (resumed run, same game)
+- Confound on M1 and the odd jumps: two drivers were sending commands to game 21803 at the same time (the first tester resumed on the coordinator's instruction while the second tester was running). Command replies lagged and arrived out of order, and the player jumped rooms between calls. At the backup console I sent one canvas tap at the Cloud tile (700,380) and then one at (290,400) while the other run was also clicking tiles. The "NAS selected, Cloud restored" result is therefore not clean evidence of an engine bug. Keep M1 as "needs a one-driver repro" (click NAS, Cloud, Tape, NAS, Confirm, alone). The Cloud tile consequence text I saw (shot 22_backup_cloud.png) was correct for Cloud (18 h, Monday 20:00, immutable).
+- Real tap-to-walk, first tester: David Osei `interact` from the south of the console opened the Backup Recovery Console, not David (two targets, no menu; the console sits beside him). Retrying from further away gave talk. Priya S. (dr_sharma) was the same: first `interact` from the north-west opened the Drug Library Integrity Terminal; after `moveToNear` to about 75 px south of her, `interact` opened her talk. Helen Carver and Dr Hartley: `interact` opened talk each time. Treat as m11: an NPC standing next to a console can lose the tap to the console (David, Priya). A student tapping the NPC from the wrong side may open the terminal instead.
+- Sever confirm (shot 24_sever.png) shows both authorisations ticked and "Both authorisations confirmed. Proceeding will honour CLAIM-HC-007". After YES, the objectives and Sarah's "So the link's cut" followed. warn_sarah was completed by the Sarah talk (stated that the library was tampered with).
+- Debrief by Priya matched the second tester's account; credits text I read: "Strong calls: 6 of 7", "Weakest call: how they got in. The phishing email and the stolen VPN login.", Ms Okafor (Bed 2) stable, "MONITORING RESTORED", "INCIDENT CONTAINED". Wall clock for the whole run was roughly 80 minutes of play across both testers.
+- Findings total with this addendum: B 0, M 2 (M1 needs one-driver repro), m 11.
 
 ## Cleanup
 Done at the end of the run (see final message).
