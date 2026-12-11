@@ -42,7 +42,7 @@ const evt = (value, extra = {}) => ({ value, ...extra });
 const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterling: 2, danny_foster: 1 };
 // R1 fixes (7 Dec) appended HaX 77-79 (sold twin, Danny KO, list in the scene) and Terry 12 (fate-set reload twin).
 // Slice 3 (7 Dec) appended HaX 80 (sold, Danny KO twin) and Terry 13 (fate-set show-him twin).
-const NEW = { agent_0x99: 14, closing_debrief: 7, terry_mott: 12, victoria_sterling: 2, danny_foster: 1 };
+const NEW = { agent_0x99: 16, closing_debrief: 7, terry_mott: 13, victoria_sterling: 2, danny_foster: 1 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -485,7 +485,7 @@ test('chain: the lie, 20 s, Sterling alerted, the clock armed by the fourth flag
     assert.equal(r.globals.sterling_clock_armed, true);
     r.tick(21000 + 7 * MIN); assert.equal(r.globals.sterling_gone, false);
     r.tick(21000 + 9 * MIN); assert.equal(r.globals.sterling_gone, true);
-    assert.ok(r.texts().some(x => /Sterling's gone/.test(x)));
+    assert.ok(r.texts().some(x => /got away/.test(x)));
     assert.ok(!r.said.some(x => x.skip === 'victoria_choice_made'));
 });
 test('chain: Sterling already knocked out when the lie is told: no alert, no clock, no car text (M2)', () => {
@@ -512,4 +512,63 @@ test('chain: Sterling\'s fate is settled during the 8 minutes: her timer is canc
     r.set('victoria_fate', 'taken');
     assert.equal(r.cancelled('sterling_leaves'), true);
     r.tick(30 * MIN); assert.equal(r.globals.sterling_gone, false);
+});
+
+// ---- Pre-deploy m03 fix (11 Dec): warning beat, escape bark, decode_directive close
+test('predeploy: the warning timer sits two minutes before the leave timer, hidden, and HaX answers it', () => {
+    const w = sc.timers.find(t => t.id === 'sterling_warning'), l = sc.timers.find(t => t.id === 'sterling_leaves');
+    assert.equal(w.startOnGlobal, l.startOnGlobal); assert.equal(w.cancelOnGlobal, l.cancelOnGlobal);
+    assert.equal(l.delayMs - w.delayMs, 120000); assert.equal(w.showCountdown, false);
+    assert.deepEqual(w.setGlobal, { sterling_time_short: true });
+    const i = npcs.agent_0x99.eventMappings.findIndex(m => m.eventPattern === 'global_variable_changed:sterling_time_short');
+    assert.ok(i >= 80, 'appended last');
+    assert.equal(fires('agent_0x99', i, evt(true), { victoria_fate: '' }), true);
+    assert.equal(fires('agent_0x99', i, evt(true), { victoria_fate: 'ko' }), false);
+    assert.equal(fires('agent_0x99', i, evt(true), { sterling_gone: true }), false);
+});
+test('predeploy: the warning is not held by a chat, so a long chat cannot swallow it or move the deadline', () => {
+    const w = sc.timers.find(t => t.id === 'sterling_warning'), l = sc.timers.find(t => t.id === 'sterling_leaves');
+    assert.ok(!w.waitUntilIdle, 'warning fires on time');
+    assert.equal(l.waitUntilIdle, true, 'the leave timer is still held while a chat is open');
+});
+test('chain: warning at 6 min, HaX text, gone at 8 min; a chat open from 5.5 to 9 min holds only the leave, never the warning', () => {
+    const r = rig({ clone_call_done: true });
+    r.set('terry_to_sterling', true); r.tick(21000);
+    r.set('night_confrontation_ready', true);
+    assert.equal(r.globals.sterling_clock_armed, true);
+    r.tick(21000 + 5 * MIN); assert.equal(r.globals.sterling_time_short, false);
+    assert.ok(!r.texts().some(x => /car door open/.test(x)));
+    r.tick(21000 + 6.5 * MIN);
+    assert.equal(r.globals.sterling_time_short, true);
+    assert.equal(r.texts().filter(x => /car door open/.test(x)).length, 1);
+    assert.equal(r.globals.sterling_gone, false);
+    // a chat is open past the deadline: the leave timer waits, with the warning already given
+    window.MinigameFramework = { isOpen: (s) => s === 'person-chat', currentMinigame: { _ending: false } };
+    try {
+        r.tick(21000 + 9 * MIN); assert.equal(r.globals.sterling_gone, false, 'held while the chat is open');
+    } finally { window.MinigameFramework = undefined; }
+    r.tick(21000 + 9.1 * MIN); assert.equal(r.globals.sterling_gone, true, 'fires on the first idle frame');
+    assert.equal(r.texts().filter(x => /car door open/.test(x)).length, 1, 'the warning is not repeated');
+    assert.ok(r.texts().some(x => /got away/.test(x)));
+});
+test('predeploy: HaX warning reports only what the car sees outside, and names no room or route', () => {
+    const m = npcs.agent_0x99.eventMappings.find(m => m.eventPattern === 'global_variable_changed:sterling_time_short');
+    const t = m.sendTimedMessage.message;
+    assert.match(t, /driver/); assert.match(t, /out front/);
+    assert.doesNotMatch(t, /office|desk|coat|bag|inside|upstairs|corridor|conference|lift|stairs/i);
+});
+test('predeploy: decode_directive is skipped at the debrief only when the drive was found and not decoded', () => {
+    const i = npcs.agent_0x99.eventMappings.findIndex(m => m.skipTask === 'decode_directive');
+    assert.ok(i >= 80);
+    assert.equal(fires('agent_0x99', i, evt(true), { usb_seen: true }), true);
+    assert.equal(fires('agent_0x99', i, evt(true), { usb_seen: true, directive_decoded: true }), false);
+    assert.equal(fires('agent_0x99', i, evt(true), {}), false);
+    assert.equal(fires('agent_0x99', i, evt(false), { usb_seen: true }), false);
+});
+test('predeploy: Terry says she has driven off, only while he is on his feet', () => {
+    const i = npcs.terry_mott.eventMappings.findIndex(m => /car pulling out/.test(m.bark || ''));
+    assert.ok(i >= 13);
+    assert.equal(fires('terry_mott', i, evt(true), {}), true);
+    assert.equal(fires('terry_mott', i, evt(true), { guard_attacking: true }), false, 'not mid-chase');
+    assert.equal(fires('terry_mott', i, evt(true), { guard_knocked_out: true }), false);
 });
