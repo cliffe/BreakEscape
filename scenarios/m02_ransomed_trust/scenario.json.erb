@@ -2119,6 +2119,17 @@ ops_escrow_bed4 = [
             {
               "eventPattern": "room_entered:hospital_ward",
               "setGlobal": { "in_hospital_ward": true }
+            },
+<%# Predeploy fix: Gary's spare and the staff-room spare are two sources of the one blank pass. A player who
+    already holds Gary's finds the wrapped one pointless and ends up with the pass twice in the inventory, so
+    the second is taken back. The other order is covered in Gary's ink (the pass option retires once held).
+    Appended last: eventMappings are indexed. %>
+            {
+              "eventPattern": "item_picked_up:id_badge",
+              "condition": "data.itemId === 'contractor_lanyard' && globalVars.gary_lanyard_issued === true",
+              "actions": [
+                { "type": "remove_item", "item": "contractor_lanyard" }
+              ]
             }
           ]
         }
@@ -4713,7 +4724,7 @@ ops_escrow_bed4 = [
           "position": "as-type:directory_sign",
           "takeable": false,
           "readable": true,
-          "text": "ST. CATHERINE'S -- CORRIDOR DIRECTORY\n\nNight Handover Room\nnorth off this corridor\n\nBoardroom\nthrough Handover, west (KEYPAD -- code held in the CTO's office)\n\nExecutive / CTO\nthrough Handover, north\n\nIT Systems\nthrough Handover, east (OVERRIDE KEY)\n\nSecurity Office\nwest end of this corridor\n\nServer Room\nthrough Security Office (RESTRICTED)\n\nWard 3 (Critical Care)\ndown the ward link, south\n\nEmergency Store\nfar end of Ward 3\n\nReception\nthrough Ward 3, ward approach\n\nHandwritten underneath, in biro: \"Overrides at reception. Sign them out. DO NOT PROP DOORS.\"",
+          "text": "ST. CATHERINE'S -- CORRIDOR DIRECTORY\n\nNight Handover Room\nnorth off this corridor\n\nBoardroom\nthrough Handover, west (KEYPAD -- code held in the CTO's office)\n\nExecutive / CTO\nthrough Handover, north\n\nIT Systems\nthrough Handover, east (OVERRIDE KEY)\n\nSecurity Office\nwest end of this corridor\n\nServer Room\nthrough Security Office (RESTRICTED)\n\nWard 3 (Critical Care)\nsouth down the ward link, then east\n\nEmergency Store\nfar end of Ward 3, east\n\nReception\nthrough Ward 3, then south by the ward approach\n\nHandwritten underneath, in biro: \"Overrides at reception. Sign them out. DO NOT PROP DOORS.\"",
           "observations": "The corridor directory. Somebody has added the state of the access control system underneath in biro.",
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "map_orientation_and_confirmation_that_overrides_live_at_reception"
