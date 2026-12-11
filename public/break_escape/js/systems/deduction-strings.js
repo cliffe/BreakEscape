@@ -21,7 +21,7 @@ export const OVERRIDABLE_KEYS = [
     // BF-E2 (showcase fixes E2-a): a mission can rename the two call buttons
     'makeCall', 'confirmCall', 'clueAlreadyHeld',
     // MCI J (m2): a route object's examine line once everything it offers is held
-    'routeHeld',
+    'routeHeld', 'routeFaded',
     // BF-R3 (R3-E1): the grid counts heading and the summary nudge line
     'countsHeadingGrid', 'nudgeSummary',
     // LODGE_FIX_PLAN L E4/E5: the debrief's no-profile truth line and the held/why headings, with the empty-held line
@@ -143,6 +143,7 @@ const TABLE = {
     boardIntro: 'Check each suspect against what to look for. Mark everyone, then make the call below.',
     clueAlreadyHeld: 'Noted: already in your case file.',
     routeHeld: "Nothing here you don't already have.",
+    routeFaded: 'The trace here has been destroyed.',
     // truth and early calls (debrief)
     truthGuilty: 'The evidence says: <noun> (matched the <profile label> profile)',
     truthGuiltyOne: 'The evidence says: <noun> (matched the profile)',

@@ -974,7 +974,10 @@ export class PasswordMinigame extends MinigameScene {
         // In the PC monitor (UX slice 2c) the monitor is the frame: no device picture above it,
         // no second bezel, and the post-it is on the monitor's chin (mountPcMonitor)
         const inMonitor = !!this.pcMonitor;
-        const observations = imageData?.observations || '';
+        // A route object's resolved line (preview, held or faded, MCI J2) replaces the raw observations, in the same
+        // note element the other minigames use; it is set as text after the markup is built
+        const routeInfo = typeof this.params.routeInfo === 'string' ? this.params.routeInfo : '';
+        const observations = routeInfo ? '' : (imageData?.observations || '');
         // The PC's OS has one button look (R2 M1): the theme's thin skin (css/pc-monitor.css)
         const osBtn = inMonitor ? ' pc-os-btn' : '';
         const keyboardToggle = this.gameData.showKeyboard ? `
@@ -991,12 +994,13 @@ export class PasswordMinigame extends MinigameScene {
                              class="password-image">
                         <div class="password-info">
                             <h4>${escapeHtml(displayDashes(imageData.deviceName))}</h4>
-                            <p>${escapeHtml(displayDashes(imageData.observations))}</p>
+                            ${routeInfo ? '<p role="note" data-route-info></p>' : `<p>${escapeHtml(displayDashes(imageData.observations))}</p>`}
                         </div>
                     </div>
                 ` : ''}
                 <div class="${inMonitor ? 'pc-lock-screen' : 'monitor-bezel'}">
                     <div class="${inMonitor ? 'pc-lock-panel' : 'monitor-screen'}">
+                        ${inMonitor && routeInfo ? '<div class="pc-screen-note" role="note" data-route-info></div>' : ''}
                         ${inMonitor && observations ? `<div class="pc-screen-note">${escapeHtml(displayDashes(observations))}</div>` : ''}
                         <div class="password-input-container">
                             ${promptTitle ? `<div class="password-prompt-title">${escapeHtml(displayDashes(promptTitle))}</div>` : ''}
@@ -1108,6 +1112,8 @@ export class PasswordMinigame extends MinigameScene {
         const tagText = (selector, cls) => this.gameContainer.querySelector(selector)?.classList.add(cls);
         tagText('.password-info h4', 'password-info-name');
         tagText('.password-info p', 'password-info-text');
+        // The route line goes in as plain text, never markup
+        if (routeInfo) this.gameContainer.querySelectorAll('[data-route-info]').forEach((n) => { n.textContent = routeInfo; });
         tagText('.password-input-container label', 'password-field-label');
 
         // Get references to important elements

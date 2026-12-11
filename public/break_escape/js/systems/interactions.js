@@ -14,10 +14,7 @@ import { applyActions } from './apply-actions.js';
 // Namespace import: harnesses stub apply-actions.js with applyActions only, and the gated
 // plant's helpers (sendGatedRemove and the two in-flight sets) are read tolerantly.
 import * as applyActionsModule from './apply-actions.js';
-import { resolveObjectField } from '../utils/conditional-text.js';
-// A route object (the server marks it) shows its resolved observations, the preview or the held line, inside a minigame
-// that would otherwise skip them; any other object shows nothing.
-const routeInfoOf = (data) => (data && data.routeObject === true ? String(resolveObjectField(data, 'observations', '') || '') : '');
+import { resolveObjectField, routeInfoOf } from '../utils/conditional-text.js';
 import { requiresItemHint } from './requires-item-hint.js';
 // Namespace import: test harnesses stub this module with requiresItemHint only, and a
 // namespace import tolerates the missing requiresItemConditionRefusal there.

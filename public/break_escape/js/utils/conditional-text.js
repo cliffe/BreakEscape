@@ -121,8 +121,28 @@ export function routeObjectHeld(data) {
     return !!(ids && typeof ids.has === 'function' && typeof data.id === 'string' && ids.has(data.id));
 }
 
+/** The line a route object shows once a tamper destroyed the last cell it could still give (MCI J2). A mission can override it: deduction strings key `routeFaded`. */
+export const ROUTE_FADED_TEXT = 'The trace here has been destroyed.';
+
+/**
+ * True when the server says the object's remaining cells were all destroyed by a tamper (`routeFaded: true` in the
+ * bootstrap or room payload; a sync answer lists the ids it just destroyed, kept in window.routeFadedIds). Held wins
+ * over faded, and `routeFaded: false` on a copy (an item in the tray) switches it off.
+ */
+export function routeObjectFaded(data) {
+    // `routeHeld: false` marks the tray copy (examineTextFor), which never shows a route line either
+    if (!data || data.routeFaded === false || data.routeHeld === false || routeObjectHeld(data)) return false;
+    if (data.routeFaded === true) return true;
+    const ids = typeof window !== 'undefined' ? window.routeFadedIds : null;
+    return !!(ids && typeof ids.has === 'function' && typeof data.id === 'string' && ids.has(data.id));
+}
+
 export function resolveObjectField(data, fieldName, fallbackValue = null, globalVars = null) {
     const vars = globalVars || window.gameState?.globalVariables || {};
+    // Same default rule as the held line: an object with its own observationVariants keeps them
+    if (fieldName === 'observations' && routeObjectFaded(data) && !(Array.isArray(data.observationVariants) && data.observationVariants.length)) {
+        return (typeof window !== 'undefined' && window.deductionStrings?.routeFaded) || ROUTE_FADED_TEXT;
+    }
     // The held line is a default: an object that has its own observationVariants keeps them (the author chose the wording)
     if (fieldName === 'observations' && routeObjectHeld(data) && !(Array.isArray(data.observationVariants) && data.observationVariants.length)) {
         return (typeof window !== 'undefined' && window.deductionStrings?.routeHeld) || ROUTE_HELD_TEXT;
@@ -130,4 +150,12 @@ export function resolveObjectField(data, fieldName, fallbackValue = null, global
     const baseValue = data?.[fieldName] ?? fallbackValue;
     const variantsFieldName = fieldName === 'observations' ? 'observationVariants' : `${fieldName}Variants`;
     return resolveConditionalText(baseValue, data?.[variantsFieldName], vars);
+}
+
+/**
+ * A route object (the server marks it `routeObject: true`) shows its resolved observations, the "may show" preview, the
+ * held line or the faded line, inside a minigame that would otherwise skip them. Any other object gives ''.
+ */
+export function routeInfoOf(data) {
+    return data && data.routeObject === true ? String(resolveObjectField(data, 'observations', '') || '') : '';
 }

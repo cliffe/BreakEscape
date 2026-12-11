@@ -10,10 +10,7 @@ import { generateKeyCutsForLock, doesKeyMatchLock, PREDEFINED_LOCK_CONFIGS } fro
 import KeyCutCalculator from '../utils/key-cut-calculator.js';
 import { catchLockpickInView } from './lockpick-catch.js';
 import { keypadTitle } from '../utils/lock-titles.js';
-import { resolveObjectField } from '../utils/conditional-text.js';
-// A route object (the server marks it) shows its resolved observations, the preview or the held line, inside a minigame
-// that would otherwise skip them; any other object shows nothing.
-const routeInfoOf = (data) => (data && data.routeObject === true ? String(resolveObjectField(data, 'observations', '') || '') : '');
+import { resolveObjectField, routeInfoOf } from '../utils/conditional-text.js';
 import { socialOverlayParams } from '../minigames/framework/social-overlay.js';
 import { startInboxTriageMinigame } from './triage-starter.js';
 import { withLockedHint, lockedHintDuration, getLockedHint } from '../utils/locked-hint.js';
@@ -620,6 +617,8 @@ export function startPinMinigame(lockable, type, correctPin, callback) {
         dustHint: typeof dustOption('dustHint') === 'string' ? dustOption('dustHint') : '',
         allowBackspace: true,
         lockable: lockable,
+        // A route object's preview, held or faded line (MCI J2): the lock screen would otherwise show the raw preview
+        routeInfo: routeInfoOf(lockable?.scenarioData),
         type: type, // Pass type for server validation
         onComplete: (success, result) => {
             if (success) {
