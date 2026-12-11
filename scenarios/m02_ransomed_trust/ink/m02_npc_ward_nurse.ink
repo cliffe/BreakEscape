@@ -332,7 +332,7 @@ Sister Doyle: The registrar worked out a risk per hour. Came and told me it at t
 
 Sister Doyle: I asked him not to say it again on my ward.
 
-Sister Doyle: IT keep a safe in the emergency store, the room off the far end of this ward, east. Gary said whatever's in it is the way back if the computers ever went.
+Sister Doyle: IT keep a safe in the emergency store, far end of this ward, east. Gary said whatever's in it is the way back.
 
 {showed_empathy:
     #complete_task:gather_pin_clues
