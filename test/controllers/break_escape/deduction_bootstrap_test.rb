@@ -72,14 +72,20 @@ module BreakEscape
       end
     end
 
-    test 'the skeleton is exact: one entry per cell in fact order, suspect and slot only' do
+    test 'the skeleton is exact: one entry per cell in fact order, suspect and slot only (plus gates where every route is closable)' do
       game = case_game
       skeleton = bootstrap(game).dig('social', 'deduction', 'skeleton')
       # fact order is the stored scenario's (jsonb keeps its own key order)
       assert_equal DeductionRoutes.cell_ids(game.reload.scenario_data), skeleton.keys
       assert_equal DeductionCaseScenario::CELLS.sort, skeleton.keys.sort
       assert_equal({ 'suspect' => 'ded_a', 'slot' => 'motive' }, skeleton['c_a_motive'])
-      assert(skeleton.values.all? { |v| v.keys.sort == %w[slot suspect] })
+      assert(skeleton.values.all? { |v| (v.keys - %w[gates]).sort == %w[slot suspect] })
+      facts = game.reload.scenario_data.dig('social', 'intelFacts')
+      skeleton.each do |id, v|
+        routes = facts.dig(id, 'deduction', 'routes') || []
+        closable = routes.any? && routes.all? { |r| Array(r['closedBy']).any? }
+        assert_equal closable, v.key?('gates'), "#{id}: gates only when every route is closable"
+      end
     end
 
     test 'unearned cells are absent from intelFacts and an earned cell is present with its deduction field' do

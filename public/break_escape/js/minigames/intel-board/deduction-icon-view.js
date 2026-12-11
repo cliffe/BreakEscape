@@ -220,9 +220,37 @@ function infoPanel(model) {
     return box;
 }
 
+// ---------------------------------------------------------------- mood, witnesses, leads
+
+// One look per concept: the chat influence bar's threshold marks (ui/influence-bar.js ICON_FOR) in the same band order
+// (wary, cold, burned), so the casebook pip and the bar show a band with the same icon and the same word.
+const MOOD_ICON = { friendly: 'mark-tick', cool: 'mark-question', wary: 'mark-question', cold: 'mark-cross', refuses: 'mark-cross', burned: 'mark-exclamation', reported: 'mark-exclamation' };
+
+/** The mood pip beside a name: a small chip (2px border, no radius) with the bar's mark icon and the word in the pixel font, an aria label with the name. */
+export function moodPipEl(mood) {
+    if (!mood) return null;
+    return h('span', { class: 'ded-mood', 'data-mood': mood.id, role: 'img', 'aria-label': mood.aria }, h('img', { class: 'ded-mood-dot', src: `${BASE}${MOOD_ICON[mood.id] || 'mark-question'}.png`, alt: '', 'aria-hidden': 'true' }), h('span', { class: 'ded-mood-word', 'aria-hidden': 'true', text: mood.word }));
+}
+
+/** The people who are not suspects but whose mood matters (the barman), once they have moved. */
+export function witnessesEl(model) {
+    if (!Array.isArray(model.witnesses) || !model.witnesses.length) return null;
+    return h('section', { class: 'ded-witnesses', 'data-control': 'witnesses' }, h('h4', { class: 'ded-h ded-witnesses-heading', text: model.witnessesHeading }),
+        h('ul', { class: 'ded-witnesses-list' }, model.witnesses.map((w) => h('li', { class: 'ded-witness', 'data-witness': w.id },
+            h('span', { class: 'ded-witness-name', text: w.name }), moodPipEl(w.mood)))));
+}
+
+/** Leads held, the ones whose cell you already hold last, tagged. */
+export function leadsEl(model) {
+    if (!Array.isArray(model.leads) || !model.leads.length) return null;
+    return h('section', { class: 'ded-leads', 'data-control': 'leads' }, h('h4', { class: 'ded-h ded-leads-heading', text: model.leadsHeading }),
+        h('ul', { class: 'ded-list ded-leads-list' }, model.leads.map((l) => h('li', { class: `ded-lead${l.have ? ' is-held' : ''}`, 'data-fact': l.fact, 'data-held': String(l.have) },
+            h('span', { class: 'ded-lead-text', text: l.label || l.text }), l.tag ? h('span', { class: 'ded-lead-tag', text: l.tag }) : null))));
+}
+
 // ---------------------------------------------------------------- tiles
 
-const STATE_OF = { found: 'shown', unknown: 'hidden', destroyed: 'destroyed' };
+const STATE_OF = { found: 'shown', unknown: 'hidden', destroyed: 'destroyed', out: 'out' };
 
 function tileEl(t, i, s, model, st, rerender, fitIdx) {
     const L = model.labels;
@@ -239,6 +267,9 @@ function tileEl(t, i, s, model, st, rerender, fitIdx) {
     } else if (t.state === 'destroyed') {
         b.appendChild(badgeImg('mark-cross', BASE));
         b.appendChild(h('span', { class: 'ded-cap', 'aria-hidden': 'true', text: 'x' }));
+    } else if (t.state === 'out') {
+        // out of reach: every route to it has closed. A crossed-out question mark, with the words for a screen reader
+        b.append(h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' }), h('span', { class: 'ded-cap ded-cap-out', 'aria-hidden': 'true', text: t.short || 'out' }));
     } else {
         b.append(h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' }), h('span', { class: 'ded-cap', 'aria-hidden': 'true', text: '?' }));
     }
@@ -515,7 +546,7 @@ export function renderIconBoard(root, model, handlers, st) {
         if (r.fits) fitLines.add(r.fits.profile);
         const card = h('li', { class: `ded-card ded-icon-row${r.full ? ' ded-card-full' : ''}${r.newlyFull ? ' is-pulse' : ''}${r.fits ? ' has-fit' : ''}`, 'data-suspect': s, 'data-full': String(r.full) });
         card.appendChild(h('div', { class: 'ded-card-head' }, headshot(s, handlers.social),
-            h('div', { class: 'ded-card-who' }, h('h3', { class: 'ded-name', text: sx.name }), sx.role ? h('p', { class: 'ded-role', text: sx.role, title: sx.role }) : null)));
+            h('div', { class: 'ded-card-who' }, h('div', { class: 'ded-name-row' }, h('h3', { class: 'ded-name', text: sx.name }), moodPipEl(sx.mood)), sx.role ? h('p', { class: 'ded-role', text: sx.role, title: sx.role }) : null)));
         if (r.full) {
             card.append(h('img', { class: 'ded-rowfull', src: `${DIR}row-full.png`, alt: '', 'aria-hidden': 'true' }), sr('ded-rowfull-text', r.fullText));
         }
@@ -589,12 +620,17 @@ export function renderIconBoard(root, model, handlers, st) {
         list.appendChild(card);
     }
     board.appendChild(list);
+    const witnessEl = witnessesEl(model);
+    if (witnessEl) board.appendChild(witnessEl);
+    const leadsSec = leadsEl(model);
+    if (leadsSec) board.appendChild(leadsSec);
     wrap.appendChild(board);
     for (const l of fitLines) { const el = keySec.querySelector(`.ded-key-body .ded-keyline[data-profile="${l}"]`); if (el) el.classList.add('is-fit'); }
 
     const foot = h('footer', { class: 'ded-foot' });
     const note = model.notesMarkedLine || model.notesLine;
     if (note) foot.appendChild(h('p', { class: 'ded-notes ded-footer-line', 'data-marked': String(!!model.notesMarkedLine) }, icon('pencil'), h('span', { text: note })));
+    if (model.reachLine) foot.appendChild(h('p', { class: 'ded-footer-line ded-reach-line', 'data-control': 'reach-line', text: model.reachLine }));
     if (model.footerLine) foot.appendChild(h('p', { class: 'ded-footer-line', text: model.footerLine }));
     if (model.canSubmit) {
         const b = h('button', { type: 'button', class: 'ded-btn ded-make-call', 'data-control': 'make-call', text: model.labels.makeCall });

@@ -41,6 +41,10 @@
     "se_intel_mci_ben_sign_1": false,
     "se_intel_mci_ada_sign_2": false,
     "se_intel_mci_ben_sign_2": false,
+    "se_intel_mci_ada_sign_3": false,
+    "se_intel_mci_ben_scar": false,
+    "se_intel_mci_lead_ben_scar": false,
+    "se_intel_mci_lead_ada_register": false,
     "mci_ada_influence": 0,
     "mci_ada_latched": "",
     "mci_ada_wary": false,
@@ -256,7 +260,8 @@
             {
               "type": "grant_facts",
               "facts": [
-                "mci_ada_sign_1"
+                "mci_ada_sign_1",
+                "mci_lead_ben_scar"
               ],
               "place": "the staff photo"
             }
@@ -284,6 +289,7 @@
               "type": "grant_facts",
               "facts": [
                 "mci_ada_sign_2",
+                "mci_ada_sign_3",
                 "mci_ben_sign_1",
                 "mci_ben_sign_2"
               ],
@@ -802,6 +808,54 @@
             }
           ]
         }
+      },
+      "mci_ada_sign_3": {
+        "text": "The locker list has a brass key under Ada Quill's name.",
+        "label": "Ada: brass key",
+        "subject": "mci_ada",
+        "source": "mci_lockers",
+        "deduction": {
+          "suspect": "mci_ada",
+          "clue": "brasskey",
+          "routes": [
+            {
+              "via": "object",
+              "id": "mci_lockers",
+              "place": "the locker list"
+            }
+          ]
+        }
+      },
+      "mci_ben_scar": {
+        "text": "Gwen saw a scar across the back of Ben Rowe's hand.",
+        "label": "Ben: a hand scar",
+        "subject": "mci_ben",
+        "source": "mci_gwen",
+        "deduction": {
+          "suspect": "mci_ben",
+          "clue": "scar",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "mci_gwen",
+              "closedBy": ["mci_gwen_cold", "mci_gwen_refused"]
+            }
+          ]
+        }
+      },
+      "mci_lead_ben_scar": {
+        "text": "Gwen takes the cloakroom tickets, so she looks at everyone's hands.",
+        "label": "Ben: ask Gwen about hands",
+        "subject": "mci_ben",
+        "source": "ask_about",
+        "leadFor": "mci_ben_scar"
+      },
+      "mci_lead_ada_register": {
+        "text": "The hall register is kept on the table by the door.",
+        "label": "Ada: the hall register",
+        "subject": "mci_ada",
+        "source": "ask_about",
+        "leadFor": "mci_ada_where"
       }
     },
     "deduction": {
@@ -872,6 +926,22 @@
           "count": 1,
           "clause": "carries a hip flask"
         },
+        "brasskey": {
+          "icon": "key",
+          "short": "Brass key",
+          "slot": "sign",
+          "label": "a brass key",
+          "count": 1,
+          "clause": "has a brass key"
+        },
+        "scar": {
+          "icon": "coin",
+          "short": "Hand scar",
+          "slot": "sign",
+          "label": "a hand scar",
+          "count": 1,
+          "clause": "has a hand scar"
+        },
         "book": {
           "icon": "book",
           "short": "Ledger book",
@@ -906,6 +976,7 @@
         "mci_ada",
         "mci_ben"
       ],
+      "witnesses": ["mci_gwen"],
       "brief": {
         "source": "scenario_brief"
       },

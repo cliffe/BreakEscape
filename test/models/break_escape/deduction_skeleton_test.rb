@@ -33,7 +33,7 @@ module BreakEscape
         assert_equal DeductionRoutes.cell_ids(data), skeleton.keys
         assert_not_empty skeleton
         skeleton.each do |id, entry|
-          assert_equal %w[slot suspect], entry.keys.sort, id
+          assert_equal %w[slot suspect], (entry.keys - %w[gates]).sort, id
           clue = facts[id]['deduction']['clue']
           assert_nil facts[id]['deduction']['slot'], "#{id}: a fact's deduction names its clue, not a slot"
           assert_equal config['clues'][clue]['slot'], entry['slot'], id

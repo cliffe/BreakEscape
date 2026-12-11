@@ -331,3 +331,24 @@
     height: 15px;
     image-rendering: pixelated;
 }
+
+/* casebook (mistakes-cost plan 8): the mood pip, out-of-reach tiles, the footer's reach count, the witness strip and leads.
+   Pixel style only: 2px borders, VT323, no radius, no new art. A mood is a chip (a coloured square plus its word), never colour alone. */
+.ded-root .ded-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.ded-root .ded-mood { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; min-height: 24px; padding: 0 4px; border: 2px solid var(--ded-edge, #5a4632); background: var(--ded-paper, #fffaf0); color: var(--ded-ink, #2a2118); font-family: var(--se-font-readable); font-size: 16px; line-height: 1; text-transform: uppercase; letter-spacing: 1px; }
+.ded-root .ded-mood-dot { display: block; flex: 0 0 auto; width: 16px; height: 16px; image-rendering: pixelated; } /* the influence bar's 16px mark icons */
+.ded-root .ded-mood[data-mood="burned"], .ded-root .ded-mood[data-mood="reported"] { border: 2px solid var(--ded-accent, #b8362e); }
+.ded-root .ded-reach-line { color: var(--ded-accent, #b8362e); }
+.ded-root .ded-witnesses { margin: 8px 0 0; padding: 4px 8px; border: 2px solid var(--ded-edge, #5a4632); background: var(--ded-paper, #fffaf0); }
+.ded-root .ded-witnesses-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ded-root .ded-witness { display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; }
+/* the "more below" cue sits in the middle of the bottom edge: on a phone it moves to the corner and the footer keeps clear of it */
+@media (max-width: 700px) {
+    .ded-root .ded-more-cue { left: auto; right: 8px; margin-left: 0; }
+    .ded-root .ded-foot { padding-right: 64px; box-sizing: border-box; }
+}
+.ded-root .ded-leads { margin: 8px 0 0; padding: 4px 8px; border: 2px solid var(--ded-edge, #5a4632); background: var(--ded-paper, #fffaf0); }
+.ded-root .ded-leads-list { list-style: none; margin: 0; padding: 0; }
+.ded-root .ded-lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 2px 0; }
+.ded-root .ded-lead.is-held .ded-lead-text { color: #6b5a47; }
+.ded-root .ded-lead-tag { padding: 0 4px; border: 2px solid var(--ded-edge, #5a4632); font-family: var(--se-font-readable); text-transform: uppercase; letter-spacing: 1px; color: var(--ded-ink, #2a2118); }
