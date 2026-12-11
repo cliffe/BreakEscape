@@ -32,7 +32,7 @@ Thandiwe Moyo: Head down on a plan set.
 // Live reaction while visitor 3 (the hi-vis "inspector") is loose during the desk.
 // Plays only once he has been let in with a trust, and only before the kiosk save (not kit_defend_done).
 === ca12_let_in ===
-Thandiwe Moyo: That bloke in the hi-vis just let himself into the comms room. Did anyone actually book an inspection?
+Thandiwe Moyo: That bloke in the hi-vis let himself into the comms room. Did anyone actually book an inspection?
 -> bye
 
 === ca12 ===
