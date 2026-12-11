@@ -56,13 +56,23 @@ export async function run(page, bridge, mark, { narrowed = false } = {}) {
     return out;
   }, [RESTART_1]);
   mark('trim-log', trim);
+  // v3 fix: collapse the intro line and rule under the "Where they led" heading (display:none), and the haul section's second paragraph, so the heading, the haul section and card 1 fit one 2x window below a top caption
+  const intro = await page.evaluate(() => { const out = { head: false, hidden: 0 };
+    const hd = [...document.querySelectorAll('h1,h2,h3,h4')].find(e => /^\s*Where they led\s*$/i.test(e.innerText || ''));
+    const hz = [...document.querySelectorAll('h2,h3,h4')].find(e => /left for an attacker/i.test(e.innerText || ''));
+    if (hd && hz) { out.head = true; const stop = (e) => e === hz || (e.contains && e.contains(hz));
+      for (let e = hd.nextElementSibling; e && !stop(e); e = e.nextElementSibling) { e.style.setProperty('display', 'none', 'important'); out.hidden++; } }
+    const nx = [...document.querySelectorAll('li.aw-montage-beat, body *')].filter(e => (e.textContent || '').trim().startsWith('Next it comes back tomorrow') && ![...e.children].some(c => (c.textContent || '').trim().startsWith('Next it comes back tomorrow'))).pop();
+    if (nx) { nx.style.setProperty('display', 'none', 'important'); out.nextLineHidden = true; }
+    return out; });
+  mark('intro-hidden', intro);
   if (trim.some(t => t.err)) throw new Error('trim failed: ' + JSON.stringify(trim));
   await sleep(1500); mark('frame:reveal'); await sleep(4500); mark('frame:reveal-mid'); await sleep(1500);
-  // led_save shot: the card-1 shot is over, so hide the attacker section above the cards and card 1 (visibility, layout kept) and leave card 2 alone in the window
+  // led_save shot: the card-1 shot is over, so hide the attacker section above the cards and card 1 (display:none, so the space collapses and card 2 sits under the heading) and leave card 2 alone in the window
   const hid = await page.evaluate(() => { const li = document.querySelector('li.aw-montage-beat[data-beat="restart_prompt"]'); const out = { card1: false, haulHeads: 0, haulBoxes: 0 };
-    if (li) { li.style.setProperty('visibility', 'hidden', 'important'); out.card1 = true; }
+    if (li) { li.style.setProperty('display', 'none', 'important'); out.card1 = true; }
     const h = [...document.querySelectorAll('h2,h3,h4')].find(e => /left for an attacker/i.test(e.innerText || ''));
-    if (h) { out.haulHeads = 1; for (let e = h; e && !(e.querySelector && e.querySelector('li.aw-montage-beat')) && !(e.matches && e.matches('li.aw-montage-beat')); e = e.nextElementSibling) { e.style.setProperty('visibility', 'hidden', 'important'); if (e !== h) out.haulBoxes++; } }
+    if (h) { out.haulHeads = 1; for (let e = h; e && !(e.querySelector && e.querySelector('li.aw-montage-beat')) && !(e.matches && e.matches('li.aw-montage-beat')); e = e.nextElementSibling) { e.style.setProperty('display', 'none', 'important'); if (e !== h) out.haulBoxes++; } }
     return out; });
   mark('card1-hidden', hid); await sleep(6500);
   const left = await page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && /^Your call/i.test((e.innerText || '').trim()) && (e.innerText || '').length < 60).length);

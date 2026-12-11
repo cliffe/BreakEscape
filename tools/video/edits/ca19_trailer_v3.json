@@ -51,8 +51,8 @@
       },
       "source": {
         "file": "t03_choices_reveal.trimmed.mkv",
-        "in": 5.6,
-        "out": 9.3
+        "in": 5.7,
+        "out": 9.4
       },
       "audio": {
         "gain_db": -60
@@ -101,8 +101,8 @@
       },
       "source": {
         "file": "t03_choices_reveal.trimmed.mkv",
-        "in": 13.0,
-        "out": 19.2
+        "in": 13.12,
+        "out": 19.32
       },
       "audio": {
         "gain_db": -60
@@ -164,8 +164,8 @@
       },
       "source": {
         "file": "t03_choices_reveal.trimmed.mkv",
-        "in": 5.8,
-        "out": 10.2
+        "in": 5.9,
+        "out": 10.3
       },
       "audio": {
         "gain_db": -6
@@ -200,8 +200,8 @@
       },
       "source": {
         "file": "t03_choices_reveal.trimmed.mkv",
-        "in": 24.9,
-        "out": 29.4
+        "in": 25.05,
+        "out": 29.55
       },
       "audio": {
         "gain_db": -6
@@ -222,7 +222,7 @@
       "framing": {
         "16:9": {
           "cx": 0.5,
-          "cy": 0.41,
+          "cy": 0.38,
           "zoom": 2
         }
       },
@@ -240,8 +240,8 @@
       },
       "source": {
         "file": "t03_choices_reveal.trimmed.mkv",
-        "in": 19.3,
-        "out": 23.7
+        "in": 19.43,
+        "out": 23.83
       },
       "audio": {
         "gain_db": -6
@@ -276,8 +276,8 @@
       },
       "source": {
         "file": "t03_choices_reveal.trimmed.mkv",
-        "in": 32.3,
-        "out": 36.5
+        "in": 32.55,
+        "out": 36.75
       },
       "audio": {
         "gain_db": -6
@@ -298,7 +298,7 @@
       "framing": {
         "16:9": {
           "cx": 0.5,
-          "cy": 0.75,
+          "cy": 0.53,
           "zoom": 2
         }
       },

@@ -297,8 +297,8 @@
       },
       "source": {
         "file": "t03b_choices_reveal_narrow.trimmed.mkv",
-        "in": 24.91,
-        "out": 29.41
+        "in": 25.04,
+        "out": 29.54
       },
       "audio": {
         "gain_db": -6
@@ -324,7 +324,7 @@
         },
         "1:1": {
           "cx": 0.5,
-          "cy": 0.45,
+          "cy": 0.4,
           "zoom": 2
         },
         "16:9": {
@@ -447,8 +447,8 @@
       },
       "source": {
         "file": "t03b_choices_reveal_narrow.trimmed.mkv",
-        "in": 32.35,
-        "out": 36.55
+        "in": 32.55,
+        "out": 36.75
       },
       "audio": {
         "gain_db": -6
@@ -474,7 +474,7 @@
         },
         "1:1": {
           "cx": 0.5,
-          "cy": 0.75,
+          "cy": 0.555556,
           "zoom": 2
         },
         "16:9": {
