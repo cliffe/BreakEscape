@@ -564,7 +564,11 @@ I'm sending the ledger to Command tonight. The Architect signed off this sale to
 // (erb, revelation_heard mappings) waits until the call has played out.
 #set_global:revelation_heard:true
 ~ revelation_heard = true
-Finish up, then Sterling. And be careful. Reasonable as she sounds, she signed that invoice.
+{ sterling_gone:
+    Finish up. Sterling's gone, so take what evidence you can before you leave.
+- else:
+    Finish up, then Sterling. And be careful. Reasonable as she sounds, she signed that invoice.
+}
 #exit_conversation
 -> DONE
 
@@ -681,7 +685,7 @@ Sending the copy again. Check your kit.
 === extract_choices ===
 // lint: call-knot
 + [Bring me in.]
-    Side door, two minutes. Don't use the lobby.
+    Good. Walk out when you're ready. The team's outside.
     #complete_task:call_in_after_sweep
     -> extract_confirm
 + [Not yet. I'm still looking.]
@@ -713,7 +717,6 @@ Leave her to us.
 // lint: call-knot
 #speaker:agent_0x99
 #set_global:victoria_fate:escaped
-#complete_task:victoria_choice_made
 #set_global:victoria_choice_made:true
 ~ victoria_choice_made = true
 She won't get far. We've got enough to charge her.

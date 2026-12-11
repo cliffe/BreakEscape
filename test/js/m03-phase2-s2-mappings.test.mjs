@@ -201,11 +201,17 @@ test('closing_debrief arm mappings: only the later of alert and fourth flag arms
     for (const i of [x, y]) assert.equal(fires('closing_debrief', i, evt(true), { night_confrontation_ready: true, sterling_alerted: true, victoria_fate: 'ko' }), false);
     for (const i of [x, y]) assert.deepEqual(M('closing_debrief', i).setGlobal, { sterling_clock_armed: true });
 });
-test('closing_debrief sterling_gone: opens the call-in, does not skip the conclusion-aim task (ending-bypass F1)', () => {
+test('closing_debrief sterling_gone: opens the call-in; the later mapping skips only the non-last Face Sterling task (ending-bypass F1)', () => {
     const m = M('closing_debrief', 20);
     assert.equal(m.eventPattern, 'global_variable_changed:sterling_gone');
     assert.equal(m.skipTask, undefined); assert.equal(m.unlockTask, 'call_in_after_sweep');
     assert.equal(fires('closing_debrief', 20, evt(true)), true);
+    const sk = M('closing_debrief', 21);
+    assert.equal(sk.eventPattern, 'global_variable_changed:sterling_gone');
+    assert.equal(sk.skipTask, 'victoria_choice_made');
+    assert.equal(fires('closing_debrief', 21, evt(true), { victoria_choice_made: false }), true);
+    assert.equal(fires('closing_debrief', 21, evt(true), { victoria_choice_made: true }), false);
+    assert.equal(fires('closing_debrief', 21, evt(false)), false);
     const tasks = JSON.stringify(sc).match(/"taskId":\s*"(victoria_choice_made|call_in_after_sweep)"/g);
     assert.equal(tasks.length, 2);
     const call = JSON.stringify(sc).match(/"taskId":\s*"call_in_after_sweep"[^}]*"description":\s*"([^"]+)"/)[1];

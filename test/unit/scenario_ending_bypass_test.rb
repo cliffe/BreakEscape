@@ -45,6 +45,13 @@ module BreakEscape
                                    .flat_map { |a| Array(a['tasks']).map { |t| t['taskId'] } }.compact.to_set
     end
 
+    # The LAST task of each conclusion aim: settling it settles the aim, which concludes the mission.
+    # An earlier task may be skipped (m03 skips "Face Sterling" once she has left; hear_debrief ends the aim).
+    def last_conclusion_task_ids(scenario)
+      Array(scenario['objectives']).select { |a| a.is_a?(Hash) && a['missionConclusion'] }
+                                   .map { |a| Array(a['tasks']).last&.dig('taskId') }.compact.to_set
+    end
+
     def gate_task_ids(scenario)
       Array(scenario['objectives']).select { |a| a.is_a?(Hash) && a['missionConclusion'] }.flat_map do |a|
         req = a['concludeRequires']
@@ -99,7 +106,7 @@ module BreakEscape
       assert_operator files.size, :>, 100, 'expected to find the scenario corpus'
       bad = files.flat_map do |f|
         s = render_scenario(f)
-        concl = conclusion_task_ids(s)
+        concl = last_conclusion_task_ids(s)
         skips(f, s).select { |id, _| concl.include?(id) }.map { |id, where| "#{f.sub("#{ROOT}/", '')}: #{id} at #{where}" }
       end
       assert_empty bad, "Skipping a missionConclusion task ends the mission with no optional-objectives warning (objectives-manager.js skipTask). Complete it through the player instead:\n#{bad.join("\n")}"

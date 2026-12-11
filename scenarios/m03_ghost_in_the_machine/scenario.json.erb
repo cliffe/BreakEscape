@@ -1789,6 +1789,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === true",
               "onceOnly": true,
               "unlockTask": "call_in_after_sweep"
+            },
+            {
+              "_comment": "Blind m03 fix (c3e4), appended last: once Sterling has left by the clock there is no one to face, so 'Face Sterling in the conference room' is skipped and drops off the tracker and the ending overlay. It is not the aim's last task (hear_debrief is), so the skip cannot conclude the mission early (F1 test allows non-last conclusion-aim tasks). The call-in still sets the victoria_choice_made global, which launches the debrief.",
+              "eventPattern": "global_variable_changed:sterling_gone",
+              "condition": "value === true && globalVars.victoria_choice_made !== true",
+              "onceOnly": true,
+              "skipTask": "victoria_choice_made"
             }
           ]
         },
