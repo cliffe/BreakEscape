@@ -90,3 +90,15 @@ The take audio is truncated, not the edit. person-chat holds a voiced line for t
 - Render 16:9 running: BE_VIDEO_SCRATCH=scratchpad/render-v3x, log scratchpad/render-v3.log, output video_out/sis_conf/renders/sis_conf_v3_trailer_16x9.mp4.
 ### Next
 1. Wait for render; check loudness (-14 LUFS), frames at every join and in/out vs clips, contact sheet. 2. Stills (ffmpeg from render, PNG to video_out/sis_conf/stills_v3), review copy crf 26 1280 wide. 3. Page v3 from artifacts/sis_conf_cut_v2/index.html, key sis_conf_cut_v3, slug 6db9d0e6-9bdd-4d0f-843c-cd9d093f6567 (get_artifact for base_version, shared_live), publish_files with mp4, srt, stills. 4. INDEX.md, commit explicit paths (git add -f for tmp/handover).
+
+## STINT 9 (11 Dec): owner feedback on v3 (verdict: revise), not yet actioned (account switch)
+- Biggest: re-roll the TTS for the narrator line "Ransomware went through the Trust's network at quarter past ten last night. Up on Ward 7, the charge nurse is waiting for you." (edit json line ~108, brief_narr t20). TTS re-voices need no extra yes (owner, 22 Nov). Re-voice, re-record t20 if the take uses live audio, rebuild v4, render, republish at slug 6db9d0e6 (or a fresh page on the new account; source in artifacts/).
+- Owner asked for alternative Helen lines (current: "Morning. Helen Marsh, SCADA. You're the lot booked for the seven o'clock window on the grid PLC?"). Candidates from scenarios/sis02_energy/ink/npc_helen_marsh.ink, put on the v4 review page as a pick:
+  A (l.95) "There you are. Helen Marsh, SCADA. Every reading on that screen's normal, and I don't believe a word of it."
+  B (l.73-74) "Jay was on nights. His handover says 'uneventful'... That's what bothers me. On a charge cycle, something always moves."
+  C (l.166) "Fifty-one on the dial. Twenty-eight on my screen. One of them's lying to us. Which would you bet the hall on?"
+  D (l.216) "Real sensors wobble. That's somebody writing a number and holding it there. Over seven hours of it."
+  E (l.193) "If I'm wrong, that's half the site off the grid and a penalty every hour. If I'm right and we wait, we lose the hall."
+  F (l.259) "So nothing automatic will save that hall now. It's the ESD or nowt."
+  BE0 lean: A for the opening (hook plus name), E or C later if a second Helen beat fits.
+- Open v3 questions still unanswered: end-card names, masking backup clean copy and ext 4493, Noir music, montage end speed.
