@@ -59,9 +59,9 @@
 <% fb_deep_cooldown = 3500 %>   <%# attackCooldown (ms) of the deep ones; the engine default is 2000. A slugger swing takes 1650 ms (900 wind-up, 750 swing), so 3500 gives a rest of 1850 ms between swings instead of about 400. Deep ones hit hard but slowly: 7 a swing, and two at once come to 4.0 HP/s, the burst ceiling (3000 gave 4.67) %>
 <% fb_backfire_damage = 4 %>    <%# attackDamage of the two backfire figures (was 6; Part 5 run 1; 3 until the cult penalty, CULT_PENALTY_PLAN §2) %>
 <% fb_crowd_speed = 100 %>      <%# chaseSpeed of the doormen and figures (engine default 145; the player walks at 150): they can be seen coming and out-walked %>
-<% fb_dagon_hp = { 'dim' => 85, 'dim_start' => 55, 'waking' => 150, 'risen' => 260, 'stands' => 300 } %>  <%# Dagon boss fight (owner: "much more health, as a boss"; BE0 combat plan slice 5: 300 or more on the strongest tier for a 60-75 s fight with good play once the phases land). Old 45 (starts 30) / 80 / 140 / 160, now about x1.875 on every tier. Measured live under the current engine (tmp/handover/eh/proofs/dagon-hp): mashing F once punches land does about 20 HP/s to Dagon (jab 10, jab 10, cross 25; its swings are cancelled), so the strongest tier is about 15 s of landing punches until the phases, guarded style and poise arrive. %>
+<% fb_dagon_hp = { 'dim' => 85, 'dim_start' => 55, 'waking' => 168, 'risen' => 280, 'stands' => 320 } %>  <%# Dagon boss fight (owner: "much more health, as a boss"; BE0 combat plan slice 5: 300 or more on the strongest tier for a 60-75 s fight with good play once the phases land). Old 45 (starts 30) / 80 / 140 / 160, now about x1.875 on every tier. Measured live under the current engine (tmp/handover/eh/proofs/dagon-hp): mashing F once punches land does about 20 HP/s to Dagon (jab 10, jab 10, cross 25; its swings are cancelled), so the strongest tier is about 15 s of landing punches until the phases, guarded style and poise arrive. %>
 <% fb_stands_hp = fb_dagon_hp['stands'] %>        <%# maxHP of the strongest Dreamer tier (was 160, 200 before live run 2; now 300) %>
-<% fb_stands_damage = 6 %>      <%# its attackDamage (12 before live run 2, then 8; 6 is every waking tier's melee since Part 5 run 1) %>
+<% fb_stands_damage = 4 %>      <%# its attackDamage (12 before live run 2, then 8; 6 is every waking tier's melee since Part 5 run 1) %>
 <% fb_stands_rings = 1 %>       <%# rings per wave of that tier (was 2); 1 means one ward blocks the whole wave %>
 <%# Combat slice 7 (Dagon): phases, the boss bar, kept damage and the phase add. Every number is a first guess for the lodge tide sim and the live gates (plan
     SLICE_DAGON_PLAN 2.5); tune in the plan's order (stands phase 2 guardReactivity, guardBreakAt, phase 3 ring damage, the phase 3 attackDamage bump, fb_add_damage),
@@ -69,10 +69,10 @@
 <% fb_dagon_phase = {
      'waking' => { 'break_at' => 50, 'p2_at' => 0.5,  'p2_reactivity' => 0.7, 'p2_ring_cd' => 7000 },
      'risen'  => { 'break_at' => 50, 'p2_at' => 0.66, 'p2_reactivity' => 0.7, 'p3_at' => 0.33, 'p3_windup_scale' => 0.8,  'p3_recovery_ms' => 1400, 'p3_ring_cd' => 6000 },
-     'stands' => { 'break_at' => 60, 'p2_at' => 0.66, 'p2_reactivity' => 0.8, 'p3_at' => 0.33, 'p3_windup_scale' => 0.75, 'p3_recovery_ms' => 1400, 'p3_ring_cd' => 6000, 'p3_damage_bump' => 2, 'p3_tint' => '#7fd03a' }
+     'stands' => { 'break_at' => 160, 'p1_reactivity' => 0.4, 'p2_at' => 0.66, 'p2_reactivity' => 0.8, 'p3_at' => 0.33, 'p3_windup_scale' => 0.75, 'p3_recovery_ms' => 1400, 'p3_ring_cd' => 6000, 'p3_damage_bump' => 1, 'p3_tint' => '#7fd03a' }
    } %>
 <% fb_ring_damage = { 'waking' => 12, 'risen' => 12, 'stands' => 15 } %>   <%# each tier's base ring damage; the story entry's patch is round(x 0.6) %>
-<% fb_ring_cooldown = { 'waking' => 9000, 'risen' => 7000, 'stands' => 7000 } %>   <%# each tier's base ring cooldownMs (phase 1); the story entry is this + 2000 %>
+<% fb_ring_cooldown = { 'waking' => 9000, 'risen' => 7000, 'stands' => 6000 } %>   <%# each tier's base ring cooldownMs (phase 1); the story entry is this + 2000 %>
 <% fb_story_ring = lambda { |t| %Q({ "damage": #{(fb_ring_damage[t] * 0.6).round}, "cooldownMs": #{fb_ring_cooldown[t] + 2000} }) } %>   <%# story Dagon: a brawler with lighter rings, final over every phase (hostile.byDifficulty.story) %>
 <% fb_add_damage = fb_deep_damage %>   <%# attackDamage of the stands tier's phase add (ded_l_dagon_add, a slugger like the deep ones); first guess 7, tune to 5 last %>
 <% fb_add_cooldown = 4500 %>   <%# attackCooldown (ms) of the phase add only (the deep ones keep fb_deep_cooldown 3500). Tide sim burst: Dagon at phase 3 (8 a swing, 2838 ms) plus the add came to 4.82 HP/s at 3500, over the 4.5 ceiling; the plan says raise the add's cooldown first, and 4500 gives 4.38 %>
@@ -3585,7 +3585,7 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_stands_damage %>, "maxHP": <%= fb_stands_hp %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
-              "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['stands']['break_at'] %>,
+              "fightStyle": "guarded", "guardReactivity": <%= fb_dagon_phase['stands']['p1_reactivity'] %>, "guardBreakAt": <%= fb_dagon_phase['stands']['break_at'] %>,
               "bossBar": "Father Dagon", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['stands'] %>, "cooldownMs": <%= fb_ring_cooldown['stands'] %>, "rings": <%= fb_stands_rings %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" },
               "phases": [
