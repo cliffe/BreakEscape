@@ -355,7 +355,7 @@
             "id": "e12_call_fire_inspector",
             "kind": "call",
             "subject": "At the desk",
-            "callerId": "Visitor in hi-vis, wants the comms room",
+            "callerId": "Visitor in hi-vis, wants the studio",
             "from": {
               "name": "Visitor with a clipboard",
               "address": "At the desk"
@@ -364,7 +364,7 @@
             "transcript": [
               {
                 "who": "Inspector",
-                "text": "Annual check, I just need five minutes in your comms room."
+                "text": "Annual check, I just need five minutes in your studio."
               },
               {
                 "who": "Inspector",
@@ -399,7 +399,7 @@
                 "no_escort": "'I can let myself in' means roaming a secure room with nobody alongside him.",
                 "secrecy_or_bypass": "'I can let myself in' asks to skip the escort into a secure room."
               },
-              "ifTrusted": "He'd be alone in the comms room with the building's network.",
+              "ifTrusted": "He'd be alone in the studio, with the open screens and the building's network.",
               "reportReply": "Thanks, facilities confirmed no inspection was booked and the firm's name was wrong.",
               "reportReplyByVerdict": {
                 "report": "Thanks, facilities confirmed no inspection was booked and the firm's name was wrong.",
@@ -597,7 +597,7 @@
       },
       "variant": "defendOnly",
       "durationTargetMin": 8,
-      "scopeNote": "What's at stake: a visitor who gets past the desk can walk the studio floor, read open screens and client plans, and reach the comms room that holds the building's network.",
+      "scopeNote": "What's at stake: a visitor who gets past the desk can walk the studio floor, read open screens and client plans, and get at the building's network.",
       "stages": [
         "brief",
         "defend",
@@ -895,7 +895,7 @@
               "condition": "value !== '' && globalVars.ca12d_v3_verdict === 'verify'",
               "onceOnly": true,
               "delayMs": 1500,
-              "bark": "No inspection was booked. Checking before the comms room was the right call."
+              "bark": "No inspection was booked. Checking before letting him in was the right call."
             },
             {
               "eventPattern": "global_variable_changed:ca12d_v3_flags",
@@ -916,7 +916,7 @@
               "condition": "value === 'trust'",
               "onceOnly": true,
               "delayMs": 2500,
-              "bark": "He'd be alone in the comms room with the building's network.",
+              "bark": "He'd be alone in the studio, with the open screens and the building's network.",
               "whenPerceivable": true
             },
             {

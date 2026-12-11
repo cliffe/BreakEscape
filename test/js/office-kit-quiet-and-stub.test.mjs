@@ -403,7 +403,7 @@ test('ca12 let-in: Julian says it true for the whole round and the learner can a
     assert.ok(idx >= 0, `a reply names the habit, got ${JSON.stringify(choices.map(choiceText))}`);
     conv.engine.choose(idx);
     const next = firstChoices(conv);
-    assert.ok(/ask for a pass|ring facilities/i.test(next.text), `Julian answers, got "${next.text}"`);
+    assert.ok(/ask to see a pass|ring facilities/i.test(next.text), `Julian answers, got "${next.text}"`);
     exitThroughSeeYou(conv, next.choices, 'julian let-in reply');
     // The plain exit is still offered on the first menu.
     const again = firstChoices(await openStub(stub, { kit_defend_done: false, ca12d_v1_verdict: 'trust' }));
@@ -415,9 +415,9 @@ test('ca12 let-in: Julian says it true for the whole round and the learner can a
 test('ca12 let-in: after the kiosk save a trust verdict reaches the ca12 knot, not the desk reaction', async () => {
     const saved = { kit_defend_done: true, kit_ep: 'ca12', kit_ca12_hivis_caught: false };
     const t = firstChoices(await openStub({ person: 'thandiwe_moyo', npcId: 'kit_thandiwe_moyo' }, { ...saved, ca12d_v3_verdict: 'trust' })).text;
-    assert.ok(/comms room earlier/i.test(t) && !/wandering about the studio/i.test(t), `Thandiwe after the kiosk, got "${t}"`);
+    assert.ok(/round the studio earlier/i.test(t) && !/wandering about the studio/i.test(t), `Thandiwe after the kiosk, got "${t}"`);
     const j = firstChoices(await openStub({ person: 'julian_sallow', npcId: 'kit_julian_sallow' }, { ...saved, ca12d_v1_verdict: 'trust' })).text;
-    assert.ok(/comms room earlier/i.test(j) && !/Did anyone get her name/.test(j), `Julian after the kiosk, got "${j}"`);
+    assert.ok(/alone in the studio earlier/i.test(j) && !/Did anyone get her name/.test(j), `Julian after the kiosk, got "${j}"`);
 });
 
 // Thandiwe's start: the screen-return bark's knot wins over the live let-in reaction.

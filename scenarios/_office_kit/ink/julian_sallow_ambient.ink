@@ -28,9 +28,10 @@ Julian Sallow: Mind the model on the table.
 === ca12_let_in ===
 Julian Sallow: Someone came in behind Colette without badging. Did anyone get her name?
 + [No, I waved her through.]
-    Julian Sallow: Next time ask for a pass, or ring facilities before they're past the desk.
+    Julian Sallow: Next time ask to see a pass, or ring facilities before she's past the desk.
     -> bye
 + [See you later.]
+    Julian Sallow: Right. I'll ask around.
     #exit_conversation
     -> DONE
 
@@ -38,7 +39,7 @@ Julian Sallow: Someone came in behind Colette without badging. Did anyone get he
 // The hi-vis "inspector" (kit_ca12_hivis_caught, written when the round is saved): let in, the cost shows here.
 // The let-in lines play only once the round is saved (kit_defend_done); before that the answer is unset, not "let in".
 { kit_defend_done && not kit_ca12_hivis_caught:
-    Julian Sallow: Someone was in the comms room earlier. That's where the building's network lives.
+    Julian Sallow: Someone was alone in the studio earlier, with our screens and our network in reach.
 - else:
     Julian Sallow: {kit_key_caught: Glad the gate held. Most of what's on my desk is client work.|Kettle's calling. Time for a brew, I think.}
 }
