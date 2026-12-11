@@ -120,6 +120,7 @@ export class OpsLogMinigame extends MinigameScene {
     cleanup() {
         this._closed = true;
         this._epoch += 1;
+        this.gameContainer?.__routeInfoOff?.(); // J3 R1 M2: end the live route-line watch
         if (this._abort) { try { this._abort.abort(); } catch (e) { /* ignore */ } }
         super.cleanup();
     }

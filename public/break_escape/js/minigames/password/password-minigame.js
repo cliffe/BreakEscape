@@ -1643,6 +1643,7 @@ export class PasswordMinigame extends MinigameScene {
         // way). Mid-flow cleanup() calls (lockout, accepted, wrong password) leave the screen up
         // with a message, so the snap and pc-view stay; both releases are idempotent
         if (this._ending) {
+            this.gameContainer?.__routeInfoOff?.(); // J3 R1 M2: end the live route-line watch (a mid-flow cleanup keeps the screen, and re-binds)
             this.stopFrameSnap?.();
             this.pcMonitor?.destroy?.();
         }

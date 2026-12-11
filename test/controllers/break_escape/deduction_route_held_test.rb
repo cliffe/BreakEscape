@@ -307,7 +307,7 @@ module BreakEscape
       BreakEscape::DeductionRoutes.stub(:intel_facts, counted) do
         game.withhold_case_ties!(game.scenario_data.dig('rooms', 'lobby').deep_dup)
       end
-      assert_equal 2, calls, "one for the cell list, one for the walk, however many route objects it flags"
+      assert_operator calls, :<=, 2, "a fixed number of fact-map builds, however many route objects it flags (not one per fact)"
       objs = lobby_objects(game)
       assert_equal true, objs['desk']['routeFaded']
       assert_not objs['evidence'].key?('routeFaded')

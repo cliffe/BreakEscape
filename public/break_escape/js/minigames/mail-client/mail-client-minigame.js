@@ -318,6 +318,7 @@ export class MailClientMinigame extends SocialOverlayScene {
     }
 
     cleanup() {
+        this.gameContainer?.__routeInfoOff?.(); // J3 R1 M2: end the live route-line watch
         if (this._unregister) { this._unregister(); this._unregister = null; }
         if (this._offJobs) { this._offJobs(); this._offJobs = null; }
         this.closeCreateAccount(false);

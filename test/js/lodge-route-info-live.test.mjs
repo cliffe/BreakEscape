@@ -75,19 +75,72 @@ test('a sync that lists another object leaves the line alone', () => {
     assert.deepEqual(lines(c), [PREVIEW, PREVIEW]);
 });
 
-test('binding twice on one container does not stack listeners; a closed screen stops listening', () => {
+// Counts the route-info listeners on the window (the scratch approach of the J3 R1 review)
+function spyListeners() {
+    let active = 0;
+    const add = window.addEventListener.bind(window);
+    const rem = window.removeEventListener.bind(window);
+    window.addEventListener = (t, f, o) => { if (t === ct.ROUTE_INFO_EVENT) active += 1; add(t, f, o); };
+    window.removeEventListener = (t, f, o) => { if (t === ct.ROUTE_INFO_EVENT) active -= 1; rem(t, f, o); };
+    return { count: () => active, restore: () => { window.addEventListener = add; window.removeEventListener = rem; } };
+}
+
+test('binding twice on one container does not stack listeners', () => {
     reset();
     const c = screen();
     const bind = ct.routeInfoBinderOf(lap());
-    let n = 0;
-    window.addEventListener('break-escape:route-info', () => { n += 1; });
-    bind(c); bind(c);
+    const spy = spyListeners();
+    try {
+        bind(c); bind(c); bind(c);
+        assert.equal(spy.count(), 1, 'one listener however many binds');
+        c.__routeInfoOff();
+        assert.equal(spy.count(), 0, 'the unbind removes it');
+        assert.equal(c.__routeInfoOff, null);
+    } finally { spy.restore(); }
+});
+
+test('a closed screen stops listening on the next route event, whichever object it names', () => {
+    reset();
+    const c = screen();
+    ct.routeInfoBinderOf(lap())(c);
+    c.remove();
+    announce({ routeHeld: ['other'] });
+    assert.equal(c.__routeInfoOff, null, 'the watch ended once the container left the page');
+});
+
+test('opening and closing a screen 10 times leaves 0 listeners (J3 R1 M2)', () => {
+    reset();
+    const spy = spyListeners();
+    try {
+        for (let i = 0; i < 10; i++) { const c = screen(); ct.routeInfoBinderOf(lap())(c); c.remove(); }
+        assert.equal(spy.count(), 10, 'ten listeners wait for an event until one arrives');
+        announce({ routeHeld: ['other'] }); // an unrelated id frees them all
+        assert.equal(spy.count(), 0);
+        // and an explicit unbind at cleanup frees one at once, with no event
+        const c = screen(); ct.routeInfoBinderOf(lap())(c);
+        assert.equal(spy.count(), 1);
+        c.__routeInfoOff();
+        assert.equal(spy.count(), 0);
+    } finally { spy.restore(); }
+});
+
+test('binding again writes the current line over a stale one (J3 R1 M1)', () => {
+    reset();
+    const c = screen();
+    const bind = ct.routeInfoBinderOf(lap());
+    bind(c);
     window.routeHeldIds = new Set(['lap']);
     announce({ routeHeld: ['lap'] });
-    assert.equal(n, 1);
-    c.remove();
-    announce({ routeHeld: ['lap'] });
-    assert.equal(c.__routeInfoOff, null, 'the watch ended once the container left the page');
+    // A re-init ("Use a different account") rebuilds the markup with the open-time preview, then binds again
+    c.querySelectorAll('[data-route-info]').forEach((n) => { n.textContent = PREVIEW; });
+    bind(c);
+    assert.deepEqual(lines(c), [ct.ROUTE_HELD_TEXT, ct.ROUTE_HELD_TEXT]);
+});
+
+test('both dispatchers use the event name that conditional-text.js exports', () => {
+    const drSrc = readFileSync(join(js, 'systems/deduction-runtime.js'), 'utf8');
+    assert.ok(ssSrc.includes(`'${ct.ROUTE_INFO_EVENT}'`), 'state-sync.js dispatches ROUTE_INFO_EVENT');
+    assert.ok(drSrc.includes(`'${ct.ROUTE_INFO_EVENT}'`), 'deduction-runtime.js dispatches ROUTE_INFO_EVENT');
 });
 
 test('markup in the line stays text', () => {

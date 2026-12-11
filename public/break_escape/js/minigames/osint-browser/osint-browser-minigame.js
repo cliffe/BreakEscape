@@ -1155,6 +1155,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     }
 
     cleanup() {
+        this.gameContainer?.__routeInfoOff?.(); // J3 R1 M2: end the live route-line watch
         if (this._postedHandler) {
             (typeof window !== 'undefined' ? window.eventDispatcher : null)?.off?.('npc_posted:*', this._postedHandler);
             this._postedHandler = null;

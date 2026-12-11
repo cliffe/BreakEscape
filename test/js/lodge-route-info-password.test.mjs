@@ -138,3 +138,26 @@ test('the lock screen calls the live-update binder with its container, only when
     render({ routeInfoBind: (c) => calls.push(c) });
     assert.equal(calls.length, 0, 'no route line, no bind');
 });
+
+// J3 R1 M2: a screen that really ends releases its live-update watch; a mid-flow cleanup() (screen stays up) does not
+test('cleanup() ends the live route-line watch only when the screen really ends', () => {
+    const run = (ending) => {
+        const host = document.getElementById('host');
+        let offs = 0;
+        host.__routeInfoOff = () => { offs += 1; };
+        const g = Object.create(PasswordMinigame.prototype);
+        Object.assign(g, { gameContainer: host, _ending: ending, stopFrameSnap() {}, pcMonitor: null });
+        try { g.cleanup(); } catch (e) { /* the stub base class has no cleanup() */ }
+        return offs;
+    };
+    assert.equal(run(false), 0, 'a mid-flow cleanup leaves the watch alone');
+    assert.equal(run(true), 1, 'the real end releases it');
+});
+
+test('the mail, OSINT and ops-log screens release the watch in cleanup()', () => {
+    for (const f of ['mail-client/mail-client-minigame.js', 'osint-browser/osint-browser-minigame.js', 'ops-log/ops-log-minigame.js']) {
+        const text = readFileSync(join(js, 'minigames', f), 'utf8');
+        const body = text.slice(text.indexOf('    cleanup() {'));
+        assert.match(body.slice(0, 400), /__routeInfoOff/, `${f} cleanup() unbinds`);
+    }
+});

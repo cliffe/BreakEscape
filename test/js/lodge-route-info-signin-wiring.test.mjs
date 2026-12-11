@@ -79,4 +79,18 @@ test('the remote sign-in screen carries the route line and binder as well', asyn
     assert.ok(call, 'the remote screen started the password minigame');
     assert.equal(call[1].routeInfo, LINE);
     assert.equal(call[1].routeInfoBind, binder);
+    // Only the remote screen sets these: the local one fetches accounts and carries tiles
+    assert.equal(call[1].signIn.pcName, 'Portal PC (portal)');
+    assert.equal(call[1].signIn.picker, false);
+    assert.deepEqual(call[1].signIn.tiles, []);
+});
+
+test('the sign-in screen reached from another desktop (K4 fromPcId) carries the route line and binder too', async () => {
+    reset();
+    await openLoginSignIn(pc({ routeObject: true, remote: { fromPcId: 'lodge_front_pc' }, host: 'portal', name: 'Portal PC' }));
+    const call = started.find(([t]) => t === 'password');
+    assert.ok(call, 'the remote screen started the password minigame');
+    assert.equal(call[1].routeInfo, LINE);
+    assert.equal(call[1].routeInfoBind, binder);
+    assert.equal(call[1].signIn.picker, false);
 });
