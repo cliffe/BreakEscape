@@ -2512,7 +2512,14 @@ export class PhoneChatMinigame extends MinigameScene {
      */
     cleanup() {
         console.log('🧹 PhoneChatMinigame cleaning up');
-        
+
+        // The phone closing under its own ending question: answer it "Keep going", or a later
+        // "End the mission now" commits an ending whose choice this phone can no longer take.
+        if (this._endingAsking) {
+            try { window.endingCheck?.dismissQuestion?.(); } catch (e) { /* best effort */ }
+            this._endingAsking = false;
+        }
+
         // A conversation still open at teardown counts as closed (closeConversation()
         // clears currentNPCId/conversation, so this can't double-emit)
         this._flushPendingMessages();

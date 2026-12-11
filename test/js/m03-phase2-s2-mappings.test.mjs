@@ -41,8 +41,9 @@ const evt = (value, extra = {}) => ({ value, ...extra });
 // counts: the base commit had these list sizes; every addition is at the end
 const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterling: 2, danny_foster: 1 };
 // R1 fixes (7 Dec) appended HaX 77-79 (sold twin, Danny KO, list in the scene) and Terry 12 (fate-set reload twin).
+// Blind fix c3e4 (11 Dec) appended closing_debrief 21 (skip Face Sterling on escape).
 // Slice 3 (7 Dec) appended HaX 80 (sold, Danny KO twin) and Terry 13 (fate-set show-him twin).
-const NEW = { agent_0x99: 16, closing_debrief: 7, terry_mott: 13, victoria_sterling: 2, danny_foster: 1 };
+const NEW = { agent_0x99: 16, closing_debrief: 8, terry_mott: 13, victoria_sterling: 2, danny_foster: 1 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -492,7 +493,7 @@ test('chain: the lie, 20 s, Sterling alerted, the clock armed by the fourth flag
     r.tick(21000 + 7 * MIN); assert.equal(r.globals.sterling_gone, false);
     r.tick(21000 + 9 * MIN); assert.equal(r.globals.sterling_gone, true);
     assert.ok(r.texts().some(x => /got away/.test(x)));
-    assert.ok(!r.said.some(x => x.skip === 'victoria_choice_made'));
+    assert.ok(r.said.some(x => x.skip === 'victoria_choice_made'), 'Face Sterling is skipped once she has gone');
 });
 test('chain: Sterling already knocked out when the lie is told: no alert, no clock, no car text (M2)', () => {
     const r = rig({ clone_call_done: true, victoria_fate: 'ko' });

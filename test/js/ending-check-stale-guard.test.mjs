@@ -166,3 +166,27 @@ test('bridge: getState reports the question as blockingUi with a chat open', () 
     assert.match(st, /blockingUi: \(mg && !sessionOverlayShowing\(\)\) \? \(endingCheckOverlayUi\(\) \|\| gameConfirmOverlayUi\(\)\) : detectBlockingUi\(\)/);
     assert.match(st, /const endingOverlay = endingCheckOverlayUi\(\);\n\s+if \(endingOverlay\) return endingOverlay;/);
 });
+
+test('dismissEndingQuestion (phone closed under its own question) answers Keep going; a later end-now is a fresh ask', async () => {
+    fresh();
+    assert.equal(E.dismissEndingQuestion(), false, 'nothing open: nothing to dismiss');
+    const p = E.confirmEnding({ reason: 'choice' });
+    await tick();
+    assert.ok(overlay());
+    assert.equal(E.dismissEndingQuestion(), true);
+    assert.equal(await p, false, 'resolved as Keep going');
+    assert.equal(E.endingIsAsking(), false);
+    assert.equal(E.endingCommitted(), false, 'no ending committed behind the closed phone');
+    assert.equal(window.endingCheck.dismissQuestion, E.dismissEndingQuestion);
+    const again = E.confirmEnding({ reason: 'choice' });
+    await tick();
+    assert.ok(overlay(), 'asked again, on screen');
+    clickButton('ending-check-end');
+    assert.equal(await again, true);
+});
+
+test('the phone chat cleanup dismisses its own open ending question', () => {
+    const src = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
+    const body = src.slice(src.indexOf('    cleanup() {'));
+    assert.match(body.slice(0, 900), /_endingAsking[\s\S]*dismissQuestion/);
+});
