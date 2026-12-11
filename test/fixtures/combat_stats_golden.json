@@ -1152,7 +1152,10 @@
       "maxWaves": 1,
       "blockedBy": "lodge_ward_up",
       "hitMessage": "Get out of the ring, or hit back!"
-     }
+     },
+     "bossBar": "The shadow of Dagon",
+     "keepDamageOnRespawn": true,
+     "keptDamageLine": "The Dreamer is still wounded where you struck it."
     },
     "ded_l_manifest_waking": {
      "chaseSpeed": 110,
@@ -1164,7 +1167,7 @@
      "chaseAcrossRooms": false,
      "startHostile": true,
      "influenceThreshold": -50,
-     "fightStyle": null,
+     "fightStyle": "guarded",
      "maxHP": 150,
      "currentHP": 150,
      "startHP": null,
@@ -1173,11 +1176,11 @@
      "attackCooldown": 2000,
      "attackDamageResolved": 6,
      "bystander": false,
-     "poise": 25,
-     "staggerMs": 700,
-     "guardReactivity": 0.5,
-     "guardBreakAt": 30,
-     "restMs": 750,
+     "poise": 0,
+     "staggerMs": 900,
+     "guardReactivity": 0,
+     "guardBreakAt": 50,
+     "restMs": 1600,
      "openAfterSwingMs": 700,
      "glanceFloor": null,
      "areaAttack": {
@@ -1187,7 +1190,31 @@
       "cooldownMs": 9000,
       "blockedBy": "lodge_ward_up",
       "hitMessage": "Get out of the ring, or hit back!"
-     }
+     },
+     "phases": [
+      {
+       "atHPFraction": 0.5,
+       "set": {
+        "guardReactivity": 0.7,
+        "areaAttack": {
+         "cooldownMs": 7000
+        }
+       }
+      }
+     ],
+     "byDifficulty": {
+      "story": {
+       "fightStyle": "brawler",
+       "poise": 25,
+       "areaAttack": {
+        "damage": 7,
+        "cooldownMs": 11000
+       }
+      }
+     },
+     "bossBar": "Dagon",
+     "keepDamageOnRespawn": true,
+     "keptDamageLine": "The Dreamer is still wounded where you struck it."
     },
     "ded_l_manifest_risen": {
      "chaseSpeed": 110,
@@ -1199,7 +1226,7 @@
      "chaseAcrossRooms": false,
      "startHostile": true,
      "influenceThreshold": -50,
-     "fightStyle": null,
+     "fightStyle": "guarded",
      "maxHP": 260,
      "currentHP": 260,
      "startHP": null,
@@ -1208,11 +1235,11 @@
      "attackCooldown": 2000,
      "attackDamageResolved": 6,
      "bystander": false,
-     "poise": 25,
-     "staggerMs": 700,
-     "guardReactivity": 0.5,
-     "guardBreakAt": 30,
-     "restMs": 750,
+     "poise": 0,
+     "staggerMs": 900,
+     "guardReactivity": 0,
+     "guardBreakAt": 50,
+     "restMs": 1600,
      "openAfterSwingMs": 700,
      "glanceFloor": null,
      "areaAttack": {
@@ -1222,7 +1249,39 @@
       "cooldownMs": 7000,
       "blockedBy": "lodge_ward_up",
       "hitMessage": "Get out of the ring, or hit back!"
-     }
+     },
+     "phases": [
+      {
+       "atHPFraction": 0.66,
+       "set": {
+        "guardReactivity": 0.7
+       }
+      },
+      {
+       "atHPFraction": 0.33,
+       "set": {
+        "windupScale": 0.8,
+        "recoveryMs": 1400,
+        "areaAttack": {
+         "cooldownMs": 6000
+        }
+       }
+      }
+     ],
+     "byDifficulty": {
+      "story": {
+       "fightStyle": "brawler",
+       "poise": 25,
+       "windupScale": 1,
+       "areaAttack": {
+        "damage": 7,
+        "cooldownMs": 9000
+       }
+      }
+     },
+     "bossBar": "Dagon of the Deep",
+     "keepDamageOnRespawn": true,
+     "keptDamageLine": "The Dreamer is still wounded where you struck it."
     },
     "ded_l_manifest_stands": {
      "chaseSpeed": 110,
@@ -1234,7 +1293,7 @@
      "chaseAcrossRooms": false,
      "startHostile": true,
      "influenceThreshold": -50,
-     "fightStyle": null,
+     "fightStyle": "guarded",
      "maxHP": 300,
      "currentHP": 300,
      "startHP": null,
@@ -1243,11 +1302,11 @@
      "attackCooldown": 2000,
      "attackDamageResolved": 6,
      "bystander": false,
-     "poise": 25,
-     "staggerMs": 700,
-     "guardReactivity": 0.5,
-     "guardBreakAt": 30,
-     "restMs": 750,
+     "poise": 0,
+     "staggerMs": 900,
+     "guardReactivity": 0,
+     "guardBreakAt": 60,
+     "restMs": 1600,
      "openAfterSwingMs": 700,
      "glanceFloor": null,
      "areaAttack": {
@@ -1258,7 +1317,68 @@
       "rings": 1,
       "blockedBy": "lodge_ward_up",
       "hitMessage": "Get out of the ring, or hit back!"
-     }
+     },
+     "phases": [
+      {
+       "atHPFraction": 0.66,
+       "set": {
+        "guardReactivity": 0.8
+       }
+      },
+      {
+       "atHPFraction": 0.33,
+       "set": {
+        "tint": "#7fd03a",
+        "windupScale": 0.75,
+        "recoveryMs": 1400,
+        "attackDamage": 8,
+        "areaAttack": {
+         "cooldownMs": 6000
+        }
+       }
+      }
+     ],
+     "byDifficulty": {
+      "story": {
+       "fightStyle": "brawler",
+       "poise": 25,
+       "windupScale": 1,
+       "areaAttack": {
+        "damage": 9,
+        "cooldownMs": 9000
+       }
+      }
+     },
+     "bossBar": "Father Dagon",
+     "keepDamageOnRespawn": true,
+     "keptDamageLine": "The Dreamer is still wounded where you struck it."
+    },
+    "ded_l_dagon_add": {
+     "chaseSpeed": 100,
+     "fleeSpeed": 180,
+     "aggroDistance": 192,
+     "chaseRange": 700,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "slugger",
+     "maxHP": 30,
+     "currentHP": 30,
+     "startHP": null,
+     "attackDamage": 7,
+     "attackRange": 32,
+     "attackCooldown": 3500,
+     "attackDamageResolved": 7,
+     "bystander": false,
+     "poise": 30,
+     "staggerMs": 1000,
+     "guardReactivity": 0,
+     "guardBreakAt": 30,
+     "restMs": 1850,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
