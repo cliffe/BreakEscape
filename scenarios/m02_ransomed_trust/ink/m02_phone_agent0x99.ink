@@ -1057,7 +1057,7 @@ That's the last decision tonight.
     -> support_hub
 }
 {ransom_decision_made and relay_decision_sent and not relay_closed:
-    The relay is still open. Go back to the boardroom and close it. That ends the night.
+    The relay's still open. Go back to the boardroom and close it. That ends the night.
     -> support_hub
 }
 {ransom_decision_made:
