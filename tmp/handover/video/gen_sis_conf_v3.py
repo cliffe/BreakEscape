@@ -38,7 +38,7 @@ f = lambda s: round(s * FPS)
 S.append({"preset": "cc-card", "id": "card_sis", "duration": 3.5, "join": {"type": "cut"}, "text": ["Security-Informed", "Safety"], "cc": {"case": "sis01"}})
 # ---- 2. arrival cutscene (v3 takes: every line plays to its end, engine auto-advance). Narrator "Ransomware went through" in full, then Sarah's ransom-screen line only.
 # t20 v3: narrator clip speech 12.08-19.77 (mark 12.105-19.896); Sarah "That screen behind me's" speech 30.31-37.76 (mark 29.93-38.225).
-S.append(shot('brief_narr', T20, 12.09, f(7.8), fr(1), gain=DG, dialogue=True, join='dissolve',
+S.append(shot('brief_narr', T20, 12.04, f(7.8), fr(1), gain=DG, dialogue=True, join='dissolve',
               lines=[(0.0, 7.75, "Ransomware went through the Trust's network at quarter past ten last night. Up on Ward 7, the charge nurse is waiting for you.")],
               note='arrival cutscene narrator line 3 in full (new TTS model): ransomware at quarter past ten, charge nurse waiting; no codes'))
 S.append(shot('brief_sarah', T20, 30.05, f(8.0), fr(1), gain=DG, dialogue=True,

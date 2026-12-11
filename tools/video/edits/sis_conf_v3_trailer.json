@@ -67,8 +67,8 @@
    },
    "source": {
     "file": "sis01_t20_briefing_full.trimmed.mkv",
-    "in": 12.09,
-    "out": 19.94
+    "in": 12.04,
+    "out": 19.89
    },
    "audio": {
     "gain_db": -7,
