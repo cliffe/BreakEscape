@@ -98,7 +98,7 @@ const stubs = {
     './inventory.js': 'export function addToInventory(){return true;} export function createItemIdentifier(){return "";}',
     './ui-sounds.js': 'export function playUISound(){} export function playGameSound(){}',
     './apply-actions.js': 'export function applyActions(actions, opts){ (globalThis.__applied ||= []).push({ actions, opts }); }',
-    '../utils/conditional-text.js': 'export function resolveObjectField(obj,key){ return obj ? obj[key] : undefined; }',
+    '../utils/conditional-text.js': 'export function resolveObjectField(obj,key){ return obj ? obj[key] : undefined; } export function routeInfoOf(){ return ""; }',
     '../utils/flag-lock.js': 'export function isRemoteFlagLock(){return false;} export function remoteFlagLockMessage(){return "";}',
     './npc-reach.js': 'export function npcReachDistSq(){return 0;}',
     './examine.js': 'export function shouldExamine(){return false;} export function startExamine(){return false;}',
