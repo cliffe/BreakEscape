@@ -1128,16 +1128,6 @@ export class StateSync {
   }
 
   /**
-   * Record a 2xx answer to a sync or a full-body flush. Every part sees every 2xx
-   * answer, stale or not, before the stale check (a 403 or a failure never gets
-   * here, so the part's entries stay pending, SYNC_DELTAS_PLAN 2.2). A stale answer
-   * confirms nothing. An answer to a request older than the newest one already
-   * confirmed confirms nothing either: the server applied the older request first
-   * (and the newer request carried its changes, as it was built before this answer)
-   * or answered it stale, so its ack would only overwrite a newer one.
-   * @returns {{ stale: boolean, notSaved: string[] }}
-   */
-  /**
    * MCI J (B): a sync that completed a route object lists its id in `routeHeld`, in that answer only. The ids join the
    * in-memory set the examine text reads (window.routeHeldIds), so the held line shows with no reload. Nothing is
    * stored or synced back.
@@ -1148,6 +1138,16 @@ export class StateSync {
     for (const id of answer.routeHeld) if (typeof id === 'string' && id) window.routeHeldIds.add(id);
   }
 
+  /**
+   * Record a 2xx answer to a sync or a full-body flush. Every part sees every 2xx
+   * answer, stale or not, before the stale check (a 403 or a failure never gets
+   * here, so the part's entries stay pending, SYNC_DELTAS_PLAN 2.2). A stale answer
+   * confirms nothing. An answer to a request older than the newest one already
+   * confirmed confirms nothing either: the server applied the older request first
+   * (and the newer request carried its changes, as it was built before this answer)
+   * or answered it stale, so its ack would only overwrite a newer one.
+   * @returns {{ stale: boolean, notSaved: string[] }}
+   */
   _applyAnswer(changes, clientTs, answer) {
     for (const part of this._parts.values()) part.onAnswer?.(answer);
     // A refused phone delta is flagged even on a stale answer, so the whole form follows at once
