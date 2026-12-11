@@ -681,6 +681,41 @@ module BreakEscape
       assert_equal true, game.reload.player_state.dig('room_states', 'lobby', 'npc_states', 'hamza', 'isVisible')
     end
 
+    # A cross-room walk-out moves the client's npc.roomId to the room she walked to. The client now
+    # names her scenario room in the hide sync (npc-behavior.js scenarioRoomOf); the server still
+    # refuses any room that does not list her, and any NPC id the scenario does not have.
+    test 'update_npc_state hides an NPC under her scenario room, and refuses the room she walked to' do
+      game = create_game
+      game.scenario_data['rooms']['lobby']['npcs'] = [{ 'id' => 'hamza', 'npcType' => 'person' }]
+      game.scenario_data['rooms']['reception'] = { 'type' => 'room_reception', 'connections' => { 'north' => 'lobby' }, 'objects' => [] }
+      game.player_state['unlockedRooms'] = %w[lobby reception]
+      game.save!
+
+      post update_room_game_url(game), params: {
+        roomId: 'lobby', actionType: 'update_npc_state', data: { npcId: 'hamza', stateChanges: { isVisible: false } }
+      }, as: :json
+      assert_response :success
+      assert_equal false, game.reload.player_state.dig('room_states', 'lobby', 'npc_states', 'hamza', 'isVisible')
+
+      post update_room_game_url(game), params: {
+        roomId: 'reception', actionType: 'update_npc_state', data: { npcId: 'hamza', stateChanges: { isVisible: false } }
+      }, as: :json
+      assert_response :unprocessable_entity
+      assert_nil game.reload.player_state.dig('room_states', 'reception', 'npc_states', 'hamza')
+    end
+
+    test 'update_npc_state refuses an NPC id the scenario does not have, in any room' do
+      game = create_game
+      game.scenario_data['rooms']['lobby']['npcs'] = [{ 'id' => 'hamza', 'npcType' => 'person' }]
+      game.save!
+
+      post update_room_game_url(game), params: {
+        roomId: 'lobby', actionType: 'update_npc_state', data: { npcId: 'ca12d_v1', stateChanges: { isVisible: false } }
+      }, as: :json
+      assert_response :unprocessable_entity
+      assert_nil game.reload.player_state.dig('room_states', 'lobby', 'npc_states', 'ca12d_v1')
+    end
+
     # E-B (2026-10-05): an NPC that turned hostile was calm again after a reload.
     test 'NPC hostility syncs, the latest value wins, and it comes back on load' do
       game = create_game
