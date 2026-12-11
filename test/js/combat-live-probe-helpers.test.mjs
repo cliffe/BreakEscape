@@ -174,3 +174,71 @@ test('the probe re-applies --reveal after the Respawn reload, before it re-enter
   assert.match(probe, /await revealHidden\(revealPlan\(\{ ids: revealIds, reuseGame, afterRespawn: false \}\)\);/);
   assert.match(probe, /type: 'reveal_hostiles', npcs: list/);
 });
+
+const ROOM = { x0: 32, y0: 64, x1: 608, y1: 288 };
+
+test('stepOutKeys: open ground steps straight away, no bounds always away', () => {
+  const r = H.stepOutKeys({ x: 320, y: 200 }, { x: 320, y: 140 }, 88, ROOM);
+  assert.deepEqual(r.keys, ['ArrowDown']);
+  assert.equal(r.sidestep, false);
+  assert.deepEqual(H.stepOutKeys({ x: 320, y: 70 }, { x: 320, y: 130 }, 88, null).keys, ['ArrowUp']);
+});
+
+test('stepOutKeys: pinned against the north wall in line with the centre sidesteps, to the open side', () => {
+  const r = H.stepOutKeys({ x: 320, y: 69 }, { x: 320, y: 120 }, 88, ROOM);
+  assert.equal(r.sidestep, true);
+  assert.equal(r.keys.length, 1);
+  assert.ok(['ArrowLeft', 'ArrowRight'].includes(r.keys[0]));
+  assert.ok(r.travelPx > 40, 'the lateral walk needed is more than a few pixels');
+  const nearEast = H.stepOutKeys({ x: 580, y: 69 }, { x: 580, y: 120 }, 88, ROOM);
+  assert.deepEqual(nearEast.keys, ['ArrowLeft'], 'the east wall is too close, so west');
+  const nearWest = H.stepOutKeys({ x: 60, y: 69 }, { x: 60, y: 120 }, 88, ROOM);
+  assert.deepEqual(nearWest.keys, ['ArrowRight']);
+});
+
+test('stepOutKeys: a sidestep keeps to the side the player is already on when it has room', () => {
+  assert.deepEqual(H.stepOutKeys({ x: 340, y: 69 }, { x: 320, y: 120 }, 88, ROOM).keys, ['ArrowRight']);
+  assert.deepEqual(H.stepOutKeys({ x: 300, y: 69 }, { x: 320, y: 120 }, 88, ROOM).keys, ['ArrowLeft']);
+});
+
+test('stepOutKeys: a horizontal line against the east wall steps vertically', () => {
+  const r = H.stepOutKeys({ x: 600, y: 160 }, { x: 540, y: 160 }, 88, ROOM);
+  assert.equal(r.sidestep, true);
+  assert.ok(['ArrowUp', 'ArrowDown'].includes(r.keys[0]));
+});
+
+test('ringPlan: takes bounds, flags the sidestep and times the lateral walk', () => {
+  const plan = H.ringPlan({ windUpMs: 2000, radiusTiles: 2, player: { x: 320, y: 69 }, centre: { x: 320, y: 120 }, bounds: ROOM });
+  assert.equal(plan.sidestep, true);
+  assert.ok(['ArrowLeft', 'ArrowRight'].includes(plan.keys[0]));
+  assert.ok(plan.walkMs > 0 && plan.startAfterMs < 2000);
+  const open = H.ringPlan({ windUpMs: 2000, radiusTiles: 2, player: { x: 320, y: 200 }, centre: { x: 320, y: 150 }, bounds: ROOM });
+  assert.equal(open.sidestep, false);
+  assert.deepEqual(open.keys, ['ArrowDown']);
+});
+
+test('stepBlocked: under 8 px after 250 ms only', () => {
+  assert.equal(H.stepBlocked({ x: 0, y: 0 }, { x: 3, y: 0 }, 250), true);
+  assert.equal(H.stepBlocked({ x: 0, y: 0 }, { x: 3, y: 0 }, 200), false);
+  assert.equal(H.stepBlocked({ x: 0, y: 0 }, { x: 40, y: 0 }, 400), false);
+});
+
+test('sidestepKeys: reactive fallback picks the open side', () => {
+  assert.deepEqual(H.sidestepKeys({ x: 580, y: 69 }, { x: 580, y: 120 }, ROOM, 88).keys, ['ArrowLeft']);
+});
+
+test('bankEvents: banked lists join the current page list; null only when there is nothing at all', () => {
+  assert.deepEqual(H.bankEvents([{ a: 1 }], [{ b: 2 }]), [{ a: 1 }, { b: 2 }]);
+  assert.deepEqual(H.bankEvents([{ a: 1 }], null), [{ a: 1 }]);
+  assert.equal(H.bankEvents([], null), null);
+  assert.deepEqual(H.bankEvents([], []), []);
+});
+
+test('the probe passes bounds to ringPlan, sidesteps when blocked, and banks phase events and barks across a restart', () => {
+  assert.match(probe, /bounds: s\.bounds/);
+  assert.match(probe, /stepBlocked\(/);
+  assert.match(probe, /eventBank\.phaseEvents\.push/);
+  assert.match(probe, /eventBank\.barkLog\.push/);
+  assert.match(probe, /bankEvents\(eventBank\.phaseEvents/);
+  assert.match(probe, /bankEvents\(eventBank\.barkLog/);
+});

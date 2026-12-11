@@ -46,7 +46,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
-import { ringAvoiding, ringPlan, ringPhase, nearestTarget, shouldRestart, hpDamageTo, addTargetSlice, tallyRings, markEngaged, fightTimeMs, revealPlan } from './combat-probe-helpers.mjs';
+import { RING_PAD_PX, sidestepKeys, stepBlocked, bankEvents, ringAvoiding, ringPlan, ringPhase, nearestTarget, shouldRestart, hpDamageTo, addTargetSlice, tallyRings, markEngaged, fightTimeMs, revealPlan } from './combat-probe-helpers.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -219,6 +219,7 @@ const look = (npcId) => page.evaluate((id) => {
     parried: window.npcCombat?.outcomesFor?.(id)?.parried ?? 0, strain: Math.round(window.playerCombat?.strainValue?.() ?? 0), strainLit: window.playerHUD?._strainLit ?? 0, stunned: !!window.playerCombat?.isStunned?.(), pn: performance.now(),
     cueSeen: (window.__cueSeen && window.__cueSeen.id === (rec?.id ?? null)) ? window.__cueSeen.t : null,
     staggered: !!window.npcCombat?.isStaggered?.(id), moving: window.npcBehaviorManager?.getBehavior?.(id)?.isMoving === true,
+    bounds: (() => { const r = window.rooms?.[window.currentPlayerRoom || window.currentRoom]; const w = r?.map?.widthInPixels, h = r?.map?.heightInPixels; if (!r?.position || !w || !h) return null; const T = 32; return { x0: r.position.x + T, y0: r.position.y + 2 * T, x1: r.position.x + w - T, y1: r.position.y + h - T }; })(),
     sprite: window.breakEscapeConfig?.playerSprite || window.gameScenario?.player?.pinnedSprite || window.gameScenario?.player?.spriteSheet || null
   };
 }, npcId);
@@ -338,7 +339,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   const res = { npcId, policy, game: gid, sprite: first.sprite, stoppedBecause: 'duration', playerDamage: 0, punchesLanded: 0, swingsSeen: 0, timeToKoMs: null };
   // Dagon slice state: the current target (--retarget nearest), per-target time and damage, restarts (--restart-on-ko), the ring step-out in hand
   let target = npcId, lastPHp = first.pHp, lastSliceAt = t0, restarts = 0, bankedDamage = 0, ringSeen = 0, ringAct = null;
-  const perTarget = {}, attemptLog = [], switches = [], ringBank = { windups: [], waves: [] };
+  const perTarget = {}, attemptLog = [], switches = [], ringBank = { windups: [], waves: [] }, eventBank = { phaseEvents: [], barkLog: [] };
   if (playerHpSet !== null) res.playerHpSet = playerHpSet;
   let kite = null, lastLandedAt = Date.now(), nextFace = 0; let adjacentMs = 0, lastTick = t0, lastNpcHp = first.nHp, adjacentSeen = false;
   const shots = {}; let shotParried = 0; let tapped = null, tapDueAt = 0, guessed = null; const lats = []; let wasSeen = false, blocking = false, qUpAt = 0, comboLeft = 0, nextF = 0, wasAttacking = false, recoveryAt = 0;
@@ -374,6 +375,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
       if (shouldRestart({ playerKo: true, restarts, max: restartOnKo })) {
         // Respawn through the KO card's own button (a real click), wait for the reload and the bridge, then go back to the target's room
         restarts++;
+        { const ev = await page.evaluate(() => ({ phaseEvents: window.__test.combat.phaseEvents?.() ?? null, barkLog: window.__test.combat.barkLog?.() ?? null })).catch(() => null); if (ev) { eventBank.phaseEvents.push(...(ev.phaseEvents || [])); eventBank.barkLog.push(...(ev.barkLog || [])); } }
         { const lg = await page.evaluate(() => window.__ring ? { windups: window.__ring.windups, waves: window.__ring.waves } : null).catch(() => null); if (lg) { ringBank.windups.push(...lg.windups); ringBank.waves.push(...lg.waves); } }
         bankedDamage += Math.max(0, (startHp ?? 0) - (s.pHp ?? 0));
         attemptLog.push({ attempt: restarts, endedBecause: 'player-ko', atMs: now - t0, targetHp: s.nHp, target });
@@ -414,13 +416,22 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
       const rg = await page.evaluate(() => window.__ring ? { n: window.__ring.windups.length, last: window.__ring.windups[window.__ring.windups.length - 1] || null, pn: performance.now() } : null);
       if (rg && rg.n > ringSeen && rg.last) {
         ringSeen = rg.n;
-        const plan = ringPlan({ windUpMs: rg.last.windUpMs, radiusTiles: rg.last.radius, player: { x: s.pcx ?? s.px, y: s.pcy ?? s.py }, centre: { x: rg.last.cx ?? s.ncx ?? s.nx, y: rg.last.cy ?? s.ncy ?? s.ny } });
+        const plan = ringPlan({ windUpMs: rg.last.windUpMs, radiusTiles: rg.last.radius, player: { x: s.pcx ?? s.px, y: s.pcy ?? s.py }, centre: { x: rg.last.cx ?? s.ncx ?? s.nx, y: rg.last.cy ?? s.ncy ?? s.ny }, bounds: s.bounds });
         ringAct = { idx: rg.n - 1, plan, at: rg.last.at };
       }
       if (ringAct && rg) {
         const ph = ringPhase(ringAct.plan, rg.pn - ringAct.at);
         if (ph === 'step') {
           await page.evaluate((i) => { if (window.__ring?.windups[i]) window.__ring.windups[i].stepped = true; }, ringAct.idx);
+          // reactive fallback: the keys are walking into something (under 8 px in 250 ms), so sidestep
+          const cur = { x: s.pcx ?? s.px, y: s.pcy ?? s.py };
+          if (!ringAct.s0) ringAct.s0 = { ...cur, at: rg.pn };
+          else if (!ringAct.reactive && stepBlocked(ringAct.s0, cur, rg.pn - ringAct.s0.at)) {
+            ringAct.reactive = true;
+            const centre = { x: rg.last?.cx ?? s.ncx ?? s.nx, y: rg.last?.cy ?? s.ncy ?? s.ny };
+            ringAct.plan = { ...ringAct.plan, keys: sidestepKeys(cur, centre, s.bounds, ringAct.plan.radiusPx + RING_PAD_PX).keys };
+            ringAct.s0 = { ...cur, at: rg.pn };
+          }
           await setHeld(new Set(ringAct.plan.keys));
           await sleep(35);
           continue;
@@ -555,8 +566,8 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   { // ring tally and the bridge's phase and bark logs (null on a build without them)
     const lg = await page.evaluate(() => window.__ring ? { windups: window.__ring.windups, waves: window.__ring.waves } : null);
     if (lg) { lg.windups = ringBank.windups.concat(lg.windups); lg.waves = ringBank.waves.concat(lg.waves); Object.assign(res, tallyRings(lg.windups, lg.waves)); res.ringLog = lg.windups.map((w) => ({ npcId: w.npcId, ring: w.ring, stepped: w.stepped })); res.waveLog = lg.waves.map((w) => ({ npcId: w.npcId, ring: w.ring, outcome: w.outcome, px: w.px ?? null, py: w.py ?? null, cx: w.cx ?? null, cy: w.cy ?? null })); }
-    res.phaseEvents = await page.evaluate(() => window.__test.combat.phaseEvents?.() ?? null).catch(() => null);
-    res.barkLog = await page.evaluate(() => window.__test.combat.barkLog?.() ?? null).catch(() => null);
+    res.phaseEvents = bankEvents(eventBank.phaseEvents, await page.evaluate(() => window.__test.combat.phaseEvents?.() ?? null).catch(() => null));
+    res.barkLog = bankEvents(eventBank.barkLog, await page.evaluate(() => window.__test.combat.barkLog?.() ?? null).catch(() => null));
   }
   if (grpIds) {
     const g = await page.evaluate(() => window.__grp);

@@ -27,23 +27,82 @@ export function awayKeys(player, centre, deadPx = 8) {
   return keys;
 }
 
+const KEY_VERTICAL = ['ArrowUp', 'ArrowDown'];
+/** Free space in the direction of an arrow key, from the player to the edge of `bounds` { x0, y0, x1, y1 }. */
+export function roomToWall(player, key, bounds) {
+  if (key === 'ArrowUp') return player.y - bounds.y0;
+  if (key === 'ArrowDown') return bounds.y1 - player.y;
+  if (key === 'ArrowLeft') return player.x - bounds.x0;
+  return bounds.x1 - player.x;
+}
+
+/**
+ * A sideways step, perpendicular to the line from `centre` to the player, on the open side: the side the player is
+ * already on when it has the room for the walk, otherwise the other, otherwise whichever has more room. `targetPx` is
+ * the distance from the centre to end up at. Returns { keys, travelPx }.
+ */
+export function sidestepKeys(player, centre, bounds, targetPx, deadPx = 8) {
+  const dx = player.x - centre.x;
+  const dy = player.y - centre.y;
+  const vertical = Math.abs(dy) >= Math.abs(dx);          // the line to the centre is mostly vertical: step along x
+  const along = vertical ? Math.abs(dy) : Math.abs(dx);
+  const off = vertical ? dx : dy;
+  const lateralGoal = Math.sqrt(Math.max(0, targetPx * targetPx - along * along));
+  const pos = vertical ? 'ArrowRight' : 'ArrowDown';
+  const neg = vertical ? 'ArrowLeft' : 'ArrowUp';
+  const ownSide = off >= 0 ? pos : neg;
+  const otherSide = ownSide === pos ? neg : pos;
+  const travel = (k) => (k === ownSide ? Math.max(0, lateralGoal - Math.abs(off)) : lateralGoal + Math.abs(off));
+  const roomFor = (k) => (bounds ? roomToWall(player, k, bounds) : Infinity);
+  let pick;
+  if (roomFor(ownSide) >= travel(ownSide)) pick = ownSide;
+  else if (roomFor(otherSide) >= travel(otherSide)) pick = otherSide;
+  else pick = roomFor(ownSide) >= roomFor(otherSide) ? ownSide : otherSide;
+  return { keys: [pick], travelPx: Math.ceil(travel(pick)) };
+}
+
+/**
+ * Keys to leave the ring (`targetPx` from its centre). Straight away from the centre when the room allows it;
+ * when the wall blocks the dominant axis within the walk needed, a sidestep instead. No bounds: always away.
+ */
+export function stepOutKeys(player, centre, targetPx, bounds, deadPx = 8) {
+  const away = awayKeys(player, centre, deadPx);
+  const dist = Math.hypot(player.x - centre.x, player.y - centre.y);
+  const need = Math.max(0, targetPx - dist);
+  if (!bounds || need === 0) return { keys: away, sidestep: false, travelPx: need };
+  const dx = Math.abs(player.x - centre.x);
+  const dy = Math.abs(player.y - centre.y);
+  const dominant = (dy >= dx ? away.filter((k) => KEY_VERTICAL.includes(k)) : away.filter((k) => !KEY_VERTICAL.includes(k)))[0] || away[0];
+  const comp = dist > 0 ? (KEY_VERTICAL.includes(dominant) ? dy : dx) / dist : 1;
+  if (roomToWall(player, dominant, bounds) >= need * Math.max(comp, 0.5)) return { keys: away, sidestep: false, travelPx: need };
+  const side = sidestepKeys(player, centre, bounds, targetPx, deadPx);
+  return { keys: side.keys, sidestep: true, travelPx: side.travelPx };
+}
+
+/** The reactive check: the player has been holding the step-out keys for `elapsedMs` and moved under `minPx`, so the keys are walking into something. */
+export function stepBlocked(from, to, elapsedMs, { minPx = 8, afterMs = 250 } = {}) {
+  return elapsedMs >= afterMs && Math.hypot(to.x - from.x, to.y - from.y) < minPx;
+}
+
 /**
  * The plan for one ring wind-up: whether the player is inside, how long after the wind-up began to start
  * walking out (keep punching until `windUpMs - walk-out time - 800 ms`), the keys, and when the wave lands.
  */
-export function ringPlan({ windUpMs, radiusTiles, player, centre, marginMs = STEP_OUT_MARGIN_MS, speed = WALK_SPEED_PX_S }) {
+export function ringPlan({ windUpMs, radiusTiles, player, centre, bounds = null, marginMs = STEP_OUT_MARGIN_MS, speed = WALK_SPEED_PX_S }) {
   const radiusPx = radiusTiles * TILE_PX;
   const dist = Math.hypot(player.x - centre.x, player.y - centre.y);
   const needed = dist <= radiusPx + RING_PAD_PX;
-  const walkMs = needed ? walkOutMs(radiusPx, dist, { speed }) : 0;
+  const step = needed ? stepOutKeys(player, centre, radiusPx + RING_PAD_PX, bounds) : null;
+  const walkMs = needed ? (step.sidestep ? Math.ceil((step.travelPx / speed) * 1000) : walkOutMs(radiusPx, dist, { speed })) : 0;
   return {
+    sidestep: !!step?.sidestep,
     needed,
     dist,
     radiusPx,
     walkMs,
     startAfterMs: needed ? Math.max(0, windUpMs - walkMs - marginMs) : null,
     landsAfterMs: windUpMs,
-    keys: needed ? awayKeys(player, centre) : []
+    keys: needed ? step.keys : []
   };
 }
 
@@ -133,4 +192,10 @@ export function revealPlan({ ids, reuseGame, afterRespawn }) {
   const list = (ids || []).filter((id) => typeof id === 'string' && id);
   if (!list.length) return [];
   return afterRespawn || !reuseGame ? list : [];
+}
+
+/** Events banked across Respawn reloads plus the current page's list (null when the bridge had none and nothing was banked). */
+export function bankEvents(banked, current) {
+  const all = (banked || []).concat(current || []);
+  return all.length || Array.isArray(current) ? all : null;
 }
