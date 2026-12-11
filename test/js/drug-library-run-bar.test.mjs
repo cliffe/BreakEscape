@@ -23,3 +23,8 @@ test('the bar sticks to the panel bottom, opaque, 2px rule, no radius', () => {
     assert.match(rule, /border-top: 2px solid/);
     assert.doesNotMatch(rule, /radius/);
 });
+
+test('after a run the whole bar goes, not only the button', () => {
+    assert.match(mg, /querySelector\('\.dli-run-bar'\);\s*if \(runBar\) runBar\.remove\(\);/);
+    assert.doesNotMatch(mg, /runBtn\.remove\(\)/);
+});

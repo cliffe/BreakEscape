@@ -441,9 +441,10 @@ ${!alreadyFailed ? `<div class="dli-run-bar"><button class="minigame-button dli-
         const wrap = this.gameContainer.querySelector('#dli-progress-wrap');
         if (wrap) wrap.style.display = 'none';
 
-        // Remove run button
-        const runBtn = panel.querySelector('#dli-run-btn');
-        if (runBtn) runBtn.remove();
+        // Remove the run bar (button and its sticky wrapper), or an empty opaque strip
+        // stays stuck over the bottom of the results
+        const runBar = panel.querySelector('.dli-run-bar');
+        if (runBar) runBar.remove();
 
         // Inject result banner + hash detail
         const table = panel.querySelector('.dli-lib-table');
