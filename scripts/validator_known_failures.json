@@ -6,8 +6,8 @@
     "count": 10,
     "owner": "escape-room track",
     "added": "2026-11-12",
-    "reviewBy": "2026-12-10",
-    "approved": "2026-11-12: ceo_exfil phone targetKnot",
+    "reviewBy": "2027-03-10",
+    "approved": "2026-11-12: ceo_exfil phone targetKnot; renewed 2026-12-11 by BE0 (legacy demo, fix needs a forked helper ink and turns reaction barks into ask-about options)",
     "note": "Design edit: each mapping sets a global and the ink hub gets a conditional option for it."
   }
 ]
