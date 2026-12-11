@@ -1,0 +1,204 @@
+// MISTAKES_COST_INFO_PLAN slice J (rule 1c): every route object in eh_lodge says what kind of thing it offers, and its
+// examine line becomes "Nothing here you don't already have." once every cell it offers is held (item e).
+// Pure data plus conditional-text.js (no window). Run with: node test/js/lodge-route-previews.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { indexScenario, objectOf } from './helpers/lodge-route-audit.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const dataUrl = (file) => 'data:text/javascript;base64,' + Buffer.from(readFileSync(join(root, file), 'utf8')).toString('base64');
+const { resolveObjectField, routeObjectHeld, ROUTE_HELD_TEXT } = await import(dataUrl('public/break_escape/js/utils/conditional-text.js'));
+const D = await import(dataUrl('public/break_escape/js/systems/social-deduction.js'));
+
+function render(name) {
+    const r = spawnSync('ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
+        { input: readFileSync(join(root, `scenarios/${name}/scenario.json.erb`), 'utf8'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+}
+const sc = render('eh_lodge');
+const ix = indexScenario(sc);
+
+// object id -> set of cells the audit says it offers (every non-talk route, over every cell)
+const offers = new Map();
+for (const c of ix.cells) for (const r of c.routes) {
+    if (r.via === 'npc') continue;
+    const o = objectOf(ix, r, c);
+    if (!offers.has(o)) offers.set(o, new Set());
+    offers.get(o).add(c.id);
+}
+const nodeOf = (id) => ix.containers.get(id).node;
+const heldGlobals = (facts) => Object.fromEntries(facts.map((f) => [`se_intel_${f}`, true]));
+
+test('the audit finds the route objects this slice covers (19)', () => {
+    assert.equal(offers.size, 19);
+});
+
+// Non-cell, non-hearsay intel facts a route object grants, found by what the object holds: a mail line's `grants`, a
+// grant_fact in its own actions, a trigger tied to one of its items, and (for the OSINT desk) a post's `fact`.
+const nonCellFacts = new Set(Object.entries(sc.social.intelFacts).filter(([id, f]) => !f.deduction && !f.hearsay).map(([id]) => id));
+function grantedNonCell(id) {
+    const info = ix.containers.get(id);
+    const out = new Set();
+    const text = JSON.stringify(info.node);
+    for (const f of nonCellFacts) if (new RegExp(`"(?:grants|fact)":"${f}"`).test(text)) out.add(f);
+    const itemIds = new Set((info.node.contents || []).map((c) => c.id));
+    for (const t of sc.triggers || []) {
+        if (!t.where || !itemIds.has(t.where.itemId)) continue;
+        for (const f of nonCellFacts) if (JSON.stringify(t.actions || []).includes(`"fact":"${f}"`)) out.add(f);
+    }
+    if (info.node.type === 'osint-workstation') {
+        const osint = JSON.stringify(sc.social.osint || {});
+        for (const f of nonCellFacts) if (osint.includes(`"fact":"${f}"`)) out.add(f);
+    }
+    if (info.node.type === 'mail_terminal') {
+        const mail = JSON.stringify(sc.social.mailClient || {});
+        for (const f of nonCellFacts) if (mail.includes(`"grants":"${f}"`)) out.add(f);
+    }
+    return out;
+}
+
+test('every route object lists every intel fact it grants: its cells plus the non-cell facts its content gives', () => {
+    for (const [id, cells] of offers) {
+        const node = nodeOf(id);
+        assert.ok(Array.isArray(node.routeFacts) && node.routeFacts.length, `${id} has routeFacts`);
+        const want = [...cells, ...grantedNonCell(id)].sort();
+        assert.deepEqual([...node.routeFacts].sort(), want, `${id}: routeFacts is its cells plus the other facts it grants`);
+    }
+});
+
+test('the non-cell facts the audit knows about (the PIN dates, the address, the lure pretexts)', () => {
+    const got = new Map([...offers.keys()].map((id) => [id, [...grantedNonCell(id)].sort()]).filter(([, v]) => v.length));
+    assert.deepEqual(Object.fromEntries(got), {
+        lodge_catalogue_pc: ['lodge_hargreaves_date', 'lodge_oduya_date'],
+        lodge_siobhan_pc: ['oduya_address'],
+        lodge_guest_pc: ['lodge_forum_host', 'lodge_oduya_trade'],
+    });
+});
+
+// B1: an object that gives the player anything besides intel facts always keeps its normal text (routeKeepsText).
+test('an object that also gives a PIN source, a key or password item, a puzzle hint or a lure prerequisite keeps its text', () => {
+    const ownAccess = (n) => new Set([n.requires, n.password, n.pin].flat().filter(Boolean));
+    const lockValues = [...ix.accessValues].filter((v) => v.length >= 3);
+    for (const id of offers.keys()) {
+        const node = nodeOf(id);
+        const text = JSON.stringify(node);
+        const reasons = [];
+        if (grantedNonCell(id).size) reasons.push('non-cell fact');
+        if (/"type":"hint"/.test(text)) reasons.push('hint panel');
+        const own = ownAccess(node);
+        // another lock's secret sits inside it (the AV laptop password on a card in the bag); a bag's own key id is not one
+        if (lockValues.some((v) => !own.has(v) && text.includes(v) && !/_lock$/.test(v) && !/^lodge_.*_(lock)$/.test(v) && v !== node.id)) reasons.push('another lock\'s secret');
+        if (reasons.length) assert.equal(node.routeKeepsText, true, `${id} keeps its text: ${reasons.join(', ')}`);
+        else assert.equal(node.routeKeepsText, undefined, `${id} has nothing but intel facts, so no routeKeepsText`);
+    }
+});
+
+test('no other object carries routeFacts or routeKeepsText', () => {
+    for (const info of ix.containers.values()) {
+        if (info.item) continue;
+        for (const key of ['routeFacts', 'routeKeepsText']) if (info.node[key] !== undefined) assert.ok(offers.has(info.obj), `${info.obj} is a route object`);
+    }
+});
+
+test('every route object has preview text: its observations say what kind of thing it offers', () => {
+    const KIND = /\b(where|who|when|carr(y|ies)|wear|post(s|ed|ing)?|forum|online|borrowed|reading|record|has with|have with)\b/i;
+    for (const id of offers.keys()) {
+        const obs = nodeOf(id).observations;
+        assert.equal(typeof obs, 'string', `${id} has observations`);
+        // A takeable note is read for nothing and its observations are copied into the Notepad, so it carries no preview (M3)
+        if (nodeOf(id).takeable === true) continue;
+        assert.match(obs, KIND, `${id}: the preview names a kind of thing`);
+        assert.ok(obs.length > 40, `${id}: more than a bare label`);
+    }
+});
+
+const PERSONS = ix.ded.suspects.flatMap((s) => {
+    const p = (sc.npcs || []).find((n) => n.id === s) || {};
+    return [s.replace(/^ded_l_/, ''), ...(p.displayName ? p.displayName.split(/\s+/) : [])];
+}).filter((n) => n.length > 2 && !/^(prof|dr|mr|mrs|ms)\.?$/i.test(n));
+const NUMBER = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|couple|pair|several|both|either|twice|double|triple|another)\b(?!\s+member)/i;
+
+test('the lint sees every suspect: all names, first names and display names are checked', () => {
+    for (const n of ['Quayle', 'Menon', 'Oduya', 'Wrona', 'Hargreaves', 'Siobhan']) {
+        if (n === 'Siobhan') continue;
+        assert.ok(PERSONS.some((p) => p.toLowerCase() === n.toLowerCase()), `${n} is in the name list`);
+    }
+    assert.ok(PERSONS.length >= 5);
+});
+
+test('no preview names a suspect as guilty, gives the answer, or shows a route count', () => {
+    const FORBID = /\b(guilty|culprit|cultist|cult\b|sworn|scribe|tidemark(ed)?\b|murder|killer|drowned|sigil|tattoo|deepone|codex|belongs?)\b/i;
+    const COUNT = /\b(two|three|four|five|another|second|third|other|more|extra|several|both|either)\s+(way|ways|route|routes|source|sources|clue|clues|copy|copies)\b|\b\d+\s+(routes?|ways?|clues?)\b/i;
+    for (const id of offers.keys()) {
+        const obs = nodeOf(id).observations;
+        assert.doesNotMatch(obs, FORBID, `${id}: no answer or profile word in the preview`);
+        assert.doesNotMatch(obs, COUNT, `${id}: no route count`);
+        assert.doesNotMatch(obs, /\b(guilty|innocent|proves?|proof)\b/i, `${id}: no verdict word`);
+        for (const n of PERSONS) assert.doesNotMatch(obs, new RegExp(`${n}[^.]*\\b(is|are|was)\\b[^.]*\\b(guilty|member of the circle)\\b`, 'i'), `${id}: ${n} is not named guilty`);
+    }
+});
+
+test('previews read the same way for every suspect: no preview names any suspect and none counts what it holds', () => {
+    for (const id of offers.keys()) {
+        const node = nodeOf(id);
+        if (node.takeable === true) { assert.doesNotMatch(node.observations, /\bmay show\b/i, `${id}: a takeable note carries no preview`); continue; }
+        // the sentences the slice adds are those after the first (the first is the object's own place text, which may name its owner)
+        const added = node.observations.split(/(?<=\.)\s+/).slice(1).join(' ');
+        for (const n of PERSONS) assert.doesNotMatch(added, new RegExp(`\\b${n}\\b`, 'i'), `${id}: preview names no suspect (${n})`);
+        assert.doesNotMatch(added, NUMBER, `${id}: the preview gives no count or number word`);
+    }
+});
+
+// The bags share one pattern: "another member" appears exactly when the bag holds a cell about a different suspect
+test('each suspect-owned container uses the same pattern: "another member" only with a cell for someone else', () => {
+    const bags = { lodge_quayle_handbag: 'quayle', lodge_menon_bag: 'menon', lodge_oduya_briefcase: 'oduya', lodge_wrona_duffel: 'wrona', lodge_hargreaves_tote: 'hargreaves' };
+    for (const [id, owner] of Object.entries(bags)) {
+        const node = nodeOf(id);
+        const cross = [...offers.get(id)].some((c) => !c.startsWith(`lodge_${owner}_`));
+        assert.equal(/\banother member\b/.test(node.observations), cross, `${id}: "another member" iff a cross-suspect cell`);
+        assert.match(node.observations, /^[^.]+\. What (she|he) keeps in it may show what (she has with her|he has with him)/, `${id}: the shared frame`);
+        assert.doesNotMatch(node.observations, /\b(and|carries|carry)\b/, `${id}: "or" throughout, "has with" not "carries"`);
+    }
+});
+
+// m5: every text-only route object (not just the bags) reads the same way: "has with" and "or", never "carry", "wear" or "and"
+test('the text-only route objects use "has with" and "or", not carry, wear or "and"', () => {
+    const ids = ['lodge_guest_pc', 'lodge_notice_board', 'lodge_av_laptop', 'lodge_robing_chest', 'lodge_siobhan_pc'];
+    for (const id of ids) {
+        assert.ok(offers.has(id), `${id} is a route object`);
+        const obs = nodeOf(id).observations;
+        assert.doesNotMatch(obs, /\b(and|carr(y|ies)|wear)\b/i, `${id}: "or" throughout, no carry or wear`);
+        assert.match(obs, /\bhave with\b|\bhas with\b/, `${id}: says what is "has with"`);
+    }
+});
+
+test('examine line: the server flag routeHeld switches a text-only route object; routeKeepsText objects are never flagged by it', () => {
+    assert.equal(ROUTE_HELD_TEXT, "Nothing here you don't already have.");
+    for (const id of offers.keys()) {
+        const node = nodeOf(id);
+        assert.equal(resolveObjectField(node, 'observations', null, {}), node.observations, `${id}: no flag, normal text`);
+        const flagged = { ...node, routeHeld: true };
+        assert.equal(resolveObjectField(flagged, 'observations', null, {}), ROUTE_HELD_TEXT, `${id}: flagged`);
+        assert.equal(resolveObjectField(flagged, 'text', null, {}), node.text ?? null, `${id}: text is never switched`);
+        assert.equal(routeObjectHeld({ ...node, routeHeld: false }), false);
+    }
+});
+
+test('an object with no flag never switches; observationVariants win over the held line', () => {
+    assert.equal(resolveObjectField({ observations: 'Plain.' }, 'observations', null, {}), 'Plain.');
+    assert.equal(resolveObjectField({ observations: 'Plain.', routeHeld: true }, 'observations', null, {}), ROUTE_HELD_TEXT);
+    assert.equal(resolveObjectField({ observations: 'Plain.', routeHeld: true, observationVariants: [{ value: 'Variant.' }] }, 'observations', null, {}), 'Variant.');
+});
+
+test('test_mistakes_cost_info: its route objects carry routeFacts that name real facts', () => {
+    const t = render('test_mistakes_cost_info');
+    const facts = t.social.intelFacts;
+    const objs = Object.values(t.rooms).flatMap((r) => r.objects || []).filter((o) => o.routeFacts);
+    assert.ok(objs.length >= 3);
+    for (const o of objs) for (const f of o.routeFacts) assert.ok(facts[f], `${o.id}: ${f} is an intel fact`);
+});

@@ -952,6 +952,7 @@ module BreakEscape
         # stamps.
         @sync_client_ts = params[:clientTs].is_a?(Numeric) ? params[:clientTs].to_i : nil
         stale = stale_sync_request?
+        @route_held_before = stale ? nil : route_held_before_sync
         # Snapshot the last-write-wins sections before the merge so the ring can
         # record only the keys a merge actually changed (a no-op resend then
         # records nothing and forces no save). Taken only on the path that merges
@@ -992,6 +993,7 @@ module BreakEscape
         # compares parsed values, so a merge that rebuilds equal data is not a
         # change.
         @game.save!(validate: false) if @game.changed?
+        @route_held_new = route_held_after_sync unless stale || refusal
       end
 
       if format_refusal
@@ -1026,6 +1028,8 @@ module BreakEscape
         render json: body
       else
         body = { success: true }
+        # MCI J (B): route objects this sync completed, in this answer only (never stored, never re-sent)
+        body[:routeHeld] = @route_held_new if @route_held_new.present?
         body[:notSaved] = @not_saved if @not_saved.any?
         body[:mailTrimmed] = @mail_trimmed if @mail_trimmed.present?
         add_phone_delta_answer_fields(body)
@@ -1035,6 +1039,29 @@ module BreakEscape
         @game.add_server_writes_to_answer!(body)
         render json: body
       end
+    end
+
+    # MCI J (finding B): a non-cell intel fact reaches the server as an `se_intel_` global through this sync, so a
+    # route object it completes would stay on its normal text until a reload. When the request carries such a global
+    # (true), the held route objects are read before and after the merge, on a full load (the narrow sync row has no
+    # scenario_data), and the answer lists the ones this sync newly completed. Every other sync pays nothing.
+    def route_held_before_sync
+      return nil unless sync_carries_intel_global?
+
+      Game.find(@game.id).route_held_object_ids
+    end
+
+    def route_held_after_sync
+      return nil unless @route_held_before
+
+      (Game.find(@game.id).route_held_object_ids - @route_held_before).sort
+    end
+
+    def sync_carries_intel_global?
+      globals = params[:globalVariables]
+      return false unless globals.respond_to?(:to_unsafe_h)
+
+      globals.to_unsafe_h.any? { |k, v| k.to_s.start_with?(BreakEscape::DeductionCase::CELL_GLOBAL_PREFIX) && v == true }
     end
 
     # The se_captures interception and record (sync deltas R2, 6a), inside the sync_state row

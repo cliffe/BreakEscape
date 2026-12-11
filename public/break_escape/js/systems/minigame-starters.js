@@ -11,6 +11,9 @@ import KeyCutCalculator from '../utils/key-cut-calculator.js';
 import { catchLockpickInView } from './lockpick-catch.js';
 import { keypadTitle } from '../utils/lock-titles.js';
 import { resolveObjectField } from '../utils/conditional-text.js';
+// A route object (the server marks it) shows its resolved observations, the preview or the held line, inside a minigame
+// that would otherwise skip them; any other object shows nothing.
+const routeInfoOf = (data) => (data && data.routeObject === true ? String(resolveObjectField(data, 'observations', '') || '') : '');
 import { socialOverlayParams } from '../minigames/framework/social-overlay.js';
 import { startInboxTriageMinigame } from './triage-starter.js';
 import { withLockedHint, lockedHintDuration, getLockedHint } from '../utils/locked-hint.js';
@@ -1216,6 +1219,7 @@ export function startMailClientMinigame(sprite, options = {}) {
     const data = sprite?.scenarioData?.minigameData || {};
     window.MinigameFramework.startMinigame('mail-client', null, socialOverlayParams({
         title: sprite?.scenarioData?.name || 'Mail',
+        routeInfo: routeInfoOf(sprite?.scenarioData),
         accountIds: data.accountIds,
         defaultAccount: data.defaultAccount,
         // Optional: a send cap, the phone frame, a read-only mailbox (the client ignores absent ones).
@@ -1273,6 +1277,7 @@ export function startOsintBrowserMinigame(sprite, options = {}) {
     const data = sprite?.scenarioData?.minigameData || {};
     window.MinigameFramework.startMinigame('osint-browser', null, socialOverlayParams({
         title: sprite?.scenarioData?.name || 'Workstation',
+        routeInfo: routeInfoOf(sprite?.scenarioData),
         siteIds: data.siteIds,
         start: data.start,
         onComplete: (success, result) => {

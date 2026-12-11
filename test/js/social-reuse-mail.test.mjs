@@ -34,6 +34,8 @@ const starters = readFileSync(join(js, 'systems/minigame-starters.js'), 'utf8');
 mkdirSync(join(dir, 'systems'), { recursive: true });
 writeFileSync(join(dir, 'systems/mail-starter.js'),
     "import { socialOverlayParams } from '../minigames/framework/social-overlay.js';\n" +
+    "const resolveObjectField = (o, k, d) => (o && o[k] != null ? o[k] : d);\n" +
+    starters.match(/const routeInfoOf = [^\n]*;\n/)[0] +
     starters.match(/export function startMailClientMinigame[\s\S]*?\nwindow\.startMailClientMinigame = startMailClientMinigame;/)[0]);
 
 const dom = new JSDOM('<!doctype html><html><body><div id="host"></div></body></html>', { pretendToBeVisual: true });

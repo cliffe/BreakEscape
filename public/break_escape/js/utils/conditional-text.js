@@ -104,8 +104,29 @@ export function resolveConditionalText(baseValue, variants, globalVars = {}) {
     return baseValue;
 }
 
+/** The fallback for what a route object's examine line becomes once it is held (MCI slice J, item e). The mission can override it: deduction strings key `routeHeld`. */
+export const ROUTE_HELD_TEXT = "Nothing here you don't already have.";
+
+/**
+ * True when the server says every intel fact a route object offers is held (MCI J, M1). The client never sees which
+ * facts an object offers: the server strips `routeFacts` and sends `routeHeld: true` on the object in the bootstrap or
+ * room payload, and lists the ids that became held in a claim answer (the deduction runtime keeps them in the in-memory
+ * set `window.routeHeldIds`; nothing is stored or synced). `routeHeld: false` on a copy (an item in the tray) switches it
+ * off. An object that keeps its own text (`routeKeepsText`) is never flagged by the server.
+ */
+export function routeObjectHeld(data) {
+    if (!data || data.routeHeld === false) return false;
+    if (data.routeHeld === true) return true;
+    const ids = typeof window !== 'undefined' ? window.routeHeldIds : null;
+    return !!(ids && typeof ids.has === 'function' && typeof data.id === 'string' && ids.has(data.id));
+}
+
 export function resolveObjectField(data, fieldName, fallbackValue = null, globalVars = null) {
     const vars = globalVars || window.gameState?.globalVariables || {};
+    // The held line is a default: an object that has its own observationVariants keeps them (the author chose the wording)
+    if (fieldName === 'observations' && routeObjectHeld(data) && !(Array.isArray(data.observationVariants) && data.observationVariants.length)) {
+        return (typeof window !== 'undefined' && window.deductionStrings?.routeHeld) || ROUTE_HELD_TEXT;
+    }
     const baseValue = data?.[fieldName] ?? fallbackValue;
     const variantsFieldName = fieldName === 'observations' ? 'observationVariants' : `${fieldName}Variants`;
     return resolveConditionalText(baseValue, data?.[variantsFieldName], vars);

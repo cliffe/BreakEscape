@@ -289,9 +289,65 @@ module BreakEscape
       passing = ids.select { |f| earned.include?(f) || deduction_claim_ok?(f, via, id) }
       return refused if passing.empty?
 
+      held_before = route_held_object_ids
       added = earn_cells!(passing - earned, fade_check: false)
       save! if added.any?
-      { status: :ok, body: { granted: true, facts: deduction_cell_entries(passing) } }
+      body = { granted: true, facts: deduction_cell_entries(passing) }
+      # MCI J (M1): the route objects this grant just made fully held, in this answer only (never stored, never re-sent)
+      became_held = route_held_object_ids - held_before
+      body[:routeHeld] = became_held.sort if became_held.any?
+      { status: :ok, body: body }
+    end
+
+    # MCI J (M1): the ids of the scenario's route objects (and takeable route items) whose every `routeFacts` entry
+    # the player holds, minus those marked `routeKeepsText`, in rooms the player has reached. Computed from the stored
+    # scenario, never sent whole.
+    def route_held_object_ids
+      return [] unless deduction_case?
+
+      out = []
+      (scenario_data['rooms'] || {}).each do |room_id, room|
+        # Only rooms the player has reached (as the room fetch reads it): an unreached room's objects pick up their flag
+        # from the bootstrap or the room fetch when it loads, and a claim answer must not name them (m1)
+        next unless player_reached_room?(room_id)
+
+        Array(room.is_a?(Hash) ? room['objects'] : nil).each do |obj|
+          next unless obj.is_a?(Hash)
+
+          out << obj['id'] if obj['id'].is_a?(String) && route_object_held?(obj)
+          Array(obj['contents']).each { |c| out << c['id'] if c.is_a?(Hash) && c['id'].is_a?(String) && route_object_held?(c) }
+        end
+      end
+      out.uniq
+    end
+
+    # An intel fact the player holds: an earned cell, or a non-cell fact whose se_intel_ global is true or that sits on
+    # the earned list.
+    def route_fact_held?(id)
+      return deduction_earned_cells.include?(id) if deduction_cell_ids.include?(id)
+
+      global_true?("#{CELL_GLOBAL_PREFIX}#{id}") || Array(player_state['earnedFacts']).include?(id)
+    end
+
+    # True when the node lists at least one routeFacts entry, all held, and does not keep its own text.
+    def route_object_held?(node)
+      facts = node['routeFacts']
+      return false unless facts.is_a?(Array) && facts.any? && facts.all? { |f| f.is_a?(String) && !f.empty? }
+      return false if node['routeKeepsText'] == true
+
+      facts.all? { |f| route_fact_held?(f) }
+    end
+
+    # §4.1 for the route list: the ids of the cells an object offers never ship. The shipped copy carries only
+    # `routeHeld: true` once every one is held, and nothing otherwise.
+    def withhold_route_facts!(node)
+      held = route_object_held?(node)
+      node.delete('routeFacts')
+      node.delete('routeKeepsText')
+      # A bare marker (MCI J, finding A): a terminal that opens straight into a minigame shows the object's preview or held
+      # line there. It says an object is a route object, not what it offers.
+      node['routeObject'] = true
+      node['routeHeld'] = true if held
     end
 
     # The author-note-free entries of the given cells the player has earned; with `all`, of every given
@@ -1206,6 +1262,7 @@ module BreakEscape
     def withhold_ties_walk(node, key, cells, unearned, hook_re, unearned_re)
       case node
       when Hash
+        withhold_route_facts!(node) if node.key?('routeFacts') || node.key?('routeKeepsText')
         if node['revealsFacts'].is_a?(Array)
           kept = node['revealsFacts'].reject { |f| unearned.include?(f) }
           kept.empty? && node['revealsFacts'].any? ? node.delete('revealsFacts') : node['revealsFacts'] = kept
