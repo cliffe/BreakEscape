@@ -280,23 +280,24 @@ flowchart TD
   rc_npc_neye_eve_11("Neye Eve")
   rc_npc_gossip_girl_12("Gossip Girl")
   rc_npc_helpful_contact_13("Helpful Contact")
-  rc_obj14_14{"Office Computer"}
-  rc_obj15_15{"IT Memo"}
-  rc_obj16_16{"Fingerprint Kit"}
-  rc_office2_computer_17{"Office Computer"}
-  rc_obj18_18{"Shredded Document"}
-  rc_obj19_19{"CEO Office Key"}
-  rc_obj20_20{"IT Staff Computer"}
-  rc_obj21_21{"Network Logs"}
-  rc_obj22_22{"CEO Computer"}
-  rc_obj23_23[["CEO Briefcase"]]
-  rc_obj24_24{"Private Note"}
-  rc_obj25_25{"Safe Key"}
-  rc_obj26_26{"CEO Phone"}
-  rc_obj27_27[["Hidden Safe"]]
-  rc_obj28_28{"Incriminating Documents"}
-  rc_obj29_29{"Server Terminal"}
-  rc_obj30_30{"Briefcase Key"}
+  rc_helper_keycard_14{"Spare Keycard"}
+  rc_obj15_15{"Office Computer"}
+  rc_obj16_16{"IT Memo"}
+  rc_obj17_17{"Fingerprint Kit"}
+  rc_office2_computer_18{"Office Computer"}
+  rc_obj19_19{"Shredded Document"}
+  rc_obj20_20{"CEO Office Key"}
+  rc_obj21_21{"IT Staff Computer"}
+  rc_obj22_22{"Network Logs"}
+  rc_obj23_23{"CEO Computer"}
+  rc_obj24_24[["CEO Briefcase"]]
+  rc_obj25_25{"Private Note"}
+  rc_obj26_26{"Safe Key"}
+  rc_obj27_27{"CEO Phone"}
+  rc_obj28_28[["Hidden Safe"]]
+  rc_obj29_29{"Incriminating Documents"}
+  rc_obj30_30{"Server Terminal"}
+  rc_obj31_31{"Briefcase Key"}
 
   reception --> office1
   office1 --> office2
@@ -317,28 +318,29 @@ flowchart TD
   reception --> rc_npc_neye_eve_11
   reception --> rc_npc_gossip_girl_12
   reception --> rc_npc_helpful_contact_13
-  office1 --> rc_obj14_14
+  rc_npc_helpful_contact_13 --> rc_helper_keycard_14
   office1 --> rc_obj15_15
   office1 --> rc_obj16_16
-  office2 --> rc_office2_computer_17
-  office2 --> rc_obj18_18
+  office1 --> rc_obj17_17
+  office2 --> rc_office2_computer_18
   office2 --> rc_obj19_19
-  office3 --> rc_obj20_20
+  office2 --> rc_obj20_20
   office3 --> rc_obj21_21
-  ceo --> rc_obj22_22
+  office3 --> rc_obj22_22
   ceo --> rc_obj23_23
-  rc_obj23_23 --> rc_obj24_24
-  rc_obj23_23 --> rc_obj25_25
-  ceo --> rc_obj26_26
-  closet --> rc_obj27_27
-  rc_obj27_27 --> rc_obj28_28
-  server1 --> rc_obj29_29
+  ceo --> rc_obj24_24
+  rc_obj24_24 --> rc_obj25_25
+  rc_obj24_24 --> rc_obj26_26
+  ceo --> rc_obj27_27
+  closet --> rc_obj28_28
+  rc_obj28_28 --> rc_obj29_29
   server1 --> rc_obj30_30
+  server1 --> rc_obj31_31
 
   class reception,office2,office3 room
   class office1,ceo,closet,server1 lock
-  class rc_obj1_1,rc_obj2_2,rc_obj4_4,rc_obj5_5,rc_obj6_6,rc_obj7_7,rc_obj8_8,rc_obj10_10,rc_obj14_14,rc_obj15_15,rc_obj16_16,rc_office2_computer_17,rc_obj18_18,rc_obj19_19,rc_obj20_20,rc_obj21_21,rc_obj22_22,rc_obj24_24,rc_obj25_25,rc_obj26_26,rc_obj28_28,rc_obj29_29,rc_obj30_30 item
-  class rc_obj3_3,rc_obj9_9,rc_obj23_23,rc_obj27_27 container
+  class rc_obj1_1,rc_obj2_2,rc_obj4_4,rc_obj5_5,rc_obj6_6,rc_obj7_7,rc_obj8_8,rc_obj10_10,rc_helper_keycard_14,rc_obj15_15,rc_obj16_16,rc_obj17_17,rc_office2_computer_18,rc_obj19_19,rc_obj20_20,rc_obj21_21,rc_obj22_22,rc_obj23_23,rc_obj25_25,rc_obj26_26,rc_obj27_27,rc_obj29_29,rc_obj30_30,rc_obj31_31 item
+  class rc_obj3_3,rc_obj9_9,rc_obj24_24,rc_obj28_28 container
   class rc_npc_neye_eve_11,rc_npc_gossip_girl_12,rc_npc_helpful_contact_13 npc
   class node_start start
 ```
