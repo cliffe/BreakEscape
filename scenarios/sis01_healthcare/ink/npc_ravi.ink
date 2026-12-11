@@ -257,7 +257,9 @@ Ravi Anand: It can't find anything new, mind. And Monday's records are gone with
 + {not asked_cut_now and not gave_itsec_code and not network_isolated} [Why not cut the link now? It's still spreading.]
     ~ asked_cut_now = true
     Ravi Anand: I can't sign that alone. Cut the wrong link and we take down systems the wards are still using.
-    Ravi Anand: SIEM first. Then we decide.
+    { not siem_escalated:
+        Ravi Anand: SIEM first. Then we decide.
+    }
     -> hub
 + {not asked_nas and not backup_restore_initiated} [Can we trust the NAS backups?]
     -> nas_question
