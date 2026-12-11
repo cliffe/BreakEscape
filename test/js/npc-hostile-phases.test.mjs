@@ -158,14 +158,15 @@ test('a reload in phase 3 restores the phase-3 damage and tint with zero events'
 test('a dial toggle between room entry and a crossing changes nothing until the next room entry', () => {
   const base = bossBase({ areaAttack: { radius: 2, cooldownMs: 7000, damage: 8, windUpMs: 1400 } });
   const { id, st, beh } = setup({ base, dial: 'standard' });
-  const before = { poise: st.poiseScale, react: st.reactivityScale, glance: st.glanceScales, open: st.openAfterSwingMs, cleave: st.cleaveShare };
+  const before = { poise: st.poiseScale, react: st.reactivityScale, glance: st.glanceScales, open: st.dialOpenAfterSwingMs, cleave: st.cleaveShare };
   window.beStoryMode = true;            // the menu toggle, mid-fight
   sys.damageNPC(id, 70);
   assert.equal(st.attackDamage, Math.max(1, Math.round(14 * COMBAT_CONFIG.fightDifficulty.standard.damage)), 'melee damage keeps the room-entry dial');
   assert.equal(st.poiseScale, before.poise);
   assert.equal(st.reactivityScale, before.react);
   assert.deepEqual(st.glanceScales, before.glance);
-  assert.equal(st.openAfterSwingMs, before.open);
+  assert.ok(typeof before.open === 'number', 'the dial copy is on the state');
+  assert.equal(st.dialOpenAfterSwingMs, before.open);
   assert.equal(st.cleaveShare, before.cleave);
   assert.equal(beh.config.hostile.areaAttack.cooldownMs, 6000, 'no story patch (9000) at the crossing');
   window.eventDispatcher.emit('room_entered', {});
