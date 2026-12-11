@@ -75,6 +75,17 @@ module BreakEscape
       assert_equal 'c_a_motive', rec['outOfReach']
     end
 
+    # Slice I R2 (M1): the debrief's reach line reads the reveal slice, so the key must survive the slice's whitelist.
+    test 'the reveal slice carries outOfReach for a suspect called while a settling cell was closed' do
+      game = verdict_game('gate_closed' => true)
+      BreakEscape::DeductionEval.stub(:settling_facts, ['c_a_motive']) do
+        game.send(:store_deduction_verdict!, 'ded_a', 'guilty', 'accuse')
+      end
+      game.send(:deduction_record)['disclosed'] = true
+      reveal = game.send(:deduction_reveal)
+      assert_equal 'c_a_motive', reveal['suspects']['ded_a']['outOfReach']
+    end
+
     test 'a call made while every settling cell was in reach records nothing' do
       game = verdict_game({}, false)
       game.send(:store_deduction_verdict!, 'ded_a', 'guilty', 'accuse')

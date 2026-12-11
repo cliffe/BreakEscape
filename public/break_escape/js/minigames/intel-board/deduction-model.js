@@ -462,6 +462,8 @@ export function witnessMoodOf(globals, id) {
     return null;
 }
 
+// The key and id stay 'cool' to match the ink's Cool band (ded_l_<id>_wary and influence < -10); the word shown is 'Wary' on
+// purpose, matching the chat bar's word for the same state. Do not rename the label back to 'Cool'.
 const MOOD_WORD = { friendly: 'moodFriendly', cool: 'moodCool', cold: 'moodCold', burned: 'moodBurned', wary: 'moodWary', refuses: 'moodRefuses', reported: 'moodReported' };
 
 /** The pip a card (or a witness entry) shows: { id, word, aria }, or null for no pip. The word is the only text; the glyph is art. */
