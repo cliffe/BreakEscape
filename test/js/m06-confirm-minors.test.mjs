@@ -122,7 +122,14 @@ test('m06 checklist names the year by the Rev. line; brochure sits within reach;
     assert.doesNotMatch(erb, /<crypto term, lowercase> \+ <four-digit current year>/);
     const b = erb.slice(erb.indexOf('"hashchain_brochure"'));
     assert.match(b.slice(0, 1500), /"position":\s*\{\s*"x":\s*4\.4,\s*"y":\s*2\.5\s*\}/);
-    for (const g of ['tracer_matched_ransom', 'tracer_matched_zeroday', 'tracer_matched_social']) {
-        assert.ok((erb.match(new RegExp(g, 'g')) || []).length >= 2, g + ' declared and used');
-    }
+    // onMatched keys must be the deposit ids, and each global sits inside globalVariables.
+    const om = erb.match(/"onMatched"\s*=>\s*\{([^}]*)\}/);
+    assert.ok(om, 'onMatched present');
+    const pairs = [...om[1].matchAll(/"(\w+)"\s*=>\s*"(\w+)"/g)].map(m => [m[1], m[2]]);
+    assert.deepEqual(pairs, [['dep_ransom', 'tracer_matched_ransom'], ['dep_zeroday', 'tracer_matched_zeroday'], ['dep_social', 'tracer_matched_social']]);
+    const depIds = [...erb.slice(erb.indexOf('"deposits" =>')).slice(0, 2500).matchAll(/"id" => "(dep_\w+)"/g)].map(m => m[1]);
+    assert.deepEqual(depIds.slice(0, 3), pairs.map(p => p[0]));
+    const gv = erb.slice(erb.indexOf('"globalVariables"'));
+    const gvBlock = gv.slice(0, gv.indexOf('\n  },'));
+    for (const [, g] of pairs) assert.match(gvBlock, new RegExp('"' + g + '":\\s*false'), g + ' declared in globalVariables');
 });

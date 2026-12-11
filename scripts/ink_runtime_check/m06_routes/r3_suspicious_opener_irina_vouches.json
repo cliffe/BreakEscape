@@ -6,7 +6,7 @@
 {"room": "trading_floor"},
 {"talk": "irina", "picks": ["Let's be quick", "post-quantum", "password strength", "That's all for now"]},
 {"expect": {"irina_suspicious": true, "cover_strained": true, "found_password_lists": false}},
-{"said": ["Ask about my research or our procedures, then ask again"]},
+{"said": ["Ask about our procedures, then ask again"], "notSaid": ["Ask about my research"]},
 {"talk": "irina", "picks": ["password strength", "That's all for now"]},
 {"expect": {"found_password_lists": false}},
 {"note": "Blind-playtest minor m3: a repeat ask alone is refused again. The stated rule is trust 15; the paperwork topic (+10) gets there."},

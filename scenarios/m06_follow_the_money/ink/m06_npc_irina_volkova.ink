@@ -78,7 +78,6 @@ VAR exchange_infiltrated = false // Synced scenario global: set by HaX when her 
 VAR slot_checked_visit = false // Synced scenario global (puzzle chains M1 / R2 M-R2-1): one slot check per visit to the console; HaX's room_entered:data_center mapping clears it, so a reload doesn't
 VAR cover_strained = false   // Pass 5 A3: synced; the floor has a reason to ring the FCA
 VAR given_time = false  // Synced scenario global (scenario design R1, M1: survives a reload)
-VAR asked_passwords = false   // playtest D1: the second ask always succeeds  Synced scenario global (scenario design R1, M1: survives a reload)
 VAR wordlist_handed = false   // playtest D4: menu latch, same conversation
 VAR badge_handed = false
 // Final round (m03 pattern): set by every exit, so the resting knot's re-entry
@@ -259,10 +258,10 @@ Dr. Irina Volkova: So what does the FCA want to see? Our customer checks are com
 === request_passwords ===
 #speaker:irina_volkova
 // Playtest D1: trust >= 15 is reachable on every opener (professional 15;
-// academic 25+; efficient -5 +10 paperwork +10 research = 15), and a second
-// ask always succeeds, so the passphrase clue can never be lost.
-// Blind-playtest minor m3: the repeat ask no longer succeeds on its own. The
-// rule is one stated threshold (trust 15), and the refusal says how to reach it.
+// academic 25+; efficient -5 +10 paperwork +10 research = 15), so the
+// passphrase clue can never be lost.
+// Blind-playtest minor m3: the rule is one stated threshold (trust 15), and the
+// refusal names a topic still in the hub that earns it (research, procedures).
 {irina_trust >= 15:
     ~ irina_trust += 5
     #influence_increased
@@ -281,10 +280,18 @@ Dr. Irina Volkova: So what does the FCA want to see? Our customer checks are com
     Dr. Irina Volkova: The service accounts on the backend are worse. They don't even get the year.
     -> hub
 - else:
-    ~ asked_passwords = true
     Dr. Irina Volkova: I don't know you well enough to hand a visitor our credential data.
 
-    Dr. Irina Volkova: Talk to me about the work first. Ask about my research{irina_suspicious and not asked_paperwork: or our procedures}, then ask again.
+    {
+    - not asked_research and irina_suspicious and not asked_paperwork:
+        Dr. Irina Volkova: Talk to me about the work first. Ask about my research or our procedures, then ask again.
+    - not asked_research:
+        Dr. Irina Volkova: Talk to me about the work first. Ask about my research, then ask again.
+    - irina_suspicious and not asked_paperwork:
+        Dr. Irina Volkova: Talk to me about the work first. Ask about our procedures, then ask again.
+    - else:
+        Dr. Irina Volkova: Ask me again once we've talked a little longer.
+    }
     -> hub
 }
 
