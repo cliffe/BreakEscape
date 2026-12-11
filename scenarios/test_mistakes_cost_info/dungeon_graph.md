@@ -11,10 +11,10 @@ Two people signed in to the hall last night and one of them took the ledger. A t
 | Story aims | 1 |
 | Total tasks | 2 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 1 |
+| Physical locks | 2 |
 | AND-gate convergences | 0 |
 | Rooms | 1 |
-| Puzzle graph nodes / edges | 2 / 1 |
+| Puzzle graph nodes / edges | 3 / 2 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -70,11 +70,13 @@ flowchart TD
   node_start --> mci_hall
 
   lock_mci_locked_laptop["Hall laptop<br/>Password lock"]
+  lock_mci_locked_cloak_laptop["Cloakroom laptop<br/>Password lock"]
   mci_hall("Hall")
 
   mci_hall --> lock_mci_locked_laptop
+  mci_hall --> lock_mci_locked_cloak_laptop
 
-  class lock_mci_locked_laptop lock
+  class lock_mci_locked_laptop,lock_mci_locked_cloak_laptop lock
   class mci_hall room
   class node_start start
 ```
@@ -133,12 +135,14 @@ flowchart TD
   node_start --> mci_hall
 
   lock_mci_locked_laptop["Hall laptop<br/>Password lock"]
+  lock_mci_locked_cloak_laptop["Cloakroom laptop<br/>Password lock"]
   mci_hall("Hall")
   aim_mci_case{{"Who took the ledger"}}
 
   mci_hall --> lock_mci_locked_laptop
+  mci_hall --> lock_mci_locked_cloak_laptop
 
-  class lock_mci_locked_laptop lock
+  class lock_mci_locked_laptop,lock_mci_locked_cloak_laptop lock
   class mci_hall room
   class aim_mci_case aim
   class node_start start
@@ -211,15 +215,17 @@ flowchart TD
   rc_mci_scar_note_7{"Cloakroom note"}
   rc_mci_locked_laptop_8[["Hall laptop"]]
   rc_mci_laptop_log_9{"Sign-in log"}
-  rc_lodge_lv_mci_ada_1_10{"Ada's running order"}
-  rc_lodge_lv_mci_ada_2_11{"Ada's seating plan"}
-  rc_lodge_lv_mci_ben_1_12{"Ben's ledger slip"}
-  rc_mci_gwen_item_1_13{"Gwen's cloakroom ticket"}
-  rc_mci_table_14{"Hall table"}
-  rc_mci_lost_property_15{"Lost property box"}
-  rc_npc_ada_quill_16("Ada Quill")
-  rc_npc_ben_rowe_17("Ben Rowe")
-  rc_npc_gwen_pritchard_18("Gwen Pritchard")
+  rc_mci_locked_cloak_laptop_10[["Cloakroom laptop"]]
+  rc_mci_cloak_sheet_11{"Locker spreadsheet"}
+  rc_lodge_lv_mci_ada_1_12{"Ada's running order"}
+  rc_lodge_lv_mci_ada_2_13{"Ada's seating plan"}
+  rc_lodge_lv_mci_ben_1_14{"Ben's ledger slip"}
+  rc_mci_gwen_item_1_15{"Gwen's cloakroom ticket"}
+  rc_mci_table_16{"Hall table"}
+  rc_mci_lost_property_17{"Lost property box"}
+  rc_npc_ada_quill_18("Ada Quill")
+  rc_npc_ben_rowe_19("Ben Rowe")
+  rc_npc_gwen_pritchard_20("Gwen Pritchard")
 
   mci_hall --> rc_mci_case_file_1
   mci_hall --> rc_mci_register_2
@@ -230,19 +236,21 @@ flowchart TD
   mci_hall --> rc_mci_scar_note_7
   mci_hall --> rc_mci_locked_laptop_8
   rc_mci_locked_laptop_8 --> rc_mci_laptop_log_9
-  mci_hall --> rc_lodge_lv_mci_ada_1_10
-  mci_hall --> rc_lodge_lv_mci_ada_2_11
-  mci_hall --> rc_lodge_lv_mci_ben_1_12
-  mci_hall --> rc_mci_gwen_item_1_13
-  mci_hall --> rc_mci_table_14
-  mci_hall --> rc_mci_lost_property_15
-  mci_hall --> rc_npc_ada_quill_16
-  mci_hall --> rc_npc_ben_rowe_17
-  mci_hall --> rc_npc_gwen_pritchard_18
+  mci_hall --> rc_mci_locked_cloak_laptop_10
+  rc_mci_locked_cloak_laptop_10 --> rc_mci_cloak_sheet_11
+  mci_hall --> rc_lodge_lv_mci_ada_1_12
+  mci_hall --> rc_lodge_lv_mci_ada_2_13
+  mci_hall --> rc_lodge_lv_mci_ben_1_14
+  mci_hall --> rc_mci_gwen_item_1_15
+  mci_hall --> rc_mci_table_16
+  mci_hall --> rc_mci_lost_property_17
+  mci_hall --> rc_npc_ada_quill_18
+  mci_hall --> rc_npc_ben_rowe_19
+  mci_hall --> rc_npc_gwen_pritchard_20
 
   class mci_hall room
-  class rc_mci_case_file_1,rc_mci_register_2,rc_mci_camera_3,rc_mci_photo_4,rc_mci_lockers_5,rc_mci_duty_roster_6,rc_mci_scar_note_7,rc_mci_laptop_log_9,rc_lodge_lv_mci_ada_1_10,rc_lodge_lv_mci_ada_2_11,rc_lodge_lv_mci_ben_1_12,rc_mci_gwen_item_1_13,rc_mci_table_14,rc_mci_lost_property_15 item
-  class rc_mci_locked_laptop_8 container
-  class rc_npc_ada_quill_16,rc_npc_ben_rowe_17,rc_npc_gwen_pritchard_18 npc
+  class rc_mci_case_file_1,rc_mci_register_2,rc_mci_camera_3,rc_mci_photo_4,rc_mci_lockers_5,rc_mci_duty_roster_6,rc_mci_scar_note_7,rc_mci_laptop_log_9,rc_mci_cloak_sheet_11,rc_lodge_lv_mci_ada_1_12,rc_lodge_lv_mci_ada_2_13,rc_lodge_lv_mci_ben_1_14,rc_mci_gwen_item_1_15,rc_mci_table_16,rc_mci_lost_property_17 item
+  class rc_mci_locked_laptop_8,rc_mci_locked_cloak_laptop_10 container
+  class rc_npc_ada_quill_18,rc_npc_ben_rowe_19,rc_npc_gwen_pritchard_20 npc
   class node_start start
 ```

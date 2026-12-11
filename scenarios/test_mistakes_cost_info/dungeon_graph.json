@@ -9,6 +9,12 @@
       "optional": false
     },
     {
+      "id": "lock_mci_locked_cloak_laptop",
+      "label": "Cloakroom laptop<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "mci_hall",
       "label": "Hall",
       "kind": "room",
@@ -19,6 +25,11 @@
     {
       "from": "mci_hall",
       "to": "lock_mci_locked_laptop",
+      "soft": false
+    },
+    {
+      "from": "mci_hall",
+      "to": "lock_mci_locked_cloak_laptop",
       "soft": false
     }
   ]
