@@ -143,11 +143,11 @@
               "not_expected": "They are on today's list, which a quick glance confirms." },
             "falseAlarmCost": "Turn them away and a real client is left in the lobby and the meeting is missed." } },
         { "id": "e12_call_fire_inspector", "kind": "call", "subject": "At the desk",
-          "_note": "Item 3. Impostor: a 'fire-safety inspector' wanting the comms room, not on the list, firm name doesn't match the service contract, asks to let himself in. Ring back then Escalate. Local tells uniform_pretext + not_expected plus shared secrecy_or_bypass.",
-          "callerId": "Visitor in hi-vis, wants the comms room",
+          "_note": "Item 3. Impostor: a 'fire-safety inspector' wanting the studio, not on the list, firm name doesn't match the service contract, asks to let himself in. Ring back then Escalate. Local tells uniform_pretext + not_expected plus shared secrecy_or_bypass.",
+          "callerId": "Visitor in hi-vis, wants the studio",
           "from": { "name": "Visitor with a clipboard", "address": "At the desk" }, "time": "11:20",
           "transcript": [
-            { "who": "Inspector", "text": "Annual check, I just need five minutes in your comms room." },
+            { "who": "Inspector", "text": "Annual check, I just need five minutes in your studio." },
             { "who": "Inspector", "text": "I can let myself in, no need to trouble anyone." },
             { "who": "Today's list", "text": "No fire-safety inspection booked today. Maintenance is contracted to Thornfield Facilities; his paperwork names Redmarsh Fire Safety." }
           ],
@@ -158,7 +158,7 @@
               "not_expected": "No inspection on today's list, and his paperwork names Redmarsh Fire Safety, not Thornfield Facilities who hold the maintenance contract.",
               "no_escort": "'I can let myself in' means roaming a secure room with nobody alongside him.",
               "secrecy_or_bypass": "'I can let myself in' asks to skip the escort into a secure room." },
-            "ifTrusted": "He'd be alone in the comms room with the building's network.",
+            "ifTrusted": "He'd be alone in the studio, with the open screens and the building's network.",
             "reportReply": "Thanks, facilities confirmed no inspection was booked and the firm's name was wrong.", "reportReplyByVerdict": {"report": "Thanks, facilities confirmed no inspection was booked and the firm's name was wrong.", "verify": "Thanks for checking: no inspection was booked and the firm's name was wrong, so facilities have been told."} },
           "factorStrings": {
             "uniform_pretext": { "redFlag": "A hi-vis jacket, a clipboard or a job title used in place of being expected." },
@@ -267,7 +267,7 @@
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e12_visitor_tailgater_defend), which has no osint, write or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (the flip strings are never shown). The defendOnly empathy string (strings.defendOnly) stands in for the flip in the defend-only debrief.",
       "brief": "You're on a training day at Merrin & Sallow Architects. You're covering the reception desk, and visitors arrive one at a time: some are expected, some are not, and one or two are trying to talk their way in. Handle each one, and check or report anyone who pushes past a check. Checking first is always safe.",
-      "scopeNote": "What's at stake: a visitor who gets past the desk can walk the studio floor, read open screens and client plans, and reach the comms room that holds the building's network."
+      "scopeNote": "What's at stake: a visitor who gets past the desk can walk the studio floor, read open screens and client plans, and get at the building's network."
     }
   }
 }
