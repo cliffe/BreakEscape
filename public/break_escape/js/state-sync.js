@@ -1128,6 +1128,17 @@ export class StateSync {
   }
 
   /**
+   * MCI J (B): a sync that completed a route object lists its id in `routeHeld`, in that answer only. The ids join the
+   * in-memory set the examine text reads (window.routeHeldIds), so the held line shows with no reload. Nothing is
+   * stored or synced back.
+   */
+  _mergeRouteHeld(answer) {
+    if (!Array.isArray(answer?.routeHeld) || typeof window === 'undefined') return;
+    if (!window.routeHeldIds || typeof window.routeHeldIds.add !== 'function') window.routeHeldIds = new Set();
+    for (const id of answer.routeHeld) if (typeof id === 'string' && id) window.routeHeldIds.add(id);
+  }
+
+  /**
    * Record a 2xx answer to a sync or a full-body flush. Every part sees every 2xx
    * answer, stale or not, before the stale check (a 403 or a failure never gets
    * here, so the part's entries stay pending, SYNC_DELTAS_PLAN 2.2). A stale answer
@@ -1154,6 +1165,7 @@ export class StateSync {
     // above read only their own capture fields, never notSaved or mailTrimmed, so a stale
     // answer leaves them unaffected too.
     if (answer?.stale) return { stale: true, notSaved: [] };
+    this._mergeRouteHeld(answer);
     const notSaved = Array.isArray(answer?.notSaved) ? answer.notSaved : [];
     for (const section of notSaved) {
       if (this._notSavedLogged.has(section)) continue;

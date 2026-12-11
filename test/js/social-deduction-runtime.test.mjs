@@ -252,6 +252,16 @@ test('install: a second install uninstalls the first; one pair of announcement n
     assert.equal(window.deductionStrings, undefined);
 });
 
+test('install: routeHeldIds starts empty on every install (a new game or a load) and goes with the runtime', () => {
+    const a = setup();
+    assert.ok(window.routeHeldIds instanceof Set && window.routeHeldIds.size === 0);
+    window.routeHeldIds.add('old_game_object');
+    const rt2 = RT.installDeductionRuntime({ scenario: a.scenario, dispatcher: a.dispatcher, api: a.api });
+    assert.equal(window.routeHeldIds.size, 0, 'a second install starts from none');
+    rt2.uninstall();
+    assert.equal(window.routeHeldIds, undefined);
+});
+
 // ---- claim table -------------------------------------------------------------------------------------------
 test('claimFor: one row each (npc, object, timer, trigger, osint, mail); no row gives null', () => {
     assert.deepEqual(RT.claimFor({ source: 'ink', npcId: 'n1' }), { via: 'npc', id: 'n1' });

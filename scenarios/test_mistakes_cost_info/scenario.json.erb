@@ -192,6 +192,7 @@
           "takeable": false,
           "readable": false,
           "observations": "The hall register: Ada Quill signed in at seven and was still in the hall at midnight.",
+          "routeFacts": ["mci_ada_where"],
           "position": {
             "x": 2,
             "y": 2.5
@@ -219,6 +220,7 @@
           "takeable": false,
           "readable": false,
           "observations": "The terrace camera log: Ben Rowe on the terrace from eight until close.",
+          "routeFacts": ["mci_ben_where"],
           "position": {
             "x": 8,
             "y": 2.5
@@ -246,6 +248,7 @@
           "takeable": false,
           "readable": false,
           "observations": "The staff photo: a wave tattoo on Ada Quill's wrist.",
+          "routeFacts": ["mci_ada_sign_1", "mci_lead_ben_scar"],
           "position": {
             "x": 3.5,
             "y": 2.5
@@ -296,6 +299,20 @@
               "place": "the locker list"
             }
           ]
+        },
+        {
+          "type": "notes",
+          "id": "mci_duty_roster",
+          "name": "Duty roster",
+          "takeable": false,
+          "readable": false,
+          "observations": "The duty roster: Ada Quill's hall shift runs to midnight, and someone has pencilled a note about her wrist beside it.",
+          "routeFacts": ["mci_ada_where", "mci_hs_ada_tattoo"],
+          "_why": "Test fixture for the slice J route-held line: one cell (the hall register) and one non-cell hearsay fact (asking Ben about Ada) are earned by separate real actions. The roster shows its normal text while either is missing and the held line once both are held, with no reload.",
+          "position": {
+            "x": 5,
+            "y": 2.5
+          }
         },
         {
           "type": "checklist",

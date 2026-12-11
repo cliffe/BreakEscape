@@ -89,7 +89,7 @@ test('gossip grants hearsay only: Quayle H6, Hargreaves H12 and H13, and never t
 
 const LABELS = {
     quayle: { show: "What's that on your wrist?", gossip: 'Who here posts on the forum?', ask: 'What do you make of the other members?' },
-    hargreaves: { show: "Can I see what you're working on?", gossip: 'Who runs the forum?', ask: 'What do you make of the other members?' },
+    hargreaves: { show: "Can I see the pages you're working from?", gossip: 'Who runs the forum?', ask: 'What do you make of the other members?' },
 };
 
 test('the Cold greeting closes show-me, gossip and ask-about; a Cold NPC offers no push', () => {

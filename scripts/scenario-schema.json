@@ -2083,6 +2083,7 @@
             "makeCall": {"type": "string", "minLength": 1, "description": "The button that opens the call"},
             "confirmCall": {"type": "string", "minLength": 1, "description": "The button that confirms the call"},
             "clueAlreadyHeld": {"type": "string", "minLength": 1, "description": "The line an examine panel adds when the clicked object's clues are already held"},
+            "routeHeld": {"type": "string", "minLength": 1, "description": "The examine line of a route object once every intel fact it offers is held (default: Nothing here you don't already have.)"},
             "countsHeadingGrid": {"type": "string", "minLength": 1, "description": "The heading of the grid counts view (countsView: grid)"},
             "nudgeSummary": {"type": "string", "minLength": 1, "description": "The summary nudge line (nudge: summary); <n> is the number of unmarked suspects you could settle"},
             "truthGuiltyCount": {"type": "string", "minLength": 1, "description": "The debrief truth line for a rightly named guilty suspect when nothing the player held met a profile; <noun> is the guilty noun"},
@@ -6941,6 +6942,19 @@
         "addToNotes": {
           "type": "boolean",
           "description": "With readDisplay: false stops the text being saved to the player's notes (flavour, or live displays whose text changes). Default true."
+        },
+        "routeFacts": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "On a route object: every intel fact (cells and non-cell facts, ids without the se_intel_ prefix) the object grants. When all are held, examining it says \"Nothing here you don't already have.\" instead of its observations, unless routeKeepsText is true. The server strips this list from every payload and sends routeHeld: true instead. Never shown to the player."
+        },
+        "routeKeepsText": {
+          "type": "boolean",
+          "description": "On a route object that gives the player something besides intel facts (a PIN source, a key or password item, a puzzle hint, a lure prerequisite): its examine text is never replaced by the held line. Stripped from every payload."
+        },
+        "routeHeld": {
+          "type": "boolean",
+          "description": "Set by the server only, in a payload: every routeFacts entry is held. Not authored."
         },
         "observationVariants": {
           "type": "array",

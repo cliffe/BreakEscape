@@ -203,6 +203,9 @@ export class OpsLogMinigame extends MinigameScene {
         const c = this.gameContainer;
         c.innerHTML = '';
         const wrap = this._el('div', 'ol-wrapper', { 'data-ops-log': 'viewer' });
+        // A route object's preview, or its held line (MCI J A): plain text, passed in by the starter
+        const info = this._el('div', 'ol-info', { 'data-ops-log': 'route-info' });
+        info.textContent = typeof this.params?.routeInfo === 'string' ? this.params.routeInfo : '';
         const caption = this._el('div', 'ol-caption', { 'data-ops-log': 'caption' });
         const filters = this._el('div', 'ol-filters', { 'data-ops-log': 'filters' });
         const tableWrap = this._el('div', 'ol-table-wrap pixel-scroll', { 'data-ops-log': 'table-wrap' });
@@ -222,7 +225,7 @@ export class OpsLogMinigame extends MinigameScene {
             status.appendChild(cue);
         }
         status.appendChild(btn);
-        for (const n of [caption, filters, tableWrap, detail, status]) wrap.appendChild(n);
+        for (const n of [info, caption, filters, tableWrap, detail, status]) wrap.appendChild(n);
         c.appendChild(wrap);
         Object.assign(this._dom, { wrap, caption, filters, tableWrap, detail, status, count });
     }

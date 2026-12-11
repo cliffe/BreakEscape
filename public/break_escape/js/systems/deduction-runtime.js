@@ -146,6 +146,9 @@ export function installDeductionRuntime({
     const S = deductionStrings(deduction.strings);
     // BF-E1 reads the re-click line from here (apply-actions.js); the runtime owns the install and uninstall below
     window.deductionStrings = S;
+    // MCI J (m4): route objects held per this game, in memory only; a new game or a load starts with none
+    const routeHeldSet = new Set();
+    window.routeHeldIds = routeHeldSet;
     const publishedStrings = S;
     const social = scenario.social;
     const suspects = Array.isArray(deduction.suspects) ? deduction.suspects.slice() : [];
@@ -547,6 +550,11 @@ export function installDeductionRuntime({
             if (!answer || !answer.granted) {
                 console.warn('[deduction] claim refused', body);
                 return { granted: false };
+            }
+            // MCI J (M1): route objects this grant made fully held, kept in memory only (the examine line reads it)
+            if (Array.isArray(answer.routeHeld) && typeof window !== 'undefined') {
+                window.routeHeldIds = window.routeHeldIds || new Set();
+                for (const id of answer.routeHeld) if (typeof id === 'string') window.routeHeldIds.add(id);
             }
             const facts = await grantEntries(answer.facts, options);
             // A route claim (ded_pr:) remembers the cells it earned, so a repeat click on the same source can say
@@ -1515,6 +1523,7 @@ export function installDeductionRuntime({
             nodes.length = 0;
             if (window.deductionRuntime === runtime) delete window.deductionRuntime;
             if (window.deductionStrings === publishedStrings) delete window.deductionStrings;
+            if (window.routeHeldIds === routeHeldSet) delete window.routeHeldIds;
         }
     };
     Object.defineProperty(runtime, 'case', { get: () => clone(kase) });

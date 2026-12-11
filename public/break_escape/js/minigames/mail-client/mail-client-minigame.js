@@ -174,6 +174,13 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.gameContainer.appendChild(root);
 
         this._buildToolbar(root);
+        // A route object's preview, or its held line (MCI J A): plain text from the starter
+        if (typeof this.params.routeInfo === 'string' && this.params.routeInfo) {
+            const info = el('p', 'mail-route-info');
+            info.textContent = this.params.routeInfo;
+            info.setAttribute('data-route-info', '');
+            root.appendChild(info);
+        }
         this.noticeEl = el('p', 'mail-notice');
         this.noticeEl.setAttribute('aria-live', 'polite');
         root.appendChild(this.noticeEl);
