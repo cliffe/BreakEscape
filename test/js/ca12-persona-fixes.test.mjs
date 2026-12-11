@@ -29,9 +29,9 @@ function say(file, caught, key, saved = true) {
 }
 
 const LINES = [
-  ['thandiwe_moyo_ambient.json', { let_in: 'Someone in hi-vis was wandering round the studio earlier. Nobody here booked an inspector.',
+  ['thandiwe_moyo_ambient.json', { let_in: 'Someone in hi-vis got onto the floor earlier. Nobody here booked an inspector.',
     caught_gate: 'Sounds like the front desk had a good morning.', missed_gate: 'Long morning on the plan sets. Bet the desk\'s been busy.' }],
-  ['julian_sallow_ambient.json', { let_in: 'Someone was alone in the studio earlier, with our screens and our network in reach.',
+  ['julian_sallow_ambient.json', { let_in: 'Someone was wandering the studio earlier, with our screens and our network in reach.',
     caught_gate: 'Glad the gate held.', missed_gate: 'Kettle\'s calling.' }],
 ];
 
@@ -42,12 +42,12 @@ for (const [file, l] of LINES) {
   test(`${file}: hi-vis refused (caught) keeps the gate-keyed lines and never mentions the visitor`, () => {
     assert.match(say(file, true, true), new RegExp(l.caught_gate));
     assert.match(say(file, true, false), new RegExp(l.missed_gate));
-    for (const key of [true, false]) assert.doesNotMatch(say(file, true, key), /alone in the studio|round the studio/);
+    for (const key of [true, false]) assert.doesNotMatch(say(file, true, key), /wandering the studio|got onto the floor/);
   });
   test(`${file}: before the round is saved (kit_defend_done false) the hi-vis line never plays`, () => {
     for (const key of [true, false]) {
       const t = say(file, false, key, false);
-      assert.doesNotMatch(t, /round the studio|alone in the studio|hi-vis/);
+      assert.doesNotMatch(t, /wandering the studio|got onto the floor|hi-vis/);
       assert.equal(t, say(file, true, key, false));
     }
   });
@@ -92,7 +92,7 @@ test('m2: a save from before the hi-vis global (no kit_ca12_hivis_caught) gets t
       s.ChoosePathString('ca12');
       const out = [];
       while (s.canContinue) out.push(s.Continue().trim());
-      assert.doesNotMatch(out.join(' '), /round the studio|alone in the studio|hi-vis/, file);
+      assert.doesNotMatch(out.join(' '), /wandering the studio|got onto the floor|hi-vis/, file);
     }
   }
   // A new game declares the global false: the let-in line plays. The scenario declares it, so the story is synced.

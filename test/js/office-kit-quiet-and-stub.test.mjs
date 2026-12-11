@@ -398,7 +398,7 @@ test('ca12 let-in: Julian says it true for the whole round and the learner can a
     const stub = { person: 'julian_sallow', npcId: 'kit_julian_sallow' };
     const conv = await openStub(stub, { kit_defend_done: false, ca12d_v1_verdict: 'trust' });
     const { text, choices } = firstChoices(conv);
-    assert.ok(/Did anyone get her name\?/.test(text) && !/now/i.test(text), `Julian's line is not tied to the moment, got "${text}"`);
+    assert.ok(/Did anyone get the visitor's name\?/.test(text) && !/now/i.test(text), `Julian's line is not tied to the moment, got "${text}"`);
     const idx = choices.findIndex(c => /waved her through/i.test(choiceText(c)));
     assert.ok(idx >= 0, `a reply names the habit, got ${JSON.stringify(choices.map(choiceText))}`);
     conv.engine.choose(idx);
@@ -415,9 +415,9 @@ test('ca12 let-in: Julian says it true for the whole round and the learner can a
 test('ca12 let-in: after the kiosk save a trust verdict reaches the ca12 knot, not the desk reaction', async () => {
     const saved = { kit_defend_done: true, kit_ep: 'ca12', kit_ca12_hivis_caught: false };
     const t = firstChoices(await openStub({ person: 'thandiwe_moyo', npcId: 'kit_thandiwe_moyo' }, { ...saved, ca12d_v3_verdict: 'trust' })).text;
-    assert.ok(/round the studio earlier/i.test(t) && !/wandering about the studio/i.test(t), `Thandiwe after the kiosk, got "${t}"`);
+    assert.ok(/got onto the floor earlier/i.test(t) && !/wandering about the studio/i.test(t), `Thandiwe after the kiosk, got "${t}"`);
     const j = firstChoices(await openStub({ person: 'julian_sallow', npcId: 'kit_julian_sallow' }, { ...saved, ca12d_v1_verdict: 'trust' })).text;
-    assert.ok(/alone in the studio earlier/i.test(j) && !/Did anyone get her name/.test(j), `Julian after the kiosk, got "${j}"`);
+    assert.ok(/wandering the studio earlier/i.test(j) && !/Did anyone get the visitor's name/.test(j), `Julian after the kiosk, got "${j}"`);
 });
 
 // Thandiwe's start: the screen-return bark's knot wins over the live let-in reaction.
