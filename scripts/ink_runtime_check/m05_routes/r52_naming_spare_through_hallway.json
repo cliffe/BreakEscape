@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "R52 (plain bugs R1, PA-M1): the in-person naming says the spare went through the hallway and the vault logged his print, not his badge."
+   "note": "R52 (plain bugs R1, PA-M1): the in-person naming says the vault logged his print and he is at the upload terminal, not that his badge went through the hallway."
   },
   {
    "talk": "briefing",
@@ -114,11 +114,12 @@
     "Now tell me why he'd do it",
     "That's both",
     "His kids drew on the tablecloth",
-    "The spare's just gone through the hallway"
+    "The vault's just logged his print. He's at the upload terminal"
    ],
    "notSaid": [
     "I still don't know why",
-    "His badge just went through"
+    "His badge just went through",
+    "gone through the hallway"
    ]
   },
   {

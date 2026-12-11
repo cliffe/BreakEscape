@@ -54,18 +54,30 @@ test('A2-M4: the debrief reads the same synced global HaX sets', () => {
 test('PA-M1: no naming line says his badge went through the hallway', () => {
     for (const f of ['m05_npc_patricia_morgan', 'm05_phone_agent_0x99', 'm05_phone_patricia']) {
         assert.doesNotMatch(src(f), /His badge just went through the hallway/, f);
-        assert.match(src(f), /The spare's just gone through the hallway, and the vault's logged his print/, f);
+        assert.doesNotMatch(src(f), /gone through the hallway/, f);
+        assert.match(src(f), /The vault's just logged his print\. He's at the upload terminal/, f);
+        assert.match(load(f), /The vault's just logged his print\. He's at the upload terminal/, f + ' (compiled)');
         assert.doesNotMatch(load(f), /His badge just went through/, f + ' (compiled)');
     }
 });
 
 test('PA-M3: low-influence Halloran points at Owen\'s own badge, not at Owen handing a spare', () => {
     const out = play('m05_npc_dr_halloran', 'request_research_access', { halloran_influence: 0 });
-    assert.match(out, /Owen's own badge opens it/);
+    assert.match(out, /Owen's staff badge opens it\. He won't lend it, and neither will I\./);
+    assert.doesNotMatch(out, /security expert/);
     assert.doesNotMatch(out, /Owen in IT can sort you out/);
 });
 
 test('PA-M3: Owen\'s clone option is open to anyone without the hallway badge, whatever Halloran thinks', () => {
     const owen = src('m05_npc_owen_gallagher');
     assert.match(owen, /^\+ \{not server_badge_obtained\} \[\(Lean over his log screen[^\n]*\n\s*-> owen_clone/m);
+});
+
+test('R1-m2: Owen\'s lethal fate line does not say Torres\'s badge went into the vault (the vault is print-only)', () => {
+    const out = play('m05_npc_owen_gallagher', 'start', { final_choice: 'combat_lethal', torres_identified: true });
+    const f = src('m05_npc_owen_gallagher');
+    assert.doesNotMatch(f, /badge went into the vault/);
+    assert.match(f, /David went into the vault an hour ago\. He's not come out\./);
+    assert.doesNotMatch(load('m05_npc_owen_gallagher'), /badge went into the vault/);
+    void out;
 });

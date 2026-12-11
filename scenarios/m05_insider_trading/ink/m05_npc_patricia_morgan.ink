@@ -654,7 +654,7 @@ Patricia Morgan: ...Damn.
 ~ patricia_authorised_office = true
 Patricia Morgan: Right. Your call from here.
 
-Patricia Morgan: The spare's just gone through the hallway, and the vault's logged his print. He's at the upload terminal.
+Patricia Morgan: The vault's just logged his print. He's at the upload terminal.
 
 {not owen_ko and not office_card_obtained:
     Patricia Morgan: I've told Owen you can have the spare for his office.

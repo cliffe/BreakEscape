@@ -30,6 +30,21 @@
     "recruiter_deal_accepted": true,
     "found_pipeline_list": true,
     "player_approach": "cautious",
+    "recruiter_contacted_player": true
+   }
+  },
+  {
+   "note": "recruiter_discussed is reached through HaX's call: the player picks 'The Recruiter rang me.'"
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "The Recruiter rang me",
+    "I'll be careful"
+   ]
+  },
+  {
+   "expect": {
     "recruiter_discussed": true
    }
   },
