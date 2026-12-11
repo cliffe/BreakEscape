@@ -109,7 +109,7 @@ const STUBS = [
 async function openStub({ person, npcId }, globals, knot = 'start') {
     const sc = loadShell('test_ca_office_kit');
     // R1205: kit_ca09_done is not declared in this test shell; declare it when a ca09 check seeds it, so it syncs into the story.
-    window.gameScenario = { globalVariables: { ...sc.globalVariables, ...('kit_ca09_done' in globals ? { kit_ca09_done: false } : {}), ...('kit_ca12_hivis_caught' in globals ? { kit_ca12_hivis_caught: false } : {}) } };
+    window.gameScenario = { globalVariables: { ...sc.globalVariables, ...('kit_ca09_done' in globals ? { kit_ca09_done: false } : {}), ...('kit_ca12_hivis_caught' in globals ? { kit_ca12_hivis_caught: false } : {}), ...('ca12d_v3_verdict' in globals ? { ca12d_v3_verdict: '' } : {}), ...('ca12d_v1_verdict' in globals ? { ca12d_v1_verdict: '' } : {}), ...('kit_ca12_screen_asked' in globals ? { kit_ca12_screen_asked: false } : {}) } };
     window.gameState = { globalVariables: { ...sc.globalVariables, ...globals } };
     window.npcConversationStateManager = undefined;   // no observer: keep the run local
     const npcManager = { getNPC: id => ({ id, itemsHeld: [] }), npcs: new Map() };
@@ -362,4 +362,66 @@ test('host layer-2: catch, partial (fraud caught, score under 85), and miss each
     assert.ok((caught === partial) === false);
     assert.ok((caught === miss) === false);
     assert.ok((partial === miss) === false);
+});
+
+// ca12 walk-in (slice 5): Thandiwe and Julian react live in the room when a risky visitor is let in
+// during the desk (before the kiosk save). The reaction reads the twin's verdict global through a stub
+// VAR whose default is "open", so it fires only on "trust", never on the unanswered default.
+test('ca12 let-in: Thandiwe reacts only once visitor 3 is let in with a trust (default "open" shows the ordinary line)', async () => {
+    const stub = { person: 'thandiwe_moyo', npcId: 'kit_thandiwe_moyo' };
+    const ordinary = firstChoices(await openStub(stub, { kit_defend_done: false, ca12d_v3_verdict: 'open' })).text;
+    assert.ok(/head down/i.test(ordinary), `default shows the ordinary line, got "${ordinary}"`);
+    const letIn = firstChoices(await openStub(stub, { kit_defend_done: false, ca12d_v3_verdict: 'trust' })).text;
+    assert.ok(/hi-vis/i.test(letIn) && /wandering about the studio/i.test(letIn) && !/comms room/i.test(letIn), `trust before the kiosk shows the let-in reaction, got "${letIn}"`);
+    assert.ok(letIn !== ordinary);
+    // A refusal (any non-trust verdict) leaves the ordinary line.
+    for (const v of ['', 'verify', 'delete', 'report']) {
+        const t = firstChoices(await openStub(stub, { kit_defend_done: false, ca12d_v3_verdict: v })).text;
+        assert.ok(/head down/i.test(t), `verdict "${v}" leaves the ordinary line, got "${t}"`);
+    }
+});
+
+test('ca12 let-in: Julian reacts only once visitor 1 is let in with a trust (default "open" shows the ordinary line)', async () => {
+    const stub = { person: 'julian_sallow', npcId: 'kit_julian_sallow' };
+    const ordinary = firstChoices(await openStub(stub, { kit_defend_done: false, ca12d_v1_verdict: 'open' })).text;
+    assert.ok(/mind the model/i.test(ordinary), `default shows the ordinary line, got "${ordinary}"`);
+    const letIn = firstChoices(await openStub(stub, { kit_defend_done: false, ca12d_v1_verdict: 'trust' })).text;
+    assert.ok(/badging|floor/i.test(letIn), `trust before the kiosk shows the let-in reaction, got "${letIn}"`);
+    assert.ok(letIn !== ordinary);
+    for (const v of ['', 'verify', 'delete', 'report']) {
+        const t = firstChoices(await openStub(stub, { kit_defend_done: false, ca12d_v1_verdict: v })).text;
+        assert.ok(/mind the model/i.test(t), `verdict "${v}" leaves the ordinary line, got "${t}"`);
+    }
+});
+
+test('ca12 let-in: Julian says it true for the whole round and the learner can answer', async () => {
+    const stub = { person: 'julian_sallow', npcId: 'kit_julian_sallow' };
+    const conv = await openStub(stub, { kit_defend_done: false, ca12d_v1_verdict: 'trust' });
+    const { text, choices } = firstChoices(conv);
+    assert.ok(/Did anyone get her name\?/.test(text) && !/now/i.test(text), `Julian's line is not tied to the moment, got "${text}"`);
+    const idx = choices.findIndex(c => /waved her through/i.test(choiceText(c)));
+    assert.ok(idx >= 0, `a reply names the habit, got ${JSON.stringify(choices.map(choiceText))}`);
+    conv.engine.choose(idx);
+    const next = firstChoices(conv);
+    assert.ok(/ask for a pass|ring facilities/i.test(next.text), `Julian answers, got "${next.text}"`);
+    exitThroughSeeYou(conv, next.choices, 'julian let-in reply');
+    // The plain exit is still offered on the first menu.
+    const again = firstChoices(await openStub(stub, { kit_defend_done: false, ca12d_v1_verdict: 'trust' }));
+    assert.ok(again.choices.some(c => choiceText(c).trim() === SEE_YOU));
+});
+
+// After the kiosk save the desk reaction must not replay (the `not kit_defend_done` gate on both stubs):
+// a trust verdict with the round saved reaches the ca12 knot's own persona line.
+test('ca12 let-in: after the kiosk save a trust verdict reaches the ca12 knot, not the desk reaction', async () => {
+    const saved = { kit_defend_done: true, kit_ep: 'ca12', kit_ca12_hivis_caught: false };
+    const t = firstChoices(await openStub({ person: 'thandiwe_moyo', npcId: 'kit_thandiwe_moyo' }, { ...saved, ca12d_v3_verdict: 'trust' })).text;
+    assert.ok(/comms room earlier/i.test(t) && !/wandering about the studio/i.test(t), `Thandiwe after the kiosk, got "${t}"`);
+    const j = firstChoices(await openStub({ person: 'julian_sallow', npcId: 'kit_julian_sallow' }, { ...saved, ca12d_v1_verdict: 'trust' })).text;
+    assert.ok(/comms room earlier/i.test(j) && !/Did anyone get her name/.test(j), `Julian after the kiosk, got "${j}"`);
+});
+
+// Thandiwe's start: the screen-return bark's knot wins over the live let-in reaction.
+test('ca12 let-in: Thandiwe goes to the screen knot when the return bark was asked, even with a trust on visitor 3', async () => {
+    const t = firstChoices(await openStub({ person: 'thandiwe_moyo', npcId: 'kit_thandiwe_moyo' }, { kit_defend_done: false, kit_ca12_screen_asked: true, ca12d_v3_verdict: 'trust' })).text;
+    assert.ok(/that's me back/i.test(t) && !/wandering about the studio/i.test(t), `got "${t}"`);
 });

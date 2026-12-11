@@ -74,3 +74,22 @@ test('observe records one row per frame and observeStop returns them with the fp
     assert.equal(out.rows[0].telegraph, true);
     assert.deepEqual(combatBridge.observeStop(), { ok: false, reason: 'not-observing' });
 });
+
+test('npcInfo reads position, visibility, HP, phase, attack damage and tint; null for an unknown NPC', () => {
+    window.npcHostileSystem.getState = (id) => (id === 'a' ? { currentHP: 60, maxHP: 100, isHostile: true, isKO: false, attackDamage: 9, attackCooldown: 2000 } : null);
+    const sprite = { x: 120, y: 340, visible: true, active: true, isTinted: true, tintTopLeft: 0xff4444 };
+    window.npcBehaviorManager = { getBehavior: (id) => (id === 'a' ? { sprite, config: { hostile: { phase: 2 } } } : null) };
+    window.npcManager = { isHiddenByMapping: () => false };
+    const i = combatBridge.npcInfo('a');
+    assert.equal(i.x, 120); assert.equal(i.y, 340); assert.equal(i.visible, true);
+    assert.equal(i.hp, 60); assert.equal(i.phase, 2); assert.equal(i.attackDamage, 9);
+    assert.equal(i.tinted, true); assert.equal(i.tint, 0xff4444);
+    sprite.visible = false;
+    assert.equal(combatBridge.npcInfo('a').visible, false);
+    sprite.visible = true; window.npcManager.isHiddenByMapping = () => true;
+    assert.equal(combatBridge.npcInfo('a').visible, false);
+    window.npcManager.isHiddenByMapping = () => false; sprite.isTinted = false;
+    const u = combatBridge.npcInfo('a');
+    assert.equal(u.tinted, false); assert.equal(u.tint, null);
+    assert.equal(combatBridge.npcInfo('nobody'), null);
+});
