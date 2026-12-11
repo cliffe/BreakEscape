@@ -51,7 +51,7 @@ test('slice 6 authored pins: crowd, deep ones and backfire figures', () => {
     const hostile = (id) => npcs.find((n) => n.id === id).behavior.hostile;
     for (const id of ['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2', 'ded_l_robed_figure_1', 'ded_l_robed_figure_2']) {
         const h = hostile(id);
-        assert.deepEqual([h.attackDamage, h.attackCooldown, h.fightStyle, h.maxHP], [5, 3600, 'brawler', 30], id);
+        assert.deepEqual([h.attackDamage, h.attackCooldown, h.fightStyle, h.maxHP], [5, 3600, 'brawler', id.includes('doorman') ? 35 : 30], id); // doormen 35 (slice 7 section 5), figures 30
     }
     for (const id of ['ded_l_deep_1', 'ded_l_deep_2', 'ded_l_deep_3']) {
         const h = hostile(id);
