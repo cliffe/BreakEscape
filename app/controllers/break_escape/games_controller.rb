@@ -43,7 +43,7 @@ module BreakEscape
                                         :doom_add] # doom bar (doom_tick takes the narrow row, below)
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
     # inside a Game event's web app scope). The game must belong to that event: any other pair is a 404.
-    before_action :require_game_in_host_event, only: [:show]
+    # set_game runs that check (require_game_in_host_event) for show, before it authorises.
     # Review R2 n1: runs before set_game, whose params[:id] parses the whole JSON body, so the
     # cap limits parse cost as well as report cost. Reads only the Content-Length header.
     prepend_before_action :refuse_oversized_body, only: [:npc_frustration, :clone_card, :inventory]
@@ -3085,6 +3085,11 @@ module BreakEscape
 
     def set_game
       @game = Game.find(params[:id])
+      # The host's alias route names an event: a game outside it is a 404 for every caller, as an
+      # unknown game id is, so it runs before the authorise below (whose refusal is a redirect).
+      # The order it had before set_game authorised (5de5503c1a); it grants nothing: a game in the
+      # event still goes through show? here and show's own authorise.
+      require_game_in_host_event if action_name == 'show'
       # Refuse a caller who may not see this game (GamePolicy#show?, which asks the host's
       # can_play_game) before the format upgrade below can write to it. Every predicate an action
       # under set_game authorises with is show? or show? and more, except new_session?, which is
