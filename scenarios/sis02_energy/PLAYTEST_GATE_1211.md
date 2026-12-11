@@ -1,15 +1,16 @@
-# sis02_energy blind gate playtest, 11 Dec 2026 (IN PROGRESS, handed over at Priya debrief)
+# sis02_energy blind gate playtest, 11 Dec 2026 (COMPLETE, credits reached)
+
+## Summary
+- Findings: B 0, M 0, m 12. Mission completes start to credits; no blockers.
+- Scores (1-5): fun 3, pacing 3, goal clarity 4, teaching 4.
+- Top drag: the Priya debrief is about 45 spoken lines with 8 choices that change nothing, and the NIS "form" and cable pull have no on-the-spot feedback.
+- Top learning: safety claims need evidence (ESD proven yearly, SIS "own network" never tested), and old accounts, open links and shelved patches are the real failures.
+
+## Leg 2 note
+Leg 2 played Priya's debrief to the credits. Choices: sure-hazard (act), evidence question then "No, port was on SCADA", defended the cable pull, Patch, "Yes" to Trent Water NIS (wrong; corrected by Priya), then all three closers. Credits showed immediately after her thank-you.
 
 HEAD 3f6b34e028 (branch sis-gate-1211, main c3e4466a4e). Game id 21815, port 3415, session tag 21815.
-Credits reached: not yet.
-
-## HANDOVER
-- Game 21815 on :3415, session tag 21815 (drive with `tools/playtest/cmd.sh 21815 '<json>'`, PATH needs ~/.cache/ms-playwright-go/1.57.0).
-- Player stands: scada_control_room, Priya S. (NCSC) chat is OPEN at her first choice ("1. I'm ready." / "2. Give me a few minutes."). Answer it with `{"cmd":"converse","choices":["^I.m ready"]}` (no id) to start the debrief.
-- Done: all investigation objectives, ESD, isolation (historian leg cut), Trent Water warned, NIS sent. Only open task: talk_to_priya_s (Post-Incident Debrief), then credits.
-- Not yet checked: network_architecture_diagram, Hall 2 / other rooms, engineering laptop, Helen's final report, anything new Helen says after the NIS. NIS clock HUD vanished after the form was sent.
-- Harness notes: phone replies are not in converse transcripts, read mg getState text; mg choose uses regex, chooseIndex is 1-based; close game-display popups with mg close; screenshots in tmp/handover/sis02/gate_1211/shots/.
-- Harness notes: fps throttled to 20 already; bootstrap done (tutorial declined).
+Credits reached: yes (screenshot shots/09_credits.png, in the main checkout tmp/handover/sis02/gate_1211/shots/, gitignored).
 
 ## Stage notes
 1. Briefing (auto-opened narrator + Helen Marsh): clear premise (night on charge, readings too normal, go read the analogue dial at Rack A2, "about thirty"). Badge granted.
@@ -37,3 +38,30 @@ Credits reached: not yet.
 - m: The NIS "form" is not filled in by the player. Reading it and answering one send-now-or-hold question to Marcus completes the objective. Low interactivity for a task billed as a form.
 - m: Task completions arrive only when the phone chat closes (Tom isolation, Trent Water); the player sees several toasts at once ("+4 earlier updates (see Objectives)").
 - Choices that felt like they did not matter: Helen's "which do we believe" (all three got an answer and the next step was the same); "Send now vs hold" NIS (not seen to change anything yet).
+- m: Debrief says the attackers got in via tampered printer firmware and CastleTech's management account. My play surfaced the print server and Tor beacon but I did not see firmware or the CastleTech account named, so this lands as new information in the debrief rather than a recap.
+- m: Debrief "Did Trent Water need telling under NIS?" I answered Yes (the game had just had me warn them, which felt like an obligation). Priya's reply, "Some water companies are," half agrees before saying no. Reads slightly contradictory; say plainly "No, and here is why".
+- m: Patch vs defer: both answers get a similar reply (the risk becomes yours, then the same IEC 62443 and zone advice). The choice has no effect on anything, so it reads as a quiz with one lecture, not a decision.
+- m: Credits show a generic signal-analysis screen; the "OUTCOMES FOLLOW" log has no outcome lines (historian cut, cable, NIS, Trent Water). The debrief carries all of that, so the credits add nothing about my route. Credits cannot be dismissed (as designed).
+- Debrief consistency check: Priya's lines matched what I did (early ESD cost a morning's revenue; dial over screen; historian leg cut and dispatch feed lost; cable pulled before Marcus knew; Trent Water warned; NIS sent with unknowns marked). No contradictions with my actions. The cable consequence missing earlier is raised here, but only at the debrief.
+- m: Priya's Triton 2017 key-in-program point and IEC 62443 reference arrive as dense lines with no pause or choice; easy to skim.
+
+## Scores
+- Fun 3/5: the dial read, the historian chart and the log flag are good. The long debrief and the form-less NIS step flatten the end.
+- Pacing 3/5: investigation and phone threads move well; the last stage is about 45 lines of talk with only quiz-style choices and no action.
+- Goal clarity 4/5: every stage had one next step and Marcus/Helen named it; weak spots were the NIS clock and hidden "more choices".
+- Teaching 4/5: the debrief ties each claim to evidence (ESD proven, SIS isolation never tested, dial claim half held), and the dead-account/open-link/shelved-patch chain lands well.
+
+## Drag points
+- Priya debrief: eight choices, one correct answer each in practice, and 8 to 10 lines of lecture after each.
+- NIS "form" is a send-or-hold question; the HUD clock vanishes with no explanation.
+- Task completions bunched into one toast burst after phone chats close.
+
+## Meaningful choices
+- Real: ESD early press (debrief refers to it), dial over screen, historian cut vs leave (named in debrief and cost), Tom's authorisation hurdle (authentication test).
+- Not meaningful: Helen's "which do we believe", NIS send/hold, patch/defer, cable pull (acknowledged by Priya only as advice).
+
+## What a student learns
+Safety claims need tested evidence; a safety controller on the same network as SCADA is not independent; deprovisioning must cover every system; isolation has a price (dispatch feed); tell the system owner before cutting a session; NIS (Ofgem as competent authority, initial notification with unknowns marked) versus duty of care.
+
+## Tap-to-walk
+Helen twice and Priya once opened chat by real tap on the first try; no "Can't reach" seen in the whole run. Marcus and Tom were phone only.
