@@ -33,5 +33,23 @@ module BreakEscape
         assert_equal c['outOfReach'].sort, closed.sort, c['name']
       end
     end
+
+    # The browser never holds an unearned cell's routes, so the skeleton carries each all-closable cell's gate names
+    # and the client reads them against live globals. That reading must give the same list.
+    test 'the skeleton gates, read against the globals, give the same out-of-reach list' do
+      game = game_with({})
+      gates = fixture['intelFacts'].transform_values { |f| game.send(:skeleton_gates, f['deduction']) }
+      fixture['cases'].each do |c|
+        out = gates.select { |_f, lists| lists&.all? { |l| l.any? { |n| c['globals'][n] == true } } }.keys
+        assert_equal c['outOfReach'].sort, out.sort, c['name']
+      end
+    end
+
+    test 'a cell with an always-open route sends no gates' do
+      game = game_with({})
+      assert_nil game.send(:skeleton_gates, { 'routes' => [{ 'via' => 'trigger', 'closedBy' => 'g1' }, { 'via' => 'object' }] })
+      assert_nil game.send(:skeleton_gates, { 'routes' => [] })
+      assert_equal [%w[g1], %w[g2 g3]], game.send(:skeleton_gates, { 'routes' => [{ 'closedBy' => 'g1' }, { 'closedBy' => %w[g2 g3] }] })
+    end
   end
 end

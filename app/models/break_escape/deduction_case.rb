@@ -235,7 +235,20 @@ module BreakEscape
         d = facts[id]['deduction']
         clue = clues[d['clue']]
         out[id] = { 'suspect' => d['suspect'], 'slot' => clue.is_a?(Hash) ? clue['slot'] : nil }
+        gates = skeleton_gates(d)
+        out[id]['gates'] = gates if gates
       end
+    end
+
+    # The closedBy names of a cell's routes, one list per route, only when EVERY route has one: the browser can then
+    # tell from live globals that the cell is out of reach (the casebook's "out of reach" tile) without being told
+    # where any route is. A cell with an always-open route, or none, carries nothing.
+    def skeleton_gates(deduction)
+      routes = deduction['routes']
+      return nil unless routes.is_a?(Array) && routes.any?
+
+      lists = routes.map { |r| r.is_a?(Hash) ? Array(r['closedBy']).select { |g| g.is_a?(String) } : [] }
+      lists.all?(&:any?) ? lists : nil
     end
 
     # §4.1 "Room and NPC data in a case": removes from a payload (a room, a container's contents, an

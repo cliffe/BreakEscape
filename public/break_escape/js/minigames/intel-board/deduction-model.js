@@ -140,6 +140,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const cv = caseView || {};
     const ded = social.deduction;
     const intel = social.intelFacts || {};
+    const skel = (ded && ded.skeleton) || null;
     const S = deductionStrings(ded.strings);
     const nouns = nounsOf(ded);
     const info = suspectInfo(ded, peopleOf(social));
@@ -174,7 +175,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const progress = { found: heldCells.length, total: cellList.length };
     progress.line = fillString(progress.total === 1 ? S.progressOne : S.progressMany, { n: progress.found, total: progress.total });
     // every cell not held and out of reach (destroyed ones included), for the footer's count
-    const outOfReachN = cellList.filter((c) => !held.has(c.fact) && cellOutOfReach(g, intel, c.fact)).length;
+    const outOfReachN = cellList.filter((c) => !held.has(c.fact) && cellOutOfReach(g, intel, c.fact, skel)).length;
     progress.outOfReach = outOfReachN;
     const reachLine = outOfReachN > 0 ? fillString(S.footerReach, { n: progress.found, total: progress.total, k: outOfReachN }) : null;
     const people0 = peopleOf(social);
@@ -244,7 +245,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
                 if (!isHeld) {
                     const state = fadedNow ? 'destroyed' : 'hidden';
                     const text = fadedNow ? S.cellDestroyed : S.cellHidden;
-                    const out = !fadedNow && cellOutOfReach(g, intel, c.fact);
+                    const out = !fadedNow && cellOutOfReach(g, intel, c.fact, skel);
                     const outText = out ? S.outOfReach : text;
                     return { fact: c.fact, state, clue: null, label: null, marked: null, recovered: false, isNew: false, outOfReach: out, text: outText, aria: `${y.label || ''}: ${outText}` };
                 }
@@ -260,7 +261,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         }));
         const foundN = own.filter((c) => held.has(c.fact)).length;
         const destroyedN = own.filter((c) => !held.has(c.fact) && isFaded(g, c.fact)).length;
-        const outN = own.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && cellOutOfReach(g, intel, c.fact)).length;
+        const outN = own.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && cellOutOfReach(g, intel, c.fact, skel)).length;
         const ev = evals[s];
         const decidable = ev.status !== D.STATUS.OPEN;
         const nudge = decidable && nudgeOn && !locked && !closed;
@@ -420,13 +421,17 @@ export function closedByList(route) {
  * test `placeOf` uses and the server's `deduction_claim_ok?` applies route by route. A cell with no routes at all
  * (a favour, a count) is never out of reach.
  */
-export function cellOutOfReach(globals, intel, fact) {
+export function cellOutOfReach(globals, intel, fact, skeleton) {
     const g = globals || {};
     if (isFaded(g, fact)) return true;
     const entry = intel && intel[fact];
     const routes = entry && entry.deduction && Array.isArray(entry.deduction.routes) ? entry.deduction.routes : [];
-    if (!routes.length) return false;
-    return routes.every((r) => closedByList(r).some((name) => g[name] === true));
+    if (routes.length) return routes.every((r) => closedByList(r).some((name) => g[name] === true));
+    // An unheld cell is not in the browser's intelFacts: its skeleton row carries the gate names of its routes, but
+    // only when every route has one (server skeleton_gates).
+    const gates = skeleton && skeleton[fact] && Array.isArray(skeleton[fact].gates) ? skeleton[fact].gates : [];
+    if (!gates.length) return false;
+    return gates.every((list) => Array.isArray(list) && list.some((name) => g[name] === true));
 }
 
 /**
@@ -606,6 +611,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
     const cv = caseView || {};
     const ded = social.deduction;
     const intel = social.intelFacts || {};
+    const skel = (social.deduction && social.deduction.skeleton) || null;
     const S = deductionStrings(ded.strings);
     const people = peopleOf(social);
     const info = suspectInfo(ded, people);
@@ -694,7 +700,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         }
 
         // slice I: a call made while a clue that would have settled it was out of reach (read from the board's closures at the debrief)
-        const reachFact = (settling || notRuledOut) ? settlingFacts.find((f) => !heldNow.has(f) && cellOutOfReach(g, intel, f)) : null;
+        const reachFact = (settling || notRuledOut) ? settlingFacts.find((f) => !heldNow.has(f) && cellOutOfReach(g, intel, f, skel)) : null;
         const outOfReachLine = reachFact ? fillString(S.debriefOutOfReach, { label: labelOfFact(ctx, reachFact) }) : null;
 
         let earlyLine = null;

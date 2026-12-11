@@ -65,6 +65,31 @@ test('cellOutOfReach: every route closed (string or list, any one true), faded, 
     assert.equal(M.cellOutOfReach({}, intel, 'missing'), false);
 });
 
+test('an unheld cell is read from its skeleton gates: every route gated and one gate true; any open route keeps it in reach', () => {
+    const sk = { a: { gates: [['g1'], ['g2', 'g3']] }, b: { suspect: 'x' } };
+    assert.equal(M.cellOutOfReach({ g1: true, g3: true }, {}, 'a', sk), true);
+    assert.equal(M.cellOutOfReach({ g1: true }, {}, 'a', sk), false, 'the second route is open');
+    assert.equal(M.cellOutOfReach({ g1: true, g3: true }, {}, 'b', sk), false, 'no gates: never out');
+    assert.equal(M.cellOutOfReach({ g1: true, g3: true }, {}, 'a'), false, 'no skeleton: not guessed');
+    // the parity fixture, through the gates the server would send
+    for (const c of PARITY.cases) {
+        const skel = {};
+        for (const [f, e] of Object.entries(PARITY.intelFacts)) {
+            const lists = e.deduction.routes.map((r) => (Array.isArray(r.closedBy) ? r.closedBy : r.closedBy ? [r.closedBy] : []));
+            if (lists.every((l) => l.length)) skel[f] = { gates: lists };
+        }
+        const out = Object.keys(PARITY.intelFacts).filter((f) => M.cellOutOfReach(c.globals, {}, f, skel));
+        assert.deepEqual(out.sort(), [...c.outOfReach].sort(), c.name);
+    }
+});
+
+test('the board counts an unheld, unlisted cell out of reach from the skeleton alone', () => {
+    const fact = 'a_okafor_pass';
+    const m = build(FA, [], { globals: { gate_x: true }, mutate: (social) => { social.deduction.skeleton = { ...(social.deduction.skeleton || {}), [fact]: { ...(social.deduction.skeleton?.[fact] || {}), gates: [['gate_x']] } }; } });
+    assert.equal(cell(m, fact).outOfReach, true);
+    assert.match(m.reachLine, /Out of reach: 1\.$/);
+});
+
 test('parity fixture: the model counts the cells the shared fixture lists as out of reach', () => {
     for (const c of PARITY.cases) {
         const out = Object.keys(PARITY.intelFacts).filter((f) => M.cellOutOfReach(c.globals, PARITY.intelFacts, f));
