@@ -635,8 +635,16 @@ export class PlayerCombat {
     if (this.scene.anims.exists(animKey)) {
       player.anims.play(animKey, true);
 
+      // Per-punch token: a punch cut short leaves its animationcomplete listener
+      // behind, and the next punch's completion would fire both (a double landing
+      // that advances the glancing chain twice). Drop the stale listener and let
+      // only the newest punch act.
+      const token = this.punchAnimToken = (this.punchAnimToken || 0) + 1;
+      if (this.punchAnimListener) player.off?.('animationcomplete', this.punchAnimListener);
+
       // Safety timeout to ensure flag is cleared even if animation is interrupted
       const safetyTimeout = this.scene.time.delayedCall(2000, () => {
+        if (token !== this.punchAnimToken) return;
         if (this.isPunching) {
           console.warn(`⚠️ Player punch animation timeout, clearing isPunching flag`);
           this.finishPunch();
@@ -644,10 +652,12 @@ export class PlayerCombat {
       });
 
       // Apply damage when the animation completes, then return to idle
-      player.once('animationcomplete', (anim) => {
+      const onComplete = (anim) => {
         if (safetyTimeout) {
           safetyTimeout.remove();
         }
+        if (token !== this.punchAnimToken) return;
+        this.punchAnimListener = null;
 
         if (anim.key.includes('punch') || anim.key.includes('jab')) {
           this.checkForHits();
@@ -658,7 +668,9 @@ export class PlayerCombat {
           console.warn(`⚠️ Player punch interrupted - animation changed to: ${anim.key}`);
           this.finishPunch();
         }
-      });
+      };
+      this.punchAnimListener = onComplete;
+      player.once('animationcomplete', onComplete);
     } else {
       // Fallback: red tint, then damage after the usual punch duration
       console.log(`⚠️ No punch animation found (tried ${animKey}), using fallback (red tint)`);

@@ -593,7 +593,7 @@ test('a scripted mash on a 100 HP brawler matches the sim\'s fresh and queued sp
   assert.ok(Math.abs(engineShare - simShare) <= 0.15, `engine ${engineShare}, sim ${simShare}`);
 });
 
-test('a punch whose animation was cut off (never completed) does not make the next punch land twice', { todo: 'engine fix pending: punch-animation token in playPunchAnimation (combo handover 8)' }, () => {
+test('a punch whose animation was cut off (never completed) does not make the next punch land twice', () => {
   setup();
   const play = window.player.anims.play;
   let cut = true;
