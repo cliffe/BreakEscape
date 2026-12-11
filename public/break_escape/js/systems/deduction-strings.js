@@ -30,7 +30,9 @@ export const OVERRIDABLE_KEYS = [
     // the small words of the icon board's key chips and result strip leaves, and a header icon's pip count name
     'leafNo', 'leafHas', 'leafRuledOut', 'leafNotFound', 'supplyCount',
     // mistakes-cost plan 6.3: hearsay pencils on the board and the debrief's lie lines
-    'hearsayHeard', 'hearsayPencil', 'hearsayInked', 'hearsayStruck', 'hearsayHeading', 'hearsayLie'
+    'hearsayHeard', 'hearsayPencil', 'hearsayInked', 'hearsayStruck', 'hearsayHeading', 'hearsayLie',
+    // mistakes-cost plan 8: the mood pip, out-of-reach cells and counts, leads you already hold, the debrief's reach line
+    'moodFriendly', 'moodCool', 'moodCold', 'moodBurned', 'moodWary', 'moodRefuses', 'moodReported', 'moodLabel', 'outOfReach', 'cardOutOfReach', 'footerReach', 'alreadyInCasebook', 'leadsHeading', 'witnessesHeading', 'debriefOutOfReach', 'tileOutOfReach'
 ];
 
 const TABLE = {
@@ -195,6 +197,19 @@ const TABLE = {
     // the debrief reads in the past tense: <text> is the item's reported-speech line, so it reads "Ada Quill says ... That was wrong."
     // (an item may carry its own `debriefText`, which ships with the reveal only, to say it in the past: "Harriet told you Delphine posts under her own name. She doesn't.")
     hearsayLie: '<text> That was wrong.',
+    // mistakes-cost plan 8 (slice I): the casebook's mood pip, out-of-reach cells, held leads and the debrief's reach line
+    // the suspects' band words are the chat influence bar's (wary, cold, burned), so one band has one name
+    moodFriendly: 'Friendly', moodCool: 'Wary', moodCold: 'Cold', moodBurned: 'Burned',
+    moodWary: 'Wary', moodRefuses: 'Refuses', moodReported: 'Reported',
+    moodLabel: '<name>: <mood>',
+    outOfReach: 'Out of reach',
+    tileOutOfReach: '<slot label>: out of reach',
+    cardOutOfReach: ' <k> out of reach.',
+    footerReach: 'Found <n> of <total>. Out of reach: <k>.',
+    alreadyInCasebook: 'Already in your casebook',
+    leadsHeading: 'Leads',
+    witnessesHeading: 'Witnesses',
+    debriefOutOfReach: 'You called this with the <label> card out of reach.',
     heldNone: 'Nothing on <name>.',
     headingWhy: 'Why',
     headingNote: 'Your note',

@@ -5,7 +5,7 @@
 // Ravi saw a dark coat go down the corridor and took it for Tomasz's, which is why the debrief says he had it wrong). He states both flatly, the reason with the second.
 // Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Oduya. Recovery is physical (he picks up a dropped item of his). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. Cell grants sit only on a true thing
 // seen first-hand. DL8: show-me and gossip grants are gated only on se_intel_<fact> and
-// ded_l_menon_questions. ded_l_menon_wary is the Cool band (and is still set by the catch mapping until slice G); a Cool thaw clears it.
+// ded_l_menon_questions. ded_l_menon_wary is the Cool band; a Cool thaw clears it.
 // lodge_got_cable is set by the cable's onPickup in the cloakroom. Resting point: hub.topics.
 // LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
 // reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
@@ -35,6 +35,7 @@ VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's la
 VAR ded_l_menon_questions = 0
 VAR ded_l_menon_wary = false
 VAR ded_l_menon_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
+VAR ded_l_menon_caught_n = 0 // Synced scenario global (counted catches, 0..2: the catch-only greeting needs one)
 VAR ded_l_menon_cold = false // Synced scenario global (the Cold band; stays true while Burned)
 VAR ded_l_menon_burned = false // Synced scenario global
 VAR ded_l_menon_recovered = false // Synced scenario global
@@ -46,6 +47,7 @@ VAR menon_push_new = 0
 VAR lodge_push_menon_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_menon_gossip = 0 // Synced scenario global
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
 VAR lodge_nar_burned = false // Synced scenario global
 VAR lodge_nar_cascade = false // Synced scenario global
@@ -59,6 +61,7 @@ VAR menon_burned_noted = false
 VAR menon_cold_noted = false
 VAR menon_cascade_noted = false
 VAR menon_thaw_noted = false
+VAR menon_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
 VAR menon_went_cold = false // This conversation only: a push just took them to Cold, before the global has synced back
 VAR ded_l_menon_named = false
 VAR se_intel_lodge_menon_online = false // Synced scenario global
@@ -153,6 +156,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
     Ravi Menon: I've said what I'm going to say tonight. Sorry. #delivery: quiet, closed
 - ded_l_menon_recovered and not menon_thaw_noted:
     ~ menon_thaw_noted = true
+    ~ menon_thaw_caught_n = ded_l_menon_caught_n
     { not lodge_nar_thaw:
         ~ lodge_nar_thaw = true
         Narrator: A small kindness. They warmed to you a little.
@@ -167,16 +171,20 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
     Ravi Menon: I typed the forum password into a fake renewal page before I'd read the address. Changed it the second I realised, and told Siobhan. We're turning on two-factor now. #delivery: sheepish, then steadier
 - deduction_verdict_ded_l_menon == "clear":
     Ravi Menon: My favourite person in the building. Don't tell the projector.
-- ded_l_menon_wary:
+- ded_l_menon_wary and ded_l_menon_influence < -10:
     { not menon_cool_noted:
         ~ menon_cool_noted = true
-        { not lodge_nar_cool and ded_l_menon_influence <= -20:
+        { not lodge_nar_cool and ded_l_menon_influence <= -20 and not menon_catch_only():
             ~ lodge_nar_cool = true
             Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
         }
+        { not lodge_nar_catch and ded_l_menon_influence <= -20 and menon_catch_only():
+            ~ lodge_nar_catch = true
+            Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
+        }
         Ravi Menon: I'd rather have a bit less attention tonight, if that's all right. #delivery: wary, polite
     - else:
-        { ded_l_menon_show_refused or ded_l_menon_gossip_refused or ded_l_menon_cascade_heard:
+        { not menon_catch_only():
             Ravi Menon: Oh. You again. Is this going to be quick? #delivery: wary, polite
         - else:
             Ravi Menon: Oh. You. I've counted my cables, just so you know. #delivery: wary, trying to joke
@@ -479,7 +487,7 @@ Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
 -> hub.topics
 
 === caught_bag ===
-// Caught picking the laptop bag in view: the scenario's lockpick_used_in_view mapping opens this and sets ded_l_menon_wary.
+// Caught picking the laptop bag in view: the scenario's lockpick_used_in_view mapping opens this; the scenario's catch trigger takes 20 off ded_l_menon_influence (MCI G), and the band, not the mapping, sets wary.
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
 { ded_l_menon_named: -> hub }
 { not menon_caught:
@@ -738,3 +746,7 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 - gap <= 15: ~ return 50
 - else: ~ return 25
 }
+
+// True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
+=== function menon_catch_only()
+~ return ded_l_menon_caught_n > menon_thaw_caught_n and not (ded_l_menon_show_refused or ded_l_menon_gossip_refused or ded_l_menon_cascade_heard)

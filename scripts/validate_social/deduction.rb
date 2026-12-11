@@ -115,6 +115,7 @@ module ValidateSocial
       issues.concat(dl43(d))
       issues.concat(dl44(d))
       issues.concat(dl47(d))
+      issues.concat(dl49(d))
       issues
     end
 
@@ -4367,6 +4368,26 @@ module ValidateSocial
           # (MCI B R3 m3). A fact whose `hearsay` key is mistyped lands in this branch too.
           out << warn_("DL47: intel fact '#{id}' has `debriefText` but no valid `hearsay` block; the debrief ignores it and shows the default line")
         end
+      end
+      out
+    end
+
+    # ---- DL49: the casebook (mistakes-cost plan 8) -------------------------------------------------------------------
+    # A lead's `leadFor` must name a cell (an intel fact with a `deduction` block), and the lead itself must not be a cell
+    # or hearsay; `deduction.witnesses` must name social.people ids, and none may be a suspect (a suspect has a card).
+    def self.dl49(d)
+      out = []
+      cells = d.intel_facts.select { |_id, f| f.is_a?(Hash) && f['deduction'].is_a?(Hash) }.keys
+      d.intel_facts.each do |id, f|
+        next unless f.is_a?(Hash) && f.key?('leadFor')
+
+        out << err("DL49: lead '#{id}' has `leadFor` '#{f['leadFor']}', which is not a deduction cell") unless cells.include?(f['leadFor'])
+        out << err("DL49: lead '#{id}' has `leadFor` but is itself a cell or hearsay; only a plain lead points at a cell") if f['deduction'].is_a?(Hash) || f['hearsay'].is_a?(Hash)
+      end
+      w = d.ded['witnesses']
+      Array(w).each do |pid|
+        out << err("DL49: deduction.witnesses '#{pid}' is not a social.people id") unless d.people.key?(pid)
+        out << err("DL49: deduction.witnesses '#{pid}' is a suspect; a suspect has a card with its own mood pip") if d.suspects.include?(pid)
       end
       out
     end

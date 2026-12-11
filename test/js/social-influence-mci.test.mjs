@@ -350,7 +350,7 @@ test('a band that owns a flag wipes a directly-set flag at construction; a band 
     assert.equal(b.g.ada_wary, true, 'no clearOnRearm: a mapping-set flag survives a reload');
 });
 
-test('eh_lodge: no Cool band owns a flag that a catch mapping sets directly, so a reload keeps every wary flag a mapping sets', () => {
+test('eh_lodge: no eventMapping writes a wary flag (MCI G: catches go through the influence action, the band sets wary), and no band owns one that a mapping sets', () => {
     const lodge = renderLodge();
     const mapped = new Set();
     const walk = (n) => {
@@ -360,22 +360,17 @@ test('eh_lodge: no Cool band owns a flag that a catch mapping sets directly, so 
         Object.values(n).forEach(walk);
     };
     walk(lodge.rooms);
-    const owned = [];
+    assert.deepEqual([...mapped].filter(k => /^ded_l_.+_wary$/.test(k)), [], 'no mapping sets a ded_l_<s>_wary flag');
     for (const [id, c] of Object.entries(lodge.social.characters)) {
         for (const t of c.thresholds || []) for (const e of t.effects || []) {
-            if (e.type === 'setGlobal' && e.clearOnRearm === true && mapped.has(e.global)) owned.push(`${id}:${e.global}`);
+            if (e.type === 'setGlobal' && e.clearOnRearm === true && mapped.has(e.global)) assert.fail(`${id}:${e.global} is band-owned and mapping-set`);
         }
     }
-    assert.deepEqual(owned, [], 'a mapping-set flag must not be band-owned until slice F converts the catch');
-    const wary = [...mapped].filter(k => /^ded_l_.+_wary$/.test(k));
-    assert.ok(wary.length >= 6, `found the six catch flags (${wary.length})`);
-    // Construction over a state with the flag true and influence 0, per suspect with a character entry
+    // A reload keeps a band-set wary flag at influence 0 for every suspect with a character entry (T805: no clearOnRearm on the wary band)
     const sc = { globalVariables: lodge.globalVariables, social: lodge.social };
-    for (const k of wary) {
-        const id = k.replace(/_wary$/, '');
-        if (!sc.social.characters[id] || !sc.social.characters[id].friend) continue;
-        const r = setup({ sc, saved: { [k]: true, [`${id}_influence`]: 0 } });
-        assert.equal(r.g[k], true, `${k} survives a reload`);
+    for (const id of ['ded_l_quayle', 'ded_l_menon', 'ded_l_oduya', 'ded_l_wrona', 'ded_l_hargreaves', 'ded_l_steward', 'ded_l_secretary']) {
+        const r = setup({ sc, saved: { [`${id}_wary`]: true, [`${id}_influence`]: 0 } });
+        assert.equal(r.g[`${id}_wary`], true, `${id}_wary survives a reload`);
     }
 });
 

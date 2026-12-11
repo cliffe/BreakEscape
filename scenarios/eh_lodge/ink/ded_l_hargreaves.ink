@@ -5,7 +5,7 @@
 // at +10: H12 (Ravi posts as DeepOne, true) and H13 (Ravi has a Codex leaf copy, false). H13 is an honest mistake, not an invention:
 // she saw a page at the library copier and took it for a leaf, which is why the debrief says she was mistaken. She states it
 // flatly with the reason she believes it, and no hedge, as she states H12. Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: the show-me grant
-// is gated only on se_intel_<fact>. ded_l_hargreaves_wary is the Cool band (and is still set by the catch mapping until slice G).
+// is gated only on se_intel_<fact>. ded_l_hargreaves_wary is the Cool band.
 // Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Quayle.
 // Recovery is physical (she picks up a dropped item of hers), greeted by the thanks and thaw lines. lodge_got_notebook is set by the notebook's
 // onPickup in the cloakroom. Her favour hands over her grandmother's lucky charm, a keepsake (her itemsHeld; not a stakes give_item,
@@ -36,6 +36,7 @@ VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's la
 VAR ded_l_hargreaves_questions = 0
 VAR ded_l_hargreaves_wary = false
 VAR ded_l_hargreaves_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
+VAR ded_l_hargreaves_caught_n = 0 // Synced scenario global (counted catches, 0..2: the catch-only greeting needs one)
 VAR ded_l_hargreaves_cold = false // Synced scenario global (the Cold band; stays true while Burned)
 VAR ded_l_hargreaves_burned = false // Synced scenario global
 VAR ded_l_hargreaves_recovered = false // Synced scenario global
@@ -47,6 +48,7 @@ VAR hargreaves_push_new = 0
 VAR lodge_push_hargreaves_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_hargreaves_gossip = 0 // Synced scenario global
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
 VAR lodge_nar_burned = false // Synced scenario global
 VAR lodge_nar_cascade = false // Synced scenario global
@@ -60,6 +62,7 @@ VAR hargreaves_burned_noted = false
 VAR hargreaves_cold_noted = false
 VAR hargreaves_cascade_noted = false
 VAR hargreaves_thaw_noted = false
+VAR hargreaves_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
 VAR hargreaves_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
 VAR ded_l_hargreaves_named = false
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
@@ -156,6 +159,7 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
     Mei Lin Hargreaves: I've said everything I'm going to say tonight. Sorry. #delivery: quiet, closed
 - ded_l_hargreaves_recovered and not hargreaves_thaw_noted:
     ~ hargreaves_thaw_noted = true
+    ~ hargreaves_thaw_caught_n = ded_l_hargreaves_caught_n
     { not lodge_nar_thaw:
         ~ lodge_nar_thaw = true
         Narrator: A small kindness. They warmed to you a little.
@@ -170,17 +174,21 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
     Mei Lin Hargreaves: Did you hear? Someone sent Ravi a fake renewal email. I'm checking every sender twice now. #delivery: wide-eyed #set_global:lodge_lure_gossip_heard:true
 - deduction_verdict_ded_l_hargreaves == "clear":
     Mei Lin Hargreaves: My hero! Sit down, I've got so many footnotes to show you.
-- ded_l_hargreaves_wary:
+- ded_l_hargreaves_wary and ded_l_hargreaves_influence < -10:
     { not hargreaves_cool_noted:
         ~ hargreaves_cool_noted = true
-        { not lodge_nar_cool and ded_l_hargreaves_influence <= -20:
+        { not lodge_nar_cool and ded_l_hargreaves_influence <= -20 and not hargreaves_catch_only():
             ~ lodge_nar_cool = true
             Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+        }
+        { not lodge_nar_catch and ded_l_hargreaves_influence <= -20 and hargreaves_catch_only():
+            ~ lodge_nar_catch = true
+            Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
         }
         Mei Lin Hargreaves: Could you maybe give me a bit of space? Please? #delivery: nervous, polite
     - else:
         // A push loss sets a _refused flag and a friend's cascade sets _cascade_heard; a catch sets neither (T805).
-        { ded_l_hargreaves_show_refused or ded_l_hargreaves_gossip_refused or ded_l_hargreaves_cascade_heard:
+        { not hargreaves_catch_only():
             Mei Lin Hargreaves: Oh. Hi. Is this going to be quick? #delivery: nervous, polite
         - else:
             Mei Lin Hargreaves: Um. Hi. I'm keeping my tote on my lap now, if that's okay. #delivery: nervous, polite
@@ -482,7 +490,7 @@ Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. 
 -> hub.topics
 
 === caught_bag ===
-// Caught picking the tote in view: the scenario's lockpick_used_in_view mapping opens this and sets ded_l_hargreaves_wary.
+// Caught picking the tote in view: the scenario's lockpick_used_in_view mapping opens this; the scenario's catch trigger takes 20 off ded_l_hargreaves_influence (MCI G), and the band, not the mapping, sets wary.
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
 { ded_l_hargreaves_named: -> hub }
 { not hargreaves_caught:
@@ -741,3 +749,7 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 - gap <= 15: ~ return 50
 - else: ~ return 25
 }
+
+// True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
+=== function hargreaves_catch_only()
+~ return ded_l_hargreaves_caught_n > hargreaves_thaw_caught_n and not (ded_l_hargreaves_show_refused or ded_l_hargreaves_gossip_refused or ded_l_hargreaves_cascade_heard)

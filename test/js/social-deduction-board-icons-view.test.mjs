@@ -998,3 +998,86 @@ test('clear-reasons popover (icon board): a visible Done closes it, Esc and a cl
     assert.match(css, /\.ded-icons \.ded-markcell,\s*\.ded-root \.ded-icons \.ded-verdict-row \{ position: static; \}/);
     assert.match(css, /\.ded-icons \.ded-popover \{ min-width: min\(280px, 100%\);/);
 });
+
+// ---- the casebook (mistakes-cost plan 8, slice I): mood pip, out-of-reach tile and footer line, leads, witness strip
+
+test('casebook: a mood pip beside the name with an aria label, a square chip, and none without influence globals', async () => {
+    const a = pub([]);
+    const { scene: none } = await open(a);
+    assert.equal(none.container.querySelectorAll('.ded-mood').length, 0);
+    const b = pub([]);
+    b.globals.ded_a_okafor_influence = -45;
+    b.globals.ded_a_okafor_wary = true;
+    b.globals.ded_a_okafor_cold = true;
+    b.globals.ded_a_okafor_burned = true;
+    const { scene } = await open(b);
+    const pip = card(scene, 'okafor').querySelector('.ded-name-row .ded-mood');
+    assert.ok(pip, 'the pip sits in the name row');
+    assert.equal(pip.dataset.mood, 'burned');
+    assert.match(pip.getAttribute('aria-label'), /: Burned$/);
+    assert.equal(pip.getAttribute('role'), 'img');
+    assert.ok(!card(scene, 'okafor').querySelector('.ded-card-progress img'), 'no new art: the pip is CSS and text');
+});
+
+test('casebook: an out-of-reach tile reads Out of reach, the card counts it, the footer says Out of reach: 1', async () => {
+    const c = pub([], (social) => {
+        social.intelFacts.a_okafor_pass = clone(FX.A.intelFacts.a_okafor_pass);
+        for (const r of social.intelFacts.a_okafor_pass.deduction.routes) r.closedBy = 'gate_x';
+    });
+    c.globals.gate_x = true;
+    const { scene } = await open(c);
+    const t = tiles(scene, 'okafor').find((x) => x.dataset.state === 'out');
+    assert.ok(t, 'one out tile');
+    assert.match(t.getAttribute('aria-label'), /out of reach$/i);
+    assert.ok(t.querySelector('.ded-cap-out'));
+    assert.equal(t.querySelector('.ded-q').textContent, '?');
+    const line = scene.container.querySelector('[data-control="reach-line"]');
+    assert.ok(line);
+    assert.match(line.textContent, /^Found 0 of \d+\. Out of reach: 1\.$/);
+    // a case with nothing out has no line
+    const { scene: s2 } = await open(pub([]));
+    assert.equal(s2.container.querySelector('[data-control="reach-line"]'), null);
+});
+
+test('casebook: leads list under the cards, a lead whose cell is held is tagged Already in your casebook and sorts last', async () => {
+    const lead = (n, cellId) => ({ text: `Lead ${n}`, label: `Lead ${n}`, subject: 'ded_a_okafor', source: 'ask_about', leadFor: cellId });
+    const c = pub(['a_okafor_pass', 'l_one', 'l_two'], (social) => {
+        social.intelFacts.l_one = lead('one', 'a_okafor_pass');
+        social.intelFacts.l_two = lead('two', 'a_okafor_want');
+    });
+    const { scene } = await open(c);
+    const items = [...scene.container.querySelectorAll('.ded-leads .ded-lead')];
+    assert.deepEqual(items.map((x) => x.dataset.fact), ['l_two', 'l_one']);
+    assert.equal(items[0].querySelector('.ded-lead-tag'), null);
+    assert.equal(items[1].querySelector('.ded-lead-tag').textContent, 'Already in your casebook');
+    const html = scene.container.querySelector('.ded-icons').innerHTML;
+    assert.ok(html.indexOf('ded-cards-icons') < html.indexOf('ded-leads'));
+});
+
+test('casebook: the witness strip shows a non-suspect once they have moved, with a mood pip and aria label', async () => {
+    const c = pub([], (social) => {
+        social.deduction.witnesses = ['kw'];
+        social.people = [...social.people, { id: 'kw', name: 'Kwame', role: 'Barman' }];
+    });
+    const { scene: quiet } = await open(c);
+    assert.equal(quiet.container.querySelector('[data-control="witnesses"]'), null);
+    const d = pub([], (social) => {
+        social.deduction.witnesses = ['kw'];
+        social.people = [...social.people, { id: 'kw', name: 'Kwame', role: 'Barman' }];
+    });
+    d.globals.kw_influence = -45;
+    const { scene } = await open(d);
+    const w = scene.container.querySelector('.ded-witness[data-witness="kw"]');
+    assert.ok(w);
+    assert.equal(w.querySelector('.ded-mood').dataset.mood, 'refuses');
+    assert.match(w.querySelector('.ded-mood').getAttribute('aria-label'), /^Kwame: /);
+});
+
+test('casebook: the stylesheet draws the pip, out tile and leads square (2px borders, no radius, pixel font)', () => {
+    // The casebook block lives in the shared sheet now (the text view draws the same classes); the out tile stays in the icons sheet.
+    const css = ['intel-board-deduction.css', 'intel-board-deduction-icons.css'].map((f) => readFileSync(join(root, 'public/break_escape/css', f), 'utf8')).join('\n');
+    for (const sel of ['.ded-mood', '.ded-cell-out', '.ded-reach-line', '.ded-witnesses', '.ded-leads', '.ded-lead-tag']) assert.ok(css.includes(sel), sel);
+    const tail = css.slice(css.indexOf('.ded-mood'));
+    assert.ok(!/border-radius\s*:\s*[1-9]/.test(tail), 'no rounding');
+    assert.ok(/border:\s*2px/.test(tail));
+});

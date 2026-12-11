@@ -169,12 +169,18 @@ test('M1: a repeat Cool greeting after a failed push does not talk about the bag
         const push = play(s, 'hub', { ...common, [`ded_l_${s}_show_refused`]: true, [`ded_l_${s}_influence`]: -20 });
         assert.ok(!/hands where the committee|tote on my lap/.test(push.text), `${s}: neutral line after a push: ${push.text}`);
         assert.ok(/make it quick|going to be quick/i.test(push.text), `${s}: ${push.text}`);
-        const later = play(s, 'hub', { ...common, [`ded_l_${s}_gossip_refused`]: true, [`ded_l_${s}_influence`]: -5 });
+        const later = play(s, 'hub', { ...common, [`ded_l_${s}_gossip_refused`]: true, [`ded_l_${s}_influence`]: -15 });
         assert.ok(/make it quick|going to be quick/i.test(later.text), `${s}: neutral line after a push and one small talk: ${later.text}`);
         const cascade = play(s, 'hub', { ...common, [`ded_l_${s}_cascade_heard`]: true, [`${s}_cascade_noted`]: true, [`ded_l_${s}_influence`]: -20 });
         assert.ok(/make it quick|going to be quick/i.test(cascade.text), `${s}: neutral line after a cascade: ${cascade.text}`);
-        const catchy = play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: -20 });
+        const catchy = play(s, 'hub', { ...common, [`ded_l_${s}_caught_n`]: 1, [`ded_l_${s}_influence`]: -20 });
         assert.ok(/hands where the committee|tote on my lap/.test(catchy.text), `${s}: catch line kept`);
+        // MCI G: Cool with no counted catch and no refusal (two successful pushes) gets the neutral line, not the bag line
+        const wins = play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: -20 });
+        assert.ok(!/hands where the committee|tote on my lap/.test(wins.text) && /quick/i.test(wins.text), `${s}: no catch evidence, neutral line: ${wins.text}`);
+        // a catch, then a failed push: neutral (the most recent kind of trouble is not the bag)
+        const both = play(s, 'hub', { ...common, [`ded_l_${s}_caught_n`]: 1, [`ded_l_${s}_show_refused`]: true, [`ded_l_${s}_influence`]: -30 });
+        assert.ok(!/hands where the committee|tote on my lap/.test(both.text), `${s}: catch then push is neutral`);
     }
 });
 
@@ -206,4 +212,16 @@ test('T805: wary is not band-owned (a catch-set wary survives a reload) and a Co
     const thaws = [...sc.matchAll(/"id": "t_lodge_thaw_(quayle|hargreaves)_\d_cool"[^\n]*\n[^\n]*\n[^\n]*\n\s*"actions": (\[[^\n]*\])/g)];
     assert.equal(thaws.length, 8);
     for (const m of thaws) assert.ok(m[2].includes(`"key": "ded_l_${m[1]}_wary", "value": false`), `${m[1]}: ${m[2]}`);
+});
+
+test('MCI G (T805 M1 / F2 m4): a stale wary flag no longer shows the Cool greeting once influence has recovered past the rearm margin', () => {
+    for (const s of DONE) {
+        const stale = { [`ded_l_${s}_wary`]: true, [`${s}_cool_noted`]: true, [`ded_l_${s}_caught_n`]: 1 };
+        for (const infl of [-10, 0, 40]) {
+            const r = play(s, 'hub', { ...stale, [`ded_l_${s}_influence`]: infl });
+            assert.ok(!/hands where the committee|tote on my lap|quick/i.test(r.text), `${s} at ${infl}: no Cool greeting: ${r.text}`);
+        }
+        const still = play(s, 'hub', { ...stale, [`ded_l_${s}_influence`]: -11 });
+        assert.ok(/hands where the committee|tote on my lap/.test(still.text), `${s}: still Cool below the margin`);
+    }
 });
