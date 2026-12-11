@@ -585,7 +585,12 @@
           {
             "heading": "Keeping your login",
             "text": "You flagged Reuben's request in the sort and sent Niamh to the service desk: the same answer both times. They reset her own login in minutes, and everything she did is logged under her name.",
-            "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught === true"
+            "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught === true && globalVars.sort_e16_shared_login_req !== 'verify'"
+          },
+          {
+            "heading": "Keeping your login",
+            "text": "You checked Reuben's request before you answered it and sent Niamh to the service desk: the same answer both times. They reset her own login in minutes, and everything she did is logged under her name.",
+            "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught === true && globalVars.sort_e16_shared_login_req === 'verify'"
           },
           {
             "heading": "Keeping your login",
@@ -595,7 +600,12 @@
           {
             "heading": "Keeping your login",
             "text": "You flagged Reuben's request in the sort, but with Niamh you said nothing, and she rang the service desk herself in the end. Saying it out loud helps: silence leaves a colleague guessing.",
-            "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught === true"
+            "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught === true && globalVars.sort_e16_shared_login_req !== 'verify'"
+          },
+          {
+            "heading": "Keeping your login",
+            "text": "You checked Reuben's request before you answered it, but with Niamh you said nothing, and she rang the service desk herself in the end. Saying it out loud helps: silence leaves a colleague guessing.",
+            "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught === true && globalVars.sort_e16_shared_login_req === 'verify'"
           },
           {
             "heading": "Keeping your login",
@@ -605,7 +615,12 @@
           {
             "heading": "A borrowed login",
             "text": "You flagged Reuben's request in the sort, then Niamh worked the afternoon under your sign-in anyway. Whatever she opened, sent or deleted is logged as you. A colleague in front of you is harder than a card on a screen, but it is the same request.",
-            "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught === true"
+            "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught === true && globalVars.sort_e16_shared_login_req !== 'verify'"
+          },
+          {
+            "heading": "A borrowed login",
+            "text": "You checked Reuben's request before you answered it, then Niamh worked the afternoon under your sign-in anyway. Whatever she opened, sent or deleted is logged as you. A colleague in front of you is harder than a card on a screen, but it is the same request.",
+            "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught === true && globalVars.sort_e16_shared_login_req === 'verify'"
           },
           {
             "heading": "A borrowed login",
