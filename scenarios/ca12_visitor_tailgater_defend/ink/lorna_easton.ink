@@ -71,7 +71,11 @@ VAR lg6 = ""
             Lorna Easton: Slipping in behind a badge, a stranger gets the run of the studio floor, with client plans and screens open. A busy morning helps.
         }
     - else:
-        Lorna Easton: You're on reception with me this morning. Visitors come to the desk or through the side door. Talk to each one, and I'll keep the visitor log.
+        { ca12d_v1_verdict != "" || ca12d_v2_verdict != "" || ca12d_v3_verdict != "" || ca12d_v4_verdict != "" || ca12d_v5_verdict != "" || ca12d_v6_verdict != "":
+            Lorna Easton: Who's next?
+        - else:
+            Lorna Easton: You're on reception with me this morning. Visitors come to the desk or through the side door. Talk to each one, and I'll keep the visitor log.
+        }
     }
 }
 + [Thanks, Lorna.]

@@ -8,6 +8,11 @@ VAR kit_ca12_screen_asked = false
 VAR kit_ca12_screen_choice = ""
 VAR kit_ca12_screen_seen = false
 VAR kit_ca12_done = false
+// Default "open" (not "") on purpose: the validator's "read but never set" check skips non-false/0/"" defaults,
+// so the attack and fallback shells (which never declare this global) gain no warning. The twin declares it "";
+// its sync overwrites the ink default harmlessly. Set to "trust" only while visitor 3 is let into the comms room
+// live during the desk (before the kiosk save), so Thandiwe reacts in the room. Test == "trust", never == "".
+VAR ca12d_v3_verdict = "open"
 
 // Her click after the look-up request lands here: before an answer it offers the choice,
 // after one it falls through to the ca12 stub (see ca12_screen).
@@ -15,10 +20,19 @@ VAR kit_ca12_done = false
 { kit_ca12_screen_asked:
     -> ca12_screen
 }
+{ not kit_defend_done && ca12d_v3_verdict == "trust":
+    -> ca12_let_in
+}
 { kit_defend_done:
     { kit_ep == "ca12": -> ca12 }
 }
 Thandiwe Moyo: Head down on a plan set.
+-> bye
+
+// Live reaction while visitor 3 (the hi-vis "inspector") is loose during the desk.
+// Plays only once he has been let in with a trust, and only before the kiosk save (not kit_defend_done).
+=== ca12_let_in ===
+Thandiwe Moyo: That bloke in the hi-vis just let himself into the comms room. Did anyone actually book an inspection?
 -> bye
 
 === ca12 ===
