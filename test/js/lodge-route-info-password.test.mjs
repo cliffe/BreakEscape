@@ -36,13 +36,13 @@ const { PasswordMinigame } = await import(pathToFileURL(join(dir, 'password', 'p
 
 const PREVIEW = 'The portal PC. It may show who signed in, and when.';
 
-function render({ routeInfo, observations = PREVIEW, pcMonitor = false, scenarioData = {} } = {}) {
+function render({ routeInfo, observations = PREVIEW, pcMonitor = false, scenarioData = {}, routeInfoBind } = {}) {
     const host = document.getElementById('host');
     host.innerHTML = '';
     const g = Object.create(PasswordMinigame.prototype);
     const sprite = { texture: { key: 'pc' }, name: 'pc', scenarioData: { name: 'Portal PC', observations, ...scenarioData } };
     Object.assign(g, {
-        params: { sprite, lockable: sprite, type: 'pc', ...(routeInfo !== undefined ? { routeInfo } : {}) },
+        params: { sprite, lockable: sprite, type: 'pc', ...(routeInfo !== undefined ? { routeInfo } : {}), ...(routeInfoBind ? { routeInfoBind } : {}) },
         gameData: { showPostit: false, postitNote: '', showKeyboard: false },
         gameContainer: host,
         pcMonitor: pcMonitor ? { controls: null } : null,
@@ -102,12 +102,13 @@ test('the starters share the one routeInfoOf helper and keep no private copy', (
 
 // J2 R1 m1: the sign-in (login) screen shows the line too
 test('the sign-in screen shows the route line as plain text, and nothing without one', () => {
+    const binds = [];
     const run = (routeInfo) => {
         const host = document.getElementById('host');
         host.innerHTML = '';
         const g = Object.create(PasswordMinigame.prototype);
         Object.assign(g, {
-            params: { ...(routeInfo !== undefined ? { routeInfo } : {}) },
+            params: { ...(routeInfo !== undefined ? { routeInfo } : {}), routeInfoBind: (c) => binds.push(c) },
             signIn: { pcName: 'Portal PC', picker: false, tiles: [] },
             signInState: {},
             gameData: { showPostit: false, postitNote: '' },
@@ -124,5 +125,16 @@ test('the sign-in screen shows the route line as plain text, and nothing without
     assert.equal(el.getAttribute('role'), 'note');
     assert.equal(el.textContent, 'A <b>trace</b> here.');
     assert.equal(el.querySelector('b'), null, 'text, not markup');
+    assert.equal(binds.length, 1, 'the sign-in screen binds once, for the screen that shows a line (MCI J3)');
     assert.equal(run().querySelector('[data-route-info]'), null);
+    assert.equal(binds.length, 1, 'and not for one without');
+});
+
+test('the lock screen calls the live-update binder with its container, only when it shows a route line (MCI J3)', () => {
+    const calls = [];
+    const host = render({ routeInfo: PREVIEW, routeInfoBind: (c) => calls.push(c) });
+    assert.deepEqual(calls, [host]);
+    calls.length = 0;
+    render({ routeInfoBind: (c) => calls.push(c) });
+    assert.equal(calls.length, 0, 'no route line, no bind');
 });

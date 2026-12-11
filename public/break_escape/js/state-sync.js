@@ -1146,6 +1146,17 @@ export class StateSync {
   }
 
   /**
+   * MCI J3 (J2 R1 m4): tell any open lock screen or panel showing a route line that these objects just became held or
+   * faded, so the line changes with no reopen (conditional-text.js watchRouteInfo). A window event; no import.
+   */
+  _announceRouteInfo(answer) {
+    if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function' || typeof CustomEvent !== 'function') return;
+    const ids = [...(Array.isArray(answer?.routeHeld) ? answer.routeHeld : []), ...(Array.isArray(answer?.routeFaded) ? answer.routeFaded : [])]
+      .filter((id) => typeof id === 'string' && id);
+    if (ids.length) window.dispatchEvent(new CustomEvent('break-escape:route-info', { detail: { ids } }));
+  }
+
+  /**
    * Record a 2xx answer to a sync or a full-body flush. Every part sees every 2xx
    * answer, stale or not, before the stale check (a 403 or a failure never gets
    * here, so the part's entries stay pending, SYNC_DELTAS_PLAN 2.2). A stale answer
@@ -1174,6 +1185,7 @@ export class StateSync {
     if (answer?.stale) return { stale: true, notSaved: [] };
     this._mergeRouteHeld(answer);
     this._mergeRouteFaded(answer);
+    this._announceRouteInfo(answer);
     const notSaved = Array.isArray(answer?.notSaved) ? answer.notSaved : [];
     for (const section of notSaved) {
       if (this._notSavedLogged.has(section)) continue;

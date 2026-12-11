@@ -246,6 +246,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         this.root = h('div', { class: 'ob-root', tabindex: '-1' },
             h('header', { class: 'ob-head' }, title, buttons), routeInfo, banner, address, this.strip, this.main, this.live, hint);
         this.gameContainer.appendChild(this.root);
+        if (routeInfo) this.params.routeInfoBind?.(this.gameContainer);
     }
 
     _renderStrip() {

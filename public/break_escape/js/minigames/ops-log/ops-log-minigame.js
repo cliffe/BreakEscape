@@ -204,8 +204,9 @@ export class OpsLogMinigame extends MinigameScene {
         c.innerHTML = '';
         const wrap = this._el('div', 'ol-wrapper', { 'data-ops-log': 'viewer' });
         // A route object's preview, or its held line (MCI J A): plain text, passed in by the starter
-        const info = this._el('div', 'ol-info', { 'data-ops-log': 'route-info' });
+        const info = this._el('div', 'ol-info', { 'data-ops-log': 'route-info', 'data-route-info': '' });
         info.textContent = typeof this.params?.routeInfo === 'string' ? this.params.routeInfo : '';
+        this.params?.routeInfoBind?.(c);
         const caption = this._el('div', 'ol-caption', { 'data-ops-log': 'caption' });
         const filters = this._el('div', 'ol-filters', { 'data-ops-log': 'filters' });
         const tableWrap = this._el('div', 'ol-table-wrap pixel-scroll', { 'data-ops-log': 'table-wrap' });

@@ -180,6 +180,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             info.textContent = this.params.routeInfo;
             info.setAttribute('data-route-info', '');
             root.appendChild(info);
+            this.params.routeInfoBind?.(this.gameContainer);
         }
         this.noticeEl = el('p', 'mail-notice');
         this.noticeEl.setAttribute('aria-live', 'polite');
