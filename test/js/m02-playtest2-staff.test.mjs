@@ -476,7 +476,7 @@ test('8: one final phrase per group is present', () => {
     has(src('m02_closing_debrief'), 'Ghost reports to them too.');
     has(src('m02_npc_gary_whitlock'), 'a backup box nobody can patch');
     has(src('m02_npc_sarah_kim'), 'a safe in the emergency store on Ward 3');
-    has(src('m02_npc_ward_nurse'), 'a safe in the emergency store at the back of this ward');
+    has(src('m02_npc_ward_nurse'), 'a safe in the emergency store, far end of this ward, east');
     has(ERB, 'asked by the Architect');
     assert.doesNotMatch(src('m02_phone_agent0x99'), /true believers/i);
 });

@@ -274,7 +274,7 @@ Sister Doyle: Two of us, manual obs every fifteen minutes, and a biro.
 + {not spoke_about_manual and not ward_recovering and not patient_bed2_deceased} [How are you managing without the systems?]
     -> manual_work
 
-+ {not spoke_about_timeline and not ransom_decision_made} [How long can you keep this up?]
++ {not spoke_about_timeline and not ransom_decision_made} [How long can you keep this up? And where's the emergency store?]
     -> timeline
 
 + {doyle_met_late and not showed_empathy} [What worries you most now?]
@@ -332,7 +332,7 @@ Sister Doyle: The registrar worked out a risk per hour. Came and told me it at t
 
 Sister Doyle: I asked him not to say it again on my ward.
 
-Sister Doyle: IT keep a safe in the emergency store at the back of this ward. Gary said whatever's in it is the way back if the computers ever went.
+Sister Doyle: IT keep a safe in the emergency store, far end of this ward, east. Gary said whatever's in it is the way back.
 
 {showed_empathy:
     #complete_task:gather_pin_clues

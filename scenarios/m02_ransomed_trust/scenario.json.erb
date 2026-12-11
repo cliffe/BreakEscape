@@ -374,7 +374,7 @@ ops_escrow_bed4 = [
         },
         {
           "taskId": "decode_ransomware_note",
-          "title": "Read a ransom screen and identify who you are up against",
+          "title": "Read an encrypted terminal screen and identify who you are up against",
           "type": "manual",
           "status": "active"
         },
@@ -1073,16 +1073,16 @@ ops_escrow_bed4 = [
     "That'll hold" before any burn had happened. %>
             {
               "eventPattern": "item_picked_up:id_badge",
-              "condition": "data.itemId === 'gary_contractor_lanyard'",
+              "condition": "data.itemId === 'gary_contractor_lanyard' && globalVars.wrapped_lanyard_taken !== true",
               "onceOnly": true,
-              "setGlobal": { "staff_lanyard_obtained": true, "holds_contractor_pass": true },
+              "setGlobal": { "staff_lanyard_obtained": true, "holds_contractor_pass": true, "gary_lanyard_taken": true },
               "sendTimedMessage": { "delay": 1200, "message": "If anybody on the corridor asks what you are, show them the pass." }
             },
             {
               "eventPattern": "item_picked_up:id_badge",
-              "condition": "data.itemId === 'contractor_lanyard'",
+              "condition": "data.itemId === 'contractor_lanyard' && globalVars.gary_lanyard_taken !== true",
               "onceOnly": true,
-              "setGlobal": { "staff_lanyard_obtained": true, "holds_contractor_pass": true },
+              "setGlobal": { "staff_lanyard_obtained": true, "holds_contractor_pass": true, "wrapped_lanyard_taken": true },
               "sendTimedMessage": { "delay": 1200, "message": "Blank contractor pass, real hospital stock, no name. Nobody questions one, which is what Gary's emails warned about. Have an IT reason ready." }
             },
             {
@@ -2119,6 +2119,28 @@ ops_escrow_bed4 = [
             {
               "eventPattern": "room_entered:hospital_ward",
               "setGlobal": { "in_hospital_ward": true }
+            },
+<%# Predeploy fix: Gary's spare and the staff-room spare are two sources of the one blank pass. Whichever
+    is picked up second is taken back, in either order and however Gary's came (his gift, theft, or off the
+    floor after a KO): the two pickup mappings above latch gary_lanyard_taken / wrapped_lanyard_taken, and
+    these read the OTHER latch, so they do not depend on the order the mappings run in. The pickup mapping of
+    the second pass is skipped by the same latch (no HaX line about a pass that vanishes).
+    Appended last: eventMappings are indexed. %>
+            {
+              "eventPattern": "item_picked_up:id_badge",
+              "condition": "data.itemId === 'contractor_lanyard' && globalVars.gary_lanyard_taken === true",
+              "actions": [
+                { "type": "remove_item", "item": "contractor_lanyard" },
+                { "type": "hint", "title": "Contractor pass", "message": "You already have a contractor pass. You leave the spare." }
+              ]
+            },
+            {
+              "eventPattern": "item_picked_up:id_badge",
+              "condition": "data.itemId === 'gary_contractor_lanyard' && globalVars.wrapped_lanyard_taken === true",
+              "actions": [
+                { "type": "remove_item", "item": "gary_contractor_lanyard" },
+                { "type": "hint", "title": "Contractor pass", "message": "You already have a contractor pass. You leave the spare." }
+              ]
             }
           ]
         }
@@ -4713,7 +4735,7 @@ ops_escrow_bed4 = [
           "position": "as-type:directory_sign",
           "takeable": false,
           "readable": true,
-          "text": "ST. CATHERINE'S -- CORRIDOR DIRECTORY\n\nNight Handover Room\nnorth off this corridor\n\nBoardroom\nthrough Handover, west (KEYPAD -- code held in the CTO's office)\n\nExecutive / CTO\nthrough Handover, north\n\nIT Systems\nthrough Handover, east (OVERRIDE KEY)\n\nSecurity Office\nwest end of this corridor\n\nServer Room\nthrough Security Office (RESTRICTED)\n\nWard 3 (Critical Care)\ndown the ward link, south\n\nEmergency Store\nfar end of Ward 3\n\nReception\nthrough Ward 3, ward approach\n\nHandwritten underneath, in biro: \"Overrides at reception. Sign them out. DO NOT PROP DOORS.\"",
+          "text": "ST. CATHERINE'S -- CORRIDOR DIRECTORY\n\nNight Handover Room\nnorth off this corridor\n\nBoardroom\nthrough Handover, west (KEYPAD -- code held in the CTO's office)\n\nExecutive / CTO\nthrough Handover, north\n\nIT Systems\nthrough Handover, east (OVERRIDE KEY)\n\nSecurity Office\nwest end of this corridor\n\nServer Room\nthrough Security Office (RESTRICTED)\n\nWard 3 (Critical Care)\nsouth down the ward link, then east\n\nEmergency Store\nfar end of Ward 3, east\n\nReception\nthrough Ward 3, south to the ward approach, then west\n\nHandwritten underneath, in biro: \"Overrides at reception. Sign them out. DO NOT PROP DOORS.\"",
           "observations": "The corridor directory. Somebody has added the state of the access control system underneath in biro.",
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "map_orientation_and_confirmation_that_overrides_live_at_reception"
@@ -5412,6 +5434,8 @@ ops_escrow_bed4 = [
     "val_vouched": false,
     "lanyard_issued": false,
     "gary_lanyard_issued": false,
+    "gary_lanyard_taken": false,
+    "wrapped_lanyard_taken": false,
     "holds_contractor_pass": false,
     "holds_agency_pass": false,
     "seen_wall_safe": false,
