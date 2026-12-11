@@ -1,4 +1,4 @@
-// t04_payments_inbox: the Defend panel, the six-row inbox list, then the lure "Updated bank details, please action today" open with its four verdict
+// t04_payments_inbox: the Defend panel, the seven-row inbox list, then the lure "Updated bank details, please action today" open with its four verdict
 // buttons. Nothing is pressed. Kiosk panel only (no avatar in frame).
 // Entry state (same as t03; the kiosk opens on "Defend: Now you are on the receiving end"):
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca01 t04_payments_inbox "--set episode_e1_invoice_fraud_state={\"done\":[\"brief\",\"osint\",\"write\",\"flip\"]} --set phish_supplier_contact_attempts=1" "--hide-hud --zoom-step 1"
@@ -22,7 +22,7 @@ export default async (page, bridge, mark) => {
   await at(0.4); await pressButton(page, /Open the inbox/); mark('inbox-open');
   await at(1.3); await pressButton(page, /^Start$/); mark('start');
   await waitVisible(page, '.mail-row'); const rows = await page.$$eval('.mail-row', els => els.filter(e => e.offsetParent).length);
-  if (rows !== 6) throw new Error('expected 6 inbox rows, saw ' + rows);
+  if (rows !== 7) throw new Error('expected 7 inbox rows, saw ' + rows);
   mark('list-up', { rows });
   await at(4.2); mark('hover-lure-row');
   await mouseClick(page, '.mail-row', /Updated bank details/i, { steps: 14, dwell: 350, click: false });
