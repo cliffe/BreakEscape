@@ -398,6 +398,53 @@
           }
         },
         {
+          "type": "pc",
+          "id": "mci_signin_pc",
+          "name": "Cloakroom sign-in PC",
+          "takeable": false,
+          "observations": "The cloakroom sign-in PC. Its login log may show who holds which key.",
+          "routeFacts": ["mci_ada_sign_3"],
+          "_why": "Test fixture for MCI J3 R1: a login (sign-in) route object on the same cell as the cloakroom laptop, so the sign-in screen can be proved to change live to the faded line, and to keep it after the screen is rebuilt.",
+          "sprite": "pc4",
+          "locked": true,
+          "lockType": "login",
+          "access": {
+            "people": ["mci_ada"]
+          },
+          "position": {
+            "x": 5,
+            "y": 5.6
+          }
+        },
+        {
+          "type": "ops_log_terminal",
+          "id": "mci_ops_log",
+          "name": "Cloakroom door log",
+          "sprite": "m09_door_controller1",
+          "takeable": false,
+          "observations": "The cloakroom door log. It may show who held which key.",
+          "routeFacts": ["mci_ada_sign_3"],
+          "_why": "Test fixture for MCI J3 R1: an ops-log route object on the same cell as the cloakroom laptop, so the ops-log screen can be proved to change live to the faded line.",
+          "position": {
+            "x": 10,
+            "y": 5.6
+          },
+          "minigameData": {
+            "logSource": "door_controller",
+            "anomaly": {"rowId": "s3"},
+            "flagActionLabel": "Flag it",
+            "instructionText": "Select the row that does not fit, press Flag it, then press CONFIRM.",
+            "flagCue": true,
+            "flagActions": [
+              {
+                "type": "set_global",
+                "key": "mci_ops_log_done",
+                "value": true
+              }
+            ]
+          }
+        },
+        {
           "type": "checklist",
           "id": "lodge_lv_mci_ada_1",
           "name": "Ada's running order",
@@ -495,6 +542,19 @@
             ]
           }
         }
+      ]
+    }
+  },
+  "gameClock": { "start": "Fri 21:30", "rate": 1 },
+  "logSources": {
+    "door_controller": {
+      "title": "Door controller",
+      "events": ["badge_swipe"],
+      "where": { "rooms": ["mci_hall"] },
+      "seedRows": [
+        { "id": "s1", "at": "21:02", "event": "badge_swipe", "as": "mci_ada", "where": { "kind": "door", "id": "mci_hall" }, "result": "ok" },
+        { "id": "s2", "at": "21:05", "event": "badge_swipe", "where": { "kind": "door", "id": "mci_hall" }, "result": "ok" },
+        { "id": "s3", "at": "21:09", "event": "badge_swipe", "where": { "kind": "door", "id": "mci_hall" }, "result": "ok" }
       ]
     }
   },
