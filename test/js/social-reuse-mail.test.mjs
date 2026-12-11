@@ -19,7 +19,7 @@ const dir = mkdtempSync(join(tmpdir(), 'social-reuse-mail-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
     'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
-    'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js',
+    'utils/display-dashes.js', 'utils/conditional-text.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js',
     'systems/phish-rules.js', 'systems/global-writer.js', 'systems/social-influence.js', 'ui/influence-bar.js', 'systems/mail-scheduler.js',
     'systems/mail-ink.js', 'minigames/mail-client/mail-client-minigame.js', 'systems/se-lure-send-client.js', 'minigames/mail-client/mail-reader.js',
     'minigames/mail-client/mail-data.js', 'minigames/mail-client/mail-notification.js',
@@ -34,8 +34,7 @@ const starters = readFileSync(join(js, 'systems/minigame-starters.js'), 'utf8');
 mkdirSync(join(dir, 'systems'), { recursive: true });
 writeFileSync(join(dir, 'systems/mail-starter.js'),
     "import { socialOverlayParams } from '../minigames/framework/social-overlay.js';\n" +
-    "const resolveObjectField = (o, k, d) => (o && o[k] != null ? o[k] : d);\n" +
-    starters.match(/const routeInfoOf = [^\n]*;\n/)[0] +
+    "import { routeInfoOf } from '../utils/conditional-text.js';\n" +
     starters.match(/export function startMailClientMinigame[\s\S]*?\nwindow\.startMailClientMinigame = startMailClientMinigame;/)[0]);
 
 const dom = new JSDOM('<!doctype html><html><body><div id="host"></div></body></html>', { pretendToBeVisual: true });

@@ -15,9 +15,9 @@ import { applyActions } from './apply-actions.js';
 // plant's helpers (sendGatedRemove and the two in-flight sets) are read tolerantly.
 import * as applyActionsModule from './apply-actions.js';
 import { resolveObjectField } from '../utils/conditional-text.js';
-// A route object (the server marks it) shows its resolved observations, the preview or the held line, inside a minigame
-// that would otherwise skip them; any other object shows nothing.
-const routeInfoOf = (data) => (data && data.routeObject === true ? String(resolveObjectField(data, 'observations', '') || '') : '');
+// A namespace import, so a test stub of conditional-text.js that lacks routeInfoOf still links (it then reads as no route info).
+import * as conditionalText from '../utils/conditional-text.js';
+const routeInfoOf = (data) => conditionalText.routeInfoOf?.(data) ?? '';
 import { requiresItemHint } from './requires-item-hint.js';
 // Namespace import: test harnesses stub this module with requiresItemHint only, and a
 // namespace import tolerates the missing requiresItemConditionRefusal there.

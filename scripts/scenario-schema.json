@@ -2101,6 +2101,7 @@
             "confirmCall": {"type": "string", "minLength": 1, "description": "The button that confirms the call"},
             "clueAlreadyHeld": {"type": "string", "minLength": 1, "description": "The line an examine panel adds when the clicked object's clues are already held"},
             "routeHeld": {"type": "string", "minLength": 1, "description": "The examine line of a route object once every intel fact it offers is held (default: Nothing here you don't already have.)"},
+            "routeFaded": {"type": "string", "minLength": 1, "description": "The examine line of a route object whose every missing intel cell was destroyed by a tamper (default: The trace here has been destroyed.)"},
             "countsHeadingGrid": {"type": "string", "minLength": 1, "description": "The heading of the grid counts view (countsView: grid)"},
             "nudgeSummary": {"type": "string", "minLength": 1, "description": "The summary nudge line (nudge: summary); <n> is the number of unmarked suspects you could settle"},
             "truthGuiltyCount": {"type": "string", "minLength": 1, "description": "The debrief truth line for a rightly named guilty suspect when nothing the player held met a profile; <noun> is the guilty noun"},

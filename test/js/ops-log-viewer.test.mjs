@@ -489,6 +489,7 @@ function slice(src, startRe, endRe) {
     return rest.slice(0, b);
 }
 
+import { routeInfoOf as realRouteInfoOf } from '../../public/break_escape/js/utils/conditional-text.js';
 const interactionsSrc = read('systems/interactions.js');
 const containerSrc = read('minigames/container/container-minigame.js');
 
@@ -498,7 +499,7 @@ function runBranch(type, sprite) {
     const branch = slice(interactionsSrc, new RegExp(`if \\(sprite\\.scenarioData\\.type === '${type}'\\) \\{`), /\n    \}\n/) + '\n    }\n';
     const fn = new Function('sprite', 'window', 'routeInfoOf', `${branch} return 'fell through';`);
     const win = { MinigameFramework: { mainGameScene: {}, startMinigame: (...a) => started.push(a) } };
-    const r = fn(sprite, win, (d) => (d && d.routeObject === true ? String(d.observations || '') : ''));
+    const r = fn(sprite, win, realRouteInfoOf);
     return { started, r };
 }
 

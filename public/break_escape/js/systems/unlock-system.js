@@ -886,6 +886,8 @@ export async function openLoginSignIn(lockable, { switching = false, reason = un
         title: data.name || 'Sign in',
         lockable,
         type: 'item',
+        // A route object's preview, held or faded line on the sign-in screen (MCI J2 R1 m1)
+        routeInfo: window.__routeInfoOf?.(data) || '',
         signIn: {
             pcId,
             pcName: data.name || pcId,
@@ -958,6 +960,8 @@ async function openRemoteSignInScreen(lockable, { switching = false, reason = un
         title: data.name || 'Sign in',
         lockable,
         type: 'item',
+        // A route object's preview, held or faded line on the sign-in screen (MCI J2 R1 m1)
+        routeInfo: window.__routeInfoOf?.(data) || '',
         signIn: {
             pcId,
             pcName: data.host && data.name && data.host !== data.name ? `${data.name} (${data.host})` : hostLabel,

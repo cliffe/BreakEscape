@@ -2,9 +2,24 @@
   "scenario": "test_mistakes_cost_info",
   "start_room": "mci_hall",
   "nodes": [
-
+    {
+      "id": "lock_mci_locked_laptop",
+      "label": "Hall laptop<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "mci_hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    }
   ],
   "edges": [
-
+    {
+      "from": "mci_hall",
+      "to": "lock_mci_locked_laptop",
+      "soft": false
+    }
   ]
 }

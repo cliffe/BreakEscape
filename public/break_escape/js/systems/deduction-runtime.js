@@ -149,6 +149,9 @@ export function installDeductionRuntime({
     // MCI J (m4): route objects held per this game, in memory only; a new game or a load starts with none
     const routeHeldSet = new Set();
     window.routeHeldIds = routeHeldSet;
+    // MCI J2: route objects a tamper destroyed this session (a sync answer lists them); the bootstrap flag covers a reload
+    const routeFadedSet = new Set();
+    window.routeFadedIds = routeFadedSet;
     const publishedStrings = S;
     const social = scenario.social;
     const suspects = Array.isArray(deduction.suspects) ? deduction.suspects.slice() : [];
@@ -1552,6 +1555,7 @@ export function installDeductionRuntime({
             if (window.deductionRuntime === runtime) delete window.deductionRuntime;
             if (window.deductionStrings === publishedStrings) delete window.deductionStrings;
             if (window.routeHeldIds === routeHeldSet) delete window.routeHeldIds;
+            if (window.routeFadedIds === routeFadedSet) delete window.routeFadedIds;
         }
     };
     Object.defineProperty(runtime, 'case', { get: () => clone(kase) });
