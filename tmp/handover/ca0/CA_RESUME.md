@@ -2702,3 +2702,18 @@ Routing hook: scripted live checks and reruns go to Haiku, not Sonnet.
 - 2026-12-03: ca16 r2 phase 2 DONE and sent to BE0 for a train: 250053bf1 (fix/ca16-round2, main 5d5034707 merged; JS 1235/0, Rails 6968 0F, drift 0, proof5 OK). Live proof is 3 routes, all PASS (proof2/, 9fdd30546). Follow-up fixes: restored the layer-0 "Through their eyes" card, stepAway first, schema truth mark, kit test now expects 6 cards with extraReads kit_key_caught. The "exercise" finish string is still on main and is fixed in the held 166969c63.
 - 2026-12-03: BE0 review of 250053bf1 held it (reopen rescore ignored truthWhen, plus validator gaps). Fixed in 1d109d757; replacement hash 41434633b (main 768afaf77 merged; JS 1236/0, Rails 6979 0F, drift 0, proof5 OK) sent for T533.
 - 2026-12-03: T534 GREEN, ca16 r2 phase 2 (41434633b) on main bb8a9516c. ca16 round 2 is complete. Held pins pair f3d05abb3/166969c63 needs main merged in again once the owner answers. Next: the art hash and wiring after the viseme yeses; ca20 stale e20 draft line; wt-clean.
+
+## Update 43 (9 Dec, CA0)
+- Landed: T729 (R22 + ca07 noBackstop), T731 (heldAskAware 13 shells), T732 (inv-403). main 4fddd6b63f; ca/next ff'd there (worktree b-ca-r2picks).
+- In T735 (:3098, with Dagon): validator walk-target check 7ad49af060 (ca/walk-target-check) + porch fix ba6d658ade (ca/porch-403: 28a49f942f -> dde6139214 -> ba6d658ade; opus55 R1 + Sonnet R2 clean). FF ca/next after it lands.
+- Persona round (one persona/agent, Sonnet, CA rubric): ca07 Priya DONE -> tmp/handover/ca0/ca07-persona-r1209/REPORT.md (25/33, F1-F4). ca05 Marcus RUNNING -> tmp/handover/ca0/ca05-persona-r1209/. ca20 waits for the porch fix to land. Then others (ca17, ca12...).
+- ca07 fixes: branch ca/ca07-persona-fixes, worktree b-ca07-p1209. F1 intended (45 s REPLY_MS). F2 late-click guard in 10 shared kit inks (affects ~43 scenarios) + test office-kit-late-click-ink. F3 title fixed; duplicate + ca16 title + tailFromChoice side-finding are with the continuation agent (handover ca07p-fix-HANDOVER.md). The hash then goes to BE0, who should get an R1 review (shared inks).
+
+## Update 59 (11 Dec, after account switch)
+- Landed: T776 walk-in S3+S4; T816 walkout-422 tests e9cae5eb35 (422 was already fixed by 4080069f8c). ca/next ff'd to 3b6e861758.
+- ca12 walk-in S5+S6: f64794a0da (ca/ca12-walkin-s5, wt b-ca12-s5) R1 0B/1M/6m fixed, R2 clean -> Train 819 (after 818).
+  m6 = owner Q1 (colleague reactions: b decided; a kit-test exception bark recommended; c engine barkAs) sent to BE0.
+- Running: Sonnet slice-7 follow-up on ca/ca12-walkin-s7 (wt b-ca12-s7, from f64794a0da + main): one "comms room" wording pass (~8 mentions; owner list) + npc-dialog-review of Julian's reply. Then: slice 7 full proof + persona run (measure: did learner hear Thandiwe/Julian), slice 8 TTS (Lorna "Who's next?", Thandiwe studio line, Julian line+reply) + courier_hivis visemes.
+- Running: Sonnet part 3 on ca/ca16-persona-r1211 (wt b-ca16-r1211, head 9d0e64f02d): neutral single Reuben card (sort_<id> is not a real global), live proof run4 (Verify + pass in waste), merge main, full test-js. Then hash to BE0. Ken report 30/39: tmp/handover/ca0/ca16-persona-r1211/REPORT.md (commit 11776d2adf, playtest/ca16-r2). Left: m2 bin labels, m4 kiosk a11y (shared), m6, m8.
+- VID2 told: ca07/17/20 quiet; ca12 hold until slice 8; ca16 after fixes. Ping VID2 when ca12 done.
+- Visitor art question (a: 2 new PixelLab chars) still open via BE0.
