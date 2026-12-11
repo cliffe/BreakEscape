@@ -96,13 +96,16 @@ export const combatBridge = {
         const combat = window.npcCombat;
         const hostile = beh?.config?.hostile;
         const sprite = beh?.sprite;
+        const hidden = window.npcManager?.isHiddenByMapping?.(npcId) === true;
         return {
+            x: sprite ? sprite.x : null, y: sprite ? sprite.y : null,
+            visible: !!sprite && sprite.visible !== false && sprite.active !== false && !hidden,
             hp: st.currentHP, maxHP: st.maxHP, hostile: !!st.isHostile, ko: !!st.isKO,
             phase: hostile?.phase ?? 1, dial: beh?._hostileDial ?? null,
             attackDamage: st.attackDamage, attackCooldown: st.attackCooldown,
             areaAttack: hostile?.areaAttack ? { ...hostile.areaAttack } : null,
             fightStyle: hostile?.fightStyle ?? null,
-            tint: sprite?.isTinted ? sprite.tintTopLeft : null,
+            tint: sprite?.isTinted ? sprite.tintTopLeft : null, tinted: sprite?.isTinted === true,
             inBeat: combat?.inPhaseBeat?.(npcId) === true,
             beatFrom: combat?.beatFrom?.get?.(npcId) ?? null, beatUntil: combat?.beatUntil?.get?.(npcId) ?? null,
             sceneNow: combat?.sceneNow?.() ?? null,
