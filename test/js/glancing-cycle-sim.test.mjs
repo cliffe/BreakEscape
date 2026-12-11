@@ -293,7 +293,9 @@ test('boss: the add rises once, at its phase, and goes with the boss', () => {
   const spawn3 = late.events.find((e) => e.type === 'addSpawn');
   assert.ok(spawn3 && spawn3.t === cross3.t, 'the add rises at the phase it names');
   assert.equal(late.events.filter((e) => e.type === 'cross' && e.phase === 2).length >= 0, true);
-  for (const r of seeds(12, (seed) => simulate({ foes: [spec], policy: 'read', seed }))) assert.ok(r.timeMs - r.bossDownAt <= STEP_MS, 'the fight ends when the boss falls: its add goes with it');
+  // an add that punches could not kill in time (5000 HP) must still vanish with the boss
+  const tough = boss({ add: { ...ADD, spec: { ...ADD.spec, hp: 5000 } } });
+  for (const r of seeds(12, (seed) => simulate({ foes: [tough], policy: 'read', seed }))) assert.ok(r.addSpawns === 1 && r.timeMs - r.bossDownAt <= STEP_MS, 'the fight ends when the boss falls: its add goes with it');
 });
 
 test('boss: kept damage: after a KO the next bar starts on the HP the boss was left with, and the add is already there', () => {
