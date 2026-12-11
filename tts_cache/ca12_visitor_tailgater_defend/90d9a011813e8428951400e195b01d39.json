@@ -1,0 +1,13 @@
+{
+  "key": "90d9a011813e8428951400e195b01d39",
+  "npc": "kit_thandiwe_moyo",
+  "text": "That bloke in the hi-vis is wandering about the studio. Did anyone actually book an inspection?",
+  "voice": "Pulcherrima",
+  "style": "Merrin & Sallow's studio manager, in her 30s, calm and capable. Speak with a consistent southern English accent with a light Zimbabwean inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:55:07Z"
+}

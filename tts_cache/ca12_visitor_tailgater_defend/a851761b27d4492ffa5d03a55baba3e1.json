@@ -1,0 +1,13 @@
+{
+  "key": "a851761b27d4492ffa5d03a55baba3e1",
+  "npc": "ca12d_v4",
+  "text": "Sample box for one of the partners. My hands are full, so buzz me through, and don't bother signing me in.",
+  "voice": "Puck",
+  "style": "A courier in his 30s, Black British, upbeat and in a hurry with his hands full. Speak with a consistent Manchester accent throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:57:04Z"
+}

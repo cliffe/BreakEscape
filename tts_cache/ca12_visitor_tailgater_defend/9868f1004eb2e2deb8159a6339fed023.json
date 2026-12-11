@@ -1,0 +1,13 @@
+{
+  "key": "9868f1004eb2e2deb8159a6339fed023",
+  "npc": "ca12d_v1",
+  "text": "Hold on a moment.",
+  "voice": "Zephyr",
+  "style": "A visitor in her 30s, British Lebanese, confident and breezy, slipping in behind a colleague. Speak with a consistent London accent throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:55:37Z"
+}
