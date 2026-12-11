@@ -562,7 +562,7 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
     - victoria_fate == "arrested":
         Agent HaX: You said you'd stay flexible and read the situation. You read it, and it said handcuffs. Fair.
     - victoria_fate == "escaped" and sterling_gone:
-        Agent HaX: You said you'd stay flexible and read the situation. The situation had a clock on it, and the clock won.
+        Agent HaX: You said you'd stay flexible and read the situation. Sterling's clock ran out before you reached her.
     - victoria_fate == "escaped":
         Agent HaX: You said you'd stay flexible and read the situation. You read it as letting her walk. I'd have read it differently.
     - else:

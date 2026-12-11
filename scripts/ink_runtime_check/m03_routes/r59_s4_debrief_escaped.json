@@ -27,10 +27,10 @@
 {"note": "6 clock won: a diplomatic player, escaped by the clock"},
 {"set": {"terry_to_sterling": true, "sterling_alerted": true, "guard_told_safetynet": false, "guard_lie_believed": false, "guard_bribed": false, "sterling_gone": true, "next_site_sold": false, "bag_seen": false, "victoria_fate": "escaped", "victoria_choice_made": true, "danny_named_sites": false, "danny_ko": false, "danny_fate": "", "usb_seen": false, "player_approach": "diplomatic", "debrief_played": false}},
 {"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-{"said": ["the clock won"]},
+{"said": ["clock ran out"]},
 {"note": "7 a diplomatic player who walked her past: no clock line"},
 {"set": {"sterling_gone": false, "terry_to_sterling": false, "sterling_alerted": false, "debrief_played": false}},
 {"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-{"said": ["letting her walk"], "notSaid": ["the clock won"]},
+{"said": ["letting her walk"], "notSaid": ["clock ran out"]},
 {"maxRun": 9}
 ]}
