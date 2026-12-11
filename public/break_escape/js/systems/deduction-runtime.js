@@ -558,6 +558,8 @@ export function installDeductionRuntime({
             if (Array.isArray(answer.routeHeld) && typeof window !== 'undefined') {
                 window.routeHeldIds = window.routeHeldIds || new Set();
                 for (const id of answer.routeHeld) if (typeof id === 'string') window.routeHeldIds.add(id);
+                // An open lock screen or panel showing that object's line follows it (MCI J3; conditional-text.js watchRouteInfo)
+                if (answer.routeHeld.length && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent('break-escape:route-info', { detail: { ids: answer.routeHeld.filter((id) => typeof id === 'string') } }));
             }
             const facts = await grantEntries(answer.facts, options);
             // A route claim (ded_pr:) remembers the cells it earned, so a repeat click on the same source can say
