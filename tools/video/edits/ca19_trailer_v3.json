@@ -1,0 +1,741 @@
+{
+  "mission": "ca19",
+  "id": "ca19_trailer_v3",
+  "theme": "ca",
+  "title": "Cyber Aware ca19 trailer, v2 (16:9; 9:16 and 1:1 render from ca19_trailer_v2_narrow.json)",
+  "script": {
+    "heading": "ca19 trailer script r2b (Malware, ransomware and updates)",
+    "owner_card": "none yet",
+    "brief": "See docs/video/scripts/ca19_trailer_script_r2.md, its review R4, docs/video/takes_ca19.md and tmp/handover/ca0/ca19_r2_build_HANDOVER.md. Takes t03, t03b, t03c, t07, t08, t08b; Sulafat_v2 VO (v1 shared from ca16). Total 71.32 s."
+  },
+  "fps": 30,
+  "length": 71.32,
+  "music": {
+    "track": "PeaceFolk/Guitar Motif.mp3",
+    "analysis": "guitar_motif_75.json",
+    "start": 75.35,
+    "length": 71.32,
+    "gain_db": -5,
+    "fade_in": 0,
+    "fade_out": 2.5,
+    "alternatives": [
+      "PeaceFolk/Quietly Cinematic.mp3 @79.918"
+    ]
+  },
+  "beat": {
+    "bpm": 95.0,
+    "period": 0.6316,
+    "offset": 0
+  },
+  "duck": {
+    "db": -10,
+    "attack": 0.12,
+    "release": 0.3
+  },
+  "audio": {
+    "fade_ms": 8,
+    "target_lufs": -14,
+    "true_peak": -1.5
+  },
+  "seat_labels": {
+    "attack": "YOUR CHOICES",
+    "defend": "YOUR INBOX"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "type": "gameplay",
+      "duration": 3.7,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t03_choices_reveal.trimmed.mkv",
+        "in": 5.6,
+        "out": 9.3
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t03 beat 1 unpicked, frozen at 5.60 (frame:c1-unpicked 5.582); intro ends y419, above the window | CA: spoilers not an issue (owner) | reviewed CA0 30 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "full",
+        "chip": "YOUR LAPTOP",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.475,
+          "cy": 0.537,
+          "zoom": 3
+        }
+      },
+      "freezeAt": 5.6
+    },
+    {
+      "preset": "ca-open",
+      "id": "open",
+      "join": {
+        "type": "seam"
+      },
+      "ca": {
+        "title": "Malware, ransomware and updates",
+        "company": "Quayholt Insurance",
+        "stripe": "#6b4c9a"
+      },
+      "duration": 5.7
+    },
+    {
+      "id": "topic",
+      "type": "gameplay",
+      "duration": 6.2,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t03_choices_reveal.trimmed.mkv",
+        "in": 13.0,
+        "out": 19.2
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t03 beat 3 unpicked, frozen at 12.80; option box 1 (y531) out of the window | CA: spoilers not an issue (owner) | reviewed CA0 30 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "full",
+        "chip": "YOUR LAPTOP",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.305,
+          "zoom": 3
+        }
+      },
+      "freezeAt": 13.0,
+      "voPos": {
+        "16:9": "top",
+        "9:16": "top",
+        "1:1": "top"
+      }
+    },
+    {
+      "id": "red_card",
+      "type": "card",
+      "style": "ca",
+      "chapter": "attack",
+      "duration": 4.0,
+      "join": {
+        "type": "cut"
+      },
+      "text": [
+        "Your afternoon, their way in"
+      ],
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "Attack chapter card, title only | CA: spoilers not an issue (owner) | reviewed CA0 30 Nov (stills, owner: CA spoilers fine)"
+      }
+    },
+    {
+      "id": "pick_restart",
+      "type": "gameplay",
+      "duration": 4.4,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t03_choices_reveal.trimmed.mkv",
+        "in": 5.8,
+        "out": 10.2
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t03 beat 1, pick lands 6.400, Next choice 9.800 (out 9.30 clean); window y437 keeps 'Choice 1 of 4' (first ink y440) clear of the edge and the intro (ends y435) out (R4 m2) | CA: spoilers not an issue (owner) | reviewed CA0 30 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "YOUR LAPTOP",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.625,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "led_restart",
+      "type": "gameplay",
+      "duration": 4.5,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t03_choices_reveal.trimmed.mkv",
+        "in": 24.9,
+        "out": 29.4
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t03 montage page, heading and card 1 only (card 2 out of frame) | CA: spoilers not an issue (owner) | reviewed CA0 30 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "LATER THAT AFTERNOON",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.41,
+          "zoom": 2
+        }
+      },
+      "voPos": {
+        "16:9": "top",
+        "9:16": "top"
+      }
+    },
+    {
+      "id": "pick_save",
+      "type": "gameplay",
+      "duration": 4.4,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t03_choices_reveal.trimmed.mkv",
+        "in": 19.3,
+        "out": 23.7
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t03 beat 4, pick lands 16.433, 'See where they led' pressed 19.867 (out 19.40 clean) | CA: spoilers not an issue (owner) | reviewed CA0 30 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "YOUR LAPTOP",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "led_save",
+      "type": "gameplay",
+      "duration": 4.2,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t03_choices_reveal.trimmed.mkv",
+        "in": 32.3,
+        "out": 36.5
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t03 montage, card 1 and haul hidden in the take, card 2 and Continue (never pressed) | CA: spoilers not an issue (owner)"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "LATER THAT AFTERNOON",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.75,
+          "zoom": 2
+        }
+      },
+      "voPos": {
+        "9:16": "top"
+      }
+    },
+    {
+      "id": "niamh",
+      "type": "gameplay",
+      "duration": 6.22,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t07_niamh_end.trimmed.mkv",
+        "in": 4.97,
+        "out": 11.19
+      },
+      "audio": {
+        "gain_db": 0,
+        "dialogue": true,
+        "duck_music": true
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t07 Niamh beside Darren's desk, her PC isolated by IT; bubble hidden in the take, burned caption | CA: spoilers not an issue (owner) | reviewed CA0 30 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "full",
+        "chip": "NIAMH'S DESK",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.4,
+          "cy": 0.62037,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.317708,
+          "cy": 0.513889,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.317708,
+          "cy": 0.62037,
+          "zoom": 2
+        }
+      },
+      "dialogue": true,
+      "caption_breaks": true,
+      "caption": {
+        "16:9": true,
+        "9:16": true,
+        "1:1": true
+      },
+      "lines": [
+        {
+          "start": 1.1,
+          "end": 2.55,
+          "text": "On pen and paper"
+        },
+        {
+          "start": 2.65,
+          "end": 4.5,
+          "text": "while IT rebuild mine."
+        }
+      ],
+      "insets": [
+        {
+          "src": {
+            "x": 676,
+            "y": 746,
+            "w": 57,
+            "h": 44
+          },
+          "label": "BEING REBUILT",
+          "from": 2.65,
+          "to": 4.5,
+          "at": {
+            "9:16": {
+              "x": 500,
+              "y": 600,
+              "scale": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "blue_card",
+      "type": "card",
+      "style": "ca",
+      "chapter": "defend",
+      "duration": 2.8,
+      "join": {
+        "type": "seam"
+      },
+      "text": [
+        "Now it's your inbox"
+      ],
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "Defend chapter card, title only; joined by seam (the lint forbids a flip into a card, R4 n1) | CA: spoilers not an issue (owner) | reviewed CA0 30 Nov (stills, owner: CA spoilers fine)"
+      }
+    },
+    {
+      "id": "list",
+      "type": "gameplay",
+      "duration": 4.05,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t08b_restart_notice_narrow.trimmed.mkv",
+        "in": 6.403,
+        "out": 10.453
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t08b list, six rows, pointer parked, nothing opened (clear 6.733-10.783) | CA: spoilers not an issue (owner) | reviewed CA0 30 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "defend",
+        "chip": "INBOX",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.361111,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.555556,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.361111,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "card",
+      "type": "gameplay",
+      "duration": 4.5,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t08_restart_notice.trimmed.mkv",
+        "in": 11.81,
+        "out": 16.31
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t08 the 15:30 card opened (row_open 12.004), From name and address, Time 15:30 | CA: spoilers not an issue (owner) | reviewed CA0 30 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "defend",
+        "chip": "INBOX",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.365741,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "lesson",
+      "type": "gameplay",
+      "duration": 6.2,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t08_restart_notice.trimmed.mkv",
+        "in": 16.31,
+        "out": 22.51
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t08 the body of the genuine notice, 3x window on the body | CA: spoilers not an issue (owner) | reviewed CA0 30 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "defend",
+        "chip": "INBOX",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.583333,
+          "cy": 0.305556,
+          "zoom": 3
+        }
+      }
+    },
+    {
+      "preset": "ca-close",
+      "id": "close",
+      "join": {
+        "type": "seam"
+      },
+      "ca": {
+        "name": "Malware, ransomware and updates",
+        "hacktivity": "Hacktivity",
+        "cta": "Learn on Hacktivity.co.uk",
+        "only_pos": "top",
+        "layout": {
+          "1:1": {
+            "mark_y": 0.14
+          }
+        },
+        "wordmark": [
+          "HACKTIVITY",
+          "CYBER AWARE"
+        ],
+        "only": [
+          "The only security awareness",
+          "training where you play",
+          "the attacker first."
+        ],
+        "alsoInside": [
+          "Macros in documents",
+          "Allowing what was blocked",
+          "Apps asking for access"
+        ],
+        "stages": {
+          "split": 6.4
+        },
+        "timing": {
+          "slide_end": 0.4,
+          "shrink_end": 0.8,
+          "text": 0.8,
+          "url": 0.9,
+          "tag": 1.0
+        }
+      },
+      "duration": 10.45
+    }
+  ],
+  "vo": [
+    {
+      "id": "v3",
+      "start": 0.2,
+      "end": 2.816,
+      "text": "A restart, put off three times.",
+      "caption": "A restart, put off\nthree times.",
+      "file": "/home/cliffe/video-takes-local/ca19/vo/Sulafat_v2/trim/v3.mp3"
+    },
+    {
+      "id": "v1",
+      "start": 3.9,
+      "end": 9.012,
+      "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
+      "caption": "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",
+      "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v1.mp3"
+    },
+    {
+      "id": "v14",
+      "start": 9.6,
+      "end": 14.352,
+      "text": "Malware runs as you. Ransomware locks what you can reach.",
+      "caption": false,
+      "file": "/home/cliffe/video-takes-local/ca19/vo/Sulafat_v2/trim/v14.mp3",
+      "srt": false
+    },
+    {
+      "id": "v14a",
+      "start": 9.6,
+      "end": 11.4,
+      "text": "Malware runs as you.",
+      "caption": "Malware runs as you."
+    },
+    {
+      "id": "v14b",
+      "start": 11.95,
+      "end": 14.352,
+      "text": "Ransomware locks what you can reach.",
+      "caption": "Ransomware locks what\nyou can reach."
+    },
+    {
+      "id": "v15",
+      "start": 15.8,
+      "end": 17.816,
+      "text": "Here's what the attacker counts on.",
+      "caption": "Here's what the attacker\ncounts on.",
+      "file": "/home/cliffe/video-takes-local/ca19/vo/Sulafat_v2/trim/v15.mp3"
+    },
+    {
+      "id": "v16",
+      "start": 19.8,
+      "end": 22.776,
+      "text": "Find a laptop that never restarted.",
+      "caption": "Find a laptop that\nnever restarted.",
+      "file": "/home/cliffe/video-takes-local/ca19/vo/Sulafat_v2/trim/v16.mp3"
+    },
+    {
+      "id": "v5b",
+      "start": 24.2,
+      "end": 27.68,
+      "text": "Ransomware locked the machines that never restarted.",
+      "caption": "Ransomware locked the\nmachines that never\nrestarted.",
+      "file": "/home/cliffe/video-takes-local/ca19/vo/Sulafat_v2/trim/v5b.mp3"
+    },
+    {
+      "id": "v17",
+      "start": 28.7,
+      "end": 31.556,
+      "text": "Lock the files nobody backed up.",
+      "caption": "Lock the files\nnobody backed up.",
+      "file": "/home/cliffe/video-takes-local/ca19/vo/Sulafat_v2/trim/v17.mp3"
+    },
+    {
+      "id": "v12",
+      "start": 33.1,
+      "end": 36.268,
+      "text": "The desktop file was locked, with no backup.",
+      "caption": "The desktop file was locked,\nwith no backup.",
+      "file": "/home/cliffe/video-takes-local/ca19/vo/Sulafat_v2/trim/v12.mp3"
+    },
+    {
+      "id": "v18",
+      "start": 43.52,
+      "end": 45.152,
+      "text": "Now it's your inbox.",
+      "caption": "Now it's your inbox.",
+      "file": "/home/cliffe/video-takes-local/ca19/vo/Sulafat_v2/trim/v18.mp3",
+      "onCard": "hide"
+    },
+    {
+      "id": "v19",
+      "start": 46.32,
+      "end": 48.816,
+      "text": "Then the same restart comes back.",
+      "caption": "Then the same restart\ncomes back.",
+      "file": "/home/cliffe/video-takes-local/ca19/vo/Sulafat_v2/trim/v19.mp3"
+    },
+    {
+      "id": "v20",
+      "start": 50.37,
+      "end": 53.49,
+      "text": "From IT's own address. This one's real.",
+      "caption": false,
+      "file": "/home/cliffe/video-takes-local/ca19/vo/Sulafat_v2/trim/v20.mp3",
+      "srt": false
+    },
+    {
+      "id": "v20a",
+      "start": 50.37,
+      "end": 52.114,
+      "text": "From IT's own address.",
+      "caption": "From IT's own address."
+    },
+    {
+      "id": "v20b",
+      "start": 52.656,
+      "end": 53.99,
+      "text": "This one's real.",
+      "caption": "This one's real."
+    },
+    {
+      "id": "v21",
+      "start": 54.87,
+      "end": 59.67,
+      "text": "Updates close known holes. Restart the same day.",
+      "caption": false,
+      "file": "/home/cliffe/video-takes-local/ca19/vo/Sulafat_v2/trim/v21.mp3",
+      "srt": false
+    },
+    {
+      "id": "v21a",
+      "start": 54.87,
+      "end": 57.37,
+      "text": "Updates close known holes.",
+      "caption": "Updates close known holes."
+    },
+    {
+      "id": "v21b",
+      "start": 58.014,
+      "end": 60.07,
+      "text": "Restart the same day.",
+      "caption": "Restart the same day."
+    },
+    {
+      "id": "only",
+      "start": 61.87,
+      "end": 66.622,
+      "text": "The only security awareness training where you play the attacker first.",
+      "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
+      "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3",
+      "onCard": "hide"
+    },
+    {
+      "id": "cta",
+      "start": 67.47,
+      "end": 70.518,
+      "text": "Learn on Hacktivity.co.uk.",
+      "caption": "Learn on Hacktivity.co.uk.",
+      "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3",
+      "onCard": "hide"
+    }
+  ]
+}
