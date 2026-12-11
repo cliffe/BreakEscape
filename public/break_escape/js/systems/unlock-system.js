@@ -1663,7 +1663,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 }
                 playRfidUnlockSound();
                 unlockTarget(lockable, type, lockable.layer, response, { autoOpen: !late });
-                window.gameAlert(line, 'success', 'Access Granted', 3000, late ? {} : { kind: 'feedback' });
+                window.gameAlert(line, 'success', 'Access Granted', 3000, late ? {} : { kind: 'feedback', immediate: true });
             };
 
             // The card copier's reader screen: tap a held card or emulate a saved one.
@@ -1737,7 +1737,9 @@ export function handleUnlock(lockable, type, opts = {}) {
                 }
             };
 
-            // STEP 1a: a held keycard matches `requires` - open directly (today's rule)
+            // STEP 1a: a held keycard matches `requires` - open directly (today's rule). The swipe
+            // toast is immediate: it answers the player's tap, so it must not queue behind the
+            // pick-up and objective toasts that fill the stack just after Kevin hands the card over.
             if (hasValidCard) {
                 const cardName = matchingKeycard.scenarioData.name || 'Keycard';
                 console.log(`RFID DIRECT UNLOCK with physical keycard: ${cardName}`);
@@ -1748,7 +1750,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     if (serverResponse?.secondStepCancelled || (lockHasSecondStep(lockable) && !serverResponse?.success)) return;
                     playRfidUnlockSound();
                     unlockTarget(lockable, type, lockable.layer, serverResponse);
-                    window.gameAlert(`Door opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback' });
+                    window.gameAlert(`Door opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback', immediate: true });
                 }).catch(error => {
                     console.error('RFID unlock failed:', error);
                     window.gameAlert('Access denied', 'error', doorRefusalTitle(lockable, 'Error'), lockedHintDuration(lockable, 3000, 'Access denied'));
