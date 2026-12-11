@@ -152,6 +152,22 @@ module BreakEscape
       end
     end
 
+    test 'object-form and legacy singular eventMapping reveals count, walkIn false does not' do
+      Dir.mktmpdir do |dir|
+        svc = TtsService.new
+        want = key_for(svc, CLEANER_LINE, CLEANER_VOICE)
+        hash_form = scenario(dir)
+        hash_form['rooms']['r']['npcs'] << cleaner('eventMappings' => { 'global_variable_changed:shift' => { 'walkIn' => { 'from' => 'door' } } })
+        assert_includes TtsLineExtractor.new('hidden_hash', hash_form, chatter: false).keys, want
+        singular = scenario(dir)
+        singular['rooms']['r']['npcs'] << cleaner('eventMapping' => [{ 'setVisible' => 'true' }])
+        assert_includes TtsLineExtractor.new('hidden_singular', singular, chatter: false).keys, want
+        no_walk = scenario(dir)
+        no_walk['rooms']['r']['npcs'] << cleaner('eventMappings' => [{ 'walkIn' => false }])
+        assert_not_includes TtsLineExtractor.new('hidden_nowalk', no_walk, chatter: false).keys, want
+      end
+    end
+
     test 'the batch lists a revealed hidden NPC chatter when chatter is opted in' do
       Dir.mktmpdir do |dir|
         data = scenario(dir)

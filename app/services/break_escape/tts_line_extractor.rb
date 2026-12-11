@@ -166,12 +166,17 @@ module BreakEscape
     #    systems/npc-walk.js, which shows the NPC with setNPCVisible);
     #  - a `reveal_hostiles` action naming it in `npcs`, wherever the scenario places the action
     #    (systems/apply-actions.js case 'reveal_hostiles').
-    # A mapping acts on the NPC that owns it, so nothing else reveals another NPC.
+    # A mapping acts on the NPC that owns it, so nothing else reveals another NPC. A mapping's
+    # condition is ignored: any reveal mapping counts, which errs towards keeping the clips.
+    # Mappings come as an array or a { pattern => config } object, under `eventMappings` or the
+    # legacy `eventMapping` (npc-manager.js normalises both the same way).
     def revealed_hidden_npc?(npc)
       override = npc['ttsChatter']
       return override if [true, false].include?(override)
 
-      Array(npc['eventMappings']).any? do |m|
+      mappings = npc['eventMappings'] || npc['eventMapping']
+      mappings = mappings.values if mappings.is_a?(Hash)
+      Array(mappings).any? do |m|
         m.is_a?(Hash) && (m['setVisible'] == true || m['setVisible'].to_s == 'true' || ![nil, false].include?(m['walkIn']))
       end || reveal_hostiles_targets.include?(npc['id'])
     end
