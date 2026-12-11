@@ -4,7 +4,7 @@
 
 export const TILE_PX = 32;          // constants.js TILE_SIZE
 export const WALK_SPEED_PX_S = 150; // constants.js MOVEMENT_SPEED
-export const RING_PAD_PX = 12;      // end up this far outside the ring edge
+export const RING_PAD_PX = 24;      // end up this far outside the ring edge: covers the player's own body (>= 20 px), never the bare edge
 export const STEP_OUT_MARGIN_MS = 800;
 
 /** Policies that step out of a ring wind-up. mash and mash-approach stay in the ring on purpose. */
@@ -34,7 +34,7 @@ export function awayKeys(player, centre, deadPx = 8) {
 export function ringPlan({ windUpMs, radiusTiles, player, centre, marginMs = STEP_OUT_MARGIN_MS, speed = WALK_SPEED_PX_S }) {
   const radiusPx = radiusTiles * TILE_PX;
   const dist = Math.hypot(player.x - centre.x, player.y - centre.y);
-  const needed = dist <= radiusPx + RING_PAD_PX / 2;
+  const needed = dist <= radiusPx + RING_PAD_PX;
   const walkMs = needed ? walkOutMs(radiusPx, dist, { speed }) : 0;
   return {
     needed,

@@ -11,17 +11,29 @@ const H = await import(join(tools, 'combat-probe-helpers.mjs'));
 const probe = readFileSync(join(tools, 'combat-live-probe.mjs'), 'utf8');
 
 test('walkOutMs: from the centre of a 2-tile ring to just outside it', () => {
-  // 64 px radius + 12 px pad = 76 px at 150 px/s = 507 ms
-  assert.equal(H.walkOutMs(64, 0), 507);
-  assert.equal(H.walkOutMs(64, 40), 240);
-  assert.equal(H.walkOutMs(64, 80), 0);
+  // 64 px radius + 24 px pad = 88 px at 150 px/s = 587 ms
+  assert.equal(H.walkOutMs(64, 0), 587);
+  assert.equal(H.walkOutMs(64, 40), 320);
+  assert.equal(H.walkOutMs(64, 90), 0);
+});
+
+// live P0 run: 9 rings, the one hit stopped 62 px out of a 64 px ring and the misses at 65-66 px (bare edge)
+test('step-out target: radius plus a clearance of at least 20 px, not the bare edge', () => {
+  assert.ok(H.RING_PAD_PX >= 20);
+  const r = 64;
+  // at 70 px (past the edge, inside the clearance) the player still has to walk out
+  assert.ok(H.walkOutMs(r, r + 6) > 0, 'a player 6 px outside the edge is not yet clear');
+  assert.equal(H.walkOutMs(r, r + 20), Math.ceil(((H.RING_PAD_PX - 20) / 150) * 1000));
+  const plan = H.ringPlan({ windUpMs: 2000, radiusTiles: 2, player: { x: r + 6, y: 0 }, centre: { x: 0, y: 0 } });
+  assert.equal(plan.needed, true, 'a ring step-out is planned from 6 px outside the edge');
+  assert.equal(H.ringPlan({ windUpMs: 2000, radiusTiles: 2, player: { x: r + 30, y: 0 }, centre: { x: 0, y: 0 } }).needed, false);
 });
 
 test('ringPlan: step out at windUpMs - walk-out time - 800 ms, away from the centre', () => {
   const plan = H.ringPlan({ windUpMs: 2000, radiusTiles: 2, player: { x: 100, y: 100 }, centre: { x: 100, y: 100 } });
   assert.equal(plan.needed, true);
-  assert.equal(plan.walkMs, 507);
-  assert.equal(plan.startAfterMs, 2000 - 507 - 800);
+  assert.equal(plan.walkMs, 587);
+  assert.equal(plan.startAfterMs, 2000 - 587 - 800);
   assert.equal(plan.landsAfterMs, 2000);
   const east = H.ringPlan({ windUpMs: 2000, radiusTiles: 2, player: { x: 130, y: 100 }, centre: { x: 100, y: 100 } });
   assert.deepEqual(east.keys, ['ArrowRight']);
