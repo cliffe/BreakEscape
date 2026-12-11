@@ -36,7 +36,7 @@ module BreakEscape
     end
 
     teardown do
-      Game.remove_method(:game_slot)
+      Game.remove_method(:game_slot) if Game.instance_methods(false).include?(:game_slot)
       BreakEscape.configuration.can_play_game = @saved_hook
     end
 
@@ -77,12 +77,52 @@ module BreakEscape
     test 'a wrong event id is a 404 for every role' do
       roles.each do |role, user|
         acting_as(user) do
-          ['0', '8', '8-other-event', '70', "#{EVENT_ID}0"].each do |event|
+          # 'break-escape' fails the route's constraint (as on Hacktivity), so routing answers the 404
+          ['0', '8', '8-other-event', "#{EVENT_ID}0", 'break-escape'].each do |event|
             get alias_path(event)
             assert_response :not_found, "#{role} at event #{event}"
           end
         end
       end
+    end
+
+    # Intended, not a parsing gap: the leading digits are compared as text, and the host never
+    # builds a leading zero (HACKTIVITY_INTEGRATION.md, can_play_game replies before the hook).
+    test 'a leading zero is a different event: 07 is a 404 for every role, owner included' do
+      roles.each do |role, user|
+        acting_as(user) do
+          get alias_path("0#{EVENT_ID}")
+          assert_response :not_found, role.to_s
+          get alias_path("0#{EVENT_ID}-break-escape")
+          assert_response :not_found, "#{role} (slug)"
+        end
+      end
+    end
+
+    # The event check comes before the format upgrade: a wrong event never reaches it. A game stored
+    # by newer code is refused with 409 by the upgrade, so a 404 shows the upgrade did not run.
+    test 'a wrong event skips the format upgrade (404, not the 409 format refusal)' do
+      newer = scenario_data.merge('formatVersion' => BreakEscape::FormatUpgrade.current + 1)
+      @game.update_column(:scenario_data, newer)
+      acting_as(@owner) do
+        get alias_path(0)
+        assert_response :not_found
+        get alias_path(EVENT_ID)
+        assert_response :conflict, 'the right event reaches the format refusal'
+      end
+    end
+
+    test 'a wrong event leaves an older stored format untouched' do
+      skip 'no format steps' if BreakEscape::FormatUpgrade.current.zero?
+      older = scenario_data.merge('formatVersion' => BreakEscape::FormatUpgrade.current - 1)
+      @game.update_column(:scenario_data, older)
+      stamp = @game.reload.updated_at
+      roles.each_value do |user|
+        acting_as(user) { get alias_path(0) }
+      end
+      @game.reload
+      assert_equal BreakEscape::FormatUpgrade.current - 1, @game.scenario_data['formatVersion']
+      assert_equal stamp, @game.updated_at
     end
 
     test 'a wrong event is a 404 even when the host hook refuses' do
