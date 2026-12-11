@@ -137,7 +137,7 @@ function runOnce(opts, carry) {
   // a foe is a FOES key or an inline spec ({ style, hp, cooldown, dmg } or a boss with a `hostile` block)
   const foes = foeKeys.map((k, i) => makeFoe(typeof k === 'string' ? { id: k, ...FOES[k] } : k, i, dial, opts, difficulty));
   const P = { hp: 0, isPunching: false, queued: false, timer: null, lastThrow: -1e9, lastKind: null, lastEnded: -1e9, comboStep: -1, thrownSeq: 0, armed: false, carry: null, rec: null, landAt: null, n: 0, thrown: 0 };
-  const out = { timeMs: 0, hpTaken: 0, swingsLanded: 0, openHits: 0, glanceHits: 0, guardedHits: 0, resets: 0, landings: 0, glanceDamage: 0, fullDamage: 0, ko: false, beatDamage: 0, beatHits: 0, waves: 0, ringHits: 0, ringDamage: 0, crossings: 0, addSpawns: 0, bossHpLeft: 0, addSpawned: false, phase: 1, attacksInBeat: 0, ringWindupHits: 0, bossDownAt: null, startBossHp: null, events: opts.events ? [] : null, punches: 0, ratioSum: 0, ratioN: 0, tSum: 0, tN: 0, nSum: 0, nN: 0 };
+  const out = { timeMs: 0, hpTaken: 0, swingsLanded: 0, openHits: 0, glanceHits: 0, guardedHits: 0, resets: 0, landings: 0, glanceDamage: 0, fullDamage: 0, ko: false, beatDamage: 0, beatHits: 0, waves: 0, ringHits: 0, ringDamage: 0, crossings: 0, addSpawns: 0, bossHpLeft: 0, addSpawned: false, phase: 1, attacksInBeat: 0, beatClosed: 0, ringWindupHits: 0, bossDownAt: null, startBossHp: null, events: opts.events ? [] : null, punches: 0, ratioSum: 0, ratioN: 0, tSum: 0, tN: 0, nSum: 0, nN: 0 };
   const alive = () => foes.filter((f) => !f.dead);
   const ev = (type, data) => { if (out.events) out.events.push({ t, type, ...data }); };
   const stepsOut = !STAYS_IN_RING.has(policy);
@@ -252,9 +252,10 @@ function runOnce(opts, carry) {
       const info = new Map(); let closed = 0;
       for (const f of hits) {
         const open = punchIsOpen({ openAtLanding: isOpenNow(f, t), fresh: rec.fresh, openAtThrow: rec.snapshotOpen.has(f.id), carried: !!rec.carryOpen && rec.carryOpen.has(f.id) });
-        if (opts.trace) opts.trace({ t, kind, fresh: rec.fresh, atThrow: rec.snapshotOpen.has(f.id), carried: !!rec.carryOpen && rec.carryOpen.has(f.id), atLanding: isOpenNow(f, t), staggered: isStaggered(f, t), open, winFrom: f.winFrom, nextWindupAt: f.nextWindupAt, hasRecord: !!f.record });
+        if (opts.trace) opts.trace({ t, kind, fresh: rec.fresh, atThrow: rec.snapshotOpen.has(f.id), carried: !!rec.carryOpen && rec.carryOpen.has(f.id), atLanding: isOpenNow(f, t), staggered: isStaggered(f, t), open, winFrom: f.winFrom, nextWindupAt: f.nextWindupAt, hasRecord: !!f.record, ringWinding: f.ring.winding, inBeat: inBeat(f, t) });
         const guarding = isGuardingStyle(f, t) || t < f.guardUntil || inBeat(f, t); // a beat target is a guarded hit: no cleave split
         const c = !open && !guarding; if (c) closed++;
+        if (c && inBeat(f, t)) out.beatClosed++; // a beat target must never count as closed: it would hand its neighbour a cleave split
         info.set(f.id, { open, closed: c });
       }
       const split = cleaveSplit(closed);

@@ -181,9 +181,12 @@ test('boss: a phase recoveryMs widens the open time but not the rest (restRecove
   assert.ok(Math.min(...gaps) >= 1600 && Math.max(...gaps) < 1900, `rests ${Math.min(...gaps)} to ${Math.max(...gaps)}`);
 });
 
-test('boss: a ring wind-up is open, so a punch into it at a crossing-free moment lands in full', () => {
-  const rows = bossRun(boss({}, { phases: [] }), { policy: 'read' }, 24);
-  assert.ok(rows.reduce((a, r) => a + r.ringWindupHits, 0) > 0, 'the reader punches the wind-up');
+test('boss: a ring wind-up is open: the reader steps out and a fresh punch into it lands in full', () => {
+  let fresh = 0;
+  for (let seed = 0; seed < 24; seed++) {
+    simulate({ foes: [boss({}, { phases: [] })], policy: 'read', seed, trace: (e) => { if (e.ringWinding && e.fresh) { fresh++; assert.equal(e.atLanding, true, 'open at landing'); assert.equal(e.open, true); } } });
+  }
+  assert.ok(fresh >= 12, `fresh punches into a wind-up ${fresh}`);
   assert.ok(RING_STEP_OUT_MS + PUNCH_LAND_MS < 2500, 'the reply fits the wind-up');
 });
 
@@ -230,10 +233,15 @@ test('boss: a crossing calls a running ring off and the next ring waits a full c
   assert.ok(checked > 0, 'a crossing landed in a ring wind-up in some run');
 });
 
-test('boss: the beat: no attack starts in it, and nobody gets a window out of it', () => {
-  const rows = bossRun(boss(), { policy: 'mash' }, 30);
+test('boss: the beat: no melee swing or ring starts in it', () => {
+  const quick = { areaAttack: { radius: 2, damage: 12, windUpMs: 1000, cooldownMs: 6000 } }; // a ring that is often due when a crossing lands
+  const rows = [
+    ...bossRun(boss(), { policy: 'mash' }, 30),
+    ...bossRun(boss({}, quick), { policy: 'read' }, 30),
+    ...bossRun(boss({}, quick), { policy: 'careful' }, 30)
+  ];
   assert.equal(rows.reduce((a, r) => a + r.attacksInBeat, 0), 0);
-  assert.ok(rows.reduce((a, r) => a + r.crossings, 0) > 30);
+  assert.ok(rows.reduce((a, r) => a + r.crossings, 0) > 90);
 });
 
 test('boss: a punch in the beat is a guarded hit at phaseBeatDamageScale: it deals at least 1, adds no strain and no chain', () => {
@@ -309,4 +317,10 @@ test('boss: damage dealt in beats is reported per fight', () => {
   const rows = seeds(30, (seed) => simulate({ foes: [boss()], policy: 'mash', seed }));
   assert.ok(rows.reduce((a, r) => a + r.beatDamage, 0) > 0);
   for (const r of rows) assert.ok(r.beatDamage <= 0.05 * 260, `beat damage ${r.beatDamage}`);
+});
+
+test('boss: a boss in its beat is a guarded target, so it never counts as closed in the cleave split (its neighbour keeps its own share)', () => {
+  const rows = seeds(30, (seed) => simulate({ foes: [boss({ add: ADD }, { fightStyle: 'brawler', guardReactivity: 0 })], policy: 'mash', seed, cleaveShare: 0.2 }));
+  assert.ok(rows.reduce((a, r) => a + r.beatHits, 0) > 10);
+  assert.equal(rows.reduce((a, r) => a + r.beatClosed, 0), 0);
 });
