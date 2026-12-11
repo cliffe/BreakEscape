@@ -337,7 +337,7 @@
 .ded-root .ded-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .ded-root .ded-mood { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; min-height: 24px; padding: 0 4px; border: 2px solid var(--ded-edge, #5a4632); background: var(--ded-paper, #fffaf0); color: var(--ded-ink, #2a2118); font-family: var(--se-font-readable); font-size: 16px; line-height: 1; text-transform: uppercase; letter-spacing: 1px; }
 .ded-root .ded-mood-dot { display: block; flex: 0 0 auto; width: 16px; height: 16px; image-rendering: pixelated; } /* the influence bar's 16px mark icons */
-.ded-root .ded-mood[data-mood="burned"], .ded-root .ded-mood[data-mood="reported"] { border-color: var(--ded-accent, #b8362e); }
+.ded-root .ded-mood[data-mood="burned"], .ded-root .ded-mood[data-mood="reported"] { border: 2px solid var(--ded-accent, #b8362e); }
 .ded-root .ded-reach-line { color: var(--ded-accent, #b8362e); }
 .ded-root .ded-witnesses { margin: 8px 0 0; padding: 4px 8px; border: 2px solid var(--ded-edge, #5a4632); background: var(--ded-paper, #fffaf0); }
 .ded-root .ded-witnesses-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
