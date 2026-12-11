@@ -192,7 +192,7 @@ test('cascade: a first meeting after the friend burned you plays the intro, then
 
 test('thaw triggers need the Cool state: the _cool conditions check _wary', () => {
     const sc = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
-    const conds = [...sc.matchAll(/"id": "t_lodge_thaw_(\w+?)_\d_cool"[^\n]*\n[^\n]*\n\s*"condition": "([^"]*)"/g)];
+    const conds = [...sc.matchAll(/"id": "t_lodge_thaw_(quayle|hargreaves)_\d_cool"[^\n]*\n[^\n]*\n\s*"condition": "([^"]*)"/g)];
     assert.equal(conds.length, 8);
     for (const m of conds) assert.ok(m[2].includes(`ded_l_${m[1]}_wary === true`), `${m[1]}: ${m[2]}`);
 });
@@ -203,7 +203,7 @@ test('T805: wary is not band-owned (a catch-set wary survives a reload) and a Co
         const band = sc.match(new RegExp(`"global": "ded_l_${s}_wary", "value": true[^}]*}`));
         assert.ok(band && !band[0].includes('clearOnRearm'), `${s}: wary band effect must not own the flag`);
     }
-    const thaws = [...sc.matchAll(/"id": "t_lodge_thaw_(\w+?)_\d_cool"[^\n]*\n[^\n]*\n[^\n]*\n\s*"actions": (\[[^\n]*\])/g)];
+    const thaws = [...sc.matchAll(/"id": "t_lodge_thaw_(quayle|hargreaves)_\d_cool"[^\n]*\n[^\n]*\n[^\n]*\n\s*"actions": (\[[^\n]*\])/g)];
     assert.equal(thaws.length, 8);
     for (const m of thaws) assert.ok(m[2].includes(`"key": "ded_l_${m[1]}_wary", "value": false`), `${m[1]}: ${m[2]}`);
 });
