@@ -1357,12 +1357,12 @@
                 }
               },
               "position": {
-                "x": 2,
-                "y": 4
+                "x": 1.4,
+                "y": 3
               },
               "needsHome": {
-                "x": 2,
-                "y": 4,
+                "x": 1.4,
+                "y": 3,
                 "room": "maya_office"
               },
               "storyPath": "scenarios/m01_first_contact/ink/m01_npc_maya.json",

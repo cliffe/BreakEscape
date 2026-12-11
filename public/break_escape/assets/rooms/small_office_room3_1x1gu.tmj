@@ -106,6 +106,12 @@
                  "height":32,
                  "id":93,
                  "name":"",
+                 "properties":[
+                        {
+                         "name":"fixed",
+                         "type":"bool",
+                         "value":true
+                        }],
                  "rotation":0,
                  "type":"",
                  "visible":true,
