@@ -2160,7 +2160,8 @@
                   "ring": {
                     "onMissed": "callback",
                     "ringWhile": "globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true",
-                    "callbackWhen": "globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true"
+                    "callbackWhen": "globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true",
+                    "untilAnswered": true
                   },
                   "delayMs": 8000,
                   "onceOnly": true,
@@ -2177,7 +2178,8 @@
                   "ring": {
                     "onMissed": "callback",
                     "ringWhile": "globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true",
-                    "callbackWhen": "globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true"
+                    "callbackWhen": "globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true",
+                    "untilAnswered": true
                   },
                   "delayMs": 8000,
                   "onceOnly": true,
