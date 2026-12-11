@@ -51,5 +51,42 @@ module BreakEscape
       assert_nil game.send(:skeleton_gates, { 'routes' => [] })
       assert_equal [%w[g1], %w[g2 g3]], game.send(:skeleton_gates, { 'routes' => [{ 'closedBy' => 'g1' }, { 'closedBy' => %w[g2 g3] }] })
     end
+
+    # Slice I R1 (M2): the debrief's reach line reads one fact id the server wrote with the verdict, so a clue the call's own
+    # consequences faded afterwards is never blamed on the call, and a verdict that is not a call (kind none) records nothing.
+    def verdict_game(globals)
+      DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), break_escape_demo_users(:test_user),
+                                   scenario: DeductionCaseScenario.scenario.deep_dup, state: { 'globalVariables' => globals })
+    end
+
+    test 'a call made while a settling cell was closed records that cell, one scalar' do
+      game = verdict_game('gate_closed' => true)
+      game.send(:store_deduction_verdict!, 'ded_b', 'guilty', 'accuse')
+      rec = game.deduction_record['verdicts']['ded_b']
+      assert_includes rec['settling'], 'c_b_closed'
+      assert_equal 'c_b_closed', rec['outOfReach']
+    end
+
+    test 'a call made while every settling cell was in reach records nothing' do
+      game = verdict_game({})
+      game.send(:store_deduction_verdict!, 'ded_b', 'guilty', 'accuse')
+      assert_not game.deduction_record['verdicts']['ded_b'].key?('outOfReach')
+    end
+
+    test 'no call (kind none) records no reach, and a cell faded after the call is not recorded' do
+      game = verdict_game('gate_closed' => true)
+      game.send(:store_deduction_verdict!, 'ded_b', 'clear', 'none')
+      assert_not game.deduction_record['verdicts']['ded_b'].key?('outOfReach')
+      game2 = verdict_game({})
+      game2.send(:store_deduction_verdict!, 'ded_b', 'guilty', 'accuse')
+      game2.player_state['globalVariables']['deduction_faded_c_b_office'] = true
+      assert_not game2.deduction_record['verdicts']['ded_b'].key?('outOfReach'), 'the snapshot is written once, at the call'
+    end
+
+    test 'the skeleton gates are deduplicated and sorted, so they do not count routes' do
+      game = game_with({})
+      gates = game.send(:skeleton_gates, { 'routes' => [{ 'closedBy' => %w[g3 g2 g2] }, { 'closedBy' => 'g1' }, { 'closedBy' => %w[g2 g3] }] })
+      assert_equal [%w[g1], %w[g2 g3]], gates
+    end
   end
 end
