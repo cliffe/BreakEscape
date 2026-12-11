@@ -6937,6 +6937,11 @@
           "type": "boolean",
           "description": "With readDisplay: false stops the text being saved to the player's notes (flavour, or live displays whose text changes). Default true."
         },
+        "routeFacts": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "On a route object: the intel facts (the se_intel_<fact> globals, without the prefix) of every cell it offers. When all are held, examining it says \"Nothing here you don't already have.\" instead of its observations. Never shown to the player."
+        },
         "observationVariants": {
           "type": "array",
           "description": "Optional runtime observation variants resolved in order by condition against globalVars.",
