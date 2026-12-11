@@ -1265,8 +1265,7 @@ test('worst-case arithmetic: no stage alone is a KO; the worst reachable run is 
 // ---- Combat slice 7, plan section 6: the invariants of the boss model on the rendered tiers (cycle sim, seeds 0 to 119, kept damage on).
 // Tuning record (plan order: stands phase 2 guardReactivity, guardBreakAt, phase 3 ring damage, phase 3 attackDamage bump, fb_add_damage): the data as
 // built by B4 held every invariant below that is not marked todo except the burst: Dagon at phase 3 plus the add came to 4.82 HP/s (ceiling 4.5), so the
-// add's own cooldown went 3500 -> 4500 (fb_add_cooldown, plan: raise the add's cooldown first; 4.38 HP/s). No other tuning step was taken. The two todo tests are findings the
-// plan's tuning order cannot fix (it only makes the fight easier); BE0 decides.
+// add's own cooldown went 3500 -> 4500 (fb_add_cooldown, plan: raise the add's cooldown first; 4.38 HP/s). No other tuning step was taken. The remaining todo is BE0's call (D2 live).
 const TIERS = ['dim', 'waking', 'risen', 'stands'];
 const D = (tier, policy, difficulty = 'standard') => dreamerCost(`ded_l_manifest_${tier}`, { policy, difficulty });
 test('slice 7 careful play: the dim, waking, risen and stands Dreamers each cost under one bar at standard; read-human on stands under one bar', () => {
@@ -1299,16 +1298,15 @@ test('slice 7 the add is raised once on stands and nowhere else, and the burst o
     console.log(`TIDE dagon burst (phase 3 melee ${p3.attackDamage} per ${cycle} ms plus the add ${dpsOf('ded_l_dagon_add').toFixed(2)}): ${burst.toFixed(2)} HP/s`);
     assert.ok(burst <= 4.5, `Dagon plus the add ${burst.toFixed(2)} HP/s`);
 });
-// FINDING (not tunable by the plan's order, which only eases the fight): the sim's good-play fight lengths run short of the plan's live bands, and
-// mash is not clearly worse than read on stands. Recorded as todo so the numbers print; live (D1 to D4) is the check.
-test('slice 7 fight lengths with good play (read, standard): 0.6x to 1.1x of dim 8 to 12, waking 30 to 40, risen 50 to 65, stands 60 to 75 s', { todo: 'sim runs short: see the numbers in the failure' }, () => {
-    const band = { dim: [8, 12], waking: [30, 40], risen: [50, 65], stands: [60, 75] };
-    for (const t of TIERS) {
-        const s = D(t, 'read').timeMs / 1000;
-        assert.ok(s >= 0.6 * band[t][0] && s <= 1.1 * band[t][1], `${t}: ${s.toFixed(1)} s against ${(0.6 * band[t][0]).toFixed(1)} to ${(1.1 * band[t][1]).toFixed(1)}`);
-    }
+// BE0 decision (11 Dec 2026), recorded in the plan's section 8: the cycle sim's absolute times run at about half of live (measured in the combo slice), so the
+// plan's absolute fight-length bands are judged live by D1, not here. The sim keeps the order: dim < waking < risen < stands.
+test('slice 7 fight lengths with good play (read, standard) rise with the tier: dim < waking < risen < stands (the length bands are judged live by D1)', () => {
+    const s = TIERS.map((t) => D(t, 'read').timeMs / 1000);
+    for (let i = 1; i < s.length; i++) assert.ok(s[i - 1] < s[i], `${TIERS[i - 1]} ${s[i - 1].toFixed(1)} s is not under ${TIERS[i]} ${s[i].toFixed(1)} s`);
 });
-test('slice 7 mash against read on stands (standard): mash attempts at least 2, or mash time at least 1.3x read', { todo: 'mash is not clearly worse in the sim' }, () => {
+// BE0 decision (11 Dec 2026): mash against read on stands is 1.19x in the sim and is judged live by D2. If D2 fails live, the follow-up is to raise Dagon's
+// guardBreakAt or reactivity (not HP). Kept as a todo so the number prints.
+test('slice 7 mash against read on stands (standard): mash attempts at least 2, or mash time at least 1.3x read', { todo: 'judged live by D2; if D2 fails live, raise Dagon guardBreakAt or reactivity' }, () => {
     const m = D('stands', 'mash'); const r = D('stands', 'read');
     assert.ok(m.attempts >= 2 || m.timeMs >= 1.3 * r.timeMs, `mash ${m.attempts.toFixed(2)} bars, ${(m.timeMs / 1000).toFixed(1)} s against read ${(r.timeMs / 1000).toFixed(1)} s`);
 });
