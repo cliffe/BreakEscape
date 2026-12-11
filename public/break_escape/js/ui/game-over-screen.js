@@ -233,15 +233,23 @@ export class GameOverScreen {
     return true;
   }
 
+  /** Rewrite the "clock keeps running" line from the live HUD clocks (hidden when none run). */
+  refreshClockNote() {
+    if (!this.clockNote) return;
+    const lines = window.scenarioTimerUI?.runningClockLines?.() || [];
+    this.clockNote.textContent = lines.length ? `${CLOCK_NOTE_PREFIX} ${lines.join(', ')}.` : '';
+    this.clockNote.style.display = lines.length ? '' : 'none';
+  }
+
   show() {
     if (!this.isShowing) {
       const note = this.overlay.querySelector('#game-over-respawn-note');
       if (note) note.textContent = respawnNote(window.gameScenario, window.gameState?.globalVariables);
-      if (this.clockNote) {
-        const lines = window.scenarioTimerUI?.runningClockLines?.() || [];
-        this.clockNote.textContent = lines.length ? `${CLOCK_NOTE_PREFIX} ${lines.join(', ')}.` : '';
-        this.clockNote.style.display = lines.length ? '' : 'none';
-      }
+      this.refreshClockNote();
+      // The clocks keep running under this screen, so the note follows them
+      clearInterval(this.clockNoteTimer);
+      this.clockNoteTimer = setInterval(() => this.refreshClockNote(), 500);
+      this.clockNoteTimer?.unref?.();  // node tests: never keep the process alive
       if (this.storyLink) {
         this.storyLink.textContent = STORY_LINK_TEXT;
         this.storyLink.style.textDecoration = 'underline';
@@ -263,6 +271,8 @@ export class GameOverScreen {
   }
 
   hide() {
+    clearInterval(this.clockNoteTimer);
+    this.clockNoteTimer = null;
     if (this.isShowing) {
       this.overlay.style.display = 'none';
       this.isShowing = false;

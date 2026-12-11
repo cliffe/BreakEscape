@@ -526,6 +526,37 @@ test('predeploy: the warning timer sits two minutes before the leave timer, hidd
     assert.equal(fires('agent_0x99', i, evt(true), { victoria_fate: 'ko' }), false);
     assert.equal(fires('agent_0x99', i, evt(true), { sterling_gone: true }), false);
 });
+test('predeploy: the warning is not held by a chat, so a long chat cannot swallow it or move the deadline', () => {
+    const w = sc.timers.find(t => t.id === 'sterling_warning'), l = sc.timers.find(t => t.id === 'sterling_leaves');
+    assert.ok(!w.waitUntilIdle, 'warning fires on time');
+    assert.equal(l.waitUntilIdle, true, 'the leave timer is still held while a chat is open');
+});
+test('chain: warning at 6 min, HaX text, gone at 8 min; a chat open from 5.5 to 9 min holds only the leave, never the warning', () => {
+    const r = rig({ clone_call_done: true });
+    r.set('terry_to_sterling', true); r.tick(21000);
+    r.set('night_confrontation_ready', true);
+    assert.equal(r.globals.sterling_clock_armed, true);
+    r.tick(21000 + 5 * MIN); assert.equal(r.globals.sterling_time_short, false);
+    assert.ok(!r.texts().some(x => /car door open/.test(x)));
+    r.tick(21000 + 6.5 * MIN);
+    assert.equal(r.globals.sterling_time_short, true);
+    assert.equal(r.texts().filter(x => /car door open/.test(x)).length, 1);
+    assert.equal(r.globals.sterling_gone, false);
+    // a chat is open past the deadline: the leave timer waits, with the warning already given
+    window.MinigameFramework = { isOpen: (s) => s === 'person-chat', currentMinigame: { _ending: false } };
+    try {
+        r.tick(21000 + 9 * MIN); assert.equal(r.globals.sterling_gone, false, 'held while the chat is open');
+    } finally { window.MinigameFramework = undefined; }
+    r.tick(21000 + 9.1 * MIN); assert.equal(r.globals.sterling_gone, true, 'fires on the first idle frame');
+    assert.equal(r.texts().filter(x => /car door open/.test(x)).length, 1, 'the warning is not repeated');
+    assert.ok(r.texts().some(x => /got away/.test(x)));
+});
+test('predeploy: HaX warning reports only what the car sees outside, and names no room or route', () => {
+    const m = npcs.agent_0x99.eventMappings.find(m => m.eventPattern === 'global_variable_changed:sterling_time_short');
+    const t = m.sendTimedMessage.message;
+    assert.match(t, /driver/); assert.match(t, /out front/);
+    assert.doesNotMatch(t, /office|desk|coat|bag|inside|upstairs|corridor|conference|lift|stairs/i);
+});
 test('predeploy: decode_directive is skipped at the debrief only when the drive was found and not decoded', () => {
     const i = npcs.agent_0x99.eventMappings.findIndex(m => m.skipTask === 'decode_directive');
     assert.ok(i >= 80);
@@ -538,5 +569,6 @@ test('predeploy: Terry says she has driven off, only while he is on his feet', (
     const i = npcs.terry_mott.eventMappings.findIndex(m => /car pulling out/.test(m.bark || ''));
     assert.ok(i >= 13);
     assert.equal(fires('terry_mott', i, evt(true), {}), true);
+    assert.equal(fires('terry_mott', i, evt(true), { guard_attacking: true }), false, 'not mid-chase');
     assert.equal(fires('terry_mott', i, evt(true), { guard_knocked_out: true }), false);
 });

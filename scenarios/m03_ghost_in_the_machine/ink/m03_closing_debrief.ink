@@ -255,8 +255,8 @@ Agent HaX: We've got the evidence and the name either way. The Architect loses a
 // The bag line needs bag_seen: the player read the bag, so it is not news.
 Agent HaX: Sterling's in the wind.
 { sterling_gone:
-    Agent HaX: She left while you were still reading her files. Our car watched her go.
-    Agent HaX: That's the cost. No interview, no arrest, and no deal. Nobody gets to ask her anything now.
+    Agent HaX: She left before you got to her. Our car watched her go.
+    Agent HaX: That's the cost. No interview, no arrest, and no deal.
 }
 { bag_seen:
     Agent HaX: That bag under her desk was packed for Friday. She went early.

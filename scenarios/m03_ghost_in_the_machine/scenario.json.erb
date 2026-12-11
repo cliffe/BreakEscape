@@ -1594,11 +1594,11 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 500,
-                "message": "Sterling's on her feet with her coat and her bag. Two minutes, maybe less. If you want her, it's now."
+                "message": "Her driver's out front with the car door open. Two minutes, maybe less. If you want her, it's now."
               }
             },
             {
-              "_comment": "Pre-deploy m03 fix (11 Dec): decode_directive stayed active at the credits for a player who found the drive but never decoded it for HaX. The debrief says the search team read it, so the task closes as skipped on the debrief's first line (and on reload, since debrief_played is saved). Only when the drive was found (usb_seen unlocked the task) and the decode did not happen. Appended last (index rule).",
+              "_comment": "Pre-deploy m03 fix (11 Dec): decode_directive stayed active at the credits for a player who found the drive but never decoded it for HaX. The debrief says the search team read it, so the task closes as skipped on the debrief's first line (a reload does not re-run this mapping; if the page closes before the skip lands, the task stays open). Only when the drive was found (usb_seen unlocked the task) and the decode did not happen. Appended last (index rule).",
               "eventPattern": "global_variable_changed:debrief_played",
               "condition": "value === true && globalVars.usb_seen === true && globalVars.directive_decoded !== true",
               "onceOnly": true,
@@ -2437,7 +2437,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Pre-deploy m03 fix (11 Dec): the escape seen in the world. When the clock runs out and Terry is on his feet, he says she has just driven off. Appended last (index rule).",
               "eventPattern": "global_variable_changed:sterling_gone",
-              "condition": "value === true && globalVars.guard_knocked_out !== true && globalVars.debrief_played !== true",
+              "condition": "value === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
               "bark": "That's Ms. Sterling's car pulling out. She's gone."
             }
@@ -2725,14 +2725,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
       "setGlobal": { "sterling_alerted": true }
     },
     {
-      "_comment": "Pre-deploy m03 fix (11 Dec): the warning beat before sterling_leaves. Hidden; six minutes after the clock is armed (two left of eight) it sets sterling_time_short, which HaX answers with a text. Same start and cancel as sterling_leaves.",
+      "_comment": "Pre-deploy m03 fix (11 Dec): the warning beat before sterling_leaves. Hidden; not held by a chat (a held warning would be skipped when sterling_leaves fires first; HaX's text queues behind an open chat), so the deadline never moves; six minutes after the clock is armed (two left of eight) it sets sterling_time_short, which HaX answers with a text. Same start and cancel as sterling_leaves.",
       "id": "sterling_warning",
       "label": "Sterling getting ready to leave",
       "delayMs": 360000,
       "startOnGlobal": "sterling_clock_armed",
       "cancelOnGlobal": "victoria_fate",
       "condition": "globalVars.victoria_fate === '' && globalVars.debrief_played !== true && globalVars.sterling_gone !== true",
-      "waitUntilIdle": true,
       "showCountdown": false,
       "setGlobal": { "sterling_time_short": true }
     }
