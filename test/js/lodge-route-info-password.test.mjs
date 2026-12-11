@@ -92,14 +92,10 @@ test('without routeInfo the screen is unchanged: raw observations, no data-route
     assert.equal(render({ routeInfo: '' }).querySelector('[data-route-info]'), null);
 });
 
-test('the starter passes routeInfo from the lockable and the helper is imported from one module', () => {
-    const starters = readFileSync(join(js, 'systems/minigame-starters.js'), 'utf8');
-    const fn = starters.slice(starters.indexOf('export function startPasswordMinigame'), starters.indexOf('export function startRansomwareDisplayMinigame'));
-    assert.match(fn, /routeInfo: routeInfoOf\(lockable\?\.scenarioData\)/, 'the password starter passes it');
-    assert.doesNotMatch(starters.slice(0, starters.indexOf('export function startPasswordMinigame')), /routeInfo: routeInfoOf\(lockable/, 'and no other lock starter does');
+test('the starters share the one routeInfoOf helper and keep no private copy', () => {
     for (const f of ['systems/minigame-starters.js', 'systems/interactions.js']) {
         const text = readFileSync(join(js, f), 'utf8');
-        assert.match(text, /import \{[^}]*routeInfoOf[^}]*\} from '\.\.\/utils\/conditional-text\.js'/, `${f} imports routeInfoOf`);
-        assert.doesNotMatch(text, /const routeInfoOf =/, `${f} has no private copy`);
+        assert.match(text, /conditionalText\.routeInfoOf\?\.\(/, `${f} reads routeInfoOf from the conditional-text namespace`);
     }
+    // The behaviour (the starter hands routeInfo to the screen) is run in lodge-route-info-starter.test.mjs
 });

@@ -315,17 +315,56 @@
           }
         },
         {
+          "type": "notes",
+          "id": "mci_scar_note",
+          "name": "Cloakroom note",
+          "takeable": false,
+          "readable": false,
+          "observations": "A cloakroom note: the locker keys are listed here, one brass key under Ada Quill.",
+          "routeFacts": ["mci_ada_sign_3"],
+          "_why": "Test fixture for MCI J2 R1 B1: mci_ada_sign_3 has two routes (the locker list and this note) and a fade closes both (closedBy deduction_faded_mci_ada_sign_3). So a tamper that fades mci_ada_sign_3 destroys the cell and this note reads as destroyed, while the hall register (mci_ada_where, a second open route) never does.",
+          "position": {
+            "x": 3,
+            "y": 4.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Cloakroom note",
+              "display": "panel",
+              "message": "A cloakroom note: the locker keys are listed here, one brass key under Ada Quill."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "mci_ada_sign_3"
+              ],
+              "place": "the cloakroom note"
+            }
+          ]
+        },
+        {
           "type": "laptop",
           "id": "mci_locked_laptop",
           "name": "Hall laptop",
           "takeable": false,
           "observations": "The hall laptop. Its sign-in log may show where people were.",
           "routeFacts": ["mci_ada_where"],
-          "_why": "Test fixture for MCI J2: a password-locked route object. The lock screen shows the preview, the held line once the hall register is read (mci_ada_where held), and the faded line once a tamper destroyed that cell. Password: Hallnight1.",
+          "_why": "Test fixture for MCI J2: a password-locked route object. It is a real route for mci_ada_where (the cell's second route, a trigger on the sign-in log inside it, with the hall register). The lock screen shows the preview, the held line once the hall register is read (mci_ada_where held), and, because the register route has no fade, never the faded line for that cell. The faded line is shown by mci_scar_note instead (cell mci_ada_sign_3, every route closed by its fade). Password: Hallnight1.",
           "sprite": "laptop1",
           "locked": true,
           "lockType": "password",
           "requires": "Hallnight1",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "mci_laptop_log",
+              "name": "Sign-in log",
+              "takeable": true,
+              "readable": true,
+              "text": "Hall laptop sign-in log: A. Quill, 19:02, hall desk. Never logged out."
+            }
+          ],
           "position": {
             "x": 7,
             "y": 4.5
@@ -433,6 +472,11 @@
     }
   },
   "triggers": [
+    {
+      "id": "t_mci_laptop_log", "on": "item_picked_up:notes", "where": { "itemId": "mci_laptop_log" }, "once": true,
+      "_why": "MCI J2 R1 m6: the hall laptop is a real route for mci_ada_where, through the sign-in log inside it (behind the password).",
+      "actions": [ { "type": "grant_fact", "fact": "mci_ada_where" } ]
+    },
     {
       "id": "t_mci_press_ada", "on": "global_variable_changed:mci_ada_press", "where": { "value": true }, "once": false,
       "_why": "A failed push on Ada: -25, counted once inside 60 s, at most twice, never more than one stage.",
@@ -721,6 +765,12 @@
               "place": "the hall register"
             },
             {
+              "via": "trigger",
+              "id": "t_mci_laptop_log",
+              "place": "the sign-in log on the hall laptop",
+              "room": "mci_hall"
+            },
+            {
               "via": "npc",
               "id": "mci_gwen",
               "closedBy": ["mci_gwen_cold", "mci_gwen_refused"]
@@ -855,7 +905,14 @@
             {
               "via": "object",
               "id": "mci_lockers",
-              "place": "the locker list"
+              "place": "the locker list",
+              "closedBy": ["deduction_faded_mci_ada_sign_3"]
+            },
+            {
+              "via": "object",
+              "id": "mci_scar_note",
+              "place": "the cloakroom note",
+              "closedBy": ["deduction_faded_mci_ada_sign_3"]
             }
           ]
         }

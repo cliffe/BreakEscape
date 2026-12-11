@@ -282,16 +282,18 @@
   rc_mci_photo_4{"Staff photo"}
   rc_mci_lockers_5{"Locker list"}
   rc_mci_duty_roster_6{"Duty roster"}
-  rc_mci_locked_laptop_7{"Hall laptop"}
-  rc_lodge_lv_mci_ada_1_8{"Ada's running order"}
-  rc_lodge_lv_mci_ada_2_9{"Ada's seating plan"}
-  rc_lodge_lv_mci_ben_1_10{"Ben's ledger slip"}
-  rc_mci_gwen_item_1_11{"Gwen's cloakroom ticket"}
-  rc_mci_table_12{"Hall table"}
-  rc_mci_lost_property_13{"Lost property box"}
-  rc_npc_ada_quill_14("Ada Quill")
-  rc_npc_ben_rowe_15("Ben Rowe")
-  rc_npc_gwen_pritchard_16("Gwen Pritchard")
+  rc_mci_scar_note_7{"Cloakroom note"}
+  rc_mci_locked_laptop_8[["Hall laptop"]]
+  rc_mci_laptop_log_9{"Sign-in log"}
+  rc_lodge_lv_mci_ada_1_10{"Ada's running order"}
+  rc_lodge_lv_mci_ada_2_11{"Ada's seating plan"}
+  rc_lodge_lv_mci_ben_1_12{"Ben's ledger slip"}
+  rc_mci_gwen_item_1_13{"Gwen's cloakroom ticket"}
+  rc_mci_table_14{"Hall table"}
+  rc_mci_lost_property_15{"Lost property box"}
+  rc_npc_ada_quill_16("Ada Quill")
+  rc_npc_ben_rowe_17("Ben Rowe")
+  rc_npc_gwen_pritchard_18("Gwen Pritchard")
 
   mci_hall --> rc_mci_case_file_1
   mci_hall --> rc_mci_register_2
@@ -299,20 +301,23 @@
   mci_hall --> rc_mci_photo_4
   mci_hall --> rc_mci_lockers_5
   mci_hall --> rc_mci_duty_roster_6
-  mci_hall --> rc_mci_locked_laptop_7
-  mci_hall --> rc_lodge_lv_mci_ada_1_8
-  mci_hall --> rc_lodge_lv_mci_ada_2_9
-  mci_hall --> rc_lodge_lv_mci_ben_1_10
-  mci_hall --> rc_mci_gwen_item_1_11
-  mci_hall --> rc_mci_table_12
-  mci_hall --> rc_mci_lost_property_13
-  mci_hall --> rc_npc_ada_quill_14
-  mci_hall --> rc_npc_ben_rowe_15
-  mci_hall --> rc_npc_gwen_pritchard_16
+  mci_hall --> rc_mci_scar_note_7
+  mci_hall --> rc_mci_locked_laptop_8
+  rc_mci_locked_laptop_8 --> rc_mci_laptop_log_9
+  mci_hall --> rc_lodge_lv_mci_ada_1_10
+  mci_hall --> rc_lodge_lv_mci_ada_2_11
+  mci_hall --> rc_lodge_lv_mci_ben_1_12
+  mci_hall --> rc_mci_gwen_item_1_13
+  mci_hall --> rc_mci_table_14
+  mci_hall --> rc_mci_lost_property_15
+  mci_hall --> rc_npc_ada_quill_16
+  mci_hall --> rc_npc_ben_rowe_17
+  mci_hall --> rc_npc_gwen_pritchard_18
 
   class mci_hall room
-  class rc_mci_case_file_1,rc_mci_register_2,rc_mci_camera_3,rc_mci_photo_4,rc_mci_lockers_5,rc_mci_duty_roster_6,rc_mci_locked_laptop_7,rc_lodge_lv_mci_ada_1_8,rc_lodge_lv_mci_ada_2_9,rc_lodge_lv_mci_ben_1_10,rc_mci_gwen_item_1_11,rc_mci_table_12,rc_mci_lost_property_13 item
-  class rc_npc_ada_quill_14,rc_npc_ben_rowe_15,rc_npc_gwen_pritchard_16 npc
+  class rc_mci_case_file_1,rc_mci_register_2,rc_mci_camera_3,rc_mci_photo_4,rc_mci_lockers_5,rc_mci_duty_roster_6,rc_mci_scar_note_7,rc_mci_laptop_log_9,rc_lodge_lv_mci_ada_1_10,rc_lodge_lv_mci_ada_2_11,rc_lodge_lv_mci_ben_1_12,rc_mci_gwen_item_1_13,rc_mci_table_14,rc_mci_lost_property_15 item
+  class rc_mci_locked_laptop_8 container
+  class rc_npc_ada_quill_16,rc_npc_ben_rowe_17,rc_npc_gwen_pritchard_18 npc
   class node_start start`
     };
     const rendered = {};

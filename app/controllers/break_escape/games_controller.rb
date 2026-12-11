@@ -1052,13 +1052,13 @@ module BreakEscape
     def route_held_before_sync
       return nil unless sync_carries_intel_global?
 
-      Game.find(@game.id).route_held_object_ids
+      route_row_before.route_held_object_ids
     end
 
     def route_held_after_sync
       return nil unless @route_held_before
 
-      (Game.find(@game.id).route_held_object_ids - @route_held_before).sort
+      (route_row_after.route_held_object_ids - @route_held_before).sort
     end
 
     # MCI J2 (J R1 m4): the same before/after read for a sync that carries a tamper's `deduction_faded_` global (true), so
@@ -1066,13 +1066,23 @@ module BreakEscape
     def route_faded_before_sync
       return nil unless sync_carries_fade_global?
 
-      Game.find(@game.id).route_faded_object_ids
+      route_row_before.route_faded_object_ids
     end
 
     def route_faded_after_sync
       return nil unless @route_faded_before
 
-      (Game.find(@game.id).route_faded_object_ids - @route_faded_before).sort
+      (route_row_after.route_faded_object_ids - @route_faded_before).sort
+    end
+
+    # One full row read before the merge and one after the save, shared by the held and faded reads (J2 R1 m3): a sync
+    # carrying both kinds of global loads scenario_data twice, not four times.
+    def route_row_before
+      @route_row_before ||= Game.find(@game.id)
+    end
+
+    def route_row_after
+      @route_row_after ||= Game.find(@game.id)
     end
 
     def sync_carries_fade_global?

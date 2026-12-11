@@ -14,7 +14,10 @@ import { applyActions } from './apply-actions.js';
 // Namespace import: harnesses stub apply-actions.js with applyActions only, and the gated
 // plant's helpers (sendGatedRemove and the two in-flight sets) are read tolerantly.
 import * as applyActionsModule from './apply-actions.js';
-import { resolveObjectField, routeInfoOf } from '../utils/conditional-text.js';
+import { resolveObjectField } from '../utils/conditional-text.js';
+// A namespace import, so a test stub of conditional-text.js that lacks routeInfoOf still links (it then reads as no route info).
+import * as conditionalText from '../utils/conditional-text.js';
+const routeInfoOf = (data) => conditionalText.routeInfoOf?.(data) ?? '';
 import { requiresItemHint } from './requires-item-hint.js';
 // Namespace import: test harnesses stub this module with requiresItemHint only, and a
 // namespace import tolerates the missing requiresItemConditionRefusal there.

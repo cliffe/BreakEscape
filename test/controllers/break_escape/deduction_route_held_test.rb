@@ -30,6 +30,24 @@ module BreakEscape
       drawer['routeFacts'] = %w[c_a_motive]
       drawer['routeKeepsText'] = true
       drawer['contents'].first['routeFacts'] = %w[c_a_motive]
+      # MCI J2 (R1 B1): a cell counts as destroyed only when every route of it is closed. c_a_motive: both routes carry
+      # the fade global. c_a_means: the desk route does, the witness route stays open. c_b_closed: its one route closes
+      # on the fade global or on gate_closed.
+      facts = s.dig('social', 'intelFacts')
+      fade = ->(c) { "deduction_faded_#{c}" }
+      facts['c_a_motive']['deduction']['routes'] = [
+        { 'via' => 'object', 'id' => 'desk', 'place' => 'the desk', 'closedBy' => fade.call('c_a_motive') },
+        { 'via' => 'npc', 'id' => 'witness', 'closedBy' => [fade.call('c_a_motive')] }
+      ]
+      facts['c_a_means']['deduction']['routes'] = [
+        { 'via' => 'object', 'id' => 'ledger', 'place' => 'the ledger', 'closedBy' => fade.call('c_a_means') },
+        { 'via' => 'npc', 'id' => 'witness' }
+      ]
+      facts['c_b_closed']['deduction']['routes'] = [
+        { 'via' => 'object', 'id' => 'gate', 'place' => 'the gate', 'closedBy' => ['gate_closed', fade.call('c_b_closed')] }
+      ]
+      objects << { 'id' => 'ledger', 'type' => 'notes', 'name' => 'Ledger', 'routeFacts' => %w[c_a_means] }
+      objects << { 'id' => 'gate', 'type' => 'notes', 'name' => 'Gate', 'routeFacts' => %w[c_b_closed] }
       s
     end
 
@@ -194,11 +212,59 @@ module BreakEscape
     test 'a sync that carries a destroyed-cell global lists the objects it just faded, once' do
       game = route_game([], 'unlockedRooms' => %w[lobby office])
       body = sync_intel(game, 'deduction_faded_c_a_motive' => true)
-      assert_equal %w[desk memo vault], body['routeFaded'].sort - %w[drawer], 'desk, the memo item and the vault only need that cell'
+      assert_equal %w[desk memo vault], body['routeFaded'].sort, 'desk, the memo item and the vault only need that cell; the drawer keeps its text'
+      assert_not_includes body['routeFaded'], 'drawer'
       assert_not_includes JSON.generate(game.reload.player_state['deduction'] || {}), 'routeFaded'
       again = sync_intel(game, 'deduction_faded_c_a_motive' => true)
       assert_not again.key?('routeFaded'), 'a repeat fades nothing new'
       assert_equal true, lobby_objects(game)['desk']['routeFaded'], 'and a reload carries the flag'
+    end
+
+    # J2 R1 B1: a fade closes only the routes that carry it, so a cell with another open route is not destroyed
+    test 'a faded cell with a second open route does not flag the objects that list it' do
+      objs = lobby_objects(route_game([], 'globalVariables' => { 'deduction_faded_c_a_means' => true }))
+      assert_not objs['ledger'].key?('routeFaded'), 'the witness route to c_a_means is still open'
+      assert_equal true, objs['ledger']['routeObject']
+      body = sync_intel(route_game, 'deduction_faded_c_a_means' => true)
+      assert_not body.key?('routeFaded'), 'and a sync that fades it lists nothing'
+    end
+
+    test 'a cell whose every route the fade closes flags its object, but not when another global closes a route too' do
+      only_fade = lobby_objects(route_game([], 'globalVariables' => { 'deduction_faded_c_b_closed' => true }))
+      assert_equal true, only_fade['gate']['routeFaded']
+      both = lobby_objects(route_game([], 'globalVariables' => { 'deduction_faded_c_b_closed' => true, 'gate_closed' => true }))
+      assert_not both['gate'].key?('routeFaded'), 'the gate is shut for another reason: the normal preview, no "destroyed"'
+      assert_not lobby_objects(route_game([], 'globalVariables' => { 'gate_closed' => true }))['gate'].key?('routeFaded')
+    end
+
+    test 'a cell with no routes is never destroyed by a fade' do
+      objs = lobby_objects(route_game([], 'globalVariables' => { 'deduction_faded_c_a_item' => true }))
+      assert_not objs['evidence'].key?('routeFaded')
+    end
+
+    # J2 R1 m5: the unreached-room exclusion, as for routeHeld
+    test 'a sync does not list a faded route object in a room the player has not reached' do
+      game = route_game
+      assert_not game.player_reached_room?('office')
+      body = sync_intel(game, 'deduction_faded_c_a_motive' => true)
+      assert_not_includes body['routeFaded'], 'vault'
+      assert_includes body['routeFaded'], 'desk'
+    end
+
+    # J2 R1 M1: a fade global the server holds is sticky against a client write
+    test 'a true fade global is set by a sync and never cleared by one' do
+      game = route_game
+      sync_intel(game, 'deduction_faded_c_a_means' => true)
+      assert_equal true, game.reload.player_state['globalVariables']['deduction_faded_c_a_means']
+      sync_intel(game, 'deduction_faded_c_a_means' => false)
+      assert_equal true, game.reload.player_state['globalVariables']['deduction_faded_c_a_means'], 'false does not clear it'
+      sync_intel(game, 'deduction_faded_c_a_means' => nil)
+      assert_equal true, game.reload.player_state['globalVariables']['deduction_faded_c_a_means'], 'nor does a delete'
+      sync_intel(game, 'ded_faded:c_a_means' => true)
+      sync_intel(game, 'ded_faded:c_a_means' => false)
+      assert_equal true, game.reload.player_state['globalVariables']['ded_faded:c_a_means']
+      sync_intel(game, 'deduction_faded_c_a_said' => false)
+      assert_not_equal true, game.reload.player_state['globalVariables']['deduction_faded_c_a_said'], 'an unset fade is not forced on'
     end
 
     test 'a sync with no destroyed-cell global sends no routeFaded' do
