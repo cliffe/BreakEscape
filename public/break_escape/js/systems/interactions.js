@@ -829,9 +829,11 @@ export function maybeInteractionWarning(sprite) {
  */
 export function examineTextFor(sprite, { inHand = false } = {}) {
     const data = sprite?.scenarioData || {};
-    // A note picked up from a route object keeps its routeFacts; in the tray it reads as the note, not as the place it came from
-    if (inHand && data.routeFacts !== undefined) {
+    // A note picked up from a route object keeps its routeHeld flag in the world, but in the tray the held line never shows
+    // (routeHeld: false switches it off); the note's own observations do
+    if (inHand && (data.routeHeld !== undefined || data.routeFacts !== undefined || data.id !== undefined)) {
         const { routeFacts, ...rest } = data;
+        rest.routeHeld = false;
         return {
             observations: resolveObjectField(rest, 'observations', sprite?.observations || null),
             text: resolveObjectField(rest, 'text', null)

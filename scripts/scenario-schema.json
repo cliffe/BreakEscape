@@ -6940,7 +6940,15 @@
         "routeFacts": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "On a route object: the intel facts (the se_intel_<fact> globals, without the prefix) of every cell it offers. When all are held, examining it says \"Nothing here you don't already have.\" instead of its observations. Never shown to the player."
+          "description": "On a route object: every intel fact (cells and non-cell facts, ids without the se_intel_ prefix) the object grants. When all are held, examining it says \"Nothing here you don't already have.\" instead of its observations, unless routeKeepsText is true. The server strips this list from every payload and sends routeHeld: true instead. Never shown to the player."
+        },
+        "routeKeepsText": {
+          "type": "boolean",
+          "description": "On a route object that gives the player something besides intel facts (a PIN source, a key or password item, a puzzle hint, a lure prerequisite): its examine text is never replaced by the held line. Stripped from every payload."
+        },
+        "routeHeld": {
+          "type": "boolean",
+          "description": "Set by the server only, in a payload: every routeFacts entry is held. Not authored."
         },
         "observationVariants": {
           "type": "array",

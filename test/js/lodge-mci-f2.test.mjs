@@ -139,7 +139,7 @@ test('the lies are flat, with no giveaway: no hedge on the true line, no "but I 
 test('the Cold greeting closes show-me, gossip and ask-about; a Cold NPC offers no push', () => {
     const LABELS = {
         menon: { show: 'Can I see how the forum works behind the scenes?', gossip: 'Who here likes a drink on the quiet?', ask: 'What do you make of the other members?' },
-        oduya: { show: 'Do you sell through the forum?', gossip: 'Heard any rumours tonight?', ask: 'What do you make of the other members?' },
+        oduya: { show: 'Do you sell through the forum?', gossip: 'Anyone else here after rare books?', ask: 'What do you make of the other members?' },
     };
     for (const s of DONE) {
         const open = play(s, 'hub', { [`ded_l_${s}_questions`]: 1, [`ded_l_${s}_influence`]: 0 });

@@ -283,6 +283,8 @@ function clueToastOptions(factId) {
     } catch (e) { return {}; }
 }
 const CLUE_ALREADY_HELD = 'Noted: already in your case file.';
+// The same words as conditional-text.js ROUTE_HELD_TEXT (not imported: test stubs of that module carry no such export)
+const ROUTE_HELD_FALLBACK = "Nothing here you don't already have.";
 
 // objectId: the scenario id of the object whose interaction runs these actions (its
 // triggerOnInteract, directly or through a confirm_action); remove_item sends it as used_on.
@@ -431,7 +433,9 @@ export function applyActions(actions, options = {}) {
                         const msg = String(action.message);
                         const held = clueHeld
                             ? (window.deductionStrings?.clueAlreadyHeld || CLUE_ALREADY_HELD) : '';
-                        const body = (obs && obs !== msg ? `<em>${authorHtml(obs)}</em>\n\n` : '') + authorHtml(msg) +
+                        // The held examine line and the "already held" footer say the same thing: show one of them (MCI J, m1)
+                        const heldLines = [window.deductionStrings?.routeHeld, ROUTE_HELD_FALLBACK];
+                        const body = (obs && obs !== msg && !(held && heldLines.includes(obs)) ? `<em>${authorHtml(obs)}</em>\n\n` : '') + authorHtml(msg) +
                             (held ? `\n\n${authorHtml(held)}` : '');
                         window.gameDisplay(body, authorHtml(action.title || objectData?.name || 'Intelligence Received'), { html: true });
                         break;
