@@ -383,6 +383,10 @@ app/services/break_escape/tts_line_extractor.rb#characters:
 app/services/break_escape/tts_line_extractor.rb#each_room_npc:
   action: keep
   why: voice and story tooling; an account has no lines
+app/services/break_escape/tts_line_extractor.rb#reveal_hostiles_targets:
+  action: keep
+  why: voice tooling; collects ids that reveal_hostiles names so a revealed hidden
+    NPC's chatter is counted; an account has no lines and is never revealed
 app/services/break_escape/tts_line_resolver.rb#narrator_line_in_stories:
   action: keep
   why: voice and story tooling; an account has no lines
