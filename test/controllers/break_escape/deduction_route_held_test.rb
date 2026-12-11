@@ -272,5 +272,45 @@ module BreakEscape
       assert_not sync_intel(game, 'unrelated_flag' => true).key?('routeFaded')
       assert_not sync_intel(game, 'deduction_faded_c_a_motive' => false).key?('routeFaded')
     end
+
+    # J3 (R2 m3): the sticky rule is per key, so a mixed sync still merges everything else
+    test 'a sync mixing a fade global, an intel global and an ordinary one merges all three, and a later false fade is the only key dropped' do
+      game = route_game
+      sync_intel(game, 'deduction_faded_c_a_means' => true, 'se_intel_plain_fact' => true, 'ordinary_flag' => 'one')
+      vars = game.reload.player_state['globalVariables']
+      assert_equal true, vars['deduction_faded_c_a_means']
+      assert_equal true, vars['se_intel_plain_fact']
+      assert_equal 'one', vars['ordinary_flag']
+      sync_intel(game, 'deduction_faded_c_a_means' => false, 'se_intel_other_fact' => true, 'ordinary_flag' => 'two')
+      vars = game.reload.player_state['globalVariables']
+      assert_equal true, vars['deduction_faded_c_a_means'], 'the false fade write is ignored'
+      assert_equal true, vars['se_intel_other_fact'], 'the intel global in the same sync still merges'
+      assert_equal 'two', vars['ordinary_flag'], 'and so does the ordinary one'
+      assert_equal true, vars['se_intel_plain_fact'], 'earlier keys stay'
+    end
+
+    # J3 (R2 m3, J2 plan section 13): a forged fade is self-harm only. A player can fade their own route and nobody else's.
+    test 'a fade written by a client changes only that game' do
+      mine = route_game
+      other = route_game
+      sync_intel(mine, 'deduction_faded_c_a_means' => true)
+      assert_not_equal true, other.reload.player_state.dig('globalVariables', 'deduction_faded_c_a_means')
+    end
+
+    # J3 (R2 m2): the room payload walk reuses one cell list and fact map, and the answer is the same as a per-fact rebuild
+    test 'the room payload walk builds the intel fact map once and flags the same objects' do
+      game = route_game([], FADED.deep_dup)
+      calls = 0
+      real = BreakEscape::DeductionRoutes.method(:intel_facts)
+      counted = ->(scenario) { calls += 1; real.call(scenario) }
+      BreakEscape::DeductionRoutes.stub(:intel_facts, counted) do
+        game.withhold_case_ties!(game.scenario_data.dig('rooms', 'lobby').deep_dup)
+      end
+      assert_equal 1, calls, 'one fact map for the whole payload'
+      objs = lobby_objects(game)
+      assert_equal true, objs['desk']['routeFaded']
+      assert_not objs['evidence'].key?('routeFaded')
+      assert_not objs['drawer'].key?('routeFaded')
+    end
   end
 end

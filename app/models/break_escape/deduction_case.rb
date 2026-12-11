@@ -269,8 +269,13 @@ module BreakEscape
           payload[key] = payload[key].reject { |h| case_hook?(h, hook_re) } if payload[key].is_a?(Array)
         end
       end
+      # One cell list and one fact map for the whole payload walk (J3 R2 m2): withhold_route_facts! asks
+      # route_object_faded? for every route object, which would otherwise rebuild both per missing fact.
+      @route_walk = { cell_ids: cells, facts: BreakEscape::DeductionRoutes.intel_facts(scenario_data) }
       withhold_ties_walk(payload, nil, cells, unearned, hook_re, unearned_re)
       payload
+    ensure
+      @route_walk = nil
     end
 
     # POST deduction/fact (§5.14 "Earning a cell"). Returns { status:, body: }; saves on an earn.
