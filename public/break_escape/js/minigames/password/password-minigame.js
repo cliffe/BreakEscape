@@ -1686,6 +1686,7 @@ export class PasswordMinigame extends MinigameScene {
                     <div class="${inMonitor ? 'signin-screen' : 'monitor-screen signin-screen'}">
                         <div class="signin-title">${escapeHtml(displayDashes(s.pcName))}</div>
                         ${typeof s.domain === 'string' && s.domain.trim() ? `<div class="signin-domain">Domain: ${escapeHtml(s.domain.trim())}</div>` : ''}
+                        ${typeof this.params.routeInfo === 'string' && this.params.routeInfo ? '<div class="signin-domain" role="note" data-route-info></div>' : ''}
                         ${headerSlabs}
                         ${tiles}${inMonitor ? `
                         <div class="signin-prompt" id="signin-prompt" aria-live="polite" hidden></div>
@@ -1725,6 +1726,7 @@ export class PasswordMinigame extends MinigameScene {
                 ` : ''}
             </div>
         `;
+        if (typeof this.params.routeInfo === 'string' && this.params.routeInfo) this.gameContainer.querySelectorAll('[data-route-info]').forEach((n) => { n.textContent = this.params.routeInfo; });
 
         this.usernameField = this.gameContainer.querySelector('#signin-username');
         this.passwordField = this.gameContainer.querySelector('#password-field');

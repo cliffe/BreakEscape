@@ -159,3 +159,5 @@ export function resolveObjectField(data, fieldName, fallbackValue = null, global
 export function routeInfoOf(data) {
     return data && data.routeObject === true ? String(resolveObjectField(data, 'observations', '') || '') : '';
 }
+// For the sign-in starters in unlock-system.js, which carry no import of this module (many test harnesses load them as data: URLs)
+if (typeof window !== 'undefined') window.__routeInfoOf = routeInfoOf;

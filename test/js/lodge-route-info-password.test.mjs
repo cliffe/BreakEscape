@@ -99,3 +99,30 @@ test('the starters share the one routeInfoOf helper and keep no private copy', (
     }
     // The behaviour (the starter hands routeInfo to the screen) is run in lodge-route-info-starter.test.mjs
 });
+
+// J2 R1 m1: the sign-in (login) screen shows the line too
+test('the sign-in screen shows the route line as plain text, and nothing without one', () => {
+    const run = (routeInfo) => {
+        const host = document.getElementById('host');
+        host.innerHTML = '';
+        const g = Object.create(PasswordMinigame.prototype);
+        Object.assign(g, {
+            params: { ...(routeInfo !== undefined ? { routeInfo } : {}) },
+            signIn: { pcName: 'Portal PC', picker: false, tiles: [] },
+            signInState: {},
+            gameData: { showPostit: false, postitNote: '' },
+            headerElement: document.createElement('div'),
+            gameContainer: host,
+            pcMonitor: null,
+            signInTilesInnerHtml: () => '',
+        });
+        try { g.initSignIn(); } catch (e) { /* the wiring after the markup needs the framework; the markup is what is read */ }
+        return host;
+    };
+    const el = run('A <b>trace</b> here.').querySelector('[data-route-info]');
+    assert.ok(el, 'line present');
+    assert.equal(el.getAttribute('role'), 'note');
+    assert.equal(el.textContent, 'A <b>trace</b> here.');
+    assert.equal(el.querySelector('b'), null, 'text, not markup');
+    assert.equal(run().querySelector('[data-route-info]'), null);
+});
