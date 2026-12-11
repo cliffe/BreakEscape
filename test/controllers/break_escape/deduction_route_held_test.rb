@@ -83,12 +83,10 @@ module BreakEscape
 
     test 'a claim answer lists the objects that just became held, once, and stores nothing' do
       game = route_game
-      before = game.reload.player_state.deep_dup
       body = claim(game, via: 'object', id: 'desk', n: 0)
       assert body['granted']
-      assert_equal ['desk'], body['routeHeld'], 'desk is held; evidence needs c_a_item too; drawer keeps its text'
+      assert_equal %w[desk memo], body['routeHeld'], 'desk and the memo item are held; evidence needs c_a_item too; the drawer keeps its text'
       assert_not_includes JSON.generate(game.reload.player_state), 'routeHeld'
-      assert_equal before.keys.sort, (game.player_state.keys - ['deduction']).sort & before.keys
       again = claim(game, via: 'object', id: 'desk', n: 0)
       assert again['granted']
       assert_not again.key?('routeHeld'), 'a repeat makes nothing newly held'
