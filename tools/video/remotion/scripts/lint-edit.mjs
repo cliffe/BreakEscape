@@ -451,7 +451,7 @@ if (edit.theme != null && edit.theme !== 'ca' && edit.theme !== 'cc') E('edit', 
 if (cc) {
   const shots = tl.shots;
   const opens = shots.filter((s) => s.type === 'cc_open'), closes = shots.filter((s) => s.type === 'cc_close');
-  if (opens.length !== 1) E('edit', `a cc edit needs exactly one cc_open shot (the title card), found ${opens.length}`);
+  if (opens.length !== 1 && !(opens.length === 0 && edit.cc && edit.cc.noOpen)) E('edit', `a cc edit needs exactly one cc_open shot (the title card), found ${opens.length}`);
   if (closes.length !== 1) E('edit', `a cc edit needs exactly one cc_close shot (the end card), found ${closes.length}`);
   else if (closes[0].index !== shots.length - 1) E(closes[0].id, 'cc_close must be the last shot');
   if (!edit.cc && !shots.every((s) => s.type === 'gameplay' || s.cc)) W('edit', 'no edit-level cc block: every cc shot needs its own cc ({case, accent, panel, case1, case2})');
@@ -491,7 +491,7 @@ if (ca && edit.kind !== 'preview') { // a catalogue preview (docs/video/CA_PREVI
   const opens = shots.filter((s) => s.type === 'ca_open'), closes = shots.filter((s) => s.type === 'ca_close');
   // edit.kind "product" (the Cyber Aware product trailer, docs/video/scripts/ca_product_trailer_script.md): at most one ca_open (the logo title card), and only as the first shot; the ca_close rule still holds
   if (edit.kind === 'product') { if (opens.length > 1) E(opens[1].id, `a product edit has at most one ca_open shot, found ${opens.length}`); else if (opens[0] && opens[0].index !== 0) E(opens[0].id, 'a product edit allows ca_open only as the first shot'); }
-  else if (opens.length !== 1) E('edit', `a CA edit needs exactly one ca_open shot (the ca-open preset), found ${opens.length}`);
+  else if (opens.length !== 1 && !(opens.length === 0 && edit.cc && edit.cc.noOpen)) E('edit', `a CA edit needs exactly one ca_open shot (the ca-open preset), found ${opens.length}`);
   else if (!coldOpenOk(shots, opens[0].index)) E(opens[0].id, 'ca_open must be the first shot, or follow one cold-open gameplay shot (or that shot plus a hold of the same source, freezeAt set) of at most 5 s in all (one voiced line)');
   if (closes.length !== 1) E('edit', `a CA edit needs exactly one ca_close shot (the ca-close preset), found ${closes.length}`);
   else if (closes[0].index !== shots.length - 1) E(closes[0].id, 'ca_close must be the last shot');
