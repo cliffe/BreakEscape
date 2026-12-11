@@ -261,7 +261,9 @@ Dr. Irina Volkova: So what does the FCA want to see? Our customer checks are com
 // Playtest D1: trust >= 15 is reachable on every opener (professional 15;
 // academic 25+; efficient -5 +10 paperwork +10 research = 15), and a second
 // ask always succeeds, so the passphrase clue can never be lost.
-{irina_trust >= 15 or asked_passwords:
+// Blind-playtest minor m3: the repeat ask no longer succeeds on its own. The
+// rule is one stated threshold (trust 15), and the refusal says how to reach it.
+{irina_trust >= 15:
     ~ irina_trust += 5
     #influence_increased
     ~ wordlist_handed = true
@@ -282,7 +284,7 @@ Dr. Irina Volkova: So what does the FCA want to see? Our customer checks are com
     ~ asked_passwords = true
     Dr. Irina Volkova: I don't know you well enough to hand a visitor our credential data.
 
-    Dr. Irina Volkova: Earn a little trust first. Then we can talk about the backend.
+    Dr. Irina Volkova: Talk to me about the work first. Ask about my research{irina_suspicious and not asked_paperwork: or our procedures}, then ask again.
     -> hub
 }
 
