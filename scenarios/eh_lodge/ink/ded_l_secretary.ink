@@ -23,6 +23,7 @@ VAR siobhan_push_new = 0
 VAR lodge_push_secretary_menon = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_secretary_oduya = 0 // Synced scenario global
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
 VAR lodge_nar_burned = false // Synced scenario global
 VAR lodge_nar_cascade = false // Synced scenario global
@@ -36,6 +37,7 @@ VAR siobhan_burned_noted = false
 VAR siobhan_cold_noted = false
 VAR siobhan_cascade_noted = false
 VAR siobhan_thaw_noted = false
+VAR siobhan_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
 VAR siobhan_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
 VAR siobhan_met = false
 VAR siobhan_tide_noted = false
@@ -90,6 +92,7 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
     Siobhan Doyle: I've said what I'm going to say tonight. Sorry. #delivery: quiet, closed
 - ded_l_secretary_recovered and not siobhan_thaw_noted:
     ~ siobhan_thaw_noted = true
+    ~ siobhan_thaw_caught_n = ded_l_secretary_caught_n
     { not lodge_nar_thaw:
         ~ lodge_nar_thaw = true
         Narrator: A small kindness. They warmed to you a little.
@@ -102,6 +105,10 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
         { not lodge_nar_cool and ded_l_secretary_influence <= -20 and not secretary_catch_only():
             ~ lodge_nar_cool = true
             Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+        }
+        { not lodge_nar_catch and ded_l_secretary_influence <= -20 and secretary_catch_only():
+            ~ lodge_nar_catch = true
+            Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
         }
         Siobhan Doyle: I'd rather have a bit less attention tonight, if that's all right. #delivery: wary, polite
     - else:
@@ -264,4 +271,4 @@ Siobhan Doyle: Close the door on your way out. The reader logs it either way. #e
 
 // True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
 === function secretary_catch_only()
-~ return ded_l_secretary_caught_n > 0 and not (ded_l_secretary_menon_refused or ded_l_secretary_oduya_refused or ded_l_secretary_cascade_heard)
+~ return ded_l_secretary_caught_n > siobhan_thaw_caught_n and not (ded_l_secretary_menon_refused or ded_l_secretary_oduya_refused or ded_l_secretary_cascade_heard)

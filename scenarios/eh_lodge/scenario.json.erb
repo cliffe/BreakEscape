@@ -1239,6 +1239,13 @@
                 "host": "Desk keyboard",
                 "note": "Recorded by a keylogger clipped behind the keyboard, when the screen was unlocked."
               }
+            },
+            {
+              "_comment": "MCI G m: the machine catch (item_unlocked, owner not away) was silent; the owner now says so, like the phone bark. Appended last so mapping indices stay stable.",
+              "eventPattern": "item_unlocked",
+              "condition": "data.itemId === \"lodge_av_laptop\" && !globalVars.lodge_away_ded_l_menon",
+              "cooldown": 30000,
+              "bark": "Hey, that's my laptop. Leave it alone."
             }
           ]
         }
@@ -2747,6 +2754,13 @@
                 "host": "Desk keyboard",
                 "note": "Recorded by a keylogger clipped behind the keyboard, when the screen was unlocked."
               }
+            },
+            {
+              "_comment": "MCI G m: the machine catch (item_unlocked, owner not away) was silent; the owner now says so, like the phone bark. Appended last so mapping indices stay stable.",
+              "eventPattern": "item_unlocked",
+              "condition": "data.itemId === \"lodge_siobhan_pc\" && !globalVars.lodge_away_ded_l_secretary",
+              "cooldown": 30000,
+              "bark": "Excuse me. That's my PC."
             }
           ]
         }
@@ -6119,6 +6133,7 @@ CREDITS
     "lodge_nar_burned": false,
     "lodge_nar_cascade": false,
     "lodge_nar_thaw": false,
+    "lodge_nar_catch": false,
     "lodge_nar_push_ok": false,
     "lodge_nar_hs_heard": false,
     "deduction_closed": false,

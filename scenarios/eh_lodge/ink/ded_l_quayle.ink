@@ -54,6 +54,7 @@ VAR quayle_push_new = 0
 VAR lodge_push_quayle_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_quayle_gossip = 0 // Synced scenario global
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
 VAR lodge_nar_burned = false // Synced scenario global
 VAR lodge_nar_cascade = false // Synced scenario global
@@ -66,6 +67,7 @@ VAR quayle_burned_noted = false
 VAR quayle_cold_noted = false
 VAR quayle_cascade_noted = false
 VAR quayle_thaw_noted = false
+VAR quayle_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
 VAR quayle_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
 VAR ded_l_quayle_named = false
 VAR se_intel_lodge_quayle_have_1 = false // Synced scenario global
@@ -164,6 +166,7 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
     Prof. Harriet Quayle: I've said all I mean to say to you tonight. #delivery: cold
 - ded_l_quayle_recovered and not quayle_thaw_noted:
     ~ quayle_thaw_noted = true
+    ~ quayle_thaw_caught_n = ded_l_quayle_caught_n
     { not lodge_nar_thaw:
         ~ lodge_nar_thaw = true
         Narrator: A small kindness. They warmed to you a little.
@@ -184,6 +187,10 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
         { not lodge_nar_cool and ded_l_quayle_influence <= -20 and not quayle_catch_only():
             ~ lodge_nar_cool = true
             Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+        }
+        { not lodge_nar_catch and ded_l_quayle_influence <= -20 and quayle_catch_only():
+            ~ lodge_nar_catch = true
+            Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
         }
         Prof. Harriet Quayle: I'd prefer a little less attention, if it's all the same to you. #delivery: cool and clipped
     - else:
@@ -751,4 +758,4 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 
 // True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
 === function quayle_catch_only()
-~ return ded_l_quayle_caught_n > 0 and not (ded_l_quayle_show_refused or ded_l_quayle_gossip_refused or ded_l_quayle_cascade_heard)
+~ return ded_l_quayle_caught_n > quayle_thaw_caught_n and not (ded_l_quayle_show_refused or ded_l_quayle_gossip_refused or ded_l_quayle_cascade_heard)

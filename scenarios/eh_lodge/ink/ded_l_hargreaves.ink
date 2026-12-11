@@ -48,6 +48,7 @@ VAR hargreaves_push_new = 0
 VAR lodge_push_hargreaves_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_hargreaves_gossip = 0 // Synced scenario global
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
 VAR lodge_nar_burned = false // Synced scenario global
 VAR lodge_nar_cascade = false // Synced scenario global
@@ -61,6 +62,7 @@ VAR hargreaves_burned_noted = false
 VAR hargreaves_cold_noted = false
 VAR hargreaves_cascade_noted = false
 VAR hargreaves_thaw_noted = false
+VAR hargreaves_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
 VAR hargreaves_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
 VAR ded_l_hargreaves_named = false
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
@@ -157,6 +159,7 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
     Mei Lin Hargreaves: I've said everything I'm going to say tonight. Sorry. #delivery: quiet, closed
 - ded_l_hargreaves_recovered and not hargreaves_thaw_noted:
     ~ hargreaves_thaw_noted = true
+    ~ hargreaves_thaw_caught_n = ded_l_hargreaves_caught_n
     { not lodge_nar_thaw:
         ~ lodge_nar_thaw = true
         Narrator: A small kindness. They warmed to you a little.
@@ -177,6 +180,10 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
         { not lodge_nar_cool and ded_l_hargreaves_influence <= -20 and not hargreaves_catch_only():
             ~ lodge_nar_cool = true
             Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+        }
+        { not lodge_nar_catch and ded_l_hargreaves_influence <= -20 and hargreaves_catch_only():
+            ~ lodge_nar_catch = true
+            Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
         }
         Mei Lin Hargreaves: Could you maybe give me a bit of space? Please? #delivery: nervous, polite
     - else:
@@ -745,4 +752,4 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 
 // True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
 === function hargreaves_catch_only()
-~ return ded_l_hargreaves_caught_n > 0 and not (ded_l_hargreaves_show_refused or ded_l_hargreaves_gossip_refused or ded_l_hargreaves_cascade_heard)
+~ return ded_l_hargreaves_caught_n > hargreaves_thaw_caught_n and not (ded_l_hargreaves_show_refused or ded_l_hargreaves_gossip_refused or ded_l_hargreaves_cascade_heard)

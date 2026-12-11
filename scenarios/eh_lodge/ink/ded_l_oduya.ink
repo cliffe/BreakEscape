@@ -46,6 +46,7 @@ VAR oduya_push_new = 0
 VAR lodge_push_oduya_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_oduya_gossip = 0 // Synced scenario global
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
 VAR lodge_nar_burned = false // Synced scenario global
 VAR lodge_nar_cascade = false // Synced scenario global
@@ -59,6 +60,7 @@ VAR oduya_burned_noted = false
 VAR oduya_cold_noted = false
 VAR oduya_cascade_noted = false
 VAR oduya_thaw_noted = false
+VAR oduya_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
 VAR oduya_went_cold = false // This conversation only: a push just took them to Cold, before the global has synced back
 VAR ded_l_oduya_named = false
 VAR se_intel_lodge_oduya_online = false // Synced scenario global
@@ -153,6 +155,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
     Delphine Oduya: I've said all I mean to say to you tonight. #delivery: cool, closed
 - ded_l_oduya_recovered and not oduya_thaw_noted:
     ~ oduya_thaw_noted = true
+    ~ oduya_thaw_caught_n = ded_l_oduya_caught_n
     { not lodge_nar_thaw:
         ~ lodge_nar_thaw = true
         Narrator: A small kindness. They warmed to you a little.
@@ -173,6 +176,10 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
         { not lodge_nar_cool and ded_l_oduya_influence <= -20 and not oduya_catch_only():
             ~ lodge_nar_cool = true
             Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+        }
+        { not lodge_nar_catch and ded_l_oduya_influence <= -20 and oduya_catch_only():
+            ~ lodge_nar_catch = true
+            Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
         }
         Delphine Oduya: I'd prefer a little less attention, if it's all the same to you. #delivery: dry, pointed
     - else:
@@ -738,4 +745,4 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 
 // True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
 === function oduya_catch_only()
-~ return ded_l_oduya_caught_n > 0 and not (ded_l_oduya_show_refused or ded_l_oduya_gossip_refused or ded_l_oduya_cascade_heard)
+~ return ded_l_oduya_caught_n > oduya_thaw_caught_n and not (ded_l_oduya_show_refused or ded_l_oduya_gossip_refused or ded_l_oduya_cascade_heard)

@@ -46,6 +46,7 @@ VAR wrona_push_new = 0
 VAR lodge_push_wrona_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_wrona_gossip = 0 // Synced scenario global
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
 VAR lodge_nar_burned = false // Synced scenario global
 VAR lodge_nar_cascade = false // Synced scenario global
@@ -58,6 +59,7 @@ VAR wrona_burned_noted = false
 VAR wrona_cold_noted = false
 VAR wrona_cascade_noted = false
 VAR wrona_thaw_noted = false
+VAR wrona_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
 VAR wrona_went_cold = false // This conversation only: a push just took him to Cold, before the global has synced back
 VAR ded_l_wrona_named = false
 VAR se_intel_lodge_wrona_have_1 = false
@@ -155,6 +157,7 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
     Tomasz Wrona: I have said what I will say tonight. I am sorry. #delivery: quiet, closed
 - ded_l_wrona_recovered and not wrona_thaw_noted:
     ~ wrona_thaw_noted = true
+    ~ wrona_thaw_caught_n = ded_l_wrona_caught_n
     { not lodge_nar_thaw:
         ~ lodge_nar_thaw = true
         Narrator: A small kindness. They warmed to you a little.
@@ -175,6 +178,10 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
         { not lodge_nar_cool and ded_l_wrona_influence <= -20 and not wrona_catch_only():
             ~ lodge_nar_cool = true
             Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+        }
+        { not lodge_nar_catch and ded_l_wrona_influence <= -20 and wrona_catch_only():
+            ~ lodge_nar_catch = true
+            Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
         }
         Tomasz Wrona: I would like a little less attention tonight, if you do not mind. #delivery: wary, polite
     - else:
@@ -739,4 +746,4 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 
 // True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
 === function wrona_catch_only()
-~ return ded_l_wrona_caught_n > 0 and not (ded_l_wrona_show_refused or ded_l_wrona_gossip_refused or ded_l_wrona_cascade_heard)
+~ return ded_l_wrona_caught_n > wrona_thaw_caught_n and not (ded_l_wrona_show_refused or ded_l_wrona_gossip_refused or ded_l_wrona_cascade_heard)

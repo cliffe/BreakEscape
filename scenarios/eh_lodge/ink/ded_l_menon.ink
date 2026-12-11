@@ -47,6 +47,7 @@ VAR menon_push_new = 0
 VAR lodge_push_menon_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_menon_gossip = 0 // Synced scenario global
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
 VAR lodge_nar_burned = false // Synced scenario global
 VAR lodge_nar_cascade = false // Synced scenario global
@@ -60,6 +61,7 @@ VAR menon_burned_noted = false
 VAR menon_cold_noted = false
 VAR menon_cascade_noted = false
 VAR menon_thaw_noted = false
+VAR menon_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
 VAR menon_went_cold = false // This conversation only: a push just took them to Cold, before the global has synced back
 VAR ded_l_menon_named = false
 VAR se_intel_lodge_menon_online = false // Synced scenario global
@@ -154,6 +156,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
     Ravi Menon: I've said what I'm going to say tonight. Sorry. #delivery: quiet, closed
 - ded_l_menon_recovered and not menon_thaw_noted:
     ~ menon_thaw_noted = true
+    ~ menon_thaw_caught_n = ded_l_menon_caught_n
     { not lodge_nar_thaw:
         ~ lodge_nar_thaw = true
         Narrator: A small kindness. They warmed to you a little.
@@ -174,6 +177,10 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
         { not lodge_nar_cool and ded_l_menon_influence <= -20 and not menon_catch_only():
             ~ lodge_nar_cool = true
             Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+        }
+        { not lodge_nar_catch and ded_l_menon_influence <= -20 and menon_catch_only():
+            ~ lodge_nar_catch = true
+            Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
         }
         Ravi Menon: I'd rather have a bit less attention tonight, if that's all right. #delivery: wary, polite
     - else:
@@ -742,4 +749,4 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 
 // True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
 === function menon_catch_only()
-~ return ded_l_menon_caught_n > 0 and not (ded_l_menon_show_refused or ded_l_menon_gossip_refused or ded_l_menon_cascade_heard)
+~ return ded_l_menon_caught_n > menon_thaw_caught_n and not (ded_l_menon_show_refused or ded_l_menon_gossip_refused or ded_l_menon_cascade_heard)

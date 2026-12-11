@@ -83,7 +83,13 @@ test('the real scenario has the 15 catch triggers and no mapping or trigger writ
         assert.equal(t.once, false, id);
         assert.deepEqual(t.actions, [{ type: 'influence', npc: t.actions[0].npc, delta: -20, reason: 'caught', window: 60, cap: 2, oneStage: true }], id);
     }
-    assert.ok(!/_wary": true/.test(JSON.stringify(lodge.rooms)), 'no eventMapping sets wary');
+    // JSON.stringify writes no space after the colon; walk every setGlobal block as well as the raw text
+    for (const [label, part] of [['rooms', lodge.rooms], ['triggers', lodge.triggers]]) {
+        const text = JSON.stringify(part);
+        assert.ok(!/_wary":true/.test(text), `${label}: nothing writes a wary flag to true`);
+        assert.ok(!/"global":"[a-z_]*_wary"/.test(text), `${label}: no setGlobal block names a wary flag`);
+    }
+    assert.ok(/_wary":true/.test('{"ded_l_x_wary":true}'), 'the pattern matches what JSON.stringify writes');
 });
 
 test('a deliberate pick in view: -20, Cool, the band sets wary, one catch counted', () => {
@@ -115,7 +121,7 @@ test('a second catch inside 60 s moves nothing; one after it counts; the third i
     assert.equal(inf(t, 'ded_l_oduya'), -40, 'the third catch moves nothing');
 });
 
-test('one catch never moves an NPC more than one stage: -35 to Cold (-55), a Friendly -90 start never skips Cool and Cold', () => {
+test('one catch never moves an NPC more than one stage: -35 to Cold (-55), a -70 action from 0 stops at -39, short of Cold', () => {
     const a = setup({ saved: { ded_l_wrona_influence: -35 } });
     a.dispatcher.emit('npc_caught_at_post:ded_l_wrona', { npcId: 'ded_l_wrona' });
     assert.equal(inf(a, 'ded_l_wrona'), -55, 'Cool to Cold, no further');
@@ -150,6 +156,7 @@ test('the post catch prices the same, for all six owners including Siobhan', () 
 
 test('a machine entry with the owner at their post is a catch; with the owner away, or a tap that only opens the examine panel, it moves nothing', () => {
     const machines = [['oduya', 'lodge_oduya_phone'], ['hargreaves', 'lodge_hargreaves_phone'], ['menon', 'lodge_av_laptop'], ['secretary', 'lodge_siobhan_pc']];
+    const realName = { oduya: "Oduya's phone", hargreaves: "Hargreaves's phone" };
     for (const [s, item] of machines) {
         const t = setup();
         t.dispatcher.emit('item_unlocked', { itemId: item, method: 'pin' });
@@ -158,16 +165,29 @@ test('a machine entry with the owner at their post is a catch; with the owner aw
         away.dispatcher.emit('item_unlocked', { itemId: item, method: 'pin' });
         assert.equal(inf(away, `ded_l_${s}`), 0, `${s}: owner away`);
         const tap = setup();
-        for (let i = 0; i < 5; i++) tap.dispatcher.emit('object_interacted', { objectName: lodge.rooms ? `${s}'s phone` : '', objectType: 'phone', roomId: 'x' });
+        // The real tap names, and the real phone bark mappings: a tap fires a bark only, never an influence or a global write
+        for (let i = 0; i < 5; i++) tap.dispatcher.emit('object_interacted', { objectName: realName[s] || 'AV laptop', objectType: 'phone', roomId: 'x' });
         assert.equal(inf(tap, `ded_l_${s}`), 0, `${s}: a passive tap moves nothing`);
         assert.equal(tap.g[`ded_l_${s}_wary`], false, `${s}: and sets no wary`);
+    }
+    const npcs = Object.values(lodge.rooms).flatMap(room => room.npcs || []);
+    const phoneMaps = npcs.flatMap(n => (n.eventMappings || []).filter(m => m.eventPattern === 'object_interacted' && /phone/.test(m.condition || '')));
+    assert.ok(phoneMaps.length >= 2, 'both phone tap mappings found');
+    for (const m of phoneMaps) assert.deepEqual(Object.keys(m).filter(k => !['_comment', 'eventPattern', 'condition', 'cooldown', 'bark'].includes(k)), [], 'a phone tap mapping is a bark only');
+    // The new machine barks: one per laptop and PC, a bark only, on the same item and the same not-away condition
+    for (const [s, item] of [['menon', 'lodge_av_laptop'], ['secretary', 'lodge_siobhan_pc']]) {
+        const owner = npcs.find(n => n.id === `ded_l_${s}`);
+        const last = owner.eventMappings[owner.eventMappings.length - 1];
+        assert.equal(last.eventPattern, 'item_unlocked', `${s}: the machine bark is the last mapping`);
+        assert.ok(last.condition.includes(item) && last.condition.includes(`lodge_away_ded_l_${s}`), `${s}: same item and away flag`);
+        assert.ok(typeof last.bark === 'string' && last.bark.length > 0 && !last.actions && !last.setGlobal, `${s}: a bark only`);
     }
     const other = setup();
     other.dispatcher.emit('item_unlocked', { itemId: 'lodge_key_safe', method: 'pin' });
     for (const s of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves', 'secretary']) assert.equal(inf(other, `ded_l_${s}`), 0, `the key safe is nobody's machine (${s})`);
 });
 
-test('a wrong accusation sets the target to Burned (and only the target), whatever their stage', () => {
+test('a wrong accusation sets the target to Burned, whatever their stage; the cascade moves the friend one stage and never Kwame', () => {
     for (const s of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
         const list = lodge.social.deduction.stakes.suspects[`ded_l_${s}`].onWrongGuilty;
         const act = list.find(a => a.type === 'influence');
@@ -178,5 +198,17 @@ test('a wrong accusation sets the target to Burned (and only the target), whatev
             assert.equal(inf(t, `ded_l_${s}`), -60, `${s} from ${start}`);
             assert.equal(t.g[`ded_l_${s}_burned`], true, `${s} from ${start}: burned`);
         }
+        const friend = lodge.social.characters[`ded_l_${s}`].friend;
+        assert.ok(friend && friend !== 'ded_l_barman', `${s}: has a friend that is not Kwame (${friend})`);
+        const f = setup();
+        quiet(() => f.service.applyAction(act, {}));
+        assert.equal(inf(f, friend), -20, `${s}: the friend (${friend}) drops one stage`);
+        assert.equal(f.g[`${friend}_cascade_heard`], true, `${s}: the friend heard`);
+        assert.equal(f.g[`${friend}_burned`], false, `${s}: the friend is not burned`);
+        assert.equal(inf(f, 'ded_l_barman'), 0, `${s}: Kwame never moves`);
+        const low = setup({ saved: { [`${friend}_influence`]: -45 } });
+        quiet(() => low.service.applyAction(act, {}));
+        assert.equal(inf(low, friend), -59, `${s}: the cascade is clamped short of Burned (${friend})`);
+        assert.equal(low.g[`${friend}_burned`], false, `${s}: ${friend} still not burned`);
     }
 });
