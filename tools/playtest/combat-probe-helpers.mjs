@@ -108,3 +108,29 @@ export function tallyRings(windups, waves) {
   }
   return { ringsSeen, ringsTaken, ringsAvoided, windups: open.length };
 }
+
+/**
+ * Fight time runs from the first engagement: the player's first punch, the first punch that lands on the target, or the first hit the player takes.
+ * `mark` returns the engagement time already held, or `now` when there is none and `engaged` is true.
+ */
+export function markEngaged(held, now, engaged) {
+  if (held != null) return held;
+  return engaged ? now : null;
+}
+
+/** Fight time (ms) from the first engagement to `endAt`, or null when the fight never began. Walk-in time is not counted. */
+export function fightTimeMs(engagedAt, endAt) {
+  if (engagedAt == null || !Number.isFinite(engagedAt) || !Number.isFinite(endAt)) return null;
+  return Math.max(0, Math.round(endAt - engagedAt));
+}
+
+/**
+ * --reveal: the hidden hostiles to reveal through the game's own action. On the first load of a fight, and again after a Respawn reload
+ * (a reveal made through applyActions is a client action: it reaches the saved state only on the next sync, so a Respawn that
+ * lands before that comes back with the foes still hidden). Revealing a foe that is already revealed changes nothing.
+ */
+export function revealPlan({ ids, reuseGame, afterRespawn }) {
+  const list = (ids || []).filter((id) => typeof id === 'string' && id);
+  if (!list.length) return [];
+  return afterRespawn || !reuseGame ? list : [];
+}

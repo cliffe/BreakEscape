@@ -46,7 +46,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
-import { ringAvoiding, ringPlan, ringPhase, nearestTarget, shouldRestart, hpDamageTo, addTargetSlice, tallyRings } from './combat-probe-helpers.mjs';
+import { ringAvoiding, ringPlan, ringPhase, nearestTarget, shouldRestart, hpDamageTo, addTargetSlice, tallyRings, markEngaged, fightTimeMs, revealPlan } from './combat-probe-helpers.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -236,9 +236,11 @@ async function blockDown() { if (touch) { const p = await blockPoint(); if (p) a
 async function blockUp() { if (touch) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).catch(() => {}); else await page.keyboard.up('q').catch(() => {}); }
 async function tapQ(ms = 80) { if (qDown) return; qDown = true; await blockDown(); setTimeout(async () => { await blockUp(); qDown = false; }, ms); }
 let fDown = false;
+let engagedAtMs = null; // first engagement of the current fight (Date.now()): first punch, first landed hit or first hit taken; reset per fight
 const punchPoint = () => page.evaluate(() => { const r = document.getElementById('hud-punch-button')?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; });
 async function pressF() {
   if (fDown) return; fDown = true;
+  engagedAtMs = markEngaged(engagedAtMs, Date.now(), true);
   if (touch && punchTouch) {
     // A real touch on the Punch button. Its own touch id (1), so a held Block touch (id 0) is not lifted by it.
     const p = await punchPoint();
@@ -257,12 +259,16 @@ function humanLatency(run, recId) {
   return Math.max(150, Math.min(350, 250 + z * 50));
 }
 
+// --reveal: through the game's own reveal_hostiles action; run on the first load and again after each Respawn reload
+async function revealHidden(ids) {
+  if (!ids.length) return;
+  console.error('reveal', JSON.stringify(await page.evaluate((list) => { window.applyActions([{ type: 'reveal_hostiles', npcs: list }]); return list; }, ids)));
+  await page.waitForTimeout(1500);
+}
+
 async function fight(npcId, policy, run = 0, reuseGame = null) {
   const gid = reuseGame || await openGame();
-  if (!reuseGame && revealIds.length) {
-    console.error('reveal', JSON.stringify(await page.evaluate((ids) => { window.applyActions([{ type: 'reveal_hostiles', npcs: ids }]); return ids; }, revealIds)));
-    await page.waitForTimeout(1500);
-  }
+  await revealHidden(revealPlan({ ids: revealIds, reuseGame, afterRespawn: false }));
   // Group fights (--chain): the counters, KO times and damage are tracked per NPC for the whole group from the first frame, in the page, so an NPC that
   // is cleaved down by the first target's punches keeps its real KO time and the swings it made meanwhile, and a hit is charged to whoever struck it.
   // (Resetting a chain member's counters when its own fight starts, and charging the HP lost to whichever fight was running, were slice 6's m2.)
@@ -320,7 +326,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     requestAnimationFrame(tick);
   }, npcId);
   const first = await look(npcId);
-  const t0 = Date.now(); let startHp = first.pHp;
+  const t0 = Date.now(); let startHp = first.pHp; engagedAtMs = null;
   const res = { npcId, policy, game: gid, sprite: first.sprite, stoppedBecause: 'duration', playerDamage: 0, punchesLanded: 0, swingsSeen: 0, timeToKoMs: null };
   // Dagon slice state: the current target (--retarget nearest), per-target time and damage, restarts (--restart-on-ko), the ring step-out in hand
   let target = npcId, lastPHp = first.pHp, lastSliceAt = t0, restarts = 0, bankedDamage = 0, ringSeen = 0, ringAct = null;
@@ -337,6 +343,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     const now = Date.now();
     let s = await look(target);
     // Per-target time and the player damage taken since the last loop, charged to the target of that slice
+    if (s.pHp != null && lastPHp != null && s.pHp < lastPHp) engagedAtMs = markEngaged(engagedAtMs, now, true);
     if (s.pHp != null) { addTargetSlice(perTarget, target, now - lastSliceAt, Math.max(0, (lastPHp ?? s.pHp) - s.pHp)); lastPHp = s.pHp; }
     lastSliceAt = now;
     if (retarget === 'nearest') {
@@ -367,6 +374,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
         try { await btn.waitFor({ state: 'visible', timeout: 20000 }); } catch (e) { res.stoppedBecause = 'no-respawn-button'; break; }
         await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 }), btn.click()]);
         await afterLoad();
+        await revealHidden(revealPlan({ ids: revealIds, reuseGame, afterRespawn: true }));
         if (enterRoom) console.error('enterRoom', JSON.stringify(await page.evaluate(async (r) => { const x = await window.__test.enterRoom(r, { timeoutMs: 60000 }); return { ok: x?.ok ?? null, reason: x?.reason ?? null, room: window.currentPlayerRoom }; }, enterRoom).catch((e) => String(e))));
         if (walkFirst) await page.evaluate((id) => window.__test.moveToNear(id, { timeoutMs: 40000 }).catch(() => null), npcId);
         await page.evaluate((id) => { window.__test.combat.observe?.(id); window.__cueSeen = null; const tick = () => { const rec = window.npcCombat?.attackRecord?.(id); if (rec && window.attackTelegraph?.isCue?.(id) && window.__cueSeen?.id !== rec.id) window.__cueSeen = { id: rec.id, t: performance.now() }; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }, npcId);
@@ -381,7 +389,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     const adj = dist <= ADJ + 12;
     if (adj) { adjacentSeen = true; adjacentMs += now - lastTick; }
     lastTick = now;
-    if (lastNpcHp != null && s.nHp != null && s.nHp < lastNpcHp) { res.punchesLanded++; lastLandedAt = now; }
+    if (lastNpcHp != null && s.nHp != null && s.nHp < lastNpcHp) { res.punchesLanded++; lastLandedAt = now; engagedAtMs = markEngaged(engagedAtMs, now, true); }
     lastNpcHp = s.nHp;
     const attacking = s.phase !== null;
     // Facing: a player arriving by the bridge's walk may face away. When adjacent with no hit landed for 1.5 s (and no swing to dodge), tap the arrow toward the NPC (a real key press) so the punches face it
@@ -557,6 +565,9 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   res.fps = lastThrottle?.after ?? null; // game steps per second under the throttle (the rAF rate stays near 60)
   res.rafFps = obs.fps;
   res.elapsedMs = Date.now() - t0;
+  res.engagedAtMs = engagedAtMs == null ? null : engagedAtMs - t0;   // when the fight began, from the start of the run (the walk in)
+  res.fightMs = fightTimeMs(engagedAtMs, Date.now());             // elapsedMs less the walk in: the fight time the gates read
+  res.fightToKoMs = !res.fromGroupTracker && res.timeToKoMs != null && engagedAtMs != null ? Math.max(0, res.timeToKoMs - (engagedAtMs - t0)) : null;
   res.adjacentMs = adjacentMs;
   res.swingsPerMinAdjacent = adjacentMs > 2000 ? Math.round(((obs.counters?.started ?? res.swingsSeen) / (adjacentMs / 60000)) * 10) / 10 : null;
   console.log(JSON.stringify({ ...res, counters: undefined }), JSON.stringify(res.counters));

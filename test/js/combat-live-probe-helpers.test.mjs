@@ -122,3 +122,41 @@ test('the step-out holds real arrow keys; no bridge shortcut moves the player th
   assert.ok(block.includes('setHeld(new Set(ringAct.plan.keys))'));
   assert.ok(!/moveTo|teleport|player\.setPosition|\.x = /.test(block));
 });
+
+test('markEngaged keeps the first engagement; fightTimeMs counts from it and not from the walk in', () => {
+  assert.equal(H.markEngaged(null, 5000, false), null);
+  assert.equal(H.markEngaged(null, 5000, true), 5000);
+  assert.equal(H.markEngaged(5000, 9000, true), 5000);
+  assert.equal(H.fightTimeMs(5000, 65000), 60000);
+  assert.equal(H.fightTimeMs(null, 65000), null);
+  assert.equal(H.fightTimeMs(70000, 65000), 0);
+});
+
+test('the probe records the fight time from first engagement beside the walk-in-inclusive time', () => {
+  assert.match(probe, /res\.elapsedMs = Date\.now\(\) - t0/);
+  assert.match(probe, /res\.fightMs = fightTimeMs\(engagedAtMs, Date\.now\(\)\)/);
+  assert.match(probe, /res\.engagedAtMs = /);
+  assert.match(probe, /res\.fightToKoMs = /);
+  // all three engagement points mark it: a punch press, a landed hit on the target, a hit taken
+  assert.match(probe, /async function pressF\(\) \{\n  if \(fDown\) return; fDown = true;\n  engagedAtMs = markEngaged\(engagedAtMs, Date\.now\(\), true\);/);
+  assert.match(probe, /s\.nHp < lastNpcHp\) \{ res\.punchesLanded\+\+; lastLandedAt = now; engagedAtMs = markEngaged/);
+  assert.match(probe, /s\.pHp < lastPHp\) engagedAtMs = markEngaged/);
+});
+
+test('revealPlan reveals on a first load and after a Respawn reload, not on a reused game, and never an empty list', () => {
+  assert.deepEqual(H.revealPlan({ ids: ['a', 'b'], reuseGame: null, afterRespawn: false }), ['a', 'b']);
+  assert.deepEqual(H.revealPlan({ ids: ['a'], reuseGame: 'g1', afterRespawn: false }), []);
+  assert.deepEqual(H.revealPlan({ ids: ['a'], reuseGame: 'g1', afterRespawn: true }), ['a']);
+  assert.deepEqual(H.revealPlan({ ids: ['a'], reuseGame: null, afterRespawn: true }), ['a']);
+  assert.deepEqual(H.revealPlan({ ids: [], reuseGame: null, afterRespawn: true }), []);
+  assert.deepEqual(H.revealPlan({ ids: ['', 'a'], reuseGame: null, afterRespawn: false }), ['a']);
+});
+
+test('the probe re-applies --reveal after the Respawn reload, before it re-enters the room', () => {
+  const i = probe.indexOf('afterRespawn: true');
+  assert.ok(i > 0, 'revealPlan afterRespawn call');
+  const block = probe.slice(probe.lastIndexOf('await afterLoad();', i), i + 400);
+  assert.match(block, /await revealHidden\(revealPlan\(\{ ids: revealIds, reuseGame, afterRespawn: true \}\)\);\n\s+if \(enterRoom\)/);
+  assert.match(probe, /await revealHidden\(revealPlan\(\{ ids: revealIds, reuseGame, afterRespawn: false \}\)\);/);
+  assert.match(probe, /type: 'reveal_hostiles', npcs: list/);
+});
