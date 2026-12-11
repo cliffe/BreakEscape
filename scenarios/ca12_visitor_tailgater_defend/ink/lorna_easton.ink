@@ -12,6 +12,8 @@ VAR episode_e12_visitor_tailgater_defend_defend_complete = false
 VAR kit_key_caught = false
 VAR hub_quiet = false
 VAR ca12d_v6_done = false
+// Synced scenario global: set when the learner starts the kiosk (the desk round has begun).
+VAR ca12d_desk_started = false
 // Synced scenario global (the M1 fail-safe timer ca12d_t_v1_log writes "-" to it too)
 VAR ca12d_v1_flags = ""
 VAR ca12d_v1_verdict = ""
@@ -78,8 +80,12 @@ VAR lg6 = ""
         { ca12d_v1_verdict != "" || ca12d_v2_verdict != "" || ca12d_v3_verdict != "" || ca12d_v4_verdict != "" || ca12d_v5_verdict != "" || ca12d_v6_verdict != "":
             Lorna Easton: Carry on, I've got the log.
         - else:
-            Lorna Easton: You're on reception with me this morning. Visitors come to the desk or through the side door.
-            Lorna Easton: Start at the kiosk, and the first visitor will be along shortly. Talk to each one, and I'll keep the visitor log.
+            { ca12d_desk_started:
+                Lorna Easton: The first visitor will be along shortly. Talk to each one, and I'll keep the visitor log.
+            - else:
+                Lorna Easton: You're on reception with me this morning. Visitors come to the desk or through the side door.
+                Lorna Easton: Start at the kiosk, and the first visitor will be along shortly. Talk to each one, and I'll keep the visitor log.
+            }
         }
         }
     }

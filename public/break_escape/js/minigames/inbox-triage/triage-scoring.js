@@ -734,7 +734,7 @@ export function genuineFeedbackText(fb, { detail = false, strings = null } = {})
             const all = groups.size === 1 && items.length === realTotal && items.length > 1;
             trustedSentences.push(`You ${verb} ${these(items.length, all)}: ${names(items)}.`);
         }
-        sentences.push(`Right call. ${trustedSentences.join(' ')}`);
+        sentences.push(`${pick('trustedLead', 'Right call.')} ${trustedSentences.join(' ')}`);
     }
     if (checked.length) {
         const all = checked.length === realTotal && checked.length > 1;
