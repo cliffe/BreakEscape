@@ -20,7 +20,8 @@ import { resolveFightStyle, restAfterSwing, blockedDamage } from '../../public/b
 import { evaluateActionCondition } from '../../public/break_escape/js/utils/global-condition.js';
 import { hostileMayChase, resolveChaseRange } from '../../public/break_escape/js/systems/npc-chase-leash.js';
 import { resolveObjectField } from '../../public/break_escape/js/utils/conditional-text.js';
-import { neighbourValues, CONE_SHARE } from './helpers/glancing-cycle-sim.mjs';
+import { neighbourValues, CONE_SHARE, cell } from './helpers/glancing-cycle-sim.mjs';
+import { resolveWorkingHostile } from '../../public/break_escape/js/systems/hostile-phases.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 // The ERB is rendered as the game builds it (real ERB through /usr/bin/ruby), so the scenario's `doom_start` and
@@ -528,7 +529,7 @@ test('O1 flip: solved_wave = false drops the dim tier\'s areaAttack and nothing 
 });
 test('every hostile in the undercroft is hidden, named by role, and revealed only by an onClose row or a finale stage trigger (the fed stage by its scene)', () => {
     const hostiles = npcsOf('lodge_undercroft');
-    assert.equal(hostiles.length, 14, 'ten hostiles, the three deep ones and the fed stage');
+    assert.equal(hostiles.length, 15, 'ten hostiles, the three deep ones, the fed stage and the stands tier\'s phase add');
     const fedNpc = hostiles.find((n) => n.id === 'ded_l_manifest_fed');
     assert.equal(fedNpc.displayName, 'Father Dagon in full flood');
     assert.equal(fedNpc.behavior.hostile, undefined, 'the fed stage is not hostile (route a)');
@@ -539,12 +540,17 @@ test('every hostile in the undercroft is hidden, named by role, and revealed onl
     for (const n of hostiles) {
         assert.equal(n.behavior.initiallyHidden, true, n.id);
         if (n === fedNpc) { assert.ok(!fromClose.has(n.id) && !fromStage.has(n.id), 'the fed stage\'s one way in is t_lodge_fed_scene'); continue; }
+        if (n.id === 'ded_l_dagon_add') { // combat slice 7: raised once by the stands tier's phase 2 (t_lodge_dagon_add), by neither Finish nor a stage
+            assert.ok(!fromClose.has(n.id) && !fromStage.has(n.id), 'the add comes from its own trigger');
+            assert.deepEqual(sc.triggers.filter((t) => JSON.stringify(t.actions).includes(n.id)).map((t) => t.id), ['t_lodge_dagon_add']);
+            continue;
+        }
         assert.ok(fromClose.has(n.id) !== fromStage.has(n.id), `${n.id} has exactly one way in (onClose or a stage)`);
         assert.equal(fromStage.has(n.id), /robed_figure|backfire|deep/.test(n.id), `${n.id}: the figures and the deep ones are staged, the doormen and the Dreamer come at Finish`);
         assert.match(n.displayName, /^(Robed doorman|One of the circle|A deep one|The shadow of Dagon|Dagon|Dagon of the Deep|Father Dagon)$/, 'no suspect name on a hostile (DL32(b))');
     }
     // nothing else reveals them: no ink tag, no other list
-    const rest = JSON.stringify({ ...sc, triggers: sc.triggers.filter((t) => !STAGE.test(t.id) && t.id !== 't_lodge_fed_scene'), social: { ...sc.social, deduction: { ...sc.social.deduction, stakes: { ...sc.social.deduction.stakes, onClose: [] } } } });
+    const rest = JSON.stringify({ ...sc, triggers: sc.triggers.filter((t) => !STAGE.test(t.id) && t.id !== 't_lodge_fed_scene' && t.id !== 't_lodge_dagon_add'), social: { ...sc.social, deduction: { ...sc.social.deduction, stakes: { ...sc.social.deduction.stakes, onClose: [] } } } });
     assert.ok(!/reveal_hostiles/.test(rest));
     // the tide gate and the aim
     const gate = sc.rooms.lodge_undercroft.objects.find((o) => o.id === 'lodge_tide_gate');
@@ -759,7 +765,7 @@ test('worst-case fallbacks: every switch renders, defaults match the plan, and e
     assert.deepEqual(rowsOf(old).filter((id) => /doorman|figure_|backfire/.test(id)).sort(),
         ['ded_l_backfire_a', 'ded_l_backfire_b', 'ded_l_robed_doorman_1', 'ded_l_robed_doorman_2', 'ded_l_robed_figure_1', 'ded_l_robed_figure_2']);
     assert.deepEqual(old.triggers.filter((t) => /^t_lodge_stage_/.test(t.id)), []);
-    assert.ok(old.rooms.lodge_undercroft.npcs.filter((n) => !/manifest/.test(n.id)).every((n) => n.behavior.hostile.aggroDistance === 112));
+    assert.ok(old.rooms.lodge_undercroft.npcs.filter((n) => !/manifest|dagon_add/.test(n.id)).every((n) => n.behavior.hostile.aggroDistance === 112));
 });
 
 test('worst-case fallback fb_free_ward adds one ward action for the rite tier and nothing else', () => {
@@ -962,7 +968,7 @@ const UNDER = sc.rooms.lodge_undercroft;
 const HOSTILES = UNDER.npcs.filter((n) => n.behavior && n.behavior.hostile);
 test('undercroft arrival: every hostile is at least 4 tiles from the vestry stair arrival, nothing wakes on arrival, the Dreamer sleeps while the hooks, font and gate are read', () => {
     const arrive = { x: 1, y: 2.5 }; // the west door row, one tile in (door sprite at tile (0.5, 2.5))
-    assert.equal(HOSTILES.length, 13, 'ten hostiles and the three deep ones');
+    assert.equal(HOSTILES.length, 14, 'ten hostiles, the three deep ones and the stands tier\'s phase add');
     for (const n of HOSTILES) {
         const d = dist(n.position, arrive);
         // the doormen hold the stair foot (L7 follow-ups S2): outside their own 3.5-tile wake with a margin, not 4 tiles out
@@ -970,12 +976,12 @@ test('undercroft arrival: every hostile is at least 4 tiles from the vestry stai
         else assert.ok(d >= 4, `${n.id} is ${d.toFixed(1)} tiles from the arrival`);
         for (const door of [{ x: 0, y: 2.5 }, { x: 20, y: 2.5 }]) assert.ok(dist(n.position, door) >= 3, `${n.id} too near a door`);
         // the ones there at Finish (the doormen and the Dreamer) are asleep on arrival by either door
-        if (/robed_figure|backfire|deep/.test(n.id)) continue;
+        if (/robed_figure|backfire|deep|dagon_add/.test(n.id)) continue; // the add is raised mid-fight, never asleep on a floor spot
         const aggro = (n.behavior.hostile.aggroDistance || 160) / TILE_PX;
         for (const at of [arrive, { x: 19, y: 2.5 }]) assert.ok(dist(n.position, at) > aggro, `${n.id} (aggro ${aggro} tiles) would wake on arrival at ${dist(n.position, at).toFixed(1)} tiles`);
     }
     for (const n of HOSTILES.filter((x) => /doorman/.test(x.id))) assert.equal(n.behavior.hostile.aggroDistance, 112);
-    for (const n of HOSTILES.filter((x) => /robed_figure|backfire|deep/.test(x.id))) assert.equal(n.behavior.hostile.aggroDistance, 192, `${n.id} comes for the player when its stage opens`);
+    for (const n of HOSTILES.filter((x) => /robed_figure|backfire|deep|dagon_add/.test(x.id))) assert.equal(n.behavior.hostile.aggroDistance, 192, `${n.id} comes for the player when its stage opens`);
     for (const n of HOSTILES.filter((x) => /manifest/.test(x.id))) {
         assert.ok(dist(n.position, arrive) >= 6, `${n.id} at least 6 tiles out`);
         // live run 3 finding 1: reading hook B (3.9 tiles from the old spot) woke the Dreamer. Every object is read from within a tile of it.
@@ -1083,7 +1089,6 @@ test('undercroft leash: every hostile is leashed to its room (stepping out to th
 // presses land. The Dreamer's wave lands at the start and then once per (cooldown + wind-up). The ceilings assume every wave hits (no ward, no
 // stepping out) and no blocking; the stages are fought in order, each group killed weakest-hitter first.
 const COMBO = [10, 10, 25];
-const DAGON_MULT = 1.875; // every Dreamer tier's HP over the old 45/80/140/160 (now 85/150/260/300)
 const pressesFor = (hp) => { let d = 0, n = 0; while (d < hp) { d += COMBO[n % 3]; n++; } return n; };
 const ttk = (hp) => pressesFor(hp) / 0.7;
 const DEFAULT_COOLDOWN_MS = 2000;
@@ -1146,14 +1151,30 @@ function tideModel(x) {
         }
         return cost;
     }
-    function dreamerCost(id, { dodge = false, defend = false } = {}) {
-        // The boss fight (Dagon HP about x1.875, owner 10 Dec) is long because it has more health, not because it hits more: mashing cancels its swings (BE0 combat audit),
-        // and a live mashing run lost about 9 HP over the landing time. So the free-swing model here is charged the pre-boss fight length (HP / DAGON_MULT).
-        // Slice 7 replaces this with a model of the phased fight; until then the careful form only swaps its melee term for the defence term.
-        const h = hostileOf(id); const t = ttk((h.startHP || h.maxHP) / DAGON_MULT); const a = h.areaAttack;
-        const waves = a.maxWaves ? a.maxWaves : 1 + Math.floor(t / ((a.cooldownMs + a.windUpMs) / 1000));
-        const melee = defend ? careful_swing(h.attackDamage) / (cycleMs(id) / 1000) * t : (h.attackDamage / 2) * t;
-        return melee + (dodge ? 0 : waves * a.damage * (a.rings || 1));
+    // The Dreamer tier as a boss of the cycle sim (combat slice 7, plan section 6): the sim reads the rendered tier (HP, startHP, style, phases, byDifficulty,
+    // ring) and plays the game's phases, the beat, the ring cadence (through normaliseAreaAttack) and, on the stands tier, the add raised at phase 2 and
+    // walking in over its own distance. Kept damage is on: a KO'd player starts a new bar against the boss as left. Means over seeds 0 to 119 (cached).
+    // Returns { hpTaken, timeMs, swingsLanded, waves, attempts, beatDamage, ko, ringHits, addSpawns }. Policies: 'no-defence' (mash, every wave taken),
+    // 'mash', 'careful' (parry half, block the rest, step out of rings), 'read-human' (parry 40 %), 'read'.
+    const bossCache = new Map();
+    function bossSpec(id) {
+        const h = hostileOf(id);
+        const spec = { id, maxHp: h.maxHP, startHp: h.startHP || h.maxHP, hp: h.startHP || h.maxHP, hostile: h, style: h.fightStyle, dmg: h.attackDamage, cooldown: h.attackCooldown || DEFAULT_COOLDOWN_MS };
+        const addId = 'ded_l_dagon_add';
+        const addNpc = under.find((n) => n.id === addId);
+        const trig = (x.triggers || []).find((t) => t.on === `npc_phase:${id}:2` && JSON.stringify(t.actions).includes(addId));
+        if (addNpc && trig) {
+            const ah = addNpc.behavior.hostile;
+            const tierPos = under.find((n) => n.id === id).position;
+            const walkMs = Math.hypot(addNpc.position.x - tierPos.x, addNpc.position.y - tierPos.y) * TILE_PX / ah.chaseSpeed * 1000;
+            spec.add = { atPhase: 2, arriveMs: Math.round(walkMs), spec: { id: 'add', style: ah.fightStyle, hp: ah.maxHP, cooldown: ah.attackCooldown, dmg: ah.attackDamage } };
+        }
+        return spec;
+    }
+    function dreamerCost(id, { policy = 'no-defence', difficulty = 'standard', runs = 120 } = {}) {
+        const key = `${id}|${policy}|${difficulty}|${runs}`;
+        if (!bossCache.has(key)) bossCache.set(key, cell({ foes: [bossSpec(id)], policy, difficulty, keepDamage: true, maxAttempts: 5 }, runs));
+        return bossCache.get(key);
     }
     // Every stage of one run, in the order the player meets them, and what it costs with and without defence
     function routeOf(globals) {
@@ -1162,10 +1183,10 @@ function tideModel(x) {
         return {
             groups, dreamer,
             stage: groups.map((g) => groupCost(g)),
-            total: groups.reduce((s, g) => s + groupCost(g), 0) + dreamerCost(dreamer),
-            careful: groups.reduce((s, g) => s + groupCost(g, { careful: true }), 0) + dreamerCost(dreamer, { dodge: true, defend: true }),
-            carefulSerial: groups.reduce((s, g) => s + groupCost(g, { careful: true, cleave: 0 }), 0) + dreamerCost(dreamer, { dodge: true, defend: true }),
-            human: groups.reduce((s, g) => s + groupCost(g, { human: true }), 0) + dreamerCost(dreamer, { dodge: true, defend: true })
+            total: groups.reduce((s, g) => s + groupCost(g), 0) + dreamerCost(dreamer).hpTaken,
+            careful: groups.reduce((s, g) => s + groupCost(g, { careful: true }), 0) + dreamerCost(dreamer, { policy: 'careful' }).hpTaken,
+            carefulSerial: groups.reduce((s, g) => s + groupCost(g, { careful: true, cleave: 0 }), 0) + dreamerCost(dreamer, { policy: 'careful' }).hpTaken,
+            human: groups.reduce((s, g) => s + groupCost(g, { human: true }), 0) + dreamerCost(dreamer, { policy: 'read-human' }).hpTaken
         };
     }
     return { hostileOf, maxAttackers, cycleMs, dpsOf, burstOf, groupCost, dreamerCost, routeOf };
@@ -1190,6 +1211,12 @@ if (process.env.TIDE_TABLE) { // the review table: node test/js/lodge-tide-sim.t
     for (const [name, ids] of Object.entries(STAGES)) for (let k = 1; k <= ids.length; k++) if (name === 'deep' || k === ids.length) console.log(`TIDE stage ${name} x${k}: ${groupCost(ids.slice(0, k)).toFixed(1)} careful ${groupCost(ids.slice(0, k), { careful: true }).toFixed(1)}`);
     console.log(`TIDE burst ${Math.max(...Object.values(STAGES).map(burstOf), dpsOf('ded_l_manifest_stands') && 3).toFixed(2)} crowd ${burstOf(STAGES.doormen).toFixed(2)} deep ${burstOf(STAGES.deep).toFixed(2)} sent ${burstOf(STAGES.sent).toFixed(2)}`);
 }
+if (process.env.TIDE_DAGON) { // node test/js/lodge-tide-sim.test.mjs with TIDE_DAGON=1 prints the boss model's cells (the tuning table)
+    for (const tier of ['dim', 'waking', 'risen', 'stands']) for (const difficulty of ['story', 'standard', 'hard']) for (const policy of ['read', 'careful', 'read-human', 'mash', 'no-defence']) {
+        const c = dreamerCost(`ded_l_manifest_${tier}`, { policy, difficulty });
+        console.log(`DAGON ${tier} ${difficulty} ${policy}: hp ${c.hpTaken.toFixed(1)} time ${(c.timeMs / 1000).toFixed(1)}s attempts ${c.attempts.toFixed(2)} ko ${c.ko.toFixed(2)} beat ${c.beatDamage.toFixed(1)} waves ${c.waves.toFixed(1)} ringHits ${c.ringHits.toFixed(1)} adds ${c.addSpawns.toFixed(2)}`);
+    }
+}
 test('worst-case arithmetic: no stage alone is a KO; the worst reachable run is under two bars (at most one KO, KO\'d foes stay down) and still costs most of one', () => {
     assert.deepEqual([pressesFor(30), pressesFor(40), pressesFor(80), pressesFor(140), pressesFor(160)], [3, 3, 6, 10, 12]);
     // Slice 6 R2 ceilings. The crowd stages (5 a swing, 3.6 s cycle, 30 HP) and the sent stage keep their per-stage ceilings (30, and 35 for the two 50 HP
@@ -1202,8 +1229,8 @@ test('worst-case arithmetic: no stage alone is a KO; the worst reachable run is 
         }
     }
     assert.deepEqual(STAGES.sent.map((id) => [hostileOf(id).maxHP, hostileOf(id).attackDamage]), [[50, 4], [50, 4]]);
-    const dreamer = dreamerCost('ded_l_manifest_stands');
-    assert.ok(dreamer < 100, `the stands Dreamer alone ${dreamer.toFixed(0)} HP`);
+    const dreamer = dreamerCost('ded_l_manifest_stands', { policy: 'no-defence' });
+    assert.ok(dreamer.hpTaken < 100 * 3 && dreamer.attempts <= 3, `the stands Dreamer alone, no defence ${dreamer.hpTaken.toFixed(0)} HP over ${dreamer.attempts.toFixed(2)} bars`);
     // The cult penalty makes the full set unreachable: M >= 5 is the fed stage, with no fight.
     assert.ok(fedOf({ deduction_wrong_calls: 1, deduction_missed: 2, eh_end_a: true, eh_end_b: true }), 'every stage at once is fed');
     assert.ok(!fedOf({ deduction_wrong_calls: 1, deduction_missed: 2, eh_end_a: true }));
@@ -1212,8 +1239,8 @@ test('worst-case arithmetic: no stage alone is a KO; the worst reachable run is 
     for (const r of ROUTES) {
         // no stage alone is a KO, on every route, the deep ones included
         r.stage.forEach((c, i) => assert.ok(c < 100, `${r.name}: stage ${i} (${r.groups[i].join(', ')}) costs ${c.toFixed(1)}`));
-        // the worst reachable run (every wave taken, nothing blocked) is under two bars
-        assert.ok(r.total < 2 * 100, `${r.name}: worst case ${r.total.toFixed(1)} HP`);
+        // the worst reachable run (every wave taken, nothing blocked) is under three bars (slice 7: kept damage bounds a KO'd player's fight at three)
+        assert.ok(r.total < 3 * 100, `${r.name}: worst case ${r.total.toFixed(1)} HP`);
     }
     assert.ok(Math.max(...ROUTES.filter((r) => r.dreamer.endsWith('stands')).map((r) => r.total)) > 100, 'and it is hard: every wave taken and nothing blocked on the stands tier is one KO');
     // Careful play (the plan's slice 7 definition: parry half, block the rest, step out of every ring) on every route stays under one bar, with the punch's
@@ -1225,15 +1252,65 @@ test('worst-case arithmetic: no stage alone is a KO; the worst reachable run is 
     }
     // the risen tier as the plan wrote it (doormen, one figure, its Dreamer, every wave taken) is under one bar. The routes that add the deep ones, the
     // backfires and a second figure to it are held by the split test below (defence under 100, none under 200).
-    const risen = groupCost(STAGES.doormen) + groupCost(['ded_l_robed_figure_1']) + dreamerCost('ded_l_manifest_risen');
+    const risen = groupCost(STAGES.doormen) + groupCost(['ded_l_robed_figure_1']) + dreamerCost('ded_l_manifest_risen').hpTaken;
     assert.ok(risen < 100, `risen worst case ${risen.toFixed(1)} HP`);
-    assert.ok(dreamerCost('ded_l_manifest_waking') < 60 && dreamerCost('ded_l_manifest_dim') < 40);
+    assert.ok(dreamerCost('ded_l_manifest_waking').hpTaken < 60 && dreamerCost('ded_l_manifest_dim').hpTaken < 40);
     // Part 5 run 1, the old shape: seven at once (the burst the persona met)
     const oldBurst = [...STAGES.doormen, ...STAGES.figures].length * (2 / 2) + 2 * (6 / 2) + 8 / 2;
     assert.ok(oldBurst >= 14, `old pile-up ${oldBurst} HP/s`);
     // the burst reads each NPC's own cadence (restAfterSwing) and caps the swingers at maxAttackers (2 on standard)
     const crowdBurst = Math.max(burstOf(STAGES.doormen), burstOf(STAGES.figures), burstOf(STAGES.sent), dpsOf('ded_l_manifest_stands'));
     assert.ok(crowdBurst <= 4, `the most that hits at once now is ${crowdBurst} HP/s`);
+});
+// ---- Combat slice 7, plan section 6: the invariants of the boss model on the rendered tiers (cycle sim, seeds 0 to 119, kept damage on).
+// Tuning record (plan order: stands phase 2 guardReactivity, guardBreakAt, phase 3 ring damage, phase 3 attackDamage bump, fb_add_damage): the data as
+// built by B4 held every invariant below that is not marked todo except the burst: Dagon at phase 3 plus the add came to 4.82 HP/s (ceiling 4.5), so the
+// add's own cooldown went 3500 -> 4500 (fb_add_cooldown, plan: raise the add's cooldown first; 4.38 HP/s). No other tuning step was taken. The two todo tests are findings the
+// plan's tuning order cannot fix (it only makes the fight easier); BE0 decides.
+const TIERS = ['dim', 'waking', 'risen', 'stands'];
+const D = (tier, policy, difficulty = 'standard') => dreamerCost(`ded_l_manifest_${tier}`, { policy, difficulty });
+test('slice 7 careful play: the dim, waking, risen and stands Dreamers each cost under one bar at standard; read-human on stands under one bar', () => {
+    for (const t of TIERS) assert.ok(D(t, 'careful').hpTaken < 100 && D(t, 'careful').attempts === 1, `${t} careful ${D(t, 'careful').hpTaken.toFixed(1)}`);
+    assert.ok(D('stands', 'read-human').hpTaken < 100 && D('stands', 'read-human').attempts === 1, `stands read-human ${D('stands', 'read-human').hpTaken.toFixed(1)}`);
+});
+test('slice 7 no defence at standard may KO but finishes within 3 attempts; story mash is no KO on every tier', () => {
+    for (const t of TIERS) {
+        assert.ok(D(t, 'no-defence').attempts <= 3, `${t} no defence ${D(t, 'no-defence').attempts.toFixed(2)} bars`);
+        const story = D(t, 'mash', 'story');
+        assert.ok(story.hpTaken < 100 && story.attempts === 1, `${t} story mash ${story.hpTaken.toFixed(1)} HP, ${story.attempts.toFixed(2)} bars`);
+    }
+});
+test('slice 7 transitions give no free damage: beat damage over a fight is at most 5 % of the tier maxHP, every policy, tier and dial', () => {
+    for (const t of TIERS) for (const difficulty of ['story', 'standard', 'hard']) for (const policy of ['read', 'careful', 'read-human', 'mash', 'no-defence']) {
+        const c = D(t, policy, difficulty);
+        const max = hostileOf(`ded_l_manifest_${t}`).maxHP;
+        assert.ok(c.beatDamage <= 0.05 * max, `${t} ${difficulty} ${policy}: beat damage ${c.beatDamage.toFixed(1)} of ${max}`);
+    }
+});
+test('slice 7 the add is raised once on stands and nowhere else, and the burst of Dagon at phase 3 plus the add stays at or under 4.5 HP/s', () => {
+    for (const t of TIERS) assert.equal(D(t, 'mash').addSpawns, t === 'stands' ? 1 : 0, t);
+    const dagon = hostileOf('ded_l_manifest_stands');
+    // phase 3 melee cycle: the working config's scaled wind-up, its rest floor (the style's own recovery + 600) and the cooldown
+    const p3 = resolveWorkingHostile(dagon, { phase: 3, dial: 'standard' });
+    const st = resolveFightStyle(p3.fightStyle);
+    const windup = Math.round(st.windupMs * p3.windupScale);
+    const cycle = windup + SWING_MS + restAfterSwing({ attackCooldown: dagon.attackCooldown || DEFAULT_COOLDOWN_MS, windupMs: windup, swingMs: SWING_MS, style: { ...st, restRecoveryMs: st.recoveryMs, recoveryMs: p3.recoveryMs } });
+    const burst = p3.attackDamage / (cycle / 1000) + dpsOf('ded_l_dagon_add');
+    console.log(`TIDE dagon burst (phase 3 melee ${p3.attackDamage} per ${cycle} ms plus the add ${dpsOf('ded_l_dagon_add').toFixed(2)}): ${burst.toFixed(2)} HP/s`);
+    assert.ok(burst <= 4.5, `Dagon plus the add ${burst.toFixed(2)} HP/s`);
+});
+// FINDING (not tunable by the plan's order, which only eases the fight): the sim's good-play fight lengths run short of the plan's live bands, and
+// mash is not clearly worse than read on stands. Recorded as todo so the numbers print; live (D1 to D4) is the check.
+test('slice 7 fight lengths with good play (read, standard): 0.6x to 1.1x of dim 8 to 12, waking 30 to 40, risen 50 to 65, stands 60 to 75 s', { todo: 'sim runs short: see the numbers in the failure' }, () => {
+    const band = { dim: [8, 12], waking: [30, 40], risen: [50, 65], stands: [60, 75] };
+    for (const t of TIERS) {
+        const s = D(t, 'read').timeMs / 1000;
+        assert.ok(s >= 0.6 * band[t][0] && s <= 1.1 * band[t][1], `${t}: ${s.toFixed(1)} s against ${(0.6 * band[t][0]).toFixed(1)} to ${(1.1 * band[t][1]).toFixed(1)}`);
+    }
+});
+test('slice 7 mash against read on stands (standard): mash attempts at least 2, or mash time at least 1.3x read', { todo: 'mash is not clearly worse in the sim' }, () => {
+    const m = D('stands', 'mash'); const r = D('stands', 'read');
+    assert.ok(m.attempts >= 2 || m.timeMs >= 1.3 * r.timeMs, `mash ${m.attempts.toFixed(2)} bars, ${(m.timeMs / 1000).toFixed(1)} s against read ${(r.timeMs / 1000).toFixed(1)} s`);
 });
 // Slice 6 R2, BE0's call: deep ones hit hard but slowly (7 a swing, 3500 ms cooldown), so two at once land 4.0 HP/s, inside the burst ceiling.
 // The risen invariant is split the way the stands one is. Why: the risen Dreamer's no-defence term (66.9 on its own) is replaced in slice 7, and the

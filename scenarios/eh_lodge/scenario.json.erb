@@ -75,6 +75,7 @@
 <% fb_ring_cooldown = { 'waking' => 9000, 'risen' => 7000, 'stands' => 7000 } %>   <%# each tier's base ring cooldownMs (phase 1); the story entry is this + 2000 %>
 <% fb_story_ring = lambda { |t| %Q({ "damage": #{(fb_ring_damage[t] * 0.6).round}, "cooldownMs": #{fb_ring_cooldown[t] + 2000} }) } %>   <%# story Dagon: a brawler with lighter rings, final over every phase (hostile.byDifficulty.story) %>
 <% fb_add_damage = fb_deep_damage %>   <%# attackDamage of the stands tier's phase add (ded_l_dagon_add, a slugger like the deep ones); first guess 7, tune to 5 last %>
+<% fb_add_cooldown = 4500 %>   <%# attackCooldown (ms) of the phase add only (the deep ones keep fb_deep_cooldown 3500). Tide sim burst: Dagon at phase 3 (8 a swing, 2838 ms) plus the add came to 4.82 HP/s at 3500, over the 4.5 ceiling; the plan says raise the add's cooldown first, and 4500 gives 4.38 %>
 <% fb_doormen_hp = 30 %>        <%# maxHP of the two doormen only (the robed figures stay 30). Combat slice 7 section 5: the glancing-hits slice's pair gate (G1) missed at 30 (R 0.896 against 0.9, D 1.0 against 1.5); 35 then 40 are tried against the lodge tide sim and the live D9 cells, and the smaller passing value is set here with the reason %>
 <% fb_ring_windup_ms = 2000 %>  <%# every tier's ring wind-up (was 1500): room for a slower reader to step out (an agent polls about once a second) %>
 <% fb_dreamer_aggro = 96 %>     <%# px (3 tiles, one tile outside the ring's radius) at which every Dreamer tier wakes, so the ring can be seen coming from outside it (was the engine's 160) %>
@@ -3586,7 +3587,7 @@
           "position": { "x": 16.5, "y": 6.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_dagon_add",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_add_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } },
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_add_damage %>, "attackCooldown": <%= fb_add_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } },
           "eventMappings": [
             { "eventPattern": "global_variable_changed:lodge_dreamer_down", "condition": "data.value === true", "cooldown": 0, "setVisible": false }
           ]
