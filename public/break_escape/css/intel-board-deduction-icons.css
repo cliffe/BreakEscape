@@ -516,7 +516,7 @@
 .ded-root .ded-mood[data-mood="burned"] .ded-mood-dot, .ded-root .ded-mood[data-mood="reported"] .ded-mood-dot { background: var(--ded-accent); }
 .ded-root .ded-mood[data-mood="burned"], .ded-root .ded-mood[data-mood="reported"] { border-color: var(--ded-accent); }
 .ded-root .ded-icons .ded-cell-out { background-image: url('../assets/icons/deduction/tile-unknown.png') !important; }
-.ded-root .ded-icons .ded-cell-out::after { content: ''; position: absolute; inset: 4px; pointer-events: none; background: linear-gradient(to top right, transparent calc(50% - 2px), var(--ded-accent) calc(50% - 2px), var(--ded-accent) calc(50% + 2px), transparent calc(50% + 2px)); }
+.ded-root .ded-icons .ded-cell-out::after { content: ''; position: absolute; left: 4px; right: 4px; top: calc(50% - 2px); height: 4px; pointer-events: none; background: var(--ded-accent); }
 .ded-root .ded-icons .ded-cell-out .ded-cap-out { visibility: hidden; }
 .ded-root .ded-reach-line { color: var(--ded-accent); }
 .ded-root .ded-witnesses { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }

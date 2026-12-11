@@ -9,7 +9,6 @@ require_relative '../../support/deduction_case_scenario'
 # this test checks the server's reading of every cell against the same list, so the two cannot drift apart.
 module BreakEscape
   class DeductionReachParityTest < ActiveSupport::TestCase
-
     def fixture
       @fixture ||= JSON.parse(File.read(File.expand_path('../../fixtures/files/reach_parity.json', __dir__)))
     end
