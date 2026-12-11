@@ -5,7 +5,8 @@ module BreakEscape
   # ca03 caepfix: hidden voice-only person records (behavior.initiallyHidden, no story) whose
   # lines are authored as `speaker_id: text` in a scene host's ink, as m09's raid team is. The
   # batch lists each line once under its speaker; the endpoint serves it for that speaker and
-  # refuses it for anyone else; and the shared chatter pool is not generated for a hidden record.
+  # refuses it for anyone else; and the chatter pools are not generated for a hidden record that
+  # nothing reveals (one the scenario reveals, as m05's cleaner, does chatter).
   class TtsHiddenVoiceRecordsTest < ActiveSupport::TestCase
     HOST_VOICE = { 'name' => 'Orus', 'style' => 'Dry.', 'language' => 'en-GB' }.freeze
     GORDON_VOICE = { 'name' => 'Charon', 'style' => 'Put out.', 'language' => 'en-GB' }.freeze
@@ -79,6 +80,85 @@ module BreakEscape
         host = svc.cache_key_for('Mind the step.', HOST_VOICE['name'], HOST_VOICE['style'], HOST_VOICE['language'])
         assert_not_includes ex.keys, hidden
         assert_includes ex.keys, host
+      end
+    end
+
+    # m05's evening cleaner: starts hidden, is revealed by her own mapping, has her own pool.
+    CLEANER_VOICE = { 'name' => 'Callirrhoe', 'style' => 'Tired.', 'language' => 'en-GB' }.freeze
+    CLEANER_LINE = 'One cup, then I am back on the hoover.'.freeze
+
+    def key_for(svc, text, voice)
+      svc.cache_key_for(text, voice['name'], voice['style'], voice['language'])
+    end
+
+    def cleaner(extra = {})
+      { 'id' => 'cleaner', 'displayName' => 'Bernie', 'npcType' => 'person', 'voice' => CLEANER_VOICE,
+        'behavior' => { 'initiallyHidden' => true },
+        'chatter' => { 'coffee' => [CLEANER_LINE] } }.merge(extra)
+    end
+
+    test 'keys count the own and shared chatter of a hidden NPC its own mapping reveals' do
+      Dir.mktmpdir do |dir|
+        [{ 'setVisible' => true }, { 'setVisible' => 'true' }, { 'walkIn' => { 'from' => 'door' } }].each do |reveal|
+          data = scenario(dir)
+          data['rooms']['r']['npcs'] << cleaner('eventMappings' => [{ 'eventPattern' => 'global_changed:x' }.merge(reveal)])
+          svc = TtsService.new
+          keys = TtsLineExtractor.new('hidden_revealed', data, chatter: false).keys
+          assert_includes keys, key_for(svc, CLEANER_LINE, CLEANER_VOICE), "own pool, #{reveal.inspect}"
+          assert_includes keys, key_for(svc, 'Mind the step.', CLEANER_VOICE), "shared pool, #{reveal.inspect}"
+        end
+      end
+    end
+
+    test 'a setVisible false mapping is a hide, not a reveal' do
+      Dir.mktmpdir do |dir|
+        data = scenario(dir)
+        data['rooms']['r']['npcs'] << cleaner('eventMappings' => [{ 'setVisible' => false }])
+        keys = TtsLineExtractor.new('hidden_hide', data, chatter: false).keys
+        assert_not_includes keys, key_for(TtsService.new, CLEANER_LINE, CLEANER_VOICE)
+      end
+    end
+
+    test 'a reveal_hostiles action elsewhere in the scenario reveals a hidden NPC' do
+      Dir.mktmpdir do |dir|
+        data = scenario(dir)
+        data['rooms']['r']['npcs'] << cleaner
+        data['rooms']['r']['npcs'][0]['eventMappings'] = [{ 'actions' => [{ 'type' => 'reveal_hostiles', 'npcs' => ['cleaner'] }] }]
+        keys = TtsLineExtractor.new('hidden_hostiles', data, chatter: false).keys
+        assert_includes keys, key_for(TtsService.new, CLEANER_LINE, CLEANER_VOICE)
+      end
+    end
+
+    test 'a never-revealed hidden NPC keeps its own and shared chatter out of keys' do
+      Dir.mktmpdir do |dir|
+        data = scenario(dir)
+        data['rooms']['r']['npcs'] << cleaner
+        svc = TtsService.new
+        keys = TtsLineExtractor.new('hidden_voice_only', data, chatter: false).keys
+        assert_not_includes keys, key_for(svc, CLEANER_LINE, CLEANER_VOICE)
+        assert_not_includes keys, key_for(svc, 'Mind the step.', CLEANER_VOICE)
+      end
+    end
+
+    test 'ttsChatter overrides detection either way' do
+      Dir.mktmpdir do |dir|
+        svc = TtsService.new
+        forced = scenario(dir)
+        forced['rooms']['r']['npcs'] << cleaner('ttsChatter' => true)
+        assert_includes TtsLineExtractor.new('hidden_forced', forced, chatter: false).keys, key_for(svc, CLEANER_LINE, CLEANER_VOICE)
+        barred = scenario(dir)
+        barred['rooms']['r']['npcs'] << cleaner('ttsChatter' => false, 'eventMappings' => [{ 'setVisible' => true }])
+        assert_not_includes TtsLineExtractor.new('hidden_barred', barred, chatter: false).keys, key_for(svc, CLEANER_LINE, CLEANER_VOICE)
+      end
+    end
+
+    test 'the batch lists a revealed hidden NPC chatter when chatter is opted in' do
+      Dir.mktmpdir do |dir|
+        data = scenario(dir)
+        data['rooms']['r']['npcs'] << cleaner('eventMappings' => [{ 'setVisible' => true }])
+        paths = TtsLineExtractor.new('hidden_batch', data, chatter: true).entries.select { |e| e.npc_id == 'cleaner' }.map(&:path)
+        assert_includes paths, 'npc.chatter'
+        assert_includes paths, 'scenario.chatter'
       end
     end
   end
