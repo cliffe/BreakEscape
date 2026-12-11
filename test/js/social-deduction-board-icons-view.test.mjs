@@ -187,6 +187,8 @@ test('tiles: one per cell, found ones with the icon and name, hidden and destroy
     assert.equal(t[0].querySelector('img.ded-glyph-img').getAttribute('src'), '/break_escape/assets/icons/deduction/ic-lecture-hall.png');
     assert.equal(t[0].dataset.fact, 'a_okafor_pass');
     assert.equal(t[1].getAttribute('aria-label'), 'What they want: destroyed');
+    assert.equal(t[1].getAttribute('title'), 'What they want: destroyed'); // MCI L run 1: words, not only the cross
+    assert.equal(t[1].querySelector('.ded-out-text').textContent, 'What they want: destroyed');
     assert.equal(t[3].getAttribute('aria-label'), 'What they carry: not found yet');
     assert.equal(t[3].querySelector('.ded-q').textContent, '?');
     // marked clue: a star badge and the word
