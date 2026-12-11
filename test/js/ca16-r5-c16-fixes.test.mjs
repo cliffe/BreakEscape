@@ -75,17 +75,16 @@ test('tasks carry a completion line and the wrong pick has its own label', () =>
     assert.equal(full.social.awarenessEpisode.strings.flipMontageTagSafe, 'Your call', 'the tag does not give away the safe route');
 });
 
-test('R1211 debrief: Samira line claims only what happened, Reuben line follows the pick, a pass in the waste is named', () => {
+test('R1211 debrief: Samira line claims only what happened, Reuben line makes no claim about the verdict, a pass in the waste is named', () => {
     const panel = full.social.awarenessEpisode.strings.conceptPanel;
     const heard = panel.filter((p) => /heard Samira/i.test(p.text));
     assert.equal(heard.length, 0, 'no card claims the player heard Samira');
     const asked = panel.find((p) => /You asked Samira/.test(p.text));
     assert.match(asked.condition, /ca16_samira_asked/);
-    const flagged = panel.filter((p) => /You flagged Reuben/.test(p.text));
-    assert.ok(flagged.length >= 3 && flagged.every((p) => /sort_e16_shared_login_req !== 'verify'/.test(p.condition)));
-    const checked = panel.filter((p) => /You checked Reuben/.test(p.text));
-    assert.equal(checked.length, flagged.length);
-    assert.ok(checked.every((p) => /sort_e16_shared_login_req === 'verify'/.test(p.condition)));
+    const reuben = panel.filter((p) => /Reuben's request/.test(p.text));
+    assert.equal(reuben.length, 6, 'one Reuben line per sign-in outcome');
+    assert.ok(!reuben.some((p) => /flagged|caught|checked Reuben/.test(p.text)), 'no card claims what the sort verdict was');
+    assert.ok(!panel.some((p) => /sort_e16_shared_login_req/.test(p.condition || '')), 'sort_<id> is not a real global');
     const pass = panel.find((p) => p.heading === "Ross's pass");
     assert.match(pass.text, /wrong container/);
     assert.match(pass.condition, /ca16_ross_pass_to === 'waste'/);
