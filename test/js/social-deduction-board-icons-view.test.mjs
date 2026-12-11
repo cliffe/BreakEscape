@@ -1074,7 +1074,8 @@ test('casebook: the witness strip shows a non-suspect once they have moved, with
 });
 
 test('casebook: the stylesheet draws the pip, out tile and leads square (2px borders, no radius, pixel font)', () => {
-    const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
+    // The casebook block lives in the shared sheet now (the text view draws the same classes); the out tile stays in the icons sheet.
+    const css = ['intel-board-deduction.css', 'intel-board-deduction-icons.css'].map((f) => readFileSync(join(root, 'public/break_escape/css', f), 'utf8')).join('\n');
     for (const sel of ['.ded-mood', '.ded-cell-out', '.ded-reach-line', '.ded-witnesses', '.ded-leads', '.ded-lead-tag']) assert.ok(css.includes(sel), sel);
     const tail = css.slice(css.indexOf('.ded-mood'));
     assert.ok(!/border-radius\s*:\s*[1-9]/.test(tail), 'no rounding');
