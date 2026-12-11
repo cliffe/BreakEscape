@@ -129,7 +129,10 @@ test('M1: a non-trust verdict with the log never written gets a quiet second cue
     assert.equal(q[0].whenPerceivable, true);
     assert.equal(q[0].askCueUntil, `${i}_flags`);
     assert.ok(q[0].delayMs >= 48000 && q[0].delayMs < t.delayMs, 'after the first cue ends, before the fail-safe');
-    assert.ok(!q[0].bark && !q[0].walkIn && !q[0].walkOut, 'quiet: a marker only');
+    // m5 (S7): the quiet cue also carries one short reminder bark (the 45/50/110 s linkage above is unchanged)
+    assert.equal(q[0].bark, 'Anything else for the log? Come and tell me.', 'one reminder bark before the fail-safe');
+    assert.equal(q[0].targetKnot, `log_v${n}`);
+    assert.ok(!q[0].walkIn && !q[0].walkOut, 'no movement');
     // it is appended after Lorna's landed mappings (indices never move)
     const idx = lorna.eventMappings.indexOf(q[0]);
     const firstReload = lorna.eventMappings.findIndex((m) => m.eventPattern === 'game_loaded');

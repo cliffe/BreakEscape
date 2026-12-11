@@ -4,8 +4,8 @@
   "steps": [
     {"note": "first talk of the round (all verdicts empty): the opening briefing, not the mid-round line"},
     {"talk": "lorna", "knot": "start"},
-    {"said": ["on reception with me"]},
-    {"notSaid": ["Who's next", "Check the kiosk"]},
+    {"said": ["on reception with me", "Start at the kiosk"]},
+    {"notSaid": ["Carry on, I've got the log", "Check the kiosk"]},
     {"maxRun": 9}
   ]
 }
