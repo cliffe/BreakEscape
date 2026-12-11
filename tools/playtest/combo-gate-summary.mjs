@@ -38,7 +38,7 @@ function rowStats(r) {
     openShare: open + glance > 0 ? open / (open + glance) : null,
     windowShare: landedAll > 0 ? (pu.inWindow ?? 0) / landedAll : null,
     windowShareUnguarded: landedAll - guarded > 0 ? (pu.inWindow ?? 0) / (landedAll - guarded) : null,
-    landed: landedAll, inWindow: pu?.inWindow ?? 0,
+    landed: landedAll, inWindow: pu?.inWindow ?? 0, guardedHits: guarded,
     playerKo: group ? !!r.groupPlayerKo : !!r.playerKo,
     won: group ? r.groupTimeMs != null : r.stoppedBecause === 'npc-ko',
     stops: group ? (r.memberStops || [{ npc: r.npcId, stoppedBecause: r.stoppedBecause }, ...(r.chain || []).map((c) => ({ npc: c.npcId, stoppedBecause: c.stoppedBecause }))]).map((m) => `${m.npc}:${m.stoppedBecause ?? 'n/a'}`).join(' ') : null,
@@ -59,7 +59,7 @@ function cells(json) {
         npc, policy, runs: rows.length, wins: wins.length, st,
         ko: wins.length ? mean(wins.map((x) => x.ko)) / 1000 : null, dmg: mean(st.map((x) => x.dmg)), swingsLanded: mean(st.map((x) => x.swingsLanded)),
         glanceShare: mean(st.map((x) => x.glanceShare)), windowShare: landed ? inWin / landed : null, // pooled over every punch of every run
-        windowShareUnguarded: mean(st.map((x) => x.windowShareUnguarded)),
+        windowShareUnguarded: mean(st.map((x) => x.windowShareUnguarded)), guardedHits: mean(st.map((x) => x.guardedHits)),
         playerKos: st.filter((x) => x.playerKo).length, fps: mean(st.map((x) => x.fps)), chainResets: mean(st.map((x) => x.chainResets)),
         windupHits: mean(st.map((x) => x.windupHits)), opens: mean(st.map((x) => x.openShare))
       });
@@ -69,10 +69,10 @@ function cells(json) {
 }
 
 function printTable(label, json) {
-  console.log(`\n${label}  (commit ${json.commit}, sprite ${json.sprite}, fps throttle ${json.fpsThrottle})`);
-  console.log('npc / policy                         runs  KO s   dmg   glance  window  win(unguarded)  swingsLanded  pKO  fps   resets');
+  console.log(`\n${label}  (commit ${json.commit}, sprite ${json.sprite}, fps throttle ${json.fpsThrottle}, ${json.ruleOff ? 'rule OFF, ' : ''}${json.jitterMs ? `jitter ${json.jitterMs} ms` : 'no jitter'})`);
+  console.log('npc / policy                         runs  KO s   dmg   glance  window  win(unguarded)  guarded  swingsLanded  pKO  fps   resets');
   for (const c of cells(json)) {
-    console.log(`${(`${c.npc} / ${c.policy}`).padEnd(36)} ${String(c.runs).padEnd(5)} ${(c.wins ? f(c.ko) : 'none').padEnd(6)} ${f(c.dmg).padEnd(5)} ${pct(c.glanceShare).padEnd(7)} ${pct(c.windowShare).padEnd(7)} ${pct(c.windowShareUnguarded).padEnd(15)} ${f(c.swingsLanded).padEnd(13)} ${String(c.playerKos).padEnd(4)} ${f(c.fps).padEnd(5)} ${f(c.chainResets, 2)}`);
+    console.log(`${(`${c.npc} / ${c.policy}`).padEnd(36)} ${String(c.runs).padEnd(5)} ${(c.wins ? f(c.ko) : 'none').padEnd(6)} ${f(c.dmg).padEnd(5)} ${pct(c.glanceShare).padEnd(7)} ${pct(c.windowShare).padEnd(7)} ${pct(c.windowShareUnguarded).padEnd(15)} ${f(c.guardedHits).padEnd(8)} ${f(c.swingsLanded).padEnd(13)} ${String(c.playerKos).padEnd(4)} ${f(c.fps).padEnd(5)} ${f(c.chainResets, 2)}`);
     for (const x of c.st) if (x.stops) console.log(`    group: ${x.stops}${x.won ? '' : ' (not cleared)'}`);
   }
 }

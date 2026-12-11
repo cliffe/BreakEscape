@@ -38,8 +38,11 @@ function makeScene() {
 function setup({ ids = ['n'], scenario = {}, hostile = {}, bystander = false, cleaveShare = 0.5 } = {}) {
   scene = makeScene();
   Date.now = () => scene.time.now;
+  const handlers = {};
+  window.eventDispatcher = { on: (ev, fn) => { (handlers[ev] ||= []).push(fn); }, emit: (ev, d) => (handlers[ev] || []).forEach((fn) => fn(d)) };
   combat = new NPCCombat(scene);
   pc = new PlayerCombat(scene);
+  window.playerCombat = pc;
   pc.bodyOverlapsCone = () => true;
   pc.resumeMovementAnimation = () => {};
   pc.playHitAnimation = () => false;
@@ -429,16 +432,18 @@ test('tapping a combo at 450 ms on standard and on story: jab2 and the cross are
   }
 });
 
-test('the lone credit is spent: after a lone reply the next queued press is not fresh', () => {
+test('the lone credit is spent: after a lone reply the next lone-looking queued press is not fresh', () => {
   setup();
   const fresh = [];
   const orig = pc.makeThrow.bind(pc);
   pc.makeThrow = (step, f) => { fresh.push(f); return orig(step, f); };
-  pc.attack(); scene.tick(450); pc.attack(); scene.tick(450); pc.attack();
-  scene.tick(250); pc.attack();           // lone reply after the cross: fresh (thrown when the cross cooldown ends, at 2100)
-  scene.tick(1150); pc.attack();          // the next one while that jab plays: armed no more
+  pc.attack(); scene.tick(450); pc.attack(); scene.tick(450); pc.attack();   // jab, jab, cross (thrown at 900)
+  scene.tick(450); pc.attack();           // lone reply 450 ms after the cross press, queued in the cross cooldown: fresh
+  assert.equal(pc.queuedPress, true, 'the reply is queued, not a free press');
+  scene.tick(950); pc.attack();           // 2300: queued while the reply's jab plays; nothing within 400 ms before it or before the reply press
+  assert.equal(pc.queuedPress, true);
   scene.tick(4000);
-  assert.deepEqual(fresh.slice(3), [true, false]);
+  assert.deepEqual(fresh.slice(3), [true, false], 'the credit went with the reply');
 });
 
 // m2: presses dropped by a block stay out of the next lone reply
@@ -457,15 +462,58 @@ test('a queued press, then a block, then a lone reply in the cooldown: the reply
   assert.equal(fresh[3], true, 'the reply is lone: the dropped press does not count against it');
 });
 
+test('a jab, a block, a release and a lone reply with no cross before it: the release arms the credit and the reply is fresh', () => {
+  setup();
+  const fresh = [];
+  const orig = pc.makeThrow.bind(pc);
+  pc.makeThrow = (step, f) => { fresh.push(f); return orig(step, f); };
+  pc.attack(); scene.tick(100);            // one jab, still playing
+  assert.equal(pc.loneArmed, false, 'a jab arms nothing');
+  pc.startBlock('key'); scene.tick(100); pc.endBlock();
+  assert.equal(pc.loneArmed, true, 'the release arms it');
+  scene.tick(50); pc.attack();             // still inside the jab: queued
+  assert.equal(pc.queuedPress, true, 'the reply is queued');
+  scene.tick(3000);
+  assert.deepEqual(fresh, [true, true]);
+});
+
+test('player_ko clears the lone credit, the combo carry and the waiting presses', () => {
+  setup();
+  pc.attack(); scene.tick(450); pc.attack(); scene.tick(450); pc.attack();   // cross thrown at 900: armed
+  scene.tick(100); pc.attack();            // a press waiting in the cross cooldown
+  assert.equal(pc.loneArmed, true);
+  assert.equal(pc.queuedPress, true);
+  window.eventDispatcher.emit('player_ko', {});
+  assert.equal(pc.loneArmed, false, 'the arm is cleared');
+  assert.equal(pc.comboCarry, null);
+  assert.equal(pc.queuedPress, false, 'the waiting press is dropped');
+  assert.ok(pc.pressLog.every((e) => e.seq <= pc.thrownSeq), 'and out of the press log');
+});
+
+test('a queued press dropped by the timer while a minigame is up leaves the press log', () => {
+  setup();
+  pc.attack(); scene.tick(450); pc.attack(); scene.tick(450); pc.attack();   // cross thrown at 900
+  scene.tick(100); pc.attack();            // waiting press, thrown when the cooldown ends
+  assert.equal(pc.queuedPress, true);
+  window.MinigameFramework = { currentMinigame: {} };
+  scene.tick(3000);                        // the timer fires, the attack is refused, the press is dropped
+  window.MinigameFramework = null;
+  assert.equal(pc.queuedPress, false);
+  assert.ok(pc.pressLog.every((e) => e.seq <= pc.thrownSeq), 'the dropped press does not count against a later lone reply');
+});
+
 // m1: one flash per run
-test('the white flash fires once on a two-hit open burst after a glancing run, not on each open hit', () => {
+test('the white flash fires once across two open hits in one chain step after a glancing run, not on each open hit', () => {
   setup();
   for (let i = 0; i < 3; i++) { pc.attack(undefined, { queued: true }); scene.tick(500); }
+  assert.equal(g().glanceHits, 3);
   tints.length = 0;
-  combat.staggeredUntil.set('n', scene.time.now + 6000);
-  pc.attack(undefined, { queued: true }); scene.tick(500);
-  pc.attack(undefined, { queued: true }); scene.tick(1500);
-  assert.equal(tints.filter((c) => c === 0xffffff).length, 1);
+  combat.staggeredUntil.set('n', scene.time.now + 9000);
+  pc.attack(); scene.tick(1200);
+  pc.attack(); scene.tick(1200);
+  pc.attack(); scene.tick(1200);
+  assert.ok(g().openHits >= 2, `two or more open hits land (${g().openHits})`);
+  assert.equal(tints.filter((c) => c === 0xffffff).length, 1, 'exactly one flash for the run');
 });
 
 // m4: more wiring
@@ -486,15 +534,34 @@ test('a glancing cross into a wind-up still adds 30 poise, breaks a brawler and 
   pc.currentPunch = 'cross';
   pc.punch('cross');
   scene.tick(600);
-  assert.ok(nums.some(([, type]) => type === 'poise' || type === 'break' || String(type).includes('poise')), JSON.stringify(nums));
+  assert.ok(nums.some(([, type]) => type === 'poise'), JSON.stringify(nums));
 });
 
-test('the glance hit-stop is the config 30 ms and glancing adds no screen shake', () => {
+test('a glance holds for the config 30 ms and does not call shakeNPCHit; an open jab holds for jabMs and does', () => {
   assert.equal(COMBAT_CONFIG.player.glancing.glanceHitStopMs, 30);
-  setup();
-  window.screenEffects = { shake: () => { throw new Error('shake'); } };
-  pc.attack(); scene.tick(600);
-  assert.equal(g().glanceHits + g().openHits, 1);
+  assert.notEqual(COMBAT_CONFIG.hitStop.jabMs, 30);
+  const run = (open) => {
+    setup();
+    let shakes = 0;
+    window.screenEffects = { shakeNPCHit: () => { shakes++; } };
+    const delays = [];
+    const orig = scene.time.delayedCall;
+    scene.time.delayedCall = (ms, fn) => { delays.push(ms); return orig(ms, fn); };
+    if (open) combat.staggeredUntil.set('n', scene.time.now + 5000);
+    else pc.currentPunch = 'jab';
+    if (!open) { pc.attack(undefined, { queued: true }); } else pc.attack();
+    scene.tick(700);
+    return { shakes, delays, stats: g() };
+  };
+  const glance = run(false);
+  assert.equal(glance.stats.glanceHits, 1);
+  assert.equal(glance.shakes, 0, 'no shake for a glance');
+  assert.ok(glance.delays.includes(30), `hit-stop 30 in ${glance.delays}`);
+  assert.ok(!glance.delays.includes(COMBAT_CONFIG.hitStop.jabMs), 'not the open-jab hold');
+  const open = run(true);
+  assert.equal(open.stats.openHits, 1);
+  assert.equal(open.shakes, 1, 'an open hit shakes');
+  assert.ok(open.delays.includes(COMBAT_CONFIG.hitStop.jabMs), `jab hold in ${open.delays}`);
 });
 
 test('a foe at the cone\'s maximum reach is in the throw snapshot, one beyond is not', () => {

@@ -12,6 +12,10 @@
 //     [--npcs arena_brawler,arena_guarded,arena_slugger,arena_cower] \
 //     [--policies mash,mash-approach,stand,block-hold,read,read-human,q-mash] [--runs 3] [--out <json>] [--sprite <key>] [--rule-off] [--jitter-ms <n>]
 //
+// --jitter-ms <n> (off by default, so a cell repeats one run unless it is given): every policy press gap gets a seeded offset of up to +/- n ms and
+// the first press waits a seeded 0 to 2000 ms, so repeated runs of one cell differ. The seed is run, policy, npc and the game's place in the batch.
+// The value is stored as jitterMs in the output JSON; use it (for example 80) on the six-run proof cells. --rule-off turns glancing hits off for a baseline.
+//
 // BE_SPRITE: games are made with BE_SPRITE=<key> (new-game.sh pins it on the game's own row); pass the same
 // key as --sprite so the output records it, and the probe runs tools/playtest/restore-sprite.sh for every
 // game it used (a quiet no-op unless an older swap left a restore file), so the owner's own pick is never left changed.
@@ -284,6 +288,8 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   const shots = {}; let shotParried = 0; let tapped = null, tapDueAt = 0, guessed = null; const lats = []; let wasSeen = false, blocking = false, qUpAt = 0, comboLeft = 0, nextF = 0, wasAttacking = false, recoveryAt = 0;
   const ADJ = 28;
   seedJitter(`${run}|${policy}|${npcId}|${usedGames.length}`);
+  // --jitter-ms also starts the run at a seeded phase: no press before 0 to 2000 ms after the loop starts (the walk in counts towards it)
+  if (jitterMs) nextF = Date.now() + Math.round(((jit() / jitterMs + 1) / 2) * 2000);
   for (;;) {
     const now = Date.now();
     const s = await look(npcId);
