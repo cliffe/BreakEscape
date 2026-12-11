@@ -148,13 +148,57 @@ module BreakEscape
         next unless npc['voice'].is_a?(Hash) && npc['id']
         next if npc['npcType'] == 'phone'
         # A hidden voice-only record (m09's raid team, ca03's ring-back voices) is never on the
-        # floor to chatter, so its shared-pool clips could never play.
-        next if npc.dig('behavior', 'initiallyHidden') == true
+        # floor to chatter, so its clips could never play. One the scenario reveals (m05's
+        # evening cleaner) does.
+        next if npc.dig('behavior', 'initiallyHidden') == true && !revealed_hidden_npc?(npc)
 
         ScenarioBarkValidator.chatter_texts(npc['chatter']).each { |t| yield npc['id'], t, 'npc.chatter' }
         shared.each { |t| yield npc['id'], t, 'scenario.chatter' }
       end
     end
+
+    # Whether a behavior.initiallyHidden NPC is ever shown, so it can stand on the floor and
+    # chatter. `ttsChatter` on the NPC overrides detection either way (true: count it, false:
+    # leave it out). Otherwise a reveal is any of the engine's ways of showing a hidden NPC:
+    #  - an eventMapping of its own with `setVisible: true` (npc-manager.js, the
+    #    "Handle NPC visibility toggle" block, then npc-behavior.js setNPCVisible);
+    #  - an eventMapping of its own with a truthy `walkIn` (npc-manager.js calls walkNPCIn in
+    #    systems/npc-walk.js, which shows the NPC with setNPCVisible);
+    #  - a `reveal_hostiles` action naming it in `npcs`, wherever the scenario places the action
+    #    (systems/apply-actions.js case 'reveal_hostiles').
+    # A mapping acts on the NPC that owns it, so nothing else reveals another NPC. A mapping's
+    # condition is ignored: any reveal mapping counts, which errs towards keeping the clips.
+    # Mappings come as an array or a { pattern => config } object, under `eventMappings` or the
+    # legacy `eventMapping` (npc-manager.js normalises both the same way).
+    def revealed_hidden_npc?(npc)
+      override = npc['ttsChatter']
+      return override if [true, false].include?(override)
+
+      mappings = npc['eventMappings'] || npc['eventMapping']
+      mappings = mappings.values if mappings.is_a?(Hash)
+      Array(mappings).any? do |m|
+        m.is_a?(Hash) && (m['setVisible'] == true || m['setVisible'].to_s == 'true' || ![nil, false].include?(m['walkIn']))
+      end || reveal_hostiles_targets.include?(npc['id'])
+    end
+
+    # Ids named by any `reveal_hostiles` action in the scenario.
+    def reveal_hostiles_targets
+      @reveal_hostiles_targets ||= begin
+        found = Set.new
+        walk = lambda do |node|
+          case node
+          when Hash
+            found.merge(Array(node['npcs']).grep(String)) if node['type'] == 'reveal_hostiles'
+            node.each_value(&walk)
+          when Array then node.each(&walk)
+          end
+        end
+        walk.call(scenario_data)
+        found
+      end
+    end
+
+    private :revealed_hidden_npc?, :reveal_hostiles_targets
 
     # Every host story line, before the batch's dedupe by cache key. Yields
     # [host_id, story_path, line_path, npc_id, text]; the caller picks the
