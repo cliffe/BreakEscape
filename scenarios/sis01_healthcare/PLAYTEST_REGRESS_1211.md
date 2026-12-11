@@ -1,8 +1,8 @@
-# sis01_healthcare blind regression run, 11 Dec (PARTIAL)
+# sis01_healthcare blind regression run, 11 Dec (COMPLETE)
 
 - HEAD: ce6f6000fb (worktree sis-regress, branch sis-regress-1211)
 - Game id: 21570, keyless server port 3410, headless, sprite female_office_worker_v2
-- Status: PARTIAL. Stopped at about 80 tool calls, mid-conversation with Dr Fiona Hartley. No blocker so far. Ending, debrief, credits and stored score NOT reached.
+- Status: COMPLETE. Played from start to credits (about 16 min wall clock, 942 s), no blocker, no 4xx. Stored score 97, 19 of 19 tasks completed, debrief_complete and __ending_committed set.
 
 ## Timing
 - Ward 7 and Ravi: about 4 min (done by 17:00)
@@ -38,27 +38,52 @@ Which alerts to escalate (timed), claim vs evidence with Helen, ransom (don't pa
 ## What a new player learns (in their words)
 Triage alerts under time pressure; one VPN login with impossible travel from a Tor node is the foothold; do not trust a claim without evidence; the ICO has 72 hours and provisional phased reports are allowed; RPO and RTO; patients must be told when risk is high; isolating a network has clinical costs that need planning; a tampered drug library is a patient-safety problem.
 
-## Scores (provisional, game incomplete)
-Fun 4, Pacing 4, Goal clarity 4 (SEVER hint fixes the earlier problem), Teaching 5.
+## Stage notes, second half (resumed run)
+- Hartley: patient notification "Now. Write to them and say what we know" is accepted (Art. 34). Her data hub then drills into Art. 33/34 (assume the worst; 72 h from awareness, not from knowing everything). Clean, short, teaches well.
+- Sarah (Ward 7, second visit): asked "when does that central station come back? Minutes, or hours?"; "Hours at least" makes her escalate Mr Ahmed and Amy sits with him. Telling her about the tampered library gives a concrete task: set Ms Okafor's morphine from the paper chart, "If the pump disagrees with it, don't let the pump win."
+- MAR charts (Ward 7 stack): notes view, "Prescribed rate is 2.0 mg/hr - NOT 20 mg/hr". Clear. (07_pump.png shows the Bed 2 pump: chart left, library range 20-40 right.)
+- Bed 2 pump terminal is a Phaser canvas keypad. The harness cannot press its keys (no DOM controls, getState lists only the X), so I did not enter the dose. The task is optional and was not counted. Not a game bug, a test-harness gap.
+- Drug library terminal: both sources must be consulted inside the terminal (READ MAR CHART, READ DATASHEET, each with CONFIRM - Value noted). The binder I read in the world did not tick Source 2; the terminal has its own datasheet button. RESTORE FROM BACKUP is greyed out with "Read both sources first." until both are ticked, then "LIBRARY RESTORED". The restore button label spells out the correct values before the check, so the puzzle is partly given away (MINOR).
+- David: asks "What do the wards lose when we pull that link?"; answering "The other wards lose the EHR copy. No allergy or drug checks on screen." gets the signed Clinical Safety Sign-Off into the Notepad.
+- Backup console (08/09 screenshots): three cards, NAS (5 h, INTEGRITY UNVERIFIED), Cloud (18 h, CLEAN), Tape (3-5 days). With the scan not run, NAS says "UNAVAILABLE ... Ask Ravi Anand in the IT Security office to scan the NAS first." That is a clear pointer. Ravi's earlier "Not yet" path costs a trip back only. After Ravi: "Right. A few minutes." The scan result flipped to done after about 1 to 2 minutes of play, with no message, bark or note to say so; the console just shows "SCANNED - NO KNOWN INDICATORS". MINOR: add a bark or notification (or Ravi hub line) when the scan finishes.
+- SEVER: dialog lists clinical consequences, both authorisations ticked, "Proceeding will honour CLAIM-HC-007, the Joint sign-off rule" and a red "YES - SEVER LINK". After: "LINK SEVERED ... Read the results, then close the map with the X to carry on." Good.
+- I severed before restoring the backup. The confirm dialog says "Backup access blocked -> recovery delayed", yet the NAS restore still ran fine afterwards ("RESTORE INITIATED - NAS SNAPSHOT (SUNDAY 21:00)"). Either wording or order logic is stale (MINOR, check).
+- Close of the restore: toasts "Task Complete", "Objective Complete! Restore Safe Clinical Operations", "New Objective: NCSC Debrief". Helen: "The restore's started. Come and see me when you can." Her wrap-up and Priya's arrival followed.
+- Debrief (Priya S., NCSC): "ready / give me a few minutes" warns before the ending, as designed. Then a graded Q&A review of my choices (pump minimum trap, HC-001, HC-003, who decides isolation, source trade-off, ransom framing, how they got in, normalisation of deviance). Strong teaching content, specific to what I did ("Helen told the ICO before the isolation ... Article 33 done properly"). NOTE for fairness: my debrief quiz answers were first-option picks from a sloppy regex, so several were "wrong" (e.g. raising the dose to the pump minimum). The game responded with corrective explanations, no hard fail, and the final score was still 97. That is a possible MINOR: quiz errors do not visibly change the outcome score, so the quiz is teaching-only.
+- Ending: debrief_complete, __ending_committed, ending_track_heard set. Credits show as the "INCIDENT REVIEW" visualiser (SCENE, STATUS: COMPLETE, PHASE: REVIEW) with a review log of my actual choices (NAS restore, ICO submitted early, ransom advice, NIS report). credits not closable, exitMission true. Arrived without error.
+
+## Pacing (actual, from task timestamps UTC)
+- 16:56 start, 16:58 Ravi met, 17:00 SIEM/VPN/Ravi sign-off, 17:02 Helen ICO advisory, 17:06 MAR + Sarah, 17:07 library verified + David sign-off, 17:10 backup + isolation, 17:11 debrief, 17:12 last write. About 16 minutes by script, a human first-timer likely 45 to 60 min.
+- Oddity: notify_ncsc, advise_helen_ransom, tell_hartley_disclosure and authorise_isolation_panel all show 17:10:28 to 17:10:29, although I did the first three at about 17:03 to 17:05. The tasks appear to be marked complete in a batch at the isolation or backup step, not when done. Visible effect: the Objectives list did not show the optional ticks until then (MINOR, bookkeeping).
+
+## Scores (final)
+- Fun: 4
+- Pacing: 4 (small drags: waiting on Ravi's scan with no notice; Ward 7 trip for the MAR)
+- Goal clarity: 4 (SEVER hint fixed; every locked step now says what to do next)
+- Teaching: 5 (ICO evidence gating, RPO/RTO, backup trade-off, dual sign-off, normalisation of deviance, personalised debrief)
 
 ## Findings
-1. MINOR, new since 3 Dec? unknown: SIEM list shift causes mis-clicks.
-2. MINOR, unknown: no visible SIEM completion summary through the harness; check a human sees one.
-3. MINOR, unknown: Ravi hub loses options after first pick.
-4. MINOR, unknown: note numbering inconsistencies (binder "Note 4 of 4").
-5. No BLOCKER or MAJOR so far. SEVER discoverability is FIXED vs 3 Dec.
+1. MINOR, new since 3 Dec? no (carry-over): SIEM list prepends new alerts, so a click at a fixed position can hit a different row (I escalated a false-positive PKI alert once). Players click what they see, so low risk.
+2. RESOLVED by code read: SIEM completion summary exists. siem-minigame.js builds a "> ALERTS SCORE / TRIAGE SCORE" box in the queue panel. I could not re-see it live (one-shot), so confirm with a human run.
+3. MINOR, unknown: Ravi's hub drops "Why not isolate" and "What's stopping you" after the first pick, and on the second visit offers only "Scan the NAS after all" and "leave you to it".
+4. MINOR, new? unknown: NAS scan finishes silently after about 1 to 2 min. No message when it is done. Player must reopen the console to find out.
+5. MINOR, unknown: the backup console and the SEVER dialog disagree on order. Dialog says "Backup access blocked -> recovery delayed" but a restore after SEVER worked normally.
+6. MINOR, unknown: drug library terminal needs the datasheet ticked in-terminal even after reading the binder in the room; and the RESTORE button text reveals the answer values before verification.
+7. MINOR, unknown: optional tasks tick together at 17:10 instead of when done.
+8. MINOR, unknown: note numbering oddities ("Note 4 of 4" on the binder; "Note 7 of 7" on the MAR).
+9. TEST GAP, not a game bug: Bed 2 pump canvas keypad is not drivable by the harness (no DOM controls). pump_dose_check was not exercised. Worth a harness helper.
+10. No BLOCKER or MAJOR. No regression found from the trust gates or lockless-door reach. SEVER discoverability fixed since 3 Dec.
+
+New since 3 Dec? Answer: no honest action was refused, no door broke, nothing 4xx. Every interaction in this run succeeded.
 
 ## 4xx
-None. tmp/keyless-3410.log contains no 4xx or 5xx Completed lines as of the stop (log scanned at HEAD ce6f6000fb). Rescan at the end of the run.
+None. tmp/keyless-3410.log: 2644 "Completed 200 OK" lines and no other HTTP status (no 4xx, no 5xx, no "Filter chain halted"). Paired by request id: no non-200 to pair.
 
 ## Ending, debrief, credits, stored score
-NOT reached.
+Arrived: debrief, ending, credits (non-closable review screen). Stored score 97 (verify-run.rb), 19 of 19 tasks, 3 rooms unlocked, no flags (none needed), game 21570.
 
-## Screenshots
-/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/tmp/handover/sis01/regress_1211/shots/: 01_vpn_filter.png, 02_vpn_row.png, 03_flag.png, 04_netmap.png
+## Screenshots (12 in the main checkout)
+/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/tmp/handover/sis01/regress_1211/shots/: 01_vpn_filter, 02_vpn_row, 03_flag, 04_netmap, 05_mar, 06_pump, 07_pump_result (the canvas keypad, unused), 08_restore, 09_backup, 10_sever, 11_after_sever, 12_after_backup (.png).
 
-## HANDOVER
-- Game id 21570, server port 3410 (still running), worktree /home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/sis-regress. Drive with `tools/playtest/cmd.sh 21570 '<json>'`. Session log tools/playtest/sis01-regress-session.jsonl.
-- Stopped in major_incident_room in conversation with Dr Fiona Hartley, at her hub (options: What data are we responsible for / What do we have to tell the ICO / I'll let you get on). Task list: initiate_backup, verify_drug_library, notify_ncsc, advise_helen_ransom, tell_hartley_disclosure, warn_sarah (opts).
-- To do: finish Hartley; David clinical sign-off; collect MAR charts at the Ward 7 nursing station and return to the drug library terminal to run RESTORE FROM BACKUP (binder already read); backup console and backup choice (RPO/RTO, NAS scan); authorise isolation panel at the network map (SEVER) with both forms; optional warn_sarah, Bed 4 estimate; debrief, credits, stored score; rescan the log for 4xx with request-id pairing.
-- Cleanup when finished: `tools/playtest/session-stop.sh 21570`, `tools/playtest/stop-keyless-server.sh 3410`, `tools/playtest/restore-sprite.sh 21570`.
+## Cleanup state
+Session stopped, keyless server on :3410 stopped, sprite restored for game 21570 (commands run after this commit; see final message).
