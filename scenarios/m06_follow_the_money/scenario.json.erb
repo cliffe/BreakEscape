@@ -111,7 +111,7 @@ mixer_board = {
   ],
   "withdrawals" => settlement_credits.each_with_index.map { |(t, s, a), i| { "id" => "cr_#{i + 1}", "slot" => s, "amount" => a, "time" => t } },
   "completionText" => "All three ENTROPY deposits come out of the mixer as credits to cold slot #{fund_slot}. Open that slot on the custody console in this room.",
-  "stateWrites" => { "onTraced" => "traced_fund_slot", "onOpen" => ["read_settlement_log"] }
+  "stateWrites" => { "onTraced" => "traced_fund_slot", "onOpen" => ["read_settlement_log"], "onMatched" => { "dep_ransom" => "tracer_matched_ransom", "dep_zeroday" => "tracer_matched_zeroday", "dep_social" => "tracer_matched_social" } }
 }
 
 architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTODY: cold slot #{fund_slot} (1ARCHITECT9FUND)\nAUTHORISED: Satoshi's Ghost (Crypto Anarchists), for The Architect\n\nAdvances paid (4 August): $3.2M\nBalance pending: $12.8M USD (BTC equivalent)\nRelease: pre-signed by Satoshi's Ghost. Goes out on its own in 72 hours unless the wallet is moved first.\n\nPER CELL (advance paid / balance pending):\n- Critical Mass: $0.8M / $3.2M. Pacific Northwest grid control\n- Ghost Protocol: $0.4M / $1.5M. Operation Fracture (election data centre)\n- Social Fabric: $0.5M / $2.1M. Operation Fracture, with Ghost Protocol\n- Supply Chain Saboteurs: $0.3M / $1.3M. Operation Trojan Horse\n- Digital Vanguard: $0.5M / $1.9M. Operation Meltdown (hospitals)\n- Zero Day Syndicate: $0.7M / $2.8M. Operation Meltdown, ordnance\n\nOPERATION: The Architect's Masterpiece\nCOORDINATOR: The Architect\n\nSuccess probability: 94%\nProjected casualties (cells' own estimates, all operations): 350-600"
@@ -767,6 +767,9 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     "irina_confirmed_slot": false,
     "read_settlement_log": false,
     "traced_fund_slot": false,
+    "tracer_matched_ransom": false,
+    "tracer_matched_zeroday": false,
+    "tracer_matched_social": false,
     "entered_data_center": false,
 
     "flag1_submitted": false,
