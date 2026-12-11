@@ -4,7 +4,7 @@
  "theme": "cc",
  "title": "Critical Cases: Conference Cut v2",
  "fps": 30,
- "length": 104.6667,
+ "length": 117.6,
  "cc": {
   "case1": "Northgate General: Code Black",
   "case2": "Albion Battery Hall: Code Red"
@@ -12,14 +12,14 @@
  "music": {
   "track": "CutScene/Shadow Code 0.mp3",
   "start": 0,
-  "length": 104.6667,
+  "length": 117.6,
   "gain_db": -12,
   "fade_in": 1.0,
   "fade_out": 2.0,
   "then": {
    "track": "Noir/Shadow In E Minor.mp3",
    "start": 0,
-   "at": 36.2,
+   "at": 39.0,
    "xfade": 0.5,
    "gain_db": -12
   }
@@ -44,20 +44,20 @@
   {
    "preset": "cc-open",
    "id": "title",
-   "duration": 4.0,
+   "duration": 5.0,
    "join": {
     "type": "glitch"
    },
    "cc": {
     "case1": "Code Black",
     "case2": "Code Red",
-    "phase1": 2.0
+    "phase1": 2.5
    }
   },
   {
    "preset": "cc-card",
    "id": "card_sis",
-   "duration": 2.5,
+   "duration": 3.5,
    "text": [
     "Security-Informed",
     "Safety"
@@ -147,7 +147,7 @@
     "shows_identity": false,
     "shows_ending": false,
     "keypad_partial": null,
-    "note": "Sarah Mitchell intro, then ransom note since half ten last night; audio ends before the hearts sentence"
+    "note": "Sarah Mitchell intro, then ransom note since half ten last night; bar text after \"last night.\" masked from 4.3 s (the box shows the whole line at once, the hearts sentence is next line)"
    },
    "framing": {
     "16:9": {
@@ -167,6 +167,22 @@
     }
    },
    "dialogue": true,
+   "masks": [
+    {
+     "x": 505,
+     "y": 1000,
+     "w": 600,
+     "h": 38,
+     "from": 4.3,
+     "to": 7.1,
+     "color": "#1b1c1c",
+     "aspects": [
+      "16:9",
+      "9:16",
+      "1:1"
+     ]
+    }
+   ],
    "lines": [
     {
      "start": 0.0,
@@ -240,7 +256,7 @@
   {
    "id": "ward_ransom",
    "type": "gameplay",
-   "duration": 3.2,
+   "duration": 4.0,
    "snap": false,
    "join": {
     "type": "cut"
@@ -248,7 +264,7 @@
    "source": {
     "file": "sis01_t30_ward_pc_to_it.trimmed.mkv",
     "in": 7.4,
-    "out": 10.65
+    "out": 11.45
    },
    "audio": {
     "gain_db": -120
@@ -439,7 +455,7 @@
   {
    "preset": "cc-card",
    "id": "card_energy",
-   "duration": 2.0,
+   "duration": 2.5,
    "text": [
     "Energy"
    ],
@@ -641,15 +657,15 @@
   {
    "id": "en_hall",
    "type": "gameplay",
-   "duration": 5.0,
+   "duration": 6.0,
    "snap": false,
    "join": {
     "type": "cut"
    },
    "source": {
     "file": "sis02_t07_hall_walk.trimmed.mkv",
-    "in": 3.4,
-    "out": 8.45
+    "in": 2.8,
+    "out": 8.85
    },
    "audio": {
     "gain_db": -120
@@ -692,7 +708,7 @@
   {
    "id": "en_rack",
    "type": "gameplay",
-   "duration": 2.5,
+   "duration": 3.5,
    "snap": false,
    "join": {
     "type": "cut"
@@ -700,7 +716,7 @@
    "source": {
     "file": "sis02_t31_hall_panels.trimmed.mkv",
     "in": 2.2,
-    "out": 4.75
+    "out": 5.75
    },
    "audio": {
     "gain_db": -120
@@ -741,7 +757,7 @@
   {
    "preset": "cc-card",
    "id": "card_games",
-   "duration": 2.0,
+   "duration": 2.5,
    "text": [
     "Hands-On",
     "Minigames"
@@ -753,15 +769,15 @@
   {
    "id": "g_siem",
    "type": "gameplay",
-   "duration": 1.6667,
+   "duration": 5.6,
    "snap": false,
    "join": {
     "type": "dissolve"
    },
    "source": {
-    "file": "sis01_t06_it_tools.trimmed.mkv",
-    "in": 4.78,
-    "out": 6.497
+    "file": "sis01_t27_siem_long.trimmed.mkv",
+    "in": 8.0,
+    "out": 13.65
    },
    "audio": {
     "gain_db": -120
@@ -772,22 +788,22 @@
     "shows_identity": false,
     "shows_ending": false,
     "keypad_partial": null,
-    "note": "SIEM alert stream scroll; counters out of frame; ends before the panel closes"
+    "note": "SIEM alert stream scrolling, a LOW row hovered and escalated; crop x<1207 keeps the severity-breakdown counts and queue pane out; CRIT/HIGH rows removed in the take"
    },
    "framing": {
     "16:9": {
-     "cx": 0.43,
-     "cy": 0.435,
+     "cx": 0.379,
+     "cy": 0.472,
      "zoom": 2
     },
     "9:16": {
-     "cx": 0.43,
-     "cy": 0.435,
+     "cx": 0.379,
+     "cy": 0.472,
      "zoom": 1.125
     },
     "1:1": {
-     "cx": 0.43,
-     "cy": 0.435,
+     "cx": 0.379,
+     "cy": 0.472,
      "zoom": 2
     }
    },
@@ -802,15 +818,15 @@
   {
    "id": "g_iso",
    "type": "gameplay",
-   "duration": 4.5,
+   "duration": 6.5,
    "snap": false,
    "join": {
     "type": "cut"
    },
    "source": {
     "file": "sis01_t25_network_isolation.trimmed.mkv",
-    "in": 5.6,
-    "out": 10.15
+    "in": 5.4,
+    "out": 11.95
    },
    "audio": {
     "gain_db": -120
@@ -851,15 +867,15 @@
   {
    "id": "g_log",
    "type": "gameplay",
-   "duration": 3.6,
+   "duration": 4.8,
    "snap": false,
    "join": {
     "type": "cut"
    },
    "source": {
     "file": "sis02_t08_workshop.trimmed.mkv",
-    "in": 2.4,
-    "out": 6.05
+    "in": 1.6,
+    "out": 6.45
    },
    "audio": {
     "gain_db": -120

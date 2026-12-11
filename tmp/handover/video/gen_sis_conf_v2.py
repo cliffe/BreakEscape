@@ -35,8 +35,8 @@ S = []
 T20, T22, T30, T21 = A1('t20_briefing_full'), A2('t22_briefing_full'), A1('t30_ward_pc_to_it'), A1('t21_choice_decision')
 f = lambda s: round(s * FPS)
 # ---- 1. title and the Security-Informed Safety card (owner v1 stills 03, 04)
-S.append({"preset": "cc-open", "id": "title", "duration": 4.0, "join": {"type": "glitch"}, "cc": {"case1": "Code Black", "case2": "Code Red", "phase1": 2.0}})
-S.append({"preset": "cc-card", "id": "card_sis", "duration": 2.5, "text": ["Security-Informed", "Safety"], "cc": {"case": "sis01"}})
+S.append({"preset": "cc-open", "id": "title", "duration": 5.0, "join": {"type": "glitch"}, "cc": {"case1": "Code Black", "case2": "Code Red", "phase1": 2.5}})
+S.append({"preset": "cc-card", "id": "card_sis", "duration": 3.5, "text": ["Security-Informed", "Safety"], "cc": {"case": "sis01"}})
 # ---- 2. arrival cutscene from "Ransomware went through ..." (full sentence), Sarah's intro, then up to "ransom note since half ten last night"
 # 20.47 s = the gap after "night" (silencedetect: 20.45-20.50 quiet); the bar still shows the next sentence's text on screen, audio stops before it.
 S.append(shot('brief_narr', T20, 8.99, f(13.43 - 8.99), fr(1), gain=DG, dialogue=True, join='dissolve',
@@ -44,26 +44,27 @@ S.append(shot('brief_narr', T20, 8.99, f(13.43 - 8.99), fr(1), gain=DG, dialogue
               note='arrival cutscene narrator line 3 in full: ransomware at quarter past ten, charge nurse waiting; no codes'))
 S.append(shot('brief_sarah', T20, 13.45, f(20.47 - 13.45), fr(1), gain=DG, dialogue=True,
               lines=[(0.0, 4.3, "You're the incident response team? Sarah Mitchell, charge nurse. Ravi Anand in IT security sent for you."), (4.4, 7.0, "That screen behind me's been showing a ransom note since half ten last night.")],
-              note='Sarah Mitchell intro, then ransom note since half ten last night; audio ends before the hearts sentence'))
+              masks=[{"x": 505, "y": 1000, "w": 600, "h": 38, "from": 4.3, "to": 7.1, "color": "#1b1c1c", "aspects": ["16:9", "9:16", "1:1"]}],
+              note='Sarah Mitchell intro, then ransom note since half ten last night; bar text after "last night." masked from 4.3 s (the box shows the whole line at once, the hearts sentence is next line)'))
 # ---- 3. ward: walk to the nursing station PC, ransomware screen, walk across the ward, through the door to the IT office
 S.append(shot('ward_walk1', T30, 4.8, f(6.84 - 4.8), fr(2, .42, .4), tags=[tag('place', 'Northgate General', 'Ward 7', 0, 1.6, TEAL)], note='walk to nursing station PC; overworld'))
-S.append(shot('ward_ransom', T30, 7.4, f(10.6 - 7.4), fr(1), tags=lab('Ransomware display', TEAL), note='ransom panel after the take mask (wallet and group lines removed in-recording); starts after 7.15 s mask'))
+S.append(shot('ward_ransom', T30, 7.4, f(11.4 - 7.4), fr(1), tags=lab('Ransomware display', TEAL), note='ransom panel after the take mask (wallet and group lines removed in-recording); starts after 7.15 s mask'))
 S.append(shot('ward_across', T30, 11.7, f(16.1 - 11.7), fr(2, .5, .5), note='walk across the ward to the IT office door'))
 S.append(shot('it_room', T30, 17.3, f(19.8 - 17.3), fr(2, .6, .5), tags=[tag('place', 'IT Security Office', None, 0, 1.6, TEAL)], note='IT security office overworld'))
 # ---- 4. Ravi: needs sign-off
 S.append(shot('ravi_reply', T21, 11.06, f(6.1), fr(1), gain=DG, dialogue=True, lines=[(0.0, 6.1, "I can't sign that alone. Cut the wrong link and we take down systems the wards are still using.")], note='Ravi consequence line; player echo cut'))
 # ---- 5. Energy card, setup, hall walk, rack panels
-S.append({"preset": "cc-card", "id": "card_energy", "duration": 2.0, "text": ["Energy"], "cc": {"case": "sis02"}})
+S.append({"preset": "cc-card", "id": "card_energy", "duration": 2.5, "text": ["Energy"], "cc": {"case": "sis02"}})
 S.append(shot('en_narr1', T22, 0.46, f(6.2 - 0.46), fr(1), gain=DG, dialogue=True, join='dissolve', lines=[(0.0, 5.7, "Albion Energy Storage, on the Trent near Newark. Saturday, half past six.")], tags=[tag('place', 'Albion Energy Storage', 'Newark', 0, 2.0, AMBER)], note='Albion cutscene narrator line 1'))
 S.append(shot('en_narr2', T22, 6.73, f(11.3 - 6.73), fr(1), gain=DG, dialogue=True, lines=[(0.0, 4.5, "Two battery halls holding two hundred megawatt-hours of lithium-ion cells, charging off the grid overnight while the county sleeps.")], note='narrator line 2: battery halls'))
 S.append(shot('en_helen', T22, 16.96, f(21.2 - 16.96), fr(1), gain=DG, dialogue=True, lines=[(0.0, 4.2, "Before anybody touches that, I want a look in Hall 1. Every reading on that screen's normal. Too normal for a night on charge.")], tags=[tag('plate', 'Helen Marsh', 'SCADA engineer', 0, 1.8, AMBER)], note='Helen: every reading normal, too normal for a night on charge'))
-S.append(shot('en_hall', A2('t07_hall_walk'), 3.4, f(5.0), fr(2, .68, .5), tags=[tag('place', 'Battery Hall 1', None, 0, 1.6, AMBER)], note='walk into Battery Hall 1; overworld'))
-S.append(shot('en_rack', A2('t31_hall_panels'), 2.2, f(2.5), fr(1), tags=lab('Battery rack panels', AMBER), note='rack status panel, all NORMAL readings; scroll bar only'))
+S.append(shot('en_hall', A2('t07_hall_walk'), 2.8, f(6.0), fr(2, .68, .5), tags=[tag('place', 'Battery Hall 1', None, 0, 1.6, AMBER)], note='walk into Battery Hall 1; overworld'))
+S.append(shot('en_rack', A2('t31_hall_panels'), 2.2, f(3.5), fr(1), tags=lab('Battery rack panels', AMBER), note='rack status panel, all NORMAL readings; scroll bar only'))
 # ---- 6. minigames montage (game audio muted)
-S.append({"preset": "cc-card", "id": "card_games", "duration": 2.0, "text": ["Hands-On", "Minigames"], "cc": {"case": "sis01"}})
-S.append(shot('g_siem', A1('t06_it_tools'), 4.78, f(6.45 - 4.78), fr(2, .43, .435), join='dissolve', tags=lab('SIEM console', TEAL), note='SIEM alert stream scroll; counters out of frame; ends before the panel closes'))
-S.append(shot('g_iso', A1('t25_network_isolation'), 5.6, f(4.5), fr(1), tags=lab('Network isolation', TEAL), note='segmentation map, WARD 5 and FLEET paths inspected, SEVER never pressed'))
-S.append(shot('g_log', A2('t08_workshop'), 2.4, f(3.6), fr(1), tags=lab('Access log', AMBER), note='filter builder typing; ends before the filter applies; no anomalous row'))
+S.append({"preset": "cc-card", "id": "card_games", "duration": 2.5, "text": ["Hands-On", "Minigames"], "cc": {"case": "sis01"}})
+S.append(shot('g_siem', A1('t27_siem_long'), 8.0, f(5.6), fr(2, .379, .472), join='dissolve', tags=lab('SIEM console', TEAL), note='SIEM alert stream scrolling, a LOW row hovered and escalated; crop x<1207 keeps the severity-breakdown counts and queue pane out; CRIT/HIGH rows removed in the take'))
+S.append(shot('g_iso', A1('t25_network_isolation'), 5.4, f(6.5), fr(1), tags=lab('Network isolation', TEAL), note='segmentation map, WARD 5 and FLEET paths inspected, SEVER never pressed'))
+S.append(shot('g_log', A2('t08_workshop'), 1.6, f(4.8), fr(1), tags=lab('Access log', AMBER), note='filter builder typing; ends before the filter applies; no anomalous row'))
 S.append(shot('g_phone', A1('t12c_phone_voicemail'), 4.2, f(2.4), fr(1), tags=lab('Phone', TEAL), note='phone voicemail panel'))
 S.append(shot('g_backup', A1('t26_backup_console'), 4.8, f(2.4), fr(1), tags=lab('Backup console', TEAL), note='backup console, never confirmed'))
 S.append(shot('g_board', A1('t09_incident_room'), 2.9, f(2.1), fr(1), tags=lab('Command board', TEAL), note='command board'))
