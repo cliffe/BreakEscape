@@ -831,7 +831,7 @@ export function examineTextFor(sprite, { inHand = false } = {}) {
     const data = sprite?.scenarioData || {};
     // A note picked up from a route object keeps its routeHeld flag in the world, but in the tray the held line never shows
     // (routeHeld: false switches it off); the note's own observations do
-    if (inHand && (data.routeHeld !== undefined || data.routeFacts !== undefined || data.id !== undefined)) {
+    if (inHand) {
         const { routeFacts, ...rest } = data;
         rest.routeHeld = false;
         return {

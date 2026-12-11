@@ -166,6 +166,17 @@ test('each suspect-owned container uses the same pattern: "another member" only 
     }
 });
 
+// m5: every text-only route object (not just the bags) reads the same way: "has with" and "or", never "carry", "wear" or "and"
+test('the text-only route objects use "has with" and "or", not carry, wear or "and"', () => {
+    const ids = ['lodge_guest_pc', 'lodge_notice_board', 'lodge_av_laptop', 'lodge_robing_chest', 'lodge_siobhan_pc'];
+    for (const id of ids) {
+        assert.ok(offers.has(id), `${id} is a route object`);
+        const obs = nodeOf(id).observations;
+        assert.doesNotMatch(obs, /\b(and|carr(y|ies)|wear)\b/i, `${id}: "or" throughout, no carry or wear`);
+        assert.match(obs, /\bhave with\b|\bhas with\b/, `${id}: says what is "has with"`);
+    }
+});
+
 test('examine line: the server flag routeHeld switches a text-only route object; routeKeepsText objects are never flagged by it', () => {
     assert.equal(ROUTE_HELD_TEXT, "Nothing here you don't already have.");
     for (const id of offers.keys()) {

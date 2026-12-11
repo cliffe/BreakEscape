@@ -300,12 +300,17 @@ module BreakEscape
     end
 
     # MCI J (M1): the ids of the scenario's route objects (and takeable route items) whose every `routeFacts` entry
-    # the player holds, minus those marked `routeKeepsText`. Computed from the stored scenario, never sent whole.
+    # the player holds, minus those marked `routeKeepsText`, in rooms the player has reached. Computed from the stored
+    # scenario, never sent whole.
     def route_held_object_ids
       return [] unless deduction_case?
 
       out = []
-      (scenario_data['rooms'] || {}).each_value do |room|
+      (scenario_data['rooms'] || {}).each do |room_id, room|
+        # Only rooms the player has reached (as the room fetch reads it): an unreached room's objects pick up their flag
+        # from the bootstrap or the room fetch when it loads, and a claim answer must not name them (m1)
+        next unless player_reached_room?(room_id)
+
         Array(room.is_a?(Hash) ? room['objects'] : nil).each do |obj|
           next unless obj.is_a?(Hash)
 

@@ -24,14 +24,18 @@ module BreakEscape
       objects.find { |o| o['id'] == 'desk' }['routeFacts'] = %w[c_a_motive]
       objects.find { |o| o['id'] == 'evidence' }['routeFacts'] = %w[c_a_motive c_a_item]
       drawer = objects.find { |o| o['id'] == 'drawer' }
+      objects << { 'id' => 'poster', 'type' => 'notes', 'name' => 'Poster', 'routeFacts' => %w[plain_fact] }
+      objects << { 'id' => 'mixed', 'type' => 'notes', 'name' => 'Mixed', 'routeFacts' => %w[c_a_motive plain_fact] }
+      s.dig('rooms', 'office', 'objects') << { 'id' => 'vault', 'type' => 'notes', 'name' => 'Vault', 'routeFacts' => %w[c_a_motive] }
       drawer['routeFacts'] = %w[c_a_motive]
       drawer['routeKeepsText'] = true
       drawer['contents'].first['routeFacts'] = %w[c_a_motive]
       s
     end
 
-    def route_game(earned = [])
+    def route_game(earned = [], extra = {})
       state = earned.empty? ? {} : { 'deduction' => { 'v' => 1, 'earned' => earned } }
+      state = state.merge(extra)
       DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: scenario_with_routes, state: state)
     end
 
@@ -91,6 +95,33 @@ module BreakEscape
       assert again['granted']
       assert_not again.key?('routeHeld'), 'a repeat makes nothing newly held'
       assert_equal true, lobby_objects(game)['desk']['routeHeld'], 'and a reload carries the flag'
+    end
+
+    # m1: the claim answer lists only objects in rooms the player has reached; the rest pick the flag up when their room loads
+    test 'a claim answer does not list a route object in a room the player has not reached' do
+      game = route_game
+      assert_not game.player_reached_room?('office')
+      body = claim(game, via: 'object', id: 'desk', n: 0)
+      assert_not_includes body['routeHeld'], 'vault', 'the office is locked and unvisited'
+      reached = route_game([], 'unlockedRooms' => %w[lobby office])
+      assert_includes claim(reached, via: 'object', id: 'desk', n: 0)['routeHeld'], 'vault', 'the same object once its room is reached'
+    end
+
+    # m2: an object whose facts are not cells is held through its se_intel_ global or the earnedFacts list
+    test 'a non-cell fact holds an object through its se_intel_ global or earnedFacts, and not otherwise' do
+      assert_not lobby_objects(route_game)['poster'].key?('routeHeld')
+      assert_equal true, lobby_objects(route_game([], 'globalVariables' => { 'se_intel_plain_fact' => true }))['poster']['routeHeld']
+      assert_equal true, lobby_objects(route_game([], 'earnedFacts' => %w[plain_fact]))['poster']['routeHeld']
+      assert_not lobby_objects(route_game([], 'globalVariables' => { 'se_intel_plain_fact' => false }))['poster'].key?('routeHeld')
+      assert_not lobby_objects(route_game([], 'earnedFacts' => %w[open_fact]))['poster'].key?('routeHeld'), 'a different fact does not hold it'
+    end
+
+    test 'an object mixing a cell and a non-cell fact needs both, and a claim lists it once both are held' do
+      assert_not lobby_objects(route_game(%w[c_a_motive]))['mixed'].key?('routeHeld'), 'the cell alone is not enough'
+      assert_not lobby_objects(route_game([], 'earnedFacts' => %w[plain_fact]))['mixed'].key?('routeHeld'), 'the non-cell fact alone is not enough'
+      assert_not_includes claim(route_game, via: 'object', id: 'desk', n: 0)['routeHeld'], 'mixed'
+      body = claim(route_game([], 'earnedFacts' => %w[plain_fact]), via: 'object', id: 'desk', n: 0)
+      assert_includes body['routeHeld'], 'mixed'
     end
 
     test 'a claim that holds nothing new for any route object sends no routeHeld' do
