@@ -174,6 +174,6 @@ test('the two doormen take fb_doormen_hp; the robed figures, deep ones and the a
     const hp = (id) => npcs.find((n) => n.id === id).behavior.hostile.maxHP;
     const doormen = hp('ded_l_robed_doorman_1');
     assert.equal(hp('ded_l_robed_doorman_2'), doormen);
-    assert.equal(doormen, 35, 'doormen are 35 HP (sim: crowd pair R 1.19, D 2.59; plan section 5)');
+    assert.equal(doormen, 40, 'doormen are 40 HP (live gate: 35 gave D 1.3 against 1.5; sim at 40: crowd pair R 1.34, D 2.93; plan section 5)');
     for (const id of ['ded_l_robed_figure_1', 'ded_l_robed_figure_2', 'ded_l_deep_1', 'ded_l_deep_2', 'ded_l_deep_3', 'ded_l_dagon_add']) assert.equal(hp(id), 30, id);
 });
