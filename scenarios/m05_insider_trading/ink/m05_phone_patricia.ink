@@ -426,7 +426,7 @@ I sign that log off every Monday. I never once read the front door.
 #complete_task:identify_torres
 ~ torres_identified = true
 ~ patricia_authorised_office = true
-His badge just went through the hallway and the vault's logged him in. He's at the upload terminal.
+The spare's just gone through the hallway, and the vault's logged his print. He's at the upload terminal.
 {not owen_ko and not office_card_obtained:
     I've told Owen you can have the spare for his office.
 }

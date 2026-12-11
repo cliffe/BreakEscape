@@ -252,7 +252,7 @@ Dr Ruth Halloran: You'll not lift anything of mine in here. Try it if you like.
     -> hub
 - else:
     Dr Ruth Halloran: I don't know you well enough to hand you my access.
-    Dr Ruth Halloran: Owen in IT can sort you out, if it's that urgent.
+    Dr Ruth Halloran: Owen's own badge opens it. He won't lend it, but you're the security expert.
     -> hub
 }
 

@@ -1,0 +1,7 @@
+{"steps":[
+{"note":"R51 (plain bugs R1, PA-M3): at low influence Halloran points at Owen's own badge (the clone), not at Owen handing a spare."},
+{"set":{"briefing_played":true}},
+{"talk":"halloran","picks":["Could you have missed","A reason doesn","What exactly is Heisenberg","Your badge opens it"]},
+{"said":["Owen's own badge opens it"],"notSaid":["Owen in IT can sort you out"]},
+{"maxRun":9}
+]}
