@@ -63,6 +63,19 @@
 <% fb_stands_hp = fb_dagon_hp['stands'] %>        <%# maxHP of the strongest Dreamer tier (was 160, 200 before live run 2; now 300) %>
 <% fb_stands_damage = 6 %>      <%# its attackDamage (12 before live run 2, then 8; 6 is every waking tier's melee since Part 5 run 1) %>
 <% fb_stands_rings = 1 %>       <%# rings per wave of that tier (was 2); 1 means one ward blocks the whole wave %>
+<%# Combat slice 7 (Dagon): phases, the boss bar, kept damage and the phase add. Every number is a first guess for the lodge tide sim and the live gates (plan
+    SLICE_DAGON_PLAN 2.5); tune in the plan's order (stands phase 2 guardReactivity, guardBreakAt, phase 3 ring damage, the phase 3 attackDamage bump, fb_add_damage),
+    never HP, never rings, never a ring cooldownMs under 6000 (the engine's floor). `at` is the HP fraction a phase starts at; the bases are guarded (dim stays a brawler). %>
+<% fb_dagon_phase = {
+     'waking' => { 'break_at' => 50, 'p2_at' => 0.5,  'p2_reactivity' => 0.7, 'p2_ring_cd' => 7000 },
+     'risen'  => { 'break_at' => 50, 'p2_at' => 0.66, 'p2_reactivity' => 0.7, 'p3_at' => 0.33, 'p3_windup_scale' => 0.8,  'p3_recovery_ms' => 1400, 'p3_ring_cd' => 6000 },
+     'stands' => { 'break_at' => 60, 'p2_at' => 0.66, 'p2_reactivity' => 0.8, 'p3_at' => 0.33, 'p3_windup_scale' => 0.75, 'p3_recovery_ms' => 1400, 'p3_ring_cd' => 6000, 'p3_damage_bump' => 2, 'p3_tint' => '#7fd03a' }
+   } %>
+<% fb_ring_damage = { 'waking' => 12, 'risen' => 12, 'stands' => 15 } %>   <%# each tier's base ring damage; the story entry's patch is round(x 0.6) %>
+<% fb_ring_cooldown = { 'waking' => 9000, 'risen' => 7000, 'stands' => 7000 } %>   <%# each tier's base ring cooldownMs (phase 1); the story entry is this + 2000 %>
+<% fb_story_ring = lambda { |t| %Q({ "damage": #{(fb_ring_damage[t] * 0.6).round}, "cooldownMs": #{fb_ring_cooldown[t] + 2000} }) } %>   <%# story Dagon: a brawler with lighter rings, final over every phase (hostile.byDifficulty.story) %>
+<% fb_add_damage = fb_deep_damage %>   <%# attackDamage of the stands tier's phase add (ded_l_dagon_add, a slugger like the deep ones); first guess 7, tune to 5 last %>
+<% fb_doormen_hp = 30 %>        <%# maxHP of the two doormen only (the robed figures stay 30). Combat slice 7 section 5: the glancing-hits slice's pair gate (G1) missed at 30 (R 0.896 against 0.9, D 1.0 against 1.5); 35 then 40 are tried against the lodge tide sim and the live D9 cells, and the smaller passing value is set here with the reason %>
 <% fb_ring_windup_ms = 2000 %>  <%# every tier's ring wind-up (was 1500): room for a slower reader to step out (an agent polls about once a second) %>
 <% fb_dreamer_aggro = 96 %>     <%# px (3 tiles, one tile outside the ring's radius) at which every Dreamer tier wakes, so the ring can be seen coming from outside it (was the engine's 160) %>
 <% fb_ring_radius = 2 %>        <%# tiles: every Dreamer tier's ring (was 3, which met both corner walls of the Dreamer's corner); 2 tiles is about 0.43 s of walking to leave, inside the wind-up %>
@@ -3358,7 +3371,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
           "globalVarOnKO": "lodge_ko_doorman_1",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "attackCooldown": <%= fb_crowd_cooldown %>, "fightStyle": "brawler", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 3.6, "y": 2.8, "dwellTime": 500 } ] }<% end %> }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "attackCooldown": <%= fb_crowd_cooldown %>, "fightStyle": "brawler", "maxHP": <%= fb_doormen_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 3.6, "y": 2.8, "dwellTime": 500 } ] }<% end %> }
         },
         {
           "id": "ded_l_robed_doorman_2",
@@ -3369,7 +3382,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
           "globalVarOnKO": "lodge_ko_doorman_2",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "attackCooldown": <%= fb_crowd_cooldown %>, "fightStyle": "brawler", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 3.1, "y": 3.6, "dwellTime": 500 } ] }<% end %> }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "attackCooldown": <%= fb_crowd_cooldown %>, "fightStyle": "brawler", "maxHP": <%= fb_doormen_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 3.1, "y": 3.6, "dwellTime": 500 } ] }<% end %> }
         },
         {
           "id": "ded_l_robed_figure_1",
@@ -3461,7 +3474,8 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 5, "maxHP": <%= fb_dagon_hp['dim'] %>, "startHP": <%= fb_dagon_hp['dim_start'] %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %><% if solved_wave %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 5, "maxHP": <%= fb_dagon_hp['dim'] %>, "startHP": <%= fb_dagon_hp['dim_start'] %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "bossBar": "The shadow of Dagon", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it."<% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %><% if solved_wave %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "maxWaves": 1, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }<% end %>
             }
           }
@@ -3483,9 +3497,18 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": <%= fb_dagon_hp['waking'] %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
-              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 9000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
+              "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['waking']['break_at'] %>,
+              "bossBar": "Dagon", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['waking'] %>, "cooldownMs": <%= fb_ring_cooldown['waking'] %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" },
+              "phases": [
+                { "atHPFraction": <%= fb_dagon_phase['waking']['p2_at'] %>, "set": { "guardReactivity": <%= fb_dagon_phase['waking']['p2_reactivity'] %>, "areaAttack": { "cooldownMs": <%= fb_dagon_phase['waking']['p2_ring_cd'] %> } } }
+              ],
+              "byDifficulty": { "story": { "fightStyle": "brawler", "poise": 25, "areaAttack": <%= fb_story_ring.call('waking') %> } }
             }
-          }
+          },
+          "eventMappings": [
+            { "eventPattern": "npc_phase:ded_l_manifest_waking:2", "bark": "Strike my guard twice, and I strike back.", "onceOnly": true }
+          ]
         },
         {
           "id": "ded_l_manifest_risen",
@@ -3504,9 +3527,20 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": <%= fb_dagon_hp['risen'] %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
-              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 7000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
+              "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['risen']['break_at'] %>,
+              "bossBar": "Dagon of the Deep", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['risen'] %>, "cooldownMs": <%= fb_ring_cooldown['risen'] %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" },
+              "phases": [
+                { "atHPFraction": <%= fb_dagon_phase['risen']['p2_at'] %>, "set": { "guardReactivity": <%= fb_dagon_phase['risen']['p2_reactivity'] %> } },
+                { "atHPFraction": <%= fb_dagon_phase['risen']['p3_at'] %>, "set": { "windupScale": <%= fb_dagon_phase['risen']['p3_windup_scale'] %>, "recoveryMs": <%= fb_dagon_phase['risen']['p3_recovery_ms'] %>, "areaAttack": { "cooldownMs": <%= fb_dagon_phase['risen']['p3_ring_cd'] %> } } }
+              ],
+              "byDifficulty": { "story": { "fightStyle": "brawler", "poise": 25, "windupScale": 1, "areaAttack": <%= fb_story_ring.call('risen') %> } }
             }
-          }
+          },
+          "eventMappings": [
+            { "eventPattern": "npc_phase:ded_l_manifest_risen:2", "bark": "Strike my guard twice, and I strike back.", "onceOnly": true },
+            { "eventPattern": "npc_phase:ded_l_manifest_risen:3", "bark": "Faster now. Hit me when I swing.", "onceOnly": true }
+          ]
         },
         {
           "id": "ded_l_manifest_stands",
@@ -3525,9 +3559,37 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_stands_damage %>, "maxHP": <%= fb_stands_hp %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
-              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 15, "cooldownMs": 7000, "rings": <%= fb_stands_rings %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
+              "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['stands']['break_at'] %>,
+              "bossBar": "Father Dagon", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['stands'] %>, "cooldownMs": <%= fb_ring_cooldown['stands'] %>, "rings": <%= fb_stands_rings %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" },
+              "phases": [
+                { "atHPFraction": <%= fb_dagon_phase['stands']['p2_at'] %>, "set": { "guardReactivity": <%= fb_dagon_phase['stands']['p2_reactivity'] %> } },
+                { "atHPFraction": <%= fb_dagon_phase['stands']['p3_at'] %>, "set": { "tint": "<%= fb_dagon_phase['stands']['p3_tint'] %>", "windupScale": <%= fb_dagon_phase['stands']['p3_windup_scale'] %>, "recoveryMs": <%= fb_dagon_phase['stands']['p3_recovery_ms'] %>, "attackDamage": <%= fb_stands_damage + fb_dagon_phase['stands']['p3_damage_bump'] %>, "areaAttack": { "cooldownMs": <%= fb_dagon_phase['stands']['p3_ring_cd'] %> } } }
+              ],
+              "byDifficulty": { "story": { "fightStyle": "brawler", "poise": 25, "windupScale": 1, "areaAttack": <%= fb_story_ring.call('stands') %> } }
             }
-          }
+          },
+          "eventMappings": [
+            { "eventPattern": "npc_phase:ded_l_manifest_stands:2", "bark": "You wake the deep. Let it rise.", "onceOnly": true },
+            { "eventPattern": "npc_phase:ded_l_manifest_stands:3", "bark": "Faster now. Harder. I do not stop.", "onceOnly": true }
+          ]
+        },
+        <%# The phase add (combat slice 7, plan 2.8): a hidden startHostile slugger like the deep ones, revealed once by t_lodge_dagon_add at the stands tier's phase 2.
+            Not one of ded_l_deep_1 to _3, so deduction neither punishes nor rewards the boss fight; its KO sets only lodge_ko_dagon_add (read by nothing). Its post is
+            6.5 tiles from dagon_post, 5.1 from the tide gate and clear of the hooks and the stair foot (the room's staging rule: 3 or more tiles from the player at reveal).
+            When Dagon falls it goes with him: its one mapping hides it on lodge_dreamer_down (the existing setVisible path), so nothing chases the player to the gate. %>
+        {
+          "id": "ded_l_dagon_add",
+          "displayName": "A deep one",
+          "npcType": "person",
+          "unlockableAvatar": false,
+          "position": { "x": 16.5, "y": 6.0 },
+          "spriteSheet": "deep_one",
+          "globalVarOnKO": "lodge_ko_dagon_add",
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_add_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } },
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:lodge_dreamer_down", "condition": "data.value === true", "cooldown": 0, "setVisible": false }
+          ]
         }<% if cp_fed %>,
         <%# The cult penalty's fifth stage (CULT_PENALTY §3, route a): not hostile, no KO global, so the tide gate stays "NOT ARMED". Shown only by
             t_lodge_fed_scene; its one mapping opens the cutscene (knot fed) when lodge_fed_speaks is set. Walk sprite is the dagon sheet; spriteTalk is still the stand-in
@@ -5983,7 +6045,8 @@ CREDITS
     "lodge_sent_clear": false,
     "lodge_deep_hold": false,
 <% (1..fb_deep).each do |i| %>    "lodge_ko_deep_<%= i %>": false,
-<% end %><% end %>    "lodge_dreamer_down": false,
+<% end %><% end %>    "lodge_ko_dagon_add": false,
+    "lodge_dreamer_down": false,
     "lodge_gate_closed": false,
     "lodge_rite_ended": false,
     "lodge_ending": false,
@@ -8384,6 +8447,13 @@ CREDITS
       "on": "hostile_area_windup",
       "once": true,
       "actions": [ { "type": "hint", "title": "Dagon", "message": "The font heaves. The dark presses in." } ]
+    },
+    {
+      "id": "t_lodge_dagon_add",
+      "on": "npc_phase:ded_l_manifest_stands:2",
+      "once": true,
+      "_why": "The deep rises at the stands tier's second phase. No fedgate or fedcond: the event can only fire once the stands tier is revealed and fought, which its own reveal already gates.",
+      "actions": [ { "type": "reveal_hostiles", "npcs": ["ded_l_dagon_add"] } ]
     },
     {
       "id": "t_lodge_dreamer_down",
