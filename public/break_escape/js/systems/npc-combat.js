@@ -71,8 +71,8 @@ export function emptyOutcomes() {
   return Object.fromEntries(OUTCOME_KEYS.map((k) => [k, 0]));
 }
 
-const DEFAULT_SWING_MS = 750;
-const styleCopies = new WeakMap(); // working hostile config -> its per-NPC fight style (a speed cache only) // a 6-frame swing at 8 fps
+const DEFAULT_SWING_MS = 750; // a 6-frame swing at 8 fps
+const styleCopies = new WeakMap(); // working hostile config -> its per-NPC fight style (a speed cache only)
 
 export class NPCCombat {
   /** Can this NPC's blow land on the player now? (the chase code keeps closing in when it can't) */

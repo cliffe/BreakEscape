@@ -155,3 +155,71 @@ test('CSS: no border radius, no media query, pixel fonts only, 2px borders; the 
   assert.match(erb, /<div id="boss-bar"/);
   assert.match(erb, /css\/boss-bar\.css/);
 });
+
+// R1 M2: a reload announces the restored hostile from inside the behaviour constructor, before registerBehavior has stored it
+test('reload order: no behaviour registered yet, the scenario data still marks a boss-bar NPC, so it gets no overhead bar', () => {
+  const sprite = { npcId: 'dagon', x: 0, y: 0, active: true, visible: true };
+  const made = [];
+  const hb = Object.create(NPCHealthBars.prototype);
+  hb.scene = { time: { now: 0 }, add: { graphics: () => { made.push(1); return { setDepth() { return this; }, setPosition() { return this; }, setVisible() { return this; }, clear() {}, fillStyle() {}, fillRect() {}, destroy() {} }; } } };
+  hb.healthBars = new Map();
+  hb.colours = {};
+  window.rooms = { r: { npcSprites: [sprite] } };
+  window.npcHostileSystem = { getState: () => ({ currentHP: 10, maxHP: 10 }) };
+  window.npcBehaviorManager = { getBehavior: () => undefined };
+  window.npcManager = { getNPC: (id) => (id === 'dagon' ? { behavior: { hostile: { bossBar: true } } } : { behavior: { hostile: {} } }) };
+  assert.equal(NPCHealthBars.hasBossBar('dagon'), true);
+  hb.createHealthBar('dagon');
+  assert.equal(made.length, 0, 'no bar for the boss');
+  hb.createHealthBar('guard');
+  assert.equal(made.length, 0, 'guard has no sprite here, so nothing is made either way');
+  assert.equal(NPCHealthBars.hasBossBar('guard'), false);
+  delete window.npcManager;
+});
+
+// R1 m4: a hidden hostile boss that had been hurt shows no bar
+test('a boss hidden by a mapping shows no bar even when hurt and engaged', () => {
+  const r = rig({ state: { currentHP: 100 }, boss: { chasing: true } });
+  r.bar.update();
+  assert.ok(r.el.classList.contains('boss-bar--on'));
+  r.b.hidden = true; r.bar.update();
+  assert.ok(!r.el.classList.contains('boss-bar--on'));
+});
+
+// R1 m5: the bar is hidden while a minigame (person-chat included) is open
+test('the bar hides while a minigame or person-chat is open and returns when it closes', () => {
+  const doc = new JSDOM('<!doctype html><body><div id="boss-bar"></div></body>').window.document;
+  const b = { npcId: 'dagon', spec: B.bossBarSpec(PHASED, 'Dagon', 'dagon'), state: { currentHP: 100, maxHP: 300, startHP: 0, isHostile: true, isKO: false }, inRoom: true, wakeHeld: false, chasing: true };
+  let open = false;
+  const bar = new B.BossBar(doc, { now: () => 1000, bosses: () => [b], uiOpen: () => open });
+  const el = doc.getElementById('boss-bar');
+  bar.update();
+  assert.ok(el.classList.contains('boss-bar--on'));
+  open = true; bar.update();
+  assert.ok(!el.classList.contains('boss-bar--on'));
+  open = false; bar.update();
+  assert.ok(el.classList.contains('boss-bar--on'));
+  // the window wiring reads MinigameFramework.currentMinigame
+  const win = { MinigameFramework: { currentMinigame: { _ending: false } } };
+  assert.equal(B.windowDeps(win).uiOpen(), true);
+  win.MinigameFramework.currentMinigame._ending = true;
+  assert.equal(B.windowDeps(win).uiOpen(), false);
+  win.MinigameFramework.currentMinigame = null;
+  assert.equal(B.windowDeps(win).uiOpen(), false);
+});
+
+test('windowDeps marks a boss hidden by a mapping or with an invisible sprite', () => {
+  let hiddenMap = false;
+  const beh = { config: { hostileBase: { bossBar: true } }, roomId: 'r', sprite: { visible: true } };
+  const win = {
+    npcBehaviorManager: { behaviors: new Map([['dagon', beh]]) },
+    npcHostileSystem: { getState: () => ({}), isNPCWakeHeld: () => false },
+    npcManager: { getNPC: () => ({ displayName: 'D' }), isHiddenByMapping: () => hiddenMap },
+    currentPlayerRoom: 'r'
+  };
+  assert.equal(B.windowDeps(win).bosses()[0].hidden, false);
+  hiddenMap = true;
+  assert.equal(B.windowDeps(win).bosses()[0].hidden, true);
+  hiddenMap = false; beh.sprite.visible = false;
+  assert.equal(B.windowDeps(win).bosses()[0].hidden, true);
+});

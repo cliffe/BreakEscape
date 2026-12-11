@@ -509,6 +509,8 @@ export class NPCBehaviorManager {
                 // nowhere: call it off (this gives its attack token back) and let go of any hold
                 window.npcCombat?.cancelAttack?.(npcId, 'phase');
                 window.npcCombat?.clearHold?.(npcId);
+                const hidingSprite = this.behaviors.get(npcId)?.sprite;
+                if (window.npcAreaAttacks?.isWindingUp?.(npcId)) window.npcAreaAttacks.cancel(npcId, hidingSprite);
             } else if (wasHidden) {
                 hostileSys.announceRestoredHostile?.(npcId, this.behaviors.get(npcId)?.config?.hostile);
             }

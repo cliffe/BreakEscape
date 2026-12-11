@@ -38,8 +38,8 @@ export function bossBarLayout({ currentHP, maxHP, startHP, fractions = [] }) {
  * Whether the bar shows. `engaged` is the per-page latch (the boss chased, started a ring or took
  * damage); `hurt` is HP below its starting HP, so a reload or Restart shows the bar at once.
  */
-export function bossBarVisible({ inRoom, hostile, ko, wakeHeld, engaged, hurt }) {
-  if (!inRoom || !hostile || ko || wakeHeld) return false;
+export function bossBarVisible({ inRoom, hostile, ko, wakeHeld, engaged, hurt, hidden }) {
+  if (!inRoom || !hostile || ko || wakeHeld || hidden === true) return false;
   return engaged === true || hurt === true;
 }
 
@@ -101,11 +101,12 @@ export class BossBar {
       }
       this.koAt.delete(b.npcId);
       if (hurt && st.isHostile) this.engaged.add(b.npcId);
-      const show = bossBarVisible({ inRoom: b.inRoom, hostile: st.isHostile, ko: st.isKO, wakeHeld: b.wakeHeld,
+      const show = bossBarVisible({ inRoom: b.inRoom, hostile: st.isHostile, ko: st.isKO, wakeHeld: b.wakeHeld, hidden: b.hidden,
         engaged: this.engaged.has(b.npcId), hurt });
       if (show && !pick) pick = { b, hold: false };
     }
-    if (!pick) { this._hide(); return null; }
+    // A person-chat or any other minigame covers the screen: the bar waits (it never sits over a conversation)
+    if (!pick || this.deps.uiOpen?.()) { this._hide(); return null; }
     this._show(pick.b, pick.hold ? 0 : null, now);
     return pick.b.npcId;
   }
@@ -150,6 +151,7 @@ export class BossBar {
 export function windowDeps(win = window) {
   return {
     now: () => (win.game?.scene?.scenes?.[0]?.time?.now ?? Date.now()),
+    uiOpen: () => { const m = win.MinigameFramework?.currentMinigame; return !!m && !m._ending; },
     bosses() {
       const out = [];
       const mgr = win.npcBehaviorManager;
@@ -164,6 +166,7 @@ export function windowDeps(win = window) {
         out.push({
           npcId, spec, state: sys.getState(npcId),
           inRoom: !!win.currentPlayerRoom && beh.roomId === win.currentPlayerRoom,
+          hidden: win.npcManager?.isHiddenByMapping?.(npcId) === true || beh.sprite?.visible === false,
           wakeHeld: sys.isNPCWakeHeld(npcId), chasing: !!beh._chaseAnchor
         });
       }

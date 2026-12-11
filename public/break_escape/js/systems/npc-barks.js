@@ -253,7 +253,8 @@ export default class NPCBarkSystem {
     const text = payload.text || payload.message;
     if (typeof text !== 'string' || payload.continuation) return;
     const log = (this.barkLog ||= []);
-    log.push({ npcId: payload.npcId || null, text, at: Date.now() });
+    // the same clock as phaseEvents(): scene time when the combat system has one
+    log.push({ npcId: payload.npcId || null, text, eventPattern: payload.eventPattern || null, at: window.npcCombat?.sceneNow?.() ?? Date.now() });
     if (log.length > 100) log.shift();
   }
 

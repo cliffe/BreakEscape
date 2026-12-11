@@ -47,3 +47,15 @@ test('showing a hostile, hiding a calm one and hiding a KO cancel nothing', () =
     ko.bm.setNPCVisible('dagon_add', false);
     assert.deepEqual(ko.calls, []);
 });
+
+test('R1 m7: hiding a ring-bearer mid wind-up cancels the ring too; no ring running cancels nothing', () => {
+    const { bm, calls } = rig();
+    window.npcAreaAttacks = { isWindingUp: () => true, cancel: (id) => calls.push(['ringCancel', id]) };
+    bm.setNPCVisible('dagon_add', false);
+    assert.deepEqual(calls.filter((c) => c[0] === 'ringCancel'), [['ringCancel', 'dagon_add']]);
+    const quiet = rig();
+    window.npcAreaAttacks = { isWindingUp: () => false, cancel: () => quiet.calls.push(['ringCancel']) };
+    quiet.bm.setNPCVisible('dagon_add', false);
+    assert.deepEqual(quiet.calls.filter((c) => c[0] === 'ringCancel'), []);
+    delete window.npcAreaAttacks;
+});

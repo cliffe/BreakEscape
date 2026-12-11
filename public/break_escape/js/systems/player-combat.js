@@ -1085,7 +1085,7 @@ export class PlayerCombat {
     const inBeat = authored && npcCombat.inPhaseBeat?.(npcId) === true;
     const riposte = !inBeat && npcCombat?.takeRiposte?.(npcId) === true;
     // The punch after a guard break does double damage. A riposte replaces it and the double stays unspent for the next punch (R1 m3)
-    const doubled = authored && !riposte && npcCombat.takeDoublePunch?.(npcId);
+    const doubled = authored && !inBeat && !riposte && npcCombat.takeDoublePunch?.(npcId);
     if (doubled || riposte) damage *= (riposte ? COMBAT_CONFIG.block.parryRiposteMult : 2);
     let guarded = false;
     let guardBroke = false;
@@ -1140,6 +1140,8 @@ export class PlayerCombat {
     // boss is not shoved or flinched as the beat starts, and the swing the crossing called off cannot stagger it
     const crossed = !isKO && (window.npcHostileSystem.takeCrossing?.(npcId) || 0) > 0;
 
+    // A crossing hit that also breaks the guard takes this branch and returns: the guard-break stagger and hit animation play at the
+    // crossing. That is chosen (the stagger is earned); only a crossing hit that breaks nothing takes the flash mode below.
     if (guarded && !isKO) {
       if (guardBroke) {
         // The guard breaks: a grey flash, the heavy knock, the hit animation and a hit-stop, no push (it stays in reach)

@@ -67,7 +67,10 @@ export class NPCHealthBars {
   static hasBossBar(npcId) {
     const beh = window.npcBehaviorManager?.getBehavior?.(npcId);
     const base = beh?.config?.hostileBase || beh?.config?.hostile;
-    return !!base?.bossBar;
+    if (base?.bossBar) return true;
+    // A reload announces a restored hostile from inside the behaviour constructor, before registerBehavior has
+    // stored it: the scenario data on the NPC manager answers then
+    return !!window.npcManager?.getNPC?.(npcId)?.behavior?.hostile?.bossBar;
   }
 
   createHealthBar(npcId) {
