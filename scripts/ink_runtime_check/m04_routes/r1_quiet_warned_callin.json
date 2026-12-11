@@ -37,11 +37,12 @@
 {"talk":"phone","picks":["Bring me in","well clear","Not yet","Nothing right now"]},
 {"expect":{"mission_complete":false}},
 {"note":"The sweep: Voltage's operation log and the marked blueprints in the plant room, the go-bag at the dock."},
-{"set":{"lore_architect_directive_found":true,"blackout_named":true,"lore_safehouse_address_found":true}},
+{"set":{"lore_architect_directive_found":true,"blackout_named":true,"lore_safehouse_address_found":true,"safehouse_card_decoded":true}},
 {"note":"Page reload mid-sweep: the hub still offers the way out (attack_prevented and mission_complete are synced)."},
 {"talk":"phone","reload":"page","picks":["Bring me in","well clear","Bring me in","On my way"]},
 {"expect":{"mission_complete":true}},
 {"talk":"debrief","picks":["Shutdown engaged","What did we get","how did they get in","And the network","goes in the report","The Architect","I'm in","Full public","honour"]},
+{"said":["Calder Wharf"]},
 {"expect":{"debrief_started":true}},
 {"credits":true}
 ]}
