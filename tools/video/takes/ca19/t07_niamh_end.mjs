@@ -1,5 +1,5 @@
 // t07_niamh_end: the end shot. Kiosk opens on the step-away panel (step-away seed, kit_quiet true), Look up pressed (mark `press`: Niamh's PC swaps to the isolated one at once, kit_ca19_out), Niamh
-// walks over (kit_ca19_there) and barks "IT have taken mine offline while they rebuild it, so I'm on pen and paper for the afternoon." (one bark). Darren's later bark ("Mine's still running. ...",
+// walks over (kit_ca19_there) and barks "On pen and paper while IT rebuild mine." (one bark; the kit_key_caught-not-true variant, scenario.json.erb about :1177). Darren's later bark ("Mine's still running. ...",
 // 4.5 s after kit_ca19_there) is silenced: his TTSManager audio element is muted and volume 0 for the whole take (ca03 t05 method), and ALL NPC world bubbles are hidden (ca13 HIDE_BUBBLES; the
 // edit burns Niamh's captions). If Darren's bark would clip Niamh's (a second play() on the same audio element), the take also wraps his manager's play() (ca11 t07 method) so it never touches the element.
 // The DOM speech bar #npc-speech-container is hidden by CSS (it showed Darren's bark text at the bottom of the frame about 0.6 s before the cut). Nothing is pressed after Look up and nobody is talked to. Runs to bark_start + 7 s.
@@ -60,7 +60,7 @@ export default async (page, bridge, mark) => {
     const g = (await bridge.getState()).globals || {};
     if (!out && g.kit_ca19_out) { out = true; mark('out', { plusS: +el.toFixed(2) }); }
     if (!there && g.kit_ca19_there) { there = true; mark('there', { plusS: +el.toFixed(2) }); }
-    if (!bark && bw.seen.some(e => /IT have taken mine offline/i.test(norm(e.text)))) { bark = el; mark('bark_start', { plusS: +el.toFixed(2), bark_minus_press: +el.toFixed(2) }); }
+    if (!bark && bw.seen.some(e => /On pen and paper while IT/i.test(norm(e.text)))) { bark = el; mark('bark_start', { plusS: +el.toFixed(2), bark_minus_press: +el.toFixed(2) }); }
     if (!dsound && bw.seen.some(e => /Mine's still running/i.test(norm(e.text)))) { dsound = el; mark('darren_first_sound', { plusS: +el.toFixed(2), afterBarkS: bark ? +(el - bark).toFixed(2) : null }); }
     if (el >= nextP) { nextP += 0.5; try { const p = await page.evaluate((id) => { const s = window.game && window.game.scene && window.game.scene.scenes && window.game.scene.scenes[0]; const n = s && s.npcManager && s.npcManager.npcs && s.npcManager.npcs.get && s.npcManager.npcs.get(id); return n && n.sprite ? [Math.round(n.sprite.x), Math.round(n.sprite.y)] : null; }, NIAMH); pos.push([+el.toFixed(1), p]); } catch (_) {} }
     if (el >= nextF) { mark('frame:t+' + nextF); nextF += 1; }
