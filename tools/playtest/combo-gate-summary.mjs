@@ -28,7 +28,8 @@ function rowStats(r) {
   const gl = group ? r.groupGlancing : r.glancing;
   const pu = group ? r.groupPunish : (r.punish?.ids?.[r.npcId] || null);
   const open = gl?.openHits ?? 0, glance = gl?.glanceHits ?? 0;
-  const guarded = group ? 0 : (r.glancing?.guardedHits ?? 0);
+  const guarded = group ? null : (r.glancing?.guardedHits ?? 0); // a group's counters are pooled and carry no guarded split: null, shown as n/a
+  const guardedN = guarded ?? 0;
   const landedAll = pu?.landed ?? 0;
   return {
     ko: group ? r.groupTimeMs : r.timeToKoMs,
@@ -37,7 +38,7 @@ function rowStats(r) {
     glanceShare: open + glance > 0 ? glance / (open + glance) : null,
     openShare: open + glance > 0 ? open / (open + glance) : null,
     windowShare: landedAll > 0 ? (pu.inWindow ?? 0) / landedAll : null,
-    windowShareUnguarded: landedAll - guarded > 0 ? (pu.inWindow ?? 0) / (landedAll - guarded) : null,
+    windowShareUnguarded: landedAll - guardedN > 0 ? (pu.inWindow ?? 0) / (landedAll - guardedN) : null,
     landed: landedAll, inWindow: pu?.inWindow ?? 0, guardedHits: guarded,
     playerKo: group ? !!r.groupPlayerKo : !!r.playerKo,
     won: group ? r.groupTimeMs != null : r.stoppedBecause === 'npc-ko',

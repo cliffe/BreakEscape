@@ -289,6 +289,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   const ADJ = 28;
   seedJitter(`${run}|${policy}|${npcId}|${usedGames.length}`);
   // --jitter-ms also starts the run at a seeded phase: no press before 0 to 2000 ms after the loop starts (the walk in counts towards it)
+  // Only policies that gate their presses on nextF are shifted by this; stand and block-hold do not use it, so their runs do not vary.
   if (jitterMs) nextF = Date.now() + Math.round(((jit() / jitterMs + 1) / 2) * 2000);
   for (;;) {
     const now = Date.now();

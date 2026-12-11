@@ -438,6 +438,8 @@ test('the lone credit is spent: after a lone reply the next lone-looking queued 
   const orig = pc.makeThrow.bind(pc);
   pc.makeThrow = (step, f) => { fresh.push(f); return orig(step, f); };
   pc.attack(); scene.tick(450); pc.attack(); scene.tick(450); pc.attack();   // jab, jab, cross (thrown at 900)
+  // The last press below is lone by the 400 ms window (no press within 400 ms before it or before the reply press it waits behind),
+  // so the only thing that can make it not fresh is the credit the reply already spent.
   scene.tick(450); pc.attack();           // lone reply 450 ms after the cross press, queued in the cross cooldown: fresh
   assert.equal(pc.queuedPress, true, 'the reply is queued, not a free press');
   scene.tick(950); pc.attack();           // 2300: queued while the reply's jab plays; nothing within 400 ms before it or before the reply press
