@@ -200,6 +200,7 @@ function runOnce(opts, carry) {
 
   function scheduleReply(f, count) {
     const delay = 150 + Math.floor(rng(seed, `reply${f.id}${f.count}`) * 200);
+    // Sim limit: the engine arms at the release (150 to 350 ms after the landing) and has dropQueuedPress; the sim arms at the landing and never drops a press. Fine for the current policies; a policy that drops a queued press would diverge.
     P.armed = true; // a block release (a parry or a block) arms the one lone credit
     reads.push({ at: t + delay, count });
   }

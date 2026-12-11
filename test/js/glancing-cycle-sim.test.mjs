@@ -87,8 +87,8 @@ test('G6h a gap of 1000 is at least 25% faster', { todo: 'sim 5% (0.95 of the sh
   assert.ok(run('arena_brawler', { policy: 'mash', chainGapMs: 1000 }).timeMs <= 0.75 * run('arena_brawler', { policy: 'mash' }).timeMs);
 });
 
-test('G6i the fresh rule: a sim that treats queued presses as fresh makes brawler mash under 9.5 s (sim 7.15 s; the real mash is 7.2 s too with the engine\'s queue, so this only guards a sim that queues worse)', () => {
-  assert.ok(run('arena_brawler', { policy: 'mash', queuedFresh: true }).timeMs < 9500);
+test('G6i the fresh rule: a sim that treats queued presses as fresh makes brawler mash under 8 s (sim 7.15 s; the real mash is 7.2 s too with the engine\'s queue, so this only guards a sim that queues worse)', () => {
+  assert.ok(run('arena_brawler', { policy: 'mash', queuedFresh: true }).timeMs < 8000);
 });
 
 test('G6j the lone-press rule (dial lonePressMs 400) leaves mash numbers alone: within 3% of the rule off on every foe, at 140, 333, 420, 450 and 500 ms', () => {

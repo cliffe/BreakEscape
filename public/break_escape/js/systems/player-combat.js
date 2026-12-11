@@ -218,6 +218,7 @@ export class PlayerCombat {
       this.faceNearestHostile(COMBAT_CONFIG.player.punchRange + 32);
     }
 
+    const before = { comboStep: this.comboStep, comboCarry: this.comboCarry, loneArmed: this.loneArmed };
     this.comboStep = step;
     // From here this call really throws (the call that only queued a press returned above), so only it sets, clears or spends the carry.
     // A fresh press is a real press that throws at once (not from the queued-press timer, nothing already queued), or a queued press
@@ -228,7 +229,7 @@ export class PlayerCombat {
     // one lone credit per combo: only the press after a cross or a block release can use it (it is spent by every throw)
     this.loneArmed = kind === 'cross';
     const thrown = this.punch(kind);
-    if (!thrown) this.pendingThrow = null;
+    if (!thrown) { this.pendingThrow = null; Object.assign(this, before); } // a throw that did not happen spends no carry and arms no credit
     if (thrown && window.getTutorialManager) window.getTutorialManager().notifyAttackedInCombatMode();
     return thrown;
   }
@@ -691,12 +692,13 @@ export class PlayerCombat {
       }
 
       this.scene.time.delayedCall(COMBAT_CONFIG.player.punchAnimationDuration, () => {
-        if (token !== this.punchAnimToken) return;
-        this.checkForHits();
-        this.finishPunch();
+        // The tint goes whether or not this punch is still the newest
         if (window.spriteEffects && player && !isGone(player)) {
           window.spriteEffects.clearAttackTint(player);
         }
+        if (token !== this.punchAnimToken) return;
+        this.checkForHits();
+        this.finishPunch();
       });
     }
   }
