@@ -107,6 +107,10 @@ export class PlayerCombat {
     this.comboStep = -1;
     this.lastPunchEndedAt = 0;
     this.queuedPress = false;
+    // The punch animation in flight: a token (newest punch wins) and its animationcomplete listener (playPunchAnimation)
+    this.punchAnimToken = 0;
+    this.punchAnimListener = null;
+    this.punchAnimTimeout = null;
     // Open hits and glancing hits (glancing-hits.js), in memory only: the throw being prepared by attack() (moved to throwRecord by
     // punch(), cleared by finishPunch()) and the combo credit a fresh open combo opener carries to its next punches
     this.pendingThrow = null;
@@ -632,19 +636,26 @@ export class PlayerCombat {
       window.soundManager.play(animationBase === 'lead-jab' ? 'punch_swipe_jab' : 'punch_swipe_cross');
     }
 
+    // Per-punch token: a punch cut short leaves its animationcomplete listener
+    // behind, and the next punch's completion would fire both (a double landing
+    // that advances the glancing chain twice). Every punch, animated or fallback,
+    // drops the stale listener and timeout; only the newest punch acts.
+    const token = this.punchAnimToken = (this.punchAnimToken || 0) + 1;
+    if (this.punchAnimListener) player.off?.('animationcomplete', this.punchAnimListener);
+    this.punchAnimListener = null;
+    if (this.punchAnimTimeout) this.punchAnimTimeout.remove?.();
+    this.punchAnimTimeout = null;
+
     if (this.scene.anims.exists(animKey)) {
       player.anims.play(animKey, true);
 
-      // Per-punch token: a punch cut short leaves its animationcomplete listener
-      // behind, and the next punch's completion would fire both (a double landing
-      // that advances the glancing chain twice). Drop the stale listener and let
-      // only the newest punch act.
-      const token = this.punchAnimToken = (this.punchAnimToken || 0) + 1;
-      if (this.punchAnimListener) player.off?.('animationcomplete', this.punchAnimListener);
-
       // Safety timeout to ensure flag is cleared even if animation is interrupted
-      const safetyTimeout = this.scene.time.delayedCall(2000, () => {
+      const safetyTimeout = this.punchAnimTimeout = this.scene.time.delayedCall(2000, () => {
         if (token !== this.punchAnimToken) return;
+        // Retire this punch's listener so a later taking-punch completion cannot land a hit
+        player.off?.('animationcomplete', this.punchAnimListener);
+        this.punchAnimListener = null;
+        this.punchAnimToken++;
         if (this.isPunching) {
           console.warn(`⚠️ Player punch animation timeout, clearing isPunching flag`);
           this.finishPunch();
@@ -659,7 +670,7 @@ export class PlayerCombat {
         if (token !== this.punchAnimToken) return;
         this.punchAnimListener = null;
 
-        if (anim.key.includes('punch') || anim.key.includes('jab')) {
+        if (anim.key === animKey) {
           this.checkForHits();
           this.finishPunch();
           if (!this.isBlocking) this.resumeMovementAnimation(direction);
@@ -679,6 +690,7 @@ export class PlayerCombat {
       }
 
       this.scene.time.delayedCall(COMBAT_CONFIG.player.punchAnimationDuration, () => {
+        if (token !== this.punchAnimToken) return;
         this.checkForHits();
         this.finishPunch();
         if (window.spriteEffects && player && !isGone(player)) {

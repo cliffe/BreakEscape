@@ -57,7 +57,12 @@ function setup({ ids = ['n'], scenario = {}, hostile = {}, bystander = false, cl
   }
   const player = { x: 110, y: 100, lastDirection: 'left', isAtlas: true, body: null,
     anims: { play: (key) => { scene.time.delayedCall(500, () => { for (const fn of [...listeners]) { listeners.delete(fn); fn({ key }); } }); } },
-    once: (ev, fn) => { if (ev === 'animationcomplete') listeners.add(fn); } };
+    once: (ev, fn) => { if (ev === 'animationcomplete') listeners.add(fn); },
+    on: (ev, fn) => { if (ev === 'animationcomplete') listeners.add(fn); },
+    off: (ev, fn) => { if (ev === 'animationcomplete') listeners.delete(fn); },
+    // fire animationcomplete for a key by hand (a taking-punch hit animation finishing, say)
+    emitComplete: (key) => { for (const fn of [...listeners]) { listeners.delete(fn); fn({ key }); } },
+    listenerCount: () => listeners.size };
   window.player = player;
   window.playerHealth = { damage: () => {}, isKO: () => false, getHP: () => 100, getMaxHP: () => 100 };
   window.playerCombat = pc;
@@ -607,4 +612,47 @@ test('a punch whose animation was cut off (never completed) does not make the ne
   scene.tick(600);
   assert.equal(dealt().length, 1, `the next punch lands once, not once per listener left behind (${JSON.stringify(dealt())})`);
   assert.equal(pc.isPunching, false);
+});
+
+test('a punch that timed out leaves no listener: a later taking-punch completion lands no hit', () => {
+  setup();
+  const play = window.player.anims.play;
+  let cut = true;
+  window.player.anims.play = (key) => { if (cut) { cut = false; return; } play(key); };
+  pc.attack();
+  scene.tick(2100);   // the safety timeout ends the cut-off punch
+  assert.equal(pc.isPunching, false);
+  assert.equal(window.player.listenerCount(), 0, 'the timeout removed the animationcomplete listener');
+  window.player.emitComplete('taking-punch_down');   // the player is hit later, no punch thrown
+  assert.deepEqual(dealt(), [], 'no phantom hit from a hit-reaction animation');
+  assert.equal(pc.isPunching, false);
+});
+
+test('a taking-punch completion mid-punch does not land the punch early', () => {
+  setup();
+  pc.attack();
+  assert.equal(pc.isPunching, true);
+  window.player.emitComplete('taking-punch_down');
+  assert.deepEqual(dealt(), [], 'the hit reaction is not the punch animation');
+});
+
+test('the no-animation fallback retires an earlier cut-short punch\'s listener and timeout', () => {
+  setup();
+  const play = window.player.anims.play;
+  let cut = true;
+  window.player.anims.play = (key) => { if (cut) { cut = false; return; } play(key); };
+  pc.attack();                       // animated punch, cut short: its 2 s timeout and listener stay live
+  assert.equal(window.player.listenerCount(), 1);
+  pc.isPunching = false;             // as if it ended some other way, before the timeout
+  scene.anims.exists = () => false;  // the next punch has no animation: fallback branch
+  Object.assign(window.spriteEffects, { applyAttackTint() {}, clearAttackTint() {} });
+  pc.lastPunchTime = -1e9;
+  pc.attack();
+  assert.equal(window.player.listenerCount(), 0, 'the old listener is gone');
+  scene.tick(600);                   // fallback lands after punchAnimationDuration (500)
+  assert.equal(dealt().length, 1, `the fallback punch lands once (${JSON.stringify(dealt())})`);
+  assert.equal(pc.isPunching, false);
+  pc.isPunching = true;              // a stale 2 s timeout of the old punch would clear this for the next punch
+  scene.tick(2000);
+  assert.equal(pc.isPunching, true, 'the old punch\'s timeout did not fire');
 });
