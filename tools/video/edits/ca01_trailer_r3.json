@@ -244,8 +244,8 @@
       },
       "source": {
         "file": "t02_attack_run.trimmed.mkv",
-        "in": 30,
-        "out": 36.8
+        "in": 19.9,
+        "out": 26.7
       },
       "audio": {
         "gain_db": -6
@@ -256,7 +256,7 @@
         "shows_identity": false,
         "shows_ending": false,
         "keypad_partial": null,
-        "note": "Mail template: pretext picked (closed drop-down), the three From/invoice slots filling, Red flags counter 2 to 1; framed to keep the Red flags box and counter in shot | CA: spoilers not an issue (owner), no masks"
+        "note": "Mail template (r3: From, name, address and invoice are pre-filled by the research; compose click ~1.2 s in, pretext picked with the drop-down closed, 'which invoice: INV-2217 found', Red flags counter 2 to 1); pattern level | CA: spoilers not an issue (owner), no masks"
       },
       "seat": {
         "seat": "attack",
@@ -307,8 +307,8 @@
       },
       "source": {
         "file": "t02_attack_run.trimmed.mkv",
-        "in": 38.3,
-        "out": 41.62
+        "in": 26.69,
+        "out": 30.01
       },
       "audio": {
         "gain_db": -6
@@ -353,8 +353,8 @@
       },
       "source": {
         "file": "t02_attack_run.trimmed.mkv",
-        "in": 46.3,
-        "out": 48.3
+        "in": 34.7,
+        "out": 36.7
       },
       "audio": {
         "gain_db": -6
