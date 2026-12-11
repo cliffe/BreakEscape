@@ -367,7 +367,7 @@ export class PlayerCombat {
   faceNearestHostile(range) {
     const target = this.nearestHostile(range);
     if (!target || !window.player) return false;
-    const dir = directionToward(target.x - window.player.x, target.y - window.player.y);
+    const dir = directionToward(target.x - window.player.x, target.y + (target._reachDy || 0) - window.player.y);
     window.player.lastDirection = dir;
     window.player.direction = dir;
     return true;
@@ -800,7 +800,7 @@ export class PlayerCombat {
       const gated = hits.filter(h => !h.isHostile && ded.fightGate(h.npcId) === 'confirm');
       if (gated.length) {
         const away = (h) => {
-          const d = Math.hypot((h.npcSprite.x ?? 0) - playerX, (h.npcSprite.y ?? 0) - playerY);
+          const d = Math.hypot((h.npcSprite.x ?? 0) - playerX, (h.npcSprite.y ?? 0) + (h.npcSprite._reachDy || 0) - playerY);
           return Number.isFinite(d) ? d : Infinity;
         };
         const nearest = gated.reduce((a, b) => (away(b) < away(a) ? b : a));

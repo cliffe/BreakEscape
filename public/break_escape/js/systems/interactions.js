@@ -982,7 +982,7 @@ export function handleObjectInteraction(sprite) {
         const isHostile = window.npcHostileSystem && window.npcHostileSystem.isNPCHostile(sprite.npcId);
         if (isHostile && window.playerCombat) {
             showPastTalkingToast(sprite.npcId); // 7.1i: say why there's no conversation
-            window.playerCombat.attack({ x: sprite.x, y: sprite.y });
+            window.playerCombat.attack({ x: sprite.x, y: sprite.y + (sprite._reachDy || 0) });
             return;
         }
 
@@ -2529,7 +2529,7 @@ export function tryInteractWithNPC(npcSprite) {
             // Hostile NPC - punch instead of talk
             if (window.playerCombat) {
                 showPastTalkingToast(npcId); // 7.1i: say why there's no conversation
-                window.playerCombat.attack({ x: npcSprite.x, y: npcSprite.y });
+                window.playerCombat.attack({ x: npcSprite.x, y: npcSprite.y + (npcSprite._reachDy || 0) });
             }
             return true;
         }
