@@ -1,0 +1,13 @@
+{
+  "key": "febfe379628bdaa422e5166ceb7fb87d",
+  "npc": "kit_julian_sallow",
+  "text": "Next time ask to see a pass, or ring facilities before she's past the desk.",
+  "voice": "Rasalgethi",
+  "style": "Merrin & Sallow's co-founding partner, in his mid 60s, calm, measured and a little wry; sits on planning panels. Speak with a consistent southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:55:20Z"
+}

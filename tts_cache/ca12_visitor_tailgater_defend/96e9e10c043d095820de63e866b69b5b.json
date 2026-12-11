@@ -1,0 +1,13 @@
+{
+  "key": "96e9e10c043d095820de63e866b69b5b",
+  "npc": "ca12d_v5",
+  "text": "Thanks. I'll be on my way in a moment.",
+  "voice": "Iapetus",
+  "style": "A colleague in his 60s, British Sikh, courteous and a little embarrassed about a forgotten pass. Speak with a consistent Leicester accent from the East Midlands throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:57:48Z"
+}
