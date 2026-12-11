@@ -120,7 +120,7 @@
         "room": "reception_area"
       },
       {
-        "id": "sarah_martinez",
+        "id": "sarah_obrien",
         "npcType": "person",
         "storyPath": "scenarios/m01_first_contact/ink/m01_npc_sarah.json",
         "currentKnot": "start",

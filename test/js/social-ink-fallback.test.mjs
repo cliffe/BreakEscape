@@ -215,7 +215,7 @@ test('loadStory turns ink fallbacks on, for a JSON string and for a parsed objec
 
 test('item 6: an m01 story with no externals loads with no warning on the chat and bark paths', async () => {
     const json = load('m01_npc_sarah.json');
-    const npc = { id: 'sarah_martinez', npcType: 'person' };
+    const npc = { id: 'sarah_obrien', npcType: 'person' };
     const on = await chatRun(json, npc);
     assert.equal(on.loaded, true);
     assert.equal(on.flag, true);

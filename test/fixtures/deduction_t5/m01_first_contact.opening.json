@@ -723,7 +723,7 @@
             "title": "Check in at reception",
             "status": "active",
             "taskId": "check_in_reception",
-            "targetNPC": "sarah_martinez"
+            "targetNPC": "sarah_obrien"
           },
           {
             "type": "enter_room",

@@ -5428,7 +5428,7 @@ def check_common_issues(json_data, valid_item_types = nil)
 
   # Suggest hostile NPCs
   unless has_hostile_npcs
-    issues << "💡 SUGGESTION: Consider adding at least one hostile NPC (behavior: { hostile: true }) to create physical danger and tension. In m01, sarah_martinez, derek_lawson, and kevin_park are all hostile. See scenarios/m01_first_contact/scenario.json.erb for examples"
+    issues << "💡 SUGGESTION: Consider adding at least one hostile NPC (behavior: { hostile: true }) to create physical danger and tension. In m01, sarah_obrien, derek_lawson, and kevin_park are all hostile. See scenarios/m01_first_contact/scenario.json.erb for examples"
   end
 
   # Dungeon graph metadata
