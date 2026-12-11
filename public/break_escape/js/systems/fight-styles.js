@@ -165,7 +165,8 @@ export function restJitterFactor(npcId, count, spread = 0.15) {
  * input: { attackCooldown, windupMs, swingMs, style, floorMs, jitter } (jitter is a factor, default 1)
  */
 export function restAfterSwing({ attackCooldown, windupMs, swingMs, style, floorMs = 400, jitter = 1 }) {
-  const floor = style?.guards ? (style.recoveryMs || 0) + 600 : floorMs;
+  // A phase that widens the open time after a swing (recoveryMs) keeps the rest it had: restRecoveryMs is the style's own
+  const floor = style?.guards ? (style.restRecoveryMs ?? style.recoveryMs ?? 0) + 600 : floorMs;
   const raw = Math.max(floor, (attackCooldown || 0) - (windupMs || 0) - (swingMs || 0));
   // jitter first, floor last: a 0.85 roll must never cut a guard window or rest below its floor
   return Math.max(floor, Math.round(raw * jitter));

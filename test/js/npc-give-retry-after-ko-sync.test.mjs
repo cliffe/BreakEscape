@@ -29,6 +29,7 @@ const swap = (src) => src
     .split("'../utils/global-condition.js'").join(`'${dataUrl(read('utils/global-condition.js'))}'`)
     .split("'./hostile-config.js'").join(`'${dataUrl(read('systems/hostile-config.js'))}'`)
     .split("'./glancing-hits.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/glancing-hits.js', import.meta.url), 'utf8')).toString('base64')}'`)
+    .split("'./hostile-phases.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/hostile-phases.js', import.meta.url), 'utf8')).toString('base64')}'`)
     .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`);
 const hostile = await import(dataUrl(swap(read('systems/npc-hostile.js'))));
 const { NPCGameBridge } = await import('../../public/break_escape/js/systems/npc-game-bridge.js');

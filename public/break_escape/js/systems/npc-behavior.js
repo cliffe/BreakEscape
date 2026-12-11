@@ -697,7 +697,7 @@ export class NPCBehavior {
         if (restored) {
             // The restore built this state before any config existed: apply the NPC's own
             // combat numbers whatever its state (a KO or calm NPC is never announced)
-            window.npcHostileSystem?.applyRestoredStats?.(npcId, this.config.hostile);
+            window.npcHostileSystem?.applyRestoredStats?.(npcId, this.config.hostile, this);
             // Read the hostile system, not the saved flag: a suspect calmed after the close
             // (deduction stand-down) has live state calm, so no stale hostile flag
             const stillHostile = restored.hostile
@@ -709,7 +709,7 @@ export class NPCBehavior {
                     // (setNPCVisible), not now, or the fight music would start for nobody
                     // (or whose sprite starts hidden, a restored initiallyHidden hostile)
                     if (this.sprite?.visible !== false) {
-                        window.npcHostileSystem.announceRestoredHostile?.(npcId, this.config.hostile);
+                        window.npcHostileSystem.announceRestoredHostile?.(npcId, this.config.hostile, this);
                     } else {
                         // Counted and announced must agree: until the reveal it neither counts
                         // (anyHostilesAlive) nor cues the music (R3 m3)
@@ -786,6 +786,9 @@ export class NPCBehavior {
         merged.facePlayerDistanceSq = merged.facePlayerDistance ** 2;
         merged.personalSpace.distanceSq = merged.personalSpace.distance ** 2;
         merged.hostile.aggroDistanceSq = merged.hostile.aggroDistance ** 2;
+        // The parsed hostile block stays as the untouched base; a block with phases or byDifficulty gets a working copy
+        // installed as config.hostile by the hostile system (hostile-phases.js), so readers of config.hostile see it live
+        merged.hostileBase = merged.hostile;
 
         // Validate multi-room route if provided
         if (merged.patrol.enabled && merged.patrol.multiRoom && merged.patrol.route && merged.patrol.route.length > 0) {
@@ -3198,6 +3201,15 @@ export class NPCBehavior {
         if (window.npcCombat?.isStaggered?.(this.npcId)) {
             if (!this.sprite.knockbackTimer) this.sprite.body.setVelocity(0, 0);
             this.isMoving = false;
+            return true;
+        }
+
+        // A boss phase change holds it still for a beat (no chase, no wind-up), turned to the player
+        if (window.npcCombat?.inPhaseBeat?.(this.npcId)) {
+            if (!this.sprite.knockbackTimer) this.sprite.body.setVelocity(0, 0);
+            this.isMoving = false;
+            const { x: bx, y: by } = this.npcBodyPos();
+            this.direction = this.calculateDirection(playerPos.x - bx, playerPos.y - by);
             return true;
         }
 

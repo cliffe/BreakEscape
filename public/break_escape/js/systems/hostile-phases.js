@@ -98,6 +98,14 @@ function applySet(working, set, whitelist, areaPatch) {
   }
 }
 
+/** A tint as the number Phaser takes: "#8fbf4a" or "0x8fbf4a" or a number; null for anything else. */
+export function tintToNumber(tint) {
+  if (typeof tint === 'number') return Number.isInteger(tint) && tint >= 0 && tint <= 0xffffff ? tint : null;
+  if (typeof tint !== 'string') return null;
+  const m = /^(?:#|0x)([0-9a-f]{6})$/i.exec(tint.trim());
+  return m ? parseInt(m[1], 16) : null;
+}
+
 const workingCache = new WeakMap();
 
 /**

@@ -170,6 +170,8 @@ export function defaultAreaDeps(scene) {
       return !!(s && s.isHostile && !s.isKO);
     },
     meleeBusy: (npcId) => w().npcCombat?.npcAttacking?.has?.(npcId) === true,
+    // A boss phase change holds every attack for its beat
+    inBeat: (npcId) => w().npcCombat?.inPhaseBeat?.(npcId) === true,
     holdNpc: (npcId) => w().npcCombat?.npcAttacking?.add?.(npcId),
     releaseNpc: (npcId) => w().npcCombat?.endAttack?.(npcId),
     getGlobal: (name) => w().gameState?.globalVariables?.[name],
@@ -357,6 +359,7 @@ export class NPCAreaAttacks {
     if (spec.maxWaves > 0 && st.waves >= spec.maxWaves) return false;
     if (st.lastLandedAt !== null && d.now() - st.lastLandedAt < spec.cooldownMs) return false;
     if (!d.npcAble(npcId) || d.meleeBusy(npcId) || !d.strikeAllowed()) return false;
+    if (d.inBeat?.(npcId)) return false;
     const feet = d.playerFeet();
     const centre = npcCentre(sprite);
     // A capped attack (maxWaves) starts only with the player inside the ring: the margin would
@@ -426,13 +429,18 @@ export class NPCAreaAttacks {
     return outcome;
   }
 
-  /** Call off a running wind-up (the NPC calmed down, was removed, or the player restarted). */
-  cancel(npcId, sprite) {
+  /**
+   * Call off a running wind-up (the NPC calmed down, was removed, or the player restarted).
+   * `restartCooldown` (a boss phase change) also starts the cooldown over, so the next wave waits a full
+   * cooldown instead of winding up again at once.
+   */
+  cancel(npcId, sprite, { restartCooldown = false } = {}) {
     const st = this.state.get(npcId);
     if (!st?.winding) return;
     st.timer?.cancel?.();
     st.winding = false;
     st.timer = null;
+    if (restartCooldown) st.lastLandedAt = this.deps.now();
     this.deps.releaseNpc(npcId);
     this.deps.view?.clear(npcId, sprite);
   }

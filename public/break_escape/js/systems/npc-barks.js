@@ -248,12 +248,22 @@ export default class NPCBarkSystem {
     return v;
   }
 
+  /** Every bark asked for this page, newest last (npcId, text, time), at most BARK_LOG_MAX: the test bridge's barkLog(). In memory only. */
+  _noteBark(payload) {
+    const text = payload.text || payload.message;
+    if (typeof text !== 'string' || payload.continuation) return;
+    const log = (this.barkLog ||= []);
+    log.push({ npcId: payload.npcId || null, text, at: Date.now() });
+    if (log.length > 100) log.shift();
+  }
+
   /**
    * OPTIMIZATION: Queue bark for processing with debouncing.
    * If a person-chat conversation is currently open, defer the bark so it
    * plays (one at a time) after the conversation closes.
    */
   showBark(payload = {}) {
+    this._noteBark(payload);
     this._takeReaction(payload);
     this._pruneSettledQueued();
     // R2 m1: a reaction the end question's cap already expired is dropped, never played over the question
