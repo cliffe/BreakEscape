@@ -41,8 +41,14 @@ test('beat data: both scene, labels and tag set, conclusion true on every route'
     assert.doesNotMatch(aim.conclusionScreen.body, /played the week out/);
 });
 
-test('the two skip mappings sit just before the three see_colleague mappings and the desk-visited mapping, which are last on Anjali', { skip }, () => {
-    const a = npcsOf(scenario).find((x) => x.id === 'anjali_rao').eventMappings;
+test('the two skip mappings sit just before the three see_colleague mappings and the desk-visited mapping, then the two appended R1211 mappings last on Anjali', { skip }, () => {
+    const all = npcsOf(scenario).find((x) => x.id === 'anjali_rao').eventMappings;
+    // R1211 appended a wrong-bin hint for the pass and an early clear_ross_desk completion (new mappings go last)
+    const tail = all.slice(-2);
+    assert.equal(tail[0].eventPattern, 'item_dropped:ca16_ross_pass');
+    assert.equal(tail[1].eventPattern, 'global_variable_changed:ca16_w1_cleared');
+    assert.equal(tail[1].completeTask, 'clear_ross_desk');
+    const a = all.slice(0, -2);
     assert.ok(a.slice(-4, -1).every((m) => /see_colleague|colleague_visit_aim/.test(JSON.stringify(m))));
     // endAfter reads this global, which only the real desk visit sets (Straight to the debrief sets kit_ca16_done but not this)
     const last = a[a.length - 1];
@@ -103,4 +109,44 @@ test('see_colleague has its own optional aim, locked until the defend steps hand
     assert.equal(maps[0].unlockTask, undefined);
     const sim = await makeSim(scenario);
     assert.ok(!sim.open().includes('see_colleague'), 'hidden until the step-away');
+});
+
+// R1211 R1 M1/m6: run Anjali's real mappings through the dispatcher simulation, five drops in two orders.
+// Mapping 47 (pass_to changed) sets ca16_w1_placed in the same cascade, so the wrong-bin hint (mapping 89)
+// must key on the result (pass_to === 'waste'), not on the guard, or it misses when the pass goes in last.
+const HINT = 'anjali_rao#89', CLEAR = 'anjali_rao#90';
+const drop = (s, item, into) => s.fire(`item_dropped:${item}`, { itemId: item, into });
+const dropAll = async (s, order, passInto) => {
+    const into = { ca16_ross_mug: 'ca16_ross_box', ca16_ross_photo: 'ca16_ross_box', ca16_ross_usb: 'ca16_handover_folder', ca16_ross_pass: passInto, ca16_ross_notes: 'ca16_handover_folder' };
+    for (const id of order) await drop(s, id, into[id]);
+};
+const base = ['ca16_ross_mug', 'ca16_ross_photo', 'ca16_ross_usb', 'ca16_ross_notes'];
+for (const [name, order] of [['pass last', [...base, 'ca16_ross_pass']], ['pass first', ['ca16_ross_pass', ...base]], ['pass in the middle', ['ca16_ross_mug', 'ca16_ross_pass', 'ca16_ross_photo', 'ca16_ross_usb', 'ca16_ross_notes']]]) {
+    test(`pass in the waste, ${name}: one wrong-bin hint, desk clears once on the fifth item`, { skip }, async () => {
+        const sim = await makeSim(scenario);
+        await w1go(sim);
+        await dropAll(sim, order, 'ca16_conf_waste');
+        assert.equal(sim.fired.filter((x) => x === HINT).length, 1, 'the Wrong container hint fired once');
+        assert.equal(sim.globals.ca16_ross_pass_to, 'waste');
+        assert.equal(sim.globals.ca16_w1_cleared, true);
+        assert.equal(sim.fired.filter((x) => x === CLEAR).length, 1, 'cleared fired once');
+        assert.equal(sim.status('clear_ross_desk'), 'completed');
+    });
+    test(`pass in the returns, ${name}: no wrong-bin hint, desk still clears once`, { skip }, async () => {
+        const sim = await makeSim(scenario);
+        await w1go(sim);
+        await dropAll(sim, order, 'ca16_it_returns');
+        assert.equal(sim.fired.includes(HINT), false);
+        assert.equal(sim.fired.filter((x) => x === CLEAR).length, 1);
+        assert.equal(sim.status('clear_ross_desk'), 'completed');
+    });
+}
+test('a pass dropped in the waste after the desk is closed gets no hint (skip and timeout routes keep their own completion)', { skip }, async () => {
+    const sim = await makeSim(scenario);
+    await w1go(sim);
+    await sim.set('ca16_w1_placed', true);
+    await drop(sim, 'ca16_ross_pass', 'ca16_conf_waste');
+    assert.equal(sim.fired.includes(HINT), false);
+    await sim.set('ca16_w1_done', true);
+    assert.equal(sim.status('clear_ross_desk') === 'completed' || sim.status('clear_ross_desk') === 'skipped', true, 'the done route still settles the task');
 });

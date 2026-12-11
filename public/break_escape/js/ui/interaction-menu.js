@@ -450,13 +450,15 @@ export function menuPlacement(rect, view, avoid, margin = 8) {
  * @param {number} clientX - viewport X of the tap (event.clientX)
  * @param {number} clientY - viewport Y of the tap (event.clientY)
  * @param {string} [titleText] - the heading (default "Interact with…"; the item's name for a held item)
- * @param {{numberKeys?: boolean, keyboard?: boolean, touch?: boolean, holdKeys?: boolean, avoid?: {left:number,top:number,right:number,bottom:number}}} [opts]
+ * @param {{numberKeys?: boolean, keyboard?: boolean, touch?: boolean, holdKeys?: boolean, focusFirst?: boolean, avoid?: {left:number,top:number,right:number,bottom:number}}} [opts]
  *   numberKeys: keys 1 to 9 pick an entry; keyboard: arrows, Home, End, Enter, Space and Tab
  *   inside the menu, focus on the first entry; touch: opened by a finger (no focus, no key
- *   hints); holdKeys: on the modal stack, so the game's keys are held and Esc closes it there
+ *   hints); holdKeys: on the modal stack, so the game's keys are held and Esc closes it there;
+ *   focusFirst (default true): false opens a keyboard menu with no row focused, the list itself
+ *   (labelled with the heading) takes the focus so Tab and screen readers still land inside it
  */
 export function showInteractionMenu(candidates, clientX, clientY, titleText,
-    { numberKeys = false, keyboard = false, touch = false, holdKeys = false, avoid = null } = {}) {
+    { numberKeys = false, keyboard = false, touch = false, holdKeys = false, avoid = null, focusFirst = true } = {}) {
     if (!candidates || candidates.length === 0) return;
     injectStyles();
     closeInteractionMenu(); // never stack two menus
@@ -497,6 +499,7 @@ export function showInteractionMenu(candidates, clientX, clientY, titleText,
     listEl = document.createElement('div');
     listEl.className = 'be-im-list pixel-scroll';
     listEl.setAttribute('role', 'menu');
+    listEl.setAttribute('aria-label', title.textContent);
     menuEl.appendChild(listEl);
 
     const handlers = [];
@@ -638,8 +641,13 @@ export function showInteractionMenu(candidates, clientX, clientY, titleText,
 
     // A keyboard menu (numberKeys or keyboard) takes the focus on its first usable entry, so Tab,
     // Enter and Space reach it as well as the number keys; a finger-opened one focuses nothing
-    if ((numberKeys || keyboard) && !touch && firstEnabled) {
+    if ((numberKeys || keyboard) && !touch && firstEnabled && focusFirst) {
         try { firstEnabled.focus({ preventScroll: true }); } catch (e) { firstEnabled.focus?.(); }
+    } else if ((numberKeys || keyboard) && !touch && !focusFirst) {
+        // No row is the default, but focus still moves into the menu (the list, labelled with
+        // the heading), so Tab goes on to the first row and a screen reader announces the menu
+        listEl.tabIndex = -1;
+        try { listEl.focus({ preventScroll: true }); } catch (e) { listEl.focus?.(); }
     }
 
     // Position near the tap, then clamp inside the viewport. Bias the menu
