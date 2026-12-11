@@ -496,9 +496,9 @@ const containerSrc = read('minigames/container/container-minigame.js');
 function runBranch(type, sprite) {
     const started = [];
     const branch = slice(interactionsSrc, new RegExp(`if \\(sprite\\.scenarioData\\.type === '${type}'\\) \\{`), /\n    \}\n/) + '\n    }\n';
-    const fn = new Function('sprite', 'window', `${branch} return 'fell through';`);
+    const fn = new Function('sprite', 'window', 'routeInfoOf', `${branch} return 'fell through';`);
     const win = { MinigameFramework: { mainGameScene: {}, startMinigame: (...a) => started.push(a) } };
-    const r = fn(sprite, win);
+    const r = fn(sprite, win, (d) => (d && d.routeObject === true ? String(d.observations || '') : ''));
     return { started, r };
 }
 

@@ -121,18 +121,6 @@ export function routeObjectHeld(data) {
     return !!(ids && typeof ids.has === 'function' && typeof data.id === 'string' && ids.has(data.id));
 }
 
-/**
- * What a route object's minigame shows on opening (MCI J, finding A): the object's resolved observations, so the preview
- * ("may show ...") before the object is held and the held line after. The terminal types that open straight into a
- * minigame (ops log, mail terminal, OSINT workstation) never reach the examine toast, so the starter passes this in as
- * `routeInfo`. The server marks a route object with `routeObject: true` (routeFacts itself never ships). Empty for any
- * other object, so other missions' minigames are unchanged.
- */
-export function routeInfoText(data) {
-    if (!data || data.routeObject !== true) return '';
-    return String(resolveObjectField(data, 'observations', '') || '');
-}
-
 export function resolveObjectField(data, fieldName, fallbackValue = null, globalVars = null) {
     const vars = globalVars || window.gameState?.globalVariables || {};
     // The held line is a default: an object that has its own observationVariants keeps them (the author chose the wording)

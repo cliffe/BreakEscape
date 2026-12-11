@@ -14,7 +14,10 @@ import { applyActions } from './apply-actions.js';
 // Namespace import: harnesses stub apply-actions.js with applyActions only, and the gated
 // plant's helpers (sendGatedRemove and the two in-flight sets) are read tolerantly.
 import * as applyActionsModule from './apply-actions.js';
-import { resolveObjectField, routeInfoText } from '../utils/conditional-text.js';
+import { resolveObjectField } from '../utils/conditional-text.js';
+// A route object (the server marks it) shows its resolved observations, the preview or the held line, inside a minigame
+// that would otherwise skip them; any other object shows nothing.
+const routeInfoOf = (data) => (data && data.routeObject === true ? String(resolveObjectField(data, 'observations', '') || '') : '');
 import { requiresItemHint } from './requires-item-hint.js';
 // Namespace import: test harnesses stub this module with requiresItemHint only, and a
 // namespace import tolerates the missing requiresItemConditionRefusal there.
@@ -1746,7 +1749,7 @@ export function handleObjectInteraction(sprite) {
                 window.MinigameFramework.init(window.game);
             window.MinigameFramework.startMinigame('ops-log', null, {
                 title: sprite.scenarioData?.name || 'Log terminal',
-                routeInfo: routeInfoText(sprite.scenarioData),
+                routeInfo: routeInfoOf(sprite.scenarioData),
                 sprite
             });
         }

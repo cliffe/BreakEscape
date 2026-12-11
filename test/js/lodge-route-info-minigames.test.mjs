@@ -48,7 +48,11 @@ const imp = (rel) => import(pathToFileURL(join(dir, rel)).href);
 const { OpsLogMinigame } = await imp('minigames/ops-log/ops-log-minigame.js');
 const { MailClientMinigame } = await imp('minigames/mail-client/mail-client-minigame.js');
 const { OsintBrowserMinigame } = await imp('minigames/osint-browser/osint-browser-minigame.js');
-const { routeInfoText, ROUTE_HELD_TEXT } = await imp('utils/conditional-text.js');
+const { resolveObjectField, ROUTE_HELD_TEXT } = await imp('utils/conditional-text.js');
+// The helper both starters carry, lifted from the real source so the test runs what ships
+const helperSrc = (rel) => { const m = read(rel).match(/const routeInfoOf = [^\n]*;/); assert.ok(m, `${rel} defines routeInfoOf`); return m[0]; };
+const routeInfoText = new Function('resolveObjectField', `${helperSrc('systems/minigame-starters.js')} return routeInfoOf;`)(resolveObjectField);
+assert.equal(helperSrc('systems/minigame-starters.js'), helperSrc('systems/interactions.js'), 'both files carry the same helper');
 const mailData = await imp('minigames/mail-client/mail-data.js');
 
 const PREVIEW = 'The vestry reader log. It may show where people were, or what they have with them.';
@@ -128,8 +132,8 @@ test('OSINT workstation: the line shows as plain text, and is absent without rou
 
 test('the starters and the ops log dispatch pass routeInfo from the object, and the css has pixel-art rules', () => {
     const starters = read('systems/minigame-starters.js');
-    assert.equal((starters.match(/routeInfo: routeInfoText\(sprite\?\.scenarioData\)/g) || []).length, 2, 'mail and OSINT starters');
-    assert.match(read('systems/interactions.js'), /title: sprite\.scenarioData\?\.name \|\| 'Log terminal',\s*routeInfo: routeInfoText\(sprite\.scenarioData\)/);
+    assert.equal((starters.match(/routeInfo: routeInfoOf\(sprite\?\.scenarioData\)/g) || []).length, 2, 'mail and OSINT starters');
+    assert.match(read('systems/interactions.js'), /title: sprite\.scenarioData\?\.name \|\| 'Log terminal',\s*routeInfo: routeInfoOf\(sprite\.scenarioData\)/);
     for (const [file, sel] of [['mail-client-minigame.css', '.mail-route-info'], ['osint-browser-minigame.css', '.ob-route-info'], ['ops-log-minigame.css', '.ol-info']]) {
         const text = readFileSync(join(css, file), 'utf8');
         const block = text.slice(text.indexOf(`${sel} {`));
