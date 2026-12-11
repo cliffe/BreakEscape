@@ -1,3 +1,4 @@
+// r4 (11 Dec): the day chips now read the first three letters ("Tue") with the pick word, so the tile is found by /Tue/ or its title; the call card still shows "Tuesday".
 // t09_week_desk (r7, 28 Nov): the defender seat at the week scene, Tuesday's tile selected. Entry state (kiosk through the episode state global; the flip screen is skipped):
 // the launch must read "Your week at that desk" with "Open the desk".
 //   tools/video/takes/run-take.sh ca17_acceptable_use_defend t09_week_desk '--set episode_e17_acceptable_use_defend_state={"done":["brief","play","flip"]} --set kit_quiet=true' "--hide-hud --zoom-step 1"
@@ -36,7 +37,7 @@ export default async (page, bridge, mark) => {
   await sleep(300);
   // Tuesday's tile.
   const pt = await page.evaluate(() => {
-    const t = [...document.querySelectorAll('.shd-tile')].find(e => e.offsetParent && /Tuesday/.test(e.innerText));
+    const t = [...document.querySelectorAll('.shd-tile')].find(e => e.offsetParent && (/Tue/i.test(e.innerText) || /Tuesday/.test(e.title || '')));
     if (!t) return null; t.scrollIntoView({ block: 'nearest' }); const b = t.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   });
   if (!pt) throw new Error('no Tuesday tile');
