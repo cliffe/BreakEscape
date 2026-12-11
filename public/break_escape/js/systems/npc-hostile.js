@@ -5,6 +5,7 @@ import { getNPCDirection } from './npc-sprites.js';
 import { evaluateGlobalCondition } from '../utils/global-condition.js';
 import { startingHP, configuredHostileStats as resolveConfiguredHostileStats, createHostileState as buildHostileState, resolveFightDifficulty, scenarioAuthorsHostiles, FIGHT_DIFFICULTIES } from './hostile-config.js';
 import { isGone } from '../utils/phaser-alive.js';
+import { resolveCleaveShare } from './glancing-hits.js';
 
 const npcHostileStates = new Map();
 const KO_FACINGS = new Set(['down', 'up', 'left', 'right', 'down-left', 'down-right', 'up-left', 'up-right']);
@@ -91,7 +92,19 @@ function configuredHostileStats(npcId, config) {
     evaluateGlobalCondition
   });
   // The poise scale is fixed with the damage, at the same moments (room load, respawn), so a menu toggle never changes it mid-fight
-  return { ...stats, poiseScale: preset?.poise, reactivityScale: preset?.guardReactivity };
+  const dialName = currentFightDifficulty();
+  return { ...stats, poiseScale: preset?.poise, reactivityScale: preset?.guardReactivity,
+    // The glancing columns follow the dial at the same moments (room load, respawn). The scenario's combat.cleaveShare
+    // replaces the dial's cleave share (story takes the larger of the two)
+    glanceScales: preset?.glanceScales, openAfterSwingMs: preset?.openAfterSwingMs,
+    cleaveShare: resolveCleaveShare({ dialName, dialValue: preset?.cleaveShare, scenarioValue: window.gameScenario?.combat?.cleaveShare }) };
+}
+
+/** Copy the dial's glancing columns onto a hostile state. */
+function applyGlanceColumns(state, stats) {
+  if (Array.isArray(stats.glanceScales)) state.glanceScales = stats.glanceScales;
+  if (typeof stats.cleaveShare === 'number') state.cleaveShare = stats.cleaveShare;
+  if (typeof stats.openAfterSwingMs === 'number') state.openAfterSwingMs = stats.openAfterSwingMs;
 }
 
 /**
@@ -105,6 +118,7 @@ function applyHostileStats(state, stats) {
   if (typeof stats.bystander === 'boolean') state.bystander = stats.bystander;
   if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
   if (typeof stats.reactivityScale === 'number') state.reactivityScale = stats.reactivityScale;
+  applyGlanceColumns(state, stats);
   if (stats.attackCooldown) state.attackCooldown = stats.attackCooldown;
   if (stats.attackRange) state.attackRange = stats.attackRange;
   if (stats.startHP) state.startHP = stats.startHP;
@@ -123,6 +137,7 @@ function createHostileState(npcId, config = {}) {
   const state = buildHostileState(npcId, config, { combatConfig: COMBAT_CONFIG });
   if (typeof config.poiseScale === 'number') state.poiseScale = config.poiseScale;
   if (typeof config.reactivityScale === 'number') state.reactivityScale = config.reactivityScale;
+  applyGlanceColumns(state, config);
   return state;
 }
 
@@ -173,6 +188,7 @@ export function refreshHostileStats() {
     // The poise scale follows the dial at the same moments as the damage (room entry, respawn), never mid-fight
     if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
     if (typeof stats.reactivityScale === 'number') state.reactivityScale = stats.reactivityScale;
+    applyGlanceColumns(state, stats);
   }
   return n;
 }
@@ -198,6 +214,7 @@ export function resetHostilesForRespawn() {
     state.isHostile = behavior?.config?.hostile?.startHostile === true;
     window.npcCombat?.cancelAttack?.(npcId, 'phase'); // closes any open record and gives the token back
     window.npcCombat?.clearHold?.(npcId);
+    window.npcCombat?.resetGlancing?.(npcId);
     state.currentHP = startingHP(state.maxHP, state.startHP);
     if (behavior) behavior.hostile = state.isHostile;
     if (!state.isHostile) {

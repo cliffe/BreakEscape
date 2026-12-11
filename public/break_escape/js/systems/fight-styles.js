@@ -6,9 +6,12 @@
  *                       did before fight styles existed.
  *   guarded (boss)    - guards whenever it isn't swinging: punches into the
  *                       guard do a fifth of their damage and don't push it
- *                       back. It is open while it winds up, swings and
- *                       recovers, and while it walks in. Hits during the
- *                       windup don't stop the swing (it has armour then).
+ *                       back. It does not guard while it winds up, swings and
+ *                       recovers, and while it walks in, but only its
+ *                       recovery and a guard break are open hits (full
+ *                       damage); its armoured wind-up and swing glance
+ *                       (glancing-hits.js). Hits during the windup don't
+ *                       stop the swing (it has armour then).
  *   slugger           - a long, clear telegraph, then a heavy cross and a
  *                       long recovery. Never guards: easy once its timing is
  *                       learned.

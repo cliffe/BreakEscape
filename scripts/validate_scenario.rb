@@ -735,6 +735,41 @@ def check_max_attackers(json_data)
   []
 end
 
+# combat.glancingHits (boolean), combat.cleaveShare (0.1 to 1) and combat.lonePressMs (0 to 1000) of the open-hit and glancing-hit rule. glancingHits false on a
+# scenario that authors no hostile does nothing, so it is a warning.
+def check_glancing_hits(json_data)
+  combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
+  return [] unless combat.is_a?(Hash)
+
+  issues = []
+  if combat.key?('glancingHits')
+    v = combat['glancingHits']
+    if v != true && v != false
+      issues << "❌ ERROR: combat.glancingHits must be true or false (got #{v.inspect})"
+    elsif v == false && !scenario_authors_hostile?(json_data)
+      issues << '⚠️ WARNING: combat.glancingHits is false but no NPC authors a behavior.hostile block, so it changes nothing'
+    end
+  end
+  if combat.key?('cleaveShare')
+    v = combat['cleaveShare']
+    issues << "❌ ERROR: combat.cleaveShare must be a number from 0.1 to 1 (got #{v.inspect})" unless v.is_a?(Numeric) && v.to_f.finite? && v >= 0.1 && v <= 1
+  end
+  if combat.key?('lonePressMs')
+    v = combat['lonePressMs']
+    whole = v.is_a?(Numeric) && v.to_f.finite? && v == v.to_i
+    issues << "❌ ERROR: combat.lonePressMs must be a whole number from 0 to 1000 (got #{v.inspect})" unless whole && v >= 0 && v <= 1000
+  end
+  issues
+end
+
+def scenario_authors_hostile?(json_data)
+  return false unless json_data.is_a?(Hash) && json_data['rooms'].is_a?(Hash)
+
+  json_data['rooms'].values.any? do |room|
+    room.is_a?(Hash) && Array(room['npcs']).any? { |n| n.is_a?(Hash) && n['behavior'].is_a?(Hash) && n['behavior']['hostile'].is_a?(Hash) }
+  end
+end
+
 # behavior.hostile.poise (0 to 200) and staggerMs (200 to 2000) of combat rework slice 2, and guardReactivity (0 to 1)
 # and guardBreakAt (20 to 400) of slice 3. A guarded NPC's
 # wind-up is armoured, so a poise value on it has no effect.
@@ -764,10 +799,20 @@ def check_hostile_poise(json_data)
         v = hostile['guardReactivity']
         issues << "❌ ERROR: #{where}: hostile.guardReactivity must be a number from 0 to 1 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 0 && v <= 1
       end
-      next unless hostile.key?('guardBreakAt')
+      if hostile.key?('guardBreakAt')
+        v = hostile['guardBreakAt']
+        issues << "❌ ERROR: #{where}: hostile.guardBreakAt must be a number from 20 to 400 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 20 && v <= 400
+      end
+      # Open hits and glancing hits: the punish window (0 to 2000 ms, a whole number; 700.0 counts) and the glance floor (0.1 to 1)
+      if hostile.key?('openAfterSwingMs')
+        v = hostile['openAfterSwingMs']
+        whole = v.is_a?(Integer) || (v.is_a?(Float) && v.finite? && v == v.floor)
+        issues << "❌ ERROR: #{where}: hostile.openAfterSwingMs must be a whole number from 0 to 2000 (got #{v.inspect})" unless whole && v >= 0 && v <= 2000
+      end
+      next unless hostile.key?('glanceFloor')
 
-      v = hostile['guardBreakAt']
-      issues << "❌ ERROR: #{where}: hostile.guardBreakAt must be a number from 20 to 400 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 20 && v <= 400
+      v = hostile['glanceFloor']
+      issues << "❌ ERROR: #{where}: hostile.glanceFloor must be a number from 0.1 to 1 (got #{v.inspect})" unless v.is_a?(Numeric) && v.to_f.finite? && v >= 0.1 && v <= 1
     end
   end
   issues
@@ -10775,6 +10820,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_hostile_poise') { check_hostile_poise(json_data) }
+  run.call('check_glancing_hits') { check_glancing_hits(json_data) }
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }

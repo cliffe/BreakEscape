@@ -2369,7 +2369,7 @@ test('R2 m3: a punch cone over a fixed chair calls no kick; over a loose one it 
             const chair = { x: 20, y: 31, isSwivelChair: true, fixedChair, body: { x: 15, y: 26, width: 10, height: 10 } };
             window.chairs = [chair];
             let n = 0;
-            const ctx = { getCurrentModeConfig: () => ({ damage: 1 }), bodyOverlapsCone: () => true, nearBody: () => true,
+            const ctx = { classifyHits: PlayerCombat.prototype.classifyHits, getCurrentModeConfig: () => ({ damage: 1 }), bodyOverlapsCone: () => true, nearBody: () => true,
                           kickChair() { n++; }, drawPunchHitbox() {} };
             PlayerCombat.prototype.checkForHits.call(ctx);
             assert.equal(n, kicks, fixedChair ? 'fixed: the loop skips it' : 'control: the loop kicks a loose chair');
