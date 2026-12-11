@@ -18,7 +18,8 @@ const all = (name) => { const out = []; args.forEach((a, i) => { if (a === `--${
 const one = (name) => all(name)[0] ?? null;
 const load = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const mean = (xs) => { const v = xs.filter((x) => typeof x === 'number' && Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-const f = (x, d = 1) => (x === null || x === undefined ? 'n/a' : Number(x).toFixed(d));
+const f = (x, d = 1) => (x === null || x === undefined || Number.isNaN(x) ? 'n/a' : Number(x).toFixed(d));
+const secs = (x) => (x === null || x === undefined || Number.isNaN(x) ? 'not cleared' : `${Number(x).toFixed(1)} s`);
 const pct = (x) => (x === null || x === undefined ? 'n/a' : `${Math.round(x * 100)}%`);
 
 // One row's numbers, whether it is a single fight or the head of a group
@@ -40,6 +41,7 @@ function rowStats(r) {
     landed: landedAll, inWindow: pu?.inWindow ?? 0,
     playerKo: group ? !!r.groupPlayerKo : !!r.playerKo,
     won: group ? r.groupTimeMs != null : r.stoppedBecause === 'npc-ko',
+    stops: group ? (r.memberStops || [{ npc: r.npcId, stoppedBecause: r.stoppedBecause }, ...(r.chain || []).map((c) => ({ npc: c.npcId, stoppedBecause: c.stoppedBecause }))]).map((m) => `${m.npc}:${m.stoppedBecause ?? 'n/a'}`).join(' ') : null,
     fps: r.fps ?? null,
     chainResets: gl?.chainResets ?? null,
     windupHits: group ? null : (r.glancing?.windupHits ?? null)
@@ -55,7 +57,7 @@ function cells(json) {
       const landed = st.reduce((a, x) => a + x.landed, 0), inWin = st.reduce((a, x) => a + x.inWindow, 0);
       out.push({
         npc, policy, runs: rows.length, wins: wins.length, st,
-        ko: mean(wins.map((x) => x.ko)) / 1000, dmg: mean(st.map((x) => x.dmg)), swingsLanded: mean(st.map((x) => x.swingsLanded)),
+        ko: wins.length ? mean(wins.map((x) => x.ko)) / 1000 : null, dmg: mean(st.map((x) => x.dmg)), swingsLanded: mean(st.map((x) => x.swingsLanded)),
         glanceShare: mean(st.map((x) => x.glanceShare)), windowShare: landed ? inWin / landed : null, // pooled over every punch of every run
         windowShareUnguarded: mean(st.map((x) => x.windowShareUnguarded)),
         playerKos: st.filter((x) => x.playerKo).length, fps: mean(st.map((x) => x.fps)), chainResets: mean(st.map((x) => x.chainResets)),
@@ -70,7 +72,8 @@ function printTable(label, json) {
   console.log(`\n${label}  (commit ${json.commit}, sprite ${json.sprite}, fps throttle ${json.fpsThrottle})`);
   console.log('npc / policy                         runs  KO s   dmg   glance  window  win(unguarded)  swingsLanded  pKO  fps   resets');
   for (const c of cells(json)) {
-    console.log(`${(`${c.npc} / ${c.policy}`).padEnd(36)} ${String(c.runs).padEnd(5)} ${f(c.ko).padEnd(6)} ${f(c.dmg).padEnd(5)} ${pct(c.glanceShare).padEnd(7)} ${pct(c.windowShare).padEnd(7)} ${pct(c.windowShareUnguarded).padEnd(15)} ${f(c.swingsLanded).padEnd(13)} ${String(c.playerKos).padEnd(4)} ${f(c.fps).padEnd(5)} ${f(c.chainResets, 2)}`);
+    console.log(`${(`${c.npc} / ${c.policy}`).padEnd(36)} ${String(c.runs).padEnd(5)} ${(c.wins ? f(c.ko) : 'none').padEnd(6)} ${f(c.dmg).padEnd(5)} ${pct(c.glanceShare).padEnd(7)} ${pct(c.windowShare).padEnd(7)} ${pct(c.windowShareUnguarded).padEnd(15)} ${f(c.swingsLanded).padEnd(13)} ${String(c.playerKos).padEnd(4)} ${f(c.fps).padEnd(5)} ${f(c.chainResets, 2)}`);
+    for (const x of c.st) if (x.stops) console.log(`    group: ${x.stops}${x.won ? '' : ' (not cleared)'}`);
   }
 }
 
@@ -81,9 +84,14 @@ const loadMerged = (files) => files.split(',').map(load).reduce((a, j) => { for 
 function pair(name, file, minR, minD) {
   const j = loadMerged(file); const m = cell(j, 'mash'), r = cell(j, 'read');
   if (!m || !r) { console.log(`G1 ${name}: no data (needs mash and read cells)`); return; }
+  if (!m.wins || !r.wins) {
+    const stops = (c) => c.st.map((x, i) => `run ${i + 1}: ${x.stops || (x.won ? 'cleared' : 'not cleared')}`).join('; ');
+    console.log(`G1 ${name}: not cleared (mash ${m.wins}/${m.runs} won, read ${r.wins}/${r.runs} won), no R: FAIL  [mash ${stops(m)}; read ${stops(r)}]`);
+    return;
+  }
   const R = m.ko / r.ko, D = m.swingsLanded - r.swingsLanded;
   console.log(`G1 ${name}: R (mash time over read time) ${f(R, 2)} (needs >= ${minR}), D (mash swings landed minus read) ${f(D, 1)} (needs >= ${minD}): ${verdict(R >= minR && D >= minD)}`
-    + `  [mash ${f(m.ko)} s, ${f(m.dmg)} HP, ${m.wins}/${m.runs} won, ${m.playerKos} KO; read ${f(r.ko)} s, ${f(r.dmg)} HP, ${r.wins}/${r.runs} won; mash window ${pct(m.windowShare)}, glance ${pct(m.glanceShare)}; open share per mash run ${m.st.map((x) => pct(x.openShare)).join(' ')}]`);
+    + `  [mash ${secs(m.ko)}, ${f(m.dmg)} HP, ${m.wins}/${m.runs} won, ${m.playerKos} KO; read ${secs(r.ko)}, ${f(r.dmg)} HP, ${r.wins}/${r.runs} won; mash window ${pct(m.windowShare)}, glance ${pct(m.glanceShare)}; open share per mash run ${m.st.map((x) => pct(x.openShare)).join(' ')}]`);
 }
 
 for (const p of all('table')) printTable(p, load(p));

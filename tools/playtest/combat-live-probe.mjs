@@ -249,6 +249,8 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   if (walkFirst) await page.evaluate((id) => window.__test.moveToNear(id, { timeoutMs: 40000 }).catch(() => null), npcId);
   if (makeHostile) await page.evaluate((id) => window.npcBehaviorManager.getBehavior(id).setHostile(true), npcId);
   if (makeHostileAll && !grpFollow) console.error('make-hostile-all', JSON.stringify(await page.evaluate((ids) => ids.map((id) => { try { window.npcBehaviorManager.getBehavior(id).setHostile(true); return [id, true]; } catch (e) { return [id, String(e).slice(0, 80)]; } }), grpIds || [npcId])));
+  // A hidden member (m10's vector_so is initiallyHidden until a trigger shows it) is hostile but never in the room; reveal the whole group through the game's own action
+  if (makeHostileAll && !grpFollow) { console.error('make-hostile-all reveal', JSON.stringify(await page.evaluate((ids) => { try { window.applyActions([{ type: 'reveal_hostiles', npcs: ids }]); return ids; } catch (e) { return String(e).slice(0, 80); } }, grpIds || [npcId]))); await page.waitForTimeout(1000); }
   if (traceFile) await page.evaluate(() => {
     const pc = window.playerCombat; const ev = (window.__traceEv = []); const T = () => Math.round(performance.now());
     for (const name of ['attack', 'punch', 'checkForHits', 'applyDamage', 'startBlock', 'endBlock', 'finishPunch']) {
@@ -369,6 +371,8 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
       if (attacking && !wasAttacking) comboLeft = 0;
       if (!attacking && wasAttacking) { comboLeft = 3; nextF = now + jit() + 100; }
       if (!attacking && !qDown && adj && comboLeft > 0 && now >= nextF) { comboLeft--; nextF = now + jit() + 300; await pressF(); }
+      // A foe that never swings (a stalled or still-closed member): jab every 700 ms once 6 s have passed with no swing seen, as block-hold does, so a stall is never a policy artefact
+      if (policy === 'read' && !attacking && !qDown && adj && comboLeft === 0 && res.swingsSeen === 0 && now - t0 > 6000 && now >= nextF) { nextF = now + jit() + 700; await pressF(); }
     }
     else if (policy === 'q-mash' || policy === 'q-mash-slow' || policy === 'q-mash-steady') {
       // q-mash: Q down 100 ms, up 50 ms, with F in each gap, every 150 ms; q-mash-slow every 700 ms; q-mash-steady every --tap-ms (just over the top lock step)
@@ -456,6 +460,7 @@ try {
           row.chain = [];
           for (const c of chainIds) { if (row.chain.length ? row.chain[row.chain.length - 1].stoppedBecause !== 'npc-ko' : row.stoppedBecause !== 'npc-ko') break; row.chain.push(await fight(c, policy, i, row.game)); }
           const all = [row, ...row.chain];
+          row.memberStops = all.map((x) => ({ npc: x.npcId, stoppedBecause: x.stoppedBecause, timeToKoMs: x.timeToKoMs ?? null }));
           row.groupDamage = all.reduce((a, x) => a + x.playerDamage, 0);                    // the sum of what each NPC did, now charged to the right NPC
           row.groupTimeMs = all.every((x) => x.timeToKoMs != null) ? Math.max(...all.map((x) => x.timeToKoMs)) : null; // time to clear the whole group from its start
           row.groupPlayerKo = all.some((x) => x.playerKo);
