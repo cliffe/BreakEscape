@@ -712,7 +712,8 @@
             "x": 4,
             "y": 6.66
           },
-          "observations": "The lodge's guest terminal, signed out.",
+          "observations": "The lodge's guest terminal, signed out. Members' mail can be read here once you have a way in, and may show how they post online or what they carry.",
+          "routeFacts": ["lodge_menon_online", "lodge_oduya_have_1"],
           "minigameData": {
             "accountIds": [
               "lodge_guest",
@@ -732,7 +733,8 @@
             "y": 6.8
           },
           "sprite": "pc4",
-          "observations": "A PC that signs in to the Society's members' portal. A member's own name and password open their profile.",
+          "observations": "A PC that signs in to the Society's members' portal. A member's own name and password open their profile. A profile there shows how that member appears online.",
+          "routeFacts": ["lodge_quayle_online", "lodge_menon_online", "lodge_oduya_online", "lodge_wrona_online", "lodge_hargreaves_online"],
           "locked": true,
           "lockType": "login",
           "access": {
@@ -795,7 +797,8 @@
             "x": 7.1,
             "y": 0.8
           },
-          "observations": "The lodge notice board.",
+          "observations": "The lodge notice board. The photos pinned here may show what members wear or carry.",
+          "routeFacts": ["lodge_quayle_have_1", "lodge_wrona_have_1"],
           "triggerOnInteract": [
             {"type": "set_global", "key": "lodge_alarm_firm_seen", "value": true},
             {"type": "grant_fact", "fact": "lodge_wrona_have_1"},
@@ -1362,7 +1365,8 @@
             "x": 3.56,
             "y": 3.96
           },
-          "observations": "The AV laptop on Menon's desk.",
+          "observations": "The AV laptop on Menon's desk. Its recordings and logs may show where people were, and what they carry.",
+          "routeFacts": ["lodge_menon_where", "lodge_menon_have_1"],
           "sprite": "laptop1",
           "locked": true,
           "lockType": "password",
@@ -1432,7 +1436,8 @@
             "x": 7.2,
             "y": 4.1
           },
-          "observations": "A laptop bag under the AV desk.",
+          "observations": "A laptop bag under the AV desk. What he keeps in it may show what he carries.",
+          "routeFacts": ["lodge_quayle_have_2", "lodge_menon_have_1"],
           "sprite": "bag3",
           "locked": true,
           "lockType": "key",
@@ -1931,7 +1936,8 @@
             "x": 2.19,
             "y": 6.19
           },
-          "observations": "A briefcase on a bar stool.",
+          "observations": "A briefcase on a bar stool. What she keeps in it may show what she carries, or how someone posts on the forum.",
+          "routeFacts": ["lodge_oduya_have_1", "lodge_hargreaves_online"],
           "sprite": "briefcase3",
           "locked": true,
           "lockType": "key",
@@ -1987,7 +1993,8 @@
             "x": 3.25,
             "y": 6.63
           },
-          "observations": "A phone on charge on the shelf beside her stool.",
+          "observations": "A phone on charge on the shelf beside her stool. Its photos and messages may show where someone was, or what she has with her.",
+          "routeFacts": ["lodge_oduya_where", "lodge_oduya_have_1"],
           "sprite": "phone2",
           "locked": true,
           "lockType": "pin",
@@ -2021,7 +2028,8 @@
             "x": 7.62,
             "y": 6.25
           },
-          "observations": "A duffel beside a bar stool.",
+          "observations": "A duffel beside a bar stool. What he keeps in it may show what he carries, or where he has been.",
+          "routeFacts": ["lodge_wrona_where", "lodge_wrona_have_2"],
           "sprite": "bag7",
           "locked": true,
           "lockType": "key",
@@ -2136,6 +2144,8 @@
         {
           "type": "notes",
           "id": "lodge_item_12",
+          "observations": "Left out on the bench. Things left out like this may show what someone carries.",
+          "routeFacts": ["lodge_wrona_have_2"],
           "name": "Flask",
           "takeable": true,
           "readable": true,
@@ -2419,7 +2429,8 @@
             "x": 5.2,
             "y": 2.2
           },
-          "observations": "The library's catalogue terminal. Tidings is where members post their special dates.",
+          "observations": "The library's catalogue terminal. Tidings is where members post their special dates. It reaches the forum, where members post as themselves or under a handle.",
+          "routeFacts": ["lodge_quayle_online", "lodge_oduya_online", "lodge_wrona_online", "lodge_hargreaves_online"],
           "minigameData": {}
         },
         {
@@ -2431,7 +2442,8 @@
             "x": 2.8,
             "y": 5.2
           },
-          "observations": "A handbag beside the armchair.",
+          "observations": "A handbag beside the armchair. What she keeps in it may show what she carries, or what she belongs to.",
+          "routeFacts": ["lodge_quayle_have_2", "lodge_quayle_have_3"],
           "sprite": "bag5",
           "locked": true,
           "lockType": "key",
@@ -2479,7 +2491,8 @@
             "x": 6.94,
             "y": 6.44
           },
-          "observations": "A canvas tote beside the desk.",
+          "observations": "A canvas tote beside the desk. What she keeps in it may show what she carries, and what she has been reading.",
+          "routeFacts": ["lodge_hargreaves_have_1", "lodge_oduya_have_2", "lodge_hargreaves_have_2"],
           "sprite": "bag11",
           "locked": true,
           "lockType": "key",
@@ -2535,7 +2548,8 @@
             "x": 5.94,
             "y": 6.44
           },
-          "observations": "A phone on charge on her desk.",
+          "observations": "A phone on charge on her desk. Its photos and messages may show who was where, and what someone had on them.",
+          "routeFacts": ["lodge_quayle_where", "lodge_hargreaves_where", "lodge_hargreaves_have_1"],
           "sprite": "phone3",
           "locked": true,
           "lockType": "pin",
@@ -2600,7 +2614,8 @@
             "x": 6.6,
             "y": 8.5
           },
-          "observations": "A locked pedestal cabinet beside the library desk, where the restricted shelf's loan register is kept.",
+          "observations": "A locked pedestal cabinet beside the library desk, where the restricted shelf's loan register is kept. The register shows who borrowed what, and when.",
+          "routeFacts": ["lodge_oduya_have_2", "lodge_hargreaves_have_2"],
           "sprite": "lodge_gb_pedestal1",
           "locked": true,
           "lockType": "key",
@@ -2635,7 +2650,8 @@
             "y": 6.44
           },
           "text": "FORUM MODERATION LOG, printed from the admin page. Administrator: R. Menon.\n\n21:02 pinned by DeepOne (administrator login): Members' Night thread.\n21:30 posted by DeepOne from DELPHINE-PHONE: antiquarian stock, first editions and leaves.",
-          "observations": "A page on the copier tray.",
+          "observations": "A page on the copier tray. A printout like this may show how members post on the forum.",
+          "routeFacts": ["lodge_menon_online", "lodge_oduya_online"],
           "outputOf": "lodge_copier",
           "revealOnGlobal": "lodge_printout_shown"
         }
@@ -2792,7 +2808,8 @@
             "x": 3.2,
             "y": 2.06
           },
-          "observations": "Siobhan's PC, holding the membership roll.",
+          "observations": "Siobhan's PC, holding the membership roll. Members' files on it may show how they appear online, and what the Society has on record for them.",
+          "routeFacts": ["lodge_quayle_online", "lodge_wrona_online", "lodge_hargreaves_online", "lodge_quayle_have_3"],
           "locked": true,
           "lockType": "password",
           "requires": "harbourlight",
@@ -2927,7 +2944,8 @@
           "sprite": "m09_door_controller1",
           "takeable": false,
           "position": "as-type:m09_door_controller",
-          "observations": "The door controller's log panel. Readers: hall, terrace and vestry take members' cards; the sea steps have no cards enrolled.",
+          "observations": "The door controller's log panel. Readers: hall, terrace and vestry take members' cards; the sea steps have no cards enrolled. It logs which cards opened which doors, and when.",
+          "routeFacts": ["lodge_quayle_where", "lodge_menon_where", "lodge_oduya_where", "lodge_wrona_where"],
           "minigameData": {
             "logSource": "door_controller",
             "anomaly": {"rowId": "s7"},
@@ -3136,7 +3154,8 @@
           "name": "Vestry reader log",
           "takeable": false,
           "position": "as-type:pc",
-          "observations": "The vestry reader's log panel.",
+          "observations": "The vestry reader's log panel. It logs which prints opened the vestry door, and when.",
+          "routeFacts": ["lodge_quayle_where"],
           "sprite": "lodge_log_terminal1",
           "minigameData": {
             "logSource": "vestry_reader",
@@ -3185,7 +3204,8 @@
           "name": "Robing chest",
           "takeable": false,
           "position": "as-type:lodge_robing_chest",
-          "observations": "A chest of officers' robes.",
+          "observations": "A chest of officers' robes. What officers keep with their robes may show what they carry or wear.",
+          "routeFacts": ["lodge_quayle_have_2"],
           "sprite": "lodge_robing_chest1",
           "locked": false,
           "contents": [

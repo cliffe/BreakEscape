@@ -104,8 +104,24 @@ export function resolveConditionalText(baseValue, variants, globalVars = {}) {
     return baseValue;
 }
 
+/** What a route object's examine line becomes once every cell it offers is held (MCI slice J, item e). */
+export const ROUTE_HELD_TEXT = "Nothing here you don't already have.";
+
+/**
+ * True when a route object (a physical clue source: `routeFacts` lists the intel facts it offers) offers
+ * at least one fact and the player holds every one. "Held" is the casebook's own test: the fact's
+ * `se_intel_<id>` global is true (social-deduction.js heldFromGlobals; the prefix is repeated here so this
+ * module keeps no import, and a test pins the two together). A partly held object is not held.
+ */
+export function routeObjectHeld(data, globalVars = {}) {
+    const facts = data?.routeFacts;
+    if (!Array.isArray(facts) || facts.length === 0) return false;
+    return facts.every((f) => typeof f === 'string' && f !== '' && globalVars[`se_intel_${f}`] === true);
+}
+
 export function resolveObjectField(data, fieldName, fallbackValue = null, globalVars = null) {
     const vars = globalVars || window.gameState?.globalVariables || {};
+    if (fieldName === 'observations' && routeObjectHeld(data, vars)) return ROUTE_HELD_TEXT;
     const baseValue = data?.[fieldName] ?? fallbackValue;
     const variantsFieldName = fieldName === 'observations' ? 'observationVariants' : `${fieldName}Variants`;
     return resolveConditionalText(baseValue, data?.[variantsFieldName], vars);

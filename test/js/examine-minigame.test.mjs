@@ -503,3 +503,20 @@ test('routing: a click that starts a scripted call raises no examine view in fro
     delete window.eventDispatcher;
     window.npcManager = { getNPC: () => ({}) };
 });
+
+// MCI slice J (item e): a route object whose cells are all held reads "Nothing here you don't already have."; a tray copy never does
+test('examineTextFor: a fully held route object switches its observations, a partly held one and a tray copy keep theirs', () => {
+    const data = { type: 'notes', id: 'route_obj', name: 'Bag', takeable: false, observations: 'A bag. It may show what someone carries.', text: 'Contents.', routeFacts: ['a', 'b'] };
+    const globals = window.gameState.globalVariables;
+    try {
+        assert.equal(examineTextFor(roomSprite(data)).observations, data.observations, 'nothing held');
+        globals.se_intel_a = true;
+        assert.equal(examineTextFor(roomSprite(data)).observations, data.observations, 'partly held');
+        globals.se_intel_b = true;
+        const held = examineTextFor(roomSprite(data));
+        assert.equal(held.observations, "Nothing here you don't already have.");
+        assert.equal(held.text, 'Contents.', 'text is untouched');
+        assert.equal(examineTextFor(invImg(data), { inHand: true }).observations, data.observations, 'tray copy keeps its own text');
+        assert.equal(examineTextFor(roomSprite({ ...data, routeFacts: undefined })).observations, data.observations, 'no routeFacts');
+    } finally { delete globals.se_intel_a; delete globals.se_intel_b; reset(); }
+});

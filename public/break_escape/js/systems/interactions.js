@@ -827,8 +827,16 @@ export function maybeInteractionWarning(sprite) {
  * branches, and examineHeldItem uses the same function, so "Examine" in the
  * inventory menu shows what a click on the item showed before the menu existed.
  */
-export function examineTextFor(sprite) {
+export function examineTextFor(sprite, { inHand = false } = {}) {
     const data = sprite?.scenarioData || {};
+    // A note picked up from a route object keeps its routeFacts; in the tray it reads as the note, not as the place it came from
+    if (inHand && data.routeFacts !== undefined) {
+        const { routeFacts, ...rest } = data;
+        return {
+            observations: resolveObjectField(rest, 'observations', sprite?.observations || null),
+            text: resolveObjectField(rest, 'text', null)
+        };
+    }
     return {
         observations: resolveObjectField(data, 'observations', sprite?.observations || null),
         text: resolveObjectField(data, 'text', null)
@@ -882,7 +890,7 @@ function isLongToastText(observations, text) {
  */
 export function examineHeldItem(sprite) {
     if (!sprite?.scenarioData) return false;
-    const { observations, text } = examineTextFor(sprite);
+    const { observations, text } = examineTextFor(sprite, { inHand: true });
     if (startExamine(sprite, { observations, text })) return true;
     const data = sprite.scenarioData;
     const name = data.name || sprite.name || '';
