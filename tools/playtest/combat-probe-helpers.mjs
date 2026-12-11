@@ -5,7 +5,7 @@
 export const TILE_PX = 32;          // constants.js TILE_SIZE
 export const WALK_SPEED_PX_S = 150; // constants.js MOVEMENT_SPEED
 export const RING_PAD_PX = 12;      // end up this far outside the ring edge
-export const STEP_OUT_MARGIN_MS = 300;
+export const STEP_OUT_MARGIN_MS = 800;
 
 /** Policies that step out of a ring wind-up. mash and mash-approach stay in the ring on purpose. */
 export const RING_AVOIDING_POLICIES = ['read', 'read-human', 'guess-early', 'read-punch', 'block-combo', 'kite'];
@@ -29,7 +29,7 @@ export function awayKeys(player, centre, deadPx = 8) {
 
 /**
  * The plan for one ring wind-up: whether the player is inside, how long after the wind-up began to start
- * walking out (keep punching until `windUpMs - walk-out time - 300 ms`), the keys, and when the wave lands.
+ * walking out (keep punching until `windUpMs - walk-out time - 800 ms`), the keys, and when the wave lands.
  */
 export function ringPlan({ windUpMs, radiusTiles, player, centre, marginMs = STEP_OUT_MARGIN_MS, speed = WALK_SPEED_PX_S }) {
   const radiusPx = radiusTiles * TILE_PX;
@@ -47,10 +47,10 @@ export function ringPlan({ windUpMs, radiusTiles, player, centre, marginMs = STE
   };
 }
 
-/** Where a ring step-out stands `elapsedMs` after the wind-up began: 'punch' (keep fighting), 'step' (walk out), 'done' (the wave has landed). */
+/** Where a ring step-out stands `elapsedMs` after the wind-up began: 'punch' (keep fighting), 'step' (walk out), 'hold' (outside the ring: keys up until the wave lands), 'done' (the wave has landed). */
 export function ringPhase(plan, elapsedMs, graceMs = 250) {
-  if (!plan.needed) return 'punch';
   if (elapsedMs >= plan.landsAfterMs + graceMs) return 'done';
+  if (!plan.needed) return 'hold';
   return elapsedMs >= plan.startAfterMs ? 'step' : 'punch';
 }
 

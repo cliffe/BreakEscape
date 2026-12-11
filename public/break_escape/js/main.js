@@ -180,10 +180,6 @@ function initializeGame() {
     
     console.log('✅ NPC systems initialized');
     
-    if (window.npcBarkSystem) {
-        window.npcBarkSystem.init();
-    }
-    
     // Initialize Objectives System (manager only - data comes later in game.js)
     console.log('📋 Initializing objectives manager...');
     window.objectivesManager = getObjectivesManager(window.eventDispatcher);

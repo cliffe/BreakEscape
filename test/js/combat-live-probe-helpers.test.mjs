@@ -17,11 +17,11 @@ test('walkOutMs: from the centre of a 2-tile ring to just outside it', () => {
   assert.equal(H.walkOutMs(64, 80), 0);
 });
 
-test('ringPlan: step out at windUpMs - walk-out time - 300 ms, away from the centre', () => {
+test('ringPlan: step out at windUpMs - walk-out time - 800 ms, away from the centre', () => {
   const plan = H.ringPlan({ windUpMs: 2000, radiusTiles: 2, player: { x: 100, y: 100 }, centre: { x: 100, y: 100 } });
   assert.equal(plan.needed, true);
   assert.equal(plan.walkMs, 507);
-  assert.equal(plan.startAfterMs, 2000 - 507 - 300);
+  assert.equal(plan.startAfterMs, 2000 - 507 - 800);
   assert.equal(plan.landsAfterMs, 2000);
   const east = H.ringPlan({ windUpMs: 2000, radiusTiles: 2, player: { x: 130, y: 100 }, centre: { x: 100, y: 100 } });
   assert.deepEqual(east.keys, ['ArrowRight']);
@@ -50,7 +50,9 @@ test('ringPhase: punch, then step, then done after the wave and the grace', () =
   assert.equal(H.ringPhase(plan, 2000), 'step');
   assert.equal(H.ringPhase(plan, 2250), 'done');
   const out = H.ringPlan({ windUpMs: 2000, radiusTiles: 2, player: { x: 900, y: 0 }, centre: { x: 0, y: 0 } });
-  assert.equal(H.ringPhase(out, 1000), 'punch');
+  assert.equal(H.ringPhase(out, 1000), 'hold', 'a ring that is not needed holds still');
+  assert.equal(H.ringPhase(out, 2000), 'hold');
+  assert.equal(H.ringPhase(out, 2250), 'done', 'done once the wave has landed, needed or not');
 });
 
 test('nearestTarget: nearest live, visible, hostile, not KO; ties to the first; null when none', () => {

@@ -76,7 +76,7 @@ export const combatBridge = {
     phaseEvents() { return window.npcHostileSystem?.phaseEvents?.() ?? []; },
 
     /** Barks asked for this page (newest last, at most 100): [{ npcId, text, eventPattern, at }], `at` on the same clock as phaseEvents. */
-    barkLog() { return (window.npcBarkSystem?.barkLog || []).map((b) => ({ ...b })); },
+    barkLog() { return (window.barkSystem?.barkLog || []).map((b) => ({ ...b })); },
 
     /** Hostile NPCs that can still attack: not KO'd, not hidden by a mapping (the fight music's own test). */
     hostilesAlive() {

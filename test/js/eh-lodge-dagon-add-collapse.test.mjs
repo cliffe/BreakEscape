@@ -117,7 +117,8 @@ test('bridge hostilesAlive(): hostile and standing NPCs only; a KO and a calm on
 
 test('bridge barkLog(): copies of the bark system\'s log, with the event pattern, newest last', () => {
     const bark = Object.create(NPCBarkSystem.prototype);
-    window.npcBarkSystem = bark;
+    window.barkSystem = bark;       // the real global (main.js), not npcBarkSystem
+    assert.equal(window.npcBarkSystem, undefined);
     window.npcCombat = { sceneNow: () => 777 };
     assert.deepEqual(combatBridge.barkLog(), []);
     bark._noteBark({ npcId: ADD, text: 'It rises.', eventPattern: 'npc_phase:ded_l_manifest_stands:2' });
@@ -133,4 +134,12 @@ test('bridge barkLog(): copies of the bark system\'s log, with the event pattern
     for (let i = 0; i < 120; i++) bark._noteBark({ npcId: 'y', text: `t${i}` });
     assert.equal(combatBridge.barkLog().length, 100, 'capped at 100');
     assert.equal(combatBridge.barkLog().at(-1).text, 't119');
+});
+
+test('bridge barkLog() reads window.barkSystem, the name main.js sets, in the source', () => {
+    const bridge = readFileSync(join(root, 'public/break_escape/js/systems/test-bridge/combat.js'), 'utf8');
+    const main = readFileSync(join(root, 'public/break_escape/js/main.js'), 'utf8');
+    assert.match(bridge, /barkLog\(\) \{ return \(window\.barkSystem\?\.barkLog/);
+    assert.match(main, /window\.barkSystem = new NPCBarkSystem\(\)/);
+    assert.ok(!/window\.npcBarkSystem/.test(bridge + main), 'no reader of a global nothing sets');
 });
