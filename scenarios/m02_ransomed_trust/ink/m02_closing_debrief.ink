@@ -467,6 +467,11 @@ Agent HaX: Next time we go into one of these, we look harder for the person hold
 // DEBRIEF HUB -- optional depth. Every answer comes back here; "That's enough" moves on.
 // ===========================================
 
+// True once HaX has told the Kim and Gary outcomes, by either route: the hospital-status
+// answers must not read them out a second time.
+=== function kim_gary_told ===
+~ return npc_outcomes_exposed > 0 or npc_outcomes_quiet > 0
+
 === debrief_hub ===
 #speaker:agent_0x99
 
@@ -649,7 +654,7 @@ Agent HaX: Forty-three trusts had the incident record that morning. Six found th
 
 * [Did I do the right thing by exposing them?]
     -> exposure_reflection
-* [What happened to Dr. Kim and Gary?]
+* {not kim_gary_told()} [What happened to Dr. Kim and Gary?]
     -> npc_outcomes_exposed
 
 === exposure_reflection ===
@@ -661,6 +666,9 @@ Agent HaX: St. Catherine's is going to spend years in legal proceedings. Their r
 
 Agent HaX: I don't know if it was right. I know it mattered.
 
+{kim_gary_told():
+    -> debrief_hub
+}
 -> npc_outcomes_exposed
 
 === hospital_quiet_path ===
@@ -681,7 +689,7 @@ Agent HaX: Reputation intact. Public unaware.
 
 * [Should I have exposed them?]
     -> quiet_resolution_reflection
-* [What happened to Dr. Kim and Gary?]
+* {not kim_gary_told()} [What happened to Dr. Kim and Gary?]
     -> npc_outcomes_quiet
 
 === quiet_resolution_reflection ===
@@ -693,6 +701,9 @@ Agent HaX: Some of them run the same backup unit, and nobody told them. Some wil
 
 Agent HaX: St. Catherine's is safer. The rest of the sector, unchanged.
 
+{kim_gary_told():
+    -> debrief_hub
+}
 -> npc_outcomes_quiet
 
 // ===========================================

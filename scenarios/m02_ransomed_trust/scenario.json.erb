@@ -132,7 +132,7 @@ ops_board_after = lambda do |route_line, ward_lines|
   "EMERGENCY OPERATIONS -- RESTORE RUNNING\n\n#{route_line}\n\nWARD STATUS\n" + ward_lines.map { |l| "  - #{l}" }.join("\n")
 end
 ops_bay_b_two = "Bay B: 2 deteriorating, families called"
-ops_bay_b_cr_one = "Bay B: 1 died, 1 failing, family present"
+ops_bay_b_cr_one = "Bay B: 1 died, 1 not expected to recover, family present"
 ops_bay_b_one = ["Bay B: 1 died before monitoring returned, family present", "Bay B: 1 stable on returned monitoring"]
 ops_fast_bed2 = "Ward 3 Bed 2: post-arrest, holding"
 ops_escrow_bed2 = [
@@ -3344,6 +3344,7 @@ ops_escrow_bed4 = [
           "lockType": "password",
           "requires": "Hospital1987",
           "observations": "Gary's admin workstation -- password locked. Gary's own password list is kept next to the monitor.",
+          "emptyText": "You are already signed in to Gary's desktop, and you have his backup server notes. Nothing else is on it.",
           "puzzle_graph_role": "lock",
           "puzzle_graph_note": "Password reuse -- same weak credentials Gary wrote on his password list also unlock his workstation",
           "contents": [
@@ -3827,7 +3828,7 @@ ops_escrow_bed4 = [
                 "etaHours": 1,
                 "needs": ["manifest"],
                 "requiresGlobal": "ghost_deal_accepted",
-                "requiresGlobalLabel": "No free keys have been received from the attacker.",
+                "requiresGlobalLabel": "No free keys yet. They would come from Ghost's video call: take the call, then come back.",
                 "outcomeTone": "warning",
                 "outcomeHeader": "RESTORE INITIATED -- KEYS SUPPLIED BY THE ATTACKER, UNPAID",
                 "outcomeStatus": "CLINICAL SYSTEMS DECRYPTING -- ETA UNDER AN HOUR",
@@ -3848,7 +3849,7 @@ ops_escrow_bed4 = [
                 "bullets": [
                   "At risk -- the attacker's keys are used as sent and cannot be checked against the offline keys, so ward monitoring is back inside the hour. Bay B: 2 critical; one is not expected to last the hour. Expected deaths: 1.",
                   "Cost: nothing paid. The keys are the attacker's: treat whatever they unlock as still open to the attacker.",
-                  "Not available until the attacker's free keys are received.",
+                  "Not available until the attacker's free keys are received. They would come from Ghost's video call on this console.",
                   "Prerequisite: the verified restore manifest, and the attacker's free keys."
                 ],
                 "whenAvailable": {

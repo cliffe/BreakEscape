@@ -1,0 +1,45 @@
+{
+ "globals": {
+  "exposed_hospital": false
+ },
+ "steps": [
+  {
+   "note": "r35 (m13): Kim and Gary asked first, then the hospital status, then 'Should I have exposed them?': the Kim/Gary paragraph is not read a second time."
+  },
+  {
+   "talk": "debrief",
+   "knot": "debrief_hub",
+   "picks": [
+    "What happened to Dr. Kim and Gary?",
+    "What happened to St. Catherine's?"
+   ]
+  },
+  {
+   "said": [
+    "Gary Whitlock was fired quietly",
+    "[choice] Should I have exposed them?"
+   ]
+  },
+  {
+   "talk": "debrief",
+   "knot": "hospital_quiet_path",
+   "picks": [
+    "Should I have exposed them?"
+   ]
+  },
+  {
+   "said": [
+    "214 hospitals scanned",
+    "What else?"
+   ],
+   "notSaid": [
+    "[choice] What happened to Dr. Kim and Gary?",
+    "Gary Whitlock was fired quietly",
+    "Dr. Kim kept her position"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
