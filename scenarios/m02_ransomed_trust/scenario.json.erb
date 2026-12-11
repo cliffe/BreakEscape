@@ -2131,7 +2131,7 @@ ops_escrow_bed4 = [
               "condition": "data.itemId === 'contractor_lanyard' && globalVars.gary_lanyard_taken === true",
               "actions": [
                 { "type": "remove_item", "item": "contractor_lanyard" },
-                { "type": "hint", "message": "You already have a contractor pass. You leave the spare." }
+                { "type": "hint", "title": "Contractor pass", "message": "You already have a contractor pass. You leave the spare." }
               ]
             },
             {
@@ -2139,7 +2139,7 @@ ops_escrow_bed4 = [
               "condition": "data.itemId === 'gary_contractor_lanyard' && globalVars.wrapped_lanyard_taken === true",
               "actions": [
                 { "type": "remove_item", "item": "gary_contractor_lanyard" },
-                { "type": "hint", "message": "You already have a contractor pass. You leave the spare." }
+                { "type": "hint", "title": "Contractor pass", "message": "You already have a contractor pass. You leave the spare." }
               ]
             }
           ]
