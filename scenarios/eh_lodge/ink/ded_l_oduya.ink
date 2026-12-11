@@ -136,7 +136,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
             Narrator: They would tell you nothing more tonight, and their friends would hear why.
         }
     }
-    Delphine Oduya: I've nothing to say to you. Enjoy the rest of your evening elsewhere. #delivery: cool, final
+    Delphine Oduya: I've nothing more to say to you. Good evening. #delivery: cool, final
 - ded_l_oduya_cascade_heard and not oduya_cascade_noted:
     ~ oduya_cascade_noted = true
     { not lodge_nar_cascade:
@@ -181,7 +181,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
             ~ lodge_nar_catch = true
             Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
         }
-        Delphine Oduya: I'd prefer a little less attention, if it's all the same to you. #delivery: dry, pointed
+        Delphine Oduya: You're standing rather close. I'd like a little less attention, please. #delivery: dry, pointed
     - else:
         { not oduya_catch_only():
             Delphine Oduya: You again. Make it quick. #delivery: dry, clipped
@@ -263,7 +263,7 @@ Delphine Oduya: That's rather a lot to ask of someone I've only just met.
 ~ ded_l_oduya_show_refused = true
 ~ temp before = ded_l_oduya_influence
 ~ se_influence(-20, "push_failed")
-Delphine Oduya: No. And I'd rather you didn't ask again. #set_global:ded_l_oduya_show_refused:true #delivery: firm, upset
+Delphine Oduya: No. I'd rather not be asked twice. #set_global:ded_l_oduya_show_refused:true #delivery: firm, upset
 -> oduya_stage_after(before - 20) ->
 -> hub.topics
 
@@ -272,7 +272,7 @@ Delphine Oduya: No. And I'd rather you didn't ask again. #set_global:ded_l_oduya
 ~ se_influence(-10, "push_granted")
 ~ oduya_push_new = before - 10
 ~ oduya_push_owed = true
-Delphine Oduya: Oh, very well. Since you insist. #delivery: reluctant
+Delphine Oduya: Oh, very well. Don't make a habit of it. #delivery: reluctant
 -> oduya_show_grant
 
 === oduya_show_refused ===
@@ -306,7 +306,7 @@ Delphine Oduya: I don't trade in gossip with people I've only just met.
 ~ ded_l_oduya_gossip_refused = true
 ~ temp before = ded_l_oduya_influence
 ~ se_influence(-20, "push_failed")
-Delphine Oduya: No. And I'd rather you didn't ask again. #set_global:ded_l_oduya_gossip_refused:true #delivery: firm, upset
+Delphine Oduya: No. I'd rather not be asked twice. #set_global:ded_l_oduya_gossip_refused:true #delivery: firm, upset
 -> oduya_stage_after(before - 20) ->
 -> hub.topics
 
@@ -315,7 +315,7 @@ Delphine Oduya: No. And I'd rather you didn't ask again. #set_global:ded_l_oduya
 ~ se_influence(-10, "push_granted")
 ~ oduya_push_new = before - 10
 ~ oduya_push_owed = true
-Delphine Oduya: Oh, very well. Since you insist. #delivery: reluctant
+Delphine Oduya: Oh, very well. Don't make a habit of it. #delivery: reluctant
 -> oduya_gossip_grant
 
 // What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out

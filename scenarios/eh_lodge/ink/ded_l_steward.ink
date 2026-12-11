@@ -99,7 +99,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
             Narrator: They would tell you nothing more tonight, and their friends would hear why.
         }
     }
-    Gwen Pryce: I've got nothing to say to you. Go and enjoy the evening somewhere else. #delivery: flat, final
+    Gwen Pryce: I'll not be helping you any more, love. Off you go. #delivery: flat, final
 - ded_l_steward_cascade_heard and not gwen_cascade_noted:
     ~ gwen_cascade_noted = true
     { not lodge_nar_cascade:
@@ -119,7 +119,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
             Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
         }
     }
-    Gwen Pryce: I've said what I'm going to say tonight. Sorry. #delivery: quiet, closed
+    Gwen Pryce: I've said all I'm going to, love. #delivery: quiet, closed
 - ded_l_steward_recovered and not gwen_thaw_noted:
     ~ gwen_thaw_noted = true
     { not lodge_nar_thaw:
@@ -127,7 +127,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
         Narrator: A small kindness. They warmed to you a little.
     }
     Gwen Pryce: You handed that in, didn't you? Someone will be glad of it, love.
-    Gwen Pryce: Sorry I was short with you earlier. #delivery: sheepish
+    Gwen Pryce: I was a bit sharp earlier, love. Sorry. #delivery: sheepish
 - ded_l_steward_wary and ded_l_steward_influence < -10:
     { not gwen_cool_noted:
         ~ gwen_cool_noted = true
@@ -137,7 +137,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
         }
         Gwen Pryce: I'd rather have a bit less fuss tonight, if that's all right. #delivery: wary, polite
     - else:
-        Gwen Pryce: Oh. You again. Is this going to be quick? #delivery: wary, polite
+        Gwen Pryce: Oh. You again. Will this take long, love? #delivery: wary, polite
     }
 - eh_circle_warned:
     Gwen Pryce: Folk are on edge tonight, love. Somebody's been saying things. #delivery: worried, lowered voice
@@ -213,7 +213,7 @@ Gwen Pryce: I don't gossip about people I've only just met, love.
 ~ ded_l_steward_witness_refused = true
 ~ temp before = ded_l_steward_influence
 ~ se_influence(-20, "push_failed")
-Gwen Pryce: No. And please don't ask me again. #set_global:ded_l_steward_witness_refused:true #delivery: firm, upset
+Gwen Pryce: No, love. I won't say more on that. #set_global:ded_l_steward_witness_refused:true #delivery: firm, upset
 -> gwen_stage_after(before - 20) ->
 -> hub.topics
 
@@ -222,7 +222,7 @@ Gwen Pryce: No. And please don't ask me again. #set_global:ded_l_steward_witness
 ~ se_influence(-10, "push_granted")
 ~ gwen_push_new = before - 10
 ~ gwen_push_owed = true
-Gwen Pryce: Oh, fine. Since you're so keen. #delivery: reluctant
+Gwen Pryce: Go on, then, love. #delivery: reluctant
 -> gwen_witness_grant
 
 // What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out
