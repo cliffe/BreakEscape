@@ -168,7 +168,7 @@ test('boss: byDifficulty is final, so story keeps its brawler and its pinned win
 });
 
 test('boss: a phase recoveryMs widens the open time but not the rest (restRecoveryMs holds the guarded floor)', () => {
-  // cooldown 2000 - windup 520 - swing 750 leaves 730, so the rest is the floor: 1000 + 600 on the style's own recovery, not 1400 + 600 on the phase's
+  // cooldown 2000 - windup 520 - swing 750 leaves 730, so the rest is the floor (1000 + 600 on the style's own recovery, up to +15% jitter, so under 1900), not 1400 + 600 = 2000 or more on the phase's
   const rows = bossRun(boss({ startHp: 80 }, { areaAttack: undefined, attackCooldown: 2000, phases: [BOSS_HOSTILE.phases[1]] }), { policy: 'mash' }, 20);
   assert.equal(rows[0].finalConfig.restRecoveryMs, 1000);
   assert.equal(rows[0].finalConfig.recoveryMs, 1400);
@@ -178,7 +178,7 @@ test('boss: a phase recoveryMs widens the open time but not the rest (restRecove
     for (let i = 1; i < ev.length; i++) if (ev[i - 1].type === 'swingLand' && ev[i].type === 'swingStart') gaps.push(ev[i].t - ev[i - 1].t);
   }
   assert.ok(gaps.length > 10, `rests seen ${gaps.length}`);
-  assert.ok(Math.min(...gaps) >= 1600 && Math.max(...gaps) <= 1600 + STEP_MS, `rests ${Math.min(...gaps)} to ${Math.max(...gaps)}`);
+  assert.ok(Math.min(...gaps) >= 1600 && Math.max(...gaps) < 1900, `rests ${Math.min(...gaps)} to ${Math.max(...gaps)}`);
 });
 
 test('boss: a ring wind-up is open, so a punch into it at a crossing-free moment lands in full', () => {
