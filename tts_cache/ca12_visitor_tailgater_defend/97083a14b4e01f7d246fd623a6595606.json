@@ -1,0 +1,13 @@
+{
+  "key": "97083a14b4e01f7d246fd623a6595606",
+  "npc": "kit_thandiwe_moyo",
+  "text": "Someone in hi-vis got onto the floor earlier. Nobody here booked an inspector.",
+  "voice": "Pulcherrima",
+  "style": "Merrin & Sallow's studio manager, in her 30s, calm and capable. Speak with a consistent southern English accent with a light Zimbabwean inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:55:11Z"
+}

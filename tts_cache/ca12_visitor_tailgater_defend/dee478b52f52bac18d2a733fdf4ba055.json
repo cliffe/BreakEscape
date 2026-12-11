@@ -1,0 +1,13 @@
+{
+  "key": "dee478b52f52bac18d2a733fdf4ba055",
+  "npc": "lorna_easton",
+  "text": "Leaving it at the desk is how real couriers do it. Good call.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:59:23Z"
+}

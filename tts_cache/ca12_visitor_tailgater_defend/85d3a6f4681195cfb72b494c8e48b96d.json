@@ -1,0 +1,13 @@
+{
+  "key": "85d3a6f4681195cfb72b494c8e48b96d",
+  "npc": "ca12d_v4",
+  "text": "Bye for now.",
+  "voice": "Puck",
+  "style": "A courier in his 30s, Black British, upbeat and in a hurry with his hands full. Speak with a consistent Manchester accent throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:57:24Z"
+}
