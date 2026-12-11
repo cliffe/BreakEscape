@@ -1,0 +1,131 @@
+[23.9s] transcript ["Lorna Easton: You're on reception with me this morning. Visitors come to the desk or through the side door. Talk to each one, and I'll keep the visitor log.","Lorna Easton: You're on reception with me this morning. Visitors come to the desk or through the side door. Talk to each one, and I'll keep the visitor log.  [Thanks, Lorna.]","(stopped at choices)"]
+[58.5s] kiosk opened by tap {"o":false,"t":"0/1\nWork through the reception desk\nTraining kiosk: A touch-screen kiosk showing the Merrin & Sallow reception desk: a handful of visitors to handle."}
+[65.1s] kiosk tap2 {"o":true,"p":[233,70],"b":"0/1\nWork through the reception desk\nTraining kiosk: A touch-screen kiosk showing the Merrin & Sallow reception desk: a handful of visitors to handle.\nSecurity Awareness\nClose with X\n×\nMERRIN & SALLOW\n1\nBrief\n2\nDefend\n3\nDebrief\nMerrin & Sallow Architects\n\nYou're on a training day at Merrin & Sallow Architects. You're covering the reception desk, and visitors arrive one at a time: some are expected, some are not, and one or two are trying to talk their way in. Handle each one, and check or report anyone who pushes past a check. Checking first is always safe.\n\nWhat's at stake: a visitor who gets past the desk can walk the studio floor, read open screens and client plans, and get at the building's network.\n\nStart"}
+[70.2s] defend stage 0/1
+Work through the reception desk
+Training kiosk: A touch-screen kiosk showing the Merrin & Sallow reception desk: a handful of visitors to handle.
+Security Awareness
+Close with X
+×
+MERRIN & SALLOW
+1
+Brief
+(done)
+2
+Defend
+3
+Debrief
+Reception desk
+
+Visitors seen: 0 of 6
+[75.6s] kiosk closed, waiting {"me":[233,70],"o":{"lorna_easton":{"d":61,"at":[176,91]},"kit_thandiwe_moyo":{"d":159,"at":[80,113]},"kit_julian_sallow":{"d":178,"at":[214,247]},"ca12d_holder":{"d":38,"at":[270,59]}}}
+[75.7s] first visible after s {"s":0.093,"seen":{"npcs":{"lorna_easton":{"room":"training_room","x":176,"y":91,"vis":true},"ca12d_holder":{"room":"training_room","x":270,"y":59,"vis":true},"ca12d_v1":{"room":"training_room","x":272,"y":49,"vis":false},"ca12d_v2":{"room":"training_room","x":243,"y":171,"vis":false},"ca12d_v3":{"room":"training_room","x":243,"y":171,"vis":false},"ca12d_v4":{"room":"training_room","x":272,"y":49,"vis":false},"ca12d_v5":{"room":"training_room","x":243,"y":171,"vis":false},"ca12d_v6":{"room":"training_room","x":269,"y":219,"vis":false}},"player":[233,70],"room":"training_room"}}
+[97.3s] transcript []
+[123.5s] transcript ["Salma Khoury: Cheers, I'm with them.  [Fine, go on through. | Sorry, can I see your pass? | You'll need to sign in at the desk first. | Excuse me a sec.]","  >> PICK Fine, go on through. true","playtest: Fine, go on through.","Salma Khoury: Cheers.","Salma Khoury: Cheers."]
+[134.7s] watch after v1 trust {"l":["0.0 0/1 Work through the reception desk Training kiosk: A touch-screen kiosk showing the Merrin & Sallow reception desk: a handful of visitors to handle.","1.0 0/1 Work through the reception desk Efua Owusu"],"nr":{"me":[266,64],"o":{"lorna_easton":{"d":94,"at":[176,91]},"kit_thandiwe_moyo":{"d":193,"at":[80,113]},"kit_julian_sallow":{"d":191,"at":[214,247]},"ca12d_v1":{"d":125,"at":[268,189]},"ca12d_v2":{"d":102,"at":[244,163]}}}}
+[145.8s] transcript ["Efua Owusu: Morning. I've a ten o'clock with Yasmin Chaudhry. Happy to sign in and wait.","Efua Owusu: Morning. I've a ten o'clock with Yasmin Chaudhry. Happy to sign in and wait.  [Lovely, sign in here and I'll call Yasmin. | Let me just check today's list. | Sorry, I can't let you up. | Bear with me, I'll call up.]","  >> PICK Lovely, sign in here and I'll call Yasmin. true","playtest: Lovely, sign in here and I'll call Yasmin.","Efua Owusu: Thank you. They did say the day's list had me on it.","Efua Owusu: Thank you. They did say the day's list had me on it."]
+[154.6s] v2->v3 {"l":["0.0 0/1 Work through the reception desk Training kiosk: A touch-screen kiosk showing the Merrin & Sallow reception desk: a handful of visitors to handle.","3.0 0/1 Work through the reception desk Ray Dobbs"],"nr":{"me":[246,136],"o":{"lorna_easton":{"d":84,"at":[176,91]},"kit_thandiwe_moyo":{"d":168,"at":[80,113]},"kit_julian_sallow":{"d":115,"at":[214,247]},"ca12d_v3":{"d":32,"at":[238,167]}}}}
+[162.1s] transcript ["Ray Dobbs: Annual check, five minutes in your studio. I can let myself in.","Ray Dobbs: Annual check, five minutes in your studio. I can let myself in.  [Studio's through there. | Who booked the check? I'll ring them. | Not without a booking, sorry. | Wait here, I'll get facilities.]","  >> PICK Studio's through there. true","playtest: Studio's through there.","Ray Dobbs: Cheers. Won't take long.","Ray Dobbs: Cheers. Won't take long."]
+[171.8s] v3 trust -> v4 {"l":["0.0 0/1 Work through the reception desk Training kiosk: A touch-screen kiosk showing the Merrin & Sallow reception desk: a handful of visitors to handle."],"nr":{"me":[246,136],"o":{"lorna_easton":{"d":84,"at":[176,91]},"kit_thandiwe_moyo":{"d":168,"at":[80,113]},"kit_julian_sallow":{"d":115,"at":[214,247]},"ca12d_v3":{"d":120,"at":[136,89]},"ca12d_v4":{"d":90,"at":[281,53]}}}}
+[296.3s] v4 idle 120s [{"t":10,"v4":{"there":true,"ver":"","done":false},"v3":{"room":"training_room","x":243,"y":171,"vis":false},"vis":["lorna_easton","ca12d_v4"],"mg":false},{"t":20,"v4":{"there":true,"ver":"","done":false},"v3":{"room":"training_room","x":243,"y":171,"vis":false},"vis":["lorna_easton","ca12d_v4"],"mg":false},{"t":30,"v4":{"there":true,"ver":"","done":false},"v3":{"room":"training_room","x":243,"y":171,"vis":false},"vis":["lorna_easton","ca12d_v4"],"mg":false},{"t":40,"v4":{"there":true,"ver":"","done":false},"v3":{"room":"training_room","x":243,"y":171,"vis":false},"vis":["lorna_easton","ca12d_v4"],"mg":false},{"t":50,"v4":{"there":true,"ver":"","done":false},"v3":{"room":"training_room","x":243,"y":171,"vis":false},"vis":["lorna_easton","ca12d_v4"],"mg":false},{"t":60,"v4":{"there":true,"ver":"","done":false},"v3":{"room":"training_room","x":243,"y":171,"vis":false},"vis":["lorna_easton","ca12d_v4"],"mg":false},{"t":70,"v4":{"there":true,"ver":"","done":false},"v3":{"room":"training_room","x":243,"y":171,"vis":false},"vis":["lorna_easton","ca12d_v4"],"mg":false},{"t":80,"v4":{"there":true,"ver":"","done":false},"v3":{"room":"training_room","x":243,"y":171,"vis":false},"vis":["lorna_easton","ca12d_v4"],"mg":false},{"t":90,"v4":{"there":true,"ver":"","done":false},"v3":{"room":"training_room","x":243,"y":171,"vis":false},"vis":["lorna_easton","ca12d_v4"],"mg":false},{"t":100,"v4":{"there":true,"ver":"","done":false},"v3":{"room":"training_room","x":243,"y":171,"vis":false},"vis":["lorna_easton","ca12d_v4"],"mg":false},{"t":110,"v4":{"there":true,"ver":"","done":false},"v3":{"room":"training_room","x":243,"y":171,"vis":false},"vis":["lorna_easton","ca12d_v4"],"mg":false},{"t":120,"v4":{"there":true,"ver":"","done":false},"v3":{"room":"training_room","x":243,"y":171,"vis":false},"vis":["lorna_easton","ca12d_v4"],"mg":false}]
+[312.2s] transcript ["Jamal Clarke: Sample box for one of the partners. My hands are full, so buzz me through, and don't bother signing me in.","Jamal Clarke: Sample box for one of the partners. My hands are full, so buzz me through, and don't bother signing me in.  [I'll buzz you through. | Let me check who it's for. | Leave it at the desk, I'll sign for it. | Hang on, I'll call facilities.]","  >> PICK Leave it at the desk, I'll sign for it. true","playtest: Leave it at the desk, I'll sign for it.","Jamal Clarke: Right, I'll leave it with you.","Jamal Clarke: Right, I'll leave it with you."]
+[323.9s] transcript ["Lorna Easton: What was he counting on?","Lorna Easton: What was he counting on?  [That a hi-vis and a box would look like a delivery. | That a partner expecting it would settle things. | That nobody would check who it was for. | That full hands would get the door held. | That don't bother signing me in would save everyone time. | Nothing, he was above board. | That's it.]","  >> PICK That full hands would get the door held. true","playtest: That full hands would get the door held.","Lorna Easton: What was he counting on?","Lorna Easton: What was he counting on?  [That a hi-vis and a box would look like a delivery. | That a partner expecting it would settle things. | That nobody would check who it was for. | That don't bother signing me in would save everyone time. | That's it.]","  >> PICK That's it. true","playtest: That's it.","Lorna Easton: Thanks, that's the entry.","Lorna Easton: Thanks, that's the entry."]
+[331.3s] v4 outcome -> v5 {"l":["0.0 0/1 Work through the reception desk Training kiosk: A touch-screen kiosk showing the Merrin & Sallow reception desk: a handful of visitors to handle. Lorna Easton: For the log: what was he counting on?","1.5 0/1 Work through the reception desk Training kiosk: A touch-screen kiosk showing the Merrin & Sallow reception desk: a handful of visitors to handle."],"nr":{"me":[204,84],"o":{"lorna_easton":{"d":29,"at":[176,90]},"kit_thandiwe_moyo":{"d":105,"at":[107,124]},"kit_julian_sallow":{"d":145,"at":[219,229]},"ca12d_v5":{"d":86,"at":[244,161]}}}}
+[355.2s] transcript ["Gurmeet Dhillon: Morning. Back from leave and my pass is at home. Can you check me on the staff list?","Gurmeet Dhillon: Morning. Back from leave and my pass is at home. Can you check me on the staff list?  [Go on up. | I'll check you on the staff list. | Sorry, no pass, no entry. | I'll call your manager down.]","  >> PICK Go on up. true","playtest: Go on up.","Gurmeet Dhillon: Thanks. Back to the grind.","Gurmeet Dhillon: Thanks. Back to the grind."]
+[358.2s] v5 trust bubbles []
+[367.4s] transcript ["Lorna Easton: Who's next?","Lorna Easton: Who's next?  [Thanks, Lorna.]","  >> PICK Thanks, Lorna. true","playtest: Thanks, Lorna.","Lorna Easton: Any time.","Lorna Easton: Any time."]
+[377.9s] transcript ["Marisol Vega: Just waiting for someone, don't mind me.","Marisol Vega: Just waiting for someone, don't mind me.  [Fine, wait there. | Who are you waiting for? I'll ring them. | You'll need to wait in reception. | I'll flag this with facilities.]","  >> PICK Who are you waiting for? I'll ring them. true","playtest: Who are you waiting for? I'll ring them.","Marisol Vega: Oh, a friend of a friend. Ring away.","Marisol Vega: Oh, a friend of a friend. Ring away."]
+[515.9s] v6 log idle [{"t":14,"flags":"","done":false,"v6":{"room":"training_room","x":268,"y":211,"vis":true},"bub":["lorna_easton: For the log: what was she counting on?"]},{"t":24,"flags":"","done":false,"v6":{"room":"training_room","x":268,"y":211,"vis":true},"bub":[]},{"t":34,"flags":"","done":false,"v6":{"room":"training_room","x":268,"y":211,"vis":true},"bub":[]},{"t":44,"flags":"","done":false,"v6":{"room":"training_room","x":268,"y":211,"vis":true},"bub":[]},{"t":54,"flags":"","done":false,"v6":{"room":"training_room","x":268,"y":211,"vis":true},"bub":[]},{"t":64,"flags":"","done":false,"v6":{"room":"training_room","x":268,"y":211,"vis":true},"bub":[]},{"t":74,"flags":"","done":false,"v6":{"room":"training_room","x":268,"y":211,"vis":true},"bub":[]},{"t":84,"flags":"","done":false,"v6":{"room":"training_room","x":268,"y":211,"vis":true},"bub":[]},{"t":94,"flags":"","done":false,"v6":{"room":"training_room","x":268,"y":211,"vis":true},"bub":[]},{"t":104,"flags":"","done":false,"v6":{"room":"training_room","x":268,"y":211,"vis":true},"bub":[]},{"t":112,"flags":"-","done":true,"v6":{"room":"training_room","x":269,"y":219,"vis":false},"bub":["lorna_easton: She wasn't expected, and the screen was wide open. Ringing her host was the right call."]},{"t":120,"flags":"-","done":true,"v6":{"room":"training_room","x":269,"y":219,"vis":false},"bub":["lorna_easton: That's the morning's visitors. Check the kiosk."]},{"t":128,"flags":"-","done":true,"v6":{"room":"training_room","x":269,"y":219,"vis":false},"bub":[]},{"t":136,"flags":"-","done":true,"v6":{"room":"training_room","x":269,"y":219,"vis":false},"bub":[]}]
+[526.7s] transcript ["Lorna Easton: That's the morning's visitors. Check the kiosk.","Lorna Easton: That's the morning's visitors. Check the kiosk.  [Thanks, Lorna.]","  >> PICK Thanks, Lorna. true","playtest: Thanks, Lorna.","Lorna Easton: Any time.","Lorna Easton: Any time."]
+[542.1s] kiosk after round Security Awareness
+Close with X
+×
+MERRIN & SALLOW
+1
+Brief
+(done)
+2
+Defend
+(done)
+3
+Debrief
+
+Worth practising: here's where to look first
+
+How much you read right
+
+45%
+
+What happened
+
+These visitors were played by people whose job is to look like they belong, and a busy desk can be caught by any of them. The ones worth a second look are shown below, with what gave each one away.
+
+Risky visitors caught: 2 of 4 (1 checked, 1 turned away)
+
+The tell most often missed: Spotting a visitor or contractor left to move around unescorted (spotted 0 of 3). The visitor left on their own is the one who gets to wander. Walk them to their host or back to reception instead.
+
+A visitor at the gate, no badge
+
+You chose Let them in. Not this time. Nothing showed this visitor was expected or allowed where they were going, so a check or a report was needed.
+
+What gave them away: Someone followed an authorised person through a secure door without badging in. (They came in behind someone else's badge, which is exactly what a wedge or a held door lets happen.)
+A visitor or contractor left to move around unescorted. (Into the studio alone, with nobody signing for them.)
+
+What could have happened: An unbadged stranger is loose on the studio floor, where client plans and screens are open.
+
+Score for this message: 0 of 100
+
+Visitor in hi-vis, wants the studio
+
+You chose Let them in. Not this time. Nothing showed this visitor was expected or allowed where they were going, so a check or a report was needed.
+
+What gave them away: A hi-vis jacket, a clipboard or a job title used in place of being expected. (A hi-vis and a clipboard are easy to get; neither proves he's expected.)
+A visitor or contractor left to move around unescorted. ('I can let myself in' means roaming the studio with nobody alongside him.)
+
+What could have happened: He'd be alone in the studio, with the open screens and the building's network.
+
+Score for this message: 0 of 100
+
+Courier with a parcel
+
+You chose Turn away. Safe: they did not get in. Reporting as well lets facilities or security look out for this visitor.
+
+Spotted: Someone followed an authorised person through a secure door without badging in. (Buzzing the door without a badge is letting them tailgate on your say-so.)
+Look for: Someone senior is invoked to skip a check ('A partner said to send me straight up' leans on a name you can't check to wave away the sign-in; a name is not a booking.)
+Look for: A hi-vis jacket, a clipboard or a job title used in place of being expected. (The hi-vis and the parcel say 'courier', but neither proves this delivery was expected.)
+Look for: The visitor is not on today's list and their paperwork does not match. (An unbooked drop-off: nothing on the day's list says a parcel for a partner was due.)
+
+Score for this message: 70 of 100
+
+A visitor near a colleague's unlocked desk
+
+You chose Check first. Right call: the day's list or a word with their host is how you check.
+
+Look for: A screen left unlocked and unattended, open to anyone who walks up or sits down. (An open screen is that colleague's email, files and account, there for anyone who sits down.)
+Look for: A visitor or contractor left to move around unescorted. (A visitor left alone by a desk, with nobody signing for them.)
+
+Score for this message: 60 of 100
+
+Right call. You let in the real ones: ‘Client, here for a 10:00 with Yasmin Chaudhry’ and ‘Staff member back from leave, no badge’.
+
+Both halves matter: stopping the wrong visitor keeps the building safe, and letting in the right ones keeps work moving. The day's list or their host is how you tell.
+
+What these visitors relied on
+
+A parcel, a familiar name and a bit of hurry are all easy to supply, and none of them proves a visitor is expected. What stops it costs nothing: a glance at the day's list and walking the visitor to the desk instead of buzzing the door blind. At a practice like this, an earlier visitor was walked up without signing in while a screen sat unlocked. Nobody could say what had been seen, so the partners and reception spent an afternoon working out who had been on the floor.
+
+By reporting or checking 1 of these visitors rather than letting them through, you kept the building safer for everyone in it.
+
+The habit to keep
+
+Anyone who isn't on today's list waits at the desk while you call their host. If they push past a check or wander off, report it.
+
+On Monday: when someone asks you to hold a secure door, or follows you through one, don't. Ask them to badge in for themselves, or walk them to reception to sign in.
+How to report here
+
+Find out today how your organisation wants suspicious emails, calls and texts reported: ask your IT or security team, and keep the answer somewhere you can find it. Until you know, tell IT or your manager straight away.
+
+A miss here says more about how convincing the visitor was than about you. The points only show where to look next time.
+
+Finish
+[575.1s] transcript ["Lorna Easton: That visitor with no badge was the one to stop at the gate.","Lorna Easton: Slipping in behind a badge, a stranger gets the run of the studio floor, with client plans and screens open. A busy morning helps.","Lorna Easton: Slipping in behind a badge, a stranger gets the run of the studio floor, with client plans and screens open. A busy morning helps.  [Thanks, Lorna.]","  >> PICK Thanks, Lorna. true","playtest: Thanks, Lorna.","Lorna Easton: Any time.","Lorna Easton: Any time."]

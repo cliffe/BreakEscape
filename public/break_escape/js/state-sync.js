@@ -1138,6 +1138,13 @@ export class StateSync {
     for (const id of answer.routeHeld) if (typeof id === 'string' && id) window.routeHeldIds.add(id);
   }
 
+  /** MCI J2: the same for `routeFaded`, the route objects a tamper in this sync just destroyed (window.routeFadedIds). */
+  _mergeRouteFaded(answer) {
+    if (!Array.isArray(answer?.routeFaded) || typeof window === 'undefined') return;
+    if (!window.routeFadedIds || typeof window.routeFadedIds.add !== 'function') window.routeFadedIds = new Set();
+    for (const id of answer.routeFaded) if (typeof id === 'string' && id) window.routeFadedIds.add(id);
+  }
+
   /**
    * Record a 2xx answer to a sync or a full-body flush. Every part sees every 2xx
    * answer, stale or not, before the stale check (a 403 or a failure never gets
@@ -1166,6 +1173,7 @@ export class StateSync {
     // answer leaves them unaffected too.
     if (answer?.stale) return { stale: true, notSaved: [] };
     this._mergeRouteHeld(answer);
+    this._mergeRouteFaded(answer);
     const notSaved = Array.isArray(answer?.notSaved) ? answer.notSaved : [];
     for (const section of notSaved) {
       if (this._notSavedLogged.has(section)) continue;

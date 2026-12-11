@@ -26,7 +26,7 @@ Julian Sallow: Mind the model on the table.
 // Live reaction while visitor 1 (the tailgater) is loose during the desk.
 // Plays only once she has been let in with a trust, and only before the kiosk save (not kit_defend_done).
 === ca12_let_in ===
-Julian Sallow: Someone came in behind Colette without badging. Did anyone get the visitor's name?
+Julian Sallow: Someone followed a colleague in through the badge door without badging. Did anyone get the visitor's name?
 + [No, I waved her through.]
     Julian Sallow: Next time ask to see a pass, or ring facilities before she's past the desk.
     -> bye

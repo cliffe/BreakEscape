@@ -1,0 +1,46 @@
+{
+ "steps": [
+  {
+   "note": "R32 (predeploy fix): after the send or the no-send, HaX's Remind me says the relay is still open and must be closed in the boardroom; r33 covers the closed state."
+  },
+  {
+   "set": {
+    "dr_kim_met": true,
+    "flag_ssh_submitted": true,
+    "flag_proftpd_submitted": true,
+    "flag_database_submitted": true,
+    "flag_ghost_log_submitted": true,
+    "restore_manifest_obtained": true,
+    "ransom_decision_made": true,
+    "relay_decision_sent": true,
+    "relay_closed": false
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "general_advice",
+   "picks": []
+  },
+  {
+   "said": [
+    "The relay's still open. Go back to the boardroom and close it."
+   ],
+   "notSaid": [
+    "That's the last step"
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "hint_press_terminal",
+   "picks": []
+  },
+  {
+   "said": [
+    "The relay's still open. Go back to the boardroom and close it."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

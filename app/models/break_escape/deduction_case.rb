@@ -303,8 +303,20 @@ module BreakEscape
     # the player holds, minus those marked `routeKeepsText`, in rooms the player has reached. Computed from the stored
     # scenario, never sent whole.
     def route_held_object_ids
+      route_object_ids { |node| route_object_held?(node) }
+    end
+
+    # MCI J2 (J R1 m4): the ids of the route objects whose preview is dead: not held, and every fact still missing is a
+    # cell a tamper destroyed (deduction_faded_*), so nothing is left to learn there. Same scope as route_held_object_ids.
+    def route_faded_object_ids
+      route_object_ids { |node| route_object_faded?(node) }
+    end
+
+    def route_object_ids
       return [] unless deduction_case?
 
+      # One cell list and one fact map for the whole walk (J2 R1 m3), not one rebuild per fact per object.
+      @route_walk = { cell_ids: deduction_cell_ids, facts: BreakEscape::DeductionRoutes.intel_facts(scenario_data) }
       out = []
       (scenario_data['rooms'] || {}).each do |room_id, room|
         # Only rooms the player has reached (as the room fetch reads it): an unreached room's objects pick up their flag
@@ -314,17 +326,27 @@ module BreakEscape
         Array(room.is_a?(Hash) ? room['objects'] : nil).each do |obj|
           next unless obj.is_a?(Hash)
 
-          out << obj['id'] if obj['id'].is_a?(String) && route_object_held?(obj)
-          Array(obj['contents']).each { |c| out << c['id'] if c.is_a?(Hash) && c['id'].is_a?(String) && route_object_held?(c) }
+          out << obj['id'] if obj['id'].is_a?(String) && yield(obj)
+          Array(obj['contents']).each { |c| out << c['id'] if c.is_a?(Hash) && c['id'].is_a?(String) && yield(c) }
         end
       end
       out.uniq
+    ensure
+      @route_walk = nil
+    end
+
+    def route_cell_ids
+      @route_walk ? @route_walk[:cell_ids] : deduction_cell_ids
+    end
+
+    def route_intel_facts
+      @route_walk ? @route_walk[:facts] : BreakEscape::DeductionRoutes.intel_facts(scenario_data)
     end
 
     # An intel fact the player holds: an earned cell, or a non-cell fact whose se_intel_ global is true or that sits on
     # the earned list.
     def route_fact_held?(id)
-      return deduction_earned_cells.include?(id) if deduction_cell_ids.include?(id)
+      return deduction_earned_cells.include?(id) if route_cell_ids.include?(id)
 
       global_true?("#{CELL_GLOBAL_PREFIX}#{id}") || Array(player_state['earnedFacts']).include?(id)
     end
@@ -338,16 +360,47 @@ module BreakEscape
       facts.all? { |f| route_fact_held?(f) }
     end
 
+    # True when the node lists routeFacts, does not keep its own text, is not held, and every fact it still lacks is a
+    # cell that a tamper destroyed: every one of its routes is closed, and every global closing them is a fade global
+    # (J2 R1 B1). A fade that leaves a route open (a second object, a person) does not destroy the cell, so the object
+    # keeps its normal preview. A held object reads as held first; one fact still open keeps the "may show" preview.
+    def route_object_faded?(node)
+      facts = node['routeFacts']
+      return false unless facts.is_a?(Array) && facts.any? && facts.all? { |f| f.is_a?(String) && !f.empty? }
+      return false if node['routeKeepsText'] == true
+
+      missing = facts.reject { |f| route_fact_held?(f) }
+      missing.any? && missing.all? { |f| route_cell_ids.include?(f) && deduction_cell_destroyed?(f, route_intel_facts) }
+    end
+
+    FADE_GLOBAL_PREFIXES = [FADE_PREFIX, 'ded_faded:'].freeze
+
+    # Every route of the cell is closed by a true global (the route test of deduction_cell_out_of_reach?, without its
+    # fade shortcut), and the globals doing the closing are all fade globals. A cell with no routes is never gone.
+    def deduction_cell_destroyed?(fact, facts)
+      routes = facts.dig(fact, 'deduction', 'routes')
+      return false unless routes.is_a?(Array) && routes.any?
+
+      closing = routes.map do |r|
+        r.is_a?(Hash) ? Array(r['closedBy']).select { |g| g.is_a?(String) && global_true?(g) } : []
+      end
+      return false if closing.any?(&:empty?)
+
+      closing.flatten.all? { |g| FADE_GLOBAL_PREFIXES.any? { |pre| g.start_with?(pre) } }
+    end
+
     # §4.1 for the route list: the ids of the cells an object offers never ship. The shipped copy carries only
     # `routeHeld: true` once every one is held, and nothing otherwise.
     def withhold_route_facts!(node)
       held = route_object_held?(node)
+      faded = !held && route_object_faded?(node)
       node.delete('routeFacts')
       node.delete('routeKeepsText')
       # A bare marker (MCI J, finding A): a terminal that opens straight into a minigame shows the object's preview or held
       # line there. It says an object is a route object, not what it offers.
       node['routeObject'] = true
       node['routeHeld'] = true if held
+      node['routeFaded'] = true if faded
     end
 
     # The author-note-free entries of the given cells the player has earned; with `all`, of every given

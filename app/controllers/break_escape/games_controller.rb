@@ -953,6 +953,7 @@ module BreakEscape
         @sync_client_ts = params[:clientTs].is_a?(Numeric) ? params[:clientTs].to_i : nil
         stale = stale_sync_request?
         @route_held_before = stale ? nil : route_held_before_sync
+        @route_faded_before = stale ? nil : route_faded_before_sync
         # Snapshot the last-write-wins sections before the merge so the ring can
         # record only the keys a merge actually changed (a no-op resend then
         # records nothing and forces no save). Taken only on the path that merges
@@ -994,6 +995,7 @@ module BreakEscape
         # change.
         @game.save!(validate: false) if @game.changed?
         @route_held_new = route_held_after_sync unless stale || refusal
+        @route_faded_new = route_faded_after_sync unless stale || refusal
       end
 
       if format_refusal
@@ -1030,6 +1032,8 @@ module BreakEscape
         body = { success: true }
         # MCI J (B): route objects this sync completed, in this answer only (never stored, never re-sent)
         body[:routeHeld] = @route_held_new if @route_held_new.present?
+        # MCI J2: route objects a tamper in this sync just destroyed, in this answer only
+        body[:routeFaded] = @route_faded_new if @route_faded_new.present?
         body[:notSaved] = @not_saved if @not_saved.any?
         body[:mailTrimmed] = @mail_trimmed if @mail_trimmed.present?
         add_phone_delta_answer_fields(body)
@@ -1048,13 +1052,44 @@ module BreakEscape
     def route_held_before_sync
       return nil unless sync_carries_intel_global?
 
-      Game.find(@game.id).route_held_object_ids
+      route_row_before.route_held_object_ids
     end
 
     def route_held_after_sync
       return nil unless @route_held_before
 
-      (Game.find(@game.id).route_held_object_ids - @route_held_before).sort
+      (route_row_after.route_held_object_ids - @route_held_before).sort
+    end
+
+    # MCI J2 (J R1 m4): the same before/after read for a sync that carries a tamper's `deduction_faded_` global (true), so
+    # a route object whose last open cell it destroyed shows its faded line with no reload.
+    def route_faded_before_sync
+      return nil unless sync_carries_fade_global?
+
+      route_row_before.route_faded_object_ids
+    end
+
+    def route_faded_after_sync
+      return nil unless @route_faded_before
+
+      (route_row_after.route_faded_object_ids - @route_faded_before).sort
+    end
+
+    # One full row read before the merge and one after the save, shared by the held and faded reads (J2 R1 m3): a sync
+    # carrying both kinds of global loads scenario_data twice, not four times.
+    def route_row_before
+      @route_row_before ||= Game.find(@game.id)
+    end
+
+    def route_row_after
+      @route_row_after ||= Game.find(@game.id)
+    end
+
+    def sync_carries_fade_global?
+      globals = params[:globalVariables]
+      return false unless globals.respond_to?(:to_unsafe_h)
+
+      globals.to_unsafe_h.any? { |k, v| k.to_s.start_with?(BreakEscape::DeductionCase::FADE_PREFIX) && v == true }
     end
 
     def sync_carries_intel_global?

@@ -1169,6 +1169,14 @@ module BreakEscape
           globals[REVOKED_CARDS_GLOBAL] = merged unless merged == current
           next
         end
+        # MCI J2 (R1 M1): a fade global the server holds as true is sticky against a client write: a sync may set it, never
+        # clear it. Nothing in the engine or server clears the fade of an unearned cell (the client's one clear, in
+        # reconcileEarned, is for an earned cell, already read-only above), so a forged true can no longer be probed and
+        # taken back to read which route objects a cell closes.
+        if BreakEscape::DeductionCase::FADE_GLOBAL_PREFIXES.any? { |pre| key.to_s.start_with?(pre) } &&
+           globals[key.to_s] == true && value != true
+          next
+        end
         if read_only.include?(key.to_s)
           # The first sync after a load resends every global, imports included
           # and unchanged; only a changed value is worth a warning. A fresh game has no

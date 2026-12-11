@@ -26,7 +26,7 @@
     {
       "aimId": "reception_desk_aim",
       "title": "Cover the reception desk",
-      "description": "Work through the visitors at the reception desk at the training kiosk.",
+      "description": "Start at the training kiosk, then work through the visitors at the reception desk.",
       "status": "active",
       "order": 0,
       "missionConclusion": true,
@@ -43,7 +43,7 @@
       "tasks": [
         {
           "taskId": "work_reception_desk",
-          "title": "Work through the reception desk",
+          "title": "Start at the kiosk, then work through the reception desk",
           "type": "custom",
           "status": "active"
         }
@@ -146,6 +146,7 @@
           "costBoth": "Reporting when you're unsure is never wrong, but a report on a genuine visitor takes facilities' time to check, and one turned away is left stuck at the door.",
           "costReport": "Reporting when you're unsure is never wrong, but a report on a genuine visitor takes facilities' time to check, and the visitor waits.",
           "costBin": "Turning away a genuine visitor without a way to check has a cost: a client or contractor is left stuck at the door.",
+          "trustedLead": "It worked this time, though checking the day's list first is the safer habit.",
           "whyBothHalves": "Both halves matter: stopping the wrong visitor keeps the building safe, and letting in the right ones keeps work moving. The day's list or their host is how you tell."
         },
         "criticalWhat": "letting in a visitor you hadn't checked",
@@ -339,6 +340,7 @@
                 "trust": 60
               },
               "isPhish": false,
+              "trustLine": "That client was genuine and on the day's list. Signing them in worked this time; a glance at the list first is the safer habit.",
               "deleteLine": "That client was on the day's list to see Yasmin Chaudhry. Turning them away left a real client waiting in the lobby.",
               "reportReplyByVerdict": {
                 "report": "Thanks, they were on the day's list, so no harm done. A quick check of the list is enough next time."
@@ -521,6 +523,7 @@
                 "trust": 60
               },
               "isPhish": false,
+              "trustLine": "That colleague was genuine, and the staff list confirms it. Going on trust worked this time; checking the list and issuing a day pass is the safer habit.",
               "deleteLine": "That was a colleague back from leave, and the staff list confirms it. Turning them away left them locked out; checking the list and issuing a day pass was the answer.",
               "reportReplyByVerdict": {
                 "report": "Thanks, the staff list shows them back from leave today. A day pass would have sorted it."
@@ -1176,6 +1179,8 @@
               "condition": "value !== 'trust' && value !== '' && globalVars.ca12d_v1_flags === ''",
               "onceOnly": true,
               "delayMs": 50000,
+              "bark": "I still need your entry for the log. Come and tell me.",
+              "targetKnot": "log_v1",
               "askCue": true,
               "askCueQuiet": true,
               "whenPerceivable": true,
@@ -1187,6 +1192,8 @@
               "condition": "value !== 'trust' && value !== '' && globalVars.ca12d_v2_flags === ''",
               "onceOnly": true,
               "delayMs": 50000,
+              "bark": "I still need your entry for the log. Come and tell me.",
+              "targetKnot": "log_v2",
               "askCue": true,
               "askCueQuiet": true,
               "whenPerceivable": true,
@@ -1198,6 +1205,8 @@
               "condition": "value !== 'trust' && value !== '' && globalVars.ca12d_v3_flags === ''",
               "onceOnly": true,
               "delayMs": 50000,
+              "bark": "I still need your entry for the log. Come and tell me.",
+              "targetKnot": "log_v3",
               "askCue": true,
               "askCueQuiet": true,
               "whenPerceivable": true,
@@ -1209,6 +1218,8 @@
               "condition": "value !== 'trust' && value !== '' && globalVars.ca12d_v4_flags === ''",
               "onceOnly": true,
               "delayMs": 50000,
+              "bark": "I still need your entry for the log. Come and tell me.",
+              "targetKnot": "log_v4",
               "askCue": true,
               "askCueQuiet": true,
               "whenPerceivable": true,
@@ -1220,6 +1231,8 @@
               "condition": "value !== 'trust' && value !== '' && globalVars.ca12d_v5_flags === ''",
               "onceOnly": true,
               "delayMs": 50000,
+              "bark": "I still need your entry for the log. Come and tell me.",
+              "targetKnot": "log_v5",
               "askCue": true,
               "askCueQuiet": true,
               "whenPerceivable": true,
@@ -1231,6 +1244,8 @@
               "condition": "value !== 'trust' && value !== '' && globalVars.ca12d_v6_flags === ''",
               "onceOnly": true,
               "delayMs": 50000,
+              "bark": "I still need your entry for the log. Come and tell me.",
+              "targetKnot": "log_v6",
               "askCue": true,
               "askCueQuiet": true,
               "whenPerceivable": true,

@@ -2101,6 +2101,7 @@
             "confirmCall": {"type": "string", "minLength": 1, "description": "The button that confirms the call"},
             "clueAlreadyHeld": {"type": "string", "minLength": 1, "description": "The line an examine panel adds when the clicked object's clues are already held"},
             "routeHeld": {"type": "string", "minLength": 1, "description": "The examine line of a route object once every intel fact it offers is held (default: Nothing here you don't already have.)"},
+            "routeFaded": {"type": "string", "minLength": 1, "description": "The examine line of a route object whose every missing intel cell was destroyed by a tamper (default: The trace here has been destroyed.)"},
             "countsHeadingGrid": {"type": "string", "minLength": 1, "description": "The heading of the grid counts view (countsView: grid)"},
             "nudgeSummary": {"type": "string", "minLength": 1, "description": "The summary nudge line (nudge: summary); <n> is the number of unmarked suspects you could settle"},
             "truthGuiltyCount": {"type": "string", "minLength": 1, "description": "The debrief truth line for a rightly named guilty suspect when nothing the player held met a profile; <noun> is the guilty noun"},
@@ -4917,6 +4918,7 @@
             "costReport": {"type": "string", "description": "The cost line when only a report happened"},
             "costBin": {"type": "string", "description": "The cost line when only a delete/refuse happened"},
             "whyBothHalves": {"type": "string", "description": "The 'both halves matter' closing line (default mentions catching a phish)"},
+            "trustedLead": {"type": "string", "description": "Opening words of the line on real items the learner trusted (default 'Right call.'). Set it where trusting without a check should not read as praise."},
             "reportCostOnlyWhenMarkedDown": {"type": "boolean", "description": "Opt-in: a report on a real item that scored full marks adds no report cost to the cost line. Default false."}
           },
           "patternProperties": {"^_": {}},
