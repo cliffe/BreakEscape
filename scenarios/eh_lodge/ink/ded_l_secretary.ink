@@ -30,6 +30,8 @@ VAR lodge_nar_cascade = false // Synced scenario global
 VAR lodge_nar_thaw = false // Synced scenario global
 VAR lodge_nar_push_ok = false // Synced scenario global
 VAR lodge_nar_hs_heard = false // Synced scenario global
+VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
+VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_siobhan_menon_deepone = false // Synced scenario global (hearsay H4)
 VAR se_intel_lodge_hs_siobhan_oduya_deepone = false // Synced scenario global (hearsay H5)
 VAR siobhan_cool_noted = false
@@ -62,6 +64,10 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 -> hub.topics
 
 === hub ===
+{ ded_hs_struck and not lodge_nar_hs_struck:
+    ~ lodge_nar_hs_struck = true
+    Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
+}
 ~ siobhan_went_cold = false
 ~ siobhan_push_owed = false
 {
@@ -73,7 +79,7 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
             Narrator: They would tell you nothing more tonight, and their friends would hear why.
         }
     }
-    Siobhan Doyle: I've nothing to say to you. Go and enjoy the evening somewhere else. #delivery: flat, final
+    Siobhan Doyle: I've nothing more to say to you tonight. Please go. #delivery: flat, final
 - ded_l_secretary_cascade_heard and not siobhan_cascade_noted:
     ~ siobhan_cascade_noted = true
     { not lodge_nar_cascade:
@@ -89,7 +95,7 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
             Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
         }
     }
-    Siobhan Doyle: I've said what I'm going to say tonight. Sorry. #delivery: quiet, closed
+    Siobhan Doyle: That's all I can say tonight. Sorry. #delivery: quiet, closed
 - ded_l_secretary_recovered and not siobhan_thaw_noted:
     ~ siobhan_thaw_noted = true
     ~ siobhan_thaw_caught_n = ded_l_secretary_caught_n
@@ -97,8 +103,8 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
         ~ lodge_nar_thaw = true
         Narrator: A small kindness. They warmed to you a little.
     }
-    Siobhan Doyle: Oh, you found that! Thank you, I'd given it up for lost.
-    Siobhan Doyle: Sorry I was short with you earlier. #delivery: sheepish
+    Siobhan Doyle: You found it! Thank you, I'd given up on that.
+    Siobhan Doyle: I was sharp with you earlier. Sorry. #delivery: sheepish
 - ded_l_secretary_wary and ded_l_secretary_influence < -10:
     { not siobhan_cool_noted:
         ~ siobhan_cool_noted = true
@@ -110,10 +116,10 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
             ~ lodge_nar_catch = true
             Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
         }
-        Siobhan Doyle: I'd rather have a bit less attention tonight, if that's all right. #delivery: wary, polite
+        Siobhan Doyle: I'd rather you gave my desk a bit of room tonight. #delivery: wary, polite
     - else:
         { not secretary_catch_only():
-            Siobhan Doyle: Oh. You again. Is this going to be quick? #delivery: wary, polite
+            Siobhan Doyle: You again. Could this be quick, please? #delivery: wary, polite
         - else:
             Siobhan Doyle: You've a habit of turning up where you shouldn't. Make it quick. #delivery: brisk, suspicious
         }
@@ -172,7 +178,7 @@ Siobhan Doyle: I don't talk about members' accounts with people I've only just m
 ~ ded_l_secretary_menon_refused = true
 ~ temp before = ded_l_secretary_influence
 ~ se_influence(-20, "push_failed")
-Siobhan Doyle: No. And please don't ask me again. #set_global:ded_l_secretary_menon_refused:true #delivery: firm, upset
+Siobhan Doyle: No. That's the end of it. #set_global:ded_l_secretary_menon_refused:true #delivery: firm, upset
 -> siobhan_stage_after(before - 20) ->
 -> hub.topics
 
@@ -181,7 +187,7 @@ Siobhan Doyle: No. And please don't ask me again. #set_global:ded_l_secretary_me
 ~ se_influence(-10, "push_granted")
 ~ siobhan_push_new = before - 10
 ~ siobhan_push_owed = true
-Siobhan Doyle: Oh, fine. Since you're so keen. #delivery: reluctant
+Siobhan Doyle: All right. Just this once. #delivery: reluctant
 -> siobhan_menon_grant
 
 === siobhan_oduya ===
@@ -210,7 +216,7 @@ Siobhan Doyle: I don't talk about members' accounts with people I've only just m
 ~ ded_l_secretary_oduya_refused = true
 ~ temp before = ded_l_secretary_influence
 ~ se_influence(-20, "push_failed")
-Siobhan Doyle: No. And please don't ask me again. #set_global:ded_l_secretary_oduya_refused:true #delivery: firm, upset
+Siobhan Doyle: No. That's the end of it. #set_global:ded_l_secretary_oduya_refused:true #delivery: firm, upset
 -> siobhan_stage_after(before - 20) ->
 -> hub.topics
 
@@ -219,7 +225,7 @@ Siobhan Doyle: No. And please don't ask me again. #set_global:ded_l_secretary_od
 ~ se_influence(-10, "push_granted")
 ~ siobhan_push_new = before - 10
 ~ siobhan_push_owed = true
-Siobhan Doyle: Oh, fine. Since you're so keen. #delivery: reluctant
+Siobhan Doyle: All right. Just this once. #delivery: reluctant
 -> siobhan_oduya_grant
 
 // What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out

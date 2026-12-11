@@ -54,6 +54,8 @@ VAR lodge_nar_cascade = false // Synced scenario global
 VAR lodge_nar_thaw = false // Synced scenario global
 VAR lodge_nar_push_ok = false // Synced scenario global
 VAR lodge_nar_hs_heard = false // Synced scenario global
+VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
+VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_menon_wrona_flask = false // Synced scenario global (hearsay H7)
 VAR se_intel_lodge_hs_menon_wrona_vestry = false // Synced scenario global (hearsay H8)
 VAR menon_cool_noted = false
@@ -120,6 +122,10 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 -> hub.topics
 
 === hub ===
+{ ded_hs_struck and not lodge_nar_hs_struck:
+    ~ lodge_nar_hs_struck = true
+    Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
+}
 ~ menon_went_cold = false
 ~ menon_push_owed = false
 {

@@ -53,6 +53,8 @@ VAR lodge_nar_cascade = false // Synced scenario global
 VAR lodge_nar_thaw = false // Synced scenario global
 VAR lodge_nar_push_ok = false // Synced scenario global
 VAR lodge_nar_hs_heard = false // Synced scenario global
+VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
+VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_wrona_quayle_own_name = false // Synced scenario global (hearsay H11)
 VAR wrona_cool_noted = false
 VAR wrona_burned_noted = false
@@ -119,6 +121,10 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 -> hub.topics
 
 === hub ===
+{ ded_hs_struck and not lodge_nar_hs_struck:
+    ~ lodge_nar_hs_struck = true
+    Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
+}
 ~ wrona_went_cold = false
 ~ wrona_push_owed = false
 {

@@ -265,11 +265,16 @@ function tileEl(t, i, s, model, st, rerender, fitIdx) {
         if (t.badges.includes('recovered')) b.appendChild(badgeImg('badge-recovered'));
         if (t.badges.includes('marked')) b.append(badgeImg('star', BASE), h('span', { class: 'ded-sr ded-marked', text: L.markedWord }));
     } else if (t.state === 'destroyed') {
+        // the crossed cell, with words as well (a tamper's fade lands here, so this is the out-of-reach case a player meets)
+        b.setAttribute('title', t.aria);
         b.appendChild(badgeImg('mark-cross', BASE));
         b.appendChild(h('span', { class: 'ded-cap', 'aria-hidden': 'true', text: 'x' }));
+        b.appendChild(sr('ded-out-text', t.aria));
     } else if (t.state === 'out') {
         // out of reach: every route to it has closed. A crossed-out question mark, with the words for a screen reader
-        b.append(h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' }), h('span', { class: 'ded-cap ded-cap-out', 'aria-hidden': 'true', text: t.short || 'out' }));
+        // the same words as the aria-label, as a tooltip (the hatching alone says nothing to a colour-blind player) and in the DOM text
+        b.setAttribute('title', t.aria);
+        b.append(h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' }), h('span', { class: 'ded-cap ded-cap-out', 'aria-hidden': 'true', text: t.short || 'out' }), sr('ded-out-text', t.aria));
     } else {
         b.append(h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' }), h('span', { class: 'ded-cap', 'aria-hidden': 'true', text: '?' }));
     }

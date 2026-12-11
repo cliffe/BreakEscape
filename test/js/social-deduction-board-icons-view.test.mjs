@@ -187,6 +187,8 @@ test('tiles: one per cell, found ones with the icon and name, hidden and destroy
     assert.equal(t[0].querySelector('img.ded-glyph-img').getAttribute('src'), '/break_escape/assets/icons/deduction/ic-lecture-hall.png');
     assert.equal(t[0].dataset.fact, 'a_okafor_pass');
     assert.equal(t[1].getAttribute('aria-label'), 'What they want: destroyed');
+    assert.equal(t[1].getAttribute('title'), 'What they want: destroyed'); // MCI L run 1: words, not only the cross
+    assert.equal(t[1].querySelector('.ded-out-text').textContent, 'What they want: destroyed');
     assert.equal(t[3].getAttribute('aria-label'), 'What they carry: not found yet');
     assert.equal(t[3].querySelector('.ded-q').textContent, '?');
     // marked clue: a star badge and the word
@@ -1030,6 +1032,12 @@ test('casebook: an out-of-reach tile reads Out of reach, the card counts it, the
     assert.ok(t, 'one out tile');
     assert.match(t.getAttribute('aria-label'), /out of reach$/i);
     assert.ok(t.querySelector('.ded-cap-out'));
+    // MCI L run 1: text for a colour-blind or screen-reader player, not only the hatched icon: a title and a visually hidden label
+    assert.match(t.getAttribute('title'), /out of reach$/i);
+    assert.equal(t.getAttribute('title'), t.getAttribute('aria-label'));
+    assert.match(t.querySelector('.ded-out-text').textContent, /out of reach$/i);
+    assert.ok(t.querySelector('.ded-out-text').classList.contains('ded-sr'));
+    assert.equal(tiles(scene, 'okafor').filter((x) => x.dataset.state !== 'out' && x.querySelector('.ded-out-text')).length, 0, 'only out tiles carry it');
     assert.equal(t.querySelector('.ded-q').textContent, '?');
     const line = scene.container.querySelector('[data-control="reach-line"]');
     assert.ok(line);
