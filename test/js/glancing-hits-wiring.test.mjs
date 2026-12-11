@@ -592,3 +592,19 @@ test('a scripted mash on a 100 HP brawler matches the sim\'s fresh and queued sp
   assert.ok(simFresh <= 2, `sim: ${simFresh} fresh of ${trace.length}`);
   assert.ok(Math.abs(engineShare - simShare) <= 0.15, `engine ${engineShare}, sim ${simShare}`);
 });
+
+test('a punch whose animation was cut off (never completed) does not make the next punch land twice', { todo: 'engine fix pending: punch-animation token in playPunchAnimation (combo handover 8)' }, () => {
+  setup();
+  const play = window.player.anims.play;
+  let cut = true;
+  // the first punch's animation is replaced before it completes (a walk or idle took the sprite): no animationcomplete for it
+  window.player.anims.play = (key) => { if (cut) { cut = false; return; } play(key); };
+  pc.attack();
+  scene.tick(2100);   // the 2 s safety timeout ends the cut-off punch without a landing
+  assert.equal(pc.isPunching, false);
+  assert.deepEqual(dealt(), [], 'the cut-off punch never landed');
+  pc.attack();
+  scene.tick(600);
+  assert.equal(dealt().length, 1, `the next punch lands once, not once per listener left behind (${JSON.stringify(dealt())})`);
+  assert.equal(pc.isPunching, false);
+});
