@@ -298,6 +298,18 @@ module BreakEscape
       assert_not_equal true, other.reload.player_state.dig('globalVariables', 'deduction_faded_c_a_means')
     end
 
+    # J3 R1 (m3): a walk nested in another puts the outer memo back instead of clearing it
+    test 'a nested route walk restores the outer memo' do
+      game = route_game([], FADED.deep_dup)
+      outer = nil
+      game.send(:with_route_walk, %w[a]) do
+        outer = game.instance_variable_get(:@route_walk)
+        game.send(:with_route_walk, %w[b]) { assert_equal %w[b], game.instance_variable_get(:@route_walk)[:cell_ids] }
+        assert_same outer, game.instance_variable_get(:@route_walk)
+      end
+      assert_nil game.instance_variable_get(:@route_walk)
+    end
+
     # J3 (R2 m2): the room payload walk reuses one cell list and fact map, and the answer is the same as a per-fact rebuild
     test 'the room payload walk builds the intel fact map once and flags the same objects' do
       game = route_game([], FADED.deep_dup)
