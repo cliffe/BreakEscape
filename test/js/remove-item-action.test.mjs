@@ -174,10 +174,5 @@ test('remove_item of the wrapped contractor lanyard leaves Gary\'s spare lanyard
     assert.equal(JSON.parse(fetchCalls[0].opts.body).item.id, 'contractor_lanyard');
 });
 
-test('the m02 lanyard dedupe mapping names the wrapped id only, appended after the other HaX mappings', () => {
-    const src = readFileSync(join(here, '../../scenarios/m02_ransomed_trust/scenario.json.erb'), 'utf8');
-    const at = src.indexOf('"type": "remove_item", "item": "contractor_lanyard"');
-    assert.ok(at > 0, 'mapping present');
-    assert.equal(src.split('"type": "remove_item", "item": "contractor_lanyard"').length, 2, 'once');
-    assert.ok(src.includes('"id": "gary_contractor_lanyard"') && src.includes('"id": "contractor_lanyard"'), 'distinct ids');
-});
+// The mapping that fires this on pickup, in both orders, is covered through the real event path in
+// m02-lanyard-dedupe-real-path.test.mjs.

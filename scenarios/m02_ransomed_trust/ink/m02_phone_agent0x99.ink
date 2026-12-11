@@ -903,6 +903,10 @@ This is what ENTROPY looks like in every cell we've uncovered. They want paying,
 === hint_press_terminal ===
 #speaker:agent_0x99
 
+{relay_closed and not mission_complete:
+    The relay's closed. Head back through the boardroom and we'll wrap this up.
+    -> support_hub
+}
 {relay_decision_sent and not relay_closed:
     The relay's still open. Go back to the boardroom and close it. That ends the night.
     -> support_hub
@@ -1054,6 +1058,10 @@ That's the last decision tonight.
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered:
     You have what the console needs to restore without paying. Recovery console in the server room.
     Take the decision you can live with. But remember the clock.
+    -> support_hub
+}
+{relay_closed and not mission_complete:
+    The relay's closed. Head back through the boardroom and we'll wrap this up.
     -> support_hub
 }
 {ransom_decision_made and relay_decision_sent and not relay_closed:
