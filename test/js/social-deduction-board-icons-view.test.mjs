@@ -1030,6 +1030,12 @@ test('casebook: an out-of-reach tile reads Out of reach, the card counts it, the
     assert.ok(t, 'one out tile');
     assert.match(t.getAttribute('aria-label'), /out of reach$/i);
     assert.ok(t.querySelector('.ded-cap-out'));
+    // MCI L run 1: text for a colour-blind or screen-reader player, not only the hatched icon: a title and a visually hidden label
+    assert.match(t.getAttribute('title'), /out of reach$/i);
+    assert.equal(t.getAttribute('title'), t.getAttribute('aria-label'));
+    assert.match(t.querySelector('.ded-out-text').textContent, /out of reach$/i);
+    assert.ok(t.querySelector('.ded-out-text').classList.contains('ded-sr'));
+    assert.equal(tiles(scene, 'okafor').filter((x) => x.dataset.state !== 'out' && x.querySelector('.ded-out-text')).length, 0, 'only out tiles carry it');
     assert.equal(t.querySelector('.ded-q').textContent, '?');
     const line = scene.container.querySelector('[data-control="reach-line"]');
     assert.ok(line);

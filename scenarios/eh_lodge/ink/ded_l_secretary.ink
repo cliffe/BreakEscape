@@ -119,7 +119,7 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
         Siobhan Doyle: I'd rather you gave my desk a bit of room tonight. #delivery: wary, polite
     - else:
         { not secretary_catch_only():
-            Siobhan Doyle: You again. Be quick. #delivery: wary, polite
+            Siobhan Doyle: You again. Could this be quick, please? #delivery: wary, polite
         - else:
             Siobhan Doyle: You've a habit of turning up where you shouldn't. Make it quick. #delivery: brisk, suspicious
         }

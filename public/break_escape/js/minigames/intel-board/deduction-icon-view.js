@@ -269,7 +269,9 @@ function tileEl(t, i, s, model, st, rerender, fitIdx) {
         b.appendChild(h('span', { class: 'ded-cap', 'aria-hidden': 'true', text: 'x' }));
     } else if (t.state === 'out') {
         // out of reach: every route to it has closed. A crossed-out question mark, with the words for a screen reader
-        b.append(h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' }), h('span', { class: 'ded-cap ded-cap-out', 'aria-hidden': 'true', text: t.short || 'out' }));
+        // the same words as the aria-label, as a tooltip (the hatching alone says nothing to a colour-blind player) and in the DOM text
+        b.setAttribute('title', t.aria);
+        b.append(h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' }), h('span', { class: 'ded-cap ded-cap-out', 'aria-hidden': 'true', text: t.short || 'out' }), sr('ded-out-text', t.aria));
     } else {
         b.append(h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' }), h('span', { class: 'ded-cap', 'aria-hidden': 'true', text: '?' }));
     }

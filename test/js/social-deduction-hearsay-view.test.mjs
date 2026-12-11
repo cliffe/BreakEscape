@@ -154,25 +154,11 @@ test('an item may carry its own debriefText for the past-tense line, read from t
     assert.notEqual(M.buildDebriefModel(s2, g(H_FALSE), { closed: true }).lies[0].line, line);
 });
 
-// MCI L: the first struck pencil the casebook draws writes the narrator's flag once; a second one, or a confirmed one, does not
-const structCalls = (rt) => rt.calls.filter((c) => c[0] === 'markHearsayStruck').length;
-test('MCI L: the first struck hearsay writes ded_hs_struck once; a second struck item and a re-render do not write again', async () => {
+// MCI L: the view no longer writes ded_hs_struck (the runtime does, wherever a cell is learned, so an unopened casebook still fires it)
+test('MCI L: drawing a struck hearsay writes no flag from the view', async () => {
     const gl = g(H_TRUE, H_FALSE, 'mci_ben_where', 'mci_ada_sign_1');
     const { scene, rt } = await open({ social: social(), globals: gl });
-    assert.equal(gl.ded_hs_struck, true);
-    assert.equal(structCalls(rt), 1);
-    scene._deduction.render();
-    scene._deduction.render();
-    assert.equal(structCalls(rt), 1, 'the flag is set, so a later render does not call again');
-});
-test('MCI L: a confirmed or unconfirmed hearsay writes no flag', async () => {
-    let gl = g(H_TRUE, 'mci_ada_sign_1'); // H_TRUE is inked
-    let r = await open({ social: social(), globals: gl });
-    assert.equal(pencils(r.scene).find((x) => x.fact === H_TRUE).state, 'inked');
-    assert.equal(structCalls(r.rt), 0);
-    assert.equal(gl.ded_hs_struck, undefined);
-    gl = g(H_TRUE, H_FALSE); // pencilled only
-    r = await open({ social: social(), globals: gl });
-    assert.equal(structCalls(r.rt), 0);
+    assert.equal(pencils(scene).find((x) => x.fact === H_FALSE).state, 'struck');
+    assert.equal(rt.calls.filter((c) => c[0] === 'markHearsayStruck').length, 0);
     assert.equal(gl.ded_hs_struck, undefined);
 });

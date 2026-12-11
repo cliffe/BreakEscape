@@ -1425,6 +1425,39 @@ test('MCI L: markHearsayStruck writes ded_hs_struck once, through writeState, an
     assert.equal(w().length, 1);
 });
 
+// MCI L run finding 3: the struck flag is written where a cell is learned, with the casebook never rendered
+const hsSetup = (globals = {}) => {
+    const t = setup({ globals });
+    const f = t.scenario.social.intelFacts;
+    for (const id of ['x_debt', 'y_badge', 'y_debt']) f[id] = clone(FIX.cells[id]);
+    for (const c of ['debt', 'nodebt']) t.scenario.social.deduction.clues[c].count = 1;
+    f.x_hs_debt = { text: 'Someone says Okafor has no debts.', label: 'Hearsay', hearsay: { suspect: 'ded_x', clue: 'nodebt', slot: 'motive', source: 'ded_y' } };
+    return t;
+};
+test('MCI L: a held hearsay that a learned cell contradicts writes ded_hs_struck once, with no casebook view', () => {
+    const t = hsSetup();
+    const w = () => t.writes.filter(([k]) => k === 'ded_hs_struck');
+    intel.grantFact('x_hs_debt', { source: 'ink', npcId: 'n1' });
+    assert.equal(t.g.ded_hs_struck, undefined, 'only pencilled: not struck');
+    intel.grantFact('x_debt', { source: 'ink', npcId: 'n1' });
+    assert.equal(t.g.ded_hs_struck, true);
+    intel.grantFact('y_debt', { source: 'ink', npcId: 'n1' });
+    assert.equal(w().length, 1, 'written once');
+    t.rt.uninstall();
+});
+test('MCI L: a cell without any hearsay held, or hearsay the cells confirm, writes no flag; a loaded game that is already struck writes once', () => {
+    let t = hsSetup();
+    intel.grantFact('x_debt', { source: 'ink', npcId: 'n1' });
+    assert.equal(t.g.ded_hs_struck, undefined, 'no hearsay held');
+    t.rt.uninstall();
+    t = hsSetup({ se_intel_x_hs_debt: true, se_intel_x_debt: true });
+    t.dispatcher.emit('game_loaded', {});
+    assert.equal(t.g.ded_hs_struck, true, 'a loaded game with a struck entry');
+    t.dispatcher.emit('game_loaded', {});
+    assert.equal(t.writes.filter(([k]) => k === 'ded_hs_struck').length, 1);
+    t.rt.uninstall();
+});
+
 test('Deduced stamp: markDeducedSeen writes ded_dseen:<s> once through writeState, lists it in getState, and a retry that clears the verdict clears it', async () => {
     const views = [];
     const board = { mode: 'deduction', showView: (v) => views.push(v) };

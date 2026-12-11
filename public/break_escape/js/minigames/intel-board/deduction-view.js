@@ -734,10 +734,6 @@ export class DeductionBoard {
             });
         }
         this.model = this.M.buildDeductionModel(this.social, this.scene.globals, cv, opts);
-        // MCI L: the first struck hearsay entry the casebook shows is written once as a flag; the narrator's words live in ink
-        if ((this.scene.globals || {})['ded_hs_struck'] !== true && (this.model.suspects || []).some((x) => (x.hearsay || []).some((h) => h.state === 'struck'))) {
-            try { this.runtime?.markHearsayStruck?.(); } catch (e) { /* it is marked on the next render */ }
-        }
         // The intro stays for this visit once shown: dropping it on the first mark would move every row up.
         if (this.model.introLine) this._intro = this.model.introLine;
         else if (this._intro && !this.model.closed) this.model.introLine = this._intro;

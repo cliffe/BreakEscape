@@ -1427,7 +1427,24 @@ export function installDeductionRuntime({
         if (kase.closed || judged(s)) return; // judged or closed while it waited: never nudged
         toast(nudgeText(s));
     }
+    /**
+     * MCI L: whenever a cell is learned (an `se_intel_` grant, an earned cell) or a game loads, a held hearsay entry that the
+     * held cells now contradict writes `ded_hs_struck` once, whether or not the casebook is ever opened. A no-op without hearsay.
+     */
+    function checkHearsayStruck() {
+        if (!installed || readG(PREFIX.hsStruck) === true) return false;
+        try {
+            const intel = intelFacts();
+            const items = D.hearsayOf(deduction, intel);
+            if (!items.length) return false;
+            const held = new Set(D.heldFromGlobals(globals(), intel));
+            const ctx = D.buildContext(held, deduction, intel);
+            if (!items.some((item) => held.has(item.fact) && D.hearsayState(item, ctx) === 'F')) return false;
+        } catch (e) { return false; }
+        return markHearsayStruck();
+    }
     function onIntel(data) {
+        checkHearsayStruck();
         if (!installed || deduction.nudge !== true || kase.closed) return;
         const id = bareId(data && data.id);
         const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.fact === id);
@@ -1459,7 +1476,7 @@ export function installDeductionRuntime({
         else if (data.isHostile === false) { flPending.delete(data.npcId); settleWalkOut(data.npcId); } // a calm or a respawn reset ends the fight
     });
     for (const s of suspects) on(`npc_attacked:${s}`, (data) => { promoteWalkOut(s); onFirstPunch(s, data); });
-    on('game_loaded', () => { if (!installed) return; reconcileKOs(); showHeldNudges(); standDownHostiles(); settleWalkOuts({ keepWhileHostile: true }); });
+    on('game_loaded', () => { if (!installed) return; checkHearsayStruck(); reconcileKOs(); showHeldNudges(); standDownHostiles(); settleWalkOuts({ keepWhileHostile: true }); });
     on('room_entered', (data) => {
         if (!installed) return;
         reconcileKOs();

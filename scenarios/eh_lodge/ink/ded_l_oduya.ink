@@ -187,7 +187,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
             ~ lodge_nar_catch = true
             Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
         }
-        Delphine Oduya: You're standing rather close. I'd like a little less attention, please. #delivery: dry, pointed
+        Delphine Oduya: I'd like a little less attention, please. I notice more than you think. #delivery: dry, pointed
     - else:
         { not oduya_catch_only():
             Delphine Oduya: You again. Make it quick. #delivery: dry, clipped

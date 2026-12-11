@@ -143,7 +143,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
         }
         Gwen Pryce: I'd rather have a bit less fuss tonight, if that's all right. #delivery: wary, polite
     - else:
-        Gwen Pryce: Oh. You again. Is this quick, love? #delivery: wary, polite
+        Gwen Pryce: Oh. You again. Will this be quick, love? #delivery: wary, polite
     }
 - eh_circle_warned:
     Gwen Pryce: Folk are on edge tonight, love. Somebody's been saying things. #delivery: worried, lowered voice
