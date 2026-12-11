@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require 'minitest/mock'
 require_relative '../../support/deduction_case_scenario'
 
 # MCI slice J (M1): the browser never learns which intel facts a route object offers. The server strips
@@ -306,7 +307,7 @@ module BreakEscape
       BreakEscape::DeductionRoutes.stub(:intel_facts, counted) do
         game.withhold_case_ties!(game.scenario_data.dig('rooms', 'lobby').deep_dup)
       end
-      assert_equal 1, calls, 'one fact map for the whole payload'
+      assert_equal 2, calls, "one for the cell list, one for the walk, however many route objects it flags"
       objs = lobby_objects(game)
       assert_equal true, objs['desk']['routeFaded']
       assert_not objs['evidence'].key?('routeFaded')
