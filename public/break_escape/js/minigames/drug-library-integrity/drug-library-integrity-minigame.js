@@ -274,7 +274,7 @@ export class DrugLibraryIntegrityMinigame extends MinigameScene {
 </table>
 ${alreadyRestored ? this._buildRestoredBanner() : alreadyFailed ? this._buildResultBanner() : ''}
 ${alreadyFailed && !alreadyRestored ? this._buildHashDetail(false) : ''}
-${!alreadyFailed ? `<button class="minigame-button dli-run-btn" id="dli-run-btn">[ RUN INTEGRITY VERIFICATION ]</button>` : ''}`;
+${!alreadyFailed ? `<div class="dli-run-bar"><button class="minigame-button dli-run-btn" id="dli-run-btn">[ RUN INTEGRITY VERIFICATION ]</button></div>` : ''}`;
 
         if (!alreadyFailed) {
             const runBtn = panel.querySelector('#dli-run-btn');

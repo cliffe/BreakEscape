@@ -2780,6 +2780,18 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
                   "Restore started from Sunday night's snapshot, after the integrity scan.",
                   "About 5 hours on paper. Monday's records are re-entered from the paper charts.",
                   "The scan covered the indicators known so far; it cannot rule out anything not yet found."
+                ],
+                "variants": [
+                  {
+                    "condition": "!globalVars.network_isolated",
+                    "outcomeTone": "danger",
+                    "outcomeBullets": [
+                      "Restore started from Sunday night's snapshot, after the integrity scan.",
+                      "About 5 hours on paper, if it survives.",
+                      "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
+                      "Isolate the network first next time: restoring before the attacker is cut off wastes the restore."
+                    ]
+                  }
                 ]
               },
               {
@@ -2799,6 +2811,18 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
                   "Restore point: Monday 20:00, two hours before the ransomware ran. EHR only.",
                   "Integrity: immutable copy behind the vendor's own credentials. The attacker never reached it.",
                   "Clinical impact: wards stay on paper until the early hours."
+                ],
+                "variants": [
+                  {
+                    "condition": "!globalVars.network_isolated",
+                    "outcomeTone": "danger",
+                    "outcomeBullets": [
+                      "Restore process initiated with the EHR cloud backup vendor.",
+                      "About 18 hours on paper, if it survives.",
+                      "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
+                      "Isolate the network first next time: restoring before the attacker is cut off wastes the restore."
+                    ]
+                  }
                 ]
               },
               {
@@ -2825,6 +2849,18 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
                   "Catalogue rebuild started. Tapes are being read back one at a time.",
                   "Three to five days on paper. Nothing after Friday night comes back.",
                   "The tapes were offline, so the data is clean."
+                ],
+                "variants": [
+                  {
+                    "condition": "!globalVars.network_isolated",
+                    "outcomeTone": "danger",
+                    "outcomeBullets": [
+                      "Catalogue rebuild started. Tapes are being read back one at a time.",
+                      "Three to five days on paper, if it survives.",
+                      "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
+                      "Isolate the network first next time: restoring before the attacker is cut off wastes the restore."
+                    ]
+                  }
                 ]
               }
             ]
