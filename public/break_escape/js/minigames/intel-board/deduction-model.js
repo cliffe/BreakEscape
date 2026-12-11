@@ -173,6 +173,15 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
 
     const progress = { found: heldCells.length, total: cellList.length };
     progress.line = fillString(progress.total === 1 ? S.progressOne : S.progressMany, { n: progress.found, total: progress.total });
+    // every cell not held and out of reach (destroyed ones included), for the footer's count
+    const outOfReachN = cellList.filter((c) => !held.has(c.fact) && cellOutOfReach(g, intel, c.fact)).length;
+    progress.outOfReach = outOfReachN;
+    const reachLine = outOfReachN > 0 ? fillString(S.footerReach, { n: progress.found, total: progress.total, k: outOfReachN }) : null;
+    const people0 = peopleOf(social);
+    const witnesses = (Array.isArray(ded.witnesses) ? ded.witnesses : []).filter((w) => typeof w === 'string' && w)
+        .map((w) => ({ id: w, name: (people0[w] && people0[w].name) || w, role: (people0[w] && people0[w].role) || '', mood: moodPip(S, g, w, (people0[w] && people0[w].name) || w, true) }))
+        .filter((w) => w.mood);
+    const leads = leadsView(intel, S, held);
 
     // counts, grouped by slot, then in clues order
     const counts = [];
@@ -235,7 +244,9 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
                 if (!isHeld) {
                     const state = fadedNow ? 'destroyed' : 'hidden';
                     const text = fadedNow ? S.cellDestroyed : S.cellHidden;
-                    return { fact: c.fact, state, clue: null, label: null, marked: null, recovered: false, isNew: false, text, aria: `${y.label || ''}: ${text}` };
+                    const out = !fadedNow && cellOutOfReach(g, intel, c.fact);
+                    const outText = out ? S.outOfReach : text;
+                    return { fact: c.fact, state, clue: null, label: null, marked: null, recovered: false, isNew: false, outOfReach: out, text: outText, aria: `${y.label || ''}: ${outText}` };
                 }
                 const def = clues[c.clue] || {};
                 const label = (intel[c.fact] && intel[c.fact].label) || def.label || '';
@@ -249,6 +260,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         }));
         const foundN = own.filter((c) => held.has(c.fact)).length;
         const destroyedN = own.filter((c) => !held.has(c.fact) && isFaded(g, c.fact)).length;
+        const outN = own.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && cellOutOfReach(g, intel, c.fact)).length;
         const ev = evals[s];
         const decidable = ev.status !== D.STATUS.OPEN;
         const nudge = decidable && nudgeOn && !locked && !closed;
@@ -276,8 +288,9 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
             id: s, name, role: info[s].role,
             slots: cellsBySlot,
             hearsay: hearsayBy[s] || [],
-            found: foundN, total: own.length, destroyed: destroyedN,
-            progressLine: fillString(own.length === 1 ? S.progressOne : S.progressMany, { n: foundN, total: own.length }) + '.' + (destroyedN > 0 ? fillString(S.cardDestroyed, { k: destroyedN }) : ''),
+            found: foundN, total: own.length, destroyed: destroyedN, outOfReach: outN,
+            progressLine: fillString(own.length === 1 ? S.progressOne : S.progressMany, { n: foundN, total: own.length }) + '.' + (destroyedN > 0 ? fillString(S.cardDestroyed, { k: destroyedN }) : '') + (outN > 0 ? fillString(S.cardOutOfReach, { k: outN }) : ''),
+            mood: moodPip(S, g, s, name),
             mark, profile, because, locked, verdict, lockedText, verdictLine, confirmations,
             outcome,
             decidable, nudge, nudgeHow, nudgeLines
@@ -355,6 +368,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         suspects,
         nudgeOn, closed, canSubmit, submitBlockedBy, finalPanel,
         footerLine,
+        reachLine, witnesses, leads, leadsHeading: S.leadsHeading,
         clearsByDefault,
         clearsByDefaultLine: clearsByDefault ? S.clearsByDefault : null,
         faded, recovered,
@@ -398,6 +412,67 @@ export function closedByList(route) {
     const cb = route && route.closedBy;
     if (typeof cb === 'string') return cb ? [cb] : [];
     return Array.isArray(cb) ? cb.filter((g) => typeof g === 'string' && g) : [];
+}
+
+/**
+ * Whether a cell the player does not hold can no longer be reached (mistakes-cost plan 8): the cell is faded, or it
+ * has routes and every one is closed by a true global (`closedBy` a string or a list, any one true closes it), the
+ * test `placeOf` uses and the server's `deduction_claim_ok?` applies route by route. A cell with no routes at all
+ * (a favour, a count) is never out of reach.
+ */
+export function cellOutOfReach(globals, intel, fact) {
+    const g = globals || {};
+    if (isFaded(g, fact)) return true;
+    const entry = intel && intel[fact];
+    const routes = entry && entry.deduction && Array.isArray(entry.deduction.routes) ? entry.deduction.routes : [];
+    if (!routes.length) return false;
+    return routes.every((r) => closedByList(r).some((name) => g[name] === true));
+}
+
+/**
+ * A member's mood from their band flags (written by the influence service): burned beats cold beats wary (Cool). Friendly
+ * is the rest. Null when the member has no influence number in the globals at all, so a case without moods shows no pip.
+ */
+export function moodOf(globals, id) {
+    const g = globals || {};
+    if (typeof g[`${id}_influence`] !== 'number' && g[`${id}_wary`] === undefined && g[`${id}_cold`] === undefined && g[`${id}_burned`] === undefined) return null;
+    if (g[`${id}_burned`] === true) return 'burned';
+    if (g[`${id}_cold`] === true) return 'cold';
+    if (g[`${id}_wary`] === true) return 'cool';
+    return 'friendly';
+}
+
+/** A witness's mood (a person who is not a suspect, e.g. the barman): wary, refuses (influence at -40) or reported. Null until they move. */
+export function witnessMoodOf(globals, id) {
+    const g = globals || {};
+    if (g[`${id}_reported`] === true) return 'reported';
+    if (typeof g[`${id}_influence`] === 'number' && g[`${id}_influence`] <= -40) return 'refuses';
+    if (g[`${id}_wary`] === true) return 'wary';
+    return null;
+}
+
+const MOOD_WORD = { friendly: 'moodFriendly', cool: 'moodCool', cold: 'moodCold', burned: 'moodBurned', wary: 'moodWary', refuses: 'moodRefuses', reported: 'moodReported' };
+
+/** The pip a card (or a witness entry) shows: { id, word, aria }, or null for no pip. The word is the only text; the glyph is art. */
+function moodPip(S, g, id, name, witness = false) {
+    const mood = witness ? witnessMoodOf(g, id) : moodOf(g, id);
+    if (!mood) return null;
+    const word = S[MOOD_WORD[mood]];
+    return { id: mood, word, aria: fillString(S.moodLabel, { name, mood: word }) };
+}
+
+/**
+ * The leads the player holds (mistakes-cost plan 8): an intel fact with `leadFor` (a cell id) that is held. A lead whose
+ * cell is already held says so and sorts last. A lead names only the object or place it points at, never the cell's answer.
+ */
+export function leadsView(intel, S, held) {
+    const out = [];
+    for (const [id, f] of Object.entries(intel || {})) {
+        if (!f || typeof f.leadFor !== 'string' || !f.leadFor || !held.has(id)) continue;
+        const have = held.has(f.leadFor);
+        out.push({ fact: id, cell: f.leadFor, label: f.label || '', text: f.text || '', have, tag: have ? S.alreadyInCasebook : null });
+    }
+    return out.map((x, i) => [x, i]).sort((a, b) => (a[0].have - b[0].have) || (a[1] - b[1])).map(([x]) => x);
 }
 
 /** The place of a fact's first open route, else of its first route (then closed: true), §4.2. */
@@ -618,6 +693,10 @@ export function buildDebriefModel(social, globals, caseView, opts) {
             notRuledOut = { label: first.label, place: first.place, closed: first.closed, note: first.note, line: fillString(S.ruledOut, { label: first.label, place: first.place }) + (first.note ? ` ${first.note}` : '') };
         }
 
+        // slice I: a call made while a clue that would have settled it was out of reach (read from the board's closures at the debrief)
+        const reachFact = (settling || notRuledOut) ? settlingFacts.find((f) => !heldNow.has(f) && cellOutOfReach(g, intel, f)) : null;
+        const outOfReachLine = reachFact ? fillString(S.debriefOutOfReach, { label: labelOfFact(ctx, reachFact) }) : null;
+
         let earlyLine = null;
         if (early) {
             if (outcome === 'wrong_guilty') earlyLine = S.earlyWrongGuilty;
@@ -663,7 +742,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
             id: s, name, role: info[s].role,
             truth: { status: t.status, profile: t.matched, profileLabel: truthLabel, heldProfiles, line: truthLine },
             verdict, mark, outcome, outcomeWord, outcomeGood: good, outcomeIcon: good ? 'mark-tick' : 'mark-cross', deduced,
-            held, heldNone: held.length ? null : fillString(S.heldNone, { name }), why, notRuledOut, alreadyHeld, settling, early, earlyLine, notes, otherProfile, byCount,
+            held, heldNone: held.length ? null : fillString(S.heldNone, { name }), outOfReachLine, why, notRuledOut, alreadyHeld, settling, early, earlyLine, notes, otherProfile, byCount,
             _decided: decided, _none: none
         };
     });
@@ -897,7 +976,9 @@ function buildIconBoard(a) {
                     tiles.push({ slot: y.id, state: 'found', fact: c.fact, clue: c.clue, icon: def.icon, alt: c.label, short: (typeof def.short === 'string' && def.short) || c.label, aria, badges });
                 } else {
                     const destroyed = c.state === 'destroyed';
-                    tiles.push({ slot: y.id, state: destroyed ? 'destroyed' : 'unknown', alt: fillString(destroyed ? S.tileDestroyed : S.tileUnknown, { 'slot label': y.label || '' }), aria: fillString(destroyed ? S.tileDestroyed : S.tileUnknown, { 'slot label': y.label || '' }), badges: destroyed ? ['destroyed'] : [] });
+                    const out = !destroyed && c.outOfReach === true;
+                    const tmpl = destroyed ? S.tileDestroyed : out ? S.tileOutOfReach : S.tileUnknown;
+                    tiles.push({ slot: y.id, state: destroyed ? 'destroyed' : out ? 'out' : 'unknown', alt: fillString(tmpl, { 'slot label': y.label || '' }), aria: fillString(tmpl, { 'slot label': y.label || '' }), badges: destroyed ? ['destroyed'] : out ? ['out'] : [] });
                 }
             }
         }

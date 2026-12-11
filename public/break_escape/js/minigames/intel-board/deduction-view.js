@@ -557,6 +557,7 @@ export function renderDebrief(root, dm, handlers) {
         }
         if (c.notRuledOut) card.appendChild(h('p', { class: 'ded-line ded-ruled-out', text: c.notRuledOut.line }));
         if (c.earlyLine) card.appendChild(h('p', { class: 'ded-line ded-early', text: c.earlyLine }));
+        if (c.outOfReachLine) card.appendChild(h('p', { class: 'ded-line ded-out-of-reach', text: c.outOfReachLine }));
         for (const b of c.byCount) card.appendChild(h('p', { class: 'ded-line ded-bycount', text: b.line }));
         list.appendChild(card);
     }
@@ -952,7 +953,7 @@ export class DeductionBoard {
                 cards: dm.cards.map((c) => ({
                     id: c.id, outcome: c.outcome, verdictKind: c.verdict ? c.verdict.kind : 'none',
                     why: c.why.map((w) => w.line), notRuledOut: c.notRuledOut, alreadyHeld: c.alreadyHeld,
-                    settling: c.settling, early: c.early, byCount: c.byCount, notes: [...c.notes], otherProfile: c.otherProfile,
+                    settling: c.settling, early: c.early, outOfReachLine: c.outOfReachLine || null, byCount: c.byCount, notes: [...c.notes], otherProfile: c.otherProfile,
                     deduced: c.deduced ? { ...c.deduced } : null
                 })),
                 saved: dm.saved, noBlame: dm.noBlame, summary: dm.summary
