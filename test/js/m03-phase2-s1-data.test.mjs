@@ -49,8 +49,8 @@ test('the new globals are declared, boolean and false', () => {
     for (const g of NEW) assert.strictEqual(sc.globalVariables[g], false, g);
 });
 
-test('timers and HUD: the three planned timers and maxClocks 2', () => {
-    assert.deepEqual(sc.timers.map(t => t.id), ['next_site_sale', 'sterling_leaves', 'terry_reaches_sterling']);
+test('timers and HUD: the planned timers and maxClocks 2', () => {
+    assert.deepEqual(sc.timers.map(t => t.id), ['next_site_sale', 'sterling_leaves', 'terry_reaches_sterling', 'sterling_warning']);
     assert.deepEqual(sc.timerHud, { maxClocks: 2 });
     const sale = timer('next_site_sale'), leave = timer('sterling_leaves'), terry = timer('terry_reaches_sterling');
     assert.equal(sale.startOnGlobal, 'flag_ftp_submitted'); assert.equal(sale.cancelOnGlobal, 'danny_named_sites');

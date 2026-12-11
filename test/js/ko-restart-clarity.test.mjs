@@ -89,6 +89,22 @@ test('KO note says "nearby" when a respawnCheckpoint applies, "at the start" oth
     window.gameScenario = undefined;
 });
 
+test('KO screen names the running scenario clocks, and hides the line when none run', () => {
+    const screen = new GameOverScreen();
+    const note = () => screen.overlay.querySelector('#game-over-clock-note');
+    window.scenarioTimerUI = { runningClockLines: () => ['STERLING LEAVING 03:21'] };
+    screen.hide(); screen.show();
+    assert.match(note().textContent, /^The clock keeps running: STERLING LEAVING 03:21\.$/);
+    assert.notEqual(note().style.display, 'none');
+    window.scenarioTimerUI = { runningClockLines: () => [] };
+    screen.hide(); screen.show();
+    assert.equal(note().style.display, 'none');
+    window.scenarioTimerUI = undefined;
+    screen.hide(); screen.show();
+    assert.equal(note().style.display, 'none');
+    screen.hide();
+});
+
 test('knockoutMessage: names the cause, else the old text', () => {
     assert.equal(knockoutMessage({ npcId: 'park', name: 'Dr Park' }), 'Knocked out by Dr Park.');
     assert.equal(knockoutMessage(null), DEFEATED_TEXT);

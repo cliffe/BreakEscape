@@ -13,6 +13,7 @@ export const RESPAWN_LABEL = 'Respawn';
 export const RESPAWN_NOTE = 'Your progress is kept. You wake at the start.';
 export const STORY_LINK_TEXT = 'Fights too hard? Turn on Story mode (lighter enemy damage).';
 export const STORY_ON_TEXT = 'Story mode is on. It applies when you respawn.';
+export const CLOCK_NOTE_PREFIX = 'The clock keeps running:';
 export const RESPAWN_NOTE_CHECKPOINT = 'Your progress is kept. You wake nearby.';
 
 /** The note for the Respawn button: "nearby" when combat.respawnCheckpoint will apply to the reload, else "at the start". */
@@ -149,6 +150,19 @@ export class GameOverScreen {
     `;
     this.overlay.appendChild(note);
 
+    // Any scenario clock on the HUD keeps running under this screen: say so, with the time left now
+    const clockNote = document.createElement('p');
+    clockNote.id = 'game-over-clock-note';
+    clockNote.style.cssText = `
+      color: #ffb74d;
+      font-size: 20px;
+      font-family: 'VT323', monospace;
+      margin: 0;
+      display: none;
+    `;
+    this.clockNote = clockNote;
+    this.overlay.appendChild(clockNote);
+
     // One line that turns the Story fight difficulty on (display setting; applies from the respawn). textContent only.
     const storyLink = document.createElement('button');
     storyLink.id = 'game-over-story-link';
@@ -223,6 +237,11 @@ export class GameOverScreen {
     if (!this.isShowing) {
       const note = this.overlay.querySelector('#game-over-respawn-note');
       if (note) note.textContent = respawnNote(window.gameScenario, window.gameState?.globalVariables);
+      if (this.clockNote) {
+        const lines = window.scenarioTimerUI?.runningClockLines?.() || [];
+        this.clockNote.textContent = lines.length ? `${CLOCK_NOTE_PREFIX} ${lines.join(', ')}.` : '';
+        this.clockNote.style.display = lines.length ? '' : 'none';
+      }
       if (this.storyLink) {
         this.storyLink.textContent = STORY_LINK_TEXT;
         this.storyLink.style.textDecoration = 'underline';
