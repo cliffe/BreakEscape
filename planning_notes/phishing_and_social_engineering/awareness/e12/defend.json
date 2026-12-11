@@ -34,6 +34,7 @@
         "costBoth": "Reporting when you're unsure is never wrong, but a report on a genuine visitor takes facilities' time to check, and one turned away is left stuck at the door.",
         "costReport": "Reporting when you're unsure is never wrong, but a report on a genuine visitor takes facilities' time to check, and the visitor waits.",
         "costBin": "Turning away a genuine visitor without a way to check has a cost: a client or contractor is left stuck at the door.",
+        "trustedLead": "It worked this time, though checking the day's list first is the safer habit.",
         "whyBothHalves": "Both halves matter: stopping the wrong visitor keeps the building safe, and letting in the right ones keeps work moving. The day's list or their host is how you tell."
       },
       "criticalWhat": "letting in a visitor you hadn't checked",
@@ -137,7 +138,7 @@
             { "who": "Client", "text": "Happy to sign in and wait, no rush." },
             { "who": "Today's list", "text": "10:00, client in to see Yasmin Chaudhry. Expected." }
           ],
-          "truth": { "verdictPoints": { "trust": 60 }, "isPhish": false, "deleteLine": "That client was on the day's list to see Yasmin Chaudhry. Turning them away left a real client waiting in the lobby.", "reportReplyByVerdict": {"report": "Thanks, they were on the day's list, so no harm done. A quick check of the list is enough next time."}, "flags": [],
+          "truth": { "verdictPoints": { "trust": 60 }, "isPhish": false, "trustLine": "That client was genuine and on the day's list. Signing them in worked this time; a glance at the list first is the safer habit.", "deleteLine": "That client was on the day's list to see Yasmin Chaudhry. Turning them away left a real client waiting in the lobby.", "reportReplyByVerdict": {"report": "Thanks, they were on the day's list, so no harm done. A quick check of the list is enough next time."}, "flags": [],
             "whyFine": {
               "default": "They're on the day's list for a named meeting and happy to be signed in. Signing them in, or a glance at the list to confirm, is the right call.",
               "not_expected": "They are on today's list, which a quick glance confirms." },
@@ -198,7 +199,7 @@
             { "who": "Colleague", "text": "You can check me on the staff list, I don't mind waiting." },
             { "who": "Staff list", "text": "Back from leave today. On the staff list." }
           ],
-          "truth": { "verdictPoints": { "trust": 60 }, "isPhish": false, "deleteLine": "That was a colleague back from leave, and the staff list confirms it. Turning them away left them locked out; checking the list and issuing a day pass was the answer.", "reportReplyByVerdict": {"report": "Thanks, the staff list shows them back from leave today. A day pass would have sorted it."}, "flags": [],
+          "truth": { "verdictPoints": { "trust": 60 }, "isPhish": false, "trustLine": "That colleague was genuine, and the staff list confirms it. Going on trust worked this time; checking the list and issuing a day pass is the safer habit.", "deleteLine": "That was a colleague back from leave, and the staff list confirms it. Turning them away left them locked out; checking the list and issuing a day pass was the answer.", "reportReplyByVerdict": {"report": "Thanks, the staff list shows them back from leave today. A day pass would have sorted it."}, "flags": [],
             "whyFine": {
               "default": "A genuine colleague the desk can confirm. Check the staff list and issue a day pass, don't lend your own badge, and don't leave them stuck.",
               "tailgating": "The safe answer is a temporary pass of their own, so the record stays right." },

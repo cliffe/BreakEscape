@@ -2,10 +2,10 @@
   "mission": "ca12_visitor_tailgater_defend",
   "globals": {"ca12d_v1_verdict": "verify", "ca12d_v1_flags": "-", "ca12d_v2_verdict": "verify", "ca12d_v2_flags": "-", "ca12d_v3_verdict": "verify", "ca12d_v3_flags": "-", "ca12d_v4_verdict": "verify", "ca12d_v4_flags": "-", "ca12d_v5_verdict": "verify", "ca12d_v5_flags": "-", "ca12d_v6_verdict": "verify", "ca12d_v6_flags": "-", "ca12d_v6_done": true},
   "steps": [
-    {"note": "all six handled and v6_done set, kiosk not yet used: Lorna points at the kiosk, no Who's next"},
+    {"note": "all six handled and v6_done set, kiosk not yet used: Lorna points at the kiosk, no Carry on line"},
     {"talk": "lorna", "knot": "start"},
     {"said": ["Check the kiosk"]},
-    {"notSaid": ["Who's next"]},
+    {"notSaid": ["Carry on, I've got the log"]},
     {"maxRun": 9}
   ]
 }

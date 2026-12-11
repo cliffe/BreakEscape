@@ -246,3 +246,10 @@ test('mail scheduler keeps hiddenText on stored messages', async () => {
     const { MAIL_MESSAGE_FIELDS } = await mod('systems/mail-scheduler.js');
     assert.ok(MAIL_MESSAGE_FIELDS.includes('hiddenText') && MAIL_MESSAGE_FIELDS.includes('hiddenTextLabel'));
 });
+
+test('genuineFeedbackText: strings.trustedLead replaces "Right call." and leaves the rest alone', () => {
+    const fb = { realTotal: 1, trusted: [{ id: 'e', title: 'Invoice', verb: 'trusted' }], checked: [], flagged: [] };
+    const out = genuineFeedbackText(fb, { detail: true, strings: { trustedLead: 'It worked this time.' } });
+    assert.equal(out.trusted, 'It worked this time. You trusted this real one: ‘Invoice’.');
+    assert.equal(genuineFeedbackText(fb, { detail: true, strings: { binnedLeadOne: 'x' } }).trusted, 'Right call. You trusted this real one: ‘Invoice’.');
+});
