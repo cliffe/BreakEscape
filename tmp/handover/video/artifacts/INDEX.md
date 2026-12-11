@@ -13,3 +13,7 @@
 - Same artifact (slug 6db9d0e6-9bdd-4d0f-843c-cd9d093f6567, version 1796990372-50c2): https://claude.ai/artifact/EYsETSgdesevL1M9yzUuUr
 - Source: tmp/handover/video/artifacts/sis_conf_cut_v3/ (index.html, review mp4 crf 26 1280 wide, srt, 18 JPG stills). Render: video_out/sis_conf/renders/sis_conf_v3_trailer_16x9.mp4 (96.67 s, -14.0 LUFS, TP -1.5); stills PNG in video_out/sis_conf/stills_v3 (not committed). Page generator: scratchpad mkpage.py (not kept; page is the source).
 - Feedback saves to localStorage key sis_conf_cut_v3.
+
+## Critical Cases: Conference Cut v4 (11 Dec 2026)
+- Not yet published (BE0 publishes). Source: tmp/handover/video/artifacts/sis_conf_v4/ in the main tree (index.html, two review mp4s crf 26 1280 wide, srt, 14 JPG stills, 4 narrator mp3s; about 11 MB). Renders: video_out/sis_conf/renders/sis_conf_v4_trailer_16x9.mp4 and sis_conf_v4_nomusic_trailer_16x9.mp4 (99.33 s, both -14.0 LUFS). Page generator: tmp/handover/video/mkpage_v4.py.
+- Feedback saves to localStorage key sis_conf_cut_v4. Same artifact slug as v3 (6db9d0e6-9bdd-4d0f-843c-cd9d093f6567) when published.
