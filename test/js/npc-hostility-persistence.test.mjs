@@ -350,7 +350,7 @@ test('restored KO and calm NPCs get their configured combat numbers, without a s
 test('wiring: the behavior applies restored stats for every restored NPC, not only hostile ones', () => {
     const src = readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8');
     const take = src.indexOf('takeRestoredHostility?.(npcId)');
-    const apply = src.indexOf('applyRestoredStats?.(npcId, this.config.hostile)');
+    const apply = src.indexOf('applyRestoredStats?.(npcId, this.config.hostile, this)');
     const hostileBranch = src.indexOf('if (stillHostile)', take);
     assert.ok(take > 0 && apply > take && apply < hostileBranch);
 });
