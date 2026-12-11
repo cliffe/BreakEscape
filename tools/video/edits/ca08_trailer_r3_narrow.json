@@ -773,14 +773,14 @@
         {
             "id": "triage_card",
             "type": "gameplay",
-            "duration": 4.584,
+            "duration": 3.718,
             "join": {
                 "type": "cut"
             },
             "source": {
                 "file": "t04d_settlement_narrow.trimmed.mkv",
                 "in": 5.35,
-                "out": 9.934
+                "out": 9.068
             },
             "audio": {
                 "gain_db": -6
@@ -842,14 +842,14 @@
         {
             "id": "office",
             "type": "gameplay",
-            "duration": 4.584,
+            "duration": 5.45,
             "join": {
                 "type": "cut"
             },
             "source": {
                 "file": "t05_machine_out.trimmed.mkv",
-                "in": 6.79,
-                "out": 11.374
+                "in": 6.9,
+                "out": 12.35
             },
             "audio": {
                 "gain_db": 0,
@@ -894,8 +894,8 @@
             },
             "lines": [
                 {
-                    "start": 0.23,
-                    "end": 4.55,
+                    "start": 0.1,
+                    "end": 5.33,
                     "text": "My screen's locked me out. If someone's in my account, I'm reporting it now."
                 }
             ]
