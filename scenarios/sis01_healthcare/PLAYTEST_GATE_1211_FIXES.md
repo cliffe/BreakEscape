@@ -17,5 +17,5 @@ Branch sis-gate-1211. Live proof on :3414, game 21816, one driver, headless.
 
 ## Check results at commit time
 - Node: the two new test files pass (7 and 2). Full `bin/test-js` was at 1270 PASS and 0 FAIL when this was written, still running; log at the scratchpad `testjs.log`.
-- Rails (deduction_bootstrap, deduction_routes, sis01_conclude_evidence, format_deployed_scenarios, lockless_door_reach, reload_persistence, mission_test) were queued behind another session's hold on `tmp/tests.lock` and had not run. The T5 golden `test/fixtures/deduction_t5/sis01_healthcare.rooms.json` may need `DEDUCTION_T5_WRITE=1` if the new `variants` entries appear in the room data it pins; check its diff is only the three `variants` blocks. Not yet done.
+- Rails (deduction_bootstrap, deduction_routes, sis01_conclude_evidence, format_deployed_scenarios, lockless_door_reach, reload_persistence, mission_test): 194 runs, 1191 assertions, 0 failures, 0 errors. The T5 golden needed no regeneration.
 - Cleanup: session stopped, sprite restored, :3414 server stopped.
