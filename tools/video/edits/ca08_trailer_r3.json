@@ -1,0 +1,1000 @@
+{
+    "mission": "ca08",
+    "id": "ca08_trailer_r3",
+    "theme": "ca",
+    "title": "Cyber Aware ca08 trailer, round 3 (16:9; 9:16 and 1:1 render from ca08_trailer_r3_narrow.json)",
+    "script": {
+        "heading": "ca08 trailer script r6 (After the click)",
+        "owner_card": "none yet",
+        "brief": "See docs/video/scripts/ca08_trailer_script_r6.md, docs/video/takes_ca08.md and tmp/handover/ca0/ca08_edit_HANDOVER.md. Takes t01, t02_first_hour, t04/t04b/t04c/t04d, t05, t06; Sulafat_v2 VO. Total 74.61 s."
+    },
+    "fps": 30,
+    "length": 74.61,
+    "music": {
+        "track": "PeaceFolk/Gently Decaying Again.mp3",
+        "analysis": "gently_decaying_again_75.json",
+        "start": 41.31,
+        "length": 74.61,
+        "gain_db": -5,
+        "fade_in": 0,
+        "fade_out": 2.5,
+        "alternatives": []
+    },
+    "beat": {
+        "bpm": 91.62,
+        "period": 0.6549,
+        "offset": 0
+    },
+    "duck": {
+        "db": -10,
+        "attack": 0.12,
+        "release": 0.3
+    },
+    "audio": {
+        "fade_ms": 8,
+        "target_lufs": -14,
+        "true_peak": -1.5
+    },
+    "seat_labels": {
+        "attack": "ATTACKER",
+        "defend": "DEFENDER"
+    },
+    "shots": [
+        {
+            "id": "hook",
+            "type": "gameplay",
+            "duration": 2.8,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t01_niamh_hook.trimmed.mkv",
+                "in": 3.12,
+                "out": 5.92
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t01 Niamh sentence 1, game bar masked, burned caption | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "SERVICE DESK",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.708333,
+                    "cy": 0.472222,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.692708,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "masks": [
+                {
+                    "x": 0,
+                    "y": 892,
+                    "w": 1920,
+                    "h": 168,
+                    "color": "#171919"
+                },
+                {
+                    "x": 1871,
+                    "y": 13,
+                    "w": 40,
+                    "h": 7,
+                    "color": "#000000"
+                },
+                {
+                    "x": 1871,
+                    "y": 20,
+                    "w": 40,
+                    "h": 30,
+                    "color": "#434d54"
+                }
+            ],
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": true,
+                "9:16": true,
+                "1:1": true
+            },
+            "lines": [
+                {
+                    "start": 0.0,
+                    "end": 2.75,
+                    "text": "Half the floor was locked\nout of a system earlier."
+                }
+            ]
+        },
+        {
+            "preset": "ca-open",
+            "id": "open",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "title": "After the click",
+                "company": "Quayholt Insurance",
+                "stripe": "#6b4c9a"
+            },
+            "duration": 6.493
+        },
+        {
+            "id": "topic",
+            "type": "gameplay",
+            "duration": 5.239,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02_first_hour.trimmed.mkv",
+                "in": 3.5,
+                "out": 8.739
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 first hour panel at 14:52, nothing pressed | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "THE FIRST HOUR",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.53125,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 646,
+                        "y": 362,
+                        "w": 620,
+                        "h": 110
+                    },
+                    "from": 0.2,
+                    "to": 5.239,
+                    "at": {
+                        "16:9": {
+                            "x": 340,
+                            "y": 500,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "red_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "attack",
+            "duration": 3.929,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "You're in Hana's account"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Attack chapter card, title only | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            }
+        },
+        {
+            "id": "hour_a",
+            "type": "gameplay",
+            "duration": 3.929,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02_first_hour.trimmed.mkv",
+                "in": 9.105,
+                "out": 13.034
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 read click at 1.965, clock 14:57 | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "THE FIRST HOUR",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.53125,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 646,
+                        "y": 332,
+                        "w": 620,
+                        "h": 150
+                    },
+                    "from": 2.0,
+                    "to": 3.929,
+                    "at": {
+                        "16:9": {
+                            "x": 340,
+                            "y": 490,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "hour_b",
+            "type": "gameplay",
+            "duration": 4.584,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02_first_hour.trimmed.mkv",
+                "in": 13.99,
+                "out": 18.574
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 mailbox rule and reply clicks, clock 15:12 | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "THE FIRST HOUR",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.53125,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 720,
+                        "y": 478,
+                        "w": 540,
+                        "h": 70
+                    },
+                    "from": 1.31,
+                    "to": 2.62,
+                    "at": {
+                        "16:9": {
+                            "x": 420,
+                            "y": 36,
+                            "scale": 2
+                        }
+                    }
+                },
+                {
+                    "src": {
+                        "x": 720,
+                        "y": 478,
+                        "w": 540,
+                        "h": 162
+                    },
+                    "from": 2.62,
+                    "to": 4.584,
+                    "at": {
+                        "16:9": {
+                            "x": 420,
+                            "y": 36,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "hour_c",
+            "type": "gameplay",
+            "duration": 4.584,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02_first_hour.trimmed.mkv",
+                "in": 19.01,
+                "out": 23.594
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 copy folder click, clock 15:32 | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "THE FIRST HOUR",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.53125,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 646,
+                        "y": 196,
+                        "w": 540,
+                        "h": 192
+                    },
+                    "from": 1.5,
+                    "to": 3.0,
+                    "at": {
+                        "16:9": {
+                            "x": 420,
+                            "y": 400,
+                            "scale": 2
+                        }
+                    }
+                },
+                {
+                    "src": {
+                        "x": 646,
+                        "y": 602,
+                        "w": 540,
+                        "h": 112
+                    },
+                    "from": 3.0,
+                    "to": 4.584,
+                    "at": {
+                        "16:9": {
+                            "x": 420,
+                            "y": 420,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "landed",
+            "type": "gameplay",
+            "duration": 4.584,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02_first_hour.trimmed.mkv",
+                "in": 27.53,
+                "out": 32.114
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 end panel, counters, buttons and X patched | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "THE FIRST HOUR",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5102,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.53125,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "masks": [
+                {
+                    "x": 648,
+                    "y": 668,
+                    "w": 622,
+                    "h": 56,
+                    "color": "#1d2e3d"
+                },
+                {
+                    "x": 1240,
+                    "y": 344,
+                    "w": 38,
+                    "h": 39,
+                    "color": "#131e29"
+                }
+            ]
+        },
+        {
+            "id": "anjali_inside",
+            "type": "gameplay",
+            "duration": 9.824,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t06_anjali_inside.trimmed.mkv",
+                "in": 9.193,
+                "out": 19.017
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t06 Anjali person-chat, bar and Skip under opaque band, line burned as three cues | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "TRAINING ROOM",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.7135,
+                    "cy": 0.472222,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.53125,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "masks": [
+                {
+                    "x": 0,
+                    "y": 789,
+                    "w": 1920,
+                    "h": 271,
+                    "color": "#171919"
+                },
+                {
+                    "x": 1871,
+                    "y": 13,
+                    "w": 40,
+                    "h": 7,
+                    "color": "#000000"
+                },
+                {
+                    "x": 1871,
+                    "y": 20,
+                    "w": 40,
+                    "h": 30,
+                    "color": "#434d54"
+                }
+            ],
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": true,
+                "9:16": true,
+                "1:1": true
+            },
+            "lines": [
+                {
+                    "start": 0.2,
+                    "end": 1.75,
+                    "text": "To whoever's inside,"
+                },
+                {
+                    "start": 1.75,
+                    "end": 5.34,
+                    "text": "a trusted account is one\nits own colleagues\nwon't question,"
+                },
+                {
+                    "start": 5.34,
+                    "end": 9.5,
+                    "text": "and the quiet between\nthe click and the report\nis when they spend it."
+                }
+            ]
+        },
+        {
+            "id": "blue_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "defend",
+            "duration": 3.274,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "You are Ayaan"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Defend chapter card, title only | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            }
+        },
+        {
+            "id": "triage_list",
+            "type": "gameplay",
+            "duration": 3.929,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t04_ayaan_inbox.trimmed.mkv",
+                "in": 1.8,
+                "out": 5.729
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t04 six inbox rows, nothing opened | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "AYAAN'S INBOX",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.510417,
+                    "cy": 0.365,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "id": "triage_card",
+            "type": "gameplay",
+            "duration": 4.584,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t04c_settlement.trimmed.mkv",
+                "in": 5.32,
+                "out": 9.904
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t04c settlement email opened; body after first sentence and verdict cards patched, nothing pressed | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "AYAAN'S INBOX",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.578125,
+                    "cy": 0.3,
+                    "zoom": 3
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "masks": [
+                {
+                    "x": 1081,
+                    "y": 374,
+                    "w": 319,
+                    "h": 24,
+                    "color": "#242c48"
+                },
+                {
+                    "x": 830,
+                    "y": 398,
+                    "w": 570,
+                    "h": 162,
+                    "color": "#242c48"
+                }
+            ]
+        },
+        {
+            "id": "office",
+            "type": "gameplay",
+            "duration": 4.584,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t05_machine_out.trimmed.mkv",
+                "in": 6.79,
+                "out": 11.374
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t05 Darren walks to Anjali, bubble is the caption | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "TRAINING ROOM",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.38,
+                    "cy": 0.45,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.390625,
+                    "cy": 0.537037,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.348958,
+                    "cy": 0.472222,
+                    "zoom": 2
+                }
+            },
+            "dialogue": true,
+            "caption": {
+                "16:9": false,
+                "9:16": false,
+                "1:1": false
+            },
+            "lines": [
+                {
+                    "start": 0.23,
+                    "end": 4.55,
+                    "text": "My screen's locked me out. If someone's in my account, I'm reporting it now."
+                }
+            ]
+        },
+        {
+            "id": "lesson",
+            "type": "gameplay",
+            "duration": 2.62,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t05_machine_out.trimmed.mkv",
+                "in": 16.0,
+                "out": 18.62
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t05 Darren seated, Anjali's bubble; in-point 0.084 s early so the take's last frame is not frozen | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "TRAINING ROOM",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.396875,
+                    "cy": 0.37037,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.40625,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.40625,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "preset": "ca-close",
+            "id": "close",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "name": "After the click",
+                "tagline": "Play the attack · Learn to stop it",
+                "hacktivity": "Hacktivity",
+                "cta": "Learn on Hacktivity.co.uk",
+                "layout": {
+                    "1:1": {
+                        "mark_y": 0.14
+                    }
+                },
+                "wordmark": [
+                    "HACKTIVITY",
+                    "CYBER AWARE"
+                ],
+                "only": [
+                    "The only security awareness",
+                    "training where you play",
+                    "the attacker first."
+                ],
+                "alsoInside": [
+                    "Leave the device as it is",
+                    "Reporting your own slip"
+                ],
+                "stages": {
+                    "split": 6.05
+                },
+                "timing": {
+                    "slide_end": 0.4,
+                    "shrink_end": 0.8,
+                    "text": 0.8,
+                    "url": 0.9,
+                    "tag": 1.0
+                }
+            },
+            "duration": 9.65
+        }
+    ],
+    "vo": [
+        {
+            "id": "v1",
+            "start": 3.0,
+            "end": 8.112,
+            "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
+            "caption": "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",
+            "file": "/home/cliffe/video-takes-local/ca08/vo/Sulafat_v2/trim/v1.mp3"
+        },
+        {
+            "id": "t1",
+            "start": 9.49,
+            "end": 13.258,
+            "text": "One fake sign-in page hands a stranger her account.",
+            "caption": "One fake sign-in page\nhands a stranger\nher account.",
+            "file": "/home/cliffe/video-takes-local/ca08/vo/Sulafat_v2/trim/t1.mp3"
+        },
+        {
+            "id": "v2",
+            "start": 14.73,
+            "end": 17.13,
+            "text": "First, you play the attacker.",
+            "caption": "First, you play\nthe attacker.",
+            "file": "/home/cliffe/video-takes-local/ca08/vo/Sulafat_v2/trim/v2.mp3"
+        },
+        {
+            "id": "n1",
+            "start": 18.66,
+            "end": 21.108,
+            "text": "She's in a meeting. Read her mail.",
+            "caption": "She's in a meeting.\nRead her mail.",
+            "file": "/home/cliffe/video-takes-local/ca08/vo/Sulafat_v2/trim/n1.mp3"
+        },
+        {
+            "id": "n2",
+            "start": 22.59,
+            "end": 25.83,
+            "text": "Hide the replies. Swap the bank details.",
+            "caption": "Hide the replies.\nSwap the bank details.",
+            "file": "/home/cliffe/video-takes-local/ca08/vo/Sulafat_v2/trim/n2.mp3"
+        },
+        {
+            "id": "n3",
+            "start": 27.17,
+            "end": 30.098,
+            "text": "Copy the claims folder. She sees nothing.",
+            "caption": "Copy the claims folder.\nShe sees nothing.",
+            "file": "/home/cliffe/video-takes-local/ca08/vo/Sulafat_v2/trim/n3.mp3"
+        },
+        {
+            "id": "n4",
+            "start": 31.76,
+            "end": 33.56,
+            "text": "And nobody rang IT.",
+            "caption": "And nobody rang IT.",
+            "file": "/home/cliffe/video-takes-local/ca08/vo/Sulafat_v2/trim/n4.mp3"
+        },
+        {
+            "id": "n5",
+            "start": 46.17,
+            "end": 47.466,
+            "text": "Ayaan clicked it too.",
+            "caption": "Ayaan clicked it too.",
+            "file": "/home/cliffe/video-takes-local/ca08/vo/Sulafat_v2/trim/n5.mp3"
+        },
+        {
+            "id": "v8",
+            "start": 49.44,
+            "end": 51.912,
+            "text": "Six things turn up in his inbox.",
+            "caption": "Six things turn up\nin his inbox.",
+            "file": "/home/cliffe/video-takes-local/ca08/vo/Sulafat_v2/trim/v8.mp3"
+        },
+        {
+            "id": "v10",
+            "start": 53.67,
+            "end": 56.838,
+            "text": "Which ones say someone else is using his account?",
+            "caption": "Which ones say someone\nelse is using his account?",
+            "file": "/home/cliffe/video-takes-local/ca08/vo/Sulafat_v2/trim/v10.mp3"
+        },
+        {
+            "id": "n6",
+            "start": 62.54,
+            "end": 64.004,
+            "text": "Report it straight away.",
+            "caption": "Report it straight away.",
+            "file": "/home/cliffe/video-takes-local/ca08/vo/Sulafat_v2/trim/n6.mp3"
+        },
+        {
+            "id": "only",
+            "start": 65.96,
+            "end": 70.712,
+            "text": "The only security awareness training where you play the attacker first.",
+            "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "cta",
+            "start": 71.21,
+            "end": 74.258,
+            "text": "Learn on Hacktivity.co.uk.",
+            "caption": "Learn on Hacktivity.co.uk.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3",
+            "onCard": "hide"
+        }
+    ]
+}
