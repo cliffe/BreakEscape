@@ -580,7 +580,7 @@ ${!alreadyFailed ? `<button class="minigame-button dli-run-btn" id="dli-run-btn"
             ? `LIBRARY RESTORED \u2014 ${this._changesText('backup', true)}`
             : allConsulted
                 ? `[ RESTORE FROM BACKUP \u2014 ${this._changesText('backup', true)} : confirmed by backup + ${sources.length} sources ]`
-                : `[ RESTORE FROM BACKUP \u2014 ${this._changesText('backup', true)} ]`;
+                : `[ RESTORE FROM BACKUP ]`;
 
         const restoreHint = restored
             ? `<div class="dli-restore-hint" style="color:#33cc66">Library restored successfully.</div>`

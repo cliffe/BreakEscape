@@ -390,7 +390,7 @@
                 "modalConsequences": [
                   "EHR offline → paper-based prescribing",
                   "Pump console offline → no central view or library updates",
-                  "Backup access blocked → recovery delayed"
+                  "Clinical workstation remote management unavailable"
                 ],
                 "severConsequences": [
                   {

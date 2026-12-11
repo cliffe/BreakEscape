@@ -106,7 +106,6 @@ Priya S.: Nobody's being blamed here. What we learn goes out to other sites like
     {
     - esd_before_dial and early_esd_activation and not hydrogen_alarm:
         Priya S.: The ESD went in before anyone had read the dial. A precaution, and it happened to be right.
-        Priya S.: Next time, read the dial first. It takes two minutes.
     - early_esd_activation and not hydrogen_alarm:
         Priya S.: You shut Hall 1 down on a dial reading, before you knew why. That cost a morning's revenue.
         Priya S.: It was the right trade.
@@ -160,8 +159,6 @@ Priya S.: Nobody's being blamed here. What we learn goes out to other sites like
     Priya S.: You meant to save the registers first, and the ESD went in before anyone did. Its shutdown routine wrote over them. The hall came first.
 - evidence_before_esd == "press":
     Priya S.: You pressed it without saving the registers. Its shutdown routine wrote over them. The historian kept the screen values, so forensics will cope.
-- esd_activated:
-    Priya S.: The ESD also wiped what they'd written into the battery controller. Ten seconds at the operator screen would have saved a copy.
 }
 Priya S.: When one mistake costs money and the other costs the building, how sure do you need to be?
 * [Sure the hazard is real, whatever the cause. Act on it.]
@@ -236,9 +233,6 @@ Priya S.: The dial claim only half held. The dial was independent, but the claim
 - network_isolated:
     Priya S.: When you isolated them, how far to cut was never decided. The historian stayed connected by default.
 }
-{ isolation_scope != "":
-    Priya S.: Every way of stopping them cost you something. The plan should have said which, before the night.
-}
 { network_isolated:
     {
     - tom_told_false_authority:
@@ -290,9 +284,6 @@ Priya S.: Say you're Albion's risk owner, today. Patch, or defer with controls t
 -
 // R4, the appetite beat: the old deferral only fitted the board's appetite on paper.
 Priya S.: On paper, Albion's deferral fitted the board's risk appetite. It only fitted because of a control that never existed.
-{ en001_claim_assessed:
-    Priya S.: Marcus wrote the boundary up twice. A risk the board only notes hasn't been decided.
-}
 { marcus_airgap_view_heard:
     Priya S.: Marcus wants the safety system air-gapped. Air gaps get bridged, usually by a laptop or a USB stick.
 }
@@ -349,11 +340,6 @@ Priya S.: Did Trent Water need telling under NIS?
 * [No. One small station is under the NIS thresholds, so it is duty of care.]
     Priya S.: Right. They're under the thresholds, so NIS doesn't apply. They share your file server, though, so they need to know.
 -
-{ trent_water_notified:
-    Priya S.: And Tom needed your say-so to tell them, because he works for both of you.
-- else:
-    Priya S.: Tom needs your say-so to tell them, because he works for both of you. I'd give it today.
-}
 -> root_cause
 
 
@@ -364,10 +350,6 @@ Priya S.: Did Trent Water need telling under NIS?
 === root_cause ===
 Priya S.: How they got in. Tampered firmware on your printers gave them a foothold. From there they took CastleTech's management account, and then your domain.
 Priya S.: Then an old contractor's account, Ellison's. Locked on the domain when he left, still alive on the jump server, with its default password.
-{ jump_server_confirmed:
-    Priya S.: You'll have seen it on the engineering workstation. Fourteen months gone, and it still worked.
-}
-Priya S.: Marcus's risk assessment from September 2024 named the exact safety-system weakness they used.
 -> closing_summary
 
 
