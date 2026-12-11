@@ -6,11 +6,12 @@
 // She grants nothing else and gives no code (the key-safe code is only on her desk line, after the
 // pretext, L3s). Cool: a push on a witness topic; Cold: both witness topics close; Burned: clam-up, one cascade to Gwen Pryce
 // (and she hears from Gwen). Recovery is physical (she picks up a dropped item of hers). ded_l_secretary_wary is the Cool band
-// (and is still set by the catch mapping when she catches the player at her post, until slice G); a Cool thaw clears it.
+// (set by the band on crossing -20, never by a mapping); a Cool thaw clears it.
 // Resting point: hub.topics.
 EXTERNAL se_influence(delta, reason)
 VAR ded_l_secretary_wary = false
 VAR ded_l_secretary_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
+VAR ded_l_secretary_caught_n = 0 // Synced scenario global (counted catches, 0..2: the catch-only greeting needs one)
 VAR ded_l_secretary_cold = false // Synced scenario global (the Cold band; stays true while Burned)
 VAR ded_l_secretary_burned = false // Synced scenario global
 VAR ded_l_secretary_recovered = false // Synced scenario global
@@ -22,6 +23,7 @@ VAR siobhan_push_new = 0
 VAR lodge_push_secretary_menon = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_secretary_oduya = 0 // Synced scenario global
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
 VAR lodge_nar_burned = false // Synced scenario global
 VAR lodge_nar_cascade = false // Synced scenario global
@@ -35,6 +37,7 @@ VAR siobhan_burned_noted = false
 VAR siobhan_cold_noted = false
 VAR siobhan_cascade_noted = false
 VAR siobhan_thaw_noted = false
+VAR siobhan_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
 VAR siobhan_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
 VAR siobhan_met = false
 VAR siobhan_tide_noted = false
@@ -89,22 +92,27 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
     Siobhan Doyle: I've said what I'm going to say tonight. Sorry. #delivery: quiet, closed
 - ded_l_secretary_recovered and not siobhan_thaw_noted:
     ~ siobhan_thaw_noted = true
+    ~ siobhan_thaw_caught_n = ded_l_secretary_caught_n
     { not lodge_nar_thaw:
         ~ lodge_nar_thaw = true
         Narrator: A small kindness. They warmed to you a little.
     }
     Siobhan Doyle: Oh, you found that! Thank you, I'd given it up for lost.
     Siobhan Doyle: Sorry I was short with you earlier. #delivery: sheepish
-- ded_l_secretary_wary:
+- ded_l_secretary_wary and ded_l_secretary_influence < -10:
     { not siobhan_cool_noted:
         ~ siobhan_cool_noted = true
-        { not lodge_nar_cool and ded_l_secretary_influence <= -20:
+        { not lodge_nar_cool and ded_l_secretary_influence <= -20 and not secretary_catch_only():
             ~ lodge_nar_cool = true
             Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
         }
+        { not lodge_nar_catch and ded_l_secretary_influence <= -20 and secretary_catch_only():
+            ~ lodge_nar_catch = true
+            Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
+        }
         Siobhan Doyle: I'd rather have a bit less attention tonight, if that's all right. #delivery: wary, polite
     - else:
-        { ded_l_secretary_menon_refused or ded_l_secretary_oduya_refused or ded_l_secretary_cascade_heard:
+        { not secretary_catch_only():
             Siobhan Doyle: Oh. You again. Is this going to be quick? #delivery: wary, polite
         - else:
             Siobhan Doyle: You've a habit of turning up where you shouldn't. Make it quick. #delivery: brisk, suspicious
@@ -260,3 +268,7 @@ Siobhan Doyle: Close the door on your way out. The reader logs it either way. #e
 - gap <= 15: ~ return 50
 - else: ~ return 25
 }
+
+// True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
+=== function secretary_catch_only()
+~ return ded_l_secretary_caught_n > siobhan_thaw_caught_n and not (ded_l_secretary_menon_refused or ded_l_secretary_oduya_refused or ded_l_secretary_cascade_heard)

@@ -5,8 +5,8 @@
 // Her gossip is hearsay only, shown from the first line and priced at +10: H9 (Mei Lin has a copied Codex leaf, true but pointed) and H10 (Mei Lin posts as DeepOne, a lie: Delphine is the one
 // who does, on Ravi's login, so the line deflects onto the newest member). She says it with the same ease as H9 and a reason that fits what Ravi has said about the login.
 // Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Menon. Recovery is physical (she picks up a dropped item of hers). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: show-me and gossip
-// grants are gated only on se_intel_<fact> and ded_l_oduya_questions. ded_l_oduya_wary is the Cool band (and is
-// still set by the catch mapping until slice G); a Cool thaw clears it. lodge_got_umbrella is set by the umbrella's onPickup.
+// grants are gated only on se_intel_<fact> and ded_l_oduya_questions. ded_l_oduya_wary is the Cool band (the band sets it on crossing -20,
+// crossed by a catch or a push, never written by a mapping); a Cool thaw clears it. lodge_got_umbrella is set by the umbrella's onPickup.
 // Resting point: hub.topics.
 // LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
 // reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
@@ -34,6 +34,7 @@ VAR lodge_lure_collector_landed = false // Synced scenario global (P5: the lure'
 VAR ded_l_oduya_questions = 0
 VAR ded_l_oduya_wary = false
 VAR ded_l_oduya_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
+VAR ded_l_oduya_caught_n = 0 // Synced scenario global (counted catches, 0..2: the catch-only greeting needs one)
 VAR ded_l_oduya_cold = false // Synced scenario global (the Cold band; stays true while Burned)
 VAR ded_l_oduya_burned = false // Synced scenario global
 VAR ded_l_oduya_recovered = false // Synced scenario global
@@ -45,6 +46,7 @@ VAR oduya_push_new = 0
 VAR lodge_push_oduya_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_oduya_gossip = 0 // Synced scenario global
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
 VAR lodge_nar_burned = false // Synced scenario global
 VAR lodge_nar_cascade = false // Synced scenario global
@@ -58,6 +60,7 @@ VAR oduya_burned_noted = false
 VAR oduya_cold_noted = false
 VAR oduya_cascade_noted = false
 VAR oduya_thaw_noted = false
+VAR oduya_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
 VAR oduya_went_cold = false // This conversation only: a push just took them to Cold, before the global has synced back
 VAR ded_l_oduya_named = false
 VAR se_intel_lodge_oduya_online = false // Synced scenario global
@@ -152,6 +155,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
     Delphine Oduya: I've said all I mean to say to you tonight. #delivery: cool, closed
 - ded_l_oduya_recovered and not oduya_thaw_noted:
     ~ oduya_thaw_noted = true
+    ~ oduya_thaw_caught_n = ded_l_oduya_caught_n
     { not lodge_nar_thaw:
         ~ lodge_nar_thaw = true
         Narrator: A small kindness. They warmed to you a little.
@@ -166,16 +170,20 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
     Delphine Oduya: A buyer wrote to my private address tonight. Hardly anyone has it. I answered, and now I wish I'd asked who gave it out. #delivery: light, a little uneasy
 - deduction_verdict_ded_l_oduya == "clear":
     Delphine Oduya: My character witness. Sit, have a drink on me.
-- ded_l_oduya_wary:
+- ded_l_oduya_wary and ded_l_oduya_influence < -10:
     { not oduya_cool_noted:
         ~ oduya_cool_noted = true
-        { not lodge_nar_cool and ded_l_oduya_influence <= -20:
+        { not lodge_nar_cool and ded_l_oduya_influence <= -20 and not oduya_catch_only():
             ~ lodge_nar_cool = true
             Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
         }
+        { not lodge_nar_catch and ded_l_oduya_influence <= -20 and oduya_catch_only():
+            ~ lodge_nar_catch = true
+            Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
+        }
         Delphine Oduya: I'd prefer a little less attention, if it's all the same to you. #delivery: dry, pointed
     - else:
-        { ded_l_oduya_show_refused or ded_l_oduya_gossip_refused or ded_l_oduya_cascade_heard:
+        { not oduya_catch_only():
             Delphine Oduya: You again. Make it quick. #delivery: dry, clipped
         - else:
             Delphine Oduya: I watch my stock very closely, you know. And I notice who goes near my bag. #delivery: dry, pointed
@@ -475,7 +483,7 @@ Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the So
 -> hub.topics
 
 === caught_bag ===
-// Caught picking the briefcase in view: the scenario's lockpick_used_in_view mapping opens this and sets ded_l_oduya_wary.
+// Caught picking the briefcase in view: the scenario's lockpick_used_in_view mapping opens this; the scenario's catch trigger takes 20 off ded_l_oduya_influence (MCI G), and the band, not the mapping, sets wary.
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
 { ded_l_oduya_named: -> hub }
 { not oduya_caught:
@@ -734,3 +742,7 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 - gap <= 15: ~ return 50
 - else: ~ return 25
 }
+
+// True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
+=== function oduya_catch_only()
+~ return ded_l_oduya_caught_n > oduya_thaw_caught_n and not (ded_l_oduya_show_refused or ded_l_oduya_gossip_refused or ded_l_oduya_cascade_heard)

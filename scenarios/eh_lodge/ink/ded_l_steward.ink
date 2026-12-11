@@ -128,7 +128,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
     }
     Gwen Pryce: You handed that in, didn't you? Someone will be glad of it, love.
     Gwen Pryce: Sorry I was short with you earlier. #delivery: sheepish
-- ded_l_steward_wary:
+- ded_l_steward_wary and ded_l_steward_influence < -10:
     { not gwen_cool_noted:
         ~ gwen_cool_noted = true
         { not lodge_nar_cool and ded_l_steward_influence <= -20:

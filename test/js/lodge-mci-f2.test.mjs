@@ -190,14 +190,16 @@ test('M1: the Cool greeting is neutral once a push loss set a refusal flag (any 
     const CATCH = { menon: /counted my cables/, oduya: /watch my stock/ };
     for (const s of DONE) {
         const common = { [`ded_l_${s}_wary`]: true, [`${s}_cool_noted`]: true };
-        for (const flag of ['show_refused', 'gossip_refused']) for (const infl of [-5, -15, -20, -25]) {
+        for (const flag of ['show_refused', 'gossip_refused']) for (const infl of [-15, -20, -25]) {
             const r = play(s, 'hub', { ...common, [`ded_l_${s}_${flag}`]: true, [`ded_l_${s}_influence`]: infl });
             assert.ok(!CATCH[s].test(r.text), `${s} ${flag} at ${infl}: no catch line: ${r.text}`);
             assert.ok(/quick/i.test(r.text), `${s} ${flag} at ${infl}: ${r.text}`);
         }
         const cascade = play(s, 'hub', { ...common, [`ded_l_${s}_cascade_heard`]: true, [`${s}_cascade_noted`]: true, [`ded_l_${s}_influence`]: -20 });
         assert.ok(!CATCH[s].test(cascade.text) && /quick/i.test(cascade.text), `${s}: neutral line after a friend's cascade: ${cascade.text}`);
-        for (const infl of [0, -15, -20]) assert.ok(CATCH[s].test(play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: infl }).text), `${s}: catch line with no refusal at ${infl}`);
+        for (const infl of [-15, -20]) assert.ok(CATCH[s].test(play(s, 'hub', { ...common, [`ded_l_${s}_caught_n`]: 1, [`ded_l_${s}_influence`]: infl }).text), `${s}: catch line after a counted catch at ${infl}`);
+        assert.ok(!CATCH[s].test(play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: -20 }).text), `${s}: no counted catch, no catch line (MCI G)`);
+        for (const infl of [0, 40]) assert.ok(!CATCH[s].test(play(s, 'hub', { ...common, [`ded_l_${s}_caught_n`]: 1, [`ded_l_${s}_influence`]: infl }).text), `${s}: a stale wary flag at ${infl} shows no Cool greeting (MCI G)`);
     }
 });
 
