@@ -30,6 +30,8 @@ VAR bypassed_reported = false
 VAR post_iso_done = false
 VAR asked_across = false
 VAR asked_nas = false
+VAR asked_stopping = false
+VAR asked_cut_now = false
 
 // Global reads: siem_escalated, vpn_anomaly_identified, network_isolated
 // Global writes: itsec_authorised
@@ -72,11 +74,13 @@ Ravi Anand: The SIEM, our security alert log, is on my laptop. Only clean machin
 * [Tell me what you know.]
     -> siem_briefing
 * [What's stopping you isolating?]
+    ~ asked_stopping = true
     Ravi Anand: Our procedure. Anything that big needs two sign-offs: mine for IT security, and David Osei's for clinical safety.
     Ravi Anand: David's in the incident room, through there.
     Ravi Anand: And I want the SIEM triaged before either of us signs.
     -> siem_briefing
 * [Why not cut the link now? It's still spreading.]
+    ~ asked_cut_now = true
     Ravi Anand: I can't sign that alone. Cut the wrong link and we take down systems the wards are still using.
     Ravi Anand: SIEM first. Then we decide.
     -> siem_briefing
@@ -244,6 +248,17 @@ Ravi Anand: It can't find anything new, mind. And Monday's records are gone with
     -> hub
 + {post_iso_done} [What's next?]
     -> whats_next
+// A first-visit question that was not picked stays on offer until it is used (regress 11 Dec).
++ {not asked_stopping and not gave_itsec_code and not network_isolated} [What's stopping you isolating?]
+    ~ asked_stopping = true
+    Ravi Anand: Our procedure. Anything that big needs two sign-offs: mine for IT security, and David Osei's for clinical safety.
+    Ravi Anand: David's in the incident room, through there.
+    -> hub
++ {not asked_cut_now and not gave_itsec_code and not network_isolated} [Why not cut the link now? It's still spreading.]
+    ~ asked_cut_now = true
+    Ravi Anand: I can't sign that alone. Cut the wrong link and we take down systems the wards are still using.
+    Ravi Anand: SIEM first. Then we decide.
+    -> hub
 + {not asked_nas and not backup_restore_initiated} [Can we trust the NAS backups?]
     -> nas_question
 + {asked_nas and not nas_scan_requested and not backup_restore_initiated} [Scan the NAS snapshot after all.]
