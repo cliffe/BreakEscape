@@ -195,6 +195,8 @@ Owner: escape-room track. Status: signed off by the orchestrator, 2026-11-12 (me
 
 Owner: escape-room track. Status: signed off by the orchestrator, 2026-11-12 (merge batch 13). Design edit: each mapping sets a global and the ink hub gets a conditional option for it.
 
+Renewed 2026-12-11 by BE0 to reviewBy 2027-03-10 (owner may override). The fix needs a forked helper ink for ceo_exfil (helper-npc.ink is shared with npc-sprite-test2 and a phone test) and turns immediate reaction barks into ask-about hub options; not worth it for a legacy demo. The other five December entries were fixed in this batch.
+
 
 ## 2026-11-14: m06 custody console slot clue
 
