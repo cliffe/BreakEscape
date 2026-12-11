@@ -11,10 +11,10 @@ Two people signed in to the hall last night and one of them took the ledger. A t
 | Story aims | 1 |
 | Total tasks | 2 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 0 |
+| Physical locks | 1 |
 | AND-gate convergences | 0 |
-| Rooms | 0 |
-| Puzzle graph nodes / edges | 0 / 0 |
+| Rooms | 1 |
+| Puzzle graph nodes / edges | 2 / 1 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -69,9 +69,12 @@ flowchart TD
   node_start(("▶"))
   node_start --> mci_hall
 
-  mci_hall("Mci Hall")
+  lock_mci_locked_laptop["Hall laptop<br/>Password lock"]
+  mci_hall("Hall")
 
+  mci_hall --> lock_mci_locked_laptop
 
+  class lock_mci_locked_laptop lock
   class mci_hall room
   class node_start start
 ```
@@ -129,12 +132,15 @@ flowchart TD
   node_start(("▶"))
   node_start --> mci_hall
 
+  lock_mci_locked_laptop["Hall laptop<br/>Password lock"]
+  mci_hall("Hall")
   aim_mci_case{{"Who took the ledger"}}
-  mci_hall("Mci Hall")
 
+  mci_hall --> lock_mci_locked_laptop
 
-  class aim_mci_case aim
+  class lock_mci_locked_laptop lock
   class mci_hall room
+  class aim_mci_case aim
   class node_start start
 ```
 
@@ -202,15 +208,16 @@ flowchart TD
   rc_mci_photo_4{"Staff photo"}
   rc_mci_lockers_5{"Locker list"}
   rc_mci_duty_roster_6{"Duty roster"}
-  rc_lodge_lv_mci_ada_1_7{"Ada's running order"}
-  rc_lodge_lv_mci_ada_2_8{"Ada's seating plan"}
-  rc_lodge_lv_mci_ben_1_9{"Ben's ledger slip"}
-  rc_mci_gwen_item_1_10{"Gwen's cloakroom ticket"}
-  rc_mci_table_11{"Hall table"}
-  rc_mci_lost_property_12{"Lost property box"}
-  rc_npc_ada_quill_13("Ada Quill")
-  rc_npc_ben_rowe_14("Ben Rowe")
-  rc_npc_gwen_pritchard_15("Gwen Pritchard")
+  rc_mci_locked_laptop_7{"Hall laptop"}
+  rc_lodge_lv_mci_ada_1_8{"Ada's running order"}
+  rc_lodge_lv_mci_ada_2_9{"Ada's seating plan"}
+  rc_lodge_lv_mci_ben_1_10{"Ben's ledger slip"}
+  rc_mci_gwen_item_1_11{"Gwen's cloakroom ticket"}
+  rc_mci_table_12{"Hall table"}
+  rc_mci_lost_property_13{"Lost property box"}
+  rc_npc_ada_quill_14("Ada Quill")
+  rc_npc_ben_rowe_15("Ben Rowe")
+  rc_npc_gwen_pritchard_16("Gwen Pritchard")
 
   mci_hall --> rc_mci_case_file_1
   mci_hall --> rc_mci_register_2
@@ -218,18 +225,19 @@ flowchart TD
   mci_hall --> rc_mci_photo_4
   mci_hall --> rc_mci_lockers_5
   mci_hall --> rc_mci_duty_roster_6
-  mci_hall --> rc_lodge_lv_mci_ada_1_7
-  mci_hall --> rc_lodge_lv_mci_ada_2_8
-  mci_hall --> rc_lodge_lv_mci_ben_1_9
-  mci_hall --> rc_mci_gwen_item_1_10
-  mci_hall --> rc_mci_table_11
-  mci_hall --> rc_mci_lost_property_12
-  mci_hall --> rc_npc_ada_quill_13
-  mci_hall --> rc_npc_ben_rowe_14
-  mci_hall --> rc_npc_gwen_pritchard_15
+  mci_hall --> rc_mci_locked_laptop_7
+  mci_hall --> rc_lodge_lv_mci_ada_1_8
+  mci_hall --> rc_lodge_lv_mci_ada_2_9
+  mci_hall --> rc_lodge_lv_mci_ben_1_10
+  mci_hall --> rc_mci_gwen_item_1_11
+  mci_hall --> rc_mci_table_12
+  mci_hall --> rc_mci_lost_property_13
+  mci_hall --> rc_npc_ada_quill_14
+  mci_hall --> rc_npc_ben_rowe_15
+  mci_hall --> rc_npc_gwen_pritchard_16
 
   class mci_hall room
-  class rc_mci_case_file_1,rc_mci_register_2,rc_mci_camera_3,rc_mci_photo_4,rc_mci_lockers_5,rc_mci_duty_roster_6,rc_lodge_lv_mci_ada_1_7,rc_lodge_lv_mci_ada_2_8,rc_lodge_lv_mci_ben_1_9,rc_mci_gwen_item_1_10,rc_mci_table_11,rc_mci_lost_property_12 item
-  class rc_npc_ada_quill_13,rc_npc_ben_rowe_14,rc_npc_gwen_pritchard_15 npc
+  class rc_mci_case_file_1,rc_mci_register_2,rc_mci_camera_3,rc_mci_photo_4,rc_mci_lockers_5,rc_mci_duty_roster_6,rc_mci_locked_laptop_7,rc_lodge_lv_mci_ada_1_8,rc_lodge_lv_mci_ada_2_9,rc_lodge_lv_mci_ben_1_10,rc_mci_gwen_item_1_11,rc_mci_table_12,rc_mci_lost_property_13 item
+  class rc_npc_ada_quill_14,rc_npc_ben_rowe_15,rc_npc_gwen_pritchard_16 npc
   class node_start start
 ```

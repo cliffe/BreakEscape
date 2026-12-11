@@ -165,5 +165,46 @@ module BreakEscape
       assert_equal true, objs['desk']['routeObject']
       assert_not objs['desk'].key?('routeFacts')
     end
+
+    # MCI J2 (J R1 m4): an object whose every missing cell a tamper destroyed ships routeFaded, so it can say so
+    FADED = { 'globalVariables' => { 'deduction_faded_c_a_motive' => true } }.freeze
+
+    test 'routeFaded is set only when every fact the player still lacks is a destroyed cell' do
+      objs = lobby_objects(route_game([], FADED.deep_dup))
+      assert_equal true, objs['desk']['routeFaded'], 'its one cell was destroyed'
+      assert_not objs['desk'].key?('routeHeld')
+      assert_not objs['evidence'].key?('routeFaded'), 'c_a_item is still open'
+      assert_not objs['mixed'].key?('routeFaded'), 'a non-cell fact is still open'
+      assert_not objs['drawer'].key?('routeFaded'), 'an object that keeps its text is never flagged'
+      assert_not lobby_objects(route_game)['desk'].key?('routeFaded'), 'nothing destroyed'
+      assert_not_includes response.body, 'routeFacts'
+    end
+
+    test 'a destroyed cell that was earned anyway reads as held, not faded' do
+      objs = lobby_objects(route_game(%w[c_a_motive], FADED.deep_dup))
+      assert_equal true, objs['desk']['routeHeld']
+      assert_not objs['desk'].key?('routeFaded')
+    end
+
+    test 'an object with one destroyed cell and the other earned is faded' do
+      objs = lobby_objects(route_game(%w[c_a_item], FADED.deep_dup))
+      assert_equal true, objs['evidence']['routeFaded']
+    end
+
+    test 'a sync that carries a destroyed-cell global lists the objects it just faded, once' do
+      game = route_game([], 'unlockedRooms' => %w[lobby office])
+      body = sync_intel(game, 'deduction_faded_c_a_motive' => true)
+      assert_equal %w[desk memo vault], body['routeFaded'].sort - %w[drawer], 'desk, the memo item and the vault only need that cell'
+      assert_not_includes JSON.generate(game.reload.player_state['deduction'] || {}), 'routeFaded'
+      again = sync_intel(game, 'deduction_faded_c_a_motive' => true)
+      assert_not again.key?('routeFaded'), 'a repeat fades nothing new'
+      assert_equal true, lobby_objects(game)['desk']['routeFaded'], 'and a reload carries the flag'
+    end
+
+    test 'a sync with no destroyed-cell global sends no routeFaded' do
+      game = route_game
+      assert_not sync_intel(game, 'unrelated_flag' => true).key?('routeFaded')
+      assert_not sync_intel(game, 'deduction_faded_c_a_motive' => false).key?('routeFaded')
+    end
   end
 end

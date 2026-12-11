@@ -315,6 +315,23 @@
           }
         },
         {
+          "type": "laptop",
+          "id": "mci_locked_laptop",
+          "name": "Hall laptop",
+          "takeable": false,
+          "observations": "The hall laptop. Its sign-in log may show where people were.",
+          "routeFacts": ["mci_ada_where"],
+          "_why": "Test fixture for MCI J2: a password-locked route object. The lock screen shows the preview, the held line once the hall register is read (mci_ada_where held), and the faded line once a tamper destroyed that cell. Password: Hallnight1.",
+          "sprite": "laptop1",
+          "locked": true,
+          "lockType": "password",
+          "requires": "Hallnight1",
+          "position": {
+            "x": 7,
+            "y": 4.5
+          }
+        },
+        {
           "type": "checklist",
           "id": "lodge_lv_mci_ada_1",
           "name": "Ada's running order",
