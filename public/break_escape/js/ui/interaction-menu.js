@@ -456,7 +456,7 @@ export function menuPlacement(rect, view, avoid, margin = 8) {
  *   hints); holdKeys: on the modal stack, so the game's keys are held and Esc closes it there
  */
 export function showInteractionMenu(candidates, clientX, clientY, titleText,
-    { numberKeys = false, keyboard = false, touch = false, holdKeys = false, avoid = null } = {}) {
+    { numberKeys = false, keyboard = false, touch = false, holdKeys = false, avoid = null, focusFirst = true } = {}) {
     if (!candidates || candidates.length === 0) return;
     injectStyles();
     closeInteractionMenu(); // never stack two menus
@@ -638,7 +638,7 @@ export function showInteractionMenu(candidates, clientX, clientY, titleText,
 
     // A keyboard menu (numberKeys or keyboard) takes the focus on its first usable entry, so Tab,
     // Enter and Space reach it as well as the number keys; a finger-opened one focuses nothing
-    if ((numberKeys || keyboard) && !touch && firstEnabled) {
+    if ((numberKeys || keyboard) && !touch && firstEnabled && focusFirst) {
         try { firstEnabled.focus({ preventScroll: true }); } catch (e) { firstEnabled.focus?.(); }
     }
 

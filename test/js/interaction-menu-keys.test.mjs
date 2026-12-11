@@ -616,3 +616,17 @@ test('untitled gameDisplay: the body starts below the X reach and clear of it', 
     const short = hud.match(/html \.game-display-dialog \.game-modal-close \+ \.game-display-body \{ margin-top: (\d+)px; \}/);
     assert.ok(short !== null && 14 + Number(short[1]) >= reachEnd && 14 + Number(short[1]) <= reachEnd + 2, 'short-viewport padding 14 plus margin clears the reach end with at most 2px slack');
 });
+
+test('focusFirst: false opens a keyboard menu with no row focused (number keys still pick)', () => {
+    const picked = [];
+    const list = [{ label: 'One', onSelect: () => picked.push(1) }, { label: 'Two', onSelect: () => picked.push(2) }];
+    showInteractionMenu(list, 10, 10, 'Choose where it goes', { numberKeys: true, focusFirst: false });
+    assert.notEqual(document.activeElement, items()[0], 'nothing is the default row');
+    assert.notEqual(document.activeElement?.classList?.contains('be-im-item'), true);
+    press('2');
+    assert.deepEqual(picked, [2]);
+    closeInteractionMenu();
+    showInteractionMenu(list, 10, 10, 'Item', { numberKeys: true });
+    assert.equal(document.activeElement, items()[0], 'the default still focuses the first row');
+    closeInteractionMenu();
+});

@@ -970,7 +970,8 @@
       },
       "strings": {
         "stepAway": "Go and see Niamh Doherty at her desk in the training room for a minute. She wants a quick word. Your place on the kiosk is saved.",
-        "flipMontageTagUnsafe": "Your call: the risky route",
+        "flipMontageTagUnsafe": "Your call",
+        "flipMontageTagSafe": "Your call",
         "stepAwayGo": "Go to Niamh's desk",
         "replayLine": "Want to see another path? A second go could turn out differently at Ross's desk, the cooler or the kiosk.",
         "worldBeatHeading": "Ross's desk",
@@ -1049,14 +1050,24 @@
             "condition": "globalVars.ca16_w1_on === true && !globalVars.ca16_w1_seen"
           },
           {
+            "heading": "Ross's pass",
+            "text": "You put Ross's pass in the confidential waste. That was the wrong container: a pass goes back with the IT and security returns, cancelled or not, and the waste is for paper. Security only got it back when the bin was emptied.",
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_pass_to === 'waste'"
+          },
+          {
             "heading": "Seen, said, true",
-            "text": "You heard Samira say she needed to take a call. What people saw of her that week was her in early, taking calls, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first.",
+            "text": "Samira said she needed to take a call while you were in the office. What people saw of her that week was her in early, taking calls, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first.",
             "condition": "globalVars.ca16_saw_samira_call === true"
           },
           {
             "heading": "Seen, said, true",
             "text": "What people saw of Samira was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first.",
-            "condition": "!globalVars.ca16_saw_samira_call"
+            "condition": "!globalVars.ca16_saw_samira_call && !globalVars.ca16_samira_asked"
+          },
+          {
+            "heading": "Seen, said, true",
+            "text": "You asked Samira how her week was going. What people saw of her that week was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first.",
+            "condition": "!globalVars.ca16_saw_samira_call && globalVars.ca16_samira_asked === true"
           },
           {
             "heading": "At the cooler",
@@ -1085,7 +1096,7 @@
           },
           {
             "heading": "The printout",
-            "text": "The spare client list went in the confidential waste. A duplicate, so that's fine.",
+            "text": "The spare client list went in the confidential waste. It was a spare paper copy, and paper with client details is what that bin is for.",
             "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'waste'"
           },
           {
@@ -1115,7 +1126,12 @@
           {
             "heading": "Keeping your login",
             "text": "You flagged Reuben's request in the sort and sent Niamh to the service desk: the same answer both times. They reset her own login in minutes, and everything she did is logged under her name.",
-            "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught === true"
+            "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught === true && globalVars.sort_e16_shared_login_req !== 'verify'"
+          },
+          {
+            "heading": "Keeping your login",
+            "text": "You checked Reuben's request before you answered it and sent Niamh to the service desk: the same answer both times. They reset her own login in minutes, and everything she did is logged under her name.",
+            "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught === true && globalVars.sort_e16_shared_login_req === 'verify'"
           },
           {
             "heading": "Keeping your login",
@@ -1125,7 +1141,12 @@
           {
             "heading": "Keeping your login",
             "text": "You flagged Reuben's request in the sort, but with Niamh you said nothing, and she rang the service desk herself in the end. Saying it out loud helps: silence leaves a colleague guessing.",
-            "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught === true"
+            "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught === true && globalVars.sort_e16_shared_login_req !== 'verify'"
+          },
+          {
+            "heading": "Keeping your login",
+            "text": "You checked Reuben's request before you answered it, but with Niamh you said nothing, and she rang the service desk herself in the end. Saying it out loud helps: silence leaves a colleague guessing.",
+            "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught === true && globalVars.sort_e16_shared_login_req === 'verify'"
           },
           {
             "heading": "Keeping your login",
@@ -1135,7 +1156,12 @@
           {
             "heading": "A borrowed login",
             "text": "You flagged Reuben's request in the sort, then Niamh worked the afternoon under your sign-in anyway. Whatever she opened, sent or deleted is logged as you. A colleague in front of you is harder than a card on a screen, but it is the same request.",
-            "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught === true"
+            "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught === true && globalVars.sort_e16_shared_login_req !== 'verify'"
+          },
+          {
+            "heading": "A borrowed login",
+            "text": "You checked Reuben's request before you answered it, then Niamh worked the afternoon under your sign-in anyway. Whatever she opened, sent or deleted is logged as you. A colleague in front of you is harder than a card on a screen, but it is the same request.",
+            "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught === true && globalVars.sort_e16_shared_login_req === 'verify'"
           },
           {
             "heading": "A borrowed login",
@@ -1224,7 +1250,7 @@
                 "id": "waste",
                 "safe": false,
                 "condition": "globalVars.ca16_ross_pass_to === 'waste'",
-                "line": "The pass went in the confidential waste. It was cancelled already, and security only got it back when the bin was emptied."
+                "line": "The pass went in the confidential waste, which is for paper, not passes. Security had cancelled it already, but only got it back when the bin was emptied. A pass goes back with the IT and security returns."
               },
               {
                 "id": "left",
@@ -2292,6 +2318,23 @@
               "setGlobal": {
                 "kit_ca16_desk_visited": true
               }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_pass",
+              "condition": "data.into === 'ca16_conf_waste' && !globalVars.ca16_w1_placed",
+              "actions": [
+                {
+                  "type": "hint",
+                  "title": "Wrong container",
+                  "message": "A pass does not go in the confidential waste, even a cancelled one. It goes back with the IT and security returns."
+                }
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_cleared",
+              "condition": "value === true && globalVars.ca16_w1_on === true",
+              "onceOnly": true,
+              "completeTask": "clear_ross_desk"
             }
           ]
         },

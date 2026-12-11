@@ -41,8 +41,14 @@ test('beat data: both scene, labels and tag set, conclusion true on every route'
     assert.doesNotMatch(aim.conclusionScreen.body, /played the week out/);
 });
 
-test('the two skip mappings sit just before the three see_colleague mappings and the desk-visited mapping, which are last on Anjali', { skip }, () => {
-    const a = npcsOf(scenario).find((x) => x.id === 'anjali_rao').eventMappings;
+test('the two skip mappings sit just before the three see_colleague mappings and the desk-visited mapping, then the two appended R1211 mappings last on Anjali', { skip }, () => {
+    const all = npcsOf(scenario).find((x) => x.id === 'anjali_rao').eventMappings;
+    // R1211 appended a wrong-bin hint for the pass and an early clear_ross_desk completion (new mappings go last)
+    const tail = all.slice(-2);
+    assert.equal(tail[0].eventPattern, 'item_dropped:ca16_ross_pass');
+    assert.equal(tail[1].eventPattern, 'global_variable_changed:ca16_w1_cleared');
+    assert.equal(tail[1].completeTask, 'clear_ross_desk');
+    const a = all.slice(0, -2);
     assert.ok(a.slice(-4, -1).every((m) => /see_colleague|colleague_visit_aim/.test(JSON.stringify(m))));
     // endAfter reads this global, which only the real desk visit sets (Straight to the debrief sets kit_ca16_done but not this)
     const last = a[a.length - 1];

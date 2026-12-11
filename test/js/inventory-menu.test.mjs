@@ -699,6 +699,22 @@ test('no receptacle in range: the menu is exactly what it was', () => {
         inventoryMenuFor(el, { inventoryItems: items, dropBlocked: null }));
 });
 
+test('a Put in menu is headed "Choose where it goes" and highlights no row; any other menu keeps the item name and focus', () => {
+    const el = mug();
+    let shown;
+    const deps = (rec) => ({
+        ctx: { inventoryItems: items, dropBlocked: null, receptacles: rec },
+        window: {}, dropBlockedReason: () => null, avoidBox: null,
+        showInteractionMenu: (entries, x, y, title, opts) => { shown = { title, opts }; }
+    });
+    openInventoryItemMenu(el, 10, 20, deps([REC('ca16_ross_box', "Ross's box")]));
+    assert.equal(shown.title, 'Choose where it goes');
+    assert.equal(shown.opts.focusFirst, false);
+    openInventoryItemMenu(el, 10, 20, deps([]));
+    assert.equal(shown.title, "Ross's mug");
+    assert.equal(shown.opts.focusFirst, undefined, 'no put-in entries: the default focus stays');
+});
+
 test('a greyed Drop here leaves Put in enabled', () => {
     const el = mug();
     const entries = inventoryMenuFor(el, { inventoryItems: items, dropBlocked: 'doorway', receptacles: [REC('b', 'the box')] });
