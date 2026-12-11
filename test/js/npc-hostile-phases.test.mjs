@@ -145,6 +145,7 @@ test('a reload in phase 3 restores the phase-3 damage and tint with zero events'
   sys.restoreHostility(saved);
   emitted.length = 0; tints.length = 0;
   sys.applyRestoredStats(id, beh.config.hostile, beh);
+  assert.equal(sys.getState(id).phase, 3, 'the restore alone (a hidden restored hostile is never announced) takes the phase');
   sys.announceRestoredHostile(id, beh.config.hostile, beh);
   const st = sys.getState(id);
   assert.equal(st.phase, 3);
