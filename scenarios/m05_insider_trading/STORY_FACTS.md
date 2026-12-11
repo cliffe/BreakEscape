@@ -102,7 +102,7 @@ Cover = what the character believes the player is.
 - Gives the vetting files (Torres, Halloran, Ashworth) once the player has the door log, has questioned Halloran, or suspects Torres.
 - Learns the front-door reason only from the player ("His badge comes in the front door six minutes before her spare"); "I sign that log off every Monday. I never once read the front door."
 - Ben: "Skint and on the overnight rota. That's a lead, not a case."; cleared on the log.
-- After the naming: "His badge just went through the hallway and the vault's logged him in."
+- After the naming: "The vault's just logged his print. He's at the upload terminal." (fix/m05-plain-bugs 78dde228a4; the old "badge went through the hallway" line contradicted the case)
 - Fate reactions in her hub (arrest: "I gave them the side door"; lethal: "Torres hasn't come up from the data centre"†).
 
 ### Owen Gallagher
