@@ -105,3 +105,22 @@ test('a scenario with a hostile block anywhere resolves to standard, none to sto
     assert.equal(combat.attemptAttack('n', sprite), false);
   });
 }
+
+// ---- Open and glancing hits: a punched bystander is never classified, so every jab is 10 (the glancing rule is for authored foes)
+{
+  globalThis.window = globalThis;
+  const { engineModuleUrl } = await import('./helpers/engine-module-url.mjs');
+  const phaserMath = { Distance: { Between: (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1) }, Angle: { Between: (x1, y1, x2, y2) => Math.atan2(y2 - y1, x2 - x1) } };
+  const anyConst = () => new Proxy(function () {}, { get: (t, k) => (k === 'Math' ? phaserMath : anyConst()) });
+  globalThis.Phaser = new Proxy({ Math: phaserMath }, { get: (t, k) => (k in t ? t[k] : anyConst()) });
+  const stubs = { 'systems/interaction-walls.js': 'export const wallClearFrom = () => true; export const playerFeet = (p) => ({ x: p.x, y: p.y + 31 }); export const feetClear = () => true; export const doorGapRects = () => [];' };
+  const { PlayerCombat } = await import(engineModuleUrl('systems/player-combat.js', { stubs }));
+  test('a bystander is left out of the glancing classification (five jabs of 10 stay 10)', () => {
+    window.npcCombat = { isOpenNow: () => false, isGuarding: () => false };
+    window.npcHostileSystem = { getState: (id) => ({ bystander: id === 'clerk' }) };
+    const infos = PlayerCombat.prototype.classifyHits.call({ throwRecord: null }, [
+      { npcId: 'clerk', isHostile: true }, { npcId: 'guard', isHostile: true }]);
+    assert.equal(infos.has('clerk'), false, 'no classification: applyDamage takes today\'s full-damage path');
+    assert.equal(infos.has('guard'), true);
+  });
+}

@@ -20,6 +20,7 @@ import { resolveFightStyle, restAfterSwing, blockedDamage } from '../../public/b
 import { evaluateActionCondition } from '../../public/break_escape/js/utils/global-condition.js';
 import { hostileMayChase, resolveChaseRange } from '../../public/break_escape/js/systems/npc-chase-leash.js';
 import { resolveObjectField } from '../../public/break_escape/js/utils/conditional-text.js';
+import { neighbourValues, CONE_SHARE } from './helpers/glancing-cycle-sim.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 // The ERB is rendered as the game builds it (real ERB through /usr/bin/ruby), so the scenario's `doom_start` and
@@ -1096,10 +1097,11 @@ assert.match(readFileSync(join(root, 'public/break_escape/js/systems/npc-combat.
 // Tokens (M3): a token is held for the open attack record (wind-up plus swing) and given back at the landing, so tokens cap how many wind-ups overlap, not
 // how many NPCs swing. Each NPC wants record/cycle of a token on average; when the group wants more than maxAttackers, every swing rate is scaled by
 // maxAttackers over that demand (throughput), and nobody is dropped from the fight.
-// Cleave: the player's punch hits every NPC in the cone (player-combat.js, the hits loop), so presses aimed at one foe also take CLEAVE of their damage
-// off the others. Live doormen pair: the second one was KO'd at t=0 in 4 of 6 mash runs, so 0.5 for a player who is not fighting them one at a time;
-// the careful bound is also checked at 0 (strictly one at a time).
-const CLEAVE = 0.5;
+// Cone: the player's punch hits every NPC in the cone (player-combat.js, the hits loop), so presses aimed at one foe also reach the others on CONE_SHARE of
+// the punches (geometry only). Live doormen pair: the second one was KO'd at t=0 in 4 of 6 mash runs, so 0.5 for a player who is not fighting them one at
+// a time; the careful bound is also checked at 0 (strictly one at a time). How much damage the others take is the glancing-hits rule's (slice combo): the
+// cycle sim's MASH_TARGET, MASH_NEIGHBOUR and READ_NEIGHBOUR (damage per landing over full), measured with the neighbour in the cone for CONE_SHARE.
+const { MASH_TARGET, MASH_NEIGHBOUR, READ_NEIGHBOUR } = neighbourValues();
 // The defence of a careful player (slice 7's own definition, section 3.3 of the plan): every telegraphed melee swing is parried half the time (no damage)
 // and blocked the rest (blockedDamage of block.damageScale, at least 1); rings are stepped out of. This is the owner's design (reading and blocking
 // is the intended play), so the careful bound models it. The no-defence ceilings do not.
@@ -1129,7 +1131,7 @@ function tideModel(x) {
         const scale = Math.min(1, maxAttackers / demand);
         return live.reduce((s, f) => s + scale * per(f), 0);
     }
-    function groupCost(ids, { careful = false, human = false, cleave = CLEAVE } = {}) {
+    function groupCost(ids, { careful = false, human = false, cleave = CONE_SHARE } = {}) {
         let foes = ids.map((id) => ({ id, hp: hostileOf(id).startHP || hostileOf(id).maxHP })).sort((a, b) => dpsOf(a.id) - dpsOf(b.id));
         let cost = 0;
         while (foes.length) {
@@ -1137,8 +1139,8 @@ function tideModel(x) {
             while (target.hp > 0) { // one press: all of them swing through it, then the combo hits the target and cleaves the rest
                 const d = COMBO[n % 3]; n++;
                 cost += rateOf(foes, careful, human) / 0.7;
-                target.hp -= d;
-                for (const o of foes.slice(1)) o.hp -= cleave * d;
+                target.hp -= d * ((careful || human) ? 1 : MASH_TARGET);
+                for (const o of foes.slice(1)) o.hp -= cleave * d * ((careful || human) ? READ_NEIGHBOUR : MASH_NEIGHBOUR);
             }
             foes = foes.filter((f) => f.hp > 0);
         }
@@ -1215,7 +1217,7 @@ test('worst-case arithmetic: no stage alone is a KO; the worst reachable run is 
     }
     assert.ok(Math.max(...ROUTES.filter((r) => r.dreamer.endsWith('stands')).map((r) => r.total)) > 100, 'and it is hard: every wave taken and nothing blocked on the stands tier is one KO');
     // Careful play (the plan's slice 7 definition: parry half, block the rest, step out of every ring) on every route stays under one bar, with the punch's
-    // cone taken at CLEAVE and also with the group killed strictly one at a time. Threshold unchanged at 100; only the model of careful play is the owner's
+    // cone taken at CONE_SHARE and also with the group killed strictly one at a time. Threshold unchanged at 100; only the model of careful play is the owner's
     // design (reading and blocking is the intended play) rather than a ring-dodging button-masher who never blocks.
     for (const r of ROUTES) {
         assert.ok(r.careful < 100, `${r.name}: careful ${r.careful.toFixed(1)} HP`);
@@ -1327,4 +1329,10 @@ test('read-human monitor: a player who parries 40 % and takes the rest sits near
     assert.ok(h(STAGES.sent) >= 4 && h(STAGES.sent) <= 16, `backfires ${h(STAGES.sent).toFixed(1)} (live 4 to 12)`);
     assert.ok(h(STAGES.deep) >= 15 && h(STAGES.deep) <= 35, `deep x3 ${h(STAGES.deep).toFixed(1)} (live 21 to 28)`);
     for (const r of ROUTES) assert.ok(r.human < 100, `${r.name}: read-human ${r.human.toFixed(1)} HP`);
+});
+
+test('the glancing rule\'s neighbour values from the cycle sim are sane (reader at least the closed-burst hand value, masher below the reader)', () => {
+    const v = neighbourValues();
+    assert.ok(v.READ_NEIGHBOUR >= (10 * 1 + 10 * 0.6 + 25 * 0.4) / 45 - 1e-9, `${v.READ_NEIGHBOUR}`);
+    assert.ok(v.MASH_NEIGHBOUR < v.READ_NEIGHBOUR && v.MASH_TARGET <= 1 && v.MASH_NEIGHBOUR < v.MASH_TARGET);
 });
