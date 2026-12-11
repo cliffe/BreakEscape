@@ -54,6 +54,7 @@ VAR recruiter_deal_decided = false
 VAR found_pipeline_list = false
 VAR debrief_played = false
 VAR recruiter_deal_confessed = false
+VAR recruiter_discussed = false // Synced scenario global: the player told HaX about the Recruiter's call (set by m05_phone_agent_0x99 topic_recruiter)
 VAR found_stand_down_email = false
 
 VAR player_name = "Agent 0x00"
@@ -760,9 +761,16 @@ Agent HaX: And you did it as one of ours. When this goes right, nobody hears abo
     -> entropy_revelation
 }
 
-Agent HaX: One more thing. Your report doesn't mention the Recruiter's call.
+{recruiter_discussed:
+    // Plain-bugs fix (PATTERN A2-M4): they spoke about the call; the report still leaves out what was said.
+    Agent HaX: One more thing. You told me she rang. You never told me what you said.
 
-Agent HaX: The phone logs do. Four minutes, from a TalentStack number, right after you named him.
+    Agent HaX: Four minutes, from a TalentStack number, right after you named him. Long enough to say yes.
+- else:
+    Agent HaX: One more thing. Your report doesn't mention the Recruiter's call.
+
+    Agent HaX: The phone logs do. Four minutes, from a TalentStack number, right after you named him.
+}
 
 + [She offered to keep me out of it for the list. I said yes.]
     ~ recruiter_deal_confessed = true
