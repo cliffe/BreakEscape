@@ -74,7 +74,7 @@ export function simulate(opts) {
   const cleaveShare = opts.cleaveShare ?? dial.cleaveShare;
   const maxAttackers = opts.maxAttackers ?? dial.maxAttackers;
   const foes = foeKeys.map((k, i) => makeFoe({ id: k, ...FOES[k] }, i, dial, opts));
-  const P = { hp: 0, isPunching: false, queued: false, timer: null, lastThrow: -1e9, lastKind: null, lastEnded: -1e9, comboStep: -1, thrownSeq: 0, carry: null, rec: null, landAt: null, n: 0, thrown: 0 };
+  const P = { hp: 0, isPunching: false, queued: false, timer: null, lastThrow: -1e9, lastKind: null, lastEnded: -1e9, comboStep: -1, thrownSeq: 0, armed: false, carry: null, rec: null, landAt: null, n: 0, thrown: 0 };
   const out = { timeMs: 0, hpTaken: 0, swingsLanded: 0, openHits: 0, glanceHits: 0, guardedHits: 0, resets: 0, landings: 0, glanceDamage: 0, fullDamage: 0, ko: false, punches: 0, ratioSum: 0, ratioN: 0, tSum: 0, tN: 0, nSum: 0, nN: 0 };
   const alive = () => foes.filter((f) => !f.dead);
   const recoveryOf = (kind) => (cfg.interactionModes[kind] || cfg.interactionModes.jab).cooldown;
@@ -115,6 +115,7 @@ export function simulate(opts) {
 
   function scheduleReply(f, count) {
     const delay = 150 + Math.floor(rng(seed, `reply${f.id}${f.count}`) * 200);
+    P.armed = true; // a block release (a parry or a block) arms the one lone credit
     reads.push({ at: t + delay, count });
   }
 
@@ -126,9 +127,10 @@ export function simulate(opts) {
     const recovery = P.lastKind ? recoveryOf(P.lastKind) : 0;
     if (t - P.lastThrow < recovery) { P.queued = true; scheduleTimer(P.lastThrow + recovery); return; }
     P.comboStep = step;
-    const lone = fromTimer && isLonePress(pressLog, P.thrownSeq, lonePressMs);
+    const lone = fromTimer && P.armed && isLonePress(pressLog, P.thrownSeq, lonePressMs);
     const fresh = queuedFresh ? true : (lone || (!fromTimer && !hadQueued));
     P.thrownSeq = pressSeq;
+    P.armed = kind === 'cross'; // one lone credit per combo: only the press after a cross or a block release
     const snapshotOpen = [];
     if (fresh) for (const f of alive()) if (isOpenNow(f, t)) snapshotOpen.push(f.id);
     let carryOpen = null;
@@ -140,11 +142,12 @@ export function simulate(opts) {
     P.isPunching = true; P.lastThrow = t; P.lastKind = kind; P.n++;
     P.landAt = t + PUNCH_LAND_MS + Math.floor(rng(seed, `jit${P.n}`) * (jitterMs + 1));
     P.kind = kind; out.punches++;
-    P.queued = fromTimer ? false : P.queued;
   }
   function scheduleTimer(at) { if (P.timer === null) P.timer = at; }
+  function notePress() { pressLog.push({ seq: ++pressSeq, t }); if (pressLog.length > 12) pressLog.shift(); }
+  // Mirrors PlayerCombat.attack(): a press while a punch plays is kept; finishPunch() schedules the timer, which throws it as queued.
   function press() {
-    pressLog.push({ seq: ++pressSeq, t }); if (pressLog.length > 12) pressLog.shift();
+    notePress();
     if (P.isPunching) { P.queued = true; return; }
     throwPunch(false);
   }
@@ -172,7 +175,7 @@ export function simulate(opts) {
       const split = cleaveSplit(closed);
       hits.forEach((f, i) => applyHit(f, kind, base, info.get(f.id), split, i === 0));
     }
-    if (P.queued) { P.queued = false; if (!P.timer) scheduleTimer(Math.max(t, P.lastThrow + recoveryOf(P.lastKind))); }
+    if (P.queued) scheduleTimer(Math.max(t, P.lastThrow + recoveryOf(P.lastKind))); // finishPunch: keep the queued press, the timer throws it
   }
 
   function applyHit(f, kind, base, info, split, isTarget = true) {
@@ -242,7 +245,7 @@ export function simulate(opts) {
       // the reader's and the blocker's reply: the remaining presses arrive while each punch plays, so they are queued, never fresh
       if (policy !== 'mash' && replyLeft > 0) {
         replyLeft--;
-        if (replyLeft > 0) { P.queued = true; scheduleTimer(Math.max(t, P.lastThrow + recoveryOf(P.lastKind))); }
+        if (replyLeft > 0) { notePress(); P.queued = true; scheduleTimer(Math.max(t, P.lastThrow + recoveryOf(P.lastKind))); }
       }
     }
     if (out.ko) break;

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { COMBAT_CONFIG } from '../../public/break_escape/js/config/combat-config.js';
-import { cell, GROUPS, CROWD_CLEAVE, SWING_MS } from './helpers/glancing-cycle-sim.mjs';
+import { cell, simulate, GROUPS, CROWD_CLEAVE, SWING_MS } from './helpers/glancing-cycle-sim.mjs';
 
 const RUNS = 120;
 const SINGLES = ['arena_brawler', 'arena_slugger', 'arena_guarded', 'crowd_one'];
@@ -28,11 +28,11 @@ test('G6a mash is no faster than 0.93 of read on the slugger, and lands more swi
   assert.ok(ratio('arena_slugger', 'mash') >= 0.93, `slugger ${ratio('arena_slugger', 'mash')}`);
   assert.ok(run('arena_brawler', { policy: 'mash' }).swingsLanded - run('arena_brawler', { policy: 'read' }).swingsLanded >= 2);
 });
-test('G6a brawler: mash time over read time at least 0.93', { todo: 'sim 0.925 (mash 7.3 s, read 7.8 s); 0.944 with the hard scales [1, 0.5, 0.3, 0.2]' }, () => {
+test('G6a brawler: mash time over read time at least 0.93', { todo: 'sim 0.920 with the engine\'s queue (mash 7.2 s, read 7.9 s; 0.925 with the old queue)' }, () => {
   assert.ok(ratio('arena_brawler', 'mash') >= 0.93, `brawler ${ratio('arena_brawler', 'mash')}`);
 });
 
-test('G6b mash damage per landing over full on the brawler at most 0.6', { todo: 'sim 0.83: about 48% of mash punches land inside the punish window, so they are open' }, () => {
+test('G6b mash damage per landing over full on the brawler at most 0.6', { todo: 'sim 0.72 with the engine\'s queue (0.83 before); open share of landed mash punches 0.37, from the punish window and the stagger/riposte hits' }, () => {
   assert.ok(run('arena_brawler', { policy: 'mash' }).perLandingOverFull <= 0.6);
 });
 test('G6b mash does pay: a glancing run costs the masher damage per landing', () => {
@@ -83,20 +83,30 @@ test('G6h chain gap bounds: cross cooldown + 100 at least, 1350 at most', () => 
 test('G6h a chain gap of 1000 makes brawler mash faster than at the shipped gap', () => {
   assert.ok(run('arena_brawler', { policy: 'mash', chainGapMs: 1000 }).timeMs < run('arena_brawler', { policy: 'mash' }).timeMs);
 });
-test('G6h a gap of 1000 is at least 25% faster', { todo: 'sim 8 to 10%: open hits cover half the punches, so fewer chain resets matter less' }, () => {
+test('G6h a gap of 1000 is at least 25% faster', { todo: 'sim 5% (0.95 of the shipped gap) with the engine\'s queue: open hits cover over a third of the punches, so fewer chain resets matter less' }, () => {
   assert.ok(run('arena_brawler', { policy: 'mash', chainGapMs: 1000 }).timeMs <= 0.75 * run('arena_brawler', { policy: 'mash' }).timeMs);
 });
 
-test('G6i the fresh rule: a sim that treats queued presses as fresh makes brawler mash under 9.5 s', { todo: 'sim 7.2 s against 7.3 s: queued presses already land open inside the window, so the flag changes nothing here' }, () => {
+test('G6i the fresh rule: a sim that treats queued presses as fresh makes brawler mash under 9.5 s (sim 7.15 s; the real mash is 7.2 s too with the engine\'s queue, so this only guards a sim that queues worse)', () => {
   assert.ok(run('arena_brawler', { policy: 'mash', queuedFresh: true }).timeMs < 9500);
 });
 
-test('G6j the lone-press rule (dial lonePressMs 400) leaves mash numbers alone: within 3% of the rule off on every foe, at 140 and 333 ms', () => {
+test('G6j the lone-press rule (dial lonePressMs 400) leaves mash numbers alone: within 3% of the rule off on every foe, at 140, 333, 420, 450 and 500 ms', () => {
   for (const k of ALL) {
-    for (const mashMs of [140, 333]) {
+    for (const mashMs of [140, 333, 420, 450, 500]) {
       const on = run(k, { policy: 'mash', mashMs, lonePressMs: 400 }), off = run(k, { policy: 'mash', mashMs, lonePressMs: 0 });
       assert.ok(Math.abs(on.timeMs / off.timeMs - 1) <= 0.03, `${k} ${mashMs}: ${on.timeMs} vs ${off.timeMs}`);
       assert.ok(Math.abs(on.hpTaken - off.hpTaken) <= 2, `${k} ${mashMs} hp: ${on.hpTaken} vs ${off.hpTaken}`);
     }
+  }
+});
+
+test('G6j the sim\'s masher queues like the engine: fresh punches are a small share of a 140 ms mash', () => {
+  for (const k of ['arena_brawler', 'arena_slugger', 'crowd_pair']) {
+    let fresh = 0, n = 0;
+    for (let seed = 0; seed < 20; seed++) {
+      simulate({ foes: GROUPS[k], ...crowd(k), policy: 'mash', mashMs: 140, seed, trace: (e) => { n++; if (e.fresh) fresh++; } });
+    }
+    assert.ok(n > 0 && fresh / n <= 0.2, `${k}: ${fresh} fresh of ${n}`);
   }
 });

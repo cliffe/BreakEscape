@@ -23,7 +23,9 @@
   "staggerMs": 700,
   "guardReactivity": null,
   "guardBreakAt": null,
-  "restMs": null
+  "restMs": null,
+  "openAfterSwingMs": null,
+  "glanceFloor": null
  },
  "scenarios": {
   "biometric_breach": {
@@ -762,7 +764,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_l_oduya": {
      "chaseSpeed": 90,
@@ -787,7 +791,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_l_wrona": {
      "chaseSpeed": 90,
@@ -812,7 +818,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_l_quayle": {
      "chaseSpeed": 90,
@@ -837,7 +845,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_l_hargreaves": {
      "chaseSpeed": 90,
@@ -862,7 +872,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_l_robed_doorman_1": {
      "chaseSpeed": 100,
@@ -887,7 +899,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 2350
+     "restMs": 2350,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_l_robed_doorman_2": {
      "chaseSpeed": 100,
@@ -912,7 +926,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 2350
+     "restMs": 2350,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_l_robed_figure_1": {
      "chaseSpeed": 100,
@@ -937,7 +953,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 2350
+     "restMs": 2350,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_l_robed_figure_2": {
      "chaseSpeed": 100,
@@ -962,7 +980,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 2350
+     "restMs": 2350,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_l_backfire_a": {
      "chaseSpeed": 100,
@@ -987,7 +1007,9 @@
      "staggerMs": 900,
      "guardReactivity": 1,
      "guardBreakAt": 50,
-     "restMs": 1600
+     "restMs": 1600,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_l_backfire_b": {
      "chaseSpeed": 100,
@@ -1012,7 +1034,9 @@
      "staggerMs": 900,
      "guardReactivity": 1,
      "guardBreakAt": 50,
-     "restMs": 1600
+     "restMs": 1600,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_l_deep_1": {
      "chaseSpeed": 100,
@@ -1037,7 +1061,9 @@
      "staggerMs": 1000,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 1850
+     "restMs": 1850,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_l_deep_2": {
      "chaseSpeed": 100,
@@ -1062,7 +1088,9 @@
      "staggerMs": 1000,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 1850
+     "restMs": 1850,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_l_deep_3": {
      "chaseSpeed": 100,
@@ -1087,7 +1115,9 @@
      "staggerMs": 1000,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 1850
+     "restMs": 1850,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_l_manifest_dim": {
      "chaseSpeed": 110,
@@ -1113,6 +1143,8 @@
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
      "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null,
      "areaAttack": {
       "radius": 2,
       "windUpMs": 2000,
@@ -1146,6 +1178,8 @@
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
      "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null,
      "areaAttack": {
       "radius": 2,
       "windUpMs": 2000,
@@ -1179,6 +1213,8 @@
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
      "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null,
      "areaAttack": {
       "radius": 2,
       "windUpMs": 2000,
@@ -1212,6 +1248,8 @@
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
      "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null,
      "areaAttack": {
       "radius": 2,
       "windUpMs": 2000,
@@ -1373,7 +1411,9 @@
      "staggerMs": 700,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 900,
+     "glanceFloor": null
     },
     "fatima_begum": {
      "chaseSpeed": 145,
@@ -1398,7 +1438,9 @@
      "staggerMs": 400,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 400
+     "restMs": 400,
+     "openAfterSwingMs": 900,
+     "glanceFloor": null
     },
     "graham_whitfield": {
      "chaseSpeed": 145,
@@ -1423,7 +1465,9 @@
      "staggerMs": 400,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 400
+     "restMs": 400,
+     "openAfterSwingMs": 900,
+     "glanceFloor": null
     },
     "derek_lawson": {
      "chaseSpeed": 145,
@@ -1448,7 +1492,9 @@
      "staggerMs": 900,
      "guardReactivity": 0,
      "guardBreakAt": 50,
-     "restMs": 1800
+     "restMs": 1800,
+     "openAfterSwingMs": 900,
+     "glanceFloor": null
     },
     "kevin_park": {
      "chaseSpeed": 145,
@@ -1473,7 +1519,9 @@
      "staggerMs": 1000,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 950
+     "restMs": 950,
+     "openAfterSwingMs": 900,
+     "glanceFloor": null
     },
     "maya_chen": {
      "chaseSpeed": 145,
@@ -1498,7 +1546,9 @@
      "staggerMs": 400,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 400
+     "restMs": 400,
+     "openAfterSwingMs": 900,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -1533,7 +1583,9 @@
      "staggerMs": 700,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 900,
+     "glanceFloor": null
     },
     "hodan_warsame": {
      "chaseSpeed": 145,
@@ -1558,7 +1610,9 @@
      "staggerMs": 700,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 900,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -1608,7 +1662,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "yusuf_demir": {
      "chaseSpeed": 145,
@@ -1633,7 +1689,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "terry_mott": {
      "chaseSpeed": 100,
@@ -1658,7 +1716,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -1699,7 +1759,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ibrahim_diallo": {
      "chaseSpeed": 100,
@@ -1724,7 +1786,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "joanne_pell": {
      "chaseSpeed": 100,
@@ -1749,7 +1813,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "operative_cipher": {
      "chaseSpeed": 110,
@@ -1774,7 +1840,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "operative_relay": {
      "chaseSpeed": 100,
@@ -1799,7 +1867,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "voltage": {
      "chaseSpeed": 145,
@@ -1824,7 +1894,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "operative_static": {
      "chaseSpeed": 130,
@@ -1849,7 +1921,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -1888,7 +1962,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "niamh_doherty": {
      "chaseSpeed": 145,
@@ -1913,7 +1989,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "bernadette_lyons": {
      "chaseSpeed": 145,
@@ -1938,7 +2016,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "david_torres": {
      "chaseSpeed": 75,
@@ -1963,7 +2043,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 1750
+     "restMs": 1750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -2006,7 +2088,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "lerato_dlamini": {
      "chaseSpeed": 145,
@@ -2031,7 +2115,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "tomasz_wisniewski": {
      "chaseSpeed": 145,
@@ -2056,7 +2142,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "satoshi_minder": {
      "chaseSpeed": 75,
@@ -2081,7 +2169,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -2122,7 +2212,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "adaeze_okafor": {
      "chaseSpeed": 145,
@@ -2147,7 +2239,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "gwen_pritchard": {
      "chaseSpeed": 145,
@@ -2172,7 +2266,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "james_mercer": {
      "chaseSpeed": 70,
@@ -2197,7 +2293,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "thomas_park": {
      "chaseSpeed": 80,
@@ -2222,7 +2320,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -2259,7 +2359,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "director_netherton": {
      "chaseSpeed": 75,
@@ -2284,7 +2386,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "agent_vector": {
      "chaseSpeed": 70,
@@ -2309,7 +2413,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "background_analyst": {
      "chaseSpeed": 70,
@@ -2334,7 +2440,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "julian_sallow": {
      "chaseSpeed": 70,
@@ -2359,7 +2467,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "agnieszka_duda": {
      "chaseSpeed": 70,
@@ -2384,7 +2494,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "agent_phantom": {
      "chaseSpeed": 90,
@@ -2409,7 +2521,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "agent_nightshade": {
      "chaseSpeed": 100,
@@ -2434,7 +2548,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "nightshade_confrontation": {
      "chaseSpeed": 100,
@@ -2459,7 +2575,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "agent_0x99_person": {
      "chaseSpeed": 70,
@@ -2484,7 +2602,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "background_agent": {
      "chaseSpeed": 80,
@@ -2509,7 +2629,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -2544,7 +2666,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "old_coyote": {
      "chaseSpeed": 90,
@@ -2569,7 +2693,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "archive_guard": {
      "chaseSpeed": 85,
@@ -2594,7 +2720,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "jesse_tran": {
      "chaseSpeed": 90,
@@ -2619,7 +2747,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "sorensen": {
      "chaseSpeed": 60,
@@ -2644,7 +2774,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -2692,7 +2824,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "arakawa_blast": {
      "chaseSpeed": 120,
@@ -2717,7 +2851,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "minder_blast": {
      "chaseSpeed": 120,
@@ -2742,7 +2878,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "vector_post": {
      "chaseSpeed": 120,
@@ -2767,7 +2905,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "phantom_post": {
      "chaseSpeed": 120,
@@ -2792,7 +2932,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "minder_post": {
      "chaseSpeed": 120,
@@ -2817,7 +2959,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "darren_price": {
      "chaseSpeed": 145,
@@ -2842,7 +2986,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "sofia_marchetti": {
      "chaseSpeed": 145,
@@ -2867,7 +3013,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "tunnel_guard": {
      "chaseSpeed": 130,
@@ -2892,7 +3040,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "tunnel_guard_kettle": {
      "chaseSpeed": 130,
@@ -2917,7 +3067,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "duty_guard": {
      "chaseSpeed": 135,
@@ -2942,7 +3094,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "duty_guard_b": {
      "chaseSpeed": 130,
@@ -2967,7 +3121,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "vector_so": {
      "chaseSpeed": 120,
@@ -2992,7 +3148,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "kowalczyk_so": {
      "chaseSpeed": 120,
@@ -3017,7 +3175,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "arakawa_so": {
      "chaseSpeed": 120,
@@ -3042,7 +3202,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "quintero_so": {
      "chaseSpeed": 120,
@@ -3067,7 +3229,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "imran": {
      "chaseSpeed": 120,
@@ -3092,7 +3256,9 @@
      "staggerMs": 400,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 1000
+     "restMs": 1000,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "imran_watched": {
      "chaseSpeed": 120,
@@ -3117,7 +3283,9 @@
      "staggerMs": 400,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 1000
+     "restMs": 1000,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "gary_consultant": {
      "chaseSpeed": 110,
@@ -3142,7 +3310,9 @@
      "staggerMs": 400,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 1000
+     "restMs": 1000,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "gary_tech": {
      "chaseSpeed": 110,
@@ -3167,7 +3337,9 @@
      "staggerMs": 400,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 1000
+     "restMs": 1000,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "workshop_guard": {
      "chaseSpeed": 130,
@@ -3192,7 +3364,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "kowalczyk_ws": {
      "chaseSpeed": 120,
@@ -3217,7 +3391,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "arakawa_ws": {
      "chaseSpeed": 120,
@@ -3242,7 +3418,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "quintero_ws": {
      "chaseSpeed": 120,
@@ -3267,7 +3445,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "wendell": {
      "chaseSpeed": 90,
@@ -3292,7 +3472,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "wendell_far": {
      "chaseSpeed": 90,
@@ -3317,7 +3499,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "voltage_power": {
      "chaseSpeed": 140,
@@ -3342,7 +3526,9 @@
      "staggerMs": 900,
      "guardReactivity": 1,
      "guardBreakAt": 50,
-     "restMs": 1600
+     "restMs": 1600,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "static_power": {
      "chaseSpeed": 135,
@@ -3367,7 +3553,9 @@
      "staggerMs": 1000,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 400
+     "restMs": 400,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "kowalczyk_pr": {
      "chaseSpeed": 120,
@@ -3392,7 +3580,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "arakawa_pr": {
      "chaseSpeed": 120,
@@ -3417,7 +3607,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "quintero_pr": {
      "chaseSpeed": 120,
@@ -3442,7 +3634,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "asante": {
      "chaseSpeed": 110,
@@ -3467,7 +3661,9 @@
      "staggerMs": 400,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 1000
+     "restMs": 1000,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "mercer": {
      "chaseSpeed": 125,
@@ -3492,7 +3688,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "hall_guard_a": {
      "chaseSpeed": 135,
@@ -3517,7 +3715,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "hall_guard_b": {
      "chaseSpeed": 135,
@@ -3542,7 +3742,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "kowalczyk_hall": {
      "chaseSpeed": 120,
@@ -3567,7 +3769,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "arakawa_hall": {
      "chaseSpeed": 120,
@@ -3592,7 +3796,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "quintero_hall": {
      "chaseSpeed": 120,
@@ -3617,7 +3823,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "victoria_gallery": {
      "chaseSpeed": 120,
@@ -3642,7 +3850,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "victoria_threat": {
      "chaseSpeed": 125,
@@ -3667,7 +3877,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "vos": {
      "chaseSpeed": 110,
@@ -3692,7 +3904,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "lock_guard": {
      "chaseSpeed": 125,
@@ -3717,7 +3931,9 @@
      "staggerMs": 1000,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 400
+     "restMs": 400,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "monitor_guard": {
      "chaseSpeed": 130,
@@ -3742,7 +3958,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "farah_guard": {
      "chaseSpeed": 130,
@@ -3767,7 +3985,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "reinforcement_a": {
      "chaseSpeed": 140,
@@ -3792,7 +4012,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "reinforcement_b": {
      "chaseSpeed": 140,
@@ -3817,7 +4039,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "quintero_lock": {
      "chaseSpeed": 120,
@@ -3842,7 +4066,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "minder_lock": {
      "chaseSpeed": 120,
@@ -3867,7 +4093,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "quintero_core": {
      "chaseSpeed": 120,
@@ -3892,7 +4120,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -4078,7 +4308,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "sc2_role_acolyte_2": {
      "chaseSpeed": 145,
@@ -4103,7 +4335,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "sc2_role_lamplighter": {
      "chaseSpeed": 130,
@@ -4128,7 +4362,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -4166,7 +4402,9 @@
      "staggerMs": 900,
      "guardReactivity": 1,
      "guardBreakAt": 50,
-     "restMs": 1600
+     "restMs": 1600,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -4199,7 +4437,9 @@
      "staggerMs": 900,
      "guardReactivity": 1,
      "guardBreakAt": 50,
-     "restMs": 1600
+     "restMs": 1600,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -4701,7 +4941,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "arena_guarded": {
      "chaseSpeed": 145,
@@ -4726,7 +4968,9 @@
      "staggerMs": 900,
      "guardReactivity": 1,
      "guardBreakAt": 50,
-     "restMs": 1800
+     "restMs": 1800,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "arena_slugger": {
      "chaseSpeed": 145,
@@ -4751,7 +4995,9 @@
      "staggerMs": 1000,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 950
+     "restMs": 950,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "arena_cower": {
      "chaseSpeed": 145,
@@ -4776,7 +5022,9 @@
      "staggerMs": 400,
      "guardReactivity": 0,
      "guardBreakAt": 30,
-     "restMs": 400
+     "restMs": 400,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": []
@@ -4807,7 +5055,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 1950
+     "restMs": 1950,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "door_guard_b": {
      "chaseSpeed": 145,
@@ -4832,7 +5082,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 1950
+     "restMs": 1950,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": []
@@ -4929,7 +5181,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "standdown_guard": {
      "chaseSpeed": 60,
@@ -4954,7 +5208,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "reserve_guard": {
      "chaseSpeed": 60,
@@ -4979,7 +5235,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "post_guard": {
      "chaseSpeed": 1,
@@ -5004,7 +5262,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "day_guard": {
      "chaseSpeed": 60,
@@ -5029,7 +5289,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -5091,7 +5353,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "yusuf_demir": {
      "chaseSpeed": 145,
@@ -5116,7 +5380,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "terry_mott": {
      "chaseSpeed": 100,
@@ -5141,7 +5407,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -5202,7 +5470,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -5335,7 +5605,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -5541,7 +5813,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -5734,7 +6008,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_a_lookout": {
      "chaseSpeed": 145,
@@ -5759,7 +6035,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_a_acolyte": {
      "chaseSpeed": 145,
@@ -5784,7 +6062,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     },
     "ded_a_warden": {
      "chaseSpeed": 130,
@@ -5809,7 +6089,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [
@@ -5885,7 +6167,9 @@
      "staggerMs": 700,
      "guardReactivity": 0.5,
      "guardBreakAt": 30,
-     "restMs": 750
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
    "defaultNpcs": [

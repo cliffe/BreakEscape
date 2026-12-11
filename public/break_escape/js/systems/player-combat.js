@@ -116,6 +116,7 @@ export class PlayerCombat {
     this.pressLog = [];
     this.pressSeq = 0;
     this.thrownSeq = 0;
+    this.loneArmed = false; // set by a cross and by a block release, spent by the next throw (the lone-press rule's one credit per combo)
     this.isBlocking = false;
     // Parry (slice 4): the last fresh block press, the miss lock, and the guard strain meter
     this.blockPress = null;       // { at, source, canParry, used } (scene time); latched whether or not Q is still held
@@ -126,7 +127,7 @@ export class PlayerCombat {
     this.stunUntil = 0;
     // R3 m2: a KO or a fight starting begins with a clean lock. A reload (respawn, room change) builds a fresh PlayerCombat, so this
     // covers the in-page cases. Stale instances ignore the events.
-    window.eventDispatcher?.on?.('player_ko', () => { if (window.playerCombat === this) { this.clearParryLock(); this.comboCarry = null; } });
+    window.eventDispatcher?.on?.('player_ko', () => { if (window.playerCombat === this) { this.clearParryLock(); this.comboCarry = null; this.loneArmed = false; this.dropQueuedPress(); } });
     window.eventDispatcher?.on?.('npc_hostile_state_changed', (d) => { if (d?.isHostile && !d.restored && window.playerCombat === this) this.clearParryLock(); });
 
     console.log('✅ Player combat system initialized');
@@ -217,9 +218,11 @@ export class PlayerCombat {
     // From here this call really throws (the call that only queued a press returned above), so only it sets, clears or spends the carry.
     // A fresh press is a real press that throws at once (not from the queued-press timer, nothing already queued), or a queued press
     // that is a lone deliberate press (isLonePress: a touch player's early reply tap, not a mash).
-    const lone = queued && isLonePress(this.pressLog, this.thrownSeq, this.lonePressMs());
+    const lone = queued && this.loneArmed && isLonePress(this.pressLog, this.thrownSeq, this.lonePressMs());
     this.pendingThrow = this.makeThrow(step, lone || (!queued && !hadQueuedPress));
     this.thrownSeq = this.pressSeq;
+    // one lone credit per combo: only the press after a cross or a block release can use it (it is spent by every throw)
+    this.loneArmed = kind === 'cross';
     const thrown = this.punch(kind);
     if (!thrown) this.pendingThrow = null;
     if (thrown && window.getTutorialManager) window.getTutorialManager().notifyAttackedInCombatMode();
@@ -234,9 +237,15 @@ export class PlayerCombat {
       this._queuedTimer = null;
       if (this.queuedPress && !this.isPunching) {
         this.queuedPress = false;
-        this.attack(undefined, { queued: true });
+        if (!this.attack(undefined, { queued: true })) this.dropQueuedPress(); // dropped (paused, blocking, stunned): forget the press
       }
     });
+  }
+
+  /** A queued press is discarded (a block, a guard break, a paused timer): take the presses still waiting out of the log so they do not count against the next lone reply. */
+  dropQueuedPress() {
+    this.queuedPress = false;
+    this.pressLog = this.pressLog.filter((e) => e.seq <= this.thrownSeq);
   }
 
   /** Log one real press (the queued-press timer's own call is not a press). */
@@ -371,7 +380,7 @@ export class PlayerCombat {
     window.seating?.standUp(); // so does blocking
     this.settleStrain();
     this.isBlocking = true;
-    this.queuedPress = false;
+    this.dropQueuedPress();
     window.cancelClickToMove?.();
     window.player.body?.setVelocity(0, 0);
     window.player.isMoving = false;
@@ -484,7 +493,7 @@ export class PlayerCombat {
     const ms = COMBAT_CONFIG.block.guardBreakStunMs;
     this.stunUntil = this.now() + ms;
     this.endBlock();
-    this.queuedPress = false;
+    this.dropQueuedPress();
     const sprite = window.player;
     sprite?.setTint?.(0x888888);
     this.scene?.time?.delayedCall?.(ms, () => { if (window.player && this.now() >= this.stunUntil) window.player.clearTint?.(); });
@@ -497,6 +506,7 @@ export class PlayerCombat {
     if (!this.isBlocking) return false;
     this.settleStrain(); // what was held until now does not drain
     this.isBlocking = false;
+    this.loneArmed = true; // the press that follows a block release may be a lone reply
     const player = window.player;
     if (player?.anims && !window.playerHealth?.isKO?.()) {
       const idleKey = `idle-${player.lastDirection || 'down'}`;
@@ -1066,18 +1076,19 @@ export class PlayerCombat {
     // Open hits and glancing hits (glancing-hits.js): only a punch decided by checkForHits (info) on an authored hostile foe.
     // A guarded hit keeps its own scale and does not advance the chain; an open or forced-open hit keeps the chain alive.
     let glanced = false;
-    let chainBefore = 0;
+    let flashDue = false;
     const hostileState = window.npcHostileSystem?.getState?.(npcId);
     if (authored && info && hostileState?.isHostile) {
       const cfg = window.npcBehaviorManager?.getBehavior?.(npcId)?.config?.hostile;
       const floor = typeof cfg?.glanceFloor === 'number' && cfg.glanceFloor > 0 ? cfg.glanceFloor : null;
-      const ruleOn = window.gameScenario?.combat?.glancingHits !== false && !(floor !== null && floor >= 1);
+      const ruleOn = window.gameScenario?.combat?.glancingHits !== false && window.__test?.combat?.glancingRuleOff !== true && !(floor !== null && floor >= 1);
       const open = info.open || riposte || doubled;
       if (guarded) {
         npcCombat.landedChain(npcId, { advances: false });
         npcCombat.countGlance(npcId, 'guardedHits');
       } else if (open || !ruleOn) {
-        chainBefore = npcCombat.landedChain(npcId, { advances: false });
+        npcCombat.landedChain(npcId, { advances: false });
+        flashDue = npcCombat.takeFlash(npcId);
         if (ruleOn) npcCombat.countGlance(npcId, 'openHits');
         if (armoured) npcCombat.countGlance(npcId, 'windupHits');
       } else {
@@ -1170,7 +1181,7 @@ export class PlayerCombat {
         window.damageNumbers.show(npcSprite.x, npcSprite.y - 30 - overheadLift(npcSprite), damage, glanced ? 'glance' : 'damage');
       }
       // The first open hit after a run of two or more glancing hits: one white flash
-      if (!glanced && chainBefore >= 2 && npcSprite && window.spriteEffects) window.spriteEffects.flashTint(npcSprite, 0xffffff, 120);
+      if (!glanced && flashDue && npcSprite && window.spriteEffects) window.spriteEffects.flashTint(npcSprite, 0xffffff, 120);
     }
 
     // Knockback (only if NPC is not KO, nor armoured, nor holding its swing). It starts when the hit-stop ends,

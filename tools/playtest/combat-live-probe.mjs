@@ -10,7 +10,7 @@
 //
 //   node tools/playtest/combat-live-probe.mjs --port 3742 --games <file> \
 //     [--npcs arena_brawler,arena_guarded,arena_slugger,arena_cower] \
-//     [--policies mash,mash-approach,stand,block-hold,read,read-human,q-mash] [--runs 3] [--out <json>] [--sprite <key>]
+//     [--policies mash,mash-approach,stand,block-hold,read,read-human,q-mash] [--runs 3] [--out <json>] [--sprite <key>] [--rule-off] [--jitter-ms <n>]
 //
 // BE_SPRITE: games are made with BE_SPRITE=<key> (new-game.sh pins it on the game's own row); pass the same
 // key as --sprite so the output records it, and the probe runs tools/playtest/restore-sprite.sh for every
@@ -55,6 +55,12 @@ const makeHostileAll = process.argv.includes('--make-hostile-all'); // turn the 
 const punchTouch = process.argv.includes('--punch-touch');       // with --touch: F becomes a CDP tap on the Punch button (press 60 ms, release), the way a phone player throws it
 const mashMs = Number(arg('mash-ms', '140'));                    // mash and mash-approach press period (ms): 143 is a fast keyboard masher, 333 a phone masher
 const maxMs = Number(arg('max-ms', '60000'));
+const ruleOff = process.argv.includes('--rule-off');   // turn glancing hits off for each game through the test bridge (window.__test.combat.setGlancingRuleOff), for a G3 rule-off baseline
+// --jitter-ms <n>: every policy press gap gets a seeded random offset of up to +/- n ms (seeded by run, policy, npc and the game's position in the batch), so repeated live runs are not byte-identical
+const jitterMs = Math.max(0, Number(arg('jitter-ms', '0')) || 0);
+let jitState = 1;
+const seedJitter = (key) => { let h = 2166136261; for (const ch of String(key)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); jitState = (h >>> 0) || 1; };
+const jit = () => { if (!jitterMs) return 0; jitState = (jitState + 0x6D2B79F5) >>> 0; let t = jitState; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); const u = ((t ^ (t >>> 14)) >>> 0) / 4294967296; return Math.round((u * 2 - 1) * jitterMs); };
 const traceFile = arg('trace', null);                  // write one row per loop (time, distance, phase, rest, push cooldown, keys) for the first fight of each cell
 const traceRows = [];
 const cueTraceFile = arg('cue-trace', null);           // write per-frame cue/landing rows (scene time, cue, time to landing, anim time scale) and every parry decision, for the first fight of each cell
@@ -104,6 +110,7 @@ async function openGame() {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(1000);
   }
+  if (ruleOff) console.error('rule-off', JSON.stringify(await page.evaluate(() => window.__test.combat.setGlancingRuleOff?.(true))));
   const th = await page.evaluate(() => window.__test.throttleFps?.(20));
   if (!th?.ok) console.error('throttleFps failed:', JSON.stringify(th));
   lastThrottle = th;
@@ -274,6 +281,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   let kite = null, lastLandedAt = Date.now(), nextFace = 0; let adjacentMs = 0, lastTick = t0, lastNpcHp = first.nHp, adjacentSeen = false;
   const shots = {}; let shotParried = 0; let tapped = null, tapDueAt = 0, guessed = null; const lats = []; let wasSeen = false, blocking = false, qUpAt = 0, comboLeft = 0, nextF = 0, wasAttacking = false, recoveryAt = 0;
   const ADJ = 28;
+  seedJitter(`${run}|${policy}|${npcId}|${usedGames.length}`);
   for (;;) {
     const now = Date.now();
     const s = await look(npcId);
@@ -315,7 +323,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
         if (now >= kite.outUntil && !attacking && (dist >= 70 || adj)) kite.mode = 'in'; // a chasing brawler stays on top of the player, so a finished swing is also the cue to punch
       } else {
         await setHeld(adj ? new Set() : steer(s, ADJ));
-        if (adj && !attacking && now >= nextF) { nextF = now + 140; await pressF(); kite.mode = 'out'; kite.punchedAt = now; kite.outUntil = now + 1200; kite.punches = (kite.punches || 0) + 1; }
+        if (adj && !attacking && now >= nextF) { nextF = now + jit() + 140; await pressF(); kite.mode = 'out'; kite.punchedAt = now; kite.outUntil = now + 1200; kite.punches = (kite.punches || 0) + 1; }
       }
     } else if (policy === 'retreat') {
       // No punches: back away from the NPC while it is within 110 px, otherwise wait (records what a retreating player takes)
@@ -325,24 +333,24 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
       await setHeld(want);
     } else await setHeld(approaching ? steer(s, ADJ) : new Set());
 
-    if (policy === 'mash') { if (adjacentSeen) { if (now >= nextF) { nextF = now + mashMs; await pressF(); } } }
-    else if (policy === 'mash-approach') { if (now >= nextF) { nextF = now + mashMs; await pressF(); } }
+    if (policy === 'mash') { if (adjacentSeen) { if (now >= nextF) { nextF = now + jit() + mashMs; await pressF(); } } }
+    else if (policy === 'mash-approach') { if (now >= nextF) { nextF = now + jit() + mashMs; await pressF(); } }
     else if (policy === 'early-reply') {
       // The early tap of a touch player (plan G4 note): jab, jab, cross at the combo's own pace (450 ms), then a reply tap 250 ms after the cross press,
       // while the cross cooldown (1100 ms) still runs, so the press only queues and the timer throws it (never fresh). Then wait out 1700 ms and repeat.
       // press log: window.__pw.presses / throws (queued or fresh, and when the swing really started)
       if (adj && now >= nextF) {
         comboLeft = comboLeft > 0 ? comboLeft - 1 : 3;
-        if (comboLeft === 3) { nextF = now + 450; }
-        else if (comboLeft === 2) { nextF = now + 450; }
-        else if (comboLeft === 1) { nextF = now + 250; }
-        else { nextF = now + 1700; }
+        if (comboLeft === 3) { nextF = now + jit() + 450; }
+        else if (comboLeft === 2) { nextF = now + jit() + 450; }
+        else if (comboLeft === 1) { nextF = now + jit() + 250; }
+        else { nextF = now + jit() + 1700; }
         await pressF();
       }
     }
     else if (policy === 'combo') {
       // jab, jab, cross at the combo's own pace (450 ms apart), then a pause, whenever adjacent: the cross that breaks a guard
-      if (adj && now >= nextF) { comboLeft = comboLeft > 0 ? comboLeft - 1 : 2; nextF = now + (comboLeft === 0 ? 1100 : 450); await pressF(); }
+      if (adj && now >= nextF) { comboLeft = comboLeft > 0 ? comboLeft - 1 : 2; nextF = now + jit() + (comboLeft === 0 ? 1100 : 450); await pressF(); }
     }
     else if (policy === 'read' || policy === 'read-human' || policy === 'guess-early' || policy === 'read-punch') {
       // Slice 4: tap Q on the white step (read: at once, the ceiling; read-human and guess-early: a human latency after it), then throw
@@ -359,13 +367,13 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
         if (s.pn >= tapDueAt - 20) { tapped = s.recId; tapDueAt = 0; await tapQ(80); if (policy === 'read-punch') setTimeout(() => pressF().catch(() => {}), 150); } // read-punch: a punch into the swing 150 ms after the tap, a hit-stop between the cue and the landing // 20 ms: the key goes down about one round trip after the check
       }
       if (attacking && !wasAttacking) comboLeft = 0;
-      if (!attacking && wasAttacking) { comboLeft = 3; nextF = now + 100; }
-      if (!attacking && !qDown && adj && comboLeft > 0 && now >= nextF) { comboLeft--; nextF = now + 300; await pressF(); }
+      if (!attacking && wasAttacking) { comboLeft = 3; nextF = now + jit() + 100; }
+      if (!attacking && !qDown && adj && comboLeft > 0 && now >= nextF) { comboLeft--; nextF = now + jit() + 300; await pressF(); }
     }
     else if (policy === 'q-mash' || policy === 'q-mash-slow' || policy === 'q-mash-steady') {
       // q-mash: Q down 100 ms, up 50 ms, with F in each gap, every 150 ms; q-mash-slow every 700 ms; q-mash-steady every --tap-ms (just over the top lock step)
       const period = policy === 'q-mash' ? 150 : policy === 'q-mash-slow' ? 700 : tapMs;
-      if (adj && now >= nextF) { nextF = now + period; await tapQ(100); setTimeout(() => pressF().catch(() => {}), 120); }
+      if (adj && now >= nextF) { nextF = now + jit() + period; await tapQ(100); setTimeout(() => pressF().catch(() => {}), 120); }
     }
     else if (policy === 'q-hold') {
       // Hold block from the moment of arrival and never lower it: the guard breaks on the fourth 30-damage swing
@@ -378,16 +386,16 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
       if (blocking && !attacking && wasAttacking) { qUpAt = now + 100; }
       if (blocking && !attacking && qUpAt && now >= qUpAt) {
         await blockUp(); blocking = false; qUpAt = 0;
-        comboLeft = policy === 'block-combo' ? 3 : 2; nextF = now + 100;
+        comboLeft = policy === 'block-combo' ? 3 : 2; nextF = now + jit() + 100;
       }
       if (!blocking && !attacking && adj && comboLeft > 0 && now >= nextF) {
-        comboLeft--; nextF = now + 260; await pressF();
+        comboLeft--; nextF = now + jit() + 260; await pressF();
       }
       // Adjacent and idle with no combo left (a NPC that has stopped swinging): jab every 700 ms, so a stall is never a policy artefact
       // block-combo waits for the foe's first swing (or 6 s) before the stall jab: a jab thrown at a closed foe before any block is a probe artefact
       // (the live proof showed exactly one glancing punch per run, the opening jab), not a post-block punch
       const stallOk = policy !== 'block-combo' || res.swingsSeen > 0 || now - t0 > 6000;
-      if (!blocking && !attacking && adj && comboLeft === 0 && now >= nextF && stallOk) { nextF = now + 700; await pressF(); }
+      if (!blocking && !attacking && adj && comboLeft === 0 && now >= nextF && stallOk) { nextF = now + jit() + 700; await pressF(); }
     }
     if (shotPrefix) {
       if (s.parried > shotParried && !shots.parry) { shots.parry = true; await page.screenshot({ path: `${shotPrefix}-parry-${policy}.png` }); }
@@ -436,7 +444,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   return res;
 }
 
-const result = { source: 'combat-live-probe', commit: hash, port: Number(port), sprite: spriteKey, runs, fpsThrottle: 20, measured: {} };
+const result = { source: 'combat-live-probe', commit: hash, port: Number(port), sprite: spriteKey, runs, fpsThrottle: 20, ruleOff, jitterMs, measured: {} };
 try {
   for (const npc of npcs) {
     result.measured[npc] = {};

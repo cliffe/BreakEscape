@@ -52,7 +52,7 @@ puts JSON.generate(out)`;
 
 const stateKeys = ['maxHP', 'currentHP', 'startHP', 'attackDamage', 'attackRange', 'attackCooldown'];
 
-function resolve(behavior, globals, npcId, damageScale = 1, poiseScale = 1, reactivityScale = 1) {
+function resolve(behavior, globals, npcId, damageScale = 1, poiseScale = 1, reactivityScale = 1, dialOpenMs = COMBAT_CONFIG.player.glancing.openAfterSwingMs) {
   const config = behavior || {};
   const parsed = parseHostileConfig(config, { combatConfig: COMBAT_CONFIG, resolveChaseRange });
   const stats = configuredHostileStats(npcId, undefined, { behaviorHostile: parsed, globals, evaluateGlobalCondition });
@@ -78,6 +78,10 @@ function resolve(behavior, globals, npcId, damageScale = 1, poiseScale = 1, reac
   row.guardBreakAt = resolveGuardBreakAt(style, parsed, COMBAT_CONFIG.npc, style.guards === true);
   row.restMs = restAfterSwing({ attackCooldown: state.attackCooldown, windupMs: style.windupMs, swingMs: 750, style, floorMs: COMBAT_CONFIG.npc.restFloorMs });
   // A bystander has no poise and keeps the cooldown from the swing's start: the engine uses neither number (R1 m6)
+  // Open hits and glancing hits: the punish window after a swing (the NPC's own openAfterSwingMs, else the fight difficulty's) and the glance floor
+  row.openAfterSwingMs = typeof parsed.openAfterSwingMs === 'number' ? parsed.openAfterSwingMs : dialOpenMs;
+  row.glanceFloor = typeof parsed.glanceFloor === 'number' && parsed.glanceFloor > 0 ? parsed.glanceFloor : null;
+  if (scaled.bystander) { row.openAfterSwingMs = null; row.glanceFloor = null; }
   if (scaled.bystander) { row.poise = null; row.restMs = null; row.guardReactivity = null; row.guardBreakAt = null; }
   if (parsed.areaAttack) row.areaAttack = parsed.areaAttack;
   if (parsed.statsWhen) row.statsWhenRows = parsed.statsWhen.map((r) => Object.keys(r || {}).sort().join(','));
@@ -100,7 +104,7 @@ export function dump() {
     const hostile = {};
     const plain = [];
     for (const n of sc.npcs) {
-      if (n.behavior && n.behavior.hostile) hostile[`${n.id}`] = resolve(n.behavior, sc.globals, n.id, damageScale, poiseScale, reactivityScale);
+      if (n.behavior && n.behavior.hostile) hostile[`${n.id}`] = resolve(n.behavior, sc.globals, n.id, damageScale, poiseScale, reactivityScale, COMBAT_CONFIG.fightDifficulty[preset].openAfterSwingMs);
       else plain.push(n.id);
     }
     scenarios[id] = { fightDifficulty: preset, hostile, defaultNpcs: plain.sort() };

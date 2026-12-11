@@ -97,16 +97,16 @@ test('queued presses are never fresh: a scripted mash records one fresh throw', 
   assert.equal(fresh[0], true);
 });
 
-test('a lone press queued during a punch (an early reply tap) is fresh; two presses queued together are not', () => {
+test('a lone press queued during an opening jab is not fresh (the lone credit needs a cross or a block release before it); two queued together are not either', () => {
   setup();
   const fresh = [];
   const orig = pc.makeThrow.bind(pc);
   pc.makeThrow = (step, f) => { fresh.push(f); return orig(step, f); };
   pc.attack();            // thrown now, lands at +500
   scene.tick(100);
-  pc.attack();            // the only press queued while punching: a lone deliberate press
+  pc.attack();            // the only press queued while punching, but nothing armed it
   scene.tick(2500);
-  assert.deepEqual(fresh, [true, true]);
+  assert.deepEqual(fresh, [true, false]);
   fresh.length = 0;
   scene.tick(3000);
   pc.attack(); scene.tick(100); pc.attack(); scene.tick(100); pc.attack();   // a second press follows within 400 ms: a mash
@@ -123,7 +123,8 @@ test('early reply on touch: a single tap 250 ms after the cross press is fresh',
   scene.tick(250); pc.attack();                                              // the reply tap, 250 ms after the cross press
   scene.tick(4000);
   assert.equal(fresh.length, 4);
-  assert.equal(fresh[3], true, 'the lone reply tap counts as fresh');
+  assert.deepEqual(fresh.slice(1, 3), [false, false], 'the combo\'s own jab2 and cross are not fresh');
+  assert.equal(fresh[3], true, 'the lone reply tap after the cross counts as fresh');
 });
 
 test('the lone-press rule is off at combat.lonePressMs 0', () => {
@@ -402,11 +403,123 @@ test('the first open hit after a glancing run of two or more adds a white flash'
   assert.ok(tints.includes(0xffffff));
 });
 
-test('the chain, windows and carry are cleared by resetArrival (calm, respawn)', () => {
+test('the chain and the window are cleared by resetArrival (calm, respawn); the carry lapses through the combo step and player_ko', () => {
   setup();
   pc.attack(); scene.tick(600);
   swingEndedAgo(100);
   combat.resetArrival('n');
   assert.equal(combat.glanceChain.has('n'), false);
   assert.equal(combat.punishEnd.has('n'), false);
+});
+
+// M2: a steady tapper's own pace never earns lone credit mid-combo
+// A tapper slower than the 500 ms punch (550 ms) finds the player free at each press, so every press is a real fresh press whatever the dial:
+// that is a deliberate slow tap, not a queue. The band the lone rule could have leaked into is gaps under the punch time (450 ms).
+test('tapping a combo at 450 ms on standard and on story: jab2 and the cross are not fresh', () => {
+  for (const [gap, dial] of [[450, 'standard'], [450, 'story'], [420, 'standard'], [490, 'standard']]) {
+    setup();
+    window.npcHostileSystem.fightDifficulty = () => dial;
+    const fresh = [];
+    const orig = pc.makeThrow.bind(pc);
+    pc.makeThrow = (step, f) => { fresh.push(f); return orig(step, f); };
+    pc.attack(); scene.tick(gap); pc.attack(); scene.tick(gap); pc.attack();
+    scene.tick(3000);
+    assert.equal(fresh.length, 3, `${dial}`);
+    assert.deepEqual(fresh, [true, false, false], `${dial} ${gap} ms: only the opener is fresh`);
+  }
+});
+
+test('the lone credit is spent: after a lone reply the next queued press is not fresh', () => {
+  setup();
+  const fresh = [];
+  const orig = pc.makeThrow.bind(pc);
+  pc.makeThrow = (step, f) => { fresh.push(f); return orig(step, f); };
+  pc.attack(); scene.tick(450); pc.attack(); scene.tick(450); pc.attack();
+  scene.tick(250); pc.attack();           // lone reply after the cross: fresh (thrown when the cross cooldown ends, at 2100)
+  scene.tick(1150); pc.attack();          // the next one while that jab plays: armed no more
+  scene.tick(4000);
+  assert.deepEqual(fresh.slice(3), [true, false]);
+});
+
+// m2: presses dropped by a block stay out of the next lone reply
+test('a queued press, then a block, then a lone reply in the cooldown: the reply is fresh', () => {
+  setup();
+  const fresh = [];
+  const orig = pc.makeThrow.bind(pc);
+  pc.makeThrow = (step, f) => { fresh.push(f); return orig(step, f); };
+  pc.attack(); scene.tick(450); pc.attack(); scene.tick(450); pc.attack();   // the cross throws at 900
+  scene.tick(100); pc.attack();            // a press queued during the cross
+  scene.tick(100); pc.startBlock('key');   // the block drops it
+  scene.tick(300); pc.endBlock();
+  scene.tick(100); pc.attack();            // the reply, still inside the cross cooldown
+  scene.tick(4000);
+  assert.equal(fresh.length, 4, `${fresh.join()}`);
+  assert.equal(fresh[3], true, 'the reply is lone: the dropped press does not count against it');
+});
+
+// m1: one flash per run
+test('the white flash fires once on a two-hit open burst after a glancing run, not on each open hit', () => {
+  setup();
+  for (let i = 0; i < 3; i++) { pc.attack(undefined, { queued: true }); scene.tick(500); }
+  tints.length = 0;
+  combat.staggeredUntil.set('n', scene.time.now + 6000);
+  pc.attack(undefined, { queued: true }); scene.tick(500);
+  pc.attack(undefined, { queued: true }); scene.tick(1500);
+  assert.equal(tints.filter((c) => c === 0xffffff).length, 1);
+});
+
+// m4: more wiring
+test('the chain and the window are cleared when the foe is KO', () => {
+  setup();
+  pc.attack(); scene.tick(600);
+  swingEndedAgo(100);
+  states.n.isKO = true;
+  combat.firstArrivalAt.set('n', 1);
+  combat.canAttack('n');
+  assert.equal(combat.glanceChain.has('n'), false);
+  assert.equal(combat.punishEnd.has('n'), false);
+});
+
+test('a glancing cross into a wind-up still adds 30 poise, breaks a brawler and shows the poise number', () => {
+  setup();
+  combat.isInWindup = () => true;
+  pc.currentPunch = 'cross';
+  pc.punch('cross');
+  scene.tick(600);
+  assert.ok(nums.some(([, type]) => type === 'poise' || type === 'break' || String(type).includes('poise')), JSON.stringify(nums));
+});
+
+test('the glance hit-stop is the config 30 ms and glancing adds no screen shake', () => {
+  assert.equal(COMBAT_CONFIG.player.glancing.glanceHitStopMs, 30);
+  setup();
+  window.screenEffects = { shake: () => { throw new Error('shake'); } };
+  pc.attack(); scene.tick(600);
+  assert.equal(g().glanceHits + g().openHits, 1);
+});
+
+test('a foe at the cone\'s maximum reach is in the throw snapshot, one beyond is not', () => {
+  setup();
+  const radius = COMBAT_CONFIG.player.punchRange + 32;
+  sprites[0].x = window.player.x - (radius - 1); sprites[0].y = window.player.y;
+  assert.ok(pc.makeThrow(0, true).snapshot.has('n'));
+  sprites[0].x = window.player.x - (radius + 2);
+  assert.equal(pc.makeThrow(0, true).snapshot.has('n'), false);
+});
+
+// M1: the sim mirrors the engine's queue
+test('a scripted mash on a 100 HP brawler matches the sim\'s fresh and queued split', async () => {
+  const { simulate } = await import('./helpers/glancing-cycle-sim.mjs');
+  const trace = [];
+  simulate({ foes: ['arena_brawler'], policy: 'mash', seed: 3, mashMs: 140, trace: (e) => trace.push(e) });
+  const simFresh = trace.filter((e) => e.fresh).length;
+  setup();
+  const fresh = [];
+  const orig = pc.makeThrow.bind(pc);
+  pc.makeThrow = (step, f) => { fresh.push(f); return orig(step, f); };
+  for (let i = 0; i < 60; i++) { pc.attack(); scene.tick(140); }
+  scene.tick(2000);
+  const engineShare = fresh.filter(Boolean).length / fresh.length;
+  const simShare = simFresh / trace.length;
+  assert.ok(simFresh <= 2, `sim: ${simFresh} fresh of ${trace.length}`);
+  assert.ok(Math.abs(engineShare - simShare) <= 0.15, `engine ${engineShare}, sim ${simShare}`);
 });

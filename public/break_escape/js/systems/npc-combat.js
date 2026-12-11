@@ -522,12 +522,23 @@ export class NPCCombat {
     const cur = this.glanceChain.get(npcId) || { n: 0, lastLandedAt: null };
     const next = nextChain(cur, now, gap);
     if (next.reset) this.countGlance(npcId, 'chainResets');
-    this.glanceChain.set(npcId, { n: advances ? next.n + 1 : next.n, lastLandedAt: now });
+    // flashOwed: one white flash is owed to the first open hit after the chain steps up to 2 or more; a gap that resets the chain drops it
+    const owed = !next.reset && cur.flashOwed === true;
+    const n = advances ? next.n + 1 : next.n;
+    this.glanceChain.set(npcId, { n, lastLandedAt: now, flashOwed: owed || (advances && n >= 2) });
     if (advances) {
       const c = this.glancingFor(npcId);
       if (next.n + 1 > c.maxChain) { c.maxChain = next.n + 1; this.glanceCounts.set(npcId, c); }
     }
     return next.n;
+  }
+
+  /** True once per run: the first open hit after the glancing chain stepped up to 2 or more takes the flash that is owed. */
+  takeFlash(npcId) {
+    const cur = this.glanceChain.get(npcId);
+    if (!cur || !cur.flashOwed) return false;
+    cur.flashOwed = false;
+    return true;
   }
 
   /** Forget everything the token-less hold knows about this NPC. */

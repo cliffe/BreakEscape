@@ -63,6 +63,12 @@ export const combatBridge = {
     /** Glancing-hit debug counters of an NPC: { openHits, glanceHits, guardedHits, maxChain, chainResets, cleaveGlances, windupHits } (in memory, never synced). */
     glancing(npcId) { return window.npcCombat?.glancingFor?.(npcId) ?? null; },
 
+    /**
+     * Turn glancing hits off (or back on) for the current game only: every punch does the damage it did before the rule (a G3 rule-off baseline).
+     * A runtime switch, not a scenario edit; it lives on this object, so it ends with the page. player-combat.js reads `glancingRuleOff`.
+     */
+    setGlancingRuleOff(off = true) { combatBridge.glancingRuleOff = off === true; return { ok: true, glancingRuleOff: combatBridge.glancingRuleOff }; },
+
     /** Zero the glancing counters (one NPC, or all). */
     resetGlancing(npcId) { window.npcCombat?.resetGlancingCounts?.(npcId); return { ok: true }; },
 
