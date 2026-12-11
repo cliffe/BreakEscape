@@ -99,7 +99,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
             Narrator: They would tell you nothing more tonight, and their friends would hear why.
         }
     }
-    Gwen Pryce: I'll not be helping you any more, love. Off you go. #delivery: flat, final
+    Gwen Pryce: I've nothing more to say to you, love. Off you go. #delivery: flat, final
 - ded_l_steward_cascade_heard and not gwen_cascade_noted:
     ~ gwen_cascade_noted = true
     { not lodge_nar_cascade:
@@ -137,7 +137,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
         }
         Gwen Pryce: I'd rather have a bit less fuss tonight, if that's all right. #delivery: wary, polite
     - else:
-        Gwen Pryce: Oh. You again. Will this take long, love? #delivery: wary, polite
+        Gwen Pryce: Oh. You again. Is this quick, love? #delivery: wary, polite
     }
 - eh_circle_warned:
     Gwen Pryce: Folk are on edge tonight, love. Somebody's been saying things. #delivery: worried, lowered voice
