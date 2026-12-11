@@ -222,6 +222,7 @@ function renderMontage(root, container, { beats, flipBeat, strings, haul, global
     if (haulList.length) root.appendChild(haulSection(haulList, strings));
     const wrap = el('ol', 'aw-montage');
     wrap.setAttribute('aria-label', 'Where each choice led');
+    const neutralTags = isStr(strings?.flipMontageTagSafe) && strings.flipMontageTagSafe === strings.flipMontageTagUnsafe;
     for (const b of ordered) {
         const item = el('li', 'aw-montage-beat');
         item.dataset.beat = b.id;
@@ -229,7 +230,10 @@ function renderMontage(root, container, { beats, flipBeat, strings, haul, global
         if (b.taken) item.classList.add('aw-montage-taken');
         // The shown option's safety, so a beat handled well does not read like a mistake. A beat the
         // learner took also carries a words-not-colour tag; a stand-in line (not taken) stays neutral.
-        item.classList.add(b.safe === true ? 'aw-montage-safe' : 'aw-montage-unsafe');
+        // When both tags read the same ("Your call"), the episode does not judge the route in words,
+        // so the card does not judge it in colour either: neutral for every beat, no safe/unsafe cue.
+        if (neutralTags) item.classList.add('aw-montage-neutral');
+        else item.classList.add(b.safe === true ? 'aw-montage-safe' : 'aw-montage-unsafe');
         // A beat the learner never reached: tagged in words, never as their own call.
         if (b.unplayed === true) {
             item.classList.add('aw-montage-unplayed');

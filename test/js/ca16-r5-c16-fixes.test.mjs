@@ -71,5 +71,34 @@ test('tasks carry a completion line and the wrong pick has its own label', () =>
         const t = tasks.find((x) => x.taskId === id);
         assert.ok(t && t.completionText && t.completionText !== t.title, id);
     }
-    assert.equal(full.social.awarenessEpisode.strings.flipMontageTagUnsafe, 'Your call: the risky route');
+    assert.equal(full.social.awarenessEpisode.strings.flipMontageTagUnsafe, 'Your call');
+    assert.equal(full.social.awarenessEpisode.strings.flipMontageTagSafe, 'Your call', 'the tag does not give away the safe route');
+});
+
+test('R1211 debrief: Samira line claims only what happened, Reuben line makes no claim about the verdict, a pass in the waste is named', () => {
+    const panel = full.social.awarenessEpisode.strings.conceptPanel;
+    const heard = panel.filter((p) => /heard Samira/i.test(p.text));
+    assert.equal(heard.length, 0, 'no card claims the player heard Samira');
+    const asked = panel.find((p) => /You asked Samira/.test(p.text));
+    assert.match(asked.condition, /ca16_samira_asked/);
+    const reuben = panel.filter((p) => /Reuben's request/.test(p.text));
+    assert.equal(reuben.length, 6, 'one Reuben line per sign-in outcome');
+    assert.ok(!reuben.some((p) => /flagged|caught|checked Reuben/.test(p.text)), 'no card claims what the sort verdict was');
+    assert.ok(!panel.some((p) => /sort_e16_shared_login_req/.test(p.condition || '')), 'sort_<id> is not a real global');
+    const pass = panel.find((p) => p.heading === "Ross's pass");
+    assert.match(pass.text, /wrong container/);
+    assert.match(pass.condition, /ca16_ross_pass_to === 'waste'/);
+    assert.ok(!panel.some((p) => /so that's fine/.test(p.text)));
+});
+
+test('R1211 R1: no "both times" overclaim; the notes stick in the waste is named and not double-carded', () => {
+    const panel = full.social.awarenessEpisode.strings.conceptPanel;
+    assert.ok(!panel.some((p) => /both times/.test(p.text)), 'Reuben/Niamh card does not claim Reuben was sent to the desk');
+    const desk = panel.find((p) => /when Niamh asked you sent her to the service desk/.test(p.text));
+    assert.ok(desk, 'the desk card names only what Niamh was told');
+    const usb = panel.find((p) => p.heading === "Ross's notes stick");
+    assert.match(usb.condition, /ca16_ross_usb_to === 'waste'/);
+    const generic = panel.filter((p) => p.heading === "Ross's desk" && /felt reasonable/.test(p.text) && /usb_to !== 'folder'/.test(p.condition || ''));
+    assert.ok(generic.length > 0 && generic.every((p) => /usb_to !== 'waste'/.test(p.condition)), 'the generic card steps aside for the waste');
+    assert.match(full.social.awarenessEpisode.strings.flipMontageTagSafe, /^Your call$/);
 });
