@@ -1304,7 +1304,7 @@
      "bystander": false,
      "poise": 0,
      "staggerMs": 900,
-     "guardReactivity": 0.4,
+     "guardReactivity": 0.55,
      "guardBreakAt": 160,
      "restMs": 1600,
      "openAfterSwingMs": 700,
@@ -1356,7 +1356,7 @@
     "ded_l_dagon_add": {
      "chaseSpeed": 100,
      "fleeSpeed": 180,
-     "aggroDistance": 192,
+     "aggroDistance": 320,
      "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,

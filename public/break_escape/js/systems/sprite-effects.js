@@ -30,7 +30,7 @@ export class SpriteEffectsSystem {
     sprite.setTint(color);
 
     // Clear any existing tween for this sprite
-    existing?.tween?.remove?.();
+    existing?.tween?.stop?.();
 
     // Fade back to the resting tint. Read it from the entry when the flash ends, not from this
     // closure: setRestingTint may have changed it while the flash ran.

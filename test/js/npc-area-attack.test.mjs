@@ -405,7 +405,7 @@ function fakeScene() {
     return {
         made, made_tweens: tweens, timers,
         add: { circle: (...a) => obj('circle', a) },
-        tweens: { add: (cfg) => { const t = { cfg, removed: false, remove() { this.removed = true; } }; tweens.push(t); return t; } },
+        tweens: { add: (cfg) => { const t = { cfg, removed: false, remove() { this.removed = true; }, stop() { this.removed = true; } }; tweens.push(t); return t; } },
         time: { delayedCall: (ms, fn) => { const t = { ms, fn, remove() { this.gone = true; } }; timers.push(t); return t; } }
     };
 }
@@ -447,6 +447,20 @@ test('the full view: the disc grows by tween; the tint is set and the old one re
     assert.equal(sp.tintTopLeft, 0x334455, 'the earlier tint comes back');
     assert.ok(sc.made_tweens.every(t => t.removed));
     assert.ok(sc.made.every(o => !o.active));
+});
+
+test('clear() survives a finished tween: remove() on a destroyed Phaser tween throws, stop() is safe (Dagon gate D1, 11 Dec)', () => {
+    const sc = fakeScene();
+    const v = new AreaTellView(sc, () => {});
+    const sp = fakeSprite();
+    v.tell('d', sp, { x: 0, y: 0 }, SPEC_N, false);
+    let stopped = 0;
+    const parts = v.tells.get('d');
+    parts.tweens.push({ remove() { throw new TypeError("Cannot read properties of null (reading 'remove')"); }, stop() { stopped++; } });
+    assert.doesNotThrow(() => v.clear('d', sp));
+    assert.equal(stopped, 1, 'the fake finished tween was stopped, not removed');
+    assert.ok(sc.made.every(o => !o.active), 'the tell parts are destroyed');
+    assert.ok(!v.tells.has('d'));
 });
 
 test('reduced motion: no tweens; the disc is empty, then a third, two thirds and full exactly at the landing', () => {

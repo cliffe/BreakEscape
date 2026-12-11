@@ -275,7 +275,7 @@ export class AreaTellView {
   clear(npcId, sprite) {
     const parts = this.tells.get(npcId);
     if (!parts) return;
-    parts.tweens.forEach(t => t?.remove?.());
+    parts.tweens.forEach(t => t?.stop?.());
     parts.timers.forEach(t => t?.remove?.(false));
     parts.edge?.destroy?.();
     parts.fill?.destroy?.();

@@ -109,6 +109,18 @@ let lastThrottle = null;
 let playerHpSet = null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// A page error can kill Phaser's frame loop (the Dagon D1 ring-landing throw, 11 Dec): the probe's own reads keep working, so it
+// would press into a frozen world for the whole duration. The run ends 'page-error' or 'game-loop-dead' and counts as invalid, not a loss.
+let pageError = null;
+const LOOP_STALL_MS = 5000;
+let loopSeen = { frame: null, at: 0 };
+async function loopDead() {
+  const frame = await page.evaluate(() => window.game?.loop?.frame ?? null).catch(() => null);
+  const now = Date.now();
+  if (frame == null) return false;
+  if (loopSeen.frame !== frame) { loopSeen = { frame, at: now }; return false; }
+  return now - loopSeen.at >= LOOP_STALL_MS;
+}
 async function openGame() {
   if (page) await page.close();
   const id = pool.shift();
@@ -116,7 +128,8 @@ async function openGame() {
   usedGames.push(id);
   page = await browser.newPage(touch ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1200, height: 800 } });
   cdp = touch ? await page.context().newCDPSession(page) : null;
-  page.on('pageerror', (e) => console.error('page error:', e.message.slice(0, 200)));
+  pageError = null;
+  page.on('pageerror', (e) => { console.error('page error:', e.message.slice(0, 200)); if (!pageError) pageError = e.message.slice(0, 200); });
   await page.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch (e) {} });
   // Story is set before the game loads (the dial applies on room entry, never mid-room): display-settings reads this at import
   if (story) await page.addInitScript(() => { try { localStorage.setItem('be_display_settings', JSON.stringify({ storyMode: true })); } catch (e) {} });
@@ -334,6 +347,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     const tick = () => { const rec = window.npcCombat?.attackRecord?.(id); if (rec && window.attackTelegraph?.isCue?.(id) && window.__cueSeen?.id !== rec.id) window.__cueSeen = { id: rec.id, t: performance.now() }; requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   }, npcId);
+  loopSeen = { frame: null, at: Date.now() };
   const first = await look(npcId);
   const t0 = Date.now(); let startHp = first.pHp; engagedAtMs = null;
   const res = { npcId, policy, game: gid, sprite: first.sprite, stoppedBecause: 'duration', playerDamage: 0, punchesLanded: 0, swingsSeen: 0, timeToKoMs: null };
@@ -350,6 +364,8 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   if (jitterMs) nextF = Date.now() + Math.round(((jit() / jitterMs + 1) / 2) * 2000);
   for (;;) {
     const now = Date.now();
+    if (pageError) { res.stoppedBecause = 'page-error'; res.pageError = pageError; break; }
+    if (await loopDead()) { res.stoppedBecause = 'game-loop-dead'; break; }
     let s = await look(target);
     // Per-target time and the player damage taken since the last loop, charged to the target of that slice
     if (s.pHp != null && lastPHp != null && s.pHp < lastPHp) engagedAtMs = markEngaged(engagedAtMs, now, true);

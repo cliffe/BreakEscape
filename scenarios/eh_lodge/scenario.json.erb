@@ -65,11 +65,11 @@
 <% fb_stands_rings = 1 %>       <%# rings per wave of that tier (was 2); 1 means one ward blocks the whole wave %>
 <%# Combat slice 7 (Dagon): phases, the boss bar, kept damage and the phase add. Every number is a first guess for the lodge tide sim and the live gates (plan
     SLICE_DAGON_PLAN 2.5); tune in the plan's order (stands phase 2 guardReactivity, guardBreakAt, phase 3 ring damage, the phase 3 attackDamage bump, fb_add_damage),
-    never rings, never a ring cooldownMs under 6000 (the engine's floor). Live tuning 11 Dec (D-T1/D-T2, BE0 call): HP did move (waking 150 -> 168, risen 260 -> 295, stands 300 -> 320) and so did stands break_at 60 -> 160, new p1_reactivity 0.4 (was a literal 0), ring cooldown 7000 -> 6000, p3_damage_bump 2 -> 1; ring damage is clamped to 15 by the engine (AREA_ATTACK_LIMITS), so it is not a lever. `at` is the HP fraction a phase starts at; the bases are guarded (dim stays a brawler). %>
+    never rings, never a ring cooldownMs under 6000 (the engine's floor). Live tuning 11 Dec (D-T1/D-T2, BE0 call): HP did move (waking 150 -> 168, risen 260 -> 295, stands 300 -> 320) and so did stands break_at 60 -> 160, new p1_reactivity 0.4 (0.55 from the later 11 Dec D2 mash tune; was a literal 0), ring cooldown 7000 -> 6000, p3_damage_bump 2 -> 1; ring damage is clamped to 15 by the engine (AREA_ATTACK_LIMITS), so it is not a lever. `at` is the HP fraction a phase starts at; the bases are guarded (dim stays a brawler). %>
 <% fb_dagon_phase = {
      'waking' => { 'break_at' => 50, 'p2_at' => 0.5,  'p2_reactivity' => 0.7, 'p2_ring_cd' => 7000 },
      'risen'  => { 'break_at' => 80, 'p2_at' => 0.66, 'p2_reactivity' => 0.7, 'p3_at' => 0.33, 'p3_windup_scale' => 0.8,  'p3_recovery_ms' => 1400, 'p3_ring_cd' => 6000 },
-     'stands' => { 'break_at' => 160, 'p1_reactivity' => 0.4, 'p2_at' => 0.66, 'p2_reactivity' => 0.8, 'p3_at' => 0.33, 'p3_windup_scale' => 0.75, 'p3_recovery_ms' => 1400, 'p3_ring_cd' => 6000, 'p3_damage_bump' => 1, 'p3_tint' => '#7fd03a' }
+     'stands' => { 'break_at' => 160, 'p1_reactivity' => 0.55, 'p2_at' => 0.66, 'p2_reactivity' => 0.8, 'p3_at' => 0.33, 'p3_windup_scale' => 0.75, 'p3_recovery_ms' => 1400, 'p3_ring_cd' => 6000, 'p3_damage_bump' => 1, 'p3_tint' => '#7fd03a' }
    } %>
 <% fb_ring_damage = { 'waking' => 12, 'risen' => 12, 'stands' => 15 } %>   <%# each tier's base ring damage; the story entry's patch is round(x 0.6) %>
 <% fb_ring_cooldown = { 'waking' => 9000, 'risen' => 7000, 'stands' => 6000 } %>   <%# each tier's base ring cooldownMs (phase 1); the story entry is this + 2000 %>
@@ -3612,7 +3612,7 @@
           "position": { "x": 16.5, "y": 6.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_dagon_add",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_add_damage %>, "attackCooldown": <%= fb_add_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } },
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_add_damage %>, "attackCooldown": <%= fb_add_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 320 } },
           "eventMappings": [
             { "eventPattern": "global_variable_changed:lodge_dreamer_down", "condition": "data.value === true", "cooldown": 0, "setVisible": false }
           ]

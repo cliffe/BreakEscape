@@ -118,7 +118,7 @@ test('the phase tables: fractions, patches and the story entry per tier', () => 
         [0.66, { guardReactivity: 0.8 }],
         [0.33, { tint: '#7fd03a', windupScale: 0.75, recoveryMs: 1400, attackDamage: 5, areaAttack: { cooldownMs: 6000 } }]]);
     assert.deepEqual(['waking', 'risen', 'stands'].map((t) => [hostileOf(t).fightStyle, hostileOf(t).guardBreakAt, hostileOf(t).guardReactivity]),
-        [['guarded', 50, 0], ['guarded', 80, 0], ['guarded', 160, 0.4]]);
+        [['guarded', 50, 0], ['guarded', 80, 0], ['guarded', 160, 0.55]]);   // 11 Dec: stands phase 1 reactivity 0.4 -> 0.55 (BE0, D2 mash tune)
     assert.deepEqual(['waking', 'risen', 'stands'].map((t) => [hostileOf(t).areaAttack.damage, hostileOf(t).areaAttack.cooldownMs]), [[12, 9000], [12, 7000], [15, 6000]]);
     // The story entry: a brawler with lighter rings, ring damage round(x0.6) and cooldown +2000.
     for (const [t, dmg, cd] of [['waking', 7, 11000], ['risen', 7, 9000], ['stands', 9, 8000]]) {

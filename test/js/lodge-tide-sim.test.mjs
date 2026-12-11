@@ -981,7 +981,8 @@ test('undercroft arrival: every hostile is at least 4 tiles from the vestry stai
         for (const at of [arrive, { x: 19, y: 2.5 }]) assert.ok(dist(n.position, at) > aggro, `${n.id} (aggro ${aggro} tiles) would wake on arrival at ${dist(n.position, at).toFixed(1)} tiles`);
     }
     for (const n of HOSTILES.filter((x) => /doorman/.test(x.id))) assert.equal(n.behavior.hostile.aggroDistance, 112);
-    for (const n of HOSTILES.filter((x) => /robed_figure|backfire|deep|dagon_add/.test(x.id))) assert.equal(n.behavior.hostile.aggroDistance, 192, `${n.id} comes for the player when its stage opens`);
+    // 11 Dec (BE0, Dagon gate D4): the add wakes from anywhere in the fight area (320 px), so it is always fought; the rest keep 192.
+    for (const n of HOSTILES.filter((x) => /robed_figure|backfire|deep|dagon_add/.test(x.id))) assert.equal(n.behavior.hostile.aggroDistance, /dagon_add/.test(n.id) ? 320 : 192, `${n.id} comes for the player when its stage opens`);
     for (const n of HOSTILES.filter((x) => /manifest/.test(x.id))) {
         assert.ok(dist(n.position, arrive) >= 6, `${n.id} at least 6 tiles out`);
         // live run 3 finding 1: reading hook B (3.9 tiles from the old spot) woke the Dreamer. Every object is read from within a tile of it.
