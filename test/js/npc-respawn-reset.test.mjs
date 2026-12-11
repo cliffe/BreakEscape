@@ -33,6 +33,7 @@ const hostileSrc = readFileSync(join(js, 'systems/npc-hostile.js'), 'utf8')
     .split("'../utils/global-condition.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/utils/global-condition.js', import.meta.url), 'utf8')).toString('base64')}'`)
     .split("'./hostile-config.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/hostile-config.js', import.meta.url), 'utf8')).toString('base64')}'`)
     .split("'./glancing-hits.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/glancing-hits.js', import.meta.url), 'utf8')).toString('base64')}'`)
+    .split("'./hostile-phases.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/hostile-phases.js', import.meta.url), 'utf8')).toString('base64')}'`)
     .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`)
     .split("'./interaction-walls.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/interaction-walls.js'), 'utf8'))}'`);
 const { initNPCHostileSystem } = await import(dataUrl(hostileSrc));
@@ -90,4 +91,47 @@ test('game-over Respawn resets and saves before it reloads', () => {
     const syncAt = restart.indexOf('window.stateSync.sync()');
     const reloadAt = restart.indexOf('window.location.href = url.toString()');
     assert.ok(resetAt > 0 && syncAt > resetAt && reloadAt > syncAt);
+});
+
+// Boss phases (combat slice 7): a respawn and the phase a boss is in
+const phased = (extra = {}) => ({ authored: true, maxHP: 100, attackDamage: 10,
+    phases: [{ atHPFraction: 0.66, set: { attackDamage: 12 } }, { atHPFraction: 0.33, set: { attackDamage: 14 } }], ...extra });
+const bossBehavior = (base) => ({ config: { hostile: base, hostileBase: base }, hostile: true });
+
+test('keepDamageOnRespawn: the hurt boss keeps its HP and its phase; a non-flagged one goes back to phase 1 at full HP, in process', () => {
+    const kept = phased({ keepDamageOnRespawn: true });
+    const plain = phased();
+    behaviors.set('kept_boss', bossBehavior(kept));
+    behaviors.set('plain_boss', bossBehavior(plain));
+    quiet(() => {
+        for (const id of ['kept_boss', 'plain_boss']) { sys.setNPCHostile(id, true, id === 'kept_boss' ? kept : plain); sys.damageNPC(id, 70); }
+    });
+    assert.equal(sys.getState('kept_boss').phase, 3);
+    assert.equal(sys.getState('plain_boss').phase, 3);
+    const phase3Damage = sys.getState('kept_boss').attackDamage;
+    assert.ok(phase3Damage > 0);
+    quiet(() => sys.resetHostilesForRespawn());
+    assert.equal(sys.getState('kept_boss').currentHP, 30, 'kept damage');
+    assert.equal(sys.getState('kept_boss').phase, 3);
+    assert.equal(sys.getState('plain_boss').currentHP, 100);
+    assert.equal(sys.getState('plain_boss').phase, 1);
+    assert.equal(behaviors.get('plain_boss').config.hostile.phase, 1, 'the working config is phase 1 too');
+    assert.notEqual(sys.getState('plain_boss').attackDamage, phase3Damage, 'no phase-3 damage left in phase 1');
+    assert.equal(sys.getState('kept_boss').attackDamage, phase3Damage, 'the kept boss still hits at phase 3');
+});
+
+test('a startHostile add stays hostile at full HP after a respawn, and a KO\'d one stays down', () => {
+    const add = phased({ startHostile: true, phases: undefined });
+    behaviors.set('lodge_add', bossBehavior(add));
+    behaviors.set('lodge_add_ko', bossBehavior(add));
+    quiet(() => {
+        sys.setNPCHostile('lodge_add', true, add); sys.damageNPC('lodge_add', 40);
+        sys.setNPCHostile('lodge_add_ko', true, add); sys.damageNPC('lodge_add_ko', 10_000);
+    });
+    emitted.length = 0;
+    quiet(() => sys.resetHostilesForRespawn());
+    assert.equal(sys.isNPCHostile('lodge_add'), true);
+    assert.equal(sys.getState('lodge_add').currentHP, 100);
+    assert.equal(sys.isNPCKO('lodge_add_ko'), true);
+    assert.equal(emitted.some((e) => e.data?.npcId === 'lodge_add'), false, 'no event: still hostile');
 });

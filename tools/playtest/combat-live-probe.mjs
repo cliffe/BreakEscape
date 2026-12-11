@@ -27,6 +27,15 @@
 // glancing (bridge counters), punish (page tracker: landed punches by foe class, press and throw counts) and, for groups, groupPlayerKo,
 // groupSwingsLanded, groupGlancing and groupPunish. tools/playtest/combo-gate-summary.mjs reads the JSON.
 //
+// Dagon slice flags: --player-hp <n> (after each load, before any input, damage the player down to n HP through playerHealth.damage and sync; recorded as
+// playerHpSet), --restart-on-ko <n> (on a player KO click the KO card's Respawn button, wait for the reload and the bridge, enter --enter-room again and
+// resume the policy, up to n restarts; the row carries attempts and attemptLog; not with --chain), --retarget nearest (each loop the target is the nearest
+// live, visible, hostile, non-KO'd NPC, so a phase add is fought when it rises and the boss again when it falls; the row carries perTarget time and damage
+// and targetSwitches), --max-ms <n> (run limit, default 60000; the Dagon gates pass 150000). Ring step-out: read, read-human, guess-early, read-punch,
+// block-combo and kite keep punching on a hostile_area_windup until windUpMs - walk-out time - 800 ms, then walk out (a ring it is already outside holds still, keys up, until the wave lands) along the line away from the ring's
+// centre with real arrow keys and come back after the wave; mash, mash-approach and stand stay in. Rows carry ringsSeen, ringsTaken, ringsAvoided and
+// ringLog (pure parts in tools/playtest/combat-probe-helpers.mjs). Every row also records phaseEvents and barkLog from the bridge when it has them.
+//
 // Policies in this build: kite (steps in, punches once, steps out), retreat (backs away, no punches), combo (jab, jab, cross at 450 ms, 1100 ms pause), mash, mash-approach, stand, block-hold, read (before the parry slice: it blocks
 // like block-hold and throws jab, jab, cross in each NPC recovery). The slice 2 and 4 policies (read-human,
 // guess-early, q-mash, q-mash-slow) are added by those slices.
@@ -37,6 +46,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
+import { RING_PAD_PX, sidestepKeys, stepBlocked, bankEvents, ringAvoiding, ringPlan, ringPhase, nearestTarget, shouldRestart, hpDamageTo, addTargetSlice, tallyRings, markEngaged, fightTimeMs, revealPlan } from './combat-probe-helpers.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -59,6 +69,11 @@ const makeHostileAll = process.argv.includes('--make-hostile-all'); // turn the 
 const punchTouch = process.argv.includes('--punch-touch');       // with --touch: F becomes a CDP tap on the Punch button (press 60 ms, release), the way a phone player throws it
 const mashMs = Number(arg('mash-ms', '140'));                    // mash and mash-approach press period (ms): 143 is a fast keyboard masher, 333 a phone masher
 const maxMs = Number(arg('max-ms', '60000'));
+const playerHp = arg('player-hp', null) === null ? null : Number(arg('player-hp'));      // damage the player down to this HP after each load
+const restartOnKo = Number(arg('restart-on-ko', '0')) || 0;                              // click Respawn after a player KO, up to this many times
+const retarget = arg('retarget', null);                                                  // 'nearest': fight the nearest live hostile each loop
+if (retarget !== null && retarget !== 'nearest') { console.error('--retarget takes: nearest'); process.exit(2); }
+if (restartOnKo && arg('chain', '')) { console.error('--restart-on-ko cannot be combined with --chain'); process.exit(2); }
 const ruleOff = process.argv.includes('--rule-off');   // turn glancing hits off for each game through the test bridge (window.__test.combat.setGlancingRuleOff), for a G3 rule-off baseline
 // --jitter-ms <n>: every policy press gap gets a seeded random offset of up to +/- n ms (seeded by run, policy, npc and the game's position in the batch), so repeated live runs are not byte-identical
 const jitterMs = Math.max(0, Number(arg('jitter-ms', '0')) || 0);
@@ -91,8 +106,21 @@ const browser = await chromium.launch({ headless: true, executablePath: exe, arg
 let page = null;
 let cdp = null;
 let lastThrottle = null;
+let playerHpSet = null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// A page error can kill Phaser's frame loop (the Dagon D1 ring-landing throw, 11 Dec): the probe's own reads keep working, so it
+// would press into a frozen world for the whole duration. The run ends 'page-error' or 'game-loop-dead' and counts as invalid, not a loss.
+let pageError = null;
+const LOOP_STALL_MS = 5000;
+let loopSeen = { frame: null, at: 0 };
+async function loopDead() {
+  const frame = await page.evaluate(() => window.game?.loop?.frame ?? null).catch(() => null);
+  const now = Date.now();
+  if (frame == null) return false;
+  if (loopSeen.frame !== frame) { loopSeen = { frame, at: now }; return false; }
+  return now - loopSeen.at >= LOOP_STALL_MS;
+}
 async function openGame() {
   if (page) await page.close();
   const id = pool.shift();
@@ -100,11 +128,19 @@ async function openGame() {
   usedGames.push(id);
   page = await browser.newPage(touch ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1200, height: 800 } });
   cdp = touch ? await page.context().newCDPSession(page) : null;
-  page.on('pageerror', (e) => console.error('page error:', e.message.slice(0, 200)));
+  pageError = null;
+  page.on('pageerror', (e) => { console.error('page error:', e.message.slice(0, 200)); if (!pageError) pageError = e.message.slice(0, 200); });
   await page.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch (e) {} });
   // Story is set before the game loads (the dial applies on room entry, never mid-room): display-settings reads this at import
   if (story) await page.addInitScript(() => { try { localStorage.setItem('be_display_settings', JSON.stringify({ storyMode: true })); } catch (e) {} });
   await page.goto(`http://127.0.0.1:${port}/break_escape/games/${id}?skip_resume=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await afterLoad();
+  return id;
+}
+
+// Everything that follows a page load: the bridge, the title and brief popups, the throttle, the in-page trackers, the ring listener, the player's HP.
+// Run after the first load of a game and again after each Respawn reload (--restart-on-ko).
+async function afterLoad() {
   await page.waitForFunction(() => window.gameScenario && window.rooms && window.__test?.combat && window.player?.body, null, { timeout: 120000 });
   await page.waitForTimeout(3000);
   // The title screen and the Mission Brief notes open on every load and block walking: close each with a real Escape
@@ -151,7 +187,28 @@ async function openGame() {
     const live = await page.evaluate(() => ({ mode: window.beStoryMode === true, dial: window.npcHostileSystem?.fightDifficulty?.() }));
     if (!live.mode || live.dial !== 'story') console.error('--story did not take effect:', JSON.stringify(live));
   }
-  return id;
+  // Ring tracker: every hostile_area_windup (with the ringing NPC's position, the ring's centre) and every wave outcome, heard through the page's
+  // own dispatcher. Proved by P0 before any gate relies on it.
+  await page.evaluate(() => {
+    const ed = window.eventDispatcher; if (!ed || window.__ring) return;
+    const spriteOf = (id) => { for (const r of Object.values(window.rooms || {})) { const x = (r.npcSprites || []).find((q) => q && q.npcId === id && !q.destroyed); if (x) return x; } return null; };
+    const R = (window.__ring = { windups: [], waves: [] });
+    ed.on('hostile_area_windup', (e) => { const d = e?.data ?? e; const sp = spriteOf(d.npcId); R.windups.push({ npcId: d.npcId, ring: d.ring, radius: d.radius, windUpMs: d.windUpMs, at: performance.now(), cx: sp?.body?.center?.x ?? sp?.x ?? null, cy: sp?.body?.center?.y ?? sp?.y ?? null, stepped: false }); });
+    ed.on('hostile_area_wave', (e) => {
+      const d = e?.data ?? e; const pl = window.player;
+      const w = [...R.windups].reverse().find((q) => q.npcId === d.npcId && q.ring === d.ring) || null;
+      // the player and the ring centre at the wave, for diagnosing a hit that should have missed
+      R.waves.push({ npcId: d.npcId, ring: d.ring, outcome: d.outcome, damage: d.damage, at: performance.now(),
+        px: pl ? (pl.body?.center?.x ?? pl.x) : null, py: pl ? (pl.body?.center?.y ?? pl.y) : null, cx: w?.cx ?? null, cy: w?.cy ?? null, radius: w?.radius ?? null });
+    });
+  });
+  if (playerHp !== null && Number.isFinite(playerHp)) {
+    const hp = await page.evaluate(() => window.playerHealth?.getHP?.());
+    const dmg = hpDamageTo(hp, playerHp);
+    if (dmg > 0) await page.evaluate(async (d) => { window.playerHealth.damage(d); if (window.stateSync?.sync) await Promise.race([window.stateSync.sync(), new Promise((r) => setTimeout(r, 2000))]); }, dmg);
+    playerHpSet = await page.evaluate(() => window.playerHealth?.getHP?.());
+    await page.waitForTimeout(500);
+  }
 }
 
 // One read of everything a policy needs, in one round trip
@@ -163,6 +220,8 @@ const look = (npcId) => page.evaluate((id) => {
   const rec = window.npcCombat?.attackRecord?.(id) || null;
   return {
     px: pl.x, py: pl.y, nx: sp?.x ?? null, ny: sp?.y ?? null,
+    // body centres, which the engine's ring reads (npcCentre, playerFeet); sprite x/y only as the fallback
+    pcx: pl.body?.center?.x ?? pl.x, pcy: pl.body?.center?.y ?? pl.y, ncx: sp?.body?.center?.x ?? sp?.x ?? null, ncy: sp?.body?.center?.y ?? sp?.y ?? null,
     pHp: window.playerHealth?.getHP?.(), pKo: !!window.playerHealth?.isKO?.(),
     nHp: st?.currentHP ?? null, nKo: !!st?.isKO, hostile: !!st?.isHostile,
     recId: rec?.id ?? null, cue: !!window.attackTelegraph?.isCue?.(id),
@@ -173,6 +232,7 @@ const look = (npcId) => page.evaluate((id) => {
     parried: window.npcCombat?.outcomesFor?.(id)?.parried ?? 0, strain: Math.round(window.playerCombat?.strainValue?.() ?? 0), strainLit: window.playerHUD?._strainLit ?? 0, stunned: !!window.playerCombat?.isStunned?.(), pn: performance.now(),
     cueSeen: (window.__cueSeen && window.__cueSeen.id === (rec?.id ?? null)) ? window.__cueSeen.t : null,
     staggered: !!window.npcCombat?.isStaggered?.(id), moving: window.npcBehaviorManager?.getBehavior?.(id)?.isMoving === true,
+    bounds: (() => { const r = window.rooms?.[window.currentPlayerRoom || window.currentRoom]; const w = r?.map?.widthInPixels, h = r?.map?.heightInPixels; if (!r?.position || !w || !h) return null; const T = 32; return { x0: r.position.x + T, y0: r.position.y + 2 * T, x1: r.position.x + w - T, y1: r.position.y + h - T }; })(),
     sprite: window.breakEscapeConfig?.playerSprite || window.gameScenario?.player?.pinnedSprite || window.gameScenario?.player?.spriteSheet || null
   };
 }, npcId);
@@ -198,9 +258,11 @@ async function blockDown() { if (touch) { const p = await blockPoint(); if (p) a
 async function blockUp() { if (touch) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).catch(() => {}); else await page.keyboard.up('q').catch(() => {}); }
 async function tapQ(ms = 80) { if (qDown) return; qDown = true; await blockDown(); setTimeout(async () => { await blockUp(); qDown = false; }, ms); }
 let fDown = false;
+let engagedAtMs = null; // first engagement of the current fight (Date.now()): first punch, first landed hit or first hit taken; reset per fight
 const punchPoint = () => page.evaluate(() => { const r = document.getElementById('hud-punch-button')?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; });
 async function pressF() {
   if (fDown) return; fDown = true;
+  engagedAtMs = markEngaged(engagedAtMs, Date.now(), true);
   if (touch && punchTouch) {
     // A real touch on the Punch button. Its own touch id (1), so a held Block touch (id 0) is not lifted by it.
     const p = await punchPoint();
@@ -219,12 +281,16 @@ function humanLatency(run, recId) {
   return Math.max(150, Math.min(350, 250 + z * 50));
 }
 
+// --reveal: through the game's own reveal_hostiles action; run on the first load and again after each Respawn reload
+async function revealHidden(ids) {
+  if (!ids.length) return;
+  console.error('reveal', JSON.stringify(await page.evaluate((list) => { window.applyActions([{ type: 'reveal_hostiles', npcs: list }]); return list; }, ids)));
+  await page.waitForTimeout(1500);
+}
+
 async function fight(npcId, policy, run = 0, reuseGame = null) {
   const gid = reuseGame || await openGame();
-  if (!reuseGame && revealIds.length) {
-    console.error('reveal', JSON.stringify(await page.evaluate((ids) => { window.applyActions([{ type: 'reveal_hostiles', npcs: ids }]); return ids; }, revealIds)));
-    await page.waitForTimeout(1500);
-  }
+  await revealHidden(revealPlan({ ids: revealIds, reuseGame, afterRespawn: false }));
   // Group fights (--chain): the counters, KO times and damage are tracked per NPC for the whole group from the first frame, in the page, so an NPC that
   // is cleaved down by the first target's punches keeps its real KO time and the swings it made meanwhile, and a hit is charged to whoever struck it.
   // (Resetting a chain member's counters when its own fight starts, and charging the HP lost to whichever fight was running, were slice 6's m2.)
@@ -281,9 +347,14 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     const tick = () => { const rec = window.npcCombat?.attackRecord?.(id); if (rec && window.attackTelegraph?.isCue?.(id) && window.__cueSeen?.id !== rec.id) window.__cueSeen = { id: rec.id, t: performance.now() }; requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   }, npcId);
+  loopSeen = { frame: null, at: Date.now() };
   const first = await look(npcId);
-  const t0 = Date.now(), startHp = first.pHp;
+  const t0 = Date.now(); let startHp = first.pHp; engagedAtMs = null;
   const res = { npcId, policy, game: gid, sprite: first.sprite, stoppedBecause: 'duration', playerDamage: 0, punchesLanded: 0, swingsSeen: 0, timeToKoMs: null };
+  // Dagon slice state: the current target (--retarget nearest), per-target time and damage, restarts (--restart-on-ko), the ring step-out in hand
+  let target = npcId, lastPHp = first.pHp, lastSliceAt = t0, restarts = 0, bankedDamage = 0, ringSeen = 0, ringAct = null;
+  const perTarget = {}, attemptLog = [], switches = [], ringBank = { windups: [], waves: [] }, eventBank = { phaseEvents: [], barkLog: [] };
+  if (playerHpSet !== null) res.playerHpSet = playerHpSet;
   let kite = null, lastLandedAt = Date.now(), nextFace = 0; let adjacentMs = 0, lastTick = t0, lastNpcHp = first.nHp, adjacentSeen = false;
   const shots = {}; let shotParried = 0; let tapped = null, tapDueAt = 0, guessed = null; const lats = []; let wasSeen = false, blocking = false, qUpAt = 0, comboLeft = 0, nextF = 0, wasAttacking = false, recoveryAt = 0;
   const ADJ = 28;
@@ -293,16 +364,58 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   if (jitterMs) nextF = Date.now() + Math.round(((jit() / jitterMs + 1) / 2) * 2000);
   for (;;) {
     const now = Date.now();
-    const s = await look(npcId);
+    if (pageError) { res.stoppedBecause = 'page-error'; res.pageError = pageError; break; }
+    if (await loopDead()) { res.stoppedBecause = 'game-loop-dead'; break; }
+    let s = await look(target);
+    // Per-target time and the player damage taken since the last loop, charged to the target of that slice
+    if (s.pHp != null && lastPHp != null && s.pHp < lastPHp) engagedAtMs = markEngaged(engagedAtMs, now, true);
+    if (s.pHp != null) { addTargetSlice(perTarget, target, now - lastSliceAt, Math.max(0, (lastPHp ?? s.pHp) - s.pHp)); lastPHp = s.pHp; }
+    lastSliceAt = now;
+    if (retarget === 'nearest') {
+      const cands = await page.evaluate(() => {
+        const out = [];
+        for (const r of Object.values(window.rooms || {})) for (const sp of r.npcSprites || []) {
+          if (!sp || sp.destroyed || !sp.npcId) continue;
+          const st = window.npcHostileSystem?.getState?.(sp.npcId); if (!st) continue;
+          if (window.npcManager?.isHiddenByMapping?.(sp.npcId)) continue;
+          out.push({ id: sp.npcId, x: sp.x, y: sp.y, hostile: !!st.isHostile, ko: !!st.isKO, visible: sp.visible !== false && sp.active !== false });
+        }
+        return out;
+      });
+      const pick = nearestTarget(cands, { x: s.px, y: s.py });
+      if (pick && pick !== target) { switches.push({ atMs: now - t0, from: target, to: pick }); target = pick; s = await look(target); }
+    }
     if (s.nx == null) { res.stoppedBecause = 'lost-sprite'; break; }
     if (s.nKo) { res.stoppedBecause = 'npc-ko'; res.timeToKoMs = now - t0; break; } // (a group fight's real KO times come from the page tracker below)
-    if (s.pKo) { res.stoppedBecause = 'player-ko'; break; }
+    if (s.pKo) {
+      if (shouldRestart({ playerKo: true, restarts, max: restartOnKo })) {
+        // Respawn through the KO card's own button (a real click), wait for the reload and the bridge, then go back to the target's room
+        restarts++;
+        { const ev = await page.evaluate(() => ({ phaseEvents: window.__test.combat.phaseEvents?.() ?? null, barkLog: window.__test.combat.barkLog?.() ?? null })).catch(() => null); if (ev) { eventBank.phaseEvents.push(...(ev.phaseEvents || [])); eventBank.barkLog.push(...(ev.barkLog || [])); } }
+        { const lg = await page.evaluate(() => window.__ring ? { windups: window.__ring.windups, waves: window.__ring.waves } : null).catch(() => null); if (lg) { ringBank.windups.push(...lg.windups); ringBank.waves.push(...lg.waves); } }
+        bankedDamage += Math.max(0, (startHp ?? 0) - (s.pHp ?? 0));
+        attemptLog.push({ attempt: restarts, endedBecause: 'player-ko', atMs: now - t0, targetHp: s.nHp, target });
+        await setHeld(new Set()); if (qDown) await blockUp(); blocking = false; qDown = false; fDown = false; tapped = null; tapDueAt = 0; comboLeft = 0; wasAttacking = false; ringAct = null;
+        const btn = page.locator('#game-over-respawn-btn');
+        try { await btn.waitFor({ state: 'visible', timeout: 20000 }); } catch (e) { res.stoppedBecause = 'no-respawn-button'; break; }
+        await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 }), btn.click()]);
+        await afterLoad();
+        await revealHidden(revealPlan({ ids: revealIds, reuseGame, afterRespawn: true }));
+        if (enterRoom) console.error('enterRoom', JSON.stringify(await page.evaluate(async (r) => { const x = await window.__test.enterRoom(r, { timeoutMs: 60000 }); return { ok: x?.ok ?? null, reason: x?.reason ?? null, room: window.currentPlayerRoom }; }, enterRoom).catch((e) => String(e))));
+        if (walkFirst) await page.evaluate((id) => window.__test.moveToNear(id, { timeoutMs: 40000 }).catch(() => null), npcId);
+        await page.evaluate((id) => { window.__test.combat.observe?.(id); window.__cueSeen = null; const tick = () => { const rec = window.npcCombat?.attackRecord?.(id); if (rec && window.attackTelegraph?.isCue?.(id) && window.__cueSeen?.id !== rec.id) window.__cueSeen = { id: rec.id, t: performance.now() }; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }, npcId);
+        target = npcId; ringSeen = 0;
+        const again = await look(target); startHp = again.pHp; lastPHp = again.pHp; lastSliceAt = Date.now(); lastNpcHp = again.nHp;
+        continue;
+      }
+      res.stoppedBecause = 'player-ko'; break;
+    }
     if (now - t0 >= maxMs) break;
     const dist = Math.hypot(s.nx - s.px, s.ny - s.py);
     const adj = dist <= ADJ + 12;
     if (adj) { adjacentSeen = true; adjacentMs += now - lastTick; }
     lastTick = now;
-    if (lastNpcHp != null && s.nHp != null && s.nHp < lastNpcHp) { res.punchesLanded++; lastLandedAt = now; }
+    if (lastNpcHp != null && s.nHp != null && s.nHp < lastNpcHp) { res.punchesLanded++; lastLandedAt = now; engagedAtMs = markEngaged(engagedAtMs, now, true); }
     lastNpcHp = s.nHp;
     const attacking = s.phase !== null;
     // Facing: a player arriving by the bridge's walk may face away. When adjacent with no hit landed for 1.5 s (and no swing to dodge), tap the arrow toward the NPC (a real key press) so the punches face it
@@ -311,6 +424,43 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
       const dx = s.nx - s.px, dy = s.ny - s.py;
       const k = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp');
       await page.keyboard.down(k); await sleep(90); await page.keyboard.up(k);
+    }
+
+    // Ring step-out (read-style policies): on a new hostile_area_windup plan the walk out; keep the policy's own punching until the step-out time, then hold the
+    // arrow keys away from the ring's centre until the wave lands, then carry on (the normal steering walks back in)
+    if (ringAvoiding(policy)) {
+      const rg = await page.evaluate(() => window.__ring ? { n: window.__ring.windups.length, last: window.__ring.windups[window.__ring.windups.length - 1] || null, pn: performance.now() } : null);
+      if (rg && rg.n > ringSeen && rg.last) {
+        ringSeen = rg.n;
+        const plan = ringPlan({ windUpMs: rg.last.windUpMs, radiusTiles: rg.last.radius, player: { x: s.pcx ?? s.px, y: s.pcy ?? s.py }, centre: { x: rg.last.cx ?? s.ncx ?? s.nx, y: rg.last.cy ?? s.ncy ?? s.ny }, bounds: s.bounds });
+        ringAct = { idx: rg.n - 1, plan, at: rg.last.at };
+      }
+      if (ringAct && rg) {
+        const ph = ringPhase(ringAct.plan, rg.pn - ringAct.at);
+        if (ph === 'step') {
+          await page.evaluate((i) => { if (window.__ring?.windups[i]) window.__ring.windups[i].stepped = true; }, ringAct.idx);
+          // reactive fallback: the keys are walking into something (under 8 px in 250 ms), so sidestep
+          const cur = { x: s.pcx ?? s.px, y: s.pcy ?? s.py };
+          if (!ringAct.s0) ringAct.s0 = { ...cur, at: rg.pn };
+          else if (!ringAct.reactive && stepBlocked(ringAct.s0, cur, rg.pn - ringAct.s0.at)) {
+            ringAct.reactive = true;
+            const centre = { x: rg.last?.cx ?? s.ncx ?? s.nx, y: rg.last?.cy ?? s.ncy ?? s.ny };
+            ringAct.plan = { ...ringAct.plan, keys: sidestepKeys(cur, centre, s.bounds, ringAct.plan.radiusPx + RING_PAD_PX).keys };
+            ringAct.s0 = { ...cur, at: rg.pn };
+          }
+          await setHeld(new Set(ringAct.plan.keys));
+          await sleep(35);
+          continue;
+        }
+        if (ph === 'hold') {
+          // not in the ring: no punching and no walking in until the wave has landed
+          await setHeld(new Set());
+          if (qDown) { await blockUp(); blocking = false; qDown = false; }
+          await sleep(35);
+          continue;
+        }
+        if (ph === 'done') ringAct = null;
+      }
     }
 
     // walking: toward the NPC whenever out of reach (every policy walks in; stand then stands)
@@ -423,8 +573,18 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   if (blocking || qDown) await blockUp();
   if (lats.length) res.latenciesMs = lats;
   const obs = await page.evaluate((id) => { const o = window.__test.combat.observeStop?.() || {}; return { fps: o.fps ?? null, frames: o.frames ?? null, rows: o.rows ?? null, counters: window.__test.combat.outcomes?.(id) ?? null }; }, npcId);
-  const end = await look(npcId);
-  res.playerDamage = Math.max(0, (startHp ?? 0) - (end.pHp ?? 0));
+  const end = await look(target);
+  res.playerDamage = bankedDamage + Math.max(0, (startHp ?? 0) - (end.pHp ?? 0));
+  res.attempts = restarts + 1;
+  if (restartOnKo) res.restartsDone = restarts;
+  if (attemptLog.length) res.attemptLog = attemptLog;
+  if (retarget) { res.retarget = retarget; res.perTarget = perTarget; res.targetSwitches = switches; }
+  { // ring tally and the bridge's phase and bark logs (null on a build without them)
+    const lg = await page.evaluate(() => window.__ring ? { windups: window.__ring.windups, waves: window.__ring.waves } : null);
+    if (lg) { lg.windups = ringBank.windups.concat(lg.windups); lg.waves = ringBank.waves.concat(lg.waves); Object.assign(res, tallyRings(lg.windups, lg.waves)); res.ringLog = lg.windups.map((w) => ({ npcId: w.npcId, ring: w.ring, stepped: w.stepped })); res.waveLog = lg.waves.map((w) => ({ npcId: w.npcId, ring: w.ring, outcome: w.outcome, px: w.px ?? null, py: w.py ?? null, cx: w.cx ?? null, cy: w.cy ?? null })); }
+    res.phaseEvents = bankEvents(eventBank.phaseEvents, await page.evaluate(() => window.__test.combat.phaseEvents?.() ?? null).catch(() => null));
+    res.barkLog = bankEvents(eventBank.barkLog, await page.evaluate(() => window.__test.combat.barkLog?.() ?? null).catch(() => null));
+  }
   if (grpIds) {
     const g = await page.evaluate(() => window.__grp);
     res.groupT0Ms = Math.round(g.t0);
@@ -447,6 +607,9 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   res.fps = lastThrottle?.after ?? null; // game steps per second under the throttle (the rAF rate stays near 60)
   res.rafFps = obs.fps;
   res.elapsedMs = Date.now() - t0;
+  res.engagedAtMs = engagedAtMs == null ? null : engagedAtMs - t0;   // when the fight began, from the start of the run (the walk in)
+  res.fightMs = fightTimeMs(engagedAtMs, Date.now());             // elapsedMs less the walk in: the fight time the gates read
+  res.fightToKoMs = !res.fromGroupTracker && res.timeToKoMs != null && engagedAtMs != null ? Math.max(0, res.timeToKoMs - (engagedAtMs - t0)) : null;
   res.adjacentMs = adjacentMs;
   res.swingsPerMinAdjacent = adjacentMs > 2000 ? Math.round(((obs.counters?.started ?? res.swingsSeen) / (adjacentMs / 60000)) * 10) / 10 : null;
   console.log(JSON.stringify({ ...res, counters: undefined }), JSON.stringify(res.counters));
@@ -455,7 +618,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   return res;
 }
 
-const result = { source: 'combat-live-probe', commit: hash, port: Number(port), sprite: spriteKey, runs, fpsThrottle: 20, ruleOff, jitterMs, measured: {} };
+const result = { source: 'combat-live-probe', commit: hash, port: Number(port), sprite: spriteKey, runs, fpsThrottle: 20, ruleOff, jitterMs, maxMs, playerHp, restartOnKo, retarget, measured: {} };
 try {
   for (const npc of npcs) {
     result.measured[npc] = {};
