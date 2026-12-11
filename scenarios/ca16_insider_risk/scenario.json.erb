@@ -1032,7 +1032,7 @@
           {
             "heading": "Ross's desk",
             "text": "What happened to each thing felt reasonable from Ross's chair, and nobody said otherwise. That is how most data leaves a firm: carried out, or left behind, by someone who meant no harm. Client notes go to whoever takes the work on, the pass goes back to security, and only what's personal goes home in the box.",
-            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to !== 'folder' && globalVars.ca16_ross_usb_to !== 'returns'"
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to !== 'folder' && globalVars.ca16_ross_usb_to !== 'returns' && globalVars.ca16_ross_usb_to !== 'waste'"
           },
           {
             "heading": "Ross's desk",
@@ -1048,6 +1048,11 @@
             "heading": "Ross's desk",
             "text": "You didn't get to Ross's desk, so you never chose where his stick, pass and notes went. That was the part where each of them was in your hands.",
             "condition": "globalVars.ca16_w1_on === true && !globalVars.ca16_w1_seen"
+          },
+          {
+            "heading": "Ross's notes stick",
+            "text": "You put Ross's stick in the confidential waste. The firm's client notes were on it, and they were destroyed rather than handed on: his successor lost a contact list that already existed. A stick like that goes to whoever takes the work over, or back with the IT returns, so the notes survive.",
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'waste'"
           },
           {
             "heading": "Ross's pass",
@@ -1125,7 +1130,7 @@
           },
           {
             "heading": "Keeping your login",
-            "text": "Reuben's request came through the sort before Niamh's, and you sent her to the service desk both times: the safe answer to a request to share a login. They reset her own login in minutes, and everything she did is logged under her name.",
+            "text": "Reuben's request came through the sort before Niamh's, and when Niamh asked you sent her to the service desk: the safe answer to a request to share a login. They reset her own login in minutes, and everything she did is logged under her name.",
             "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught === true"
           },
           {
@@ -2306,7 +2311,7 @@
             },
             {
               "eventPattern": "item_dropped:ca16_ross_pass",
-              "condition": "data.into === 'ca16_conf_waste' && !globalVars.ca16_w1_placed",
+              "condition": "data.into === 'ca16_conf_waste' && globalVars.ca16_ross_pass_to === 'waste'",
               "actions": [
                 {
                   "type": "hint",

@@ -316,6 +316,28 @@ test('the stage panel copy and strip labels are overridable per episode', () => 
     assert.equal(cur().container.querySelector('.aw-step[data-stage="flip"] .aw-step-label').textContent, 'Later');
 });
 
+test('R1211 m2: identical safe and unsafe tags render every montage beat neutrally (no colour-only safe/unsafe cue)', () => {
+    for (const same of [false, true]) {
+        const ep = consequence();
+        if (same) ep.strings = { ...(ep.strings || {}), flipMontageTagSafe: 'Your call', flipMontageTagUnsafe: 'Your call' };
+        setup(ep);
+        open(ep);
+        click('.epr-start');
+        click('.epr-launch');
+        choose(0); choose(0); choose(1);
+        const beats = [...cur().container.querySelectorAll('.aw-flip .aw-montage-beat')];
+        assert.ok(beats.length >= 3);
+        const coloured = beats.filter((b) => b.classList.contains('aw-montage-safe') || b.classList.contains('aw-montage-unsafe'));
+        if (same) {
+            assert.equal(coloured.length, 0, 'no beat carries a safe or unsafe class');
+            assert.ok(beats.every((b) => b.classList.contains('aw-montage-neutral')));
+        } else {
+            assert.equal(coloured.length, beats.length, 'default tags keep the safe/unsafe classes');
+            assert.ok(!beats.some((b) => b.classList.contains('aw-montage-neutral')));
+        }
+    }
+});
+
 test('a full consequence episode runs brief -> mistake -> flip -> defend -> debrief', () => {
     const ep = consequence();
     setup(ep);

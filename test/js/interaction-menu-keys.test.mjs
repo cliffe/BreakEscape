@@ -623,6 +623,11 @@ test('focusFirst: false opens a keyboard menu with no row focused (number keys s
     showInteractionMenu(list, 10, 10, 'Choose where it goes', { numberKeys: true, focusFirst: false });
     assert.notEqual(document.activeElement, items()[0], 'nothing is the default row');
     assert.notEqual(document.activeElement?.classList?.contains('be-im-item'), true);
+    // but focus is inside the menu: the labelled list, so Tab and screen readers land there
+    const menu = document.getElementById('be-interaction-menu');
+    assert.ok(menu.contains(document.activeElement), 'focus is inside #be-interaction-menu');
+    assert.equal(document.activeElement.getAttribute('role'), 'menu');
+    assert.equal(document.activeElement.getAttribute('aria-label'), 'Choose where it goes');
     press('2');
     assert.deepEqual(picked, [2]);
     closeInteractionMenu();

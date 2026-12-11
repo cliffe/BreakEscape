@@ -372,8 +372,8 @@ export function openInventoryItemMenu(el, clientX, clientY, deps = {}) {
         disabled: !!e.disabled,
         onSelect: () => (e.id.startsWith('put:') ? putAction(e.id.slice(4)) : actions[e.id]?.())
     })), x, y,
-    // a menu of places to put the item says so, and highlights none of them: no row is the default
-    putIds.size ? 'Choose where it goes' : (el.scenarioData?.name || el.alt || 'Item'),
+    // a menu of places to put the item says which item and highlights none of the rows: no row is the default
+    putIds.size ? `Choose where ${el.scenarioData?.name || el.alt || 'it'} goes` : (el.scenarioData?.name || el.alt || 'Item'),
     { numberKeys: true, holdKeys: !w.roomHasActiveHostile?.(), ...(avoid ? { avoid } : {}), ...(putIds.size ? { focusFirst: false } : {}) });
     return true;
 }
