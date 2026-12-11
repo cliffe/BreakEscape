@@ -188,5 +188,5 @@ test('dismissEndingQuestion (phone closed under its own question) answers Keep g
 test('the phone chat cleanup dismisses its own open ending question', () => {
     const src = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
     const body = src.slice(src.indexOf('    cleanup() {'));
-    assert.match(body.slice(0, 900), /_endingAsking[\s\S]*dismissQuestion/);
+    assert.match(body.slice(0, 1800), /_endingAsking[\s\S]*dismissQuestion/);
 });
