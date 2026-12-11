@@ -8,6 +8,7 @@ import { sleep, watchVoice, sprite, watchTts, CHAT_CSS } from './_sis01.mjs';
 export default async (page, bridge, mark) => {
   await page.addStyleTag({ content: CHAT_CSS }).catch(() => {});
   watchTts(page, mark);
+  page.on('console', (m) => { try { const t = m.text(); if (/\[TTS\]|auto-advance|Auto-continuing/.test(t)) mark('console', { text: t.slice(0, 160) }); } catch (_) {} });
   await sprite(page, mark);
   const vw = await watchVoice(page, mark);
   let seen = false, lastText = '', n = 0, ends = 0;
