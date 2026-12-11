@@ -1332,6 +1332,23 @@
     "phoneNPCs": {"type": "array", "items": {"$ref": "#/definitions/npc"}, "description": "Legacy and wrong: the validator reports an ERROR for it. Put phone NPCs in rooms[*].npcs with npcType phone."}
   },
   "definitions": {
+    "hostileDifficultySet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fightStyle": {"type": "string", "enum": ["brawler", "guarded", "slugger", "cower"]},
+        "poise": {"type": "number", "minimum": 0, "maximum": 200},
+        "staggerMs": {"type": "number", "minimum": 200, "maximum": 2000},
+        "guardReactivity": {"type": "number", "minimum": 0, "maximum": 1},
+        "guardBreakAt": {"type": "number", "minimum": 20, "maximum": 400},
+        "attackCooldown": {"type": "number", "exclusiveMinimum": 0},
+        "windupScale": {"type": "number", "minimum": 0.5, "maximum": 1.5, "description": "Multiplies the fight style's melee wind-up (below 1 is faster)."},
+        "recoveryMs": {"type": "number", "minimum": 300, "maximum": 3000, "description": "The open time after a swing (guard down, punish window). Widens the open window; it does not lengthen the rest between swings."},
+        "openAfterSwingMs": {"type": "integer", "minimum": 0, "maximum": 2000},
+        "tint": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "A resting tint for the sprite while this applies (hex, for example #7fb069). It survives the NPC's swings."},
+        "areaAttack": {"type": "object", "additionalProperties": false, "description": "A patch of the base areaAttack: only these three keys. The validator checks the merged result against the area attack ranges (windUpMs floor for the radius, cooldownMs at least 6000).", "properties": {"cooldownMs": {"type": "number", "minimum": 6000, "maximum": 60000}, "damage": {"type": "number", "minimum": 1, "maximum": 15}, "windUpMs": {"type": "number", "minimum": 1000, "maximum": 5000}}}
+      }
+    },
     "respawnPoint": {
       "type": "object",
       "description": "One combat.respawnCheckpoint entry.",
@@ -6087,6 +6104,51 @@
                     "glanceFloor": {"type": "number", "minimum": 0.1, "maximum": 1, "description": "A floor on the scale of a glancing hit on this NPC (0.1 to 1). 1 turns glancing hits off for this NPC (a scripted one-punch KO). Absent: the difficulty's glancing scales."},
                     "guardReactivity": {"type": "number", "minimum": 0, "maximum": 1, "description": "Chance that a second hit within 1.2 s raises a reactive guard (takes 25% of a punch for up to 0.7 s, then an armoured counter-jab for twice its damage). Style default: brawler 0.5, guarded 1, slugger 0, cower 0. The Story dial sets it to 0."},
                     "guardBreakAt": {"type": "number", "minimum": 20, "maximum": 400, "description": "Guard strain that breaks its guard (a jab adds 10, a cross 40; held 4 s, then drains 10 a second). Default 30 for a reactive guard, 50 for a guarded style."},
+                    "phases": {
+                      "type": "array",
+                      "maxItems": 3,
+                      "description": "Boss phases (hostile-phases.js). Phase 1 is this block. Entry i is phase i + 2 and applies from the HP at or below atHPFraction of maxHP, keeping the earlier entries' changes. Fractions strictly fall, each between 0 and 1. A phase is worked out from HP, so a reload or Restart lands in the right one. A crossing is a 0.7 s beat in which the boss holds and takes punches at 0.2, then the new numbers apply. A byDifficulty key still wins over a phase.",
+                      "items": {
+                        "type": "object",
+                        "required": ["atHPFraction", "set"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "atHPFraction": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+                          "set": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "description": "What changes. Only these keys; rings, radius and blockedBy of the ring cannot change.",
+                            "properties": {
+                              "fightStyle": {"type": "string", "enum": ["brawler", "guarded", "slugger", "cower"]},
+                              "poise": {"type": "number", "minimum": 0, "maximum": 200},
+                              "staggerMs": {"type": "number", "minimum": 200, "maximum": 2000},
+                              "guardReactivity": {"type": "number", "minimum": 0, "maximum": 1},
+                              "guardBreakAt": {"type": "number", "minimum": 20, "maximum": 400},
+                              "attackDamage": {"type": "number", "exclusiveMinimum": 0, "description": "The melee damage in this phase. The fight difficulty scales it once, as it does the base number."},
+                              "attackCooldown": {"type": "number", "exclusiveMinimum": 0},
+                              "windupScale": {"type": "number", "minimum": 0.5, "maximum": 1.5, "description": "Multiplies the fight style's melee wind-up (below 1 is faster)."},
+                              "recoveryMs": {"type": "number", "minimum": 300, "maximum": 3000, "description": "The open time after a swing (guard down, punish window). Widens the open window; it does not lengthen the rest between swings."},
+                              "openAfterSwingMs": {"type": "integer", "minimum": 0, "maximum": 2000},
+                              "tint": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "A resting tint for the sprite while this applies (hex, for example #7fb069). It survives the NPC's swings."},
+                              "areaAttack": {"type": "object", "additionalProperties": false, "description": "A patch of the base areaAttack: only these three keys. The validator checks the merged result against the area attack ranges (windUpMs floor for the radius, cooldownMs at least 6000).", "properties": {"cooldownMs": {"type": "number", "minimum": 6000, "maximum": 60000}, "damage": {"type": "number", "minimum": 1, "maximum": 15}, "windUpMs": {"type": "number", "minimum": 1000, "maximum": 5000}}}
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "byDifficulty": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "description": "Per fight difficulty (story, standard, hard) patches, applied after every phase: each key an entry names is final across all phases. The same keys as a phase set, minus attackDamage (the dial already scales melee). Authored NPCs only.",
+                      "properties": {
+                        "story": {"$ref": "#/definitions/hostileDifficultySet"},
+                        "standard": {"$ref": "#/definitions/hostileDifficultySet"},
+                        "hard": {"$ref": "#/definitions/hostileDifficultySet"}
+                      }
+                    },
+                    "bossBar": {"description": "true, or a title string: a boss bar under the top bar while this NPC is engaged or hurt, in its room, awake and not KO'd. The overhead bar is not drawn for it.", "oneOf": [{"type": "boolean"}, {"type": "string", "minLength": 1, "maxLength": 60}]},
+                    "keepDamageOnRespawn": {"type": "boolean", "description": "Restart after a KO leaves this NPC at its current HP (and phase) instead of resetting it. Without it a Restart resets HP and puts the NPC back in phase 1, so crossings can happen again: events re-emit but onceOnly barks stay silent and a once trigger does not re-fire."},
+                    "keptDamageLine": {"type": "string", "maxLength": 120, "description": "Shown on the KO card when a keepDamageOnRespawn NPC is hostile and below its starting HP. Scenario text, not voiced."},
                     "areaAttack": {
                       "type": "object",
                       "description": "Opt-in telegraphed area attack (npc-area-attack.js, EP3): a ring on the floor fills in for windUpMs, then the player takes damage if still inside radius tiles of it. Walls stop it; it reaches through an open doorway; furniture does not block it. Out-of-range values are clamped, and the wind-up is never shorter than the walk out of the ring plus 500 ms. The validator checks blockedBy and the room fit.",
