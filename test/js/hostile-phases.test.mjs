@@ -162,3 +162,11 @@ test('hostile-config keeps phases, byDifficulty and keptDamageLine, and the base
   assert.equal(junk.byDifficulty, undefined);
   assert.equal(junk.keptDamageLine, undefined);
 });
+
+test('tintToNumber reads "#rrggbb", "0xrrggbb" and numbers, and nothing else', () => {
+  assert.equal(P.tintToNumber('#8fbf4a'), 0x8fbf4a);
+  assert.equal(P.tintToNumber('0xFF0000'), 0xff0000);
+  assert.equal(P.tintToNumber(' #00ff00 '), 0x00ff00);
+  assert.equal(P.tintToNumber(0x123456), 0x123456);
+  for (const bad of ['red', '#fff', '#12345g', '', null, undefined, -1, 0x1000000, 1.5, {}]) assert.equal(P.tintToNumber(bad), null, String(bad));
+});

@@ -300,8 +300,8 @@ test('wiring: parseConfig keeps areaAttack (undefined without it); the hostile u
     assert.match(behavior, /hostile: parseHostileConfig\(config, /);
     assert.match(block, /areaAttack: config\.hostile\?\.areaAttack && typeof config\.hostile\.areaAttack === 'object'\s*\? \{ \.\.\.config\.hostile\.areaAttack \} : undefined/);
     const update = behavior.slice(behavior.indexOf('updateHostileBehavior(playerPos, delta) {'));
-    assert.match(update.slice(0, 1500), /if \(this\.config\.hostile\.areaAttack && window\.npcAreaAttacks &&/);
-    assert.match(update.slice(0, 1500), /window\.npcAreaAttacks\.holding\(this\.npcId, this\.sprite\)/);
+    assert.match(update.slice(0, 2500), /if \(this\.config\.hostile\.areaAttack && window\.npcAreaAttacks &&/);
+    assert.match(update.slice(0, 2500), /window\.npcAreaAttacks\.holding\(this\.npcId, this\.sprite\)/);
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.match(game, /window\.npcAreaAttacks = new NPCAreaAttacks\(defaultAreaDeps\(this\)\)/);
     assert.match(game, /window\.npcAreaAttacks\.watch\(window\.eventDispatcher,/, 'cancel is wired to KO, calm and hide');
@@ -628,4 +628,31 @@ test('regression (L4 revert): the area-attack system is built unconditionally; r
     const sys = new NPCAreaAttacks({});
     assert.equal(sys.stateFor('late_room_npc').waves, 0);
     assert.ok(sys.state.has('late_room_npc'));
+});
+
+test('a boss phase beat holds the ring: no wave starts while deps.inBeat says so, and one starts after', () => {
+    const r = rig({ player: { x: 10, y: 0 } });
+    let beat = true;
+    r.deps.inBeat = () => beat;
+    assert.equal(r.sys.tryStart('dreamer', sprite(), SPEC), false, 'held in the beat');
+    beat = false;
+    assert.equal(r.sys.tryStart('dreamer', sprite(), SPEC), true);
+});
+
+test('cancel with restartCooldown starts the cooldown over; a plain cancel does not', () => {
+    const plain = rig({ player: { x: 10, y: 0 } });
+    plain.sys.tryStart('dreamer', sprite(), SPEC);
+    plain.advance(300);
+    plain.sys.cancel('dreamer', null);
+    assert.equal(plain.sys.tryStart('dreamer', sprite(), SPEC), true, 'a plain cancel: it may wind up again at once');
+
+    const r = rig({ player: { x: 10, y: 0 } });
+    r.sys.tryStart('dreamer', sprite(), SPEC);
+    r.advance(300);
+    r.sys.cancel('dreamer', null, { restartCooldown: true });
+    assert.equal(r.sys.tryStart('dreamer', sprite(), SPEC), false, 'the next ring waits a full cooldown');
+    r.advance(SPEC.cooldownMs - 1);
+    assert.equal(r.sys.tryStart('dreamer', sprite(), SPEC), false);
+    r.advance(1);
+    assert.equal(r.sys.tryStart('dreamer', sprite(), SPEC), true);
 });

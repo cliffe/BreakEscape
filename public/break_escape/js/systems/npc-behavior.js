@@ -505,6 +505,10 @@ export class NPCBehaviorManager {
                 // all_hostiles_ko check. A never-shown initiallyHidden hostile has no record yet,
                 // so its first hide still emits.
                 if (!wasRecordedHidden) window.eventDispatcher?.emit?.('npc_hidden', { npcId, wasHostile: true });
+                // A hidden hostile's update never runs, so a wind-up it had running would land on the player from
+                // nowhere: call it off (this gives its attack token back) and let go of any hold
+                window.npcCombat?.cancelAttack?.(npcId, 'phase');
+                window.npcCombat?.clearHold?.(npcId);
             } else if (wasHidden) {
                 hostileSys.announceRestoredHostile?.(npcId, this.behaviors.get(npcId)?.config?.hostile);
             }
