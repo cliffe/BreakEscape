@@ -100,9 +100,9 @@ test('every Dreamer tier has a boss bar, kept damage and its line', () => {
     }
 });
 
-test('HP pins stay as the EH stream set them: 85 starting 55, 150, 260, 300', () => {
+test('HP pins: 85 starting 55 (EH stream), then 168, 295, 320 (Dagon live tuning, BE0 11 Dec)', () => {
     assert.deepEqual([hostileOf('dim').maxHP, hostileOf('dim').startHP], [85, 55]);
-    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => hostileOf(t).maxHP), [150, 260, 300]);
+    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => hostileOf(t).maxHP), [168, 295, 320]);
     for (const t of TIERS) for (const p of hostileOf(t).phases || []) assert.ok(!('maxHP' in p.set) && !('startHP' in p.set), `${t}: a phase never sets HP`);
 });
 
@@ -116,12 +116,12 @@ test('the phase tables: fractions, patches and the story entry per tier', () => 
         [0.33, { windupScale: 0.8, recoveryMs: 1400, areaAttack: { cooldownMs: 6000 } }]]);
     assert.deepEqual(phases('stands'), [
         [0.66, { guardReactivity: 0.8 }],
-        [0.33, { tint: '#7fd03a', windupScale: 0.75, recoveryMs: 1400, attackDamage: 8, areaAttack: { cooldownMs: 6000 } }]]);
+        [0.33, { tint: '#7fd03a', windupScale: 0.75, recoveryMs: 1400, attackDamage: 5, areaAttack: { cooldownMs: 6000 } }]]);
     assert.deepEqual(['waking', 'risen', 'stands'].map((t) => [hostileOf(t).fightStyle, hostileOf(t).guardBreakAt, hostileOf(t).guardReactivity]),
-        [['guarded', 50, 0], ['guarded', 50, 0], ['guarded', 60, 0]]);
-    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => [hostileOf(t).areaAttack.damage, hostileOf(t).areaAttack.cooldownMs]), [[12, 9000], [12, 7000], [15, 7000]]);
+        [['guarded', 50, 0], ['guarded', 80, 0], ['guarded', 160, 0.4]]);
+    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => [hostileOf(t).areaAttack.damage, hostileOf(t).areaAttack.cooldownMs]), [[12, 9000], [12, 7000], [15, 6000]]);
     // The story entry: a brawler with lighter rings, ring damage round(x0.6) and cooldown +2000.
-    for (const [t, dmg, cd] of [['waking', 7, 11000], ['risen', 7, 9000], ['stands', 9, 9000]]) {
+    for (const [t, dmg, cd] of [['waking', 7, 11000], ['risen', 7, 9000], ['stands', 9, 8000]]) {
         const s = hostileOf(t).byDifficulty.story;
         assert.equal(s.fightStyle, 'brawler', t);
         assert.deepEqual(s.areaAttack, { damage: dmg, cooldownMs: cd }, t);

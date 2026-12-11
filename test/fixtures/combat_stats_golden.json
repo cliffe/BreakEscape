@@ -1168,8 +1168,8 @@
      "startHostile": true,
      "influenceThreshold": -50,
      "fightStyle": "guarded",
-     "maxHP": 150,
-     "currentHP": 150,
+     "maxHP": 168,
+     "currentHP": 168,
      "startHP": null,
      "attackDamage": 6,
      "attackRange": 32,
@@ -1227,8 +1227,8 @@
      "startHostile": true,
      "influenceThreshold": -50,
      "fightStyle": "guarded",
-     "maxHP": 260,
-     "currentHP": 260,
+     "maxHP": 295,
+     "currentHP": 295,
      "startHP": null,
      "attackDamage": 6,
      "attackRange": 32,
@@ -1238,7 +1238,7 @@
      "poise": 0,
      "staggerMs": 900,
      "guardReactivity": 0,
-     "guardBreakAt": 50,
+     "guardBreakAt": 80,
      "restMs": 1600,
      "openAfterSwingMs": 700,
      "glanceFloor": null,
@@ -1294,18 +1294,18 @@
      "startHostile": true,
      "influenceThreshold": -50,
      "fightStyle": "guarded",
-     "maxHP": 300,
-     "currentHP": 300,
+     "maxHP": 320,
+     "currentHP": 320,
      "startHP": null,
-     "attackDamage": 6,
+     "attackDamage": 4,
      "attackRange": 32,
      "attackCooldown": 2000,
-     "attackDamageResolved": 6,
+     "attackDamageResolved": 4,
      "bystander": false,
      "poise": 0,
      "staggerMs": 900,
-     "guardReactivity": 0,
-     "guardBreakAt": 60,
+     "guardReactivity": 0.4,
+     "guardBreakAt": 160,
      "restMs": 1600,
      "openAfterSwingMs": 700,
      "glanceFloor": null,
@@ -1313,7 +1313,7 @@
       "radius": 2,
       "windUpMs": 2000,
       "damage": 15,
-      "cooldownMs": 7000,
+      "cooldownMs": 6000,
       "rings": 1,
       "blockedBy": "lodge_ward_up",
       "hitMessage": "Get out of the ring, or hit back!"
@@ -1331,7 +1331,7 @@
         "tint": "#7fd03a",
         "windupScale": 0.75,
         "recoveryMs": 1400,
-        "attackDamage": 8,
+        "attackDamage": 5,
         "areaAttack": {
          "cooldownMs": 6000
         }
@@ -1345,7 +1345,7 @@
        "windupScale": 1,
        "areaAttack": {
         "damage": 9,
-        "cooldownMs": 9000
+        "cooldownMs": 8000
        }
       }
      },
