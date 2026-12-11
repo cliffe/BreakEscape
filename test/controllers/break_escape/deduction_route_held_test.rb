@@ -129,5 +129,41 @@ module BreakEscape
       body = claim(game, fact: 'c_a_said', via: 'npc', id: 'witness')
       assert_not body.key?('routeHeld')
     end
+    # MCI J (B): a non-cell fact arrives by state sync, so the sync answer lists the objects it newly completed
+    def sync_intel(game, globals)
+      put "/break_escape/games/#{game.id}/sync_state", params: { globalVariables: globals }, as: :json
+      assert_response :success
+      response.parsed_body
+    end
+
+    test 'a sync that completes a mixed object lists it, once, and stores nothing' do
+      game = route_game(%w[c_a_motive], 'unlockedRooms' => %w[lobby office])
+      body = sync_intel(game, 'se_intel_plain_fact' => true)
+      assert_equal %w[mixed poster], body['routeHeld'], 'the mixed object (cell already earned) and the plain-fact poster'
+      assert_not_includes JSON.generate(game.reload.player_state), 'routeHeld'
+      again = sync_intel(game, 'se_intel_plain_fact' => true)
+      assert_not again.key?('routeHeld'), 'a repeat sync completes nothing new'
+      assert_equal true, lobby_objects(game)['mixed']['routeHeld'], 'and a reload carries the flag'
+    end
+
+    test 'a sync lists a completed object only when its room is reached' do
+      game = route_game(%w[c_a_motive])
+      assert_not game.player_reached_room?('office')
+      body = sync_intel(game, 'se_intel_plain_fact' => true)
+      assert_not_includes Array(body['routeHeld']), 'vault', 'the vault sits in an unreached room (and only needs the cell)'
+      assert_includes body['routeHeld'], 'mixed'
+    end
+
+    test 'a sync with no intel global, or one that completes nothing, sends no routeHeld' do
+      game = route_game(%w[c_a_motive])
+      assert_not sync_intel(game, 'unrelated_flag' => true).key?('routeHeld')
+      assert_not sync_intel(game, 'se_intel_other_fact' => true).key?('routeHeld'), 'a fact no route object lists'
+    end
+
+    test 'a route object ships a bare routeObject marker so a terminal can show its text' do
+      objs = lobby_objects(route_game)
+      assert_equal true, objs['desk']['routeObject']
+      assert_not objs['desk'].key?('routeFacts')
+    end
   end
 end

@@ -10,7 +10,7 @@ import { generateKeyCutsForLock, doesKeyMatchLock, PREDEFINED_LOCK_CONFIGS } fro
 import KeyCutCalculator from '../utils/key-cut-calculator.js';
 import { catchLockpickInView } from './lockpick-catch.js';
 import { keypadTitle } from '../utils/lock-titles.js';
-import { resolveObjectField } from '../utils/conditional-text.js';
+import { resolveObjectField, routeInfoText } from '../utils/conditional-text.js';
 import { socialOverlayParams } from '../minigames/framework/social-overlay.js';
 import { startInboxTriageMinigame } from './triage-starter.js';
 import { withLockedHint, lockedHintDuration, getLockedHint } from '../utils/locked-hint.js';
@@ -1216,6 +1216,7 @@ export function startMailClientMinigame(sprite, options = {}) {
     const data = sprite?.scenarioData?.minigameData || {};
     window.MinigameFramework.startMinigame('mail-client', null, socialOverlayParams({
         title: sprite?.scenarioData?.name || 'Mail',
+        routeInfo: routeInfoText(sprite?.scenarioData),
         accountIds: data.accountIds,
         defaultAccount: data.defaultAccount,
         // Optional: a send cap, the phone frame, a read-only mailbox (the client ignores absent ones).
@@ -1273,6 +1274,7 @@ export function startOsintBrowserMinigame(sprite, options = {}) {
     const data = sprite?.scenarioData?.minigameData || {};
     window.MinigameFramework.startMinigame('osint-browser', null, socialOverlayParams({
         title: sprite?.scenarioData?.name || 'Workstation',
+        routeInfo: routeInfoText(sprite?.scenarioData),
         siteIds: data.siteIds,
         start: data.start,
         onComplete: (success, result) => {

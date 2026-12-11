@@ -513,3 +513,25 @@ test('a stale answer with phoneResync is read before the stale return; notSaved 
   assert.equal(marked, 0, 'notSaved phoneState is not confirmed');
   assert.equal(required.length, 1, 'and nothing is flagged');
 });
+
+// MCI J (B): a sync answer's routeHeld ids join window.routeHeldIds, in memory only
+test('the answer routeHeld ids join window.routeHeldIds; nothing is sent back, and a stale answer adds none', async () => {
+  const sync = resetGame();
+  delete globalThis.window.routeHeldIds;
+  reply = () => ({ ok: true, json: { success: true, routeHeld: ['lodge_a', 'lodge_b', 7, ''] } });
+  await sync.sync();
+  assert.deepEqual([...globalThis.window.routeHeldIds].sort(), ['lodge_a', 'lodge_b'], 'strings only, merged into a new set');
+
+  globalThis.window.routeHeldIds = new Set(['keep_me']);
+  window.gameState.globalVariables.c = 2;
+  reply = () => ({ ok: true, json: { success: true, routeHeld: ['lodge_c'] } });
+  await sync.sync();
+  assert.deepEqual([...globalThis.window.routeHeldIds].sort(), ['keep_me', 'lodge_c'], 'added to the existing set');
+  assert.ok(!JSON.stringify(requests.at(-1).body).includes('routeHeld'), 'the set is never sent back');
+
+  window.gameState.globalVariables.d = 3;
+  reply = () => ({ ok: true, json: { success: true, stale: true, routeHeld: ['lodge_d'] } });
+  await sync.sync();
+  assert.ok(!globalThis.window.routeHeldIds.has('lodge_d'), 'a stale answer is not read');
+  delete globalThis.window.routeHeldIds;
+});

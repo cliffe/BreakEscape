@@ -240,8 +240,11 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         const banner = answer ? h('div', { class: 'ob-answer', role: 'note', 'data-answer-blank': answer.blank,
             text: answer.question || `On hold: find the ${answer.blank}.` }) : null;
 
+        // A route object's preview, or its held line (MCI J A): plain text from the starter
+        const routeInfo = typeof this.params.routeInfo === 'string' && this.params.routeInfo
+            ? h('div', { class: 'ob-route-info', role: 'note', 'data-route-info': '', text: this.params.routeInfo }) : null;
         this.root = h('div', { class: 'ob-root', tabindex: '-1' },
-            h('header', { class: 'ob-head' }, title, buttons), banner, address, this.strip, this.main, this.live, hint);
+            h('header', { class: 'ob-head' }, title, buttons), routeInfo, banner, address, this.strip, this.main, this.live, hint);
         this.gameContainer.appendChild(this.root);
     }
 

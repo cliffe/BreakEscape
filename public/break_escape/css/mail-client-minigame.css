@@ -757,3 +757,14 @@
 }
 .mail-ink-waiting, .mail-ink-nothing { font-style: italic; }
 .mail-ink-own, .mail-ink-suggestions, .mail-ink-another { margin: 6px 0; }
+
+/* A route object's preview or held line (MCI J A) */
+.mail-route-info {
+    margin: 0;
+    padding: 4px 8px;
+    border: 2px solid var(--ui-line, #4c5b80);
+    border-radius: 0;
+    font-family: var(--se-font-readable);
+    font-size: 16px;
+    color: var(--ui-accent, #ffcc44);
+}

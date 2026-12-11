@@ -448,3 +448,16 @@
     pointer-events: none;
     overflow-wrap: anywhere;
 }
+
+/* A route object's preview or held line (MCI J A) */
+.ob-route-info {
+    margin: 8px 14px 0;
+    padding: 6px 10px;
+    border: 2px solid var(--ui-line, #4c5b80);
+    border-radius: 0;
+    background: var(--ui-bg, #10141f);
+    font-family: var(--se-font-readable);
+    font-size: 16px;
+    color: var(--ui-accent, #ffcc44);
+}
+@media (max-width: 480px) { .ob-route-info { margin: 8px 8px 0; } }

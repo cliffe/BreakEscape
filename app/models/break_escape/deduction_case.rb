@@ -344,6 +344,9 @@ module BreakEscape
       held = route_object_held?(node)
       node.delete('routeFacts')
       node.delete('routeKeepsText')
+      # A bare marker (MCI J, finding A): a terminal that opens straight into a minigame shows the object's preview or held
+      # line there. It says an object is a route object, not what it offers.
+      node['routeObject'] = true
       node['routeHeld'] = true if held
     end
 

@@ -1137,6 +1137,17 @@ export class StateSync {
    * or answered it stale, so its ack would only overwrite a newer one.
    * @returns {{ stale: boolean, notSaved: string[] }}
    */
+  /**
+   * MCI J (B): a sync that completed a route object lists its id in `routeHeld`, in that answer only. The ids join the
+   * in-memory set the examine text reads (window.routeHeldIds), so the held line shows with no reload. Nothing is
+   * stored or synced back.
+   */
+  _mergeRouteHeld(answer) {
+    if (!Array.isArray(answer?.routeHeld) || typeof window === 'undefined') return;
+    if (!window.routeHeldIds || typeof window.routeHeldIds.add !== 'function') window.routeHeldIds = new Set();
+    for (const id of answer.routeHeld) if (typeof id === 'string' && id) window.routeHeldIds.add(id);
+  }
+
   _applyAnswer(changes, clientTs, answer) {
     for (const part of this._parts.values()) part.onAnswer?.(answer);
     // A refused phone delta is flagged even on a stale answer, so the whole form follows at once
@@ -1154,6 +1165,7 @@ export class StateSync {
     // above read only their own capture fields, never notSaved or mailTrimmed, so a stale
     // answer leaves them unaffected too.
     if (answer?.stale) return { stale: true, notSaved: [] };
+    this._mergeRouteHeld(answer);
     const notSaved = Array.isArray(answer?.notSaved) ? answer.notSaved : [];
     for (const section of notSaved) {
       if (this._notSavedLogged.has(section)) continue;
