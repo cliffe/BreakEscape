@@ -104,6 +104,26 @@ test('shown at once when hurt (a reload, a leash return or a Restart with kept d
   assert.ok(dim.el.classList.contains('boss-bar--on'));
 });
 
+// R2 m1: a KO that lands while a minigame is open still gets its 600 ms linger, from the first visible frame
+test('a KO under an open minigame lingers for 600 ms once the minigame closes', () => {
+  const doc = new JSDOM('<!doctype html><body><div id="boss-bar"></div></body>').window.document;
+  const st = { currentHP: 100, maxHP: 300, startHP: 0, isHostile: true, isKO: false };
+  const b = { npcId: 'dagon', spec: B.bossBarSpec(PHASED, 'Dagon', 'dagon'), state: st, inRoom: true, wakeHeld: false, chasing: true };
+  let t = 1000; let open = false;
+  const bar = new B.BossBar(doc, { now: () => t, bosses: () => [b], uiOpen: () => open });
+  const el = doc.getElementById('boss-bar');
+  bar.update();
+  assert.ok(el.classList.contains('boss-bar--on'));
+  open = true; bar.update();
+  st.currentHP = 0; st.isKO = true; t += 2000; bar.update();
+  assert.ok(!el.classList.contains('boss-bar--on'), 'hidden under the minigame');
+  open = false; bar.update();
+  assert.ok(el.classList.contains('boss-bar--on'), 'the linger shows once the minigame closes');
+  assert.equal(el.querySelector('.boss-bar__fill').style.width, '0%');
+  t += B.KO_HOLD_MS + 1; bar.update();
+  assert.ok(!el.classList.contains('boss-bar--on'), 'then it goes');
+});
+
 test('a ring wind-up engages the bar; a KO holds 600 ms at zero, then removes it', () => {
   const r = rig();
   r.bar.noteEngaged('dagon'); r.bar.update();
@@ -164,7 +184,8 @@ test('reload order: no behaviour registered yet, the scenario data still marks a
   hb.scene = { time: { now: 0 }, add: { graphics: () => { made.push(1); return { setDepth() { return this; }, setPosition() { return this; }, setVisible() { return this; }, clear() {}, fillStyle() {}, fillRect() {}, destroy() {} }; } } };
   hb.healthBars = new Map();
   hb.colours = {};
-  window.rooms = { r: { npcSprites: [sprite] } };
+  const guardSprite = { npcId: 'guard', x: 0, y: 0, active: true, visible: true };
+  window.rooms = { r: { npcSprites: [sprite, guardSprite] } };
   window.npcHostileSystem = { getState: () => ({ currentHP: 10, maxHP: 10 }) };
   window.npcBehaviorManager = { getBehavior: () => undefined };
   window.npcManager = { getNPC: (id) => (id === 'dagon' ? { behavior: { hostile: { bossBar: true } } } : { behavior: { hostile: {} } }) };
@@ -172,7 +193,7 @@ test('reload order: no behaviour registered yet, the scenario data still marks a
   hb.createHealthBar('dagon');
   assert.equal(made.length, 0, 'no bar for the boss');
   hb.createHealthBar('guard');
-  assert.equal(made.length, 0, 'guard has no sprite here, so nothing is made either way');
+  assert.equal(made.length, 1, 'the guard has a sprite and no bossBar in its data, so it gets its overhead bar');
   assert.equal(NPCHealthBars.hasBossBar('guard'), false);
   delete window.npcManager;
 });

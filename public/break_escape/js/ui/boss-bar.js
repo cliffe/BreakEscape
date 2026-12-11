@@ -56,6 +56,7 @@ export class BossBar {
     this.chased = new Set();      // had a chase anchor on the last look (to clear the latch at a leash release)
     this.koAt = new Map();
     this.shownId = null;
+    this.lastShownId = null;      // survives _hide(), so a KO that lands under a minigame still earns its linger
     this.flashUntil = 0;
     this.lastCrossed = new Map();
     this._built = false;
@@ -85,6 +86,8 @@ export class BossBar {
   update() {
     if (!this.el) return null;
     const now = this.deps.now();
+    // Any open minigame hides the bar on purpose (person-chat, inventory, notes, pop-ups all cover the screen)
+    const ui = !!this.deps.uiOpen?.();
     let pick = null;
     for (const b of this.deps.bosses()) {
       const st = b.state;
@@ -94,7 +97,8 @@ export class BossBar {
       const start = st.startHP > 0 ? st.startHP : st.maxHP;
       const hurt = st.currentHP < start;
       if (st.isKO) {
-        if (!this.koAt.has(b.npcId) && this.shownId === b.npcId) this.koAt.set(b.npcId, now);
+        // The linger starts on the first frame it can be seen: a KO under an open minigame waits for it to close
+        if (!this.koAt.has(b.npcId) && !ui && b.inRoom && this.lastShownId === b.npcId) this.koAt.set(b.npcId, now);
         const t = this.koAt.get(b.npcId);
         if (t !== undefined && now - t < KO_HOLD_MS && b.inRoom) { pick = pick || { b, hold: true }; }
         continue;
@@ -105,8 +109,8 @@ export class BossBar {
         engaged: this.engaged.has(b.npcId), hurt });
       if (show && !pick) pick = { b, hold: false };
     }
-    // A person-chat or any other minigame covers the screen: the bar waits (it never sits over a conversation)
-    if (!pick || this.deps.uiOpen?.()) { this._hide(); return null; }
+    // Intended: ANY minigame (not only a conversation) covers the screen, so the bar waits and returns when it closes
+    if (!pick || ui) { this._hide(); return null; }
     this._show(pick.b, pick.hold ? 0 : null, now);
     return pick.b.npcId;
   }
@@ -144,6 +148,7 @@ export class BossBar {
     if (now >= this.flashUntil) this._flashEl = null;
     this.el.classList.add('boss-bar--on');
     this.shownId = b.npcId;
+    this.lastShownId = b.npcId;
   }
 }
 
