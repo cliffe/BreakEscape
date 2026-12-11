@@ -315,11 +315,11 @@ Both start on `helen_briefed` and cancel on any ESD:
 
 ---
 
-## Aim: Isolate the Attacker (`isolate_network`)
+## Aims: Cut the Jump Server Off (`cut_jump_server`) and Isolate the Attacker (`isolate_network`)
 
-**Objective**: Pull the jump server Ethernet cable. Get CastleTech to isolate the enterprise side.
+**Objectives**: Pull the jump server Ethernet cable (`cut_jump_server`, Step 19). Get CastleTech to isolate the enterprise side (`isolate_network`, Step 20).
 
-The aim opens when the jump server session is found (Step 15). The two tasks can be done in either order. Marcus recommends cable first, then CastleTech.
+Both aims open when the jump server session is found (Step 15). They can be done in either order. Marcus recommends cable first, then CastleTech. The debrief needs both.
 
 ### Step 19: Pull the Jump Server Ethernet Cable
 

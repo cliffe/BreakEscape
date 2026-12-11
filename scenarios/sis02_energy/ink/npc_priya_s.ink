@@ -283,6 +283,9 @@ Priya S.: Say you're Albion's risk owner, today. Patch, or defer with controls t
 -
 // R4, the appetite beat: the old deferral only fitted the board's appetite on paper.
 Priya S.: On paper, Albion's deferral fitted the board's risk appetite. It only fitted because of a control that never existed.
+{ marcus_airgap_view_heard:
+    Priya S.: Marcus wants the safety system air-gapped. Air gaps get bridged, usually by a laptop or a USB stick.
+}
 { patch_decision == "deferral":
     Priya S.: Its own zone, one way in, and someone watching it. That's what IEC sixty-two four four three asks for.
 - else:
@@ -311,6 +314,7 @@ Priya S.: And a key on the controller that someone on site has to turn before an
 - else:
     Priya S.: The NIS notification hasn't gone yet. Marcus can send it today. Initial, with the unknowns marked.
 }
+Priya S.: Ofgem's the competent authority, with the energy department. We're told alongside, and we help. We don't fine anyone.
 { trent_water_raised:
     -> trent_review
 }
