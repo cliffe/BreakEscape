@@ -24,7 +24,7 @@ import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
 export const PREFIX = {
     hint: 'ded_hint', mark: 'ded_mark:', seen: 'ded_seen:', tip: 'ded_tip:', saved: 'ded_saved:', ran: 'ded_ran:',
     pv: 'ded_pv:', pf: 'ded_pf:', pr: 'ded_pr:', pc: 'ded_pc', nudged: 'ded_nudged:', kow: 'ded_kow:', faded: 'ded_faded:',
-    fight: 'ded_fight:', fl: 'ded_fl:', dseen: 'ded_dseen:'
+    fight: 'ded_fight:', fl: 'ded_fl:', dseen: 'ded_dseen:', hsStruck: 'ded_hs_struck'
 };
 export const VERDICT_LIMIT_MS = 5000;
 /** The success screen's idle rule (ui/success-screen.js): 1 s of continuous idle, polled every 250 ms. */
@@ -800,6 +800,16 @@ export function installDeductionRuntime({
         return true;
     }
 
+    /**
+     * MCI L: the casebook has marked a hearsay entry wrong for the first time. Writes `ded_hs_struck` once and never clears it.
+     * The words are not here: an ink `Narrator:` line in each member's ink reads the flag at the next greeting. False if already set.
+     */
+    function markHearsayStruck() {
+        if (readG(PREFIX.hsStruck) === true) return false;
+        writeState(PREFIX.hsStruck, true);
+        return true;
+    }
+
     /** The first show of a Deduced stamp (plan 11.8): `ded_dseen:<s>`, so it flashes and announces once. False if already marked. */
     function markDeducedSeen(s) {
         if (!suspects.includes(s)) return false;
@@ -1489,6 +1499,7 @@ export function installDeductionRuntime({
         unseenCount,
         markTipSeen,
         markDeducedSeen,
+        markHearsayStruck,
         lastVerdict,
         clueIcon: (factId) => clueToastOptions(factId).icon || null,
         getState,

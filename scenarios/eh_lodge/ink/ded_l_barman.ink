@@ -28,6 +28,8 @@ VAR se_intel_lodge_hs_kwame_wrona_terrace = false // Synced scenario global (hea
 VAR se_intel_lodge_hs_kwame_oduya_deepone = false // Synced scenario global (hearsay H14)
 VAR se_intel_lodge_hs_kwame_quayle_vestry = false // Synced scenario global (hearsay H15)
 VAR lodge_nar_hs_heard = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
+VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR kwame_lp_quayle = false
 VAR kwame_lp_menon = false
 VAR kwame_lp_oduya = false
@@ -48,6 +50,10 @@ Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. 
 -> hub.topics
 
 === hub ===
+{ ded_hs_struck and not lodge_nar_hs_struck:
+    ~ lodge_nar_hs_struck = true
+    Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
+}
 {
 - ded_l_barman_reported:
     Kwame Mensah: I told them. You pushed. #delivery: flat, not sorry

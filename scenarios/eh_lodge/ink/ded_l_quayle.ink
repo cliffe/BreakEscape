@@ -61,6 +61,8 @@ VAR lodge_nar_cascade = false // Synced scenario global
 VAR lodge_nar_thaw = false // Synced scenario global
 VAR lodge_nar_push_ok = false // Synced scenario global
 VAR lodge_nar_hs_heard = false // Synced scenario global
+VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
+VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_quayle_oduya_own_name = false // Synced scenario global (hearsay H6)
 VAR quayle_cool_noted = false
 VAR quayle_burned_noted = false
@@ -128,6 +130,10 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 -> hub.topics
 
 === hub ===
+{ ded_hs_struck and not lodge_nar_hs_struck:
+    ~ lodge_nar_hs_struck = true
+    Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
+}
 ~ quayle_went_cold = false
 ~ quayle_push_owed = false
 {

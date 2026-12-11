@@ -54,6 +54,7 @@ function stubRuntime(globals, caseView = {}) {
             return { ok: true };
         },
         markDeducedSeen(sid) { rt.calls.push(['markDeducedSeen', sid]); if (globals[`ded_dseen:${sid}`] === true) return false; globals[`ded_dseen:${sid}`] = true; return true; },
+        markHearsayStruck() { rt.calls.push(['markHearsayStruck']); if (globals.ded_hs_struck === true) return false; globals.ded_hs_struck = true; return true; },
         markSeen() {}, async submitFinal() { return { ok: true }; }, async retryCall() { return { ok: true }; }, async declineRetry() { return { ok: true }; },
         finishDebrief() { return Promise.resolve(); },
         lastVerdict(s) { return rt.verdicts[s] || null; },
@@ -151,4 +152,27 @@ test('an item may carry its own debriefText for the past-tense line, read from t
     // on the fact itself (the old, leaking place): ignored
     const s2 = social((x) => { x.intelFacts[H_FALSE].debriefText = line; });
     assert.notEqual(M.buildDebriefModel(s2, g(H_FALSE), { closed: true }).lies[0].line, line);
+});
+
+// MCI L: the first struck pencil the casebook draws writes the narrator's flag once; a second one, or a confirmed one, does not
+const structCalls = (rt) => rt.calls.filter((c) => c[0] === 'markHearsayStruck').length;
+test('MCI L: the first struck hearsay writes ded_hs_struck once; a second struck item and a re-render do not write again', async () => {
+    const gl = g(H_TRUE, H_FALSE, 'mci_ben_where', 'mci_ada_sign_1');
+    const { scene, rt } = await open({ social: social(), globals: gl });
+    assert.equal(gl.ded_hs_struck, true);
+    assert.equal(structCalls(rt), 1);
+    scene._deduction.render();
+    scene._deduction.render();
+    assert.equal(structCalls(rt), 1, 'the flag is set, so a later render does not call again');
+});
+test('MCI L: a confirmed or unconfirmed hearsay writes no flag', async () => {
+    let gl = g(H_TRUE, 'mci_ada_sign_1'); // H_TRUE is inked
+    let r = await open({ social: social(), globals: gl });
+    assert.equal(pencils(r.scene).find((x) => x.fact === H_TRUE).state, 'inked');
+    assert.equal(structCalls(r.rt), 0);
+    assert.equal(gl.ded_hs_struck, undefined);
+    gl = g(H_TRUE, H_FALSE); // pencilled only
+    r = await open({ social: social(), globals: gl });
+    assert.equal(structCalls(r.rt), 0);
+    assert.equal(gl.ded_hs_struck, undefined);
 });

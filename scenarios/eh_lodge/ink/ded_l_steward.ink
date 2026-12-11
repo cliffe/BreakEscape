@@ -33,6 +33,8 @@ VAR lodge_nar_cascade = false // Synced scenario global
 VAR lodge_nar_thaw = false // Synced scenario global
 VAR lodge_nar_push_ok = false // Synced scenario global
 VAR lodge_nar_hs_heard = false // Synced scenario global
+VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
+VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_gwen_hargreaves_vestry = false // Synced scenario global (hearsay H3)
 VAR gwen_cool_noted = false
 VAR gwen_burned_noted = false
@@ -88,6 +90,10 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
 -> hub.topics
 
 === hub ===
+{ ded_hs_struck and not lodge_nar_hs_struck:
+    ~ lodge_nar_hs_struck = true
+    Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
+}
 ~ gwen_went_cold = false
 ~ gwen_push_owed = false
 {

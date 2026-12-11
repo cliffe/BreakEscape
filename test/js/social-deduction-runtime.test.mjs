@@ -1415,6 +1415,16 @@ test('Deduced stamp: the pick (the mark\'s profile) goes with a guilty verdict a
     ko.rt.uninstall();
 });
 
+test('MCI L: markHearsayStruck writes ded_hs_struck once, through writeState, and never clears it', () => {
+    const t = setup();
+    const w = () => t.writes.filter(([k]) => k === 'ded_hs_struck');
+    assert.equal(t.g.ded_hs_struck, undefined);
+    assert.equal(t.rt.markHearsayStruck(), true);
+    assert.equal(t.g.ded_hs_struck, true);
+    assert.equal(t.rt.markHearsayStruck(), false, 'idempotent');
+    assert.equal(w().length, 1);
+});
+
 test('Deduced stamp: markDeducedSeen writes ded_dseen:<s> once through writeState, lists it in getState, and a retry that clears the verdict clears it', async () => {
     const views = [];
     const board = { mode: 'deduction', showView: (v) => views.push(v) };
