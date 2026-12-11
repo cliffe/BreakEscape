@@ -506,23 +506,6 @@
 .ded-root .ded-hs-struck .ded-hs-icon { filter: grayscale(1); }
 .ded-root .ded-hs-struck .ded-hs-word { background: #9a2e2e; color: #fffaf0; border-top: 2px solid #9a2e2e; }
 
-/* casebook (mistakes-cost plan 8): the mood pip, out-of-reach tiles, the footer's reach count, the witness strip and leads.
-   Pixel style only: 2px borders, VT323, no radius, no new art. A mood is a chip (a coloured square plus its word), never colour alone. */
-.ded-root .ded-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.ded-root .ded-mood { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; min-height: 24px; padding: 0 4px; border: 2px solid var(--ded-edge); background: var(--ded-paper); color: var(--ded-ink); font-family: 'VT323', monospace; font-size: 16px; line-height: 1; text-transform: uppercase; letter-spacing: 1px; }
-.ded-root .ded-mood-dot { display: inline-block; flex: 0 0 auto; width: 12px; height: 12px; border: 2px solid var(--ded-ink); background: #6aa84f; box-sizing: border-box; }
-.ded-root .ded-mood[data-mood="cool"] .ded-mood-dot, .ded-root .ded-mood[data-mood="wary"] .ded-mood-dot { background: #e0c040; }
-.ded-root .ded-mood[data-mood="cold"] .ded-mood-dot, .ded-root .ded-mood[data-mood="refuses"] .ded-mood-dot { background: #4a7ab8; }
-.ded-root .ded-mood[data-mood="burned"] .ded-mood-dot, .ded-root .ded-mood[data-mood="reported"] .ded-mood-dot { background: var(--ded-accent); }
-.ded-root .ded-mood[data-mood="burned"], .ded-root .ded-mood[data-mood="reported"] { border-color: var(--ded-accent); }
+/* casebook (mistakes-cost plan 8): the out-of-reach tile. The mood pip, witnesses, leads and reach line are in intel-board-deduction.css (the text view draws them too). */
 .ded-root .ded-icons .ded-cell-out { background-image: url('../assets/icons/deduction/tile-unknown.png') !important; }
 .ded-root .ded-icons .ded-cell-out::after { content: ''; position: absolute; left: 4px; right: 4px; top: calc(50% - 2px); height: 4px; pointer-events: none; background: var(--ded-accent); }
-.ded-root .ded-icons .ded-cell-out .ded-cap-out { visibility: hidden; }
-.ded-root .ded-reach-line { color: var(--ded-accent); }
-.ded-root .ded-witnesses { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.ded-root .ded-witness { display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px; border: 2px solid var(--ded-edge); background: var(--ded-paper); }
-.ded-root .ded-leads { margin: 8px 0 0; padding: 4px 8px; border: 2px solid var(--ded-edge); background: var(--ded-paper); }
-.ded-root .ded-leads-list { list-style: none; margin: 0; padding: 0; }
-.ded-root .ded-lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 2px 0; }
-.ded-root .ded-lead.is-held .ded-lead-text { color: #6b5a47; }
-.ded-root .ded-lead-tag { padding: 0 4px; border: 2px solid var(--ded-edge); font-family: 'VT323', monospace; text-transform: uppercase; letter-spacing: 1px; color: var(--ded-ink); }

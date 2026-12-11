@@ -222,21 +222,26 @@ function infoPanel(model) {
 
 // ---------------------------------------------------------------- mood, witnesses, leads
 
-/** The mood pip beside a name: a square pixel chip (2px border, no radius), the word in the pixel font, an aria label with the name. */
-function moodPipEl(mood) {
+// One look per concept: the chat influence bar's threshold marks (ui/influence-bar.js ICON_FOR) in the same band order
+// (wary, cold, burned), so the casebook pip and the bar show a band with the same icon and the same word.
+const MOOD_ICON = { friendly: 'mark-tick', cool: 'mark-question', wary: 'mark-question', cold: 'mark-cross', refuses: 'mark-cross', burned: 'mark-exclamation', reported: 'mark-exclamation' };
+
+/** The mood pip beside a name: a small chip (2px border, no radius) with the bar's mark icon and the word in the pixel font, an aria label with the name. */
+export function moodPipEl(mood) {
     if (!mood) return null;
-    return h('span', { class: 'ded-mood', 'data-mood': mood.id, role: 'img', 'aria-label': mood.aria }, h('span', { class: 'ded-mood-dot', 'aria-hidden': 'true' }), h('span', { class: 'ded-mood-word', 'aria-hidden': 'true', text: mood.word }));
+    return h('span', { class: 'ded-mood', 'data-mood': mood.id, role: 'img', 'aria-label': mood.aria }, h('img', { class: 'ded-mood-dot', src: `${BASE}${MOOD_ICON[mood.id] || 'mark-question'}.png`, alt: '', 'aria-hidden': 'true' }), h('span', { class: 'ded-mood-word', 'aria-hidden': 'true', text: mood.word }));
 }
 
 /** The people who are not suspects but whose mood matters (the barman), once they have moved. */
-function witnessesEl(model) {
+export function witnessesEl(model) {
     if (!Array.isArray(model.witnesses) || !model.witnesses.length) return null;
-    return h('ul', { class: 'ded-witnesses', 'data-control': 'witnesses' }, model.witnesses.map((w) => h('li', { class: 'ded-witness', 'data-witness': w.id },
-        h('span', { class: 'ded-witness-name', text: w.name }), moodPipEl(w.mood))));
+    return h('section', { class: 'ded-witnesses', 'data-control': 'witnesses' }, h('h4', { class: 'ded-h ded-witnesses-heading', text: model.witnessesHeading }),
+        h('ul', { class: 'ded-witnesses-list' }, model.witnesses.map((w) => h('li', { class: 'ded-witness', 'data-witness': w.id },
+            h('span', { class: 'ded-witness-name', text: w.name }), moodPipEl(w.mood)))));
 }
 
 /** Leads held, the ones whose cell you already hold last, tagged. */
-function leadsEl(model) {
+export function leadsEl(model) {
     if (!Array.isArray(model.leads) || !model.leads.length) return null;
     return h('section', { class: 'ded-leads', 'data-control': 'leads' }, h('h4', { class: 'ded-h ded-leads-heading', text: model.leadsHeading }),
         h('ul', { class: 'ded-list ded-leads-list' }, model.leads.map((l) => h('li', { class: `ded-lead${l.have ? ' is-held' : ''}`, 'data-fact': l.fact, 'data-held': String(l.have) },
@@ -264,7 +269,7 @@ function tileEl(t, i, s, model, st, rerender, fitIdx) {
         b.appendChild(h('span', { class: 'ded-cap', 'aria-hidden': 'true', text: 'x' }));
     } else if (t.state === 'out') {
         // out of reach: every route to it has closed. A crossed-out question mark, with the words for a screen reader
-        b.append(h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' }), h('span', { class: 'ded-cap ded-cap-out', 'aria-hidden': 'true', text: '/' }));
+        b.append(h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' }), h('span', { class: 'ded-cap ded-cap-out', 'aria-hidden': 'true', text: t.short || 'out' }));
     } else {
         b.append(h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' }), h('span', { class: 'ded-cap', 'aria-hidden': 'true', text: '?' }));
     }

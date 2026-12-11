@@ -160,7 +160,7 @@ module BreakEscape
       config = deduction_config
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       suspects = (rec['verdicts'].is_a?(Hash) ? rec['verdicts'] : {}).transform_values do |v|
-        v.slice('outcome', 'decided', 'deciders', 'settling', 'byCount', 'profiles', 'deduced')
+        v.slice('outcome', 'decided', 'deciders', 'settling', 'outOfReach', 'byCount', 'profiles', 'deduced')
       end
       notes = Array(config.dig('debrief', 'notes')).select do |n|
         n.is_a?(Hash) && (n['condition'].nil? || BreakEscape::ActionCondition.evaluate(n['condition'], globals))
@@ -248,7 +248,9 @@ module BreakEscape
       return nil unless routes.is_a?(Array) && routes.any?
 
       lists = routes.map { |r| r.is_a?(Hash) ? Array(r['closedBy']).select { |g| g.is_a?(String) } : [] }
-      lists.all?(&:any?) ? lists : nil
+      # Sent only when every route of an unheld cell is closable. Each list is deduplicated and sorted, and so is the set of
+      # lists, so the gate names do not show how many routes the cell has or which route each global belongs to.
+      lists.all?(&:any?) ? lists.map { |l| l.uniq.sort }.uniq.sort : nil
     end
 
     # §4.1 "Room and NPC data in a case": removes from a payload (a room, a container's contents, an
@@ -753,8 +755,25 @@ module BreakEscape
         deduced = deduction_deduced_stamp(suspect, e, value, kind, pick)
         deduction_record!['verdicts'][suspect]['deduced'] = deduced if deduced
       end
+      # Slice I: a real call made while a clue that would have settled it was out of reach. One fact id, written once with
+      # the verdict (a scalar, never a list), read before this call's own consequences fade anything.
+      unless kind == 'none'
+        out = Array(deduction_record!['verdicts'][suspect]['settling']).find { |f| deduction_cell_out_of_reach?(f, facts) }
+        deduction_record!['verdicts'][suspect]['outOfReach'] = out if out
+      end
       write_server_globals!("deduction_verdict_#{suspect}" => value) unless kind == 'none'
       outcome
+    end
+
+    # The server's reading of the casebook's "out of reach": the cell is faded, or it has routes and every one is closed by
+    # a true global (the browser's cellOutOfReach, pinned by test/fixtures/files/reach_parity.json).
+    def deduction_cell_out_of_reach?(fact, facts)
+      return true if deduction_cell_faded?(fact)
+
+      routes = facts.dig(fact, 'deduction', 'routes')
+      return false unless routes.is_a?(Array) && routes.any?
+
+      routes.all? { |r| r.is_a?(Hash) && Array(r['closedBy']).any? { |g| g.is_a?(String) && global_true?(g) } }
     end
 
     # The "Deduced" stamp (plan 11.8): { 'profiles', 'pick', 'profile' } for a rightly named suspect whose line holds

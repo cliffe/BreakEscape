@@ -32,7 +32,7 @@ export const OVERRIDABLE_KEYS = [
     // mistakes-cost plan 6.3: hearsay pencils on the board and the debrief's lie lines
     'hearsayHeard', 'hearsayPencil', 'hearsayInked', 'hearsayStruck', 'hearsayHeading', 'hearsayLie',
     // mistakes-cost plan 8: the mood pip, out-of-reach cells and counts, leads you already hold, the debrief's reach line
-    'moodFriendly', 'moodCool', 'moodCold', 'moodBurned', 'moodWary', 'moodRefuses', 'moodReported', 'moodLabel', 'outOfReach', 'cardOutOfReach', 'footerReach', 'alreadyInCasebook', 'leadsHeading', 'debriefOutOfReach', 'tileOutOfReach'
+    'moodFriendly', 'moodCool', 'moodCold', 'moodBurned', 'moodWary', 'moodRefuses', 'moodReported', 'moodLabel', 'outOfReach', 'cardOutOfReach', 'footerReach', 'alreadyInCasebook', 'leadsHeading', 'witnessesHeading', 'debriefOutOfReach', 'tileOutOfReach'
 ];
 
 const TABLE = {
@@ -198,7 +198,8 @@ const TABLE = {
     // (an item may carry its own `debriefText`, which ships with the reveal only, to say it in the past: "Harriet told you Delphine posts under her own name. She doesn't.")
     hearsayLie: '<text> That was wrong.',
     // mistakes-cost plan 8 (slice I): the casebook's mood pip, out-of-reach cells, held leads and the debrief's reach line
-    moodFriendly: 'Friendly', moodCool: 'Cool', moodCold: 'Cold', moodBurned: 'Burned',
+    // the suspects' band words are the chat influence bar's (wary, cold, burned), so one band has one name
+    moodFriendly: 'Friendly', moodCool: 'Wary', moodCold: 'Cold', moodBurned: 'Burned',
     moodWary: 'Wary', moodRefuses: 'Refuses', moodReported: 'Reported',
     moodLabel: '<name>: <mood>',
     outOfReach: 'Out of reach',
@@ -207,6 +208,7 @@ const TABLE = {
     footerReach: 'Found <n> of <total>. Out of reach: <k>.',
     alreadyInCasebook: 'Already in your casebook',
     leadsHeading: 'Leads',
+    witnessesHeading: 'Witnesses',
     debriefOutOfReach: 'You called this with the <label> card out of reach.',
     heldNone: 'Nothing on <name>.',
     headingWhy: 'Why',

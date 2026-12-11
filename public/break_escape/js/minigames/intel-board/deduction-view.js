@@ -26,7 +26,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { deductionStrings, fillString } from '../../systems/deduction-strings.js';
 import { readout as doomReadout } from '../../systems/doom-model.js';
 import { ICON_ART_PX } from './icon-art.js';
-import { renderIconBoard, closeIconLayers, newIconState, iconTestState, stopWatch } from './deduction-icon-view.js';
+import { renderIconBoard, closeIconLayers, newIconState, iconTestState, stopWatch, moodPipEl, witnessesEl, leadsEl } from './deduction-icon-view.js';
 
 const ICON = '/break_escape/assets/icons/';
 export const DEDUCTION_VIEWS = ['board', 'retry', 'debrief'];
@@ -333,7 +333,7 @@ function suspectCard(s, model, social, handlers, pop) {
     const card = h('li', { class: 'ded-card', 'data-suspect': s.id },
         h('div', { class: 'ded-card-head' }, headshot(s.id, social),
             h('div', { class: 'ded-card-who' },
-                h('h3', { class: 'ded-name', text: s.name }),
+                h('div', { class: 'ded-name-row' }, h('h3', { class: 'ded-name', text: s.name }), moodPipEl(s.mood)),
                 s.role ? h('p', { class: 'ded-role', text: s.role }) : null,
                 h('p', { class: 'ded-card-progress', text: s.progressLine }))));
     // R3-1.4: the nudge sits under the name, above the clues
@@ -438,7 +438,11 @@ export function renderDeductionBoard(root, model, handlers) {
     if (model.nudgeSummary) root.appendChild(h('p', { class: 'se-notice ded-nudge-summary', text: model.nudgeSummary }));
     root.appendChild(h('ul', { class: 'ded-cards' }, model.suspects.map((s) => suspectCard(s, model, handlers.social, handlers, pop))));
 
+    // slice I: the witnesses and the leads held, as on the icon board
+    for (const sec of [witnessesEl(model), leadsEl(model)]) if (sec) root.appendChild(sec);
+
     const foot = h('footer', { class: 'ded-foot' });
+    if (model.reachLine) foot.appendChild(h('p', { class: 'ded-footer-line ded-reach-line', 'data-control': 'reach-line', text: model.reachLine }));
     if (model.footerLine) foot.appendChild(h('p', { class: 'ded-footer-line', text: model.footerLine }));
     if (model.canSubmit) {
         const b = h('button', { type: 'button', class: 'ded-btn ded-make-call', 'data-control': 'make-call', text: L.makeCall });

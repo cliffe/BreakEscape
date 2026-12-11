@@ -174,8 +174,9 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
 
     const progress = { found: heldCells.length, total: cellList.length };
     progress.line = fillString(progress.total === 1 ? S.progressOne : S.progressMany, { n: progress.found, total: progress.total });
-    // every cell not held and out of reach (destroyed ones included), for the footer's count
-    const outOfReachN = cellList.filter((c) => !held.has(c.fact) && cellOutOfReach(g, intel, c.fact, skel)).length;
+    // every cell not held and out of reach, for the footer's count. A destroyed cell is not "out of reach" (the card
+    // says "destroyed" for it), so the footer and the card use the same rule.
+    const outOfReachN = cellList.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && cellOutOfReach(g, intel, c.fact, skel)).length;
     progress.outOfReach = outOfReachN;
     const reachLine = outOfReachN > 0 ? fillString(S.footerReach, { n: progress.found, total: progress.total, k: outOfReachN }) : null;
     const people0 = peopleOf(social);
@@ -369,7 +370,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         suspects,
         nudgeOn, closed, canSubmit, submitBlockedBy, finalPanel,
         footerLine,
-        reachLine, witnesses, leads, leadsHeading: S.leadsHeading,
+        reachLine, witnesses, witnessesHeading: S.witnessesHeading, leads, leadsHeading: S.leadsHeading,
         clearsByDefault,
         clearsByDefaultLine: clearsByDefault ? S.clearsByDefault : null,
         faded, recovered,
@@ -431,6 +432,9 @@ export function cellOutOfReach(globals, intel, fact, skeleton) {
     // only when every route has one (server skeleton_gates).
     const gates = skeleton && skeleton[fact] && Array.isArray(skeleton[fact].gates) ? skeleton[fact].gates : [];
     if (!gates.length) return false;
+    // Known gap (slice K): the server also closes a npc route once the player has been told they named that NPC wrongly
+    // (`wrongNameClosesTalk`, read from the server's own verdict record). No public global carries that, so this reading
+    // cannot see it; the board shows the cell as reachable until the server refuses the claim. Pinned in reach_parity.json.
     return gates.every((list) => Array.isArray(list) && list.some((name) => g[name] === true));
 }
 
@@ -443,7 +447,9 @@ export function moodOf(globals, id) {
     if (typeof g[`${id}_influence`] !== 'number' && g[`${id}_wary`] === undefined && g[`${id}_cold`] === undefined && g[`${id}_burned`] === undefined) return null;
     if (g[`${id}_burned`] === true) return 'burned';
     if (g[`${id}_cold`] === true) return 'cold';
-    if (g[`${id}_wary`] === true) return 'cool';
+    // the same test the ink uses for the cool band: `_wary` stays set once raised (a suspect's has no clearOnRearm), so a
+    // suspect won back above -10 is Friendly again, not Cool
+    if (g[`${id}_wary`] === true && (typeof g[`${id}_influence`] !== 'number' || g[`${id}_influence`] < -10)) return 'cool';
     return 'friendly';
 }
 
@@ -611,7 +617,6 @@ export function buildDebriefModel(social, globals, caseView, opts) {
     const cv = caseView || {};
     const ded = social.deduction;
     const intel = social.intelFacts || {};
-    const skel = (social.deduction && social.deduction.skeleton) || null;
     const S = deductionStrings(ded.strings);
     const people = peopleOf(social);
     const info = suspectInfo(ded, people);
@@ -699,8 +704,11 @@ export function buildDebriefModel(social, globals, caseView, opts) {
             notRuledOut = { label: first.label, place: first.place, closed: first.closed, note: first.note, line: fillString(S.ruledOut, { label: first.label, place: first.place }) + (first.note ? ` ${first.note}` : '') };
         }
 
-        // slice I: a call made while a clue that would have settled it was out of reach (read from the board's closures at the debrief)
-        const reachFact = (settling || notRuledOut) ? settlingFacts.find((f) => !heldNow.has(f) && cellOutOfReach(g, intel, f, skel)) : null;
+        // slice I: a call made while a clue that would have settled it was out of reach
+        // The server snapshots it at call time (`outOfReach`, one fact id, written once with the verdict), so a cell the call's
+        // own tamper faded afterwards never counts, and there is no line for a call that was never made.
+        const calledNow = verdictRaw !== null && verdictRaw.kind !== 'none';
+        const reachFact = (calledNow && (settling || notRuledOut) && typeof rvS.outOfReach === 'string' && !heldNow.has(rvS.outOfReach)) ? rvS.outOfReach : null;
         const outOfReachLine = reachFact ? fillString(S.debriefOutOfReach, { label: labelOfFact(ctx, reachFact) }) : null;
 
         let earlyLine = null;
@@ -984,7 +992,7 @@ function buildIconBoard(a) {
                     const destroyed = c.state === 'destroyed';
                     const out = !destroyed && c.outOfReach === true;
                     const tmpl = destroyed ? S.tileDestroyed : out ? S.tileOutOfReach : S.tileUnknown;
-                    tiles.push({ slot: y.id, state: destroyed ? 'destroyed' : out ? 'out' : 'unknown', alt: fillString(tmpl, { 'slot label': y.label || '' }), aria: fillString(tmpl, { 'slot label': y.label || '' }), badges: destroyed ? ['destroyed'] : out ? ['out'] : [] });
+                    tiles.push({ slot: y.id, state: destroyed ? 'destroyed' : out ? 'out' : 'unknown', ...(out ? { short: S.outOfReach } : {}), alt: fillString(tmpl, { 'slot label': y.label || '' }), aria: fillString(tmpl, { 'slot label': y.label || '' }), badges: destroyed ? ['destroyed'] : out ? ['out'] : [] });
                 }
             }
         }

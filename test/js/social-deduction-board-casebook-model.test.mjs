@@ -125,13 +125,14 @@ test('the footer reads Found n of total. Out of reach: k. only when something is
     assert.equal(held.progress.outOfReach, 0);
 });
 
-test('a faded (destroyed) cell counts in the footer total but keeps its destroyed tile and its own card line', () => {
+test('a faded (destroyed) cell is not "out of reach": the footer, the tile and the card agree', () => {
     const fact = 'a_okafor_pass';
     const m = build(FA, [], { globals: { [`deduction_faded_${fact}`]: true } });
     assert.equal(cell(m, fact).state, 'destroyed');
-    assert.equal(m.progress.outOfReach, 1);
-    assert.match(m.reachLine, /Out of reach: 1\.$/);
+    assert.equal(m.progress.outOfReach, 0, 'the footer does not count a destroyed cell');
+    assert.equal(m.reachLine, null);
     assert.equal(okafor(m).outOfReach, 0, 'the card says "destroyed", not both');
+    assert.equal(okafor(m).destroyed, 1);
 });
 
 test('the casebook leaves the accuse path alone: no nudge, no decidable hint, identical confirmations', () => {
@@ -147,17 +148,33 @@ test('the casebook leaves the accuse path alone: no nudge, no decidable hint, id
     assert.equal(c.reachLine.includes('decid'), false);
 });
 
-test('mood: Friendly with no flag, Cool on wary, Cold on cold, Burned beats a cold that stays true; null without any influence global', () => {
-    const base = { ded_a_okafor_influence: 0 };
+test('mood: Friendly with no flag, Wary on wary below -10, Cold on cold, Burned beats a cold that stays true; null without any influence global', () => {
+    const base = { ded_a_okafor_influence: -15 };
     const mood = (g) => (okafor(build(FA, [], { globals: g })).mood || {}).id || null;
     assert.equal(mood({}), null, 'no influence global: no pip');
     assert.equal(mood(base), 'friendly');
+    assert.equal(mood({ ded_a_okafor_influence: 0 }), 'friendly');
     assert.equal(mood({ ...base, ded_a_okafor_wary: true }), 'cool');
+    assert.equal(okafor(build(FA, [], { globals: { ...base, ded_a_okafor_wary: true } })).mood.word, 'Wary', "the chat influence bar's word for the band");
     assert.equal(mood({ ...base, ded_a_okafor_wary: true, ded_a_okafor_cold: true }), 'cold');
     assert.equal(mood({ ...base, ded_a_okafor_wary: true, ded_a_okafor_cold: true, ded_a_okafor_burned: true }), 'burned');
     const m = okafor(build(FA, [], { globals: { ...base, ded_a_okafor_cold: true } }));
     assert.equal(m.mood.word, 'Cold');
     assert.equal(m.mood.aria, `${m.name}: Cold`);
+});
+
+// M1: `_wary` stays set for a suspect once raised (no clearOnRearm), so the pip must use the ink's own test, wary AND influence below -10.
+test('mood: a suspect won back above -10 is Friendly again though `_wary` is still set; the -10 edge itself is not Wary; no influence number keeps the flag', () => {
+    const mood = (g) => M.moodOf(g, 'q');
+    assert.equal(mood({ q_wary: true, q_influence: -5 }), 'friendly');
+    assert.equal(mood({ q_wary: true, q_influence: -10 }), 'friendly');
+    assert.equal(mood({ q_wary: true, q_influence: -11 }), 'cool');
+    assert.equal(mood({ q_wary: true, q_influence: -25 }), 'cool');
+    assert.equal(mood({ q_wary: true }), 'cool');
+    assert.equal(mood({ q_wary: true, q_influence: 20, q_cold: true }), 'cold', 'cold and burned flags are the service\'s own bands');
+    const m = okafor(build(FA, [], { globals: { ded_a_okafor_influence: -5, ded_a_okafor_wary: true } }));
+    assert.equal(m.mood.id, 'friendly');
+    assert.equal(m.mood.word, 'Friendly');
 });
 
 test('witness mood: nothing until they move; wary, refuses at -40, reported beats both; a suspect id is not a witness', () => {
@@ -215,18 +232,36 @@ function debriefB(extraGlobals, mutate) {
         disclosed: true, closed: true
     });
 }
-const closeLind = (social) => {
-    for (const f of ['b_lindqvist_access', 'b_lindqvist_device']) for (const r of social.intelFacts[f].deduction.routes) r.closedBy = ['gate_x', 'gate_y'];
-};
+// The server snapshots, at the call, one fact id that was out of reach and would have settled it (`outOfReach`).
+const withReach = (fact) => (social) => { social.deduction.reveal.suspects.ded_b_lindqvist.outOfReach = fact; };
 
 test('debrief: a call made while a settling clue was out of reach says so, once, with that clue named', () => {
     const open = debriefB({});
     assert.equal(open.cards.find((c) => c.id === 'ded_b_lindqvist').outOfReachLine, null);
-    const d = debriefB({ gate_y: true }, closeLind);
+    const fact = 'b_lindqvist_access';
+    const d = debriefB({}, withReach(fact));
     const lind = d.cards.find((c) => c.id === 'ded_b_lindqvist');
     assert.ok(lind.settling && lind.settling.length >= 1);
-    assert.match(lind.outOfReachLine, /^You called this with the Lindqvist: (server room, outside his role|no personal device) card out of reach\.$/);
+    assert.match(lind.outOfReachLine, /^You called this with the Lindqvist: .+ card out of reach\.$/);
     assert.ok(d.cards.filter((c) => c.id !== 'ded_b_lindqvist').every((c) => c.outOfReachLine === null));
+});
+
+test('debrief (M2): no line without a real call, and none when the clue only faded after the call', () => {
+    const fact = 'b_lindqvist_access';
+    // a closure now, with no snapshot in the record: the cell went out of reach after the call (its own tamper faded it)
+    const faded = debriefB({ [`deduction_faded_${fact}`]: true, gate_y: true }, (social) => { for (const r of social.intelFacts[fact].deduction.routes) r.closedBy = ['gate_x', 'gate_y']; });
+    assert.equal(faded.cards.find((c) => c.id === 'ded_b_lindqvist').outOfReachLine, null, 'a fade after the call does not count against it');
+    // a snapshot on a verdict that was never a call (kind none) is not read
+    const fx = clone(FX.B);
+    const social = { deduction: fx.deduction, people: fx.people, intelFacts: fx.intelFacts };
+    social.deduction.reveal = { ...fx.reveal, suspects: { ded_b_lindqvist: { decided: false, deciders: [], settling: [fact], byCount: [], outOfReach: fact, outcome: 'missed_guilty' } } };
+    const globals = {};
+    for (const f of HELD_B) globals[`se_intel_${f}`] = true;
+    const d = M.buildDebriefModel(social, globals, { verdicts: { ded_b_lindqvist: { value: 'clear', kind: 'none' } }, outcomes: { ded_b_lindqvist: 'missed_guilty' }, disclosed: true, closed: true });
+    assert.equal(d.cards.find((c) => c.id === 'ded_b_lindqvist').outOfReachLine, null, 'no call, no line');
+    // the right call (right_clear with no call) shows no line either
+    const none = debriefB({}, (soc) => { soc.deduction.reveal.suspects.ded_b_haddad.outOfReach = fact; });
+    assert.equal(none.cards.find((c) => c.id === 'ded_b_haddad').outOfReachLine, null);
 });
 
 test('debrief: a settling clue that is still in reach adds no line', () => {

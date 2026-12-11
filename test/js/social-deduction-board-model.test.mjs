@@ -193,7 +193,7 @@ test('stakes line for each rigidity, hidden, the retry rule and the score suffix
 
 test('A\'s strings: each of A\'s twelve overridable rows returns A\'s text; every other row is byte-identical', () => {
     // fifty-two: twelve, EP1's four, BF-E2's three, R3-E1's two (countsHeadingGrid, nudgeSummary), lodge L E4/E5's four and the icon board's twenty (fifteen, then its five small words) and the Deduced stamp word (deducedStamp)
-    assert.equal(STR.OVERRIDABLE_KEYS.length, 67, 'a new overridable row updates this count');
+    assert.equal(STR.OVERRIDABLE_KEYS.length, 68, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
     for (const k of Object.keys(FX.A.deduction.strings)) assert.ok(STR.OVERRIDABLE_KEYS.includes(k), k);
