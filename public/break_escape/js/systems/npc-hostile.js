@@ -6,6 +6,7 @@ import { evaluateGlobalCondition } from '../utils/global-condition.js';
 import { startingHP, configuredHostileStats as resolveConfiguredHostileStats, createHostileState as buildHostileState, resolveFightDifficulty, scenarioAuthorsHostiles, FIGHT_DIFFICULTIES } from './hostile-config.js';
 import { isGone } from '../utils/phaser-alive.js';
 import { resolveCleaveShare } from './glancing-hits.js';
+import { phaseForFraction, resolveWorkingHostile, hasPhasesOrDifficulty, normalisePhases, tintToNumber } from './hostile-phases.js';
 
 const npcHostileStates = new Map();
 const KO_FACINGS = new Set(['down', 'up', 'left', 'right', 'down-left', 'down-right', 'up-left', 'up-right']);
@@ -82,9 +83,29 @@ export function currentFightDifficulty() {
   });
 }
 
+// Boss phases (combat slice 7): the phase crossings of this page, for the test bridge (npcId, phase, at), and the
+// last crossing of each NPC for the punch path to read once (takeCrossing). In memory only, never synced.
+const phaseLog = [];
+const lastCrossing = new Map();
+
+/** The phase crossings so far this page (a copy). */
+export function phaseEvents() {
+  return phaseLog.map((e) => ({ ...e }));
+}
+
+/** The phase an NPC's last damageNPC call crossed into (read once), or 0 when it crossed none. */
+export function takeCrossing(npcId) {
+  const phase = lastCrossing.get(npcId) || 0;
+  lastCrossing.delete(npcId);
+  return phase;
+}
+
 // Pure resolvers live in hostile-config.js; these wrappers pass the engine's own dependencies.
-function configuredHostileStats(npcId, config) {
-  const preset = COMBAT_CONFIG.fightDifficulty?.[currentFightDifficulty()];
+// `dialArg` (optional) is the fight difficulty to use in place of the live one: a boss installs its working config
+// at room entry, respawn, restore, announce or turn, and passes that stored dial so a menu toggle mid-fight changes nothing.
+function configuredHostileStats(npcId, config, dialArg) {
+  const dialName = dialArg || currentFightDifficulty();
+  const preset = COMBAT_CONFIG.fightDifficulty?.[dialName];
   const stats = resolveConfiguredHostileStats(npcId, config, {
     damageScale: preset?.damage,
     behaviorHostile: window.npcBehaviorManager?.getBehavior?.(npcId)?.config?.hostile,
@@ -92,7 +113,6 @@ function configuredHostileStats(npcId, config) {
     evaluateGlobalCondition
   });
   // The poise scale is fixed with the damage, at the same moments (room load, respawn), so a menu toggle never changes it mid-fight
-  const dialName = currentFightDifficulty();
   return { ...stats, poiseScale: preset?.poise, reactivityScale: preset?.guardReactivity,
     // The glancing columns follow the dial at the same moments (room load, respawn). The scenario's combat.cleaveShare
     // replaces the dial's cleave share (story takes the larger of the two)
@@ -133,6 +153,38 @@ function applyHostileStats(state, stats) {
   if (stats.startHP) state.startApplied = true;
 }
 
+/**
+ * Install the working hostile config of an NPC whose base has phases or byDifficulty (hostile-phases.js): the base,
+ * the phase sets up to its phase, then its difficulty patch, as behavior.config.hostile, and the numbers that follow
+ * (melee damage, cooldown, the dial's scales) onto its state. The phase is worked out from HP unless `phase` is given.
+ * The dial is read live on a fresh install (room entry, respawn, restore, announce, turn) and stored on the behaviour;
+ * any other install, including a live crossing, uses the stored one (read once if there is none yet).
+ * Silent: it emits nothing. It puts the phase's tint on the sprite (or takes it off). Returns the working config,
+ * or null for an NPC with nothing to resolve.
+ */
+export function installWorkingHostile(npcId, { phase, freshDial = false, behavior } = {}) {
+  const beh = behavior || window.npcBehaviorManager?.getBehavior?.(npcId);
+  const cfg = beh?.config;
+  const base = cfg?.hostileBase;
+  const state = npcHostileStates.get(npcId);
+  if (!cfg || !state || !hasPhasesOrDifficulty(base)) return null;
+  if (freshDial || beh._hostileDial === undefined) beh._hostileDial = currentFightDifficulty();
+  const dial = beh._hostileDial;
+  const fraction = state.maxHP > 0 ? state.currentHP / state.maxHP : 1;
+  const p = Number.isFinite(phase) ? phase : phaseForFraction(base.phases, fraction);
+  const working = resolveWorkingHostile(base, { phase: p, dial });
+  cfg.hostile = working;
+  state.phase = working.phase;
+  const stats = configuredHostileStats(npcId, working, dial);
+  if (stats.attackDamage) state.attackDamage = stats.attackDamage;
+  if (stats.attackCooldown) state.attackCooldown = stats.attackCooldown;
+  if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
+  if (typeof stats.reactivityScale === 'number') state.reactivityScale = stats.reactivityScale;
+  applyGlanceColumns(state, stats);
+  if (beh.sprite) window.spriteEffects?.setPhaseTint?.(beh.sprite, tintToNumber(working.tint));
+  return working;
+}
+
 function createHostileState(npcId, config = {}) {
   const state = buildHostileState(npcId, config, { combatConfig: COMBAT_CONFIG });
   if (typeof config.poiseScale === 'number') state.poiseScale = config.poiseScale;
@@ -158,11 +210,14 @@ export function initNPCHostileSystem() {
     pendingKoSyncs: () => pendingKoSyncPromises(),
     restoreHostility: (saved) => restoreHostility(saved),
     takeRestoredHostility: (npcId) => takeRestoredHostility(npcId),
-    announceRestoredHostile: (npcId, config) => announceRestoredHostile(npcId, config),
-    applyRestoredStats: (npcId, config) => applyRestoredStats(npcId, config),
+    announceRestoredHostile: (npcId, config, behavior) => announceRestoredHostile(npcId, config, behavior),
+    applyRestoredStats: (npcId, config, behavior) => applyRestoredStats(npcId, config, behavior),
     recordCalm: (npcId) => recordCalm(npcId),
     resetHostilesForRespawn: () => resetHostilesForRespawn(),
     refreshStats: () => refreshHostileStats(),
+    takeCrossing: (npcId) => takeCrossing(npcId),
+    phaseEvents: () => phaseEvents(),
+    installWorkingHostile: (npcId, opts) => installWorkingHostile(npcId, opts),
     fightDifficulty: () => currentFightDifficulty(),
     redropPending: (npcId) => redropPending(npcId),
     redropAfterRefusedGive: (npcId, item) => redropAfterRefusedGive(npcId, item)
@@ -183,6 +238,8 @@ export function refreshHostileStats() {
     if (state.isKO) continue;
     const behavior = window.npcBehaviorManager?.getBehavior?.(npcId);
     if (!behavior?.config?.hostile) continue;
+    // A boss re-reads its phase, its difficulty patch and its melee cooldown with everything else
+    if (installWorkingHostile(npcId, { freshDial: true, behavior })) { n++; continue; }
     const stats = configuredHostileStats(npcId);
     if (stats.attackDamage) { state.attackDamage = stats.attackDamage; n++; }
     // The poise scale follows the dial at the same moments as the damage (room entry, respawn), never mid-fight
@@ -215,7 +272,13 @@ export function resetHostilesForRespawn() {
     window.npcCombat?.cancelAttack?.(npcId, 'phase'); // closes any open record and gives the token back
     window.npcCombat?.clearHold?.(npcId);
     window.npcCombat?.resetGlancing?.(npcId);
-    state.currentHP = startingHP(state.maxHP, state.startHP);
+    window.npcCombat?.clearBeat?.(npcId);
+    // keepDamageOnRespawn: the hurt boss stays hurt (and in its phase); the reload that follows restores its HP
+    if (behavior?.config?.hostileBase?.keepDamageOnRespawn !== true) {
+      state.currentHP = startingHP(state.maxHP, state.startHP);
+      // refreshHostileStats ran before this reset, so the numbers are still the old phase's: install again at the new HP
+      installWorkingHostile(npcId, { behavior });
+    }
     if (behavior) behavior.hostile = state.isHostile;
     if (!state.isHostile) {
       window.eventDispatcher?.emit(CombatEvents.NPC_HOSTILE_CHANGED, { npcId, isHostile: false, reset: true });
@@ -316,10 +379,11 @@ export function recordCalm(npcId) {
  * default and whose HP stays 0, so do not trust getState(ko).maxHP.
  * Local only: nothing here is recorded or synced.
  */
-export function applyRestoredStats(npcId, config) {
+export function applyRestoredStats(npcId, config, behavior) {
   const state = npcHostileStates.get(npcId);
   if (!state) return false;
   applyHostileStats(state, configuredHostileStats(npcId, config));
+  if (!state.isKO) installWorkingHostile(npcId, { freshDial: true, behavior }); // the phase for the restored HP, silently
   return true;
 }
 
@@ -330,10 +394,11 @@ export function applyRestoredStats(npcId, config) {
  * (attackDamage, maxHP, attackCooldown, attackRange), which weren't known when
  * the state was restored.
  */
-export function announceRestoredHostile(npcId, config) {
+export function announceRestoredHostile(npcId, config, behavior) {
   const state = npcHostileStates.get(npcId);
   if (!state || !state.isHostile || state.isKO) return false;
   applyHostileStats(state, configuredHostileStats(npcId, config));
+  installWorkingHostile(npcId, { freshDial: true, behavior });
   window.eventDispatcher?.emit(CombatEvents.NPC_HOSTILE_CHANGED, { npcId, isHostile: true, restored: true });
   return true;
 }
@@ -370,9 +435,11 @@ function setNPCHostile(npcId, isHostile, config) {
 
   const wasHostile = state.isHostile;
   state.isHostile = isHostile;
+  if (isHostile) installWorkingHostile(npcId, { freshDial: true }); // a boss turning takes its phase, difficulty patch and dial now
   if (!isHostile) { // calm: an open wind-up is called off, which gives its attack token back (slice 5)
     window.npcCombat?.cancelAttack?.(npcId, 'phase');
     window.npcCombat?.clearHold?.(npcId);
+    window.npcCombat?.clearBeat?.(npcId);
   }
   if (wasHostile !== isHostile) recordHostility(npcId, state);
 
@@ -458,9 +525,13 @@ function damageNPC(npcId, amount) {
 
   const oldHP = state.currentHP;
   state.currentHP = Math.max(0, state.currentHP - amount);
+  lastCrossing.delete(npcId);
 
   console.log(`NPC ${npcId} HP: ${oldHP} → ${state.currentHP}`);
-  if (state.currentHP > 0) recordHostility(npcId, state); // saved with hostility (7.1g)
+  if (state.currentHP > 0) {
+    recordHostility(npcId, state); // saved with hostility (7.1g)
+    crossPhases(npcId, state, oldHP);
+  }
 
   // Check for KO
   if (state.currentHP <= 0) {
@@ -596,6 +667,31 @@ function damageNPC(npcId, amount) {
   }
 
   return true;
+}
+
+/**
+ * A hit that took a boss below one or more of its phase thresholds (never a KO hit): for each phase entered, in order,
+ * install its numbers, call off what the old phase had running and start the beat (npcCombat.phaseCrossed), then
+ * announce it with `npc_phase:<id>` and `npc_phase:<id>:<n>`. The punch path reads takeCrossing(npcId) afterwards.
+ */
+function crossPhases(npcId, state, oldHP) {
+  const behavior = window.npcBehaviorManager?.getBehavior?.(npcId);
+  const base = behavior?.config?.hostileBase;
+  if (!base || normalisePhases(base.phases).length === 0) return;
+  const max = state.maxHP > 0 ? state.maxHP : 1;
+  const before = phaseForFraction(base.phases, oldHP / max);
+  const after = phaseForFraction(base.phases, state.currentHP / max);
+  if (after <= before) return;
+  // An NPC that never had a room entry installs now, reading the live dial once and storing it
+  if (behavior._hostileDial === undefined) installWorkingHostile(npcId, { behavior });
+  for (let p = before + 1; p <= after; p++) {
+    const working = installWorkingHostile(npcId, { phase: p, behavior });
+    window.npcCombat?.phaseCrossed?.(npcId, { tint: tintToNumber(working?.tint) });
+    phaseLog.push({ npcId, phase: p, at: window.npcCombat?.sceneNow?.() ?? Date.now() });
+    window.eventDispatcher?.emit?.(`npc_phase:${npcId}`, { npcId, phase: p });
+    window.eventDispatcher?.emit?.(`npc_phase:${npcId}:${p}`, { npcId, phase: p });
+  }
+  lastCrossing.set(npcId, after);
 }
 
 /**

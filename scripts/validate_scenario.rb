@@ -35,6 +35,7 @@ require_relative 'validate_helpdesk'
 require_relative 'validate_realism_skin'
 require_relative 'validate_secret_leaks'
 require_relative 'validate_area_attack'
+require_relative 'validate_hostile_phases'
 require_relative 'validate_wearable'
 require_relative 'validate_plant_hiding'
 require_relative 'validate_phone_calls'
@@ -10841,6 +10842,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_task_complete_requires') { check_task_complete_requires(json_data) }
   run.call('check_npc_give_requires') { check_npc_give_requires(json_data, repo_root) }
   run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
+  run.call('ValidateHostilePhases') { ValidateHostilePhases.check(json_data) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }
   run.call('check_network_model') { check_network_model(json_data, scenario_dir) }
   run.call('check_capture_log') { check_capture_log(json_data) }
