@@ -110,7 +110,7 @@ test('schema: damage at most 15, cooldownMs at least 6000, unknown keys refused'
     const schema = JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8'));
     const find = (o) => {
         if (!o || typeof o !== 'object') return null;
-        if (o.areaAttack?.properties) return o.areaAttack;
+        if (o.areaAttack?.properties && o.areaAttack.required) return o.areaAttack; // the base areaAttack (the phase patch schema has the same key, with no required list)
         for (const v of Object.values(o)) { const f = find(v); if (f) return f; }
         return null;
     };
