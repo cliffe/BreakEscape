@@ -114,3 +114,15 @@ test('HaX fund call: freeze or watch is closed once the fund is decided', () => 
     assert.ok(!/only touches what hasn/.test(d), 'decided: no open-decision line');
     assert.ok(done.currentChoices.length === 0, 'decided: no choices left');
 });
+
+// Blind-playtest minors (round 2): the scenario text and placement pins.
+test('m06 checklist names the year by the Rev. line; brochure sits within reach; tracer links persist', () => {
+    const erb = readFileSync(join(root, 'scenarios/m06_follow_the_money/scenario.json.erb'), 'utf8');
+    assert.match(erb, /year of this revision/);
+    assert.doesNotMatch(erb, /<crypto term, lowercase> \+ <four-digit current year>/);
+    const b = erb.slice(erb.indexOf('"hashchain_brochure"'));
+    assert.match(b.slice(0, 1500), /"position":\s*\{\s*"x":\s*4\.4,\s*"y":\s*2\.5\s*\}/);
+    for (const g of ['tracer_matched_ransom', 'tracer_matched_zeroday', 'tracer_matched_social']) {
+        assert.ok((erb.match(new RegExp(g, 'g')) || []).length >= 2, g + ' declared and used');
+    }
+});
