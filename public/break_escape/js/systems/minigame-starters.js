@@ -617,8 +617,6 @@ export function startPinMinigame(lockable, type, correctPin, callback) {
         dustHint: typeof dustOption('dustHint') === 'string' ? dustOption('dustHint') : '',
         allowBackspace: true,
         lockable: lockable,
-        // A route object's preview, held or faded line (MCI J2): the lock screen would otherwise show the raw preview
-        routeInfo: routeInfoOf(lockable?.scenarioData),
         type: type, // Pass type for server validation
         onComplete: (success, result) => {
             if (success) {
@@ -683,6 +681,8 @@ export function startPasswordMinigame(lockable, type, correctPassword, callback,
         lockable: lockable,
         type: type, // Pass type for server validation
         onRefused: options.onRefused, // door_unlock_failed for a wrong password at a door
+        // A route object's preview, held or faded line (MCI J2): the lock screen would otherwise show the raw preview
+        routeInfo: routeInfoOf(lockable?.scenarioData),
         requiresKeyboardInput: true, // Password minigame needs keyboard for text input
         onComplete: (success, result) => {
             if (success) {

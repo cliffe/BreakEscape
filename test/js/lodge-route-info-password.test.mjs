@@ -94,7 +94,9 @@ test('without routeInfo the screen is unchanged: raw observations, no data-route
 
 test('the starter passes routeInfo from the lockable and the helper is imported from one module', () => {
     const starters = readFileSync(join(js, 'systems/minigame-starters.js'), 'utf8');
-    assert.match(starters, /routeInfo: routeInfoOf\(lockable\?\.scenarioData\)/);
+    const fn = starters.slice(starters.indexOf('export function startPasswordMinigame'), starters.indexOf('export function startRansomwareDisplayMinigame'));
+    assert.match(fn, /routeInfo: routeInfoOf\(lockable\?\.scenarioData\)/, 'the password starter passes it');
+    assert.doesNotMatch(starters.slice(0, starters.indexOf('export function startPasswordMinigame')), /routeInfo: routeInfoOf\(lockable/, 'and no other lock starter does');
     for (const f of ['systems/minigame-starters.js', 'systems/interactions.js']) {
         const text = readFileSync(join(js, f), 'utf8');
         assert.match(text, /import \{[^}]*routeInfoOf[^}]*\} from '\.\.\/utils\/conditional-text\.js'/, `${f} imports routeInfoOf`);
