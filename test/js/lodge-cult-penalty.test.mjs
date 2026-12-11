@@ -258,7 +258,7 @@ test('cutscene ink: over every verdict and favour combination the cause lines ar
 });
 
 // MCI F1: the mistakes-cost narrator beats are their own parity (lodge-mci-f1.test.mjs), not part of the cult penalty set
-const MCI_BEAT = /Narrator: (They would tell you nothing more tonight|Word had got round|They had stopped helping you|A small kindness|You'd pushed too hard|You'd been seen at their things|That was only what you'd been told|It worked, but it cost you)/;
+const MCI_BEAT = /Narrator: (They would tell you nothing more tonight|Word had got round|They had stopped helping you|A small kindness|You'd pushed too hard|You'd been seen at their things|That was only what you'd been told|What you'd been told didn't match|It worked, but it cost you)/;
 test('suspect parity: the cult penalty\'s shared lines are identical across the five inks apart from names and pronouns', () => {
     const FIRST = { quayle: 'Harriet', menon: 'Ravi', oduya: 'Delphine', wrona: 'Tomasz', hargreaves: 'Mei Lin' };
     const ITEM = { quayle: /\bcane\b/g, menon: /\bcable\b/g, oduya: /\bumbrella\b/g, wrona: /\b(tobacco tin|tin)\b/g, hargreaves: /\bnotebook\b/g };

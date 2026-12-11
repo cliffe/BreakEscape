@@ -55,6 +55,8 @@ VAR lodge_nar_cascade = false // Synced scenario global
 VAR lodge_nar_thaw = false // Synced scenario global
 VAR lodge_nar_push_ok = false // Synced scenario global
 VAR lodge_nar_hs_heard = false // Synced scenario global
+VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
+VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_hargreaves_menon_deepone = false // Synced scenario global (hearsay H12)
 VAR se_intel_lodge_hs_hargreaves_menon_codex = false // Synced scenario global (hearsay H13)
 VAR hargreaves_cool_noted = false
@@ -123,6 +125,10 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 -> hub.topics
 
 === hub ===
+{ ded_hs_struck and not lodge_nar_hs_struck:
+    ~ lodge_nar_hs_struck = true
+    Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
+}
 ~ hargreaves_went_cold = false
 ~ hargreaves_push_owed = false
 {
