@@ -34,6 +34,30 @@ export function knockoutMessage(cause) {
   return `Knocked out by ${mid}.`;
 }
 
+/**
+ * The scenario's kept-damage line (hostile.keptDamageLine): shown when a hostile NPC with
+ * keepDamageOnRespawn is below its starting HP, so the player knows the respawn keeps that damage.
+ * The first such NPC in scenario (registration) order gives the one line; no flag, no line. The words
+ * come from the scenario, never from here.
+ * @param {Iterable<[string, object]>} behaviors npcId -> behaviour (config.hostileBase / config.hostile)
+ * @param {{getState:Function}} sys the hostile system
+ * @returns {string} '' when none qualifies
+ */
+export function keptDamageLineFor(behaviors, sys) {
+  if (!behaviors || !sys?.getState) return '';
+  for (const [npcId, beh] of behaviors) {
+    const base = beh?.config?.hostileBase || beh?.config?.hostile;
+    if (base?.keepDamageOnRespawn !== true) continue;
+    const line = typeof base.keptDamageLine === 'string' ? base.keptDamageLine.trim() : '';
+    if (!line) continue;
+    const st = sys.getState(npcId);
+    if (!st || !st.isHostile || st.isKO) continue;
+    const start = st.startHP > 0 ? st.startHP : st.maxHP;
+    if (st.currentHP < start) return line;
+  }
+  return '';
+}
+
 export class GameOverScreen {
   constructor() {
     this.overlay = null;
@@ -149,6 +173,19 @@ export class GameOverScreen {
     `;
     this.overlay.appendChild(note);
 
+    // The scenario's kept-damage line (textContent only; filled in show())
+    const kept = document.createElement('p');
+    kept.id = 'game-over-kept-damage';
+    kept.style.cssText = `
+      color: #c9a0e8;
+      font-size: 20px;
+      font-family: 'VT323', monospace;
+      margin: 0;
+      display: none;
+    `;
+    this.keptLine = kept;
+    this.overlay.appendChild(kept);
+
     // One line that turns the Story fight difficulty on (display setting; applies from the respawn). textContent only.
     const storyLink = document.createElement('button');
     storyLink.id = 'game-over-story-link';
@@ -223,6 +260,11 @@ export class GameOverScreen {
     if (!this.isShowing) {
       const note = this.overlay.querySelector('#game-over-respawn-note');
       if (note) note.textContent = respawnNote(window.gameScenario, window.gameState?.globalVariables);
+      if (this.keptLine) {
+        const line = keptDamageLineFor(window.npcBehaviorManager?.behaviors, window.npcHostileSystem);
+        this.keptLine.textContent = line;
+        this.keptLine.style.display = line ? '' : 'none';
+      }
       if (this.storyLink) {
         this.storyLink.textContent = STORY_LINK_TEXT;
         this.storyLink.style.textDecoration = 'underline';

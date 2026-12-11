@@ -1,0 +1,83 @@
+/* The boss bar (combat slice 7, plan 2.6).
+ *
+ * One static #boss-bar, hidden until ui/boss-bar.js shows it (class boss-bar--on). hud-lanes.js places it
+ * by arithmetic below the top bar (top, left and width are inline), so it sets none of its own.
+ * Frame: a 2px solid border (the 9-slice skin does not fit a strip this thin; recorded in the plan notes).
+ * Pixel fonts only, no border radius, no media queries. The fixed height below is read by hud-lanes.js
+ * (BOSS_BAR_HEIGHT, CSS px) and must match it.
+ */
+
+#boss-bar {
+  zoom: var(--hud-zoom, 1);
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  width: 360px;
+  height: 40px;
+  box-sizing: border-box;
+  display: none;
+  z-index: 1029;
+  margin: 0;
+  padding: 2px 4px;
+  border: 2px solid var(--ui-bar-frame, #6d7c8e);
+  background: var(--ui-bar-track, #1b253e);
+  color: var(--ui-text, #f2e8d5);
+  pointer-events: none;
+}
+
+#boss-bar.boss-bar--on { display: block; }
+
+#boss-bar .boss-bar__name {
+  display: block;
+  height: 16px;
+  line-height: 16px;
+  font-family: 'GNF', 'VT323', monospace;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+#boss-bar .boss-bar__track {
+  position: relative;
+  height: 12px;
+  background: #0d1220;
+  border: 2px solid #000;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* HP the boss never had at the start (startHP to maxHP): dim, so the opening 55 of 85 reads as a wounded start */
+#boss-bar .boss-bar__dim {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 0;
+  background: repeating-linear-gradient(90deg, #2a3350 0 2px, #1b2238 2px 4px);
+}
+
+#boss-bar .boss-bar__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: var(--ui-bar-fill, #e04848);
+  border-right: 2px solid var(--ui-bar-fill-hi, #ff8a7a);
+  box-sizing: border-box;
+}
+
+#boss-bar .boss-bar__notch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #f2e8d5;
+}
+
+#boss-bar .boss-bar__notch.boss-bar__notch--crossed { background: #8a4fd0; }
+#boss-bar .boss-bar__notch.boss-bar__notch--flash { background: #ffffff; }

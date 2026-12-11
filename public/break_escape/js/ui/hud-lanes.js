@@ -511,6 +511,11 @@ function gcs(el) {
 const TOP_BAR = ['.objectives-panel', '#music-widget-btn-anchor', '#toggle-buttons-container', '#scenario-timer-display',
   '#doom-bar:not(.doom-bar--rail)'];
 const RAIL_SELECTOR = '#doom-bar.doom-bar--rail';
+// The boss bar (ui/boss-bar.js) is deliberately NOT in TOP_BAR: a member the layout pass positions would be
+// measured at its last position and creep down by LANE_GAP on every relayout. It is placed by arithmetic
+// below the measured top bar instead (foldBossBar), from its fixed CSS height times the HUD zoom.
+export const BOSS_BAR = '#boss-bar';
+export const BOSS_BAR_HEIGHT = 40;   // CSS px, the height in css/boss-bar.css
 // The hearts sit inside #player-hud-buttons but outside its box (themed HUD), so they are measured
 // on their own: without Block/Punch they are the dock's top (review R1 M6)
 const DOCK = ['#inventory-container', '#player-hud-buttons', '#combat-buttons', '#health-ui-container'];
@@ -575,6 +580,23 @@ export function measureHud(doc = document, win = window) {
   const z = parseFloat(gcs(doc.documentElement).getPropertyValue('--hud-zoom')) || 1;
   return { vw, vh, compact, topBarBottom, dockTop, leftPanelRight, phoneRight, notifyWidth: 600 * z, notifyMinWidth: NOTIFY_MIN_WIDTH * z, messageWidth: 720 * z,
     notifyTopMin: compact ? 0 : 78 * z, menuLeft, rightRailLeft };
+}
+
+/**
+ * Make room for the boss bar: its top is LANE_GAP below the measured top bar (or the notify lane's
+ * minimum top), its height is the fixed CSS height times the HUD zoom, and the top bar's bottom is
+ * raised to its bottom so the notify lane starts LANE_GAP below it. Left and width are the notify
+ * lane's (a first computeLanes pass, which does not depend on top). Mutates m.topBarBottom.
+ * @returns {{top:number,height:number,left:number,width:number}|null} null when the bar is not shown
+ */
+export function foldBossBar(m, { on, zoom = 1 } = {}) {
+  if (!on) return null;
+  const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+  const top = Math.round(Math.max(m.topBarBottom || 0, m.notifyTopMin || 0) + LANE_GAP);
+  const height = Math.round(BOSS_BAR_HEIGHT * z);
+  const first = computeLanes(m);
+  m.topBarBottom = top + height;
+  return { top, height, left: first.notify.left, width: first.notify.width };
 }
 
 function setPx(el, prop, screenPx) {
@@ -1008,6 +1030,13 @@ export function applyLanes(doc = document, win = window, opts = {}) {
 function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = {}) {
   placeHearts(doc);
   const m = measureHud(doc, win);
+  const bossEl = doc.querySelector(BOSS_BAR);
+  const boss = foldBossBar(m, { on: !!bossEl && bossEl.classList.contains('boss-bar--on'), zoom: bossEl ? zoomOf(bossEl) : 1 });
+  if (bossEl && boss) {
+    setPx(bossEl, 'top', boss.top);
+    setPx(bossEl, 'left', boss.left);
+    setPx(bossEl, 'width', boss.width);
+  }
   // The toast block placed away from the lane over a panel counts as 0 in the lane sums (toast
   // plan 2.7); the sums run before it is placed, so they read the last pass's answer
   const prevBlock = { away: !!win.__hudLanes?.notifyAway, spot: win.__hudLanes?.notifySpot || null };
@@ -1187,7 +1216,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const measure = () => (shared.panel ||= measureMinigame(doc, win, cursor));
   const ringSpot = placeRingLayer(doc, win, lanes, measure);
   const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot);
-  win.__hudLanes = { measured: m, lanes, ringSpot, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };
+  win.__hudLanes = { measured: m, lanes, boss, ringSpot, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };
   return { measured: m, lanes, block };
 }
 
@@ -1276,7 +1305,7 @@ export function startHudLanes(doc = document, win = window) {
   const watched = new Set();
   const watch = () => {
     if (!ro) return;
-    for (const sel of [...TOP_BAR, ...DOCK, '#notification-container', '#hud-info-label', '#npc-bark-container', '#npc-speech-container']) {
+    for (const sel of [...TOP_BAR, ...DOCK, BOSS_BAR, '#notification-container', '#hud-info-label', '#npc-bark-container', '#npc-speech-container']) {
       const el = doc.querySelector(sel);
       if (el && !watched.has(el)) { watched.add(el); ro.observe(el); }
     }
