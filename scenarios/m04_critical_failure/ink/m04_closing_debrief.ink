@@ -29,6 +29,9 @@ VAR vented_by_trigger = false
 VAR lore_architect_directive_found = false
 VAR lore_cross_cell_coordination_found = false
 VAR lore_safehouse_address_found = false
+// P4c-1: set by the CyberChef workstation's decodeWatch when the card's plaintext
+// shows in its output. Picking the card up is not decoding it. Read only.
+VAR safehouse_card_decoded = false
 
 // Engine-owned; set true if the player knocked Robert Vance out. Read only.
 // Gates his debrief presence -- a man on the floor of his own operations office
@@ -239,7 +242,7 @@ The directive said it: Zero Day supplies, Critical Mass executes, grid storage t
     Their FTP drop already put Critical Mass and Social Fabric on the same job. The paper in the plant room would have signed it.
 }
 
-{lore_safehouse_address_found:
+{safehouse_card_decoded:
     And that card from the go-bag. It decodes to Calder Wharf, Social Fabric's regional safehouse. That goes on the board.
 }
 

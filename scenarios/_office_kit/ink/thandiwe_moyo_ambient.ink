@@ -10,7 +10,7 @@ VAR kit_ca12_screen_seen = false
 VAR kit_ca12_done = false
 // Default "open" (not "") on purpose: the validator's "read but never set" check skips non-false/0/"" defaults,
 // so the attack and fallback shells (which never declare this global) gain no warning. The twin declares it "";
-// its sync overwrites the ink default harmlessly. Set to "trust" only while visitor 3 is let into the comms room
+// its sync overwrites the ink default harmlessly. Set to "trust" only while visitor 3 is let into the studio
 // live during the desk (before the kiosk save), so Thandiwe reacts in the room. Test == "trust", never == "".
 VAR ca12d_v3_verdict = "open"
 
@@ -39,7 +39,7 @@ Thandiwe Moyo: That bloke in the hi-vis is wandering about the studio. Did anyon
 // The hi-vis "inspector" (kit_ca12_hivis_caught, written when the round is saved): let in, the cost shows here.
 // The let-in lines play only once the round is saved (kit_defend_done); before that the answer is unset, not "let in".
 { kit_defend_done && not kit_ca12_hivis_caught:
-    Thandiwe Moyo: Someone in hi-vis was in the comms room earlier. Nobody here booked an inspector.
+    Thandiwe Moyo: Someone in hi-vis got onto the floor earlier. Nobody here booked an inspector.
 - else:
     Thandiwe Moyo: {kit_key_caught: Sounds like the front desk had a good morning.|Long morning on the plan sets. Bet the desk's been busy.}
 }

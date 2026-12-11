@@ -56,6 +56,8 @@ VAR ransom_decision_made = false
 VAR ghost_deal_accepted = false
 VAR ghost_contacted_player = false
 VAR mission_complete = false
+VAR relay_decision_sent = false // Synced scenario global: the send or the no-send has run
+VAR relay_closed = false // Synced scenario global: the relay is closed and the ending is under way
 VAR cover_burned = false
 VAR cover_restored = false
 VAR bernie_trusts_player = false
@@ -901,6 +903,14 @@ This is what ENTROPY looks like in every cell we've uncovered. They want paying,
 === hint_press_terminal ===
 #speaker:agent_0x99
 
+{relay_closed and not mission_complete:
+    The relay's closed. Head back through the boardroom and we'll wrap this up.
+    -> support_hub
+}
+{relay_decision_sent and not relay_closed:
+    The relay's still open. Go back to the boardroom and close it. That ends the night.
+    -> support_hub
+}
 Boardroom. The emergency comms relay.
 
 The board liability email. Gary's six months of warnings. The full budget record.
@@ -1048,6 +1058,14 @@ That's the last decision tonight.
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered:
     You have what the console needs to restore without paying. Recovery console in the server room.
     Take the decision you can live with. But remember the clock.
+    -> support_hub
+}
+{relay_closed and not mission_complete:
+    The relay's closed. Head back through the boardroom and we'll wrap this up.
+    -> support_hub
+}
+{ransom_decision_made and relay_decision_sent and not relay_closed:
+    The relay's still open. Go back to the boardroom and close it. That ends the night.
     -> support_hub
 }
 {ransom_decision_made:

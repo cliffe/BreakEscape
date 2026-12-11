@@ -10,7 +10,7 @@ export const CONSOLE = '.device-frame.rogue-ap';
 
 /** Page-side hides that keep the keep-out items out of the shot. Nothing here touches game state. */
 export async function hides(page) {
-  await page.addStyleTag({ content: '.rogue-ap-more { visibility: hidden !important; }' });
+  await page.addStyleTag({ content: '.rogue-ap-more { visibility: hidden !important; } #npc-bark-container, #npc-speech-container, .npc-bark { display: none !important; }' });
   await page.evaluate(HIDE_BUBBLES);
   // The preview's address (the fake page's address must never be readable): every leaf in the preview whose whole text is a bare domain goes transparent (the bar and "Not secure" stay).
   await page.evaluate(() => { window.__hideTimers = window.__hideTimers || []; window.__hideTimers.push(setInterval(() => {

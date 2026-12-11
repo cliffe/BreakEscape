@@ -94,7 +94,14 @@ export async function run(page, bridge, mark) {
   }, [RESTART_1]);
   mark('trim-log', trim);
   if (trim.some(t => t.err)) throw new Error('trim failed: ' + JSON.stringify(trim));
-  await sleep(1500); mark('frame:reveal'); await sleep(4500); mark('frame:reveal-mid'); await sleep(7000);
+  await sleep(1500); mark('frame:reveal'); await sleep(4500); mark('frame:reveal-mid'); await sleep(1500);
+  // led_save shot: the card-1 shot is over, so hide the attacker section above the cards and card 1 (visibility, layout kept) and leave card 2 alone in the window
+  const hid = await page.evaluate(() => { const li = document.querySelector('li.aw-montage-beat[data-beat="restart_prompt"]'); const out = { card1: false, haulHeads: 0, haulBoxes: 0 };
+    if (li) { li.style.setProperty('visibility', 'hidden', 'important'); out.card1 = true; }
+    const h = [...document.querySelectorAll('h2,h3,h4')].find(e => /left for an attacker/i.test(e.innerText || ''));
+    if (h) { out.haulHeads = 1; for (let e = h; e && !(e.querySelector && e.querySelector('li.aw-montage-beat')) && !(e.matches && e.matches('li.aw-montage-beat')); e = e.nextElementSibling) { e.style.setProperty('visibility', 'hidden', 'important'); if (e !== h) out.haulBoxes++; } }
+    return out; });
+  mark('card1-hidden', hid); await sleep(6500);
   mark('end');
 }
 export default (page, bridge, mark) => run(page, bridge, mark);

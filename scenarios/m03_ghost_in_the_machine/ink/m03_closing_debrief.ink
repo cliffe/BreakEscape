@@ -255,7 +255,8 @@ Agent HaX: We've got the evidence and the name either way. The Architect loses a
 // The bag line needs bag_seen: the player read the bag, so it is not news.
 Agent HaX: Sterling's in the wind.
 { sterling_gone:
-    Agent HaX: She left before you got to her.
+    Agent HaX: She left before you got to her. Our car watched her go.
+    Agent HaX: That's the cost. No interview, no arrest, and no deal.
 }
 { bag_seen:
     Agent HaX: That bag under her desk was packed for Friday. She went early.
@@ -560,6 +561,8 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
         Agent HaX: You said you'd stay flexible and read the situation. Sterling's deal only happened because you did.
     - victoria_fate == "arrested":
         Agent HaX: You said you'd stay flexible and read the situation. You read it, and it said handcuffs. Fair.
+    - victoria_fate == "escaped" and sterling_gone:
+        Agent HaX: You said you'd stay flexible and read the situation. Sterling's clock ran out before you reached her.
     - victoria_fate == "escaped":
         Agent HaX: You said you'd stay flexible and read the situation. You read it as letting her walk. I'd have read it differently.
     - else:

@@ -116,7 +116,7 @@ function configuredHostileStats(npcId, config, dialArg) {
   return { ...stats, poiseScale: preset?.poise, reactivityScale: preset?.guardReactivity,
     // The glancing columns follow the dial at the same moments (room load, respawn). The scenario's combat.cleaveShare
     // replaces the dial's cleave share (story takes the larger of the two)
-    glanceScales: preset?.glanceScales, openAfterSwingMs: preset?.openAfterSwingMs,
+    glanceScales: preset?.glanceScales, dialOpenAfterSwingMs: preset?.openAfterSwingMs, // dial copy, named apart from the NPC's own hostile.openAfterSwingMs
     cleaveShare: resolveCleaveShare({ dialName, dialValue: preset?.cleaveShare, scenarioValue: window.gameScenario?.combat?.cleaveShare }) };
 }
 
@@ -124,7 +124,7 @@ function configuredHostileStats(npcId, config, dialArg) {
 function applyGlanceColumns(state, stats) {
   if (Array.isArray(stats.glanceScales)) state.glanceScales = stats.glanceScales;
   if (typeof stats.cleaveShare === 'number') state.cleaveShare = stats.cleaveShare;
-  if (typeof stats.openAfterSwingMs === 'number') state.openAfterSwingMs = stats.openAfterSwingMs;
+  if (typeof stats.dialOpenAfterSwingMs === 'number') state.dialOpenAfterSwingMs = stats.dialOpenAfterSwingMs;
 }
 
 /**

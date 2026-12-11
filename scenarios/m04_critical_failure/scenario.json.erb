@@ -256,7 +256,9 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           <%# Puzzle chains R3-3: the optional break-in documents get a word at the end. %>
           { "text": "THE BREAK-IN: traced on paper to the OptiGrid crew", "style": "entry", "condition": "globalVars.evidence_maintenance_logs_found || globalVars.evidence_camera_tampering_found || globalVars.evidence_reader_spoof_found || globalVars.evidence_access_logs_found" },
           { "text": "EVIDENCE: Voltage's own print on the bypass module", "style": "entry", "condition": "globalVars.voltage_print_on_bypass" },
-          { "text": "SOCIAL FABRIC SAFEHOUSE: located", "style": "entry", "condition": "globalVars.lore_safehouse_address_found" },
+          <%# P4c-1: "located" needs the card decoded (decodeWatch on the CyberChef workstation), not just picked up. %>
+          { "text": "SOCIAL FABRIC SAFEHOUSE: located", "style": "entry", "condition": "globalVars.safehouse_card_decoded" },
+          { "text": "SOCIAL FABRIC SAFEHOUSE: card taken, still encoded", "style": "entry", "condition": "globalVars.lore_safehouse_address_found && !globalVars.safehouse_card_decoded" },
           <%# Struggling run A (F3 sweep): the credits match the debrief's crew-lost lines. %>
           { "text": "DISCLOSED IN FULL: the attack, the vulnerabilities, and how close it came", "style": "entry", "condition": "globalVars.disclosure_choice === 'full' && !globalVars.crew_lost" },
           { "text": "DISCLOSED IN FULL: the attack, the vulnerabilities, and the nine it cost", "style": "entry", "condition": "globalVars.disclosure_choice === 'full' && globalVars.crew_lost" },
@@ -597,6 +599,9 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
       "name": "CyberChef Workstation",
       "host": "CYBER-LAP-01",
       "takeable": true,
+      "decodeWatch": [
+        { "contains": "Unit 14, Calder Wharf", "setVariable": "safehouse_card_decoded" }
+      ],
       "puzzle_graph_role": "tool",
       "puzzle_graph_note": "Decoding tool for the go-bag's encoded safehouse card",
       "observations": "Your SAFETYNET field laptop, with CyberChef loaded. Paste in anything that looks like gibberish."
@@ -3092,16 +3097,24 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
     },
 <%# Second stage: the racks vent for real. This does NOT end the mission -- it sets the
     partial-failure state, which the debrief and the credits branch on. The player can
-    still reach the ESD and still reaches an ending. %>
+    still reach the ESD and still reaches an ending.
+
+    P4-1 (HUD after the alarm): both vent timers show a countdown, so the six minutes
+    between the hydrogen alarm and the vent are not blank. racks_vent (mapping + 14)
+    sits BEFORE racks_vent_alarm (alarm + 30) because the HUD shows the first pending
+    showCountdown timer in array order: after an early alarm and a quick mapping the
+    real vent is mapping + 14, so that one must win. With only the alarm clock running
+    (no mapping yet) racks_vent is dormant and the alarm's vent shows. Timers are
+    keyed by id, so the order is free to change; only eventMappings are index-keyed. %>
     {
-      "id": "racks_vent_alarm",
-      "label": "Thermal runaway: rack bank B",
-      "startOnGlobal": "crew_warned_early",
-      "delayMs": 1800000,
+      "id": "racks_vent",
+      "label": "Bank B vents in",
+      "startOnGlobal": "attack_mechanism_known",
+      "delayMs": 840000,
       "cancelOnGlobal": "attack_prevented",
       "condition": "!globalVars.attack_prevented && !globalVars.racks_vented",
-      "setGlobal": { "racks_vented": true, "casualties_occurred": true, "vented_by_alarm_clock": true, "urgency_stage": 4 },
-      "showCountdown": false,
+      "setGlobal": { "racks_vented": true, "casualties_occurred": true, "urgency_stage": 4 },
+      "showCountdown": true,
       "actions": [
         {
           "type": "hint",
@@ -3111,14 +3124,14 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
       ]
     },
     {
-      "id": "racks_vent",
-      "label": "Thermal runaway: rack bank B",
-      "startOnGlobal": "attack_mechanism_known",
-      "delayMs": 840000,
+      "id": "racks_vent_alarm",
+      "label": "Bank B vents in",
+      "startOnGlobal": "crew_warned_early",
+      "delayMs": 1800000,
       "cancelOnGlobal": "attack_prevented",
       "condition": "!globalVars.attack_prevented && !globalVars.racks_vented",
-      "setGlobal": { "racks_vented": true, "casualties_occurred": true, "urgency_stage": 4 },
-      "showCountdown": false,
+      "setGlobal": { "racks_vented": true, "casualties_occurred": true, "vented_by_alarm_clock": true, "urgency_stage": 4 },
+      "showCountdown": true,
       "actions": [
         {
           "type": "hint",
@@ -3201,6 +3214,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
     "lore_architect_directive_found": false,
     "lore_cross_cell_coordination_found": false,
     "lore_safehouse_address_found": false,
+    "safehouse_card_decoded": false,
 
     "rfid_guide_offered": false,
     "rfid_guide_hint_given": false,

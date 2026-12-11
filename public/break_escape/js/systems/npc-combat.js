@@ -555,7 +555,7 @@ export class NPCCombat {
     const state = window.npcHostileSystem?.getState?.(npcId);
     const own = this.hostileConfigFor(npcId)?.openAfterSwingMs;
     const afterMs = typeof own === 'number' && own >= 0 ? own
-      : (typeof state?.openAfterSwingMs === 'number' ? state.openAfterSwingMs : COMBAT_CONFIG.player.glancing.openAfterSwingMs);
+      : (typeof state?.dialOpenAfterSwingMs === 'number' ? state.dialOpenAfterSwingMs : COMBAT_CONFIG.player.glancing.openAfterSwingMs);
     return punishWindow({ endedAt: Math.max(endedAt, this.staggeredUntil.get(npcId) || 0),
       recoveryMs: this.styleFor(npcId).recoveryMs, openAfterSwingMs: afterMs });
   }

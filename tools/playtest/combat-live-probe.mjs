@@ -320,7 +320,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   if (makeHostile) await page.evaluate((id) => window.npcBehaviorManager.getBehavior(id).setHostile(true), npcId);
   if (makeHostileAll && !grpFollow) console.error('make-hostile-all', JSON.stringify(await page.evaluate((ids) => ids.map((id) => { try { window.npcBehaviorManager.getBehavior(id).setHostile(true); return [id, true]; } catch (e) { return [id, String(e).slice(0, 80)]; } }), grpIds || [npcId])));
   // A hidden member (m10's vector_so is initiallyHidden until a trigger shows it) is hostile but never in the room; reveal the whole group through the game's own action
-  if (makeHostileAll && !grpFollow) { console.error('make-hostile-all reveal', JSON.stringify(await page.evaluate((ids) => { try { window.applyActions([{ type: 'reveal_hostiles', npcs: ids }]); return ids; } catch (e) { return String(e).slice(0, 80); } }, grpIds || [npcId]))); await page.waitForTimeout(1000); }
+  if (makeHostileAll && !grpFollow) { console.error('make-hostile-all reveal', JSON.stringify(await page.evaluate((ids) => { try { const shown = (id) => Object.values(window.rooms || {}).some((r) => (r?.npcSprites || []).some((sp) => sp?.npcId === id && sp.visible)); const hidden = ids.filter((id) => !shown(id)); if (hidden.length) window.applyActions([{ type: 'reveal_hostiles', npcs: hidden }]); return hidden; } catch (e) { return String(e).slice(0, 80); } }, grpIds || [npcId]))); await page.waitForTimeout(1000); }
   if (traceFile) await page.evaluate(() => {
     const pc = window.playerCombat; const ev = (window.__traceEv = []); const T = () => Math.round(performance.now());
     for (const name of ['attack', 'punch', 'checkForHits', 'applyDamage', 'startBlock', 'endBlock', 'finishPunch']) {

@@ -159,3 +159,20 @@ test('the remove is retried once on a 5xx or a network error, and not on a refus
     assert.equal(await sendInventoryRemove('kit_x'), true);
     assert.equal(calls, 2);
 });
+
+// m02 predeploy: Gary's spare ("gary_contractor_lanyard") and the staff-room wrapped lanyard
+// ("contractor_lanyard") are both type id_badge. The dedupe mapping removes "contractor_lanyard"
+// only: one tray item, one server remove naming that id, Gary's pass left held.
+test('remove_item of the wrapped contractor lanyard leaves Gary\'s spare lanyard held', () => {
+    fetchCalls.length = 0;
+    const gary = mkItem({ id: 'gary_contractor_lanyard', type: 'id_badge', name: 'Spare Contractor Lanyard' });
+    const wrapped = mkItem({ id: 'contractor_lanyard', type: 'id_badge', name: 'Wrapped Contractor Lanyard' });
+    freshWindow([gary, wrapped]);
+    applyActions([{ type: 'remove_item', item: 'contractor_lanyard' }]);
+    assert.deepEqual(window.inventory.items, [gary], 'only the wrapped one is gone');
+    assert.equal(fetchCalls.length, 1, 'one server remove');
+    assert.equal(JSON.parse(fetchCalls[0].opts.body).item.id, 'contractor_lanyard');
+});
+
+// The mapping that fires this on pickup, in both orders, is covered through the real event path in
+// m02-lanyard-dedupe-real-path.test.mjs.

@@ -89,6 +89,40 @@ test('KO note says "nearby" when a respawnCheckpoint applies, "at the start" oth
     window.gameScenario = undefined;
 });
 
+test('KO screen names the running scenario clocks, and hides the line when none run', () => {
+    const screen = new GameOverScreen();
+    const note = () => screen.overlay.querySelector('#game-over-clock-note');
+    window.scenarioTimerUI = { runningClockLines: () => ['STERLING LEAVING 03:21'] };
+    screen.hide(); screen.show();
+    assert.match(note().textContent, /^The clock keeps running: STERLING LEAVING 03:21\.$/);
+    assert.notEqual(note().style.display, 'none');
+    window.scenarioTimerUI = { runningClockLines: () => [] };
+    screen.hide(); screen.show();
+    assert.equal(note().style.display, 'none');
+    window.scenarioTimerUI = undefined;
+    screen.hide(); screen.show();
+    assert.equal(note().style.display, 'none');
+    screen.hide();
+});
+
+test('KO screen clock note follows the clock every 500 ms while up, and stops when hidden', async () => {
+    const screen = new GameOverScreen();
+    const note = () => screen.overlay.querySelector('#game-over-clock-note');
+    let left = '00:12';
+    window.scenarioTimerUI = { runningClockLines: () => [`STERLING LEAVING ${left}`] };
+    screen.hide(); screen.show();
+    assert.match(note().textContent, /00:12/);
+    left = '00:11';
+    await new Promise((r) => setTimeout(r, 700));
+    assert.match(note().textContent, /00:11/, 'refreshed while the screen is up');
+    screen.hide();
+    left = '00:09';
+    await new Promise((r) => setTimeout(r, 700));
+    assert.match(note().textContent, /00:11/, 'no refresh after hide');
+    assert.equal(screen.clockNoteTimer, null);
+    window.scenarioTimerUI = undefined;
+});
+
 test('knockoutMessage: names the cause, else the old text', () => {
     assert.equal(knockoutMessage({ npcId: 'park', name: 'Dr Park' }), 'Knocked out by Dr Park.');
     assert.equal(knockoutMessage(null), DEFEATED_TEXT);

@@ -372,6 +372,9 @@ This place is mine to answer for. I'd rather hear it from you than from the fire
 - else:
     Robert Vance: {&Something else?|Yes?|Make it quick.}
 }
+// P4c-3: a hub entry without the first meeting (a restored or seeded vance_met)
+// still counts as having found him. Completing a done task is a no-op.
+#complete_task:meet_robert_vance
 
 // Flat knot-level choices with conditions (choices inside a {cond: ...} block
 // don't gather reliably). At least one is always available in every state.

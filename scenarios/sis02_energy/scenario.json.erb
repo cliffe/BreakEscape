@@ -334,9 +334,9 @@ require 'base64'
     },
 
     {
-      "aimId": "isolate_network",
-      "title": "Isolate the Attacker",
-      "description": "Pull the jump server's network cable. Get CastleTech to shut the enterprise side off from SCADA: they will check with Marcus before they change anything.",
+      "aimId": "cut_jump_server",
+      "title": "Cut the Jump Server Off",
+      "description": "Pull the jump server's network cable in the engineering workshop. That ends the attacker's remote session.",
       "status": "locked",
       "order": 6,
       "unlockCondition": { "aimCompleted": "contact_marcus_investigate" },
@@ -346,7 +346,18 @@ require 'base64'
           "title": "Pull the jump server's network cable",
           "type": "manual",
           "status": "active"
-        },
+        }
+      ]
+    },
+
+    {
+      "aimId": "isolate_network",
+      "title": "Isolate the Attacker",
+      "description": "Get CastleTech to shut the enterprise side off from SCADA: they will check with Marcus before they change anything.",
+      "status": "locked",
+      "order": 7,
+      "unlockCondition": { "aimCompleted": "contact_marcus_investigate" },
+      "tasks": [
         {
           "taskId": "contact_castletech",
           "title": "Get Tom Hadley (CastleTech SOC) to isolate the enterprise side",
@@ -362,7 +373,7 @@ require 'base64'
       "title": "Send the NIS Notification",
       "description": "Read the NIS form on the clipboard by the workshop door. Then message Marcus Webb: he signs it off and sends it to Ofgem, with the NCSC copied. Send what you know now; it can be updated later.",
       "status": "locked",
-      "order": 7,
+      "order": 8,
       "unlockCondition": { "aimCompleted": "contact_marcus_investigate" },
       "tasks": [
         {
@@ -379,7 +390,7 @@ require 'base64'
       "title": "(Optional) Warn Trent Water",
       "description": "Trent Water shares Albion's file server. Decide whether CastleTech should warn them, and when.",
       "status": "locked",
-      "order": 8,
+      "order": 9,
       // No unlockCondition: Tom's jump_server_confirmed mapping (unlockAim) opens it, with his text
       // about the shared server. Opening it after the dial gave the jump server away early.
       "tasks": [
@@ -408,8 +419,8 @@ require 'base64'
     when Priya S. appears (priya_s_visible): on the safe state, or after the Hall 1 evacuation. %>
       "description": "Priya S. from the NCSC is in the control room. Go through the incident with her when you are ready.",
       "status": "locked",
-      "order": 9,
-      "unlockCondition": { "aimsCompleted": ["initiate_esd", "isolate_network"] },
+      "order": 10,
+      "unlockCondition": { "aimsCompleted": ["initiate_esd", "cut_jump_server", "isolate_network"] },
       "tasks": [
         {
           "taskId": "talk_to_priya_s",
@@ -752,7 +763,7 @@ require 'base64'
               "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "incident_aware": true },
-              "unlockAim": ["investigate_sis", "isolate_network"]
+              "unlockAim": ["investigate_sis", "cut_jump_server", "isolate_network"]
             },
             {
               "eventPattern": "global_variable_changed:esd_activated",
@@ -1459,7 +1470,7 @@ require 'base64'
           "puzzle_graph_aim": "nis_notification",
           "puzzle_graph_reveals": "What an initial NIS notification asks for; Marcus Webb signs it off and sends it",
           "observations": "A printed form on a wall clipboard by the workshop door: NIS Regulations 2018, Operator of Essential Services incident notification. Blank. Marcus Webb signs these off.",
-          "text": "NIS REGULATIONS 2018: INCIDENT NOTIFICATION\nOperator of Essential Services, Electricity\n\nOperator: Albion Energy Storage Ltd (designated OES)\nOES reference: OES-EN-0471\nSend to: Ofgem, for the competent authority (DESNZ and Ofgem jointly)\nCopy to: NCSC\n\nType: [INITIAL / UPDATE / FINAL]\nWhen did you become aware? [TO COMPLETE]\nWhen did it start, if known? [TO COMPLETE]\n\nWhat happened, what is affected, how they got in (if known):\n[TO COMPLETE]\n\nSafety systems affected? [YES / NO / NOT YET KNOWN]\nEffect on the essential service (grid services, capacity lost): [TO COMPLETE]\nActions taken so far: [TO COMPLETE]\nWhat you don't know yet: [TO COMPLETE]\n\nAlso told: Fire and rescue [ ]  HSE [ ]  NESO [ ]  Others sharing your systems [ ]\n\nSigned off by: ______________ (OT Security Manager)",
+          "text": "NIS REGULATIONS 2018: INCIDENT NOTIFICATION\nOperator of Essential Services, Electricity\n\nOperator: Albion Energy Storage Ltd (designated OES)\nOES reference: OES-EN-0471\nSend to: Ofgem, for the competent authority (DESNZ and Ofgem jointly)\nCopy to: NCSC\n\nType: [INITIAL / UPDATE / FINAL]\nWhen did you become aware? [TO COMPLETE]\nWhen did it start, if known? [TO COMPLETE]\n\nWhat happened, what is affected, how they got in (if known):\n[TO COMPLETE]\n\nSafety systems affected? [YES / NO / NOT YET KNOWN]\nEffect on the essential service (grid services, capacity lost): [TO COMPLETE]\nActions taken so far: [TO COMPLETE]\nWhat you don't know yet: [TO COMPLETE]\n\nAlso told: Fire and rescue [ ]  HSE [ ]  NESO [ ]  Others sharing your systems [ ]\n\nSigned off by: ______________ (OT Security Manager)\n\nNext: you can't fill this in here. Message Marcus Webb on your phone and he will sign it off and send it.",
           "onRead": { "setVariable": { "nis_form_read": true } }
         },
 
@@ -2165,7 +2176,7 @@ require 'base64'
           "takeable": false,
           "readable": true,
           "puzzle_graph_role": "item",
-          "puzzle_graph_aim": "isolate_network",
+          "puzzle_graph_aim": "cut_jump_server",
           "puzzle_graph_reveals": "Physically severs the jump server SCADA network connection — terminates attacker RDP pathway",
           "observations": "The Ethernet cable connecting the jump server to the SCADA network switch. Labelled: JS-SCADA-LAN.",
           "observationVariants": [
