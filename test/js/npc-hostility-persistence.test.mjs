@@ -32,6 +32,7 @@ const hostileSrc = readFileSync(join(js, 'systems/npc-hostile.js'), 'utf8')
     .split("'../utils/global-condition.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/utils/global-condition.js', import.meta.url), 'utf8')).toString('base64')}'`)
     .split("'./hostile-config.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/hostile-config.js', import.meta.url), 'utf8')).toString('base64')}'`)
     .split("'./glancing-hits.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/glancing-hits.js', import.meta.url), 'utf8')).toString('base64')}'`)
+    .split("'./hostile-phases.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/hostile-phases.js', import.meta.url), 'utf8')).toString('base64')}'`)
     .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`)
     .split("'./interaction-walls.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/interaction-walls.js'), 'utf8'))}'`);
 const { initNPCHostileSystem } = await import(dataUrl(hostileSrc));
@@ -349,7 +350,7 @@ test('restored KO and calm NPCs get their configured combat numbers, without a s
 test('wiring: the behavior applies restored stats for every restored NPC, not only hostile ones', () => {
     const src = readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8');
     const take = src.indexOf('takeRestoredHostility?.(npcId)');
-    const apply = src.indexOf('applyRestoredStats?.(npcId, this.config.hostile)');
+    const apply = src.indexOf('applyRestoredStats?.(npcId, this.config.hostile, this)');
     const hostileBranch = src.indexOf('if (stillHostile)', take);
     assert.ok(take > 0 && apply > take && apply < hostileBranch);
 });

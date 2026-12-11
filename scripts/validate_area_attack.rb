@@ -21,6 +21,8 @@ module ValidateAreaAttack
   TILE = 32
   PLAYER_SPEED = 150
   REACTION_MS = 500
+  # Mirrors AREA_ATTACK_LIMITS.cooldownMs in npc-area-attack.js (6000 is the floor)
+  AREA_LIMITS_COOLDOWN = [6000, 60_000].freeze
 
   def self.minimum_wind_up_ms(radius)
     ((radius * TILE / PLAYER_SPEED.to_f) * 1000 + REACTION_MS).ceil
