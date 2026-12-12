@@ -106,7 +106,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 
 === the_hall ===
 { facility_evacuated:
-    Priya S.: The gas reached two per cent before anyone pressed the ESD. Helen pressed it from her console as everyone got out, and that was right. It's what the alarm is for.
+    Priya S.: The gas reached two per cent before anyone pressed the ESD. Helen pressed it from her console as everyone got out, and getting out was right. It's what the alarm is for.
 - else:
     {
     - esd_held_by_helen and shutdown_argument != "hazard" and early_esd_activation and not hydrogen_alarm:
@@ -266,7 +266,7 @@ Priya S.: Say you're Albion's risk owner, today. Patch, or defer with controls t
 Priya S.: On paper, Albion's deferral fitted the board's risk appetite, but only through a control that never existed.
 Priya S.: IEC sixty-two four four three asks for zones, with every link between them controlled. And the safety controller should have a key switch that someone on site must turn before anything changes.
 { patch_decision == "deferral":
-    Priya S.: In 2017, Triton attackers got at a Triconex safety controller because its key switch was left in program mode. A bug in their code then shut the plant down.
+    Priya S.: In 2017, Triton attackers reprogrammed a Triconex safety controller because its key switch was left in program mode. A bug in their code then shut the plant down.
 }
 -> notifications
 
