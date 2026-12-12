@@ -2,9 +2,9 @@
   "_note": "E4 executive/PA whaling attack fragment (wave 4, opus48 slot). A fragment of the `social` block; the full-episode shell copies these keys into scenarios/awareness_e4_*/scenario.json.erb and the defend-only/check shells leave the attack out. All companies and people are fictional (BRAND_SET.md, Merrin & Sallow Architects). The learner, a junior attacker on a Merrin & Sallow training day, impersonates managing partner Catherine Merrin while she is travelling and out of contact, and emails her PA, Tomás Carvalho (phish target `exec_pa`), to push through an urgent payment that bypasses finance. No payload, no link, no attachment: the whole trick is a trusted name on a freemail address plus a travel excuse. The audio half of E4 (the 'cloned voice' voice note and call) lives in the E4 defend set, not here, and ships as transcript stand-ins on the `voicemail` kind with an `audio.clipId` named but not yet made (PHASE7_PACKETS.md wave 4, held packets P7-Z1/P7-Z2). The attack beat itself has no audio. See the Docs hand-off in the report for the globals the shell must declare and the tells a good send stores for the flip.",
 
   "people": [
-    { "id": "catherine", "kind": "cast", "address": "catherine.merrin@merrinsallow.example",
+    { "id": "catherine", "kind": "cast", "character": "helen_carver", "address": "catherine.merrin@merrinsallow.example",
       "forms": { "first": "Catherine", "formal": "Ms Merrin", "full": "Catherine Merrin" } },
-    { "id": "tomas", "kind": "cast", "address": "tomas.carvalho@merrinsallow.example",
+    { "id": "tomas", "kind": "cast", "character": "tom_shaw", "address": "tomas.carvalho@merrinsallow.example",
       "forms": { "first": "Tomás", "full": "Tomás Carvalho" } }
   ],
 

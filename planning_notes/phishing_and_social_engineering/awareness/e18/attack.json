@@ -4,7 +4,7 @@
   "_sources_note": "Fact source ids differ from the E18 brief's suggested labels where the brief's label would not survive the awareness profile. ms_email_pattern is sourced to a block on the company Contact page (blk_contact), not a 'published PDF': the awareness profile hides document sites (osint.rb site_types), so a PDF/document source could never be opened. All five facts therefore sit on the company site's pages. merrin_social carries one flavour profile for texture (the 'harvest from public pages' theme), with no fact of its own.",
 
   "people": [
-    { "id": "catherine", "kind": "cast", "address": "catherine.merrin@merrinsallow.example",
+    { "id": "catherine", "kind": "cast", "character": "helen_carver", "address": "catherine.merrin@merrinsallow.example",
       "forms": { "first": "Catherine", "formal": "Ms Merrin", "full": "Catherine Merrin" } },
     { "id": "julian", "kind": "cast", "address": "julian.sallow@merrinsallow.example",
       "forms": { "first": "Julian", "formal": "Mr Sallow", "full": "Julian Sallow" } },
@@ -12,7 +12,7 @@
       "forms": { "first": "Yasmin", "formal": "Ms Chaudhry", "full": "Yasmin Chaudhry" } },
     { "id": "thandiwe", "kind": "cast", "address": "thandiwe.moyo@merrinsallow.example",
       "forms": { "first": "Thandiwe", "formal": "Ms Moyo", "full": "Thandiwe Moyo" } },
-    { "id": "dani", "kind": "cast", "address": "dani.fenwick@merrinsallow.example",
+    { "id": "dani", "kind": "cast", "character": "jesse_tran", "address": "dani.fenwick@merrinsallow.example",
       "forms": { "first": "Dani", "formal": "Mr Fenwick", "full": "Dani Fenwick" } }
   ],
 
