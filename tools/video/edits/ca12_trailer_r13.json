@@ -457,8 +457,8 @@
       },
       "source": {
         "file": "t25_desk_walkin.trimmed.mkv",
-        "in": 3.3,
-        "out": 8.071
+        "in": 2.93,
+        "out": 7.701
       },
       "audio": {
         "gain_db": -6
