@@ -1,0 +1,13 @@
+{
+  "key": "aac6c2051f77618bd50bc04ea9e8ff92",
+  "npc": "ca12d_v5",
+  "text": "Deadline on the Harbour job.",
+  "voice": "Iapetus",
+  "style": "A colleague in his 60s, British Sikh, courteous and a little embarrassed about a forgotten pass. Speak with a consistent Leicester accent from the East Midlands throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T00:55:26Z"
+}

@@ -516,6 +516,9 @@ hax_maps << text_map("game_loaded", "globalVars.tesseract_call_done && !globalVa
 hax_maps << text_map("game_loaded", "globalVars.tesseract_call_done && !globalVars.start_debrief && !globalVars.albion_notified",
                      "His notice is in our thread too, to send or to hold.", msg_delay: 26000)
 
+# Blind m09 m1: the laptop is the trigger, but a player who reads the drop terminal's screen first is doing the same job, so that read ticks the task too.
+hax_maps << { "eventPattern" => "object_interacted", "condition" => "data.objectName === 'Drop Terminal Screen'", "onceOnly" => true, "completeTask" => "set_up_drop_terminal" }
+
 rec_maps = []
 rec_maps << { "eventPattern" => "room_entered:restricted_cage", "setGlobal" => { "in_cage" => true }, "cooldown" => 0 }
 rec_maps << { "eventPattern" => "room_exited", "condition" => "data.roomId === 'restricted_cage'", "setGlobal" => { "in_cage" => false }, "cooldown" => 0 }
@@ -814,14 +817,14 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
   "objectives": [
     {
       "aimId": "get_in",
-      "title": "Get In And Set Up The Drop Terminal",
-      "description": "Mountain States Records & Retention, after hours. Get inside, set the field laptop up in the reading room and open the archive's catalogue server. The shredder has been running since before you landed.",
+      "title": "Get In And Reach The Catalogue Server",
+      "description": "Mountain States Records & Retention, after hours. Get inside, use the field laptop in the reading room and open the archive's catalogue server. The shredder has been running since before you landed.",
       "status": "active",
       "order": 0,
       "tasks": [
         { "taskId": "get_inside", "title": "Get inside the archive", "type": "custom", "status": "active" },
         { "taskId": "meet_the_clerk", "title": "Talk to the clerk at the front desk", "type": "npc_conversation", "targetNPC": "noor_haddad", "status": "active", "optional": true },
-        { "taskId": "set_up_drop_terminal", "title": "Set up the field laptop in the reading room", "type": "custom", "status": "active" },
+        { "taskId": "set_up_drop_terminal", "title": "Use the field laptop in the reading room", "type": "custom", "status": "active" },
         { "taskId": "submit_catalogue_flag", "title": "Get into the catalogue server and submit the flag at the drop terminal", "type": "submit_flags",
           "targetFlags": ["drop_terminal:catalogue_server-flag1"], "targetCount": 1, "currentCount": 0, "showProgress": true, "status": "active",
           "puzzle_graph_unlocks": "restricted_stacks" }
@@ -1726,10 +1729,10 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           "puzzle_graph_unlocks": "restricted_stacks",
           "puzzle_graph_note": "Flag 1 here sets flag1_submitted; HaX's unlockDoor mapping opens the restricted stacks.",
           "flags": <%= flags_for_vm('catalogue_server', ['flag{m09_catalogue_index}', 'flag{m09_initiative_ledger}']) %>,
-          "_comment_hints": "R31 game-side fallback: a Tomb Beta flag tried here is a hint, not a submission, so it is not consumed and the player is sent to the salvage-cage link.",
+          "_comment_hints": "R31 game-side fallback: a Tomb Beta flag tried here is a hint, not a submission, so it is not consumed. The refusal only says it belongs to a later part of the job (blind m09 m3).",
           "hintOnlyFlags": {
-            "tomb_beta_server:flag_1": "That flag's off Tomb Beta's box, not the catalogue. Its drop link is in the salvage cage.",
-            "tomb_beta_server:flag_2": "That flag's off Tomb Beta's box, not the catalogue. Its drop link is in the salvage cage."
+            "tomb_beta_server:flag_1": "That flag belongs to a later part of the job. Not this box.",
+            "tomb_beta_server:flag_2": "That flag belongs to a later part of the job. Not this box."
           },
           "flagRewards": [
             { "type": "set_global", "key": "flag1_submitted", "value": true, "label": "Catalogue index captured. The restricted stacks are open." },

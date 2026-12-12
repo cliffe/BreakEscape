@@ -36,13 +36,13 @@ const { PasswordMinigame } = await import(pathToFileURL(join(dir, 'password', 'p
 
 const PREVIEW = 'The portal PC. It may show who signed in, and when.';
 
-function render({ routeInfo, observations = PREVIEW, pcMonitor = false, scenarioData = {} } = {}) {
+function render({ routeInfo, observations = PREVIEW, pcMonitor = false, scenarioData = {}, routeInfoBind } = {}) {
     const host = document.getElementById('host');
     host.innerHTML = '';
     const g = Object.create(PasswordMinigame.prototype);
     const sprite = { texture: { key: 'pc' }, name: 'pc', scenarioData: { name: 'Portal PC', observations, ...scenarioData } };
     Object.assign(g, {
-        params: { sprite, lockable: sprite, type: 'pc', ...(routeInfo !== undefined ? { routeInfo } : {}) },
+        params: { sprite, lockable: sprite, type: 'pc', ...(routeInfo !== undefined ? { routeInfo } : {}), ...(routeInfoBind ? { routeInfoBind } : {}) },
         gameData: { showPostit: false, postitNote: '', showKeyboard: false },
         gameContainer: host,
         pcMonitor: pcMonitor ? { controls: null } : null,
@@ -102,12 +102,13 @@ test('the starters share the one routeInfoOf helper and keep no private copy', (
 
 // J2 R1 m1: the sign-in (login) screen shows the line too
 test('the sign-in screen shows the route line as plain text, and nothing without one', () => {
+    const binds = [];
     const run = (routeInfo) => {
         const host = document.getElementById('host');
         host.innerHTML = '';
         const g = Object.create(PasswordMinigame.prototype);
         Object.assign(g, {
-            params: { ...(routeInfo !== undefined ? { routeInfo } : {}) },
+            params: { ...(routeInfo !== undefined ? { routeInfo } : {}), routeInfoBind: (c) => binds.push(c) },
             signIn: { pcName: 'Portal PC', picker: false, tiles: [] },
             signInState: {},
             gameData: { showPostit: false, postitNote: '' },
@@ -124,5 +125,39 @@ test('the sign-in screen shows the route line as plain text, and nothing without
     assert.equal(el.getAttribute('role'), 'note');
     assert.equal(el.textContent, 'A <b>trace</b> here.');
     assert.equal(el.querySelector('b'), null, 'text, not markup');
+    assert.equal(binds.length, 1, 'the sign-in screen binds once, for the screen that shows a line (MCI J3)');
     assert.equal(run().querySelector('[data-route-info]'), null);
+    assert.equal(binds.length, 1, 'and not for one without');
+});
+
+test('the lock screen calls the live-update binder with its container, only when it shows a route line (MCI J3)', () => {
+    const calls = [];
+    const host = render({ routeInfo: PREVIEW, routeInfoBind: (c) => calls.push(c) });
+    assert.deepEqual(calls, [host]);
+    calls.length = 0;
+    render({ routeInfoBind: (c) => calls.push(c) });
+    assert.equal(calls.length, 0, 'no route line, no bind');
+});
+
+// J3 R1 M2: a screen that really ends releases its live-update watch; a mid-flow cleanup() (screen stays up) does not
+test('cleanup() ends the live route-line watch only when the screen really ends', () => {
+    const run = (ending) => {
+        const host = document.getElementById('host');
+        let offs = 0;
+        host.__routeInfoOff = () => { offs += 1; };
+        const g = Object.create(PasswordMinigame.prototype);
+        Object.assign(g, { gameContainer: host, _ending: ending, stopFrameSnap() {}, pcMonitor: null });
+        try { g.cleanup(); } catch (e) { /* the stub base class has no cleanup() */ }
+        return offs;
+    };
+    assert.equal(run(false), 0, 'a mid-flow cleanup leaves the watch alone');
+    assert.equal(run(true), 1, 'the real end releases it');
+});
+
+test('the mail, OSINT and ops-log screens release the watch in cleanup()', () => {
+    for (const f of ['mail-client/mail-client-minigame.js', 'osint-browser/osint-browser-minigame.js', 'ops-log/ops-log-minigame.js']) {
+        const text = readFileSync(join(js, 'minigames', f), 'utf8');
+        const body = text.slice(text.indexOf('    cleanup() {'));
+        assert.match(body.slice(0, 400), /__routeInfoOff/, `${f} cleanup() unbinds`);
+    }
 });

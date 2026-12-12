@@ -209,11 +209,15 @@ So I'm going to be very professional tonight. Bear with me.
     - netherton_hostile:
         He won't let you near him now. The visitor printer at reception, or put him down for his card. Facilities write PINs down.
     - vector_seen and phantom_seen and nightshade_seen:
-        You've seen all three. Back to the Director, and stand close with the cloner. Or the visitor printer at reception.
+        You've seen all three. Go back to the Director and talk to him.
+        You clone a card by talking to its holder while you carry the cloner. Pick the option about stepping up beside him.
+        Or try the visitor printer at reception.
         His card isn't the EM4100 you've been reading all year. It's MIFARE Classic with its own keys, so the cloner can't just copy it.
         Run the darkside attack to crack the keys first, then read it. Half a minute beside him.
     - else:
-        See all three suspects, then clone the Director's card. Or try the visitor printer at reception. Facilities write their PINs down.
+        See all three suspects, then talk to the Director again.
+        You clone a card by talking to its holder while you carry the cloner.
+        Or try the visitor printer at reception. Facilities write their PINs down.
     }
     -> hub
 // Round 2 (playtest): only while there is a guide on offer and not yet taken.

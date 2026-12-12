@@ -207,7 +207,20 @@
 .dli-run-btn {
   display: block;
   width: 100%;
-  margin: 14px 0 0;
+  margin: 0;
+}
+
+/* The button's bar stays at the bottom edge of the scrolling panel. Without it the table's
+   length pushed the button below the console frame, out of reach until the player scrolled
+   (sis01 gate 11 Dec). Opaque, with a 2px rule, so the table never shows through. */
+.dli-run-bar {
+  position: sticky;
+  bottom: -14px;
+  margin: 14px -16px -14px;
+  padding: 10px 16px 14px;
+  background: #0a0e1a;
+  border-top: 2px solid #21262d;
+  z-index: 2;
 }
 
 .dli-run-btn:disabled { opacity: 0.5; cursor: default; }

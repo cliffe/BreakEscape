@@ -192,7 +192,7 @@ Guard: Whoa. Hands where I can see them.
 }
 + {hall_team_present} [(Wave the team up behind you.)]
     -> hall_stand_down
-+ [I'm going to the core. Read the photo.]
++ [I'm going to the core. Let me through.]
     Guard: Core's past us. Nobody's going past us.
     -> hall_a_warn
 + [Move.]
