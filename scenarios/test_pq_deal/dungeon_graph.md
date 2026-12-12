@@ -13,8 +13,8 @@ A test case: three members of a circle, one of them a cultist. Cultist: Two mark
 | VM flag challenges | 0 |
 | Physical locks | 1 |
 | AND-gate convergences | 0 |
-| Rooms | 1 |
-| Puzzle graph nodes / edges | 2 / 1 |
+| Rooms | 2 |
+| Puzzle graph nodes / edges | 5 / 3 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -41,6 +41,7 @@ A test case: three members of a circle, one of them a cultist. Cultist: Two mark
 | Rounded rectangle | Amber | NPC in room (Rooms & Contents only) |
 
 Edges: `-->` solid = hard dependency; `-.->` dashed = soft / narrative dependency or optional path.
+  Network edges: `-.-` log: a log source (a note) and a reader that shows it; it gates nothing.
 
 The `▶` node marks the player's starting room.
 
@@ -63,6 +64,7 @@ flowchart TD
   classDef aim_gate  fill:#111111,stroke:#44cc44,color:#44cc44
   classDef container fill:#1a2d1a,stroke:#60b060,color:#a0e0a0
   classDef npc       fill:#2d1f0d,stroke:#d0a050,color:#ffe0a0
+  classDef note      fill:#161a2d,stroke:#7788bb,color:#c0c8ee
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
@@ -71,12 +73,18 @@ flowchart TD
 
   door_pq_archive["Archive<br/>PIN lock"]
   pq_archive("Archive")
-  pq_hall("Pq Hall")
+  pq_hall("Hall")
+  log_pq_door_log[("Door controller<br/>badge_swipe")]
+  reader_pq_door_terminal{"Door log PC<br/>(log reader)"}
 
   door_pq_archive --> pq_archive
+  pq_hall --> reader_pq_door_terminal
+  log_pq_door_log -.- reader_pq_door_terminal
 
   class door_pq_archive lock
   class pq_archive,pq_hall room
+  class log_pq_door_log note
+  class reader_pq_door_terminal item
   class node_start start
 ```
 
@@ -127,6 +135,7 @@ flowchart TD
   classDef aim_gate  fill:#111111,stroke:#44cc44,color:#44cc44
   classDef container fill:#1a2d1a,stroke:#60b060,color:#a0e0a0
   classDef npc       fill:#2d1f0d,stroke:#d0a050,color:#ffe0a0
+  classDef note      fill:#161a2d,stroke:#7788bb,color:#c0c8ee
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
@@ -135,13 +144,19 @@ flowchart TD
 
   door_pq_archive["Archive<br/>PIN lock"]
   pq_archive("Archive")
+  pq_hall("Hall")
+  log_pq_door_log[("Door controller<br/>badge_swipe")]
+  reader_pq_door_terminal{"Door log PC<br/>(log reader)"}
   aim_pq_case{{"The circle"}}
-  pq_hall("Pq Hall")
 
   door_pq_archive --> pq_archive
+  pq_hall --> reader_pq_door_terminal
+  log_pq_door_log -.- reader_pq_door_terminal
 
   class door_pq_archive lock
   class pq_archive,pq_hall room
+  class log_pq_door_log note
+  class reader_pq_door_terminal item
   class aim_pq_case aim
   class node_start start
 ```
@@ -210,30 +225,32 @@ flowchart TD
   pq_archive["Archive<br/>(locked)"]
   rc_pq_board_1{"Case board"}
   rc_pq_alarm_panel_2{"Alarm panel"}
-  rc_npc_ada_vale_3("Ada Vale")
-  rc_npc_sam_ross_4("Sam Ross")
-  rc_npc_ife_nkem_5("Ife Nkem")
-  rc_npc_priya_nair_6("Priya Nair")
-  rc_pq_log_w_7{"At the bell log"}
-  rc_pq_log_o_8{"Online log"}
-  rc_pq_log_b_9{"Bag log"}
-  rc_pq_log_m_10{"Mail log"}
+  rc_pq_door_terminal_3{"Door log PC"}
+  rc_npc_ada_vale_4("Ada Vale")
+  rc_npc_sam_ross_5("Sam Ross")
+  rc_npc_ife_nkem_6("Ife Nkem")
+  rc_npc_priya_nair_7("Priya Nair")
+  rc_pq_log_w_8{"At the bell log"}
+  rc_pq_log_o_9{"Online log"}
+  rc_pq_log_b_10{"Bag log"}
+  rc_pq_log_m_11{"Mail log"}
 
   pq_hall --> pq_archive
   pq_hall --> rc_pq_board_1
   pq_hall --> rc_pq_alarm_panel_2
-  pq_hall --> rc_npc_ada_vale_3
-  pq_hall --> rc_npc_sam_ross_4
-  pq_hall --> rc_npc_ife_nkem_5
-  pq_hall --> rc_npc_priya_nair_6
-  pq_archive --> rc_pq_log_w_7
-  pq_archive --> rc_pq_log_o_8
-  pq_archive --> rc_pq_log_b_9
-  pq_archive --> rc_pq_log_m_10
+  pq_hall --> rc_pq_door_terminal_3
+  pq_hall --> rc_npc_ada_vale_4
+  pq_hall --> rc_npc_sam_ross_5
+  pq_hall --> rc_npc_ife_nkem_6
+  pq_hall --> rc_npc_priya_nair_7
+  pq_archive --> rc_pq_log_w_8
+  pq_archive --> rc_pq_log_o_9
+  pq_archive --> rc_pq_log_b_10
+  pq_archive --> rc_pq_log_m_11
 
   class pq_hall room
   class pq_archive lock
-  class rc_pq_board_1,rc_pq_alarm_panel_2,rc_pq_log_w_7,rc_pq_log_o_8,rc_pq_log_b_9,rc_pq_log_m_10 item
-  class rc_npc_ada_vale_3,rc_npc_sam_ross_4,rc_npc_ife_nkem_5,rc_npc_priya_nair_6 npc
+  class rc_pq_board_1,rc_pq_alarm_panel_2,rc_pq_door_terminal_3,rc_pq_log_w_8,rc_pq_log_o_9,rc_pq_log_b_10,rc_pq_log_m_11 item
+  class rc_npc_ada_vale_4,rc_npc_sam_ross_5,rc_npc_ife_nkem_6,rc_npc_priya_nair_7 npc
   class node_start start
 ```

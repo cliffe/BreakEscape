@@ -12,6 +12,7 @@ module BreakEscape
     include EarnedFacts
     include FoundMail # found-account mailboxes: withheld until the account is found
     include DeductionCase # P10-S1: the deduction case's public view, withholding and cells
+    include DeductionDeal # personal quests slice 3: a roleSets case is dealt once at creation (no-op without roleSets)
     include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
     include OpsCracking
     include CachedCredentials # S5b
@@ -9345,6 +9346,10 @@ module BreakEscape
 
       # Inject player preferences into scenario
       inject_player_preferences(self.scenario_data)
+
+      # Personal quests (plan 3.4): a case with social.deduction.roleSets draws its cultists now, on the server, and
+      # rewrites its cells, hearsay, documents and solution. Returns at once without roleSets.
+      deal_deduction_case!(seed: DeductionDeal.new_seed)
 
       # Normalise the access model fields and stamp stable object IDs into
       # scenario_data now, once, so every downstream code path (item_in_room?,

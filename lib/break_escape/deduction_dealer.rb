@@ -382,7 +382,20 @@ module BreakEscape
       listed.filter_map do |mem|
         vs = variants(m, mem, doc['slot'], deal)
         v = vs[deal['wording']["#{mem}/#{doc['slot']}"].to_i] || vs.first or next
-        { 'member' => mem, 'slot' => doc['slot'], 'lines' => Array(v['lines']).map { |l| fill(l, vars_for(m, mem)) } }
+        out = { 'member' => mem, 'slot' => doc['slot'], 'lines' => Array(v['lines']).map { |l| fill(l, vars_for(m, mem)) } }
+        out['row'] = fill_row(v['row'], vars_for(m, mem).merge('member' => mem)) if v['row'].is_a?(Hash)
+        out
+      end
+    end
+
+    # A template's seed-row shape with every string filled (`{member}` is the member id); a string with an unknown
+    # placeholder is left as authored, which R11 reports.
+    def fill_row(node, vars)
+      case node
+      when Hash then node.transform_values { |v| fill_row(v, vars) }
+      when Array then node.map { |v| fill_row(v, vars) }
+      when String then fill(node, vars) || node
+      else node
       end
     end
 
@@ -609,7 +622,7 @@ module BreakEscape
       DeductionEval.assert_profiles!(m.ded)
       ctx = DeductionEval.build_context(held, m.ded, facts)
       DeductionEval.status_of_values(DeductionEval.profiles_of(m.ded).map { |p| DeductionEval.eval_node(p['rule'], member, ctx, false, nil) })
-    rescue StandardError
+    rescue DeductionEval::BadRule, BadRoleSets
       nil
     end
 
@@ -883,12 +896,23 @@ module BreakEscape
           (node.is_a?(Array) ? node : [node]).each_with_index.flat_map do |v, i|
             next [] unless v.is_a?(Hash)
 
-            Array(v['lines']).filter_map { |l| fill(l, vars_for(m, mem)) }.flat_map do |line|
+            row = v.key?('row') ? row_failures(id, v['row'], "#{doc['slot']} #{label} wording #{i}") : []
+            text = Array(v['lines']).filter_map { |l| fill(l, vars_for(m, mem)) }.flat_map do |line|
               names.select { |n| line.include?(n) }.map { |n| fail_('R11', "document #{id} (#{doc['slot']} #{label} wording #{i} for #{mem}) mentions #{n}") }
             end
+            row + text
           end
         end
       end
+    end
+
+    # A template row (slice 3 writes it into the log source of the same id) is a seed-row shape whose holder is the
+    # member the row is rendered for, written `{member}`, or no holder at all; any other holder could name an outsider.
+    def row_failures(id, row, label)
+      return [fail_('R11', "document #{id} (#{label}) row must be an object")] unless row.is_a?(Hash)
+      return [] if !row.key?('as') || row['as'] == '{member}'
+
+      [fail_('R11', "document #{id} (#{label}) row holder must be {member}, not #{row['as'].inspect}")]
     end
 
     # R11 (per deal) Rendered rows name only the document's list, and never a member's quest-only cell of a general document.
@@ -978,6 +1002,7 @@ module BreakEscape
         []
       end
     end
+
     # ------------------------------------------------------------------ whole-scenario run (validator, tests)
 
     # Result: { deals:, counts:, failures: [Failure], range:, proven: }. The deal counts are closed-form. R1, R2 (graded by the

@@ -1,5 +1,5 @@
 {
-  "_comment": "Slice 1 of the personal-quests plan: three suspects, four slots, dealt roles. The authored case is fixture A; the dealer (lib/break_escape/deduction_dealer.rb) deals the rest. Not a mission.",
+  "_comment": "Slice 1 of the personal-quests plan: three suspects, four slots, dealt roles. The authored case is fixture A; the dealer (lib/break_escape/deduction_dealer.rb) deals the rest. Not a mission. Slice 3: the server deals at creation (app/models/break_escape/deduction_deal.rb); the W rows of pq_door_log are written from the deal.",
   "scenario_brief": "A test case: three members of a circle, one of them a cultist. Cultist: Two marks of: vestry reader at the bell, on the hidden board, Codex leaf in the bag, followed the rite-moved link. Anyone you name will be looked into. Anyone you don't is cleared.",
   "show_scenario_brief": "once",
   "startRoom": "pq_hall",
@@ -272,6 +272,20 @@
               "value": true
             }
           ]
+        },
+        {
+          "type": "ops_log_terminal",
+          "id": "pq_door_terminal",
+          "name": "Door log PC",
+          "takeable": false,
+          "observations": "A terminal showing the door controller's log.",
+          "position": {
+            "x": 5,
+            "y": 7
+          },
+          "minigameData": {
+            "logSource": "pq_door_log"
+          }
         }
       ]
     },
@@ -376,6 +390,36 @@
               "value": true
             }
           ]
+        }
+      ]
+    }
+  },
+  "gameClock": {
+    "start": "Fri 21:30",
+    "rate": 1
+  },
+  "logSources": {
+    "pq_door_log": {
+      "title": "Door controller",
+      "events": [
+        "badge_swipe"
+      ],
+      "where": {
+        "rooms": [
+          "pq_hall",
+          "pq_archive"
+        ]
+      },
+      "seedRows": [
+        {
+          "id": "s1",
+          "at": "21:02",
+          "event": "badge_swipe",
+          "where": {
+            "kind": "door",
+            "id": "pq_hall"
+          },
+          "result": "ok"
         }
       ]
     }
@@ -987,14 +1031,34 @@
                 "lines": [
                   "VESTRY READER  Fri",
                   "21:13  {card}  {NAME}  ACCEPTED"
-                ]
+                ],
+                "row": {
+                  "at": "21:13",
+                  "event": "badge_swipe",
+                  "as": "{member}",
+                  "where": {
+                    "kind": "door",
+                    "id": "pq_archive"
+                  },
+                  "result": "ok"
+                }
               },
               {
                 "clue": "w_mark",
                 "lines": [
                   "VESTRY READER  Fri",
                   "{NAME}  card {card}  21:13  OPEN"
-                ]
+                ],
+                "row": {
+                  "at": "21:13",
+                  "event": "badge_swipe",
+                  "as": "{member}",
+                  "where": {
+                    "kind": "door",
+                    "id": "pq_archive"
+                  },
+                  "result": "ok"
+                }
               }
             ],
             "clean": {
@@ -1003,7 +1067,17 @@
                 "lines": [
                   "HALL DOOR  Fri",
                   "21:13  {card}  {NAME}  ACCEPTED"
-                ]
+                ],
+                "row": {
+                  "at": "21:13",
+                  "event": "badge_swipe",
+                  "as": "{member}",
+                  "where": {
+                    "kind": "door",
+                    "id": "pq_hall"
+                  },
+                  "result": "ok"
+                }
               },
               "in_library": {
                 "clue": "w_library",
