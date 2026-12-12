@@ -100,6 +100,11 @@ module BreakEscape
     # ---- the AV dock keylogger plant ----
 
     test 'planting the keylogger on the AV dock records a capture; a client-forged device records nothing' do
+      forged = LOGGER.merge('clientAdded' => true)
+      build('inventory' => [DROP_BOX.dup, forged])
+      post game_path('inventory'), params: { action_type: 'remove', item: { id: 'kit_logger' }, used_on: 'av_dock' }, as: :json
+      refute fresh.quest_evidence_met?('capture', 'av_dock'), 'a client-forged device records no plant'
+      assert_equal [], Array(fresh.player_state['plantedItems'])
       build
       refute fresh.quest_evidence_met?('capture', 'av_dock')
       post game_path('inventory'), params: { action_type: 'remove', item: { id: 'kit_logger' }, used_on: 'av_case' }, as: :json
@@ -108,6 +113,18 @@ module BreakEscape
       assert_response :success, response.body
       assert_equal [{ 'item' => 'kit_logger', 'on' => 'av_dock' }], fresh.player_state['plantedItems']
       assert fresh.quest_evidence_met?('capture', 'av_dock')
+      assert fresh.quest_evidence_met?('capture', 'av_dock:kit_logger')
+      refute fresh.quest_evidence_met?('capture', 'av_dock:other_item')
+    end
+
+    test 'a consumed item that is not a capture device is not a capture on a bare object id' do
+      build
+      game = fresh
+      game.player_state['plantedItems'] = [{ 'item' => 'kit_dropbox', 'on' => 'av_dock' }]
+      game.save!
+      refute fresh.quest_evidence_met?('capture', 'av_dock'), 'only a keylogger or USB item counts'
+      refute fresh.quest_evidence_met?('capture', 'av_dock:kit_logger')
+      assert fresh.quest_evidence_met?('capture', 'av_dock:kit_dropbox'), 'a named item is exact'
     end
 
     # ---- the guest PC mailbox ----
@@ -142,7 +159,59 @@ module BreakEscape
       assert_equal [], response.parsed_body['messages']
     end
 
+    test 'a sync cannot write the mailbox global the desk reset opens' do
+      build
+      assert_includes fresh.client_unwritable_global_names, 'acct_hquayle_mail'
+      put game_path('sync_state'), params: { globalVariables: { acct_hquayle_mail: true } }, as: :json
+      refute_equal true, fresh.global_variable_value('acct_hquayle_mail')
+      get game_path('found_mail'), as: :json
+      assert_equal [], response.parsed_body['messages']
+    end
+
+    test 'a keyboard sign-in at the forum PC gives no scan foothold' do
+      build('currentRoom' => 'office')
+      sign_in('forum_pc', 'siobhan', 'Harbour-Siobhan-81')
+      assert_includes fresh.signed_in_pcs, 'forum_pc'
+      scan('forum_pc', network_id: 'office_lan')
+      refute_equal true, response.parsed_body['success'], 'a signed-in PC is not a foothold'
+      assert_equal [], Array(fresh.player_state['gainedFootholds'])
+      post game_path('network/scan'), params: { network_id: 'office_lan' }, as: :json
+      assert_equal [], Array(fresh.player_state['gainedFootholds'])
+    end
+
+    test 'the hall is a members-network room whose jack alone reaches the office network, and the jack reaches the forum host' do
+      build
+      assert_equal 'members_lan', fresh.scenario_data.dig('rooms', 'hall', 'network')
+      assert_equal 'office_lan', fresh.scenario_data.dig('rooms', 'hall', 'objects').find { |o| o['id'] == 'hall_port' }['network']
+      plant_hall
+      assert_includes scan(HALL, network_id: 'office_lan').to_json, 'Members'
+    end
+
     # ---- logsRead ----
+
+    test 'a scenario that does not track log reads writes no logsRead and answers success' do
+      data = scenario
+      data['social'].delete('trackLogReads')
+      build({}, scenario: data)
+      plant_hall
+      sign_in('doorctl01', 'admin', 'admin', foothold: HALL)
+      before = fresh.updated_at
+      assert_equal [200, true], read_source('door_log', foothold: HALL).then { |s, b| [s, b['success']] }
+      refute fresh.player_state.key?('logsRead'), 'no logsRead key for an untracked scenario'
+      assert_equal before, fresh.updated_at
+      assert_nil fresh.record_log_read!('door_controller')
+      refute fresh.player_state.key?('logsRead')
+    end
+
+    test 'a stale stored id does not block a declared source' do
+      build
+      game = fresh
+      game.player_state['logsRead'] = %w[gone_a gone_b gone_c] * 12
+      game.save!
+      game = fresh
+      assert_equal :added, game.record_log_read!('door_controller')
+      assert_equal ['door_controller'], fresh.player_state['logsRead']
+    end
 
     test 'log_read records the source of a reached reader once and a repeat saves nothing' do
       build('unlockedRooms' => OPEN.dup)
@@ -218,7 +287,7 @@ module BreakEscape
       refute fresh.quest_evidence_met?('helpdesk_reset', 'quayle')
       post game_path('helpdesk/request'), params: { desk_id: 'lodge_desk', username: 'quayle', what: 'password',
                                                   answers: { staff_no: '40733', manager: 'Ms Hart' } }, as: :json
-      assert_equal true, response.parsed_body['success'], response.body
+      assert_equal true, response.parsed_body['granted'], response.body
       assert fresh.quest_evidence_met?('helpdesk_reset', 'quayle')
       refute fresh.quest_evidence_met?('helpdesk_reset', 'siobhan')
     end
@@ -231,7 +300,7 @@ module BreakEscape
     end
 
     test 'the reset password signs in at the lectern laptop' do
-      build
+      build('currentRoom' => 'library')
       post game_path('helpdesk/request'), params: { desk_id: 'lodge_desk', username: 'quayle', what: 'password',
                                                   answers: { staff_no: '40733', manager: 'Ms Hart' } }, as: :json
       sign_in('lectern_laptop', 'quayle', 'Heron-Lantern-5521')
@@ -251,7 +320,7 @@ module BreakEscape
       game.player_state['unlockedObjects'] = %w[wrona_case]
       game.player_state['crackedAccounts'] = %w[portaladmin]
       game.player_state['plantedItems'] = [{ 'item' => 'keylogger', 'on' => 'av_dock' }]
-      game.player_state['feedRevealed'] = %w[siobhan_build]
+      game.player_state['feedRevealed'] = { 'siobhan' => { 'shown' => %w[siobhan_post_1] } }
       game.player_state['globalVariables'] = (game.player_state['globalVariables'] || {}).merge('met_quayle' => true)
       game.save!
       game = fresh

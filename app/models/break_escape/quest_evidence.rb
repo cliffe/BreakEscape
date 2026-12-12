@@ -24,22 +24,34 @@ module BreakEscape
     extend ActiveSupport::Concern
 
     EVIDENCE_KINDS = %w[signed_in helpdesk_reset capture cracked unlocked held log_read feed_fact talked].freeze
-    # The cap on logsRead is the number of declared sources, never more than this (OpsLog::MAX_SOURCES).
-    LOGS_READ_CAP = OpsLog::MAX_SOURCES + 2
+    # Item types a bare-object `capture` step accepts as a capture device (a keylogger or a USB drop).
+    CAPTURE_DEVICE_TYPES = %w[keylogger usb].freeze
+
+    # True when this scenario records log reads at all: it declares `social.trackLogReads` (the flag the
+    # browser also reads, so the same in every deal) or a deduction case with `roleSets` or `quests`.
+    # Any other scenario (the live lodge until slice 7) never posts and never writes `logsRead`.
+    def quest_log_tracking?
+      social = scenario_data.is_a?(Hash) ? scenario_data['social'] : nil
+      return false unless social.is_a?(Hash)
+      return true if social['trackLogReads'] == true
+
+      deduction = social['deduction']
+      deduction.is_a?(Hash) && (deduction.key?('roleSets') || deduction.key?('quests'))
+    end
 
     # Adds a declared source id to logsRead. Returns :added, :known (already held, no save) or nil
-    # (not a declared source, or the list is at its cap). Saves only when it adds. The caller has
-    # already run every reach check; this repeats the declared-source and the cap checks, so the list
-    # can never hold an invented id or outgrow the scenario's sources.
+    # (not a declared source, tracking is off for this scenario, or the list is full). Saves only when
+    # it adds. The caller has already run every reach check; this repeats the declared-source check, so
+    # the list can never hold an invented id or outgrow the scenario's sources.
     def record_log_read!(source_id)
+      return nil unless quest_log_tracking?
       return nil unless source_id.is_a?(String) && !source_id.empty?
 
       declared = OpsLog.sources_for(scenario_data).map(&:first)
       return nil unless declared.include?(source_id)
 
-      held = logs_read
+      held = logs_read & declared
       return :known if held.include?(source_id)
-      return nil if held.length >= [declared.length, LOGS_READ_CAP].min
 
       player_state['logsRead'] = (held + [source_id]).sort
       save!
@@ -78,16 +90,49 @@ module BreakEscape
       entry.is_a?(Hash) && entry.values.any? { |v| v == true }
     end
 
-    # A capture of an NPC's account (any of its authored capture proofs holds) or at an object (an item
-    # planted on it, or an item of that id dropped).
+    # A capture of an NPC's account (any of its authored capture proofs holds), at an object (a capture
+    # device planted on it: a keylogger or USB item, or the one item an `object:item` id names) or an
+    # item of that id dropped. A plant of any other consumed item on an object is not a capture.
     def quest_capture?(id)
+      on, item = id.split(':', 2)
+      return planted_capture?(on, item) if item && !item.empty?
+
       npc = AccessWork.room_npc(scenario_data, id)
       if npc
         proofs = capture_proofs_for(npc)
         return proofs.any? { |proof| capture_proof_holds?(proof) } if proofs.is_a?(Array) && proofs.any?
       end
-      Array(player_state['plantedItems']).any? { |e| e.is_a?(Hash) && e['on'] == id } ||
-        Array(player_state['droppedItems']).include?(id)
+      planted_capture?(id, nil) || Array(player_state['droppedItems']).include?(id)
+    end
+
+    def planted_capture?(object_id, item_id)
+      Array(player_state['plantedItems']).any? do |e|
+        next false unless e.is_a?(Hash) && e['on'] == object_id
+
+        item_id ? e['item'] == item_id : CAPTURE_DEVICE_TYPES.include?(scenario_item_type(e['item']))
+      end
+    end
+
+    # The `type` of an authored item, from the server's scenario copy (inventory, room objects, contents).
+    def scenario_item_type(item_id)
+      walk = lambda do |list|
+        Array(list).each do |obj|
+          next unless obj.is_a?(Hash)
+          return obj['type'].to_s if obj['id'] == item_id
+
+          found = walk.call(obj['contents'])
+          return found if found
+        end
+        nil
+      end
+      found = walk.call(scenario_data['startItemsInInventory'])
+      return found if found
+
+      Array(scenario_data['rooms']&.values).each do |room|
+        found = room.is_a?(Hash) ? walk.call(room['objects']) : nil
+        return found if found
+      end
+      nil
     end
 
     def quest_item_held?(id)

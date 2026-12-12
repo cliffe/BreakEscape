@@ -248,6 +248,7 @@ module BreakEscape
         server_doom_global_names + # doom bar: the level, its thresholds' globals and set_global keys ([] without it)
         server_lure_global_names + # LJ-B: a serverJudge lure's landed global (readable by the client, writable only by the server)
         deduction_earned_fade_global_names + # P10-S: an earned cell cannot be faded; [] without a case
+        server_reset_mail_global_names + # personal quests (slice 2): a desk reset's found-mailbox global; [] without one
         self.class::SERVER_OWNED_GLOBAL_NAMES
     end
 
@@ -3830,10 +3831,6 @@ module BreakEscape
       # crackStarted { hashId => ... }, crackedAccounts [npcId]. Server-written only, never in a sync
       # body, the bootstrap or any answer whole, at most 64 entries each.
       'earnedFacts' => [], 'crackRuns' => {}, 'crackStarted' => {}, 'crackedAccounts' => [],
-      # Personal quests (slice 2): [logSourceId], the declared log sources the player has been served
-      # rows from (POST /log_read). Grow-only, capped at the scenario's declared sources. Server-written
-      # only, never in a sync body, the bootstrap or any answer.
-      'logsRead' => [],
       # S5b (S5BC_BUILD_BRIEF 4.2): "<pcId>|<npcId>" pairs. cachedAt: borrowers cached at a PC;
       # harvestedAccounts: accounts an admin session collected. Grow-only, server-written only.
       'cachedAt' => [],

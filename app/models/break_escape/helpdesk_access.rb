@@ -331,6 +331,18 @@ module BreakEscape
       end
     end
 
+    # Every `unlockedBy` global of a mailClient account with `unlockedByReset`: server-owned, so a sync
+    # cannot open the mailbox the desk reset is meant to open. [] for a scenario with no such account.
+    # Mirrored by scenario_server_owned_globals (scripts/server_owned_globals.rb).
+    def server_reset_mail_global_names
+      accounts = scenario_data.dig('social', 'mailClient', 'accounts')
+      Array(accounts).filter_map do |acct|
+        next unless acct.is_a?(Hash) && acct['unlockedByReset'].is_a?(String) && !acct['unlockedByReset'].empty?
+
+        acct['unlockedBy'] if acct['unlockedBy'].is_a?(String) && !acct['unlockedBy'].empty?
+      end.uniq.sort
+    end
+
     # Writes those globals on the server's own copy, so the found mailbox is served by GET /found_mail.
     # The caller saves.
     def write_reset_mail_globals!(npc_id)
