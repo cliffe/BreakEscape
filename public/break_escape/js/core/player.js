@@ -270,6 +270,9 @@ export function createPlayer(gameInstance) {
     
     // Store player globally immediately for safety
     window.player = player;
+    // True while a click-to-move walk or a held walk is under way (the episode runner waits on it
+    // before it reopens the kiosk over a learner who is walking to someone).
+    window.isPlayerWalking = () => !!(isMoving || player?.isMoving);
     
     // Setup keyboard input listeners
     setupKeyboardInput();

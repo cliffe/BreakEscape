@@ -17,7 +17,15 @@
  *      when the story had no own observer);
  *   4. global_variable_changed:<name> with { name, value }: only on a change,
  *      or on every call with emitAlways; with deferEmit the events are returned
- *      for the caller to emit later (emitGlobalEvents) instead.
+ *      for the caller to emit later (emitGlobalEvents) instead;
+ *   5. stateSync.requestSoon() when the value changed (debounced delta sync, so a
+ *      reload or crash within 30 s keeps it). deferEmit callers get it too: the
+ *      once-trigger `fired` latch needs it, and the triage starter's own confirmed
+ *      sync finds nothing left to send after it.
+ *
+ * Writers that assign gameState.globalVariables directly and only emit
+ * global_variable_changed:<name> (minigame setGlobalAndNotify copies, onRead
+ * globals, timers) are covered by installGlobalSyncSoon, called from main.js.
  *
  * Read-modify-write (value given as a function): the base value comes from the
  * calling story when it declares the name, not from gameState. inkjs holds the
@@ -127,7 +135,8 @@ function clampValue(value, clamp) {
  * @param {boolean} [opts.emitAlways=false] Emit even when the value is unchanged
  *                                 (applyActions set_global). Default: change only
  * @param {boolean} [opts.deferEmit=false]  Emit nothing; return the pending
- *                                 events in `events` for emitGlobalEvents
+ *                                 events in `events` for emitGlobalEvents (the
+ *                                 soon-sync in step 5 still runs)
  * @param {Object}  [opts.engine]  The calling story's InkEngine (or a bare
  *                                 Story): the binding running inside Continue(),
  *                                 or a runner's private engine. Written with its
@@ -198,13 +207,36 @@ export function writeGlobal(name, value, {
 
     // 5. save it soon. Without this a minigame or world-action write (sis01 SEVER, sis02 cable) waited for
     // the 30 s timer or a pagehide flush, and a reload or crash in between lost it. requestSoon is the
-    // normal delta sync, debounced, and sends only the changed keys. A deferEmit caller (the triage
-    // starter) syncs and emits on its own schedule, so it is left alone.
-    if (result.changed && !deferEmit && typeof window !== 'undefined') {
+    // normal delta sync, debounced, and sends only the changed keys. deferEmit callers are included: none
+    // of them saves the value itself except the triage starter, whose later sync then finds nothing new.
+    if (result.changed && typeof window !== 'undefined') {
         try { window.stateSync?.requestSoon?.(); } catch (e) { /* the periodic sync saves it */ }
     }
 
     return result;
+}
+
+const soonWired = new WeakSet();
+
+/**
+ * Catch-all for globals written without writeGlobal (a minigame's direct
+ * gameState assignment plus an emit, timers, onRead): any
+ * global_variable_changed:<name> event asks for a soon sync. The sync is the
+ * debounced delta sync (nothing is re-sent whole); a re-emit of an unchanged
+ * value finds no change and sends nothing. Subscribes once per dispatcher.
+ *
+ * @param {Object} [dispatcher] defaults to window.eventDispatcher
+ * @returns {boolean} true when subscribed now or earlier
+ */
+export function installGlobalSyncSoon(dispatcher) {
+    const d = dispatcher || (typeof window !== 'undefined' ? window.eventDispatcher : null);
+    if (!d || typeof d.on !== 'function') return false;
+    if (soonWired.has(d)) return true;
+    soonWired.add(d);
+    d.on('global_variable_changed:*', () => {
+        try { window.stateSync?.requestSoon?.(); } catch (e) { /* the periodic sync saves it */ }
+    });
+    return true;
 }
 
 export default writeGlobal;

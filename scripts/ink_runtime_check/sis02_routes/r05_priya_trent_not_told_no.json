@@ -1,0 +1,28 @@
+{
+ "steps": [
+  {
+   "note": "Trent Water never told, correct answer"
+  },
+  {
+   "set": {
+    "trent_water_raised": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": [
+    "No. One small station"
+   ]
+  },
+  {
+   "said": [
+    "Trent Water still don't know",
+    "Right. They're under the thresholds"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
