@@ -64,7 +64,7 @@ VAR hub_quiet = false
 {grid_saved:
     Narrator: The control room is warm and quiet. One man at the master console, hands flat on the desk. His screen says ABORT ACCEPTED.
     {abort_at_console:
-        Dr. James Mercer: You took it off me at that console. I sat here and watched you do it.
+        Dr. James Mercer: You came to the console to see it. I sat here and watched you read it.
     - else:
         Dr. James Mercer: Your host in the server hall did that. I sat here and watched my own screen change its mind.
     }
@@ -278,13 +278,13 @@ Dr. James Mercer: The lesson stands whether or not somebody else found it conven
 === resolution ===
 {grid_saved:
     {abort_at_console:
-        Dr. James Mercer: End what? You put the abort through while I sat here. There's nothing left running.
+        Dr. James Mercer: End what? The abort's through and you came to see it. There's nothing left running.
     - else:
         Dr. James Mercer: End what? Your host put the abort through while I sat here. There's nothing left running.
     }
     -> resolution_choices
 }
-// Phase 4 dialogue C1 (D7-28): the abort does go in at this console, once root is in.
+// Phase 4 dialogue C1 (D7-28): the abort goes in from the relay once root is in; this chair takes none.
 Dr. James Mercer: End it how? This chair takes no abort while the host drives it, and the sequence doesn't care what happens to me.
 Dr. James Mercer: I built it that way so I couldn't be leaned on.
 

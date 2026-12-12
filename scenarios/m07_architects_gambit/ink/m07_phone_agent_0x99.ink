@@ -152,7 +152,7 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
         - countdown_expired and flag4_submitted:
             Step one ran. Seattle's dark. Root's in, so the abort's through.
         - countdown_expired:
-            Step one ran. The rest waits on the abort. Get root. The root flag through the relay stops it.
+            Step one ran. The rest waits on the abort. Get root. Put the root flag through the relay and that stops it.
         - cascade_armed and flag4_submitted:
             It's running, and root's in. The abort's through.
         - cascade_armed:
