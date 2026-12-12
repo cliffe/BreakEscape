@@ -143,7 +143,9 @@ Director Magnus Netherton: Ask me what you need. Then go and prove something.
     Director Magnus Netherton: I would rather talk you out of a mistake than read about it.
     -> back
 + { not netherton_card_taken and not badge_cloned and not access_offered } [I'll need access.] -> access_request
-+ { access_offered and not netherton_card_taken } [Step up beside him and let the cloner read his card.] -> clone_card
+// Blind m08 M1: once the three interviews are done the clone is offered at once,
+// without the "I'll need access" step (clone_card sets access_offered itself).
++ { (access_offered or (interviews_done() and not badge_cloned)) and not netherton_card_taken } [Step up beside him and let the cloner read his card.] -> clone_card
 + { interviews_done() and (suspect_theory == "") and not mole_identified } [I have a name forming.] -> name_forming
 // PASS 5 (B1): the naming. The root logs no longer name anyone, so the old
 // "[It's Nightshade, sir. The root logs name his account.]" is gone; the name
@@ -171,7 +173,11 @@ Director Magnus Netherton: Already? Say it. Not for the file. For me. Who is you
 + [Nightshade. Too calm, and ATHENA's log has his PIN device still out.]
     ~ suspect_theory = "nightshade"
     Director Magnus Netherton: An instinct is not evidence. Calm is a temperament, and half this floor keeps kit it should have returned.
-    Director Magnus Netherton: If it is him, he has been careful for years. Careful men leave exactly one mistake. Find it. #set_global:suspect_theory:nightshade
+    {found_badge_audit:
+        Director Magnus Netherton: You are already carrying the door audit. Read what the lab door saw, and who it saw last. Do not read his manner. #set_global:suspect_theory:nightshade
+    - else:
+        Director Magnus Netherton: If it is him, he has been careful for years. Careful men leave exactly one mistake. The doors keep their own records. Find it. #set_global:suspect_theory:nightshade
+    }
     -> back
 + [Not yet, sir.]
     Director Magnus Netherton: Good. Keep it to yourself until it is more than a feeling.
@@ -207,6 +213,11 @@ Director Magnus Netherton: Stand where you like, Agent. I shall be looking out o
 -> back
 
 === clone_card ===
+{ not access_offered:
+    ~ access_offered = true
+    Director Magnus Netherton: Then, access. I am not handing my card to anyone tonight. The mole reads this building's paperwork, and a hand-over is paperwork.
+    Narrator: He turns back to the window and parts two slats of the blind with a finger. His lanyard hangs at his chest, card outward, well inside a cloner's reach.
+}
 Narrator: You step up beside him, as if to look out through the slats. The cloner in your jacket comes within an inch of his lanyard.
 #clone_keycard:server_zone_badge
 Narrator: He does not look down.
@@ -221,7 +232,7 @@ Narrator: He does not look down.
     -> back
 }
 Director Magnus Netherton: The server room is east of the operations floor. The archives take a passphrase, and the suite takes a code from my safe.
-Director Magnus Netherton: The safe you can work out. Everyone here has the same bad habit, myself included.
+Director Magnus Netherton: The code to my safe you can work out from what people here leave written down. Everyone has the same bad habit, myself included.
 Director Magnus Netherton: Whatever you are carrying, Agent, I did not see it.
 + [Understood, Director.]
     Director Magnus Netherton: Go.

@@ -274,7 +274,7 @@ export class DrugLibraryIntegrityMinigame extends MinigameScene {
 </table>
 ${alreadyRestored ? this._buildRestoredBanner() : alreadyFailed ? this._buildResultBanner() : ''}
 ${alreadyFailed && !alreadyRestored ? this._buildHashDetail(false) : ''}
-${!alreadyFailed ? `<button class="minigame-button dli-run-btn" id="dli-run-btn">[ RUN INTEGRITY VERIFICATION ]</button>` : ''}`;
+${!alreadyFailed ? `<div class="dli-run-bar"><button class="minigame-button dli-run-btn" id="dli-run-btn">[ RUN INTEGRITY VERIFICATION ]</button></div>` : ''}`;
 
         if (!alreadyFailed) {
             const runBtn = panel.querySelector('#dli-run-btn');
@@ -441,9 +441,10 @@ ${!alreadyFailed ? `<button class="minigame-button dli-run-btn" id="dli-run-btn"
         const wrap = this.gameContainer.querySelector('#dli-progress-wrap');
         if (wrap) wrap.style.display = 'none';
 
-        // Remove run button
-        const runBtn = panel.querySelector('#dli-run-btn');
-        if (runBtn) runBtn.remove();
+        // Remove the run bar (button and its sticky wrapper), or an empty opaque strip
+        // stays stuck over the bottom of the results
+        const runBar = panel.querySelector('.dli-run-bar');
+        if (runBar) runBar.remove();
 
         // Inject result banner + hash detail
         const table = panel.querySelector('.dli-lib-table');

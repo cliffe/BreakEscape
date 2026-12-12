@@ -606,7 +606,7 @@ scada_password = "CascadeWindow19"
     {
       "aimId": "end_the_sequence",
       "title": "Stop The Sequence And Report",
-      "description": "With the host off the network the console will finally take an abort. Then somebody has to say out loud what happened at the two crises you did not send the team to.",
+      "description": "Once the host is off the network the abort goes in. Then somebody has to say out loud what happened at the two crises you did not send the team to.",
       "status": "locked",
       "order": 5,
       "unlockCondition": { "aimCompleted": "take_the_attack_host" },
@@ -1083,7 +1083,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "objective_task_completed:terminate_cascade_scripts",
               "onceOnly": true,
               "setGlobal": { "flag4_submitted": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Root. Their job's dead and they're locked out. The console in the control room will take an abort now. Go and give it one." }
+              "sendTimedMessage": { "delay": 1500, "message": "Root. Their job's dead, they're locked out, and the abort went through with it. The console in the control room will show the confirmation." }
             },
             <%# PASS 5 scenario design r1 (D3): the console is flag-locked with no
                 requires (one submission point per flag), so the engine's flag
@@ -1094,7 +1094,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "object_interacted",
               "condition": "data.objectName === 'Cascade Control System' && data.objectType !== 'vm-launcher' && !globalVars.flag4_submitted",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 800, "message": "That console takes nothing typed into it. The root flag goes through the relay in the server hall, and the console opens itself after." }
+              "sendTimedMessage": { "delay": 800, "message": "That console takes nothing typed into it. The root flag goes through the relay in the server hall, and the abort goes in with it." }
             },
             <%# PASS 5 scenario design r1 (D2): the clock ran out. The Architect barks
                 at 0.5 s; HaX follows at 5 s with what is left. Two rows, disjoint on
@@ -1103,13 +1103,13 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:countdown_expired",
               "condition": "value === true && !globalVars.grid_saved && !globalVars.flag4_submitted",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Seattle's dark. Step one ran. Steps two to four haven't. Get root, put it through the relay, then the abort at the console." }
+              "sendTimedMessage": { "delay": 5000, "message": "Seattle's dark. Step one ran. Steps two to four haven't. Get root and put it through the relay. That puts the abort in." }
             },
             {
               "eventPattern": "global_variable_changed:countdown_expired",
               "condition": "value === true && !globalVars.grid_saved && globalVars.flag4_submitted === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Seattle's dark. Step one ran. Steps two to four haven't. Root's in, so the console takes the abort now. Go." }
+              "sendTimedMessage": { "delay": 5000, "message": "Seattle's dark. Step one ran. Steps two to four haven't. Root's in, so the abort's through." }
             },
             {
               "_comment": "PASS 3 (P6): recover_vault_pin is now unlock_room on cable_vault, so it ticks at the door. search_cable_vault ticks on reading the splice (vault_trunk_runs onRead), a separate beat.",
@@ -1287,7 +1287,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "npc_ko:james_mercer",
               "condition": "!globalVars.grid_saved && globalVars.flag4_submitted === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Mercer's on the floor. The host's finished. The abort goes in at the console behind him. Go." }
+              "sendTimedMessage": { "delay": 2000, "message": "Mercer's on the floor. The host's finished and the abort's through." }
             },
             {
               "_comment": "PASS 4 round 2 (playtest 3b): after the abort 'Finish the host' was stale. The two rows are disjoint on grid_saved.",
@@ -1433,6 +1433,13 @@ scada_password = "CascadeWindow19"
               "eventPattern": "npc_ko:gwen_pritchard",
               "condition": "data.retired_2026_11_18 === true",
               "onceOnly": true
+            },
+            {
+              "_comment": "Blind playtest M1 (m07, 2026-12): flag 4 aborts the sequence from the relay, so the abort is not 'put through at the console'. This latch records that the player actually went to the console after it; Mercer and the Architect word the abort by it.",
+              "eventPattern": "object_interacted",
+              "condition": "data.objectName === 'Cascade Control System' && globalVars.grid_saved === true",
+              "onceOnly": true,
+              "setGlobal": { "abort_at_console": true }
             }
           ],
           "itemsHeld": [
@@ -2174,8 +2181,8 @@ scada_password = "CascadeWindow19"
             {
               "type": "unlock_object",
               "objectId": "crisis_control_system",
-              "label": "Root on their host -- the abort console unlocks",
-              "description": "Root on the attack host -- job killed, remote access locked out, the cascade control system will take an abort"
+              "label": "Root on their host -- the abort goes in",
+              "description": "Root on the attack host -- job killed, remote access locked out, the abort goes through"
             }
           ],
           <%# PASS 2: flag 2 pays out the control room password as text. Before,
@@ -2320,7 +2327,7 @@ scada_password = "CascadeWindow19"
           "takeable": false,
           "locked": true,
           "lockType": "flag",
-          "observations": "The master control position for 147 substations. The abort goes in here, once the host driving the sequence is off the network and reported at the relay. Nothing typed at this chair changes that.",
+          "observations": "The master control position for 147 substations. The abort goes in from the relay, once the host driving the sequence is off the network. This position only shows the confirmation. Nothing typed at this chair changes that.",
           "contents": [
             {
               "type": "text_file",
@@ -2329,11 +2336,11 @@ scada_password = "CascadeWindow19"
               "readable": true,
               "observations": "The console printed it without being asked. Grid control keeps paper for exactly this.",
               "observationDisplay": "gameDisplay",
-              "text": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSCHEDULED STEPS NOT YET EXECUTED\nCANCELLED\n\nBREAKER STATE\nHOLDING\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised at this console.\n\nWhatever did not happen tonight, 8.4 million people will\nnever read about.",
+              "text": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSCHEDULED STEPS NOT YET EXECUTED\nCANCELLED\n\nBREAKER STATE\nHOLDING\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay.\n\nWhatever did not happen tonight, 8.4 million people will\nnever read about.",
               "textVariants": [
                 {
                   "condition": "globalVars.countdown_expired",
-                  "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSTEP 01 SEATTLE METRO\nEXECUTED (breakers open)\n\nSTEP 02 PORTLAND\nCANCELLED\n\nSTEP 03 OREGON\nCANCELLED\n\nSTEP 04 NORTHERN CAL\nCANCELLED\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised at this console. Seattle restoration: manual,\nsubstation by substation. Crews dispatched."
+                  "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSTEP 01 SEATTLE METRO\nEXECUTED (breakers open)\n\nSTEP 02 PORTLAND\nCANCELLED\n\nSTEP 03 OREGON\nCANCELLED\n\nSTEP 04 NORTHERN CAL\nCANCELLED\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay. Seattle restoration: manual,\nsubstation by substation. Crews dispatched."
                 }
               ]
             }
@@ -2626,6 +2633,7 @@ scada_password = "CascadeWindow19"
 <%# --- Act structure ------------------------------------------------------ %>
     "briefing_played": false,
     "mission_complete": false,
+    "abort_at_console": false,
     "start_debrief_cutscene": false,
     "debrief_played": false,
     "architect_signoff_started": false,
