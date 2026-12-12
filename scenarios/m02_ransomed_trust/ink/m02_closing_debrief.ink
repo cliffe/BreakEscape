@@ -656,6 +656,8 @@ Agent HaX: Forty-three trusts had the incident record that morning. Six found th
     -> exposure_reflection
 * {not kim_gary_told()} [What happened to Dr. Kim and Gary?]
     -> npc_outcomes_exposed
+* {kim_gary_told()} [Nothing more on that.]
+    -> debrief_hub
 
 === exposure_reflection ===
 #speaker:agent_0x99
@@ -691,6 +693,8 @@ Agent HaX: Reputation intact. Public unaware.
     -> quiet_resolution_reflection
 * {not kim_gary_told()} [What happened to Dr. Kim and Gary?]
     -> npc_outcomes_quiet
+* {kim_gary_told()} [Nothing more on that.]
+    -> debrief_hub
 
 === quiet_resolution_reflection ===
 #speaker:agent_0x99

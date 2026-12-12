@@ -1,0 +1,27 @@
+{
+ "globals": {
+  "exposed_hospital": true
+ },
+ "steps": [
+  {
+   "note": "r38 (m13, exposed path): the other order still tells Kim and Gary once: 'Did I do the right thing by exposing them?' runs on into their outcomes."
+  },
+  {
+   "talk": "debrief",
+   "knot": "hospital_exposed_path",
+   "picks": [
+    "Did I do the right thing by exposing them?"
+   ]
+  },
+  {
+   "said": [
+    "Long-term lives saved",
+    "Dr. Kim resigned under pressure",
+    "Gary Whitlock was"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
