@@ -19,9 +19,9 @@ module BreakEscape
     # at creation, so the served eh_lodge bootstrap must be byte-identical with it run and with it off, and carry none of the
     # dealt-case keys the public view adds for a dealt game.
     test 'the eh_lodge bootstrap is byte-identical with the deal path on and off (PQ slice rule)' do
-      render = -> { JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH))) }
+      rendered = JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH))) # once: the ERB has random parts
       bootstrap = lambda do |dealt|
-        game = Game.new(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user), scenario_data: render.call)
+        game = Game.new(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user), scenario_data: rendered.deep_dup)
         if dealt
           assert_nil game.deal_deduction_case!(seed: 1), 'eh_lodge has no roleSets, so the deal returns nothing'
         else

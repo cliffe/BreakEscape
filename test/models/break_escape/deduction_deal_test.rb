@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require_relative '../../support/pq_deal_scan'
 
 # Personal quests slice 3 (plan 3.4, 4.6 and 10 row 3): the deal at game creation (BreakEscape::DeductionDeal).
 # test_pq_deal is the only scenario with roleSets; every other scenario is a no-op.
@@ -213,7 +214,6 @@ module BreakEscape
         other = Mission.create!(name: name, display_name: name, published: true, difficulty_level: 1)
         other_game = Game.create!(mission: other, player: break_escape_demo_users(:test_user))
         assert_nil other_game.scenario_data.dig('social', 'deduction', 'roleSets', 'dealt'), "#{name} is dealt nothing"
-        assert_nil other_game.scenario_data.dig('social', 'deduction', 'solution') if name == 'eh_lodge'
       end
     end
   end
