@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "evacuated, then the player walked into the burning hall, registers saved: max 9 lines (review r2 M-A; was 10)"
+  },
+  {
+   "set": {
+    "facility_evacuated": true,
+    "hydrogen_alarm": true,
+    "entered_hall_in_gas_alarm": true,
+    "bms_registers_saved": true,
+    "anomaly_detected": true,
+    "gauge_verdict": "dial",
+    "shutdown_argument": "hazard"
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "main_debrief",
+   "picks": []
+  },
+  {
+   "said": [
+    "Someone walked into Hall 1 in a gas alarm",
+    "You took ten seconds to save the BMS registers",
+    "as everyone got out, and that was right"
+   ],
+   "notSaid": [
+    "the fire service had it"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

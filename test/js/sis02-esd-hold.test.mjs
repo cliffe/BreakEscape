@@ -155,6 +155,11 @@ test('hold_ended_by_alarm fires only when the gas alarm, not the historian, ende
   assert.equal(at({ esd_held_by_helen: true }, false), false);
   // hold, alarm, then historian: the flag was already set at the alarm, and the mapping is once-only
   assert.equal(m.onceOnly, true);
+  // and nothing else writes the flag, so a later historian find cannot clear it
+  const writers = maps.filter((x) => x.setGlobal && 'hold_ended_by_alarm' in x.setGlobal);
+  assert.equal(writers.length, 1);
+  assert.equal(writers[0], m);
+  assert.equal(maps.filter((x) => x.eventPattern === 'global_variable_changed:historian_flatline_found' && x.setGlobal && 'hold_ended_by_alarm' in x.setGlobal).length, 0);
   // same condition as the live-hold alarm radio
   const radio = maps.find((x) => x.eventPattern === 'global_variable_changed:hydrogen_alarm' && x.sendTimedMessage && x.sendTimedMessage.message.includes('The dial was right'));
   assert.ok(radio);

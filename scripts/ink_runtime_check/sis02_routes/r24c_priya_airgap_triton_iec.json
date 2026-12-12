@@ -19,16 +19,16 @@
   {
    "saidInOrder": [
     "zones, with every link between them controlled",
-    "vendor and safety-system practice",
-    "Triton attackers tried to reprogram",
-    "tripped it into safe shutdown"
+    "a key switch that someone on site must turn before anything changes",
+    "Triton attackers got at a Triconex safety controller because its key switch was left in program mode",
+    "A bug in their code then shut the plant down"
    ]
   },
   {
    "notSaid": [
     "asks for the opposite",
     "rewrote the safety logic",
-    "Air gaps get bridged"
+    "Then those eight weeks are your risk now"
    ]
   },
   {

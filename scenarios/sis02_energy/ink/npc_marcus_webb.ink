@@ -4,7 +4,7 @@
 // Role: cyber containment. He never authorises the ESD (decision 3): anyone may press it.
 //   Decision scenes: shut down now or logs first (MAR-1, his arguable view), save the PLC-BMS
 //   registers before the ESD (R2, MJ2: the trip's shutdown routine overwrites them), how far to isolate (MAR-2, R5), what goes in the initial NIS notification (MAR-3).
-//   His other arguable view: air-gap the SIS (L4); Priya S. answers it in IEC 62443 terms.
+//   His other arguable view: air-gap the SIS (L4); Priya S. answers it with the bridging point and zones.
 // ===========================================
 //
 // GLOBALS READ: anomaly_detected, historian_flatline_found, jump_server_confirmed,

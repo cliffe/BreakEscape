@@ -106,8 +106,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 
 === the_hall ===
 { facility_evacuated:
-    Priya S.: The gas reached two per cent before anyone pressed the ESD. Helen pressed it from her console as everyone came out.
-    Priya S.: Everyone got out, and the fire service had it. Getting out was right. It's what the alarm is for.
+    Priya S.: The gas reached two per cent before anyone pressed the ESD. Helen pressed it from her console as everyone got out, and that was right. It's what the alarm is for.
 - else:
     {
     - esd_held_by_helen and shutdown_argument != "hazard" and early_esd_activation and not hydrogen_alarm:
@@ -200,7 +199,7 @@ Priya S.: The argument was that it sat on its own network, so nothing on SCADA c
 === claims_more ===
 Priya S.: The ESD claim held: Helen's team tests it every year with the digital side off. The dial claim half held: nothing compared it with the screen.
 { marcus_airgap_view_heard:
-    Priya S.: Marcus would air-gap it. Air gaps get bridged, usually by a laptop or a USB stick.
+    Priya S.: Marcus would air-gap the safety system. Air gaps get bridged, usually by a laptop or a USB stick.
 }
 -> isolation_review
 
@@ -265,9 +264,9 @@ Priya S.: Say you're Albion's risk owner, today. Patch, or defer with controls t
 -
 // R4, the appetite beat: the old deferral only fitted the board's appetite on paper.
 Priya S.: On paper, Albion's deferral fitted the board's risk appetite, but only through a control that never existed.
-Priya S.: IEC sixty-two four four three asks for zones, with every link between them controlled. A key switch on the safety controller is vendor and safety-system practice.
+Priya S.: IEC sixty-two four four three asks for zones, with every link between them controlled. And the safety controller should have a key switch that someone on site must turn before anything changes.
 { patch_decision == "deferral":
-    Priya S.: In 2017, Triton attackers tried to reprogram a Triconex safety system. A fault in their code tripped it into safe shutdown, and its key switch was left in program mode.
+    Priya S.: In 2017, Triton attackers got at a Triconex safety controller because its key switch was left in program mode. A bug in their code then shut the plant down.
 }
 -> notifications
 
