@@ -403,13 +403,13 @@ In the Engineering Workshop, find the `sis_config_panel` (`type: sis_config_pane
 
 The minigame shows a table of SIS setpoints with deviation status:
 
-| Parameter | Current Value | Certified | Status |
-|-----------|--------------|-----------|--------|
-| THERMAL_RUNAWAY_THRESHOLD | 85C | 55C | AMBER |
-| H2_ALARM_THRESHOLD | 3.8% vol | 1.0% vol | AMBER |
-| CHARGE_INHIBIT_TEMP | 45C | 45C | GREEN |
+| Parameter | Current Value | Status |
+|-----------|--------------|--------|
+| THERMAL_RUNAWAY_THRESHOLD | 85C | AMBER |
+| H2_ALARM_THRESHOLD | 3.8% vol | AMBER |
+| CHARGE_INHIBIT_TEMP | 45C | GREEN |
 
-Clicking an AMBER row shows the detail text. The certified values appear in the table data, but the **Compare with Certification Document** button is disabled until `sis_certification_seen = true`, and so is **Confirm SIS Tamper - Report to Security**. A "[!] Certification document needed to confirm tampering" line says why.
+Clicking an AMBER row shows the detail text. Each row shows when it was last changed and by what. Certified values are not shown here: they appear only after **Compare with Certification Document**, which stays disabled until `sis_certification_seen = true`, and so is **Confirm SIS Tamper - Report to Security**. A "[!] Certification document needed to confirm tampering" line says why.
 
 **Verify**:
 - `sis_config_seen` = `true` (set when the minigame opens)
@@ -439,7 +439,7 @@ Shows certified setpoints: thermal trip 55°C, hydrogen alarm 1.0% by volume, ch
 
 Return to the `sis_config_panel` and interact with it again. The **Compare with Certification Document** button is now enabled.
 
-- Click **Compare with Certification Document** to see a side-by-side comparison of current and certified values
+- Click **Compare with Certification Document** to see a side-by-side comparison of current and certified values (55C, 1.0% vol, 45C beside the current ones)
 - Click **Confirm SIS Tamper - Report to Security**; a dialog "Confirm SIS Tamper Report" has the X and one **Confirm Tamper Report** button (the X and Esc go back without reporting)
 
 **Verify**:
@@ -584,6 +584,7 @@ Talk to Priya S. Her opening is "Priya. I'm here to help, not to inspect. Ready 
 - `debrief_complete` = `true` (set in `closing_end`, after Priya's last line)
 - Task `talk_to_priya_s` complete (straight after `debrief_complete`)
 - Credits roll once on `debrief_complete`, with the title INCIDENT CONTAINED (ESD, isolation and no evacuation) or HALL 1 LOST, EVERYONE OUT, and the mission concludes; there must be no "Not Yet" notice at any point. The ESD credit line differs when Helen was holding: "ESD pressed on the dial while Helen held off: anyone may press on a credible hazard" replaces "ESD pressed on the dial reading, before the historian was checked". The OUTCOMES lines appear one at a time as the roll reaches them (the cyber theme), so an early screenshot shows the header alone
+- Each credits section heading shows alone for about 3.5 s before its first entry. With no extra evidence read, the EXTRA EVIDENCE YOU READ section shows 'Nothing beyond the main path'. The lines EVIDENCE PRESERVED and MONITORING RESTORED are the shared cyber credits ticker, not sis02 data.
 - `patch_decision` = `"active_management"` or `"deferral"`; `en002_verdict` is set
 - Talking to Priya after the end shows only a closing line (`debrief_over`) and re-sends `talk_to_priya_s` (a no-op on a completed task); it never replays the closing, so the credits and `/conclude` fire only once
 
