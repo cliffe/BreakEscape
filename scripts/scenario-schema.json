@@ -2302,6 +2302,7 @@
         },
         "text": {"type": "string"},
         "fact": {"type": "string"},
+        "alsoAwards": {"type": "boolean", "description": "true on a block that credits a fact another block (the fact's source) already awards; the validator allows it as a second award path"},
         "note": {"type": "string"},
         "showIf": {"type": "string", "description": "A global name; the block shows only when it is true (osint-model.js)"},
         "name": {"type": "string"},

@@ -10,7 +10,7 @@
 
   "guess": {
     "mode": "spray",
-    "strings": { "found": "collected", "opened": "opened", "trying": "did not open", "switchOff": "Finish and see the results", "rosterMissing": "No address list yet: it needs the staff names from the People page and the email pattern from the Contact page.", "wordListMissing": "Not collected yet: this word comes from a page you have not read.", "sprayMissing": "This password can't be tried yet: the address list, or the word it is built from, is still missing." },
+    "strings": { "found": "collected", "opened": "opened", "trying": "did not open", "switchOff": "Finish and see the results", "rosterMissing": "No address list yet: it needs the staff names from the People page and the email pattern, still to find.", "wordListMissing": "Not collected yet: this word comes from a page you have not read.", "sprayMissing": "This password can't be tried yet: the address list, or the word it is built from, is still missing." },
     "roster": {
       "namesFactId": "ms_team_roster",
       "patternFactId": "ms_email_pattern",
@@ -55,7 +55,7 @@
     "victimName": "you",
     "intro": "The attack set alarms ringing across the practice. These first two alerts are already in your inbox; you handle the full set next.",
     "items": [
-      { "id": "fa_signin", "kind": "email", "folder": "inbox", "subject": "New sign-in to your account", "time": "08:50", "note": "An alert about a sign-in; genuine ones send you to the real site, fakes to a look-alike." },
+      { "id": "fa_signin", "kind": "email", "folder": "inbox", "subject": "New sign-in to your account", "time": "08:50", "note": "An alert about a sign-in." },
       { "id": "fa_lockout", "kind": "email", "folder": "inbox", "subject": "Some accounts were briefly locked", "time": "08:52", "note": "The practice locks accounts after a run of bad sign-ins." }
     ],
     "line": "Most of the harm comes from acting on the fake alert instead of the real one."

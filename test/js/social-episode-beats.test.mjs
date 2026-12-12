@@ -636,6 +636,22 @@ test('E3 watcher: another open of the runner stops it and clears the spot with n
     assert.equal(pendingTimers(), 0);
 });
 
+test('E3 watcher: giving up after four hours logs a warning and reopens nothing', () => {
+    lookUp();
+    const warns = [];
+    const orig = console.warn;
+    console.warn = (...a) => { warns.push(a.join(' ')); };
+    try {
+        let n = 0;
+        while (pendingTimers() && n < 50000) { tick(); n++; }
+        assert.ok(n > 40000 && n < 50000, `stopped after ${n} ticks`);
+    } finally { console.warn = orig; }
+    assert.equal(pendingTimers(), 0);
+    assert.ok(warns.some((w) => w.includes('step-away watch gave up')), warns.join('\n'));
+    assert.equal(calls.returns, 0);
+    assert.equal(cur(), null);
+});
+
 test('E3 watcher: no spot is touched when no Look up recorded one', () => {
     finishMistake();
     click('.epr-carry-on');

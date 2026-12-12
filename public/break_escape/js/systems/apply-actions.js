@@ -606,9 +606,10 @@ export function applyActions(actions, options = {}) {
             // `roomIds` name them; with neither, every room the scenario declares. Per room: a
             // loaded room's sprite is destroyed, then the server's room state is told (a stick
             // in a room that is not loaded is only in saved state, so the removal always goes).
-            // A room that never held it costs one POST: the server answers `success: false`, or
-            // 403 for a room the learner has not unlocked (games_controller); either is ignored
-            // (a console warning from RoomStateSync, no toast). A no-op when the object was
+            // A loaded room without the sprite is skipped (nothing to take back). A room that is
+            // not loaded cannot be checked, so it costs one POST: the server answers `success:
+            // false`, or 403 for a room the learner has not unlocked (games_controller); either is
+            // ignored (a console warning from RoomStateSync, no toast). A no-op when the object was
             // picked up, consumed or never dropped. An item an NPC carries is out of
             // `room.objects` (npc-needs.js), so it is not taken. A drop still being saved
             // (`sprite._dropSync`: texture loading, add_object in flight) is waited for first,
