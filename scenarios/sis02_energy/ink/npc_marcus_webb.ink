@@ -14,6 +14,7 @@
 // GLOBALS WRITTEN: marcus_webb_contacted (first message, M2), shutdown_argument,
 //   evidence_before_esd, cable_pull_agreed, network_isolation_authorised, isolation_scope,
 //   nis_initial_choice, nis_notified, nis_briefed, en001_claim_assessed, marcus_airgap_view_heard
+// GLOBALS READ: esd_held_by_helen (current_status)
 // GLOBALS READ (draft form): nis_report_done, nis_report_picked_what_jump_claim, nis_report_picked_unk_entry_stale, nis_report_picked_unk_safety_stale
 // ===========================================
 
@@ -39,6 +40,7 @@ VAR isolation_scope = ""
 VAR nis_form_read = false
 VAR nis_notified = false
 VAR nis_initial_choice = ""
+VAR esd_held_by_helen = false  // Synced scenario global (read only): Helen is holding the ESD on the player's word about the screen
 VAR nis_deadline_missed = false  // Synced scenario global (read only): the notification clock ran out
 VAR nis_briefed = false  // Synced scenario global: Marcus has explained the notification (Priya reads it)
 VAR nis_report_done = false  // Synced scenario global (read only): the draft form was closed with Done
@@ -326,11 +328,16 @@ Shut SCADA down and Hall 2 runs on local BMS only. Somebody walks it every hour 
     #set_global:nis_briefed:true
     We're a designated OES, so it goes to the competent authority. Ofgem, jointly with DESNZ. The NCSC get told alongside.
     Without undue delay, seventy-two hours at the outside, from when we became aware. For us, that's this morning.
+    The form's on the clipboard by the workshop door. Read it, then message me.
+- else:
+    Clipboard by the workshop door. Read it first, then message me.
 }
-The form's on the clipboard by the workshop door. Read it, then message me.
 -> hub
 
 === nis_draft ===
+// Reading the clipboard first skips nis_scene, so he counts as briefed here too (Priya reads nis_briefed).
+~ nis_briefed = true
+#set_global:nis_briefed:true
 I've started the draft. Fix what's wrong, and say what we don't know yet.
 ~ nis_draft_opened = true
 #trigger_minigame:exercise-station exerciseId=nis_initial setGlobalPrefix=nis_report_
@@ -365,7 +372,7 @@ Before I sign it. Do we send what we've got, or wait till we know more?
 #set_global:nis_notified:true
 #complete_task:complete_nis_form
 Sent. Ofgem has it, NCSC copied. We update it as we learn more.
-{ nis_report_picked_what_jump_claim:
+{ nis_report_picked_what_jump_claim and not jump_server_confirmed:
     It names the jump server as the way in, and we haven't checked ENG-02. That will need correcting.
 }
 { nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale:
@@ -432,6 +439,8 @@ A risk accepted with a control that isn't there? That's risk pretence.
 
 === current_status ===
 {
+- not esd_activated and esd_held_by_helen and not historian_flatline_found and not hydrogen_alarm and not facility_evacuated:
+    Helen's holding the ESD on your call about the screen. Prove it one way or the other. The historian.
 - hydrogen_alarm and not esd_activated and not facility_evacuated:
     Hall 1's in gas alarm. Door station, now. Never mind the dial.
 // P2 (round 1b): whenever Marcus says "cable", that is his go-ahead (cable_pull_agreed), so

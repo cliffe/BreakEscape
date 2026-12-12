@@ -51,7 +51,8 @@
   },
   {
    "set": {
-    "nis_form_read": false
+    "nis_form_read": false,
+    "nis_briefed": false
    }
   },
   {
@@ -66,14 +67,36 @@
   {
    "said": [
     "designated OES",
-    "clipboard by the workshop door"
-   ]
+    "clipboard by the workshop door",
+    "Read it first, then message me"
+   ],
+   "notSaid": []
   },
   {
    "expect": {
     "nis_briefed": true,
     "nis_notified": false
    }
+  },
+  {
+   "note": "asking again before reading the clipboard: one short line, no second briefing"
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": [
+    "About the NIS notification.",
+    "That's all for now."
+   ]
+  },
+  {
+   "said": [
+    "Clipboard by the workshop door"
+   ],
+   "notSaid": [
+    "designated OES",
+    "seventy-two hours"
+   ]
   },
   {
    "maxRun": 9

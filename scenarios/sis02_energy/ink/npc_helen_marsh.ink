@@ -10,8 +10,8 @@
 // GLOBALS READ: anomaly_detected, historian_flatline_found, jump_server_confirmed,
 //   sis_tamper_confirmed, esd_activated, hydrogen_alarm, facility_evacuated, network_isolated,
 //   nis_notified, nis_form_read, nis_initial_choice, priya_s_visible, battery_hall_badge_collected, esd_before_dial,
-//   marcus_webb_contacted
-// GLOBALS WRITTEN: helen_briefed, gauge_verdict, shutdown_argument, helen_patch_view_heard;
+//   marcus_webb_contacted, esd_held_by_helen
+// GLOBALS WRITTEN: helen_briefed, esd_held_by_helen (the hold), gauge_verdict, shutdown_argument, helen_patch_view_heard;
 //   esd_activated and priya_s_visible in evacuation_scene
 // ===========================================
 
@@ -35,6 +35,7 @@ VAR gauge_verdict = ""
 VAR shutdown_argument = ""  // Synced scenario global, also set by Marcus (last argument wins)
 VAR helen_patch_view_heard = false
 VAR esd_before_dial = false  // Synced scenario global (read only): the ESD went in before the dial was read
+VAR esd_held_by_helen = false  // Synced scenario global: Helen is holding the ESD on the player's word about the screen (no station is locked)
 
 // Local state
 VAR topic_dial_asked = false
@@ -167,8 +168,16 @@ Helen Marsh: Fifty-one on the dial. Twenty-eight on my screen. {esd_activated: T
 + [The screen. It's calibrated and logged, and an old dial can stick.]
     ~ gauge_verdict = "screen"
     #set_global:gauge_verdict:screen
-    Helen Marsh: Dials stick. They don't climb twenty-three degrees by themselves, though.
-    Helen Marsh: Have a look at the historian. See if my numbers have moved at all.
+    { not esd_activated and not hydrogen_alarm and not historian_flatline_found and shutdown_argument != "hazard":
+        ~ esd_held_by_helen = true
+        #set_global:esd_held_by_helen:true
+        Helen Marsh: You're the response team. I'll hold the ESD on your word.
+        Helen Marsh: If you're wrong, the gas alarm in Hall 1 tells us, and the margin's gone by then.
+        Helen Marsh: Look at the historian. If my numbers haven't moved, I want to know.
+    - else:
+        Helen Marsh: Dials stick. They don't climb twenty-three degrees by themselves, though.
+        Helen Marsh: Have a look at the historian. See if my numbers have moved at all.
+    }
     -> hub
 + [The dial. It's mechanical, and no network can touch what it reads.]
     ~ gauge_verdict = "dial"
@@ -194,6 +203,9 @@ Helen Marsh: If I'm wrong, that's half the site off the grid and a penalty every
 + [Then press it. The dial is enough.]
     ~ shutdown_argument = "hazard"
     #set_global:shutdown_argument:hazard
+    // The hold ends when the player argues for shutting down: she never says "Press it" while holding.
+    ~ esd_held_by_helen = false
+    #set_global:esd_held_by_helen:false
     Helen Marsh: Agreed. The station on my console's right here. Press it, and I'll tell Marcus.
     -> hub
 + [Give me five minutes with the historian first.]
@@ -342,7 +354,7 @@ Helen Marsh: At two per cent we evacuate. Nobody goes into that hall now. Fire s
 - not nis_notified and nis_initial_choice == "wait":
     Helen Marsh: You're holding the notification till you know more. Your call. The clock's still running, mind.
 - not nis_notified and nis_form_read:
-    Helen Marsh: The notification. You've read the form, so message Marcus and he'll sign it.
+    Helen Marsh: The notification. You've read the form, so message Marcus. He has a draft for you to check.
 - not nis_notified:
     Helen Marsh: The NIS notification. The form's on the clipboard by the workshop door. Marcus signs it.
 - priya_s_visible:
@@ -355,6 +367,10 @@ Helen Marsh: At two per cent we evacuate. Nobody goes into that hall now. Fire s
 { anomaly_detected and not esd_activated and not facility_evacuated and not hydrogen_alarm:
     { historian_flatline_found or shutdown_argument == "hazard":
         Helen Marsh: And that ESD still isn't in. You know where the stations are.
+    - else:
+        { esd_held_by_helen:
+            Helen Marsh: I'm holding off on your word. Anybody can still press one, mind.
+        }
     }
 }
 -> hub

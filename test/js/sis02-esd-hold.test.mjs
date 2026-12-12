@@ -1,0 +1,115 @@
+// sis02 Slice 3: Helen holds the ESD on the player's word. The radios around the hold must be
+// disjoint (exactly one alarm radio, no "get that ESD in" after a hold, no "good call" over a hold),
+// the new mappings must sit last, and no station may be gated on the hold.
+// Run with: node --test test/js/sis02-esd-hold.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const raw = readFileSync(join(here, '../../scenarios/sis02_energy/scenario.json.erb'), 'utf8');
+const erb = raw.replace(/<%#[\s\S]*?%>/g, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+
+function matched(text, openAt, open, close) {
+  let depth = 0, inStr = false;
+  for (let i = openAt; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) { if (ch === '\\') i++; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true;
+    else if (ch === open) depth++;
+    else if (ch === close && --depth === 0) return text.slice(openAt, i + 1);
+  }
+  throw new Error('unbalanced');
+}
+const helenStart = erb.indexOf('"id": "helen_marsh_phone"');
+const mapAt = erb.indexOf('[', erb.indexOf('"eventMappings"', helenStart));
+const maps = JSON.parse(matched(erb, mapAt, '[', ']'));
+const timersAt = erb.indexOf('[', erb.indexOf('"timers"'));
+const timers = JSON.parse(matched(erb, timersAt, '[', ']').replace(/<%[\s\S]*?%>/g, ''));
+const gvAt = erb.indexOf('{', erb.indexOf('"globalVariables"'));
+const globals = JSON.parse(matched(erb, gvAt, '{', '}'));
+
+const fires = (m, value, g) => !!new Function('value', 'globalVars', `return (${m.condition});`)(value, { ...globals, ...g });
+const radios = (event, g) => maps.filter((m) => m.eventPattern === `global_variable_changed:${event}` && fires(m, true, g)).map((m) => m.sendTimedMessage.message);
+
+test('hold globals are declared false and the trace timer is wired', () => {
+  assert.equal(globals.esd_held_by_helen, false);
+  assert.equal(globals.h2_trace, false);
+  assert.equal(globals.esd_stations_live, true);
+  const t = timers.find((x) => x.id === 'h2_trace');
+  assert.ok(t);
+  assert.equal(t.startOnGlobal, 'helen_briefed');
+  assert.equal(t.delayMs, 900000);
+  assert.equal(t.cancelOnGlobal, 'esd_activated');
+  assert.deepEqual(t.setGlobal, { h2_trace: true });
+  assert.ok(t.onceOnly);
+  const adv = timers.find((x) => x.id === 'h2_advisory');
+  assert.ok(timers.indexOf(t) > timers.indexOf(adv) - 1 && t.delayMs < adv.delayMs);
+});
+
+test('new hold mappings are appended last on helen_marsh_phone', () => {
+  assert.ok(maps[maps.length - 1].sendTimedMessage.message.includes('I said wait'));
+  assert.ok(maps[maps.length - 6].sendTimedMessage.message.startsWith('Trace of hydrogen'));
+});
+
+test('trace radio only while the hold is live', () => {
+  const held = { esd_held_by_helen: true };
+  assert.equal(radios('h2_trace', held).length, 1);
+  assert.equal(radios('h2_trace', {}).length, 0);
+  assert.equal(radios('h2_trace', { ...held, historian_flatline_found: true }).length, 0);
+  assert.equal(radios('h2_trace', { ...held, esd_activated: true }).length, 0);
+});
+
+test('exactly one alarm radio in every state', () => {
+  for (const held of [false, true]) for (const hist of [false, true]) {
+    const r = radios('hydrogen_alarm', { esd_held_by_helen: held, historian_flatline_found: hist });
+    assert.equal(r.length, 1, `held=${held} hist=${hist}: ${r.length}`);
+  }
+  assert.ok(radios('hydrogen_alarm', { esd_held_by_helen: true })[0].includes('The dial was right'));
+  assert.ok(radios('hydrogen_alarm', { esd_held_by_helen: true, historian_flatline_found: true })[0].includes('One per cent'));
+});
+
+test('historian radios: a hold lifts it, once; alarm already ended it; no hold behaves as before', () => {
+  for (const marcus of [false, true]) {
+    const g = { esd_held_by_helen: true, marcus_webb_contacted: marcus };
+    const r = radios('historian_flatline_found', g);
+    assert.equal(r.length, 1);
+    assert.ok(r[0].includes('taking my hold off'));
+    assert.ok(!r[0].includes('Somebody'));
+    assert.equal(radios('historian_flatline_found', { ...g, hydrogen_alarm: true }).length, 0);
+    const plain = radios('historian_flatline_found', { marcus_webb_contacted: marcus });
+    assert.equal(plain.length, 1);
+    assert.ok(plain[0].includes('Somebody'));
+    // pressed already: the esd_activated variants, untouched by the hold
+    assert.equal(radios('historian_flatline_found', { ...g, esd_activated: true }).length, 1);
+    assert.ok(!radios('historian_flatline_found', { ...g, esd_activated: true })[0].includes('hold'));
+  }
+});
+
+test('press radios: over the hold gets the acceptance, never "Good call"', () => {
+  const base = { early_esd_activation: true };
+  assert.ok(radios('esd_activated', base).some((t) => t.includes('Good call')));
+  const held = radios('esd_activated', { ...base, esd_held_by_helen: true });
+  assert.equal(held.length, 1);
+  assert.ok(held[0].includes('I said wait'));
+  // a press after the historian is not over the hold
+  assert.ok(!radios('esd_activated', { esd_held_by_helen: true, early_esd_activation: false }).some((t) => t.includes('I said wait')));
+});
+
+test('credits: over the hold and not-held entries are disjoint', () => {
+  const credits = [...erb.matchAll(/\{ "text": "(ESD pressed on the dial[^"]*)", "style": "entry", "condition": "([^"]*)" \}/g)];
+  assert.equal(credits.length, 2);
+  const ev = (cond, g) => !!new Function('globalVars', `return (${cond});`)({ ...globals, ...g });
+  for (const held of [false, true]) {
+    const g = { esd_held_by_helen: held, early_esd_activation: true, esd_before_dial: false, hydrogen_alarm: false };
+    assert.equal(credits.filter((c) => ev(c[2], g)).length, 1, `held=${held}`);
+  }
+  assert.ok(credits.some((c) => c[1].includes('Helen held off')));
+});
+
+test('no station is gated on the hold', () => {
+  assert.ok(!/authVar[^\n]*esd_held/.test(erb));
+  assert.ok(!/unauthorizedText[^\n]*hold/i.test(erb));
+});

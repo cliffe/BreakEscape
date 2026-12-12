@@ -1,0 +1,50 @@
+{
+ "steps": [
+  {
+   "note": "shutdown argued first, then the screen: no hold"
+  },
+  {
+   "set": {
+    "anomaly_detected": true,
+    "helen_briefed": true
+   }
+  },
+  {
+   "talk": "helen",
+   "knot": "shutdown_decision",
+   "picks": [
+    "Then press it"
+   ]
+  },
+  {
+   "said": [
+    "Agreed. The station on my console"
+   ]
+  },
+  {
+   "talk": "helen",
+   "knot": "gauge_decision",
+   "picks": [
+    "The screen"
+   ]
+  },
+  {
+   "said": [
+    "Dials stick"
+   ]
+  },
+  {
+   "notSaid": [
+    "hold the ESD"
+   ]
+  },
+  {
+   "expect": {
+    "esd_held_by_helen": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

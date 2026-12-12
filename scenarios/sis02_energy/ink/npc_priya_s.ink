@@ -18,6 +18,8 @@ VAR anomaly_detected = false
 VAR esd_activated = false
 VAR early_esd_activation = false
 VAR esd_before_dial = false
+VAR esd_held_by_helen = false
+VAR historian_flatline_found = false
 VAR hydrogen_alarm = false
 VAR facility_evacuated = false
 VAR gauge_verdict = ""
@@ -105,12 +107,17 @@ Priya S.: Nobody's being blamed here. What we learn goes out to other sites like
     Priya S.: Everyone got out, and the fire service had it. Getting out was right. It's what the alarm is for.
 - else:
     {
+    - esd_held_by_helen and early_esd_activation and not hydrogen_alarm:
+        Priya S.: Helen held off on your word about the screen, and you pressed anyway. That's the rule working.
     - esd_before_dial and early_esd_activation and not hydrogen_alarm:
         Priya S.: The ESD went in before anyone had read the dial. A precaution, and it happened to be right.
     - early_esd_activation and not hydrogen_alarm:
         Priya S.: You shut Hall 1 down on a dial reading, before you knew why. That cost a morning's revenue.
         Priya S.: It was the right trade.
     - hydrogen_alarm:
+        { esd_held_by_helen and not historian_flatline_found:
+            Priya S.: Helen waited on your word about the screen.
+        }
         Priya S.: The ESD went in after the gas alarm. The hall survived, but that was the margin you spent.
     - else:
         Priya S.: The ESD went in before the gas came up. That was the right time.
