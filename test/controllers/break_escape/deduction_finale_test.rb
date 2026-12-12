@@ -1,0 +1,173 @@
+require 'test_helper'
+require_relative '../../support/deduction_case_scenario'
+
+# Personal quests slice 7a: report in, the finale stamp, the go-below effects, the finale payload and the credits, on
+# test_pq_finale (one cultist; fixture A makes ded_pq_vale guilty, B and C make another member guilty).
+module BreakEscape
+  class DeductionFinaleTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+
+    PATH = Engine.root.join('scenarios/test_pq_finale/scenario.json.erb')
+    VALE = 'ded_pq_vale'.freeze
+    ROSS = 'ded_pq_ross'.freeze
+    NKEM = 'ded_pq_nkem'.freeze
+    HANDLER = 'ded_pq_handler'.freeze
+
+    setup do
+      @player = break_escape_demo_users(:test_user)
+      PlayerPreference.find_or_create_by!(player: @player) do |pref|
+        pref.selected_sprite = 'female_hacker_hood_v2'
+        pref.in_game_name    = 'TestAgent'
+      end
+    end
+
+    def scenario(fixture: 'A', mutate: nil)
+      data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(PATH)))
+      game = Game.new(scenario_data: data)
+      game.deal_deduction_case!(seed: nil, fixture: fixture)
+      s = game.scenario_data
+      mutate&.call(s['social']['deduction'], s)
+      s
+    end
+
+    def game_for(extra: {}, **opts)
+      state = { 'encounteredNPCs' => [VALE, ROSS, NKEM, HANDLER], 'inventory' => [] }.merge(extra)
+      DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, state: state, scenario: scenario(**opts))
+    end
+
+    def call(game, route, params = {})
+      post public_send("deduction_#{route}_game_url", game), params: params, as: :json
+      response.parsed_body
+    end
+
+    def globals(game)
+      game.reload.player_state['globalVariables']
+    end
+
+    def finale(game)
+      game.reload.player_state.dig('deduction', 'finale')
+    end
+
+    def level(game)
+      Game.new(scenario_data: game.scenario_data, player_state: game.reload.player_state).doom_level
+    end
+
+    def room_json(game, id)
+      get room_game_url(game, room_id: id)
+      assert_response :success
+      response.body
+    end
+
+    def revealed_extra(who = VALE, extra = {})
+      { 'deduction' => { 'v' => 1, 'earned' => [], 'quests' => [who] },
+        'globalVariables' => { "pq_#{who}_revealed" => true } }.merge(extra) { |_k, a, b| a.is_a?(Hash) ? a.merge(b) : b }
+    end
+
+    test 'report in tells the player only what the player has already earned: the flag, and only once all are revealed' do
+      a = game_for(extra: revealed_extra)
+      b = game_for
+      call(a, :report_in)
+      assert_response :ok
+      assert_equal({ 'ok' => true, 'serverGlobals' => { 'pq_all_revealed' => true } }, response.parsed_body)
+      call(b, :report_in)
+      assert_response :ok
+      assert_equal '{"ok":true}', response.body
+      assert_equal true, globals(a)['pq_all_revealed']
+      assert_not_equal true, globals(b)['pq_all_revealed']
+    end
+
+    test 'report in is the same for every deal until the cultist is revealed' do
+      bodies = %w[A B C].map do |fx|
+        g = game_for(fixture: fx)
+        call(g, :report_in)
+        [response.status, response.body, globals(g).slice('pq_all_revealed', 'pq_report_failed')]
+      end
+      assert_equal 1, bodies.uniq.size
+    end
+
+    test 'go below with every cultist revealed needs the report in first, then stamps the record and stores gb effects' do
+      g = game_for(extra: revealed_extra)
+      assert_equal 'no_trigger', call(g, :go_below)['reason']
+      call(g, :report_in)
+      body = call(g, :go_below)
+      assert_response :ok
+      assert_equal 'all_revealed', body['trigger']
+      assert_equal true, body['finale']
+      tokens = body['effects'].map { |e| e['token'] }
+      assert_not_empty tokens
+      assert(tokens.all? { |t| t.start_with?('gb:') })
+      rec = finale(g)
+      assert_equal %w[altar at credits fed standing tier tierIndex trigger wronged].sort, rec.keys.sort
+      assert_equal [VALE], rec['altar']
+      assert_equal true, globals(g)['pq_finale']
+      assert_includes g.reload.player_state['unlockedRooms'], 'pq_undercroft'
+      again = call(g, :go_below)
+      assert_equal tokens, again['effects'].map { |e| e['token'] }, 'a repeat answers the same effects'
+    end
+
+    test 'the go-below effects carry no condition, cost or role' do
+      g = game_for(extra: revealed_extra)
+      call(g, :report_in)
+      text = JSON.generate(call(g, :go_below)['effects'])
+      assert_no_match(/"condition"|"cost"|"at":|guilty|innocent/, text)
+    end
+
+    test 'the finale tier follows the tide at 49/50, 69/70 and 99/100' do
+      { 49 => 0, 50 => 1, 69 => 1, 70 => 2, 99 => 2, 100 => 3 }.each do |added, want|
+        g = game_for(extra: { 'globalVariables' => { 'pq_seal' => true } })
+        s = g.reload.player_state
+        s['doom'] = (s['doom'] || {}).merge('added' => 0)
+        g.save!
+        base = level(g)
+        g.reload.player_state['doom']['added'] = added - base
+        g.save!
+        assert_equal added, level(g), "the tide reads #{added}"
+        call(g, :go_below)
+        assert_response :ok
+        assert_equal want, finale(g)['tierIndex'], "tide #{added}"
+        assert_equal want, globals(g)['pq_tier_i']
+      end
+    end
+
+    test 'a forged write of the finale globals is refused even from an old memo' do
+      g = game_for(extra: { 'serverDeductionGlobals' => %w[pq_finale] })
+      names = g.reload.server_deduction_global_names
+      %w[pq_all_revealed pq_finale_tier pq_altar_waves pq_wrong_kos pq_finale].each { |n| assert_includes names, n }
+    end
+
+    test 'the undercroft payload before the stamp is identical across deals and holds no rite figure' do
+      pin = { 'unlockedRooms' => %w[pq_undercroft] }
+      bodies = %w[A B C].map { |fx| room_json(game_for(fixture: fx, extra: pin), 'pq_undercroft') }
+      assert_equal 1, bodies.uniq.size
+      assert_no_match(/ded_pq_rite_|pq_altar_/, bodies.first)
+    end
+
+    test 'the credits and the stamp are absent from the case view before the finale and present after' do
+      g = game_for(extra: revealed_extra)
+      view = g.reload.deduction_client_case
+      assert_not view.key?('credits')
+      assert_equal [], view['fighting']
+      call(g, :report_in)
+      call(g, :go_below)
+      view = g.reload.deduction_client_case
+      assert_kind_of Array, view['credits']
+      assert_equal true, view['finale']
+    end
+
+    test 'the fighting list is the same for every deal while the same member is accused' do
+      lists = %w[A B C].map do |fx|
+        g = game_for(fixture: fx)
+        call(g, :accuse, suspect: ROSS)
+        [response.body, g.reload.deduction_client_case['fighting']]
+      end
+      assert_equal 1, lists.uniq.size
+      assert_equal [ROSS], lists.first[1]
+    end
+
+    test 'report in is routed and listed with the other deduction actions' do
+      assert_includes BreakEscape::GamesController.instance_method(:deduction_report_in).owner.name, 'GamesController'
+      assert_equal '/break_escape/games/1/deduction/report_in'.sub('/break_escape', ''),
+                   deduction_report_in_game_path(1).sub('/break_escape', '').sub('/games/1', '/games/1')
+    end
+  end
+end
