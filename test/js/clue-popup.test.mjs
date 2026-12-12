@@ -286,3 +286,19 @@ test('the source has no rounded corners, smooth fonts or innerHTML; the CSS skin
     assert.match(block, /VT323/);
     assert.match(block, /border-image-source: var\(--ui-square-image\)/);
 });
+
+test('a merge that rewraps the card asks the HUD lanes for a new pass, and a new card stays hidden until the lanes place it', () => {
+    const s = setup();
+    let passes = 0;
+    s.w.__hudLanesStarted = { relayout: () => { passes++; } };
+    s.emit('a1', 'One');
+    const afterFirst = passes;
+    assert.equal(s.layer().style.visibility, 'hidden', 'hidden until the lanes set data-lane');
+    s.emit('a2', 'A much longer second title that will wrap onto another line');
+    assert.ok(passes > afterFirst, 'the merge relays out');
+});
+
+test('the card X has no hit-area spill (hud.css)', () => {
+    const css = readFileSync(join(here, '../../public/break_escape/css/hud.css'), 'utf8');
+    assert.match(css, /\.clue-popup-card > \.clue-popup-x::after \{ inset: 0; \}/);
+});

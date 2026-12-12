@@ -136,3 +136,40 @@ test('the real grant path: social-intel grantFact writes the global, then emits 
     rt.uninstall();
     delete window.eventDispatcher;
 });
+
+test('a claim answer (source deduction_claim) runs through to one merged popup card at 2/2, and a re-sent claim stays silent', async () => {
+    const { JSDOM } = await import('jsdom');
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { pathToFileURL } = await import('node:url');
+    const dir = mkdtempSync(join(tmpdir(), 'clue-claim-'));
+    writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+    for (const rel of ['utils/npc-headshot.js', 'ui/clue-popup.js']) {
+        mkdirSync(dirname(join(dir, rel)), { recursive: true });
+        writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
+    }
+    const { startCluePopup } = await import(pathToFileURL(join(dir, 'ui/clue-popup.js')));
+    const { default: Dispatcher } = await import(dataUrl(read('systems/npc-events.js')));
+    const { rt } = install(true);
+    const dom = new JSDOM('<!doctype html><body><div id="inventory-container"></div></body>');
+    const dw = dom.window;
+    const dispatcher = new Dispatcher();
+    window.eventDispatcher = dispatcher;
+    dw.eventDispatcher = dispatcher;
+    dw.deductionRuntime = rt;
+    dw.npcManager = null;
+    const timers = { set: () => 1, clear() {} };
+    startCluePopup(dw.document, dw, { timers, reducedMotion: () => true });
+    // the claim answer grants each fact with the claim's source, one after the other
+    rt.grantFact('a1', { source: 'deduction_claim' });
+    rt.grantFact('a2', { source: 'deduction_claim' });
+    const cards = [...dw.document.querySelectorAll('.clue-popup-card')];
+    assert.equal(cards.length, 1, 'two cells of one person are one card');
+    assert.equal(cards[0].querySelector('.clue-popup-count').textContent, '2/2 clues from Ngozi Okoro');
+    assert.equal(cards[0].querySelectorAll('.clue-popup-pip.on').length, 2);
+    // a restore re-send of a fact the player already holds stays silent: emit it as the runtime does
+    dispatcher.emit('intel_collected', { id: 'b1', fact: 'b1', label: 'B1', source: 'deduction_restore' });
+    assert.equal(dw.document.querySelectorAll('.clue-popup-card').length, 1);
+    rt.uninstall();
+    delete window.eventDispatcher;
+});

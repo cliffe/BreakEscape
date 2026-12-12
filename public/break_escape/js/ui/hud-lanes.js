@@ -1188,6 +1188,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     setPx(clueEl, 'width', n.width);
     clueEl.style.maxWidth = 'none';
     clueEl.dataset.lane = 'notify';
+    // Placed now, so it may show; but a lane too short for the card yields it (the toasts keep the room)
+    clueEl.style.visibility = clueH > 0 && n.maxHeight < clueH ? 'hidden' : '';
   }
   [toasts, phone].forEach((el, i) => {
     if (!el) return;

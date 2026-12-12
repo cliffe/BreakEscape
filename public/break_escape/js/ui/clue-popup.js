@@ -204,6 +204,8 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         const info = queue.shift();
         const el = build(info);
         layer().appendChild(el);
+        // Hidden until the HUD lanes place it (data-lane set), so it never paints at the CSS fallback spot
+        if (w.__hudLanesStarted?.relayout) { const L = layer(); if (!L.dataset.lane) L.style.visibility = 'hidden'; }
         relayout();
         current = { el, info, leaving: false, holdTimer: null };
         current.holdTimer = timers.set(depart, hold);
@@ -218,6 +220,7 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
             current.info = { ...current.info, ...info, total: Math.max(Number(current.info.total) || 0, Number(info.total) || 0) };
             current.el.querySelector('.clue-popup-title').textContent = info.title || '';
             paint(current.el, current.info, true);
+            relayout(); // a longer title may rewrap and grow the card: the toasts below move with it
             if (current.holdTimer) timers.clear(current.holdTimer);
             current.holdTimer = timers.set(depart, hold);
             return true;

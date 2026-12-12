@@ -903,7 +903,9 @@ html .game-display-dialog {
     transition: background-color 1ms steps(1, end);
 }
 .clue-popup-pip.on { background: #5fcf69; }
-/* The X is the shared pixel X (.minigame-close-button, minigames-framework.css) at its own size, set in the card's corner */
+/* The X is the shared pixel X (.minigame-close-button, minigames-framework.css) set in the card's corner */
 .clue-popup-card > .clue-popup-x { position: absolute; top: 2px; right: 2px; pointer-events: auto; z-index: 1; }
+/* No spill: the shared X's 14px hit-area band would take taps meant for what sits beside this card */
+.clue-popup-card > .clue-popup-x::after { inset: 0; }
 #hud-casebook-button.clue-pulse,
 #inventory-container.clue-pulse { outline: 2px solid #5fcf69; outline-offset: 2px; }
