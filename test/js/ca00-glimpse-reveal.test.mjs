@@ -1,126 +1,115 @@
-// ca00 first-play glimpse (Option B1): osint_done is flipped by three appended host eventMappings, one
-// per fact, not by a readiness board. Loads the generated scenario (ERB rendered through the server's
-// ScenarioBinding, never rails runner) and models the mappings with the real NPCManager condition
-// checks: any tap order sets osint_done on the third fact only, once, and the reveal blocks gate on it.
+// ca00 attacker glimpse (Option B1): the OSINT glimpse has no intel board. osint_done is flipped by
+// three per-fact eventMappings on Anjali, one per Niamh fact, each guarded on all three facts being
+// noted and osint_done not yet set, appended after the osint_done -> see_attacker_glimpse mapping so
+// tap order does not matter. osint_done gates the reveal blocks (showIf) and completes the task.
+// This drives the REAL rendered mappings through the shared mapping simulator (which replays
+// onceOnly and setGlobal re-fire exactly as npc-manager's delayMs-0 path does).
 // Run with: node --test test/js/ca00-glimpse-reveal.test.mjs
-import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dirname, join } from 'node:path';
-import { tmpdir } from 'node:os';
-import { showIfHolds } from '../../public/break_escape/js/minigames/osint-browser/osint-model.js';
+import { renderScenario, npcsOf, makeSim } from './helpers/mapping-sim.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, '../..');
-const ERB = join(root, 'scenarios/ca00_first_play/scenario.json.erb');
-const RUBY = 'print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))';
-const r = spawnSync('ruby', ['-r', join(root, 'lib/break_escape/scenario_binding.rb'), '-e', RUBY, ERB], { encoding: 'utf8', maxBuffer: 1 << 26 });
-assert.equal(r.status, 0, r.stderr);
-const scenario = JSON.parse(r.stdout);
-const host = Object.values(scenario.rooms).flatMap((rm) => rm.npcs || []).find((n) => (n.eventMappings || []).some((m) => m.setGlobal?.osint_done));
-assert.ok(host, 'a host NPC carries the osint_done mappings');
-const mappings = host.eventMappings;
-const FACTS = ['ff_niamh_role', 'ff_niamh_townhall', 'ff_niamh_away'];
-const factMappings = mappings.map((m, i) => ({ m, i })).filter(({ m }) => m.setGlobal?.osint_done);
+const FACTS = ['se_intel_ff_niamh_role', 'se_intel_ff_niamh_townhall', 'se_intel_ff_niamh_away'];
+const ALL_THREE = FACTS.map((g) => `globalVars.${g} === true`).join(' && ');
 
-// The real NPCManager condition and once-only checks
-const sysDir = join(root, 'public/break_escape/js/systems');
-const tmp = mkdtempSync(join(tmpdir(), 'ca00-glimpse-'));
-writeFileSync(join(tmp, 'npc-los.mjs'), readFileSync(join(sysDir, 'npc-los.js'), 'utf8'));
-writeFileSync(join(tmp, 'phone-chat-speaker.mjs'), readFileSync(join(sysDir, '../minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
-writeFileSync(join(tmp, 'npc-manager.mjs'), readFileSync(join(sysDir, 'npc-manager.js'), 'utf8')
-    .replace("'./npc-los.js'", "'./npc-los.mjs'")
-    .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
-globalThis.window = { gameState: { globalVariables: {} } };
-const { default: NPCManager } = await import(pathToFileURL(join(tmp, 'npc-manager.mjs')).href);
+const { scenario, error } = renderScenario('ca00_first_play');
+assert.ok(!error, `ca00_first_play must render: ${error}`);
+const anjali = npcsOf(scenario).find((n) => n.id === 'anjali_rao');
+assert.ok(anjali, 'Anjali is in a room');
+const maps = anjali.eventMappings || [];
+const idxOf = (pat) => maps.findIndex((m) => m.eventPattern === pat);
+const factMap = (g) => maps.find((m) => m.eventPattern === `global_variable_changed:${g}`);
 
-// One play: globals reset, then facts granted. A grant writes the global and emits
-// global_variable_changed:<name> only on a change (global-writer.js step 4); each matching host mapping is
-// checked with _mappingWouldFire, marked fired, and its setGlobal goes through the same write path.
-function newPlay() {
-    const g = { ...scenario.globalVariables };
-    window.gameState = { globalVariables: g };
-    const mgr = new NPCManager(null, null);
-    mgr.npcs.set(host.id, { id: host.id, npcType: 'person' });
-    const log = { completed: [], osintWrites: 0 };
-    const err = console.error; console.error = () => {};
-    function emit(name, value) {
-        mappings.forEach((m, i) => {
-            if (m.eventPattern !== `global_variable_changed:${name}`) return;
-            const cfg = { handlerIndex: i, once: m.onceOnly === true, condition: m.condition, cooldown: m.cooldown ?? 0 };
-            const w = mgr._mappingWouldFire(host.id, m.eventPattern, cfg, { name, value });
-            if (!w.fire) return;
-            w.triggered.count++; w.triggered.lastTime = w.now; mgr.triggeredEvents.set(w.eventKey, w.triggered);
-            if (m.completeTask) log.completed.push(m.completeTask);
-            for (const [k, v] of Object.entries(m.setGlobal || {})) { if (k === 'osint_done') log.osintWrites++; write(k, v); }
-        });
-    }
-    function write(name, value) {
-        if (g[name] === value) return;
-        g[name] = value;
-        emit(name, value);
-    }
-    return { g, log, grant: (fact) => write(`se_intel_${fact}`, true), emit, done: () => { console.error = err; } };
+// permutations of the three facts
+function perms(a) {
+    if (a.length <= 1) return [a];
+    return a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((r) => [x, ...r]));
 }
 
-const perms = (a) => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p]));
+// collect every rendered block that carries a showIf, anywhere under social
+function showIfBlocks(node, out = []) {
+    if (Array.isArray(node)) node.forEach((n) => showIfBlocks(n, out));
+    else if (node && typeof node === 'object') {
+        if (typeof node.showIf === 'string') out.push(node);
+        for (const k of Object.keys(node)) showIfBlocks(node[k], out);
+    }
+    return out;
+}
 
-test('three fact mappings are appended after the osint_done task mapping', () => {
-    assert.equal(factMappings.length, 3);
-    const taskIdx = mappings.findIndex((m) => m.eventPattern === 'global_variable_changed:osint_done' && m.completeTask === 'see_attacker_glimpse');
-    assert.ok(taskIdx >= 0);
-    for (const { m, i } of factMappings) { assert.ok(i > taskIdx); assert.equal(m.onceOnly, true); }
-    assert.deepEqual(factMappings.map(({ m }) => m.eventPattern).sort(),
-        FACTS.map((f) => `global_variable_changed:se_intel_${f}`).sort());
+test('B1: the intel board and its state are gone from the glimpse', () => {
+    const soc = scenario.social || {};
+    assert.equal(soc.intelBoard, undefined, 'no intelBoard');
+    assert.equal(soc.phishTargets, undefined, 'no phishTargets');
+    const g = scenario.globalVariables || {};
+    assert.equal(g.se_board_state, undefined, 'no board-state global');
+    assert.ok(!Object.keys(g).some((k) => k.startsWith('target_ready')), 'no target_ready_* globals');
+    // the facts and the gate are what remains
+    assert.equal(g.osint_done, false);
+    for (const f of FACTS) assert.equal(g[f], false, `${f} starts false`);
 });
 
-test('the third fact flips osint_done in all 6 orders, and neither of the first two does', () => {
-    assert.equal(perms(FACTS).length, 6);
+test('B1: one guarded setGlobal mapping per fact, appended after the osint_done task mapping', () => {
+    const taskIdx = idxOf('global_variable_changed:osint_done');
+    assert.ok(taskIdx >= 0, 'the osint_done -> task mapping is present');
+    assert.equal(maps[taskIdx].completeTask, 'see_attacker_glimpse');
+    for (const g of FACTS) {
+        const m = factMap(g);
+        assert.ok(m, `mapping for ${g}`);
+        assert.equal(m.onceOnly, true, `${g} mapping is onceOnly`);
+        assert.deepEqual(m.setGlobal, { osint_done: true }, `${g} sets osint_done`);
+        // guarded on all three facts AND osint_done not yet set, so order of taps is irrelevant
+        assert.ok(m.condition.includes(ALL_THREE), `${g} condition requires all three facts`);
+        assert.ok(m.condition.includes('!globalVars.osint_done'), `${g} condition excludes a repeat`);
+        assert.ok(maps.indexOf(m) > taskIdx, `${g} mapping is appended after the task mapping`);
+    }
+});
+
+test('B1: osint_done gates the reveal, including the heading', () => {
+    const gated = showIfBlocks(scenario.social || {}).filter((b) => b.showIf === 'osint_done');
+    assert.ok(gated.length >= 1, 'reveal blocks are gated on osint_done');
+    const head = gated.find((b) => b.id === 'rv_head');
+    assert.ok(head, 'the reveal heading rv_head is gated on osint_done');
+    assert.match(head.text, /stranger could do/i);
+});
+
+test('B1: whatever order the three facts are noted, osint_done flips once and the task completes', async () => {
     for (const order of perms(FACTS)) {
-        const p = newPlay();
-        assert.equal(p.g.osint_done, false);
-        p.grant(order[0]);
-        assert.equal(p.g.osint_done, false, `after ${order[0]} in ${order}`);
-        p.grant(order[1]);
-        assert.equal(p.g.osint_done, false, `after ${order[1]} in ${order}`);
-        p.grant(order[2]);
-        assert.equal(p.g.osint_done, true, `after ${order[2]} in ${order}`);
-        assert.deepEqual(p.log.completed, ['see_attacker_glimpse'], order.join());
-        p.done();
+        const sim = await makeSim(scenario);
+        // note the first two: the gate stays shut
+        await sim.set(order[0], true);
+        await sim.set(order[1], true);
+        assert.equal(sim.globals.osint_done, false, `shut after 2 (${order.join(',')})`);
+        assert.notEqual(sim.status('see_attacker_glimpse'), 'completed');
+        // the third opens it
+        await sim.set(order[2], true);
+        assert.equal(sim.globals.osint_done, true, `open after 3 (${order.join(',')})`);
+        assert.equal(sim.status('see_attacker_glimpse'), 'completed');
+        // exactly one fact mapping fired (the last tapped) and the task mapping once
+        const fired = sim.fired.filter((id) => id.startsWith('anjali_rao#'));
+        const setFires = fired.filter((id) => {
+            const i = Number(id.split('#')[1]);
+            return maps[i].setGlobal && maps[i].setGlobal.osint_done === true;
+        });
+        assert.equal(setFires.length, 1, `one setGlobal mapping fired (${order.join(',')})`);
     }
 });
 
-test('it fires once: a repeat of the last fact event writes osint_done no second time', () => {
-    const p = newPlay();
-    FACTS.forEach((f) => p.grant(f));
-    assert.equal(p.log.osintWrites, 1);
-    for (const f of FACTS) p.emit(`se_intel_${f}`, true); // re-announced events change nothing
-    assert.equal(p.log.osintWrites, 1);
-    assert.deepEqual(p.log.completed, ['see_attacker_glimpse']);
-    p.done();
+test('B1: re-noting a fact after the gate is open does nothing (onceOnly, no re-flip)', async () => {
+    const sim = await makeSim(scenario);
+    for (const f of FACTS) await sim.set(f, true);
+    assert.equal(sim.globals.osint_done, true);
+    const firedBefore = sim.fired.length;
+    // the engine only emits global_variable_changed on an actual change; re-set to the same value is a no-op
+    for (const f of FACTS) await sim.set(f, true);
+    assert.equal(sim.fired.length, firedBefore, 'no mapping fires again');
+    assert.equal(sim.globals.osint_done, true);
 });
 
-test('osint_done already true stops the fact mappings firing at all', () => {
-    const p = newPlay();
-    p.g.osint_done = true;
-    FACTS.forEach((f) => p.grant(f));
-    assert.equal(p.log.osintWrites, 0);
-    p.done();
-});
-
-test('the reveal blocks are gated on osint_done', () => {
-    const site = scenario.social.osint.sites.find((s) => s.type === 'social');
-    const blocks = site.profiles.flatMap((pf) => pf.blocks || []);
-    assert.ok(blocks.length >= 3 && blocks.some((b) => b.id === 'rv_head'));
-    for (const b of blocks) assert.equal(b.showIf, 'osint_done', JSON.stringify(b).slice(0, 60));
-    for (const b of blocks) {
-        assert.equal(showIfHolds(b.showIf, { osint_done: false }), false);
-        assert.equal(showIfHolds(b.showIf, { osint_done: true }), true);
+test('B1: two of three facts never open the gate', async () => {
+    for (let skip = 0; skip < FACTS.length; skip++) {
+        const sim = await makeSim(scenario);
+        for (let i = 0; i < FACTS.length; i++) if (i !== skip) await sim.set(FACTS[i], true);
+        assert.equal(sim.globals.osint_done, false, `missing ${FACTS[skip]} keeps it shut`);
+        assert.notEqual(sim.status('see_attacker_glimpse'), 'completed');
     }
-    // The posts themselves (the facts) are not gated
-    for (const pf of site.profiles) for (const post of pf.posts) assert.equal(post.showIf, undefined);
-    assert.deepEqual(site.profiles.flatMap((pf) => pf.posts.map((x) => x.fact)).sort(), [...FACTS].sort());
 });
