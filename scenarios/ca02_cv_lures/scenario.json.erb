@@ -317,6 +317,7 @@
               "ifTrusted": "The link opens a sign-in page that collects your Tarrowby password, so whoever runs tarrowby-careers.example could read the recruitment inbox and every candidate's details in it.",
               "reportReply": "Thanks. Tarrowby has no careers portal on that address, and no candidate needs your password to send a CV. We've blocked tarrowby-careers.example.",
               "whyFine": {
+                "senderTrust": "A personal address like mailgrove.example is normal for a candidate, and anyone can set one up in a minute, so the From line is not the tell here. The look-alike link that wants your Tarrowby sign-in is.",
                 "pretextRelevant": "A recruitment inbox is exactly where CVs land, so a CV turning up is no surprise. The tells are the missing attachment and the link that wants your Tarrowby sign-in, not that a CV arrived."
               }
             }
@@ -350,7 +351,7 @@
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here. The name and the address match.",
+                "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here, but anyone can set one up in a minute, so the domain tells you nothing either way; what matters is what the message asks you to do. The name and the address match.",
                 "attachmentPlausible": "It says the CV is attached, and it is: one PDF, which opens in the viewer.",
                 "addressedTo": "It's addressed to Fatima by name and names the job.",
                 "default": "A personal address is normal for a candidate. The CV is attached, the email names the job and the person, and it asks for nothing but an interview."
@@ -433,7 +434,7 @@
               "whyFine": {
                 "enable_content_prompt": "It's a Word file, which is normal for a CV. It opens read-only in Protected View, often with a yellow Enable Editing bar, and you can read the whole CV without pressing it. Nothing asks for a second step.",
                 "attachmentPlausible": "A CV attached to an application is what you'd expect, and a Word document is a common way to send one.",
-                "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here.",
+                "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here, but anyone can set one up in a minute, so the domain tells you nothing either way; what matters is what the message asks you to do.",
                 "default": "A named job, a named person, a CV that's really attached, and nothing to switch on or sign in to."
               },
               "falseAlarmCost": "Reported or deleted, Darius's driver application stalls, and the Class 1 vacancy stays unfilled."
@@ -480,7 +481,7 @@
               "reportReply": "Thanks. The zip held a shortcut that runs a program, not a CV. The password was there to stop our mail filter looking inside. We've blocked the sender and checked nobody else opened it.",
               "whyFine": {
                 "addressedTo": "It names Fatima and the night supervisor role, so it reads like a real applicant. The tell is the zip and its password, not the greeting.",
-                "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here.",
+                "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here, but anyone can set one up in a minute, so the domain tells you nothing either way; what matters is what the message asks you to do.",
                 "pretextRelevant": "A CV for a role Tarrowby really advertised is exactly what this inbox expects."
               }
             }
@@ -566,7 +567,7 @@
         "flipDefenderLineByChoice": {
           "pretext_application": "Fatima opened it. It named the warehouse vacancy she was recruiting for and carried a CV, so it read as one more real applicant and she opened the attachment.",
           "pretext_general": "A speculative note ending 'in case anything suitable comes up' names no role, so it has less pull, yet a quiet CV from a stranger still gets opened on a busy day. Whatever the covering line, the attachment is the part that does the work.",
-          "pretext_second_step": "Your note turned the one hard part into a simple instruction: it told Fatima the CV would look blank until she switched Office's protection off, so when the red bar appeared she did exactly what the message said. A plain instruction to click Enable Content reads as help, not as the warning it is."
+          "pretext_second_step": "Your note turned the one hard part into a simple instruction: it told Fatima the CV would look blank until she switched Office's protection off, so when the red bar appeared the message had already explained it away. A plain instruction to click Enable Content reads as help, not as the warning it is."
         },
         "flipHaulHeading": "What one more step would have handed you",
         "flipNoSend": "Your application didn't go out this time, so there's nothing of yours to show. Next, the same kind of message arrives in a recruitment inbox, and you're the one opening it.",
@@ -603,7 +604,7 @@
         {
           "condition": "globalVars.phish_recruiter_second_step",
           "label": "The step the file needed",
-          "value": "Your note walked Fatima round Office's warning, and a recruiter opening one more CV switched its protection off herself. That single click was all the attachment was waiting for, and your code ran on her machine.",
+          "value": "Your note walked Fatima round Office's warning. A recruiter opens CVs all day, so clearing the block exactly as the message described was the natural next move, and that one step was all the attachment was waiting for: your code ran on her machine.",
           "next": "That machine is where the candidate records sit: names, addresses and licence details for everyone who has applied."
         },
         {
@@ -830,6 +831,7 @@
       "showRedFlagMeter": true
     },
     "osint": {
+      "pinHints": true,
       "profile": "awareness",
       "sites": [
         {

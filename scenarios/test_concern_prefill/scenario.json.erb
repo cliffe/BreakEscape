@@ -1,0 +1,111 @@
+{
+  "scenario_id": "test_concern_prefill",
+  "scenario_name": "Test: concern form prefilled chips",
+  "scenario_brief": "Engine fixture for prefilled chips in the concern form.\n\nOne station stands in the room. Open it: two fact chips and one conclusion chip start picked, and the player can take any of them out. The conclusion holds Done back (requireNoConclusion) and shows its own feedback until it is removed. One chip shows only while ex_flag is false, one only while it is true, and a prefilled chip behind the second one is never picked.",
+  "endGoal": "Finish the concern form.",
+  "version": "1.0",
+  "disableAttacks": true,
+  "startRoom": "hall",
+
+  "player": {
+    "id": "player",
+    "displayName": "Operator",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+
+  "objectives": [
+    {
+      "aimId": "form",
+      "title": "Fix the draft",
+      "description": "Open the form, take out what is not known and send it.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "conclusionScreen": { "type": "end_screen" },
+      "tasks": [
+        { "taskId": "prefill_done", "title": "Finish the concern form", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "globalVariables": {
+    "ex_flag": false,
+    "ex_prefill_done": false,
+    "ex_prefill_picked_f_saw": false,
+    "ex_prefill_picked_f_time": false,
+    "ex_prefill_picked_f_place": false,
+    "ex_prefill_picked_f_unknown": false,
+    "ex_prefill_picked_f_known": false,
+    "ex_prefill_picked_k_verdict": false
+  },
+
+  "social": {
+    "exercises": [
+      {
+        "id": "prefill_demo",
+        "scene": "concern-form",
+        "setGlobalPrefix": "ex_prefill_",
+        "config": {
+          "factChips": [
+            { "id": "f_saw", "label": "A stranger asked for my login", "kind": "what", "prefilled": true },
+            { "id": "f_time", "label": "Just after lunch", "kind": "when", "prefilled": true },
+            { "id": "f_place", "label": "At the front desk", "kind": "where" },
+            { "id": "f_unknown", "label": "Who it was is not yet known", "kind": "who", "showIf": { "ex_flag": false } },
+            { "id": "f_known", "label": "It was the contractor from last week", "kind": "who", "prefilled": true, "showIf": "ex_flag" }
+          ],
+          "conclusionChips": [
+            { "id": "k_verdict", "label": "They are a thief", "prefilled": true, "feedback": "You do not know that yet. Take it out and report what you saw." }
+          ],
+          "minFacts": 2,
+          "requireNoConclusion": true,
+          "guidance": "Tell the security team what you saw, and leave the guessing to them."
+        }
+      }
+    ]
+  },
+
+  "rooms": {
+    "hall": {
+      "type": "room_office",
+      "door_sign": "Form Hall",
+      "connections": {},
+      "objects": [
+        {
+          "type": "exercise-station",
+          "id": "station_prefill",
+          "name": "Prefilled Form",
+          "position": { "x": 4, "y": 3 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A form desk. The draft is already half filled in.",
+          "minigameData": { "exerciseId": "prefill_demo" }
+        }
+      ],
+      "npcs": [
+        {
+          "id": "prefill_watcher",
+          "displayName": "Watcher",
+          "npcType": "person",
+          "position": { "x": 6, "y": 6 },
+          "spriteSheet": "female_blowse_v2",
+          "spriteTalk": "assets/characters/female_blowse_talk.png",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+          "storyPath": "scenarios/test_concern_prefill/ink/watcher.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ex_prefill_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "prefill_done"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

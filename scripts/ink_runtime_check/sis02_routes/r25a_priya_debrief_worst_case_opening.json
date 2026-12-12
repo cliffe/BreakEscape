@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "worst-case opening run: hold ended by alarm, inside ESD, historian verdict, evidence argument, saved registers, SIS panel never reached (slice 6 dialogue review M1)"
+  },
+  {
+   "set": {
+    "hydrogen_alarm": true,
+    "esd_held_by_helen": true,
+    "hold_ended_by_alarm": true,
+    "esd_pressed_inside_in_alarm": true,
+    "gauge_verdict": "historian",
+    "shutdown_argument": "evidence",
+    "bms_registers_saved": true,
+    "sis_tamper_confirmed": false
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "main_debrief",
+   "picks": []
+  },
+  {
+   "said": [
+    "Helen checked the SIS panel afterwards"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

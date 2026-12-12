@@ -1,0 +1,13 @@
+{
+  "key": "b237ed2ca57c5c9bc9e2f7a98a03eb5b",
+  "npc": "priya_s",
+  "text": "The ESD claim held: Helen's team tests it every year with SCADA and the network switched off.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T19:37:30Z"
+}
