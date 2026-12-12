@@ -1,6 +1,6 @@
 {
 "steps": [
-{ "note": "R25 (phase 4 dialogue C1, D8-3, D8-9, D8-11, D8-15, D8-20, D8-22, D8-23): the lines that follow the naming and the fate. State is set directly: named on evidence with the chain in, the Director's card cloned, and the Director punched and left standing. HaX in person moves with the story, the innocents' sign-offs know it is done, the confrontation's countersignature knows the Director won't see you, the walk-out doesn't end on his re-entry line, and the triple agent's close keeps 'turned it round'." },
+{ "note": "R38 (arrest arm, gamma_asked): the player never asks where the database went, so after the fate Nightshade volunteers nothing and the aftermath offers one forced pick, asking for the Architect. Picking it gets Tomb Gamma freely, with tomb_gamma_location_known set before the pick, and the arrest still stands. State is set directly: named on evidence, the chain in, the Director's card cloned and the Director left standing." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true, "netherton_card_cloned": true, "netherton_card_taken": true, "netherton_hostile": true, "named_on_evidence": true, "mole_identified": true, "all_flags_submitted": true, "nightshade_suspected": true } },
 { "talk": "confront", "picks": ["Face him", "Tell me why", "Enough talk", "No deals", "Then tell me"] },

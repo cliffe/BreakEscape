@@ -152,14 +152,14 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
     "female_hacker_hood_v2"
   ],
 
-  <%# Round 2 (2026-10-17): the safetynet credits overlay's header and ticker. True in every ending: Nightshade is named whether he is arrested or left in place, and the database is gone either way. %>
+  <%# Round 2 (2026-10-17): the safetynet credits overlay's header and ticker. True in every ending: Nightshade is named whether he is arrested or left in place, and the database is gone either way. The ticker cannot be conditional, so it does not name Montana (the knocked-out-before-the-fate route never learns the location); the summary rows below do, conditionally. %>
   "creditsOverlay": {
     "operation": "LOOKING GLASS",
     "ticker": [
       "THE LEAK: TRACED AND NAMED",
       "RECRUITED IN TRAINING. FIFTEEN YEARS WAITING.",
       "EVERY CATALOGUED WEAKNESS: IN ENTROPY'S HANDS",
-      "THE ARCHITECT: AT LARGE. TOMB GAMMA, MONTANA, IS NEXT.",
+      "THE ARCHITECT: AT LARGE. TOMB GAMMA IS NEXT.",
       "ENTROPY: STILL OPERATIONAL"
     ]
   },
@@ -294,7 +294,8 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "TWO NIGHT-DUTY OFFICERS: Both knocked down on the night watch.", "style": "warning", "condition": "globalVars.julian_ko && globalVars.agnieszka_ko" },
           { "text": "ATHENA: Her reception avatar, knocked flat. She logged it.", "style": "warning", "condition": "globalVars.athena_ko" },
           { "text": "" },
-          { "text": "THE ARCHITECT: At large, with every weakness SAFETYNET ever catalogued. Tomb Gamma, Montana, is where you go next.", "style": "warning" },
+          { "text": "THE ARCHITECT: At large, with every weakness SAFETYNET ever catalogued. Tomb Gamma, Montana, is where you go next.", "style": "warning", "condition": "globalVars.tomb_gamma_location_known" },
+          { "text": "THE ARCHITECT: At large, with every weakness SAFETYNET ever catalogued. Tomb Gamma is where he is headed, and the location is still unknown.", "style": "warning", "condition": "!globalVars.tomb_gamma_location_known" },
           { "text": "ENTROPY: Still operational.", "style": "warning" }
         
 CREDITS
