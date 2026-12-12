@@ -342,6 +342,26 @@ test('quest_reveal holds the walk-out until the reveal chat closes; lose_ally do
     assert.deepEqual(walked, ['ded_hold_a'], 'once');
 });
 
+test('the lose_ally toast waits for the reveal chat to close; without a reveal it shows at once', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    const a = setup();
+    const handlers = {};
+    window.eventDispatcher = { emit() {}, on: (n, f) => { handlers[n] = f; }, off: (n) => { delete handlers[n]; } };
+    window.npcManager = { getNPC: () => ({}) };
+    window.npcBehaviorManager = { walkNPCOut() {}, setNPCVisible() {} };
+    window.MinigameFramework = { currentMinigame: { npcId: 'ded_toast_npc' } };
+    await applyActions([{ type: 'quest_reveal', npc: 'ded_toast_npc', quest: 'ded_toast_q' },
+        { type: 'lose_ally', npc: 'ded_toast_npc', leave: true, text: 'She is gone.' }]);
+    assert.deepEqual(a.alerts, [], 'her lines are still on screen: no toast yet');
+    window.MinigameFramework.currentMinigame = null;
+    handlers.minigame_ended({ npcId: 'ded_toast_npc', closedByPlayer: true });
+    assert.deepEqual(a.alerts.map((x) => x[0]), ['She is gone.'], 'the toast lands on the close');
+    handlers.minigame_ended && handlers.minigame_ended({ npcId: 'ded_toast_npc', closedByPlayer: true });
+    assert.equal(a.alerts.length, 1, 'once');
+    await applyActions([{ type: 'lose_ally', npc: 'ded_plain_npc', text: 'Plain.' }]);
+    assert.deepEqual(a.alerts.map((x) => x[0]), ['She is gone.', 'Plain.'], 'a lose_ally with no reveal toasts at once');
+});
+
 test('a replayed quest_reveal with no chat to open still lets her leave after the wait', async () => {
     const { applyActions } = await import(url('apply-actions.mjs'));
     setup();

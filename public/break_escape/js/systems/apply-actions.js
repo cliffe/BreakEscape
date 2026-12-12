@@ -84,6 +84,8 @@ export const itemsInFlight = new Set();    // item ids with a gated remove await
 // Personal quests: members whose walk-out waits for their reveal chat to close, and how long a replayed reveal
 // waits for that chat to open before the member leaves anyway.
 const questLeaveHold = new Set();
+// A lose_ally toast for a member whose reveal chat is still up waits here and shows when the hold is released
+const questHeldToast = new Map();
 const QUEST_REVEAL_WAIT_MS = 4000;
 const QUEST_REVEAL_POLL_MS = 400;
 // A reveal that cannot open (a knocked-out member, a mapping with no chat) is given up after this many 4 s fallbacks
@@ -922,7 +924,11 @@ export function applyActions(actions, options = {}) {
                     else if (typeof bm?.setNPCVisible === 'function') bm.setNPCVisible(action.npc, false);
                     else console.warn('[applyActions] lose_ally: no behaviour manager');
                 }
-                if (typeof action.text === 'string' && action.text) window.gameAlert?.(action.text, 'info', '', 5000);
+                if (typeof action.text === 'string' && action.text) {
+                    // The reveal chat is still to be read: the toast would land before her lines, so it waits for the close
+                    if (questLeaveHold.has(action.npc)) questHeldToast.set(action.npc, action.text);
+                    else window.gameAlert?.(action.text, 'info', '', 5000);
+                }
                 break;
             }
 
@@ -971,6 +977,9 @@ export function applyActions(actions, options = {}) {
                 const release = (markSeen = true) => {
                     if (!questLeaveHold.delete(npcId)) return;
                     stop();
+                    const heldToast = questHeldToast.get(npcId);
+                    questHeldToast.delete(npcId);
+                    if (heldToast) window.gameAlert?.(heldToast, 'info', '', 5000);
                     const seenKey = markSeen && typeof action.quest === 'string' && action.quest ? `pq_${action.quest}_seen` : null;
                     if (seenKey && window.gameState?.globalVariables && window.gameState.globalVariables[seenKey] !== true) {
                         writeGlobal(seenKey, true, { emitAlways: true, openChat: false });
