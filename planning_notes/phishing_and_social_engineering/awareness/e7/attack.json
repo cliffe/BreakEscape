@@ -96,6 +96,7 @@
   },
 
   "osint": {
+    "pinHints": true,
     "profile": "awareness",
     "sites": [
       { "id": "brightwell_e7_site", "name": "Brightwell Foods", "url": "brightwellfoods.example", "type": "company-site",
