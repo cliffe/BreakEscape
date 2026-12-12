@@ -1117,3 +1117,52 @@ test('noteToast and leaveReminder on a withheld (pending) deduction cell: toasts
         } else assert.equal(left.length, 0);
     } finally { delete window.deductionRuntime; delete window.gameAlert; }
 });
+
+test('a staff row draws the 32px face of a person with a character, inside the clickable block', () => {
+    setGlobals();
+    social.people.find((p) => p.id === 'pierce').character = 'woman_in_blue_suit';
+    const s = open();
+    const row = block(s, 'row_pierce');
+    const imgs = row.querySelectorAll('img');
+    assert.equal(imgs.length, 1);
+    const img = imgs[0];
+    assert.ok(img.classList.contains('ob-headshot'));
+    assert.ok(!img.classList.contains('ob-headshot-default'), 'never the silhouette on a staff row');
+    assert.equal(img.getAttribute('src'), '/break_escape/assets/characters/woman_in_blue_suit_headshot.png');
+    assert.equal(img.getAttribute('width'), '32');
+    assert.equal(img.getAttribute('height'), '32');
+    assert.equal(row.querySelector('.ob-staff-name').textContent, 'Melanie Pierce');
+    assert.equal(row.querySelector('.ob-staff-address').textContent, 'm.pierce@ledgerwell.example');
+    // a person with no character in the same list stays without one
+    assert.equal(block(s, 'row_baker').querySelectorAll('img').length, 0);
+});
+
+test('a staff row without a character, avatar or npc sheet has no image and the old three spans', () => {
+    setGlobals();
+    const s = open();
+    const row = block(s, 'row_pierce');
+    assert.equal(row.querySelectorAll('img').length, 0);
+    assert.equal(row.querySelector('.ob-staff-row'), null);
+    assert.deepEqual([...row.children].map((c) => c.className), [
+        'ob-line ob-staff-name', 'ob-line ob-staff-role', 'ob-line ob-staff-address ob-readable']);
+});
+
+test('a staff face that fails to load is removed, leaving no broken image or silhouette', () => {
+    setGlobals();
+    social.people.find((p) => p.id === 'pierce').character = 'nobody_here';
+    const s = open();
+    const row = block(s, 'row_pierce');
+    row.querySelector('img').dispatchEvent(new window.Event('error'));
+    assert.equal(row.querySelectorAll('img').length, 0);
+    assert.equal(row.querySelector('.ob-staff-name').textContent, 'Melanie Pierce');
+});
+
+test('clicking a staff row with a face still awards its fact', () => {
+    setGlobals();
+    social.people.find((p) => p.id === 'pierce').character = 'woman_in_blue_suit';
+    const s = open();
+    // click the face itself: the click bubbles to the block
+    click(block(s, 'row_pierce').querySelector('img'));
+    assert.equal(window.gameState.globalVariables.se_intel_pierce_role, true);
+    assert.deepEqual(s.getTestState().osint.collected, ['pierce_role']);
+});
