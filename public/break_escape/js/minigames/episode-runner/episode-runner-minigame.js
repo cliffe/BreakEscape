@@ -494,6 +494,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     }
 
     cleanup() {
+        // A real close (not a child launch suspending this overlay) drops the kept compose picks.
+        if (this.params?.suspended !== true && this.episode?.id) composeDrafts.delete(this.episode.id);
         const fromDebrief = this._debriefShown;
         // r1205 m1: the last brief card was reached, then the kiosk was closed with the X. Count the
         // brief as read (write the done global) instead of discarding the place and reopening on card 1.
@@ -1609,6 +1611,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     }
 
     _complete(stageId, patch = {}) {
+        composeDrafts.delete(this.episode.id);
         this._saveState(completeStage(this.episode, this._readState(), stageId, patch));
         this.pauseAfter = this.facilitated && this.state.stage ? stageId : null;
         this._beatPanel = this._pendingBeat();
@@ -1640,12 +1643,18 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 // 2b: an empty Compose offers "Back to research". Mail closes as a normal exit; the reopened
                 // runner sees this mark and opens research on its first site.
                 // Only an episode with a research stage offers it (m6): otherwise the button would only reopen write.
-                ...(stagesFor(this.episode).includes('osint') ? { onBackToResearch: () => { researchNext.add(this.episode.id); } } : {}),
+                // The picks made so far ride back to the next compose open, in memory only (composeDrafts).
+                ...(stagesFor(this.episode).includes('osint') ? { onBackToResearch: (picks) => {
+                    researchNext.add(this.episode.id);
+                    if (picks && typeof picks === 'object') composeDrafts.set(this.episode.id, picks); else composeDrafts.delete(this.episode.id);
+                } } : {}),
+                ...(this.state.stage === 'write' && composeDrafts.has(this.episode.id) ? { initialDraft: composeDrafts.get(this.episode.id) } : {}),
                 // Record the send the moment it goes, not when the client closes: a reload with the
                 // client open would otherwise lose it and leave write open for a second send.
                 onSend: (message, composer, client, sendInfo) => {
                     const id = sendInfo?.record?.id;
                     if (sendInfo?.lockedOut || typeof id !== 'string') return;
+                    composeDrafts.delete(this.episode.id);
                     this._recordWriteSend(target, [id]);
                 },
                 onComplete: (success, result) => {
@@ -2108,6 +2117,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
 // ── the call watcher (module level: the runner is closed while the call runs) ─────
 
 const callWatches = new Map(); // episode id -> { stop }
+const composeDrafts = new Map(); // episode id -> compose picks kept across Back to research (memory only, never stored)
 const researchNext = new Set(); // 2b: episode ids whose mail asked to go back to research
 const worldAway = new Set();   // episode ids whose learner this module has moved into the world room (ENG-05a)
 const stepAwayWatches = new Map(); // E3: episode id -> { stop }, the resumeOnDone watcher

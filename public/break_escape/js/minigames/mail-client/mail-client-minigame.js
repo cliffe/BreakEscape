@@ -774,7 +774,9 @@ export class MailClientMinigame extends SocialOverlayScene {
         const social = this.social;
         // A judged follow-up does not reuse the unsent draft of a fresh message.
         // A preset recipient (an ink reply, composeTo) never reuses an unsent draft: the draft's own contact would win.
-        const draft = (extra.forceTargetId || extra.presetContactId) ? null : (this.mailState.drafts && this.mailState.drafts[this.account.id]);
+        // A draft kept in memory by the host across "Back to research" (params.initialDraft) is the fallback.
+        const kept = this.params.initialDraft && typeof this.params.initialDraft === 'object' ? this.params.initialDraft : null;
+        const draft = (extra.forceTargetId || extra.presetContactId) ? null : ((this.mailState.drafts && this.mailState.drafts[this.account.id]) || kept);
         this.composer = new MailComposer(this.root, {
             people: social.people,
             templates: social.templates,
@@ -821,7 +823,10 @@ export class MailClientMinigame extends SocialOverlayScene {
 
     /** 2b: tell the host, then leave mail as a normal exit so the host's returnTo reopens it. */
     _backToResearch() {
-        try { this.params.onBackToResearch?.(); } catch (err) { console.error('mail onBackToResearch failed:', err); }
+        // Hand the host the picks so far (only when there are some); it keeps them in memory only.
+        const c = this.composer;
+        const picks = c && typeof c.draft === 'function' && (c.edited || c._draftRestored) ? c.draft() : null;
+        try { this.params.onBackToResearch?.(picks); } catch (err) { console.error('mail onBackToResearch failed:', err); }
         this.requestClose();
     }
 
