@@ -1,0 +1,27 @@
+{
+ "steps": [
+  {
+   "note": "diagram never opened"
+  },
+  {
+   "talk": "priya",
+   "knot": "root_cause",
+   "picks": []
+  },
+  {
+   "said": [
+    "Forensics on the jump server confirmed how they got in",
+    "Tampered firmware on your printers"
+   ]
+  },
+  {
+   "notSaid": [
+    "marked on your network diagram",
+    "afterwards"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

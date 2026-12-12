@@ -2224,7 +2224,7 @@ export function stopStepAwayWatch(episodeId) {
 /**
  * E3 (resumeOnDone): after Look up on a beat with a done global, wait for that global to turn
  * true. Then, once no minigame is open for the grace (RESUME_GRACE_MS, so a closing bark finishes;
- * a chat that opens restarts the grace; a beat's own resumeGraceMs replaces it, and a beat's
+ * a chat that opens, or a walk under way, restarts the grace; a beat's own resumeGraceMs replaces it, and a beat's
  * resumeAfterGlobal holds the whole return until that global is true), move the learner to the recorded spot (`returnToSpot`,
  * which also forgets it) and reopen the runner at the next stage. Another open of the runner
  * (anything but `opener`, which is still closing) ends the watch with no move. Started by Look up
@@ -2254,7 +2254,10 @@ export function watchStepAway({ episode, beat, reopen = {}, opener = null, globa
         }
         const g = globals() || {};
         const done = g[beat.doneGlobal] === true && (!beat.resumeAfterGlobal || g[beat.resumeAfterGlobal] === true);
-        if (done && !current) {
+        // A learner still walking (to a character, say) is not free: the kiosk would open over the tap
+        // that ends the walk, and the tap on the character would come back unrelated-minigame.
+        const walking = typeof w.isPlayerWalking === 'function' && w.isPlayerWalking() === true;
+        if (done && !current && !walking) {
             if (graceAt === null) graceAt = now();
             if (now() - graceAt >= (Number.isFinite(beat.resumeGraceMs) ? beat.resumeGraceMs : graceMs)) {
                 end();
