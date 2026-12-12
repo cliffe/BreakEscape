@@ -360,9 +360,9 @@ Before I sign it. Do we send what we've got, or wait till we know more?
 }
 It goes to Ofgem, NCSC copied. We update it when we know more.
 { nis_deadline_missed:
-    The clock on your screen had run out, and Ofgem will see the time it arrived. It's in now.
+    We sat on that longer than we should have. Ofgem will ask why. It's in now.
 - else:
-    That stops the notification clock on your screen. Seventy-two hours is the limit, and we're inside it.
+    That's it in. No undue delay, and well inside the seventy-two hours.
 }
 { hydrogen_alarm:
     The fire service already know. HSE get a call from me after.

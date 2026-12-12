@@ -44,6 +44,7 @@ VAR trent_lateral_ioc_viewed = false
 VAR helen_patch_view_heard = false
 VAR marcus_airgap_view_heard = false
 VAR en001_claim_assessed = false
+VAR network_architecture_reviewed = false  // Synced scenario global (read only): the network diagram was opened
 VAR en002_verdict = ""
 VAR patch_decision = ""
 
@@ -297,6 +298,7 @@ Priya S.: And the safety controller should have a key switch that someone on sit
 * [Has that gone wrong before?]
     Priya S.: Yes. Triton, in 2017. The key was left in program mode.
     Priya S.: So the attackers could rewrite the safety logic from the network, and nobody on site had to turn anything.
+* [Understood. What about the notifications?]
 -
 -> notifications
 
@@ -342,7 +344,7 @@ Priya S.: Ofgem's the competent authority, with the energy department. We're tol
 Priya S.: Did Trent Water need telling under NIS?
 * [Yes. Water supply is an essential service, so they fall under NIS.]
     Priya S.: No. Water supply is covered by NIS only above a size threshold, and Trent Water runs one small pumping station, well under it.
-    Priya S.: Telling them was still right, because they share your file server. That's a duty of care, not a NIS duty.
+    Priya S.: Telling them is still right, because they share your file server. That's a duty of care, not a NIS duty.
 * [No. One small station is under the NIS thresholds, so it is duty of care.]
     Priya S.: Right. They're under the thresholds, so NIS doesn't apply. They share your file server, though, so they need to know.
 -
@@ -354,7 +356,8 @@ Priya S.: Did Trent Water need telling under NIS?
 // ===========================================
 
 === root_cause ===
-Priya S.: Forensics worked back from the jump server afterwards. Tampered firmware on your printers gave them a foothold. From there they took CastleTech's management account, and then your domain.
+Priya S.: Forensics on the jump server confirmed how they got in.{ network_architecture_reviewed: It's the route marked on your network diagram.}
+Priya S.: Tampered firmware on your printers gave them a foothold. From there they took CastleTech's management account, and then your domain.
 Priya S.: Then an old contractor's account, Ellison's. Locked on the domain when he left, still alive on the jump server, with its default password.
 -> closing_summary
 

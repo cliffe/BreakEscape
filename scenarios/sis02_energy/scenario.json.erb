@@ -444,7 +444,7 @@ require 'base64'
     credits line. It never opens or forces the debrief (the old forced-debrief mapping is gone). %>
     {
       "id": "nis_deadline",
-      "label": "NIS notice to Ofgem, 72 h rule",
+      "label": "NIS notice to Ofgem: no undue delay, 72 h at most",
       "startOnGlobal": "incident_aware",
       "delayMs": 2700000,
       "countdownHours": 72,
@@ -978,7 +978,7 @@ require 'base64'
               "eventPattern": "global_variable_changed:jump_server_isolated",
               "condition": "value === true",
               "onceOnly": true,
-              "bark": "He's cut off. But he saw the link drop, and the live session details went with it. Only what's on the disk is left.",
+              "bark": "Whoever's on it is cut off. They'll know we've seen them, and we can't watch what they do next. Leave that box powered on. Its memory's evidence.",
               "barkDelay": 600
             }
           ]
@@ -2198,7 +2198,7 @@ require 'base64'
           "triggerOnInteract": [
             {
               "type": "confirm_action",
-              "text": "Disconnect cable JS-SCADA-LAN? This ends the attacker's session, but the live connection details are lost (nothing saved to disk), and the attacker will see the link drop.",
+              "text": "Disconnect cable JS-SCADA-LAN? This ends the remote session now. Whoever is on it will see the link drop, and you lose the chance to watch what they do next. The server stays powered, so its memory is kept.",
               "confirmLabel": "Disconnect",
               "closeX": true,
               "onConfirm": [
