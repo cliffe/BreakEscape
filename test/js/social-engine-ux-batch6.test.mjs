@@ -253,3 +253,13 @@ test('genuineFeedbackText: strings.trustedLead replaces "Right call." and leaves
     assert.equal(out.trusted, 'It worked this time. You trusted this real one: ‘Invoice’.');
     assert.equal(genuineFeedbackText(fb, { detail: true, strings: { binnedLeadOne: 'x' } }).trusted, 'Right call. You trusted this real one: ‘Invoice’.');
 });
+
+test('genuineFeedbackText: detail:false takes strings.trustedLead; key absent leaves "Right call." unchanged', () => {
+    const fb = { realTotal: 1, trusted: [{ id: 'e', title: 'Invoice', verb: 'trusted' }], checked: [], flagged: [] };
+    const withLead = genuineFeedbackText(fb, { detail: false, strings: { trustedLead: 'It worked this time.' } });
+    assert.equal(withLead.trusted, 'It worked this time. You trusted this real one: ‘Invoice’.');
+    const absent = genuineFeedbackText(fb, { detail: false, strings: { binnedLeadOne: 'x' } });
+    assert.equal(absent.trusted, 'Right call. You trusted this real one: ‘Invoice’.');
+    assert.equal(genuineFeedbackText(fb, { detail: false }).trusted, absent.trusted);
+    assert.deepEqual(withLead.items, []);
+});
