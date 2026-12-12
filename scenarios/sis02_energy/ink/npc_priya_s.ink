@@ -288,11 +288,16 @@ Priya S.: On paper, Albion's deferral fitted the board's risk appetite. It only 
     Priya S.: Marcus wants the safety system air-gapped. Air gaps get bridged, usually by a laptop or a USB stick.
 }
 { patch_decision == "deferral":
-    Priya S.: Its own zone, one way in, and someone watching it. That's what IEC sixty-two four four three asks for.
+    Priya S.: Its own zone, one way in, and someone watching it.
 - else:
-    Priya S.: Patched or not, I'd put it in its own zone, with one way in and someone watching it. That's what IEC sixty-two four four three asks for.
+    Priya S.: Patched or not, I'd put it in its own zone, with one way in and someone watching it.
 }
-Priya S.: And a key on the controller that someone on site has to turn before anything changes. In the Triton attack in 2017, it was left in program.
+Priya S.: That's what the IEC sixty-two four four three standard asks for: split the network into zones, and control every link between them.
+Priya S.: And the safety controller should have a key switch that someone on site has to turn before anything changes.
+* [Has that gone wrong before?]
+    Priya S.: Yes. Triton, in 2017. The key was left in program mode.
+    Priya S.: So the attackers could rewrite the safety logic from the network, and nobody on site had to turn anything.
+-
 -> notifications
 
 
@@ -336,7 +341,8 @@ Priya S.: Ofgem's the competent authority, with the energy department. We're tol
 }
 Priya S.: Did Trent Water need telling under NIS?
 * [Yes. Water supply is an essential service, so they fall under NIS.]
-    Priya S.: Some water companies are. Trent Water runs one small pumping station, well under the thresholds. Telling them is a duty of care, not a NIS one.
+    Priya S.: No. Water supply is covered by NIS only above a size threshold, and Trent Water runs one small pumping station, well under it.
+    Priya S.: Telling them was still right, because they share your file server. That's a duty of care, not a NIS duty.
 * [No. One small station is under the NIS thresholds, so it is duty of care.]
     Priya S.: Right. They're under the thresholds, so NIS doesn't apply. They share your file server, though, so they need to know.
 -
@@ -348,7 +354,7 @@ Priya S.: Did Trent Water need telling under NIS?
 // ===========================================
 
 === root_cause ===
-Priya S.: How they got in. Tampered firmware on your printers gave them a foothold. From there they took CastleTech's management account, and then your domain.
+Priya S.: Forensics worked back from the jump server afterwards. Tampered firmware on your printers gave them a foothold. From there they took CastleTech's management account, and then your domain.
 Priya S.: Then an old contractor's account, Ellison's. Locked on the domain when he left, still alive on the jump server, with its default password.
 -> closing_summary
 

@@ -444,9 +444,10 @@ require 'base64'
     credits line. It never opens or forces the debrief (the old forced-debrief mapping is gone). %>
     {
       "id": "nis_deadline",
-      "label": "NIS notification clock (game time)",
+      "label": "NIS notice to Ofgem, 72 h rule",
       "startOnGlobal": "incident_aware",
       "delayMs": 2700000,
+      "countdownHours": 72,
       "condition": "!globalVars.nis_notified",
       "setGlobal": { "nis_deadline_missed": true },
       "showCountdown": true,
@@ -970,6 +971,15 @@ require 'base64'
               "condition": "value === true && globalVars.isolation_scope === 'historian'",
               "onceOnly": true,
               "setGlobal": { "historian_leg_cut": true }
+            },
+            {
+              // Minors 1212 (cable pull feedback): the cost and the evidence, said by Helen on the radio
+              // when the cable comes out. Appended last: once-only records are keyed by handler index.
+              "eventPattern": "global_variable_changed:jump_server_isolated",
+              "condition": "value === true",
+              "onceOnly": true,
+              "bark": "He's cut off. But he saw the link drop, and the live session details went with it. Only what's on the disk is left.",
+              "barkDelay": 600
             }
           ]
         },
@@ -2188,7 +2198,7 @@ require 'base64'
           "triggerOnInteract": [
             {
               "type": "confirm_action",
-              "text": "Disconnect cable JS-SCADA-LAN?",
+              "text": "Disconnect cable JS-SCADA-LAN? This ends the attacker's session, but the live connection details are lost (nothing saved to disk), and the attacker will see the link drop.",
               "confirmLabel": "Disconnect",
               "closeX": true,
               "onConfirm": [
