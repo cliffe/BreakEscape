@@ -47,6 +47,7 @@ module BreakEscape
   # mutation tests and fixtures below are fast and stay in the default run.
   class PayloadScanOpenedStateTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
+    include PqDealScan
 
     SS = BreakEscape::ScenarioSchema
     C  = BreakEscape::PayloadLeafClassifier
