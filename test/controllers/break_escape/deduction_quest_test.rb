@@ -181,7 +181,7 @@ module BreakEscape
       assert recent.present?, 'the reveal rose the tide'
       assert recent.none? { |e| e.key?('source') }, 'no server-only source id ships'
       assert_equal 20, recent.last['amount']
-      assert_nil game.reload.player_state['doom']['recent'].last['source'].nil? ? :x : nil, 'the stored record keeps its source'
+      assert_equal "revealed_#{VALE}", game.reload.player_state['doom']['recent'].last['source'], 'the stored record keeps its source'
     end
 
     def bootstrap(game)
