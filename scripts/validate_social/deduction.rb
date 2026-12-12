@@ -120,6 +120,7 @@ module ValidateSocial
       issues.concat(dl49(d))
       issues.concat(dl50(d))
       issues.concat(dl51(d))
+      issues.concat(dl52(d))
       issues
     end
 
@@ -1559,7 +1560,7 @@ module ValidateSocial
             issues << err("DL14: reveal_hostiles names '#{n}', which needs to be a room NPC with behavior.initiallyHidden and hostile.startHostile (or no hostile block)")
           end
         when 'lose_ally'
-          issues << err("DL14: lose_ally names '#{h['npc']}', which is not an NPC") unless d.npcs.any? { |n| n['id'] == h['npc'] }
+          issues << err("DL14: lose_ally names '#{h['npc']}', which is not an NPC") unless h['npc'] == '{s}' || d.npcs.any? { |n| n['id'] == h['npc'] }
           issues << err("DL14: lose_ally global '#{h['global']}' is not declared") if h['global'].is_a?(String) && !d.declared?(h['global'])
         end
       end
@@ -2102,6 +2103,8 @@ module ValidateSocial
     # ---- the gate_splits? mirrors (§5.14 "Mirrors") --------------------------------------------------------
 
     SERVER_FIXED = %w[deduction_closed deduction_wrong_calls deduction_missed deduction_right deduction_solved].freeze
+    # twin of DeductionCase::FINALE_SERVER_GLOBALS (PQ S7a)
+    FINALE_SERVER_GLOBALS = %w[pq_all_revealed pq_finale_tier pq_altar_waves pq_wrong_kos].freeze
     OUTCOME_KEYS = %w[onRightGuilty onWrongGuilty onMissedGuilty onRightClear].freeze
 
     # [globals, tasks] the server owns for a case, as DeductionCase.deduction_global_names_in and
@@ -2120,7 +2123,9 @@ module ValidateSocial
       quests = config['quests'].is_a?(Hash) ? config['quests'] : {}
       if quests.any?
         quests.each_key { |s| globals.push("pq_#{s}_handed", "pq_#{s}_revealed") }
-        globals.push('pq_gate_count', 'pq_seal', 'pq_finale', 'pq_wrong_ko_finale')
+        globals.push('pq_gate_count', 'pq_seal', 'pq_finale', 'pq_wrong_ko_finale', *FINALE_SERVER_GLOBALS)
+        fg = config.dig('accusation', 'finaleGlobals')
+        fg.each_key { |k| globals << k.to_s } if fg.is_a?(Hash)
         quests.each_key { |s| globals.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
       end
       actions.each { |a| globals << a['key'] if a['type'] == 'set_global' && text?(a['key']) }
@@ -2145,7 +2150,13 @@ module ValidateSocial
         lists.push(f['reward'], f['onBackfire']) if f.is_a?(Hash)
       end
       (config['quests'].is_a?(Hash) ? config['quests'] : {}).each_value do |q|
-        lists.push(q['reward'], q['onReveal']) if q.is_a?(Hash)
+        lists.push(q['reward'], q['onReveal'], q['onBeaten'], q['onWronged']) if q.is_a?(Hash)
+      end
+      if config['accusation'].is_a?(Hash)
+        acc = config['accusation']
+        og = acc['onGoBelow'].is_a?(Hash) ? acc['onGoBelow'] : {}
+        lists.push(acc['onLost'], og['always'], og['perStanding'], og['perAltar'])
+        (og['byTier'].is_a?(Hash) ? og['byTier'] : {}).each_value { |l| lists << l }
       end
       lists.grep(Array)
     end
@@ -4471,6 +4482,65 @@ module ValidateSocial
     # ---- DL49: the casebook (mistakes-cost plan 8) -------------------------------------------------------------------
     # A lead's `leadFor` must name a cell (an intel fact with a `deduction` block), and the lead itself must not be a cell
     # or hearsay; `deduction.witnesses` must name social.people ids, and none may be a suspect (a suspect has a card).
+    # DL52 (PQ S7a): the finale config under `accusation`. `finaleGlobals` values are known kinds; every `onGoBelow` list
+    # holds only the allowed action types, a `set_global` carries no condition (its value comes from `finaleGlobals`), a
+    # `lose_ally` carries no `text` (a replay would speak it twice), and `byTier` names real tiers.
+    FINALE_KINDS = %w[tier_index tier_index_ge_1 standing wronged altar none_standing fed].freeze
+    GO_BELOW_TYPES = %w[unlock_door set_global lose_ally reveal_hostiles hint lighting_dip complete_task].freeze
+    FINALE_ROLE_KEYS = %w[riteMembers altarObjects].freeze
+
+    def self.dl52(d)
+      acc = d.ded['accusation']
+      return [] unless acc.is_a?(Hash)
+
+      issues = []
+      fg = acc['finaleGlobals']
+      if fg
+        if fg.is_a?(Hash)
+          fg.each do |k, kind|
+            issues << err("DL52: finaleGlobals '#{k}' has kind #{kind.inspect}; use one of #{FINALE_KINDS.join(', ')}") unless FINALE_KINDS.include?(kind)
+          end
+        else
+          issues << err('DL52: accusation.finaleGlobals must be an object { global: kind }')
+        end
+      end
+      og = acc['onGoBelow']
+      if og
+        return issues << err('DL52: accusation.onGoBelow must be an object') unless og.is_a?(Hash)
+
+        labels = Array(d.ded['tiers']).filter_map { |t| t['label'].to_s.downcase if t.is_a?(Hash) }
+        lists = { 'always' => og['always'], 'perStanding' => og['perStanding'], 'perAltar' => og['perAltar'] }
+        (og['byTier'].is_a?(Hash) ? og['byTier'] : {}).each do |tier, list|
+          lists["byTier.#{tier}"] = list
+          unless labels.include?(tier.to_s.downcase) || tier.to_s.match?(/\A\d\z/)
+            issues << err("DL52: onGoBelow.byTier '#{tier}' is not one of the tiers (#{labels.join(', ')})")
+          end
+        end
+        lists.each do |name, list|
+          next if list.nil?
+          next issues << err("DL52: onGoBelow.#{name} must be a list of actions") unless list.is_a?(Array)
+
+          list.each do |a|
+            next issues << err("DL52: onGoBelow.#{name} holds a non-object entry") unless a.is_a?(Hash)
+
+            issues << err("DL52: onGoBelow.#{name} may not run '#{a['type']}' (allowed: #{GO_BELOW_TYPES.join(', ')})") unless GO_BELOW_TYPES.include?(a['type'])
+            issues << err("DL52: onGoBelow.#{name} has a set_global ('#{a['key']}') with a condition; use accusation.finaleGlobals for a value that depends on the record") if a['type'] == 'set_global' && a.key?('condition')
+            issues << err("DL52: onGoBelow.#{name} has a lose_ally with `text`; a replay would repeat it") if a['type'] == 'lose_ally' && a.key?('text')
+            issues << err("DL52: onGoBelow.#{name} uses {s} but only perStanding and perAltar expand it") if !%w[perStanding perAltar].include?(name) && a.to_s.include?('{s}')
+          end
+        end
+      end
+      FINALE_ROLE_KEYS.each do |k|
+        next unless acc[k]
+
+        issues << err("DL52: accusation.#{k} must be an object { member: id }") unless acc[k].is_a?(Hash) && acc[k].values.all? { |v| v.is_a?(String) }
+      end
+      %w[finaleBoss waveNpcs].each do |k|
+        issues << err("DL52: accusation.#{k} must be a list of NPC ids") if acc[k] && !(acc[k].is_a?(Array) && acc[k].all?(String))
+      end
+      issues
+    end
+
     # DL51 (personal quests plan 4.6, "Fight behaviour"): nothing a member does in a fight may read a role. A member's
     # NPC record (hostile block, barks, chatter, event mappings, anything but the ink path and start knot) names no
     # role global (`pq_*_revealed|beaten|wronged`, `pq_finale`) and no role word; the dealer writes none of these, and a

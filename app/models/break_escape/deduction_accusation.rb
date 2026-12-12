@@ -130,24 +130,147 @@ module BreakEscape
 
       prune_deduction_effects!
       rec = deduction_record!
-      return { status: :ok, body: { ok: true, finale: true, trigger: rec['finale']['trigger'] } } if deduction_finale?
+      return go_below_answer(rec['finale']['trigger']) if deduction_finale?
 
       trigger = deduction_finale_trigger
       return accusation_refusal('no_trigger') unless trigger
 
-      rec['finale'] = { 'at' => accusation_now_ms, 'trigger' => trigger }
       (rec['accusations'] || {}).each_value { |a| a['state'] = 'closed' if a.is_a?(Hash) && a['state'] == 'open' }
+      finale = deduction_finale_record(trigger)
+      rec['finale'] = finale
       write_server_globals!('pq_finale' => true)
+      write_server_globals!(deduction_finale_display_globals(finale))
+      write_server_globals!(deduction_finale_globals(finale))
       room = deduction_accusation_config['finaleRoom']
       unlock_room!(room) if room.is_a?(String) && !room.empty?
+      run_go_below_effects!(finale)
       save!
-      { status: :ok, body: { ok: true, finale: true, trigger: trigger } }
+      go_below_answer(trigger)
+    end
+
+    # POST deduction/report_in (PQ S7a): the player's own opt-in. The answer is `{ ok: true }` and nothing else, in every
+    # deal and at every moment; the one write (`pq_all_revealed`) happens only when every cultist is already public, and
+    # the same work (a read, a save) runs either way, so neither the body nor the timing tells a deal apart.
+    def do_deduction_report_in!(_params = {})
+      return deduction_no_case unless deduction_quests_case?
+
+      deduction_record!
+      write_server_globals!('pq_all_revealed' => true) if deduction_all_cultists_revealed?
+      save!
+      { status: :ok, body: { ok: true } }
+    end
+
+    # The stamped record's tier index (0-based) from the doom level against the public `tiers`; 0 without either.
+    def deduction_tier_index
+      level = doom_level
+      tiers = deduction_config.is_a?(Hash) ? Array(deduction_config['tiers']) : []
+      return 0 unless level.is_a?(Numeric)
+
+      idx = 0
+      tiers.each_with_index { |t, i| idx = i if t.is_a?(Hash) && t['at'].is_a?(Numeric) && level >= t['at'] }
+      idx
+    end
+
+    # The go-below record (plan 2.4): everything the finale payload, scaling, credits and effects read.
+    def deduction_finale_record(trigger)
+      tiers = Array(deduction_config['tiers'])
+      idx = deduction_tier_index
+      cultists = deduction_suspects.select { |s| deduction_guilty?(s) }
+      handed = deduction_quests_handed
+      altar = cultists.select { |s| handed.include?(s) && deduction_quest_revealed_global?(s) }
+      beaten = deduction_accusations.select { |_s, a| a.is_a?(Hash) && a['result'] == 'beaten' }.keys
+      wronged = deduction_accusations.select { |_s, a| a.is_a?(Hash) && a['result'] == 'wronged' }.keys.sort
+      standing = (cultists - altar - beaten).sort
+      fed = cultists.any? && (cultists - altar).empty? && (handed & deduction_suspects).all? { |s| cultists.include?(s) } &&
+            wronged.empty?
+      rec = { 'at' => accusation_now_ms, 'trigger' => trigger, 'tier' => tiers.dig(idx, 'label').to_s, 'tierIndex' => idx,
+              'altar' => altar.sort, 'wronged' => wronged, 'standing' => standing, 'fed' => fed }
+      rec['credits'] = deduction_finale_credits(rec, beaten, handed, cultists)
+      rec
+    end
+
+    def deduction_quest_revealed_global?(suspect)
+      global_true?("pq_#{suspect}_revealed")
+    end
+
+    # Per member, the credits line for the outcome the player's own acts gave. Authored under
+    # `accusation.credits.<member>.<outcome>`; a member with no template for an outcome gets no line.
+    def deduction_finale_credits(rec, beaten, handed, cultists)
+      cfg = deduction_accusation_config['credits']
+      return [] unless cfg.is_a?(Hash)
+
+      deduction_suspects.filter_map do |s|
+        templates = cfg[s]
+        next unless templates.is_a?(Hash)
+
+        outcome = if rec['wronged'].include?(s) then 'wronged'
+                  elsif beaten.include?(s) then 'beaten'
+                  elsif rec['altar'].include?(s) then 'handed_cultist'
+                  elsif handed.include?(s) && !cultists.include?(s) then 'helped_innocent'
+                  elsif rec['standing'].include?(s) then 'standing'
+                  else 'untouched'
+                  end
+        line = templates[outcome]
+        { 'npc' => s, 'line' => line } if line.is_a?(String) && !line.empty?
+      end
+    end
+
+    # The display globals every go-below writes (plan 2.4): scaling and credits read the record, never these.
+    def deduction_finale_display_globals(finale)
+      { 'pq_finale_tier' => finale['tierIndex'], 'pq_altar_waves' => finale['altar'].length,
+        'pq_wrong_kos' => finale['wronged'].length }
+    end
+
+    # `accusation.finaleGlobals`: { global => kind }, derived from the record. Values are capped scalars or booleans, never
+    # absent.
+    def deduction_finale_globals(finale)
+      cfg = deduction_accusation_config['finaleGlobals']
+      return {} unless cfg.is_a?(Hash)
+
+      cfg.each_with_object({}) do |(key, kind), out|
+        out[key.to_s] = case kind
+                        when 'tier_index' then finale['tierIndex']
+                        when 'tier_index_ge_1' then finale['tierIndex'] >= 1
+                        when 'standing' then [finale['standing'].length, 2].min
+                        when 'wronged' then [finale['wronged'].length, 3].min
+                        when 'altar' then finale['altar'].length
+                        when 'none_standing' then finale['standing'].empty?
+                        when 'fed' then finale['fed'] == true
+                        end
+      end.compact
+    end
+
+    # The `onGoBelow` lists expanded for the record: always, then the tier's, then one copy per standing member and per
+    # altar member with `{s}` replaced. Pure data, in a fixed order.
+    def deduction_go_below_actions(finale)
+      cfg = deduction_accusation_config['onGoBelow']
+      return [] unless cfg.is_a?(Hash)
+
+      by_tier = cfg['byTier'].is_a?(Hash) ? cfg['byTier'] : {}
+      tier_list = by_tier.find { |k, _| k.to_s.casecmp?(finale['tier'].to_s) || k.to_s == finale['tierIndex'].to_s }&.last
+      out = Array(cfg['always']) + Array(tier_list)
+      out += finale['standing'].flat_map { |s| go_below_template(cfg['perStanding'], s) }
+      out + finale['altar'].flat_map { |s| go_below_template(cfg['perAltar'], s) }
+    end
+
+    # NPC ids a standing member's `perStanding` lose_ally takes upstairs once the finale is stamped.
+    def deduction_finale_departed_npcs
+      return {} unless deduction_finale?
+
+      cfg = deduction_accusation_config['onGoBelow']
+      return {} unless cfg.is_a?(Hash)
+
+      Array(deduction_record.dig('finale', 'standing')).each_with_object({}) do |s, out|
+        go_below_template(cfg['perStanding'], s).each do |a|
+          out[a['npc']] = false if a['type'] == 'lose_ally' && a['leave'] != false && a['npc'].is_a?(String)
+        end
+      end
     end
 
     # The first true finale trigger (plan 1.6), or nil. Triggers 1 to 4 and the optional fifth; the answer carries only
     # the name, and each is true only from the player's own public acts.
     def deduction_finale_trigger
-      return 'all_revealed' if deduction_all_cultists_revealed?
+      return 'all_revealed' if global_true?('pq_all_revealed') && deduction_all_cultists_revealed?
       return 'tide' if deduction_tide_full?
       return 'seal' if global_true?('pq_seal')
       return 'last_bell' if global_true?('pq_last_bell')
@@ -186,6 +309,30 @@ module BreakEscape
     end
 
     private
+
+    def go_below_template(list, suspect)
+      Array(list).filter_map do |a|
+        next unless a.is_a?(Hash)
+
+        a.transform_values { |v| v.is_a?(String) ? v.gsub('{s}', suspect) : v }
+      end
+    end
+
+    # One entry per action, token gb:<n>, so the bootstrap replay, the prune and `deduction_effects_for` need no special
+    # case and a reload cut mid-run drops the rest (the marks are per token).
+    def run_go_below_effects!(finale)
+      deduction_go_below_actions(finale).each_with_index do |action, i|
+        run_deduction_actions!([action], "gb:#{i}")
+      end
+    end
+
+    # The stored effects of the stamp (a repeat answer gives the same list: the ones the browser has not marked run).
+    def go_below_answer(trigger)
+      effects = Array(deduction_record&.dig('effects')).select { |e| e.is_a?(Hash) && e['token'].to_s.start_with?('gb:') }
+      g = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
+      effects = effects.reject { |e| g["ded_ran:#{e['token']}"] == true }.map(&:deep_dup)
+      { status: :ok, body: { ok: true, finale: true, trigger: trigger, effects: effects } }
+    end
 
     def accusation_refusal(reason)
       { status: :unprocessable_entity, body: { ok: false, reason: reason } }

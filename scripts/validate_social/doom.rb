@@ -17,6 +17,7 @@ module ValidateSocial
     # Action types a threshold may hold (design 2.1); an onConfirm adds the two closing types.
     THRESHOLD_TYPES = %w[set_global complete_task unlock_door unlock_object fail_mission hint emit_event lighting_dip
                          tint_objects reveal_hostiles start_patrol resume_patrol confirm_action show_end_screen open_rite].freeze
+    RITE_TRIGGERS = %w[tide all_revealed seal last_bell wrong_ko auto].freeze # twin of the runtime's allow-list (PQ S7a)
     RITE_ACTION = 'open_rite' # twin of DoomModel::RITE_ACTION (the validator loads no app code)
     RITE_THRESHOLD = 'rite'
     CONFIRM_EXTRA = %w[verdict_close show_end_screen].freeze
@@ -1084,7 +1085,23 @@ module ValidateSocial
                'the no-X rite screen would open where Go below is refused, a soft-lock with only Restart'
         issues_soft << err(soft)
       end
+      # PQ S7a: a trigger of a quests case may open the rite with a named trigger (`rite_call` counter, seal, bell): never
+      # `once`, and only a trigger the runtime knows. The rite threshold still holds only the tide kind.
+      Array(f.json['triggers']).grep(Hash).each do |t|
+        next unless has_quests && t['once'] != true
+
+        allowed.concat(Array(t['actions']).grep(Hash).select { |a| a['type'] == RITE_ACTION && RITE_TRIGGERS.include?(a['trigger']) })
+      end
       out = []
+      Array(thresholds(f.json)).each do |t|
+        next unless t['id'] == RITE_THRESHOLD
+
+        Array(t['actions']).grep(Hash).each do |a|
+          next unless a['type'] == RITE_ACTION && a['trigger'] && a['trigger'] != 'tide'
+
+          out << err("DB22: the `#{RITE_THRESHOLD}` threshold may only open the rite as the tide, not '#{a['trigger']}'")
+        end
+      end
       each_hash(f.json) do |h|
         next unless h['type'] == RITE_ACTION
         next if allowed.any? { |a| a.equal?(h) }

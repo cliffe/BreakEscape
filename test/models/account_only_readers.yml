@@ -587,3 +587,7 @@ lib/break_escape/npc_records.rb#entries:
 lib/break_escape/npc_records.rb#scenario_npc_records:
   action: keep
   why: the records of NpcRecords.entries without room ids; same reason as entries
+app/models/break_escape/game.rb#apply_finale_payload!:
+  action: keep
+  why: removes or scales named rite figures, bosses and wave NPCs of the finale by id; an account-only NPC is already
+    left out of the room before this runs

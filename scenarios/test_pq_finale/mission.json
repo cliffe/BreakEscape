@@ -1,0 +1,8 @@
+{
+  "display_name": "Test: personal quests, finale",
+  "description": "The finale engine on a dealt test case (PQ slice 7a). Not a mission.",
+  "difficulty_level": 1,
+  "scoring": "completion",
+  "secgen_scenario": null,
+  "collection": "testing"
+}

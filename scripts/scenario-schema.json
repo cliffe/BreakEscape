@@ -2121,7 +2121,16 @@
             "wrongKoTriggersFinale": {"type": "boolean"},
             "minFightMs": {"type": "integer", "minimum": 0},
             "onLost": {"$ref": "#/definitions/socialDeductionActions"},
-            "finaleRoom": {"type": "string", "minLength": 1}
+            "finaleRoom": {"type": "string", "minLength": 1},
+            "riteMembers": {"type": "object", "additionalProperties": {"type": "string"}, "description": "S7 finale: member id to the rite figure NPC id removed from the payload before the finale stamp (server-side only)."},
+            "altarObjects": {"type": "object", "additionalProperties": {"type": "string"}, "description": "S7 finale: member id to the altar object id kept only for members on the altar."},
+            "finaleBoss": {"type": "array", "items": {"type": "string"}, "description": "S7 finale: boss NPC ids; their hostile HP scales with wrong KOs."},
+            "waveNpcs": {"type": "array", "items": {"type": "string"}, "description": "S7 finale: wave NPC ids; their hostile HP scales past the overflow."},
+            "waveOverflowHp": {"type": "number", "minimum": 0},
+            "bossPerWrongKo": {"type": "number", "minimum": 0},
+            "onGoBelow": {"type": "object", "x-free-data": true, "description": "S7 finale action lists: always, byTier (tier label or index), perStanding and perAltar ({s} is the member). Checked by DL52."},
+            "finaleGlobals": {"type": "object", "additionalProperties": {"type": "string"}, "description": "S7 finale: global name to kind (tier_index, tier_index_ge_1, standing, wronged, altar, none_standing, fed). Checked by DL52."},
+            "credits": {"type": "object", "x-free-data": true, "description": "S7 finale credits text per member and outcome, plus reportWhy."}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
