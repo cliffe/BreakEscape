@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { stackMembers, LANE_GAP } from '../../public/break_escape/js/ui/hud-lanes.js';
+import { JSDOM } from 'jsdom';
+import { stackMembers, LANE_GAP, applyLanes } from '../../public/break_escape/js/ui/hud-lanes.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const lanes = readFileSync(join(here, '../../public/break_escape/js/ui/hud-lanes.js'), 'utf8');
@@ -35,15 +36,44 @@ test('the layer is zoomed with the HUD, sits at the toasts z-index, and its card
     assert.match(css, /\.clue-popup-card > \.clue-popup-x \{[^}]*pointer-events: auto/);
 });
 
-test('review R3 M2: a lane shorter than the card gives the toasts the whole lane; the card yields', () => {
-    const [clue, toasts] = stackMembers([120, 80, 0], 100);
-    // the layout drops a card that does not fit (clueFits) before stacking, so the stack sees a 0 member
-    const [c2, t2] = stackMembers([120 <= 100 ? 120 : 0, 80, 0], 100);
-    assert.equal(c2.offset, 0);
-    assert.equal(t2.offset, 0);
-    assert.equal(t2.maxHeight, 100);
-    assert.ok(toasts.maxHeight < 100, 'unguarded, the card would have eaten the lane (what the fix prevents)');
-    assert.equal(clue.offset, 0);
-    assert.match(lanes, /let clueShown = clueH;\s+if \(clueH > 0 && clueH > lanes\.notify\.maxHeight\) \{\s+clueShown = 0;/);
-    assert.match(lanes, /clueEl\.dataset\.yielded = '1'/);
+// review R4 N2: the real applyLanes runs the short-lane path in jsdom (no layout: heights are set by hand)
+function laneRig(cardH, vh) {
+    const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+    const win = dom.window;
+    Object.defineProperty(win, 'innerWidth', { value: 915, configurable: true });
+    Object.defineProperty(win, 'innerHeight', { value: vh, configurable: true });
+    win.Element.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 });
+    const doc = win.document;
+    const layer = doc.createElement('div');
+    layer.id = 'clue-popup-layer';
+    const card = doc.createElement('div');
+    Object.defineProperty(card, 'offsetHeight', { value: cardH, configurable: true });
+    layer.appendChild(card);
+    doc.body.appendChild(layer);
+    const toasts = doc.createElement('div');
+    toasts.id = 'notification-container';
+    Object.defineProperty(toasts, 'scrollHeight', { value: 80, configurable: true });
+    doc.body.appendChild(toasts);
+    return { win, doc, layer, toasts };
+}
+
+test('review R4 N2: a lane shorter than the card (applyLanes, real path) yields the card and gives the toasts the lane', () => {
+    const r = laneRig(100000, 412);
+    applyLanes(r.doc, r.win);
+    assert.equal(r.layer.dataset.yielded, '1');
+    assert.equal(r.layer.style.visibility, 'hidden');
+    const lane = r.win.__hudLanes?.lanes?.notify || null;
+    assert.equal(parseInt(r.toasts.style.top, 10), parseInt(r.layer.style.top, 10), 'the toasts take the first slot');
+    if (lane) assert.equal(parseInt(r.toasts.style.maxHeight, 10), lane.maxHeight);
+    assert.ok(parseInt(r.toasts.style.maxHeight, 10) > 0);
+    r.win.close();
+});
+
+test('review R4 N2: a card that fits is shown and pushes the toasts down by its height and one gap', () => {
+    const r = laneRig(40, 412);
+    applyLanes(r.doc, r.win);
+    assert.equal(r.layer.dataset.yielded, undefined);
+    assert.notEqual(r.layer.style.visibility, 'hidden');
+    assert.equal(parseInt(r.toasts.style.top, 10) - parseInt(r.layer.style.top, 10), 40 + LANE_GAP);
+    r.win.close();
 });

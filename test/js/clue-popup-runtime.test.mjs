@@ -111,10 +111,25 @@ test('review R3 m1: with the popup not running (failed import or disabled) a clu
     rt.uninstall();
 });
 
-test('review R3 m2: a favour batch toast is skipped when every granted clue is covered by a card', () => {
-    const src = read('systems/deduction-runtime.js');
-    assert.match(src, /if \(n > 0 && uncovered > 0\) toast\(grantNotice/);
-    assert.match(src, /if \(!cluePopupCovers\(id\)\) uncovered \+= 1/);
+test('review R3 m2 / R4 N5: a favour batch toasts only the clues no card covers, and counts only those', async () => {
+    const run = async (facts) => {
+        const sc = scenario(true);
+        sc.social.deduction.favours = { s1: { unlockFact: 'a1' } };
+        const g = {};
+        globalThis.document = undefined; delete globalThis.document;
+        const toasts = [];
+        globalThis.window = { __cluePopupStarted: {}, gameState: { globalVariables: g }, gameScenario: sc, gameAlert: (...a) => toasts.push(a), stateSync: { sync() {}, nextClientTs: () => 1 }, addEventListener() {}, removeEventListener() {} };
+        const rt = RT.installDeductionRuntime({ scenario: sc, api: { post: async () => ({ facts, effects: [] }) } });
+        await rt.doFavour('s1');
+        rt.uninstall();
+        return toasts.filter((t) => t[2] === rt.strings.toastTitle);
+    };
+    assert.deepEqual(await run({ a1: {}, a2: {} }), [], 'every clue covered by a card: no batch toast');
+    const mixed = await run({ a1: {}, other: {} });
+    assert.equal(mixed.length, 1);
+    assert.match(mixed[0][0], /^Noted: 1 clue from /, 'the count is the uncovered clue only');
+    const two = await run({ other: {}, a1: {}, a2: {} });
+    assert.match(two[0][0], /^Noted: 1 clue from /);
 });
 
 test('the board grantFact path shows no Noted toast for a covered clue, and still does for an uncovered one', () => {

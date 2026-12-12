@@ -3,12 +3,13 @@
  *
  * When the player earns a clue in a deduction case that opts in (`social.deduction.cluePopup: true`), a card slides in
  * under the HUD: the NPC's headshot, the clue's short title and "n/of clues from <NPC>" (the clues of that NPC the player
- * holds now, from the runtime's `clueCard`, over the public slot count), with 2px pips and one 2px pip per slot, filled up to the total. Several
- * clues for one person that arrive while that person's card is still held merge into it and fill its pips. After a short hold it shrinks and flies into the casebook button, which
- * pulses; with no casebook button it flies to the inventory. Under reduced motion it fades in place and the button
- * still pulses. Several clues at once queue; each card waits for the one before, and the queue holds while a minigame or chat is open
- * (the card starts on `minigame_ended`). A notify lane too short for the card (hud-lanes sets data-yielded) gets the
- * clue's ordinary "Noted" toast instead. X sends the card away early.
+ * holds now, from the runtime's `clueCard`, over the public slot count). Under the count sits a row of 2px pips, one per
+ * slot, filled up to the total. Several clues for one person that arrive while that person's card is still held merge
+ * into it and fill its pips. After a short hold it shrinks and flies into the casebook button, which pulses; with no
+ * casebook button it flies to the inventory. Under reduced motion it fades in place and the button still pulses.
+ * Several clues at once queue; each card waits for the one before. The queue holds while a minigame or chat is open
+ * (the card starts on `minigame_ended`), and a card already held when a panel opens leaves at once. A notify lane too
+ * short for the card (hud-lanes sets data-yielded) gets the clue's ordinary "Noted" toast instead. X sends the card away early.
  *
  * It reads nothing but what the player holds: no count of unseen clues, nothing that differs by role. Text is set with
  * `textContent` only. It is started dynamically from hud.js (like casebook-button.js), so no module imports it.
@@ -176,8 +177,10 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
     function depart() {
         const c = current;
         if (!c || c.leaving) return;
+        if (checkYield(c)) return; // the lanes may have dropped it since the last look: toast once, no flight
         c.leaving = true;
         if (c.holdTimer) timers.clear(c.holdTimer);
+        if (c.panelTimer) timers.clear(c.panelTimer);
         const target = targetEl();
         if (reduced() || !target) {
             c.el.classList.add('clue-popup-fade');
@@ -217,18 +220,34 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
 
     /** The lane was too short for the card (hud-lanes data-yielded): drop it and raise the clue's ordinary toast. */
     function checkYield(c) {
-        if (!c || c !== current || c.leaving || !root || root.dataset.yielded !== '1') return;
-        c.leaving = true;
+        if (!c || c !== current || c.leaving || !root || root.dataset.yielded !== '1') return false;
+        c.leaving = true; // set first: every later check (the 250 ms look, depart) returns, so the toast fires once
         if (c.holdTimer) timers.clear(c.holdTimer);
+        if (c.panelTimer) timers.clear(c.panelTimer);
         const i = c.info || {};
-        const text = i.title || i.name || '';
+        const named = i.name ? (i.kind === 'cell' && Number(i.total) > 0 ? countLine(Number(i.total), i.name, i.of) : `Clue from ${i.name}`) : '';
+        const text = i.title || named;
         let opts2 = {};
         try { const icon = i.fact ? w.deductionRuntime?.clueIcon?.(i.fact) : null; if (icon) opts2 = { icon }; } catch (e) { opts2 = {}; }
         if (text) { try { w.gameAlert?.(text, 'info', 'Noted', 4000, opts2); } catch (e) { /* no toast */ } }
         finish();
+        return true;
     }
-    const watchYield = (c) => { if (w.__hudLanesStarted?.relayout) timers.set(() => checkYield(c), opts.yieldCheckMs ?? 60); };
-
+    // hud-lanes sets data-yielded on a rAF pass, which a slow frame or a hidden tab can delay: look twice, and again when the card departs
+    const watchYield = (c) => {
+        if (!w.__hudLanesStarted?.relayout) return;
+        timers.set(() => checkYield(c), opts.yieldCheckMs ?? 60);
+        timers.set(() => checkYield(c), opts.yieldRecheckMs ?? 250);
+    };
+    /** A panel that opens while the card is held would sit under it: the card leaves as soon as it is seen. */
+    const watchPanel = (c) => {
+        if (c.panelTimer) timers.clear(c.panelTimer);
+        c.panelTimer = timers.set(() => {
+            if (c !== current || c.leaving) return;
+            if (panelOpen()) { depart(); return; }
+            watchPanel(c);
+        }, opts.panelWatchMs ?? 150);
+    };
     function next() {
         if (current || queue.length === 0) return;
         if (panelOpen()) { later(opts.panelRetryMs ?? 400); return; }
@@ -241,6 +260,7 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         current = { el, info, leaving: false, holdTimer: null };
         current.holdTimer = timers.set(depart, hold);
         watchYield(current);
+        watchPanel(current);
     }
 
     /** Queue one card. */
@@ -279,7 +299,7 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
     }
 
     w.eventDispatcher?.on?.('intel_collected', onCollected);
-    w.eventDispatcher?.on?.('minigame_ended', () => { if (queue.length && !current) timers.set(next, opts.panelRetryMs ? 0 : 150); });
+    w.eventDispatcher?.on?.('minigame_ended', () => { if (queue.length && !current) timers.set(next, opts.endedDelayMs ?? 150); });
     const api = {
         show,
         depart,

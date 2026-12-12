@@ -48,7 +48,7 @@ const CARDS = {
     h1: { kind: 'hearsay', suspect: 's2', name: 'Erik Lindqvist', npcId: 'n2' }
 };
 
-function setup({ reduced = false, casebook = true, optedIn = true, cards = CARDS } = {}) {
+function setup({ reduced = false, casebook = true, optedIn = true, cards = CARDS, popupOpts = {} } = {}) {
     const dom = new JSDOM('<!doctype html><body><div id="inventory-container"></div></body>');
     const w = dom.window; const d = w.document;
     const rect = (l, t, wd, ht) => ({ left: l, top: t, width: wd, height: ht, right: l + wd, bottom: t + ht });
@@ -61,7 +61,7 @@ function setup({ reduced = false, casebook = true, optedIn = true, cards = CARDS
     w.npcManager = null;
     w.deductionRuntime = { clueCard: (f) => (optedIn ? cards[f] || null : null) };
     const clk = clock();
-    const api = startCluePopup(d, w, { timers: clk, reducedMotion: () => reduced });
+    const api = startCluePopup(d, w, { timers: clk, reducedMotion: () => reduced, ...popupOpts });
     const layer = () => d.getElementById('clue-popup-layer');
     const cardsNow = () => [...(layer()?.querySelectorAll('.clue-popup-card') || [])];
     // every card reads the same rect, so flight is testable without layout
@@ -363,4 +363,69 @@ test('m4: a card built with total 0 survives a merge', () => {
     });
     assert.match(s.cardsNow()[0].querySelector('.clue-popup-count').textContent, /^2\/4 clues from/);
     assert.equal(s.cardsNow()[0].querySelectorAll('.clue-popup-pip').length, 4);
+});
+
+// ---- review R4 ----
+test('N1: the lanes set data-yielded late (200 ms, a slow frame): one Noted toast, no card, no second toast at departure', () => {
+    const s = setup();
+    s.w.__hudLanesStarted = { relayout() { s.clk.set(() => { s.layer().dataset.yielded = '1'; }, 200); } };
+    const toasts = [];
+    s.w.gameAlert = (...a) => toasts.push(a);
+    s.emit('a1', 'Seen at the till');
+    s.clk.advance(100);
+    assert.equal(toasts.length, 0, 'the 60 ms look finds nothing yet');
+    s.clk.advance(300);
+    assert.equal(toasts.length, 1, 'the 250 ms look finds the flag');
+    assert.equal(s.cardsNow().length, 0);
+    s.clk.advance(3000);
+    assert.equal(toasts.length, 1, 'fires exactly once');
+});
+
+test('N1: the flag lands after both looks but before the card departs: the departure check raises the toast once', () => {
+    const s = setup();
+    s.w.__hudLanesStarted = { relayout() { s.clk.set(() => { s.layer().dataset.yielded = '1'; }, 900); } };
+    const toasts = [];
+    s.w.gameAlert = (...a) => toasts.push(a);
+    s.emit('a1', 'Seen at the till');
+    s.clk.advance(HOLD_MS + 50);
+    assert.equal(toasts.length, 1);
+    assert.equal(s.cardsNow().length, 0);
+    s.clk.advance(3000);
+    assert.equal(toasts.length, 1);
+});
+
+test('N3: a panel that opens while a card is held sends the card away', () => {
+    const s = setup();
+    s.emit('a1');
+    assert.equal(s.cardsNow().length, 1);
+    s.clk.advance(300);
+    assert.equal(s.cardsNow().length, 1, 'no panel: the card stays');
+    s.w.MinigameFramework = { currentMinigame: { _ending: false } };
+    s.clk.advance(200 + FLIGHT_MS + 100);
+    assert.equal(s.cardsNow().length, 0, 'gone well before the 1.6 s hold would end');
+});
+
+test('N4: the minigame_ended start delay is its own option, and the retry option does not change it', () => {
+    const s = setup({ popupOpts: { panelRetryMs: 5000, endedDelayMs: 500 } });
+    s.w.MinigameFramework = { currentMinigame: {} };
+    s.emit('a1');
+    s.w.MinigameFramework = { currentMinigame: null };
+    s.w.eventDispatcher.emit('minigame_ended', {});
+    s.clk.advance(300);
+    assert.equal(s.cardsNow().length, 0);
+    s.clk.advance(300);
+    assert.equal(s.cardsNow().length, 1);
+});
+
+test('N5: the fallback toast never shows the NPC name alone: with no title it gives the count line or "Clue from"', () => {
+    const s = setup();
+    s.w.__hudLanesStarted = { relayout() { s.layer().dataset.yielded = '1'; } };
+    const toasts = [];
+    s.w.gameAlert = (...a) => toasts.push(a);
+    s.api.show({ kind: 'cell', suspect: 's1', name: 'Ngozi Okoro', npcId: 'n1', total: 2, of: 4, title: '' });
+    s.clk.advance(100);
+    assert.equal(toasts[0][0], '2/4 clues from Ngozi Okoro');
+    s.api.show({ kind: 'hearsay', suspect: 's2', name: 'Erik Lindqvist', npcId: 'n2', title: '' });
+    s.clk.advance(100);
+    assert.equal(toasts[1][0], 'Clue from Erik Lindqvist');
 });
