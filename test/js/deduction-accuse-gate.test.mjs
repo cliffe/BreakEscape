@@ -161,3 +161,34 @@ test('a punch below the finale says so and posts nothing', async () => {
     assert.equal(t.toasts.length, 1);
     t.rt.uninstall();
 });
+
+// ---- the KO sweep in a quests case (B1): a settle, never a verdict ---------------------------------------
+test('the KO sweep settles an accused member once, with the npc_ko event too, and records no verdict', async () => {
+    const t = setup();
+    confirmWith([true]);
+    await t.rt.startFight('ded_x');
+    t.hostile.add('ded_x');
+    t.ko.add('ded_x');
+    later(5000);
+    t.rt.reconcileKOs();
+    window.eventDispatcher.emit('npc_ko', { npcId: 'ded_x' });
+    t.rt.reconcileKOs();
+    await settle(30);
+    restoreNow();
+    assert.deepEqual(t.log.filter((l) => l.route === 'settle').map((l) => l.body), [{ suspect: 'ded_x' }]);
+    assert.equal(t.log.some((l) => l.route === 'verdict'), false);
+    // settled: a later sweep (a reload, a room change) posts nothing more
+    t.rt.reconcileKOs();
+    await settle(30);
+    assert.equal(t.log.filter((l) => l.route === 'settle').length, 1);
+    t.rt.uninstall();
+});
+
+test('the KO sweep posts nothing for a KO with no open accusation', async () => {
+    const t = setup();
+    t.ko.add('ded_x');
+    t.rt.reconcileKOs();
+    await settle(20);
+    assert.equal(t.log.length, 0);
+    t.rt.uninstall();
+});

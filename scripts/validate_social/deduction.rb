@@ -2113,7 +2113,8 @@ module ValidateSocial
       quests = config['quests'].is_a?(Hash) ? config['quests'] : {}
       if quests.any?
         quests.each_key { |s| globals.push("pq_#{s}_handed", "pq_#{s}_revealed") }
-        globals.push('pq_gate_count', 'pq_seal')
+        globals.push('pq_gate_count', 'pq_seal', 'pq_finale', 'pq_wrong_ko_finale')
+        quests.each_key { |s| globals.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
       end
       actions.each { |a| globals << a['key'] if a['type'] == 'set_global' && text?(a['key']) }
       tasks = actions.filter_map { |a| a['taskId'] if a['type'] == 'complete_task' && text?(a['taskId']) }
