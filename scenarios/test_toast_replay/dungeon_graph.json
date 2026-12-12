@@ -1,0 +1,25 @@
+{
+  "scenario": "test_toast_replay",
+  "start_room": "lobby",
+  "nodes": [
+    {
+      "id": "lock_keyed_cabinet",
+      "label": "Filing Cabinet<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lobby",
+      "label": "Lobby",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "lobby",
+      "to": "lock_keyed_cabinet",
+      "soft": false
+    }
+  ]
+}

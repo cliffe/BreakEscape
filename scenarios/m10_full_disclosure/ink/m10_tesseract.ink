@@ -14,6 +14,7 @@ INCLUDE m10_carryover_vars.ink
 // File-locals (tess_ prefix; never a scenario global's name)
 VAR tess_quiet = false      // set before every exit, so a reopen of `parked` re-routes
 VAR tess_menu = false       // set before every divert into a choices-only menu; a reopen finds it false and re-routes
+VAR tess_recap_said = false // L3-3: the which-answers-landed recap is said once
 VAR tess_bridge = false     // true only on the first pass through exch_bridge
 
 === start ===
@@ -871,6 +872,19 @@ Dr Adrian Tesseract: Nobody elected the people who hoard, either. I asked who do
     Narrator: One of your answers landed. The other two he turned.
 - else:
     Narrator: None of your answers landed. He turned every one.
+}
+// Blind leg 3 L3-3: say which ones worked, so the last decision is earned.
+{ not tess_recap_said and landed_count() < 3:
+    ~ tess_recap_said = true
+    { exchange_1 == "rebuttal" or exchange_1 == "record":
+        Narrator: You got through to him on the price.
+    }
+    { exchange_2 == "rebuttal" or exchange_2 == "record":
+        Narrator: You got through to him on the reason.
+    }
+    { exchange_3 == "rebuttal" or exchange_3 == "record":
+        Narrator: You got through to him on who should do the hurting.
+    }
 }
 -> core_router
 

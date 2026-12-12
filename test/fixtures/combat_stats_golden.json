@@ -6490,6 +6490,11 @@
     "timer_test_npc"
    ]
   },
+  "test_toast_replay": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_triage_message_globals": {
    "fightDifficulty": "story",
    "hostile": {},

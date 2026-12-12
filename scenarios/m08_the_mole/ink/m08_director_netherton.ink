@@ -174,7 +174,7 @@ Director Magnus Netherton: Already? Say it. Not for the file. For me. Who is you
     ~ suspect_theory = "nightshade"
     Director Magnus Netherton: An instinct is not evidence. Calm is a temperament, and half this floor keeps kit it should have returned.
     {found_badge_audit:
-        Director Magnus Netherton: You are already carrying the door audit. Read what the lab door saw, and who it saw last. Do not read his manner. #set_global:suspect_theory:nightshade
+        Director Magnus Netherton: You are already carrying the door audit. Read what the lab door saw, and who it saw last. Go by the record, not by how he acts. #set_global:suspect_theory:nightshade
     - else:
         Director Magnus Netherton: If it is him, he has been careful for years. Careful men leave exactly one mistake. The doors keep their own records. Find it. #set_global:suspect_theory:nightshade
     }

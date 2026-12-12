@@ -1,0 +1,430 @@
+{
+ "tag": "before",
+ "inv0": {
+  "held": [
+   "ca20_kit_rogue_ap"
+  ],
+  "retired": 1,
+  "hideable": {
+   "spots": [
+    "cafe_window_plant"
+   ]
+  },
+  "hidden": []
+ },
+ "plants": {
+  "cafe_planter": {
+   "id": "cafe_planter",
+   "before": {
+    "id": "cafe_planter",
+    "interactable": true,
+    "hasScenarioData": true,
+    "spotsFor": [],
+    "hosted": false,
+    "claims": false,
+    "held": [
+     "ca20_kit_rogue_ap"
+    ],
+    "hiddenKeys": [],
+    "hid": 0,
+    "globals": {
+     "open": false,
+     "twin": false
+    }
+   },
+   "moveNear": {
+    "ok": true
+   },
+   "afterMove": {
+    "id": "cafe_planter",
+    "interactable": true,
+    "hasScenarioData": true,
+    "spotsFor": [],
+    "hosted": false,
+    "claims": false,
+    "held": [
+     "ca20_kit_rogue_ap"
+    ],
+    "hiddenKeys": [],
+    "hid": 0,
+    "globals": {
+     "open": false,
+     "twin": false
+    }
+   },
+   "E": {
+    "fired": [
+     {
+      "h": "claims",
+      "id": "cafe_planter",
+      "r": false
+     },
+     {
+      "h": "claims",
+      "id": "cafe_planter",
+      "r": false
+     }
+    ],
+    "confirm": [],
+    "toasts": []
+   },
+   "click": {
+    "ok": true,
+    "mode": "direct",
+    "via": "minigame",
+    "picked": {
+     "kind": "object",
+     "id": "cafe_planter",
+     "name": "Planter",
+     "matches": true
+    },
+    "aim": {
+     "x": 54,
+     "y": 187,
+     "clean": true,
+     "onPixels": true
+    },
+    "fired": [
+     {
+      "h": "handleObjectInteraction(window)",
+      "id": "cafe_planter"
+     },
+     {
+      "h": "claims",
+      "id": "cafe_planter",
+      "r": false
+     }
+    ],
+    "confirm": [],
+    "toasts": []
+   }
+  },
+  "cafe_plant_dressing": {
+   "id": "cafe_plant_dressing",
+   "before": {
+    "id": "cafe_plant_dressing",
+    "interactable": true,
+    "hasScenarioData": true,
+    "spotsFor": [],
+    "hosted": false,
+    "claims": false,
+    "held": [
+     "ca20_kit_rogue_ap"
+    ],
+    "hiddenKeys": [],
+    "hid": 0,
+    "globals": {
+     "open": false,
+     "twin": false
+    }
+   },
+   "moveNear": {
+    "ok": false,
+    "reason": "minigame-active"
+   },
+   "afterMove": {
+    "id": "cafe_plant_dressing",
+    "interactable": true,
+    "hasScenarioData": true,
+    "spotsFor": [],
+    "hosted": false,
+    "claims": false,
+    "held": [
+     "ca20_kit_rogue_ap"
+    ],
+    "hiddenKeys": [],
+    "hid": 0,
+    "globals": {
+     "open": false,
+     "twin": false
+    }
+   },
+   "E": {
+    "fired": [
+     {
+      "h": "claims",
+      "id": "cafe_plant_dressing",
+      "r": false
+     }
+    ],
+    "confirm": [],
+    "toasts": []
+   },
+   "click": {
+    "ok": true,
+    "mode": "approach-click-acted",
+    "via": "minigame",
+    "picked": {
+     "kind": "object",
+     "id": "cafe_plant_dressing",
+     "name": "Tall plant by the foosball",
+     "matches": true
+    },
+    "aim": {
+     "x": 188,
+     "y": 265,
+     "clean": true,
+     "onPixels": true
+    },
+    "fired": [
+     {
+      "h": "handleObjectInteraction(window)",
+      "id": "cafe_plant_dressing"
+     },
+     {
+      "h": "claims",
+      "id": "cafe_plant_dressing",
+      "r": false
+     }
+    ],
+    "confirm": [],
+    "toasts": []
+   }
+  },
+  "cafe_window_plant": {
+   "id": "cafe_window_plant",
+   "before": {
+    "id": "cafe_window_plant",
+    "interactable": true,
+    "_hidingSpot": true,
+    "hasScenarioData": true,
+    "spotsFor": [
+     "ca20_kit_rogue_ap"
+    ],
+    "hosted": false,
+    "claims": true,
+    "held": [
+     "ca20_kit_rogue_ap"
+    ],
+    "hiddenKeys": [],
+    "hid": 0,
+    "globals": {
+     "open": false,
+     "twin": false
+    }
+   },
+   "moveNear": {
+    "ok": false,
+    "reason": "minigame-active"
+   },
+   "afterMove": {
+    "id": "cafe_window_plant",
+    "interactable": true,
+    "_hidingSpot": true,
+    "hasScenarioData": true,
+    "spotsFor": [
+     "ca20_kit_rogue_ap"
+    ],
+    "hosted": false,
+    "claims": true,
+    "held": [
+     "ca20_kit_rogue_ap"
+    ],
+    "hiddenKeys": [],
+    "hid": 0,
+    "globals": {
+     "open": false,
+     "twin": false
+    }
+   },
+   "E": {
+    "fired": [
+     {
+      "h": "claims",
+      "id": "cafe_window_plant",
+      "r": true
+     }
+    ],
+    "confirm": [],
+    "toasts": []
+   },
+   "click": {
+    "ok": true,
+    "mode": "approach-click-acted",
+    "via": "engine-record",
+    "picked": {
+     "kind": "object",
+     "id": "cafe_window_plant",
+     "name": "Plant by the window",
+     "matches": true
+    },
+    "aim": {
+     "x": 263,
+     "y": 251,
+     "clean": true,
+     "onPixels": true
+    },
+    "fired": [
+     {
+      "h": "handleObjectInteraction(window)",
+      "id": "cafe_window_plant"
+     },
+     {
+      "h": "claims",
+      "id": "cafe_window_plant",
+      "r": true
+     },
+     {
+      "h": "plantHiding.interact",
+      "id": "cafe_window_plant"
+     },
+     {
+      "h": "gameConfirm",
+      "a": "Hide the pocket rogue AP in this plant?"
+     }
+    ],
+    "confirm": [
+     {
+      "c": "game-confirm-dialog",
+      "t": "Hide the pocket rogue AP in this plant?\nHide it\nLeave it"
+     },
+     {
+      "c": "game-confirm-message",
+      "t": "Hide the pocket rogue AP in this plant?"
+     },
+     {
+      "c": "game-confirm-buttons",
+      "t": "Hide it\nLeave it"
+     },
+     {
+      "c": "game-confirm-btn game-confirm-ok",
+      "t": "Hide it"
+     }
+    ],
+    "toasts": []
+   },
+   "hide": {
+    "posts": [
+     {
+      "status": 200,
+      "req": "{\"action_type\":\"hide\",\"item\":{\"id\":\"ca20_kit_rogue_ap\"},\"hidden_in\":\"cafe_window_plant\"}",
+      "body": "{\"success\":true,\"hidden\":{\"item\":\"ca20_kit_rogue_ap\",\"on\":\"cafe_window_plant\",\"room\":\"cafe\"}}"
+     }
+    ],
+    "fired": [
+     {
+      "h": "plantHiding.interact result",
+      "id": "cafe_window_plant",
+      "r": {
+       "action": "hidden",
+       "spotId": "cafe_window_plant"
+      }
+     }
+    ],
+    "toasts": []
+   },
+   "afterHide": {
+    "id": "cafe_window_plant",
+    "interactable": true,
+    "_hidingSpot": false,
+    "hasScenarioData": true,
+    "spotsFor": [
+     "ca20_kit_rogue_ap"
+    ],
+    "hosted": true,
+    "claims": true,
+    "held": [],
+    "hiddenKeys": [
+     "ca20_kit_rogue_ap"
+    ],
+    "hid": 1,
+    "globals": {
+     "open": false,
+     "twin": false
+    },
+    "state": {
+     "hidden": [
+      {
+       "item": "ca20_kit_rogue_ap",
+       "on": "cafe_window_plant",
+       "room": "cafe",
+       "hostId": "cafe_window_plant"
+      }
+     ],
+     "overlay": true,
+     "inv": [
+      null,
+      null
+     ],
+     "g": {
+      "ca20_trap_on": false,
+      "ca20_trap_dud": false,
+      "ca20_cafe_open": false,
+      "ca20_trap_done": false,
+      "ca20_trap_given": false,
+      "ca20_twin_guest": false,
+      "ca20_trap_caught": false
+     }
+    }
+   },
+   "reclick": {
+    "ok": true,
+    "via": "minigame",
+    "fired": [
+     {
+      "h": "claims",
+      "id": "cafe_window_plant",
+      "r": true
+     },
+     {
+      "h": "handleObjectInteraction(window)",
+      "id": "cafe_window_plant"
+     },
+     {
+      "h": "claims",
+      "id": "cafe_window_plant",
+      "r": true
+     },
+     {
+      "h": "plantHiding.interact",
+      "id": "cafe_window_plant"
+     },
+     {
+      "h": "plantHiding.interact result",
+      "id": "cafe_window_plant",
+      "r": {
+       "action": "opened"
+      }
+     }
+    ],
+    "mg": {
+     "id": "rogue-ap",
+     "type": "RogueApMinigame",
+     "title": "Planted rogue AP",
+     "isActive": true
+    }
+   }
+  }
+ },
+ "tasks": "{\"aims\":[{\"id\":\"attacker_morning_aim\",\"title\":\"The attacker's morning\",\"status\":\"active\",\"tasks\":[{\"id\":\"plant_the_box\",\"title\":\"When the kiosk sends you: plant the box in the café and copy its Wi-Fi\",\"status\":\"active\",\"type\":\"custom\",\"optional\":true}]},{\"id\":\"tell_them_apart_aim\",\"title\":\"Tell the safe networks and pages from the fakes\",\"status\":\"active\",\"tasks\":[{\"id\":\"tell_them_apart\",\"title\":\"Sort the networks and pages\",\"status\":\"active\",\"type\":\"custom\",\"optional\":false}]}],\"activeTasks\":[\"plant_the_box\",\"tell_them_apart\"],\"completedTasks\":[],\"skippedTasks\":[]}",
+ "errs": [],
+ "consoleErrors": [
+  "1796373998532 [warning] The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+  "1796373998546 [warning] Cannot disable main game input - no main game scene or input available {sceneType: title-screen, mainGameScene: null, hasInput: false}",
+  "1796373998712 [warning] [.WebGL-0x86c00bcfc00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "1796373998717 [warning] [.WebGL-0x86c00bcfc00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "1796373998721 [warning] [.WebGL-0x86c00bcfc00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "1796373998726 [warning] [.WebGL-0x86c00bcfc00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+  "1796374007448 [warning] ⚠️ Cannot update door pathfinding - room cafe not initialized",
+  "1796374007448 [warning] ⚠️ Cannot update door pathfinding - room cafe not initialized"
+ ],
+ "posts": [
+  {
+   "t": 1796374007530,
+   "url": "/break_escape/games/16284/inventory",
+   "body": "{\"action_type\":\"add\",\"item\":{\"type\":\"notepad\",\"name\":\"Notepad\",\"sprite\":\"notes5\",\"takeable\":true,\"readable\":true,\"text\":\"Use this notepad to review your collected notes and observations.\",\"observation"
+  },
+  {
+   "t": 1796374204901,
+   "url": "/break_escape/games/16284/inventory",
+   "body": "{\"action_type\":\"hide\",\"item\":{\"id\":\"ca20_kit_rogue_ap\"},\"hidden_in\":\"cafe_window_plant\"}"
+  }
+ ],
+ "invResp": [
+  {
+   "status": 200,
+   "req": "{\"action_type\":\"hide\",\"item\":{\"id\":\"ca20_kit_rogue_ap\"},\"hidden_in\":\"cafe_window_plant\"}",
+   "body": "{\"success\":true,\"hidden\":{\"item\":\"ca20_kit_rogue_ap\",\"on\":\"cafe_window_plant\",\"room\":\"cafe\"}}"
+  }
+ ]
+}

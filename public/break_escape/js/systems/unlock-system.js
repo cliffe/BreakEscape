@@ -1941,6 +1941,19 @@ export function getLockRequirementsForItem(item) {
     };
 }
 
+// Whether unlocking this container will open its panel 500 ms later, so a held unlock toast has
+// something to wait for. False for a dispensing container (hands its contents over), an empty
+// contents array (handleContainerInteraction only says "is empty"), a knocked-out player
+// (startMinigame refuses), and a page without the container screen. A knockout that lands inside
+// the 500 ms cannot be seen from here; the toast then waits out the 4 s hold.
+function containerPanelWillOpen(data) {
+    if (data.dispenses === true) return false;
+    if (Array.isArray(data.contents) && data.contents.length === 0) return false;
+    if (!window.handleContainerInteraction || !window.startContainerMinigame) return false;
+    if (window.playerIsKnockedOut?.()) return false;
+    return true;
+}
+
 // opts.autoOpen false: an object with contents is unlocked and its contents kept, but the
 // container minigame is not launched (a late access-list yes, when the player may be
 // elsewhere or in another minigame: UX slice 3b R1 M1).
@@ -2000,6 +2013,12 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                     });
                 }
 
+                // Locked containers arrive with their contents stripped, so the starter's
+                // expectContainerAfterUnlock sets nothing; the toast can be released just before the
+                // container opens below, pulled back and replayed on close (sis02: "Unlock Successful"
+                // twice). Hold from here until it opens, unless no panel will open.
+                if (autoOpen && containerPanelWillOpen(lockable.scenarioData)) window.expectPanelWithin?.(4000);
+
                 // A "dispenses" container (a badge printer) hands its contents over at once; if that
                 // fails it falls back to the container screen, so nothing is ever stuck behind it
                 setTimeout(() => {
@@ -2040,7 +2059,9 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                     });
                 }
                 
-                // Automatically launch container minigame after unlocking
+                // Automatically launch container minigame after unlocking (same held-toast
+                // window as the scenarioData branch above)
+                if (autoOpen && window.handleContainerInteraction) window.expectPanelWithin?.(4000);
                 setTimeout(() => {
                     if (autoOpen && window.handleContainerInteraction) {
                         console.log('Auto-launching container minigame after unlock');
