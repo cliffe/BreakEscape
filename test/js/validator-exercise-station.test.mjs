@@ -358,6 +358,10 @@ test('an ink #trigger_minigame:exercise-station tag checks the picked_ globals, 
     for (const n of pickedNames) sc.globalVariables[n.replace('ex_concern_', 'ex_tag_')] = false;
   });
   assert.deepEqual(out, [], 'declared under the tag prefix: clean');
+  // a quoted tag prefix is read the same way
+  out = run('exercise-station exerciseId=concern_demo setGlobalPrefix="ex_tag_"');
+  assert.equal(out.length, 4, out.join('\n'));
+  assert.ok(out.every((m) => /ex_tag_picked_/.test(m)));
   // a non-concern exercise is not checked
   assert.deepEqual(run('exercise-station exerciseId=sort_basic'), []);
 });

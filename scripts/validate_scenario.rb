@@ -6332,7 +6332,7 @@ def check_recurring_bugs(json_data, repo_root)
       if ex_id && !ids.include?(ex_id.delete('"'))
         issues << "❌ ERROR: '#{rel}' has #trigger_minigame:#{param.strip}, but exerciseId '#{ex_id}' is not in social.exercises."
       elsif ex_id
-        tag_prefix = param[/[\s|]setGlobalPrefix=([^|\s"]+)/, 1] || param[/"setGlobalPrefix"\s*:\s*"([^"]+)"/, 1]
+        tag_prefix = param[/[\s|]setGlobalPrefix="?([^|\s"]+)"?/, 1] || param[/"setGlobalPrefix"\s*:\s*"([^"]+)"/, 1]
         ValidateSocial::Exercises.ink_tag_picked_checks(json_data['globalVariables'] || {}, json_data.dig('social', 'exercises'), ex_id.delete('"'), tag_prefix,
                                                         "'#{rel}' #trigger_minigame:#{param.strip}").each { |m| issues << m }
       elsif ex_id.nil? && !param.include?('"config"')
