@@ -650,6 +650,10 @@ function showCaConclusion(screen, deps = {}) {
     // A debrief episode's body is blanked (the send-off showed in the question); it gets the recap instead.
     let recap = null;
     if (!episodeNoDebrief()) { try { recap = win()?.episodeEndRecap?.() || null; } catch (e) { recap = null; } }
+    else {
+        // A no-debrief episode (ca00) keeps its body; it gets a recap block only when it carries a research cue.
+        try { const r = win()?.episodeEndRecap?.(); recap = r?.research ? { research: r.research, habit: r.habit } : null; } catch (e) { recap = null; }
+    }
     caScreenOpen = true;
     openModal([], () => {
         caScreenOpen = false;
@@ -870,7 +874,7 @@ function openModal(open, done, copy = null) {
         content.appendChild(p);
     }
 
-    // The CA recap (a debrief episode's end card): band headline, the score row, one habit line. textContent only.
+    // The CA recap (a debrief episode's end card): band headline, the score row, one habit line, an optional research cue. textContent only.
     if (copy?.recap) {
         const r = copy.recap;
         const box = doc.createElement('div');
@@ -885,6 +889,7 @@ function openModal(open, done, copy = null) {
         add('ca-end-recap-headline', r.headline);
         if (Number.isFinite(r.percent)) add('ca-end-recap-score', `How much you read right: ${r.percent}%`);
         add('ca-end-recap-habit', r.habit);
+        if (r.research) add('ca-end-recap-research', `Look up: ${r.research}`);
         if (box.childNodes.length) content.appendChild(box);
     }
 
