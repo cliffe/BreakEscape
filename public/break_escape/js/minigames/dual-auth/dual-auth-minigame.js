@@ -328,6 +328,8 @@ export class DualAuthMinigame extends MinigameScene {
         }
         window.npcConversationStateManager?.broadcastGlobalVariableChange(name, value, null);
         window.eventDispatcher?.emit(`global_variable_changed:${name}`, { name, value, oldValue });
+        // Save it soon (delta sync, debounced) rather than at the next 30 s sync, so a reload keeps the sign-off
+        try { window.stateSync?.requestSoon?.(); } catch (e) { /* the periodic sync saves it */ }
     }
 
     cleanup() {
