@@ -715,6 +715,17 @@ export class DeductionBoard {
         if (el) el.focus();
     }
 
+    /** Quests page ticks: ask once per board open, redraw when they land. Never loops (only a changed answer redraws). */
+    _askQuestSteps() {
+        const rt = this.runtime;
+        if (!rt || typeof rt.refreshQuestSteps !== 'function' || this._stepsAsked) return;
+        this._stepsAsked = true;
+        const before = JSON.stringify(rt.questSteps ? rt.questSteps() : null);
+        Promise.resolve(rt.refreshQuestSteps()).then(() => {
+            if (JSON.stringify(rt.questSteps ? rt.questSteps() : null) !== before && this.view === 'board' && this.body && this.body.isConnected !== false) this.render();
+        }).catch(() => {}).finally(() => { setTimeout(() => { this._stepsAsked = false; }, 2000); });
+    }
+
     render() {
         const key = this._focusKey();
         // The rebuild empties the body, which would drop the scroll position: keep it across re-renders of the
@@ -730,8 +741,10 @@ export class DeductionBoard {
         if (icons && this.view === 'board') {
             Object.assign(opts, {
                 iconSession: { baseline: session.baseline, tipSeen: (this.scene.globals || {})['ded_tip:count'] === true, fullPulsed: session.fullPulsed, readySeen: session.readySeen },
-                lastVerdicts: this.lastVerdicts(), doomView: this.doomView()
+                lastVerdicts: this.lastVerdicts(), doomView: this.doomView(),
+                questSteps: (typeof this.runtime?.questSteps === 'function' ? this.runtime.questSteps() : null)
             });
+            this._askQuestSteps();
         }
         this.model = this.M.buildDeductionModel(this.social, this.scene.globals, cv, opts);
         // The intro stays for this visit once shown: dropping it on the first mark would move every row up.

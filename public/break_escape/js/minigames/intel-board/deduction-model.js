@@ -21,7 +21,7 @@
 // `social.intelFacts` then holds every cell entry with its `deduction.routes` and `place`.
 
 import * as D from '../../systems/social-deduction.js';
-import { deductionStrings, fillString, kindWord, nudgeHowLine, possessive } from '../../systems/deduction-strings.js';
+import { deductionStrings, fillString, kindWord, nudgeHowLine, possessive, QUESTS_STRINGS, belowNowView, questStampIds, questActCounts } from '../../systems/deduction-strings.js';
 import { evaluateActionCondition } from '../../utils/global-condition.js';
 
 const cap = (s) => (typeof s === 'string' && s ? s[0].toUpperCase() + s.slice(1) : '');
@@ -135,7 +135,7 @@ export function hearsayView(ded, intel, S, people, held, ctx) {
     return out;
 }
 
-export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false, iconSession = null, lastVerdicts = null, doomView = null } = {}) {
+export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false, iconSession = null, lastVerdicts = null, doomView = null, questSteps = null } = {}) {
     const g = globals || {};
     const cv = caseView || {};
     const ded = social.deduction;
@@ -342,7 +342,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const notesHow = notesMode ? notesHowLine(ded, S, allowed) : null;
     const anyVerdict = suspects.some((x) => x.verdict);
 
-    const iconBoard = buildIconBoard({ ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, settleN, cardsWithClue, unmarkedN, iconSession, lastVerdicts, doomView });
+    const iconBoard = buildIconBoard({ ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, settleN, cardsWithClue, unmarkedN, iconSession, lastVerdicts, doomView, questSteps, social });
     return {
         boardView: iconBoard ? 'icons' : 'text',
         iconBoard,
@@ -946,8 +946,70 @@ export function iconFits(ded, intel, heldIds, suspect, profileId) {
     return D.evalRule(p.rule, suspect, ctx, { counting: false }) === 'T';
 }
 
+/** A case with personal quests (PQ S6b): the server's public view carries `quests`. Only then does the page show. */
+export function isQuestsCase(ded) { return isObj(ded) && isObj(ded.quests) && Object.keys(ded.quests).length > 0; }
+
+export { questActCounts };
+
+/** The stamp ids of one quest id from the player's own acts (see questStampIds). */
+export function questStampsFor(s, g, cv) {
+    const settled = isObj(cv) && isObj(cv.settled) ? cv.settled : {};
+    const handedIds = Array.isArray(cv && cv.quests) ? cv.quests : [];
+    return questStampIds({
+        revealed: g[`pq_${s}_revealed`] === true,
+        handed: g[`pq_${s}_handed`] === true || handedIds.includes(s),
+        beaten: g[`pq_${s}_beaten`] === true || settled[s] === 'beaten',
+        wronged: g[`pq_${s}_wronged`] === true || settled[s] === 'wronged'
+    });
+}
+
+/**
+ * The Quests page: one line per quest the player has taken, in the order the scenario lists them (a fixed order, never
+ * by state, so nothing about a row moves when a member is revealed). Reads only public keys (title, want, room, item),
+ * the player's own globals and the server's step ticks, which are the same whoever is in the circle.
+ */
+function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, S }) {
+    const Q = QUESTS_STRINGS;
+    const people = peopleOf(social);
+    const handedIds = Array.isArray(cv.quests) ? cv.quests : [];
+    const steps = isObj(questSteps) ? questSteps : {};
+    const rows = [];
+    for (const [s, q] of Object.entries(ded.quests)) {
+        const handed = g[`pq_${s}_handed`] === true || handedIds.includes(s);
+        const taken = g[`pq_${s}_taken`] === true || handed;
+        if (!taken) continue;
+        const who = info[s] || { id: s, name: (people[s] || {}).name || s, role: (people[s] || {}).role || '' };
+        const t = Array.isArray(steps[s]) ? [steps[s][0] === true, steps[s][1] === true] : null;
+        const stamps = questStampsFor(s, g, cv);
+        const done = t ? t.filter(Boolean).length : null;
+        let state = 'open';
+        if (handed || stamps.length) state = 'closed';
+        else if (done === 2) state = 'ready';
+        const stampWord = { circle: Q.stampCircle, helped: Q.stampHelped, beaten: Q.stampBeaten, wronged: Q.stampWronged };
+        rows.push({
+            id: s, name: who.name || s, role: who.role || '', staff: !info[s], title: typeof q.title === 'string' ? q.title : '',
+            want: typeof q.want === 'string' ? q.want : '', ticks: t, state,
+            progress: handed ? Q.handed : done === null ? '' : done === 2 ? Q.stepsDone : done === 1 ? Q.stepsSome : Q.stepsNone,
+            readyLine: state === 'ready' ? Q.ready : null,
+            stamps: stamps.map((id) => ({ id, word: stampWord[id] }))
+        });
+    }
+    const gate = Number.isInteger(ded.gate) && ded.gate > 0 ? ded.gate : null;
+    const n = Math.min(gate || 0, Math.max(0, Number(g.pq_gate_count) || 0));
+    const counts = questActCounts(ded, g, cv);
+    const ats = dv => (dv && dv.labels && Array.isArray(dv.labels.marks) ? dv.labels.marks.map((m) => m.at) : []);
+    const below = doomView && doomView.shown === true ? belowNowView({ level: doomView.level, ats: ats(doomView), ...counts }) : null;
+    return {
+        heading: Q.heading, empty: Q.empty, rows,
+        gateLine: gate ? fillString(Q.gate, { n, k: gate }) : null,
+        below,
+        keyLines: [Q.keyOne, Q.keyTwo]
+    };
+}
+
 function buildIconBoard(a) {
     const { ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, settleN, cardsWithClue, unmarkedN } = a;
+    const questsOn = isQuestsCase(ded);
     if (ded.boardView !== 'icons') return null;
     const keyLines = iconKeyLines(S, ded);
     if (!keyLines) return null;
@@ -1002,6 +1064,7 @@ function buildIconBoard(a) {
         const full = tiles.length > 0 && foundTiles === tiles.length;
         const newlyFull = full && baseline !== null && !baseline.has(s);
         const row = {
+            stamps: questsOn ? questStampsFor(s, g, cv).map((id) => ({ id, word: { circle: QUESTS_STRINGS.stampCircle, helped: QUESTS_STRINGS.stampHelped, beaten: QUESTS_STRINGS.stampBeaten, wronged: QUESTS_STRINGS.stampWronged }[id] })) : [],
             suspect: s, tiles, full, newlyFull, fullText: full ? fillString(S.rowFull, { k: tiles.length }) : null,
             fits: null, result: null,
             hearsay: (sx.hearsay || []).map((x) => ({ ...x, icon: (clues[x.clue] || {}).icon, short: (clues[x.clue] && clues[x.clue].short) || x.label }))
@@ -1033,8 +1096,8 @@ function buildIconBoard(a) {
         || (mode === 'afterTip' && (tipSeen || tip.fire))
         || (mode === 'afterFull' && (session.fullPulsed === true || pulsed));
     const guardsOk = !closed && settleN > 0 && cardsWithClue >= 2 && unmarkedN >= 2;
-    const ready = chipOn && guardsOk ? settleN : null;
-    const k = Number.isInteger(ded.guiltyCount) ? ded.guiltyCount : null;
+    const ready = !questsOn && chipOn && guardsOk ? settleN : null;
+    const k = !questsOn && Number.isInteger(ded.guiltyCount) ? ded.guiltyCount : null; // a quests case shows no count (plan 4.2)
     const dv = isObj(a.doomView) ? a.doomView : null;
 
     return {
@@ -1043,6 +1106,7 @@ function buildIconBoard(a) {
         readyAppears: ready !== null && session.readySeen !== true,
         keyHeading: S.keyHeading,
         keyLines,
+        quests: questsOn ? buildQuestsPage({ ded, g, cv, info, social: a.social, questSteps: a.questSteps, doomView: dv, S }) : null,
         heads,
         rows,
         full: fullRows,

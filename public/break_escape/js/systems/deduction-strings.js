@@ -357,3 +357,85 @@ export function outcomeToast(S, outcome, { name, profileLabel, early } = {}) {
     const key = { right_guilty: 'toastRightGuilty', wrong_guilty: 'toastWrongGuilty', missed_guilty: 'toastMissed', right_clear: 'toastRightClear' }[outcome];
     return key ? fillString(S[key], { name, 'profile label': profileLabel }) : '';
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Personal quests (PQ S6b): the casebook's Quests page, its two-line key, the row stamps and the "Below now" line.
+// Fixed text in the narrator's register, short. Nothing here reads a role: every input is something the player did
+// (a hand-in, a settled fight) or the server's public view of the case, so no line, order or count can tell a
+// cultist from an innocent before that member's own reveal.
+
+export const QUESTS_STRINGS = Object.freeze({
+    heading: 'Quests',
+    empty: 'Nobody has asked you for anything yet.',
+    keyOne: 'Two marks: in the circle. Three clean: cleared.',
+    keyTwo: 'One mark proves nothing.',
+    gate: 'Members who trust you: <n> of <k>',
+    stepsDone: 'Both steps done',
+    stepsSome: 'One step done',
+    stepsNone: 'Not started',
+    stepAria: 'Step <i>: <state>',
+    stepYes: 'done',
+    stepNo: 'to do',
+    ready: 'Ready to hand over. You cannot take it back.',
+    handed: 'Handed over',
+    stampCircle: 'In the circle',
+    stampHelped: 'Helped',
+    stampBeaten: 'Beaten',
+    stampWronged: 'Wronged',
+    belowNow: 'Below now: <tier>',
+    because: 'Harder because: <parts>',
+    becauseNone: 'Nothing makes it harder yet.',
+    tiers: Object.freeze(['Low water', 'Waking', 'Risen', 'Stands']),
+    wrongedOne: '1 innocent knocked out',
+    wrongedMany: '<n> innocents knocked out',
+    helpedOne: '1 cultist helped',
+    helpedMany: '<n> cultists helped'
+});
+
+/** The tier index (0 to 3) for a tide level and the three marks' positions, or null unless there are exactly three. */
+export function tierIndex(level, ats) {
+    const marks = (Array.isArray(ats) ? ats : []).filter((n) => typeof n === 'number' && Number.isFinite(n)).sort((a, b) => a - b);
+    if (marks.length !== 3 || typeof level !== 'number' || !Number.isFinite(level)) return null;
+    return marks.filter((at) => level >= at).length;
+}
+
+/**
+ * The "Below now" lines: { tier, tierLine, because }. `wronged` and `helped` are counts of the player's own settled
+ * acts (an innocent knocked out, a cultist helped by hand-in); both are public the moment they happen. Null when the
+ * marks do not give four tiers, so a scenario with another gauge shows nothing.
+ */
+export function belowNowView({ level, ats, wronged = 0, helped = 0 } = {}) {
+    const idx = tierIndex(level, ats);
+    if (idx === null) return null;
+    const Q = QUESTS_STRINGS;
+    const tier = Q.tiers[idx].toUpperCase();
+    const parts = [];
+    const w = Math.max(0, Math.floor(Number(wronged) || 0));
+    const hp = Math.max(0, Math.floor(Number(helped) || 0));
+    if (w) parts.push(w === 1 ? Q.wrongedOne : fillString(Q.wrongedMany, { n: w }));
+    if (hp) parts.push(hp === 1 ? Q.helpedOne : fillString(Q.helpedMany, { n: hp }));
+    return { tier, tierIndex: idx, tierLine: fillString(Q.belowNow, { tier }), because: parts.length ? fillString(Q.because, { parts: parts.join(', ') }) : Q.becauseNone };
+}
+
+/**
+ * Row stamps for one member or staff id, from the player's own acts only: ids in order, never an empty-string slot.
+ * `wronged` and `beaten` come from the settle (slice 5); `revealed` and `handed` from the hand-in.
+ */
+export function questStampIds({ revealed = false, handed = false, beaten = false, wronged = false } = {}) {
+    if (wronged) return ['wronged'];
+    if (beaten) return ['circle', 'beaten'];
+    if (revealed) return ['circle'];
+    if (handed) return ['helped'];
+    return [];
+}
+
+/** Counts of the player's own settled acts, for the "Below now" line: wrongs (an innocent knocked out) and cultists helped. */
+export function questActCounts(ded, g, cv) {
+    const settled = cv && typeof cv === 'object' && cv.settled && typeof cv.settled === 'object' ? cv.settled : {};
+    let wronged = 0; let helped = 0;
+    for (const s of Object.keys((ded && ded.quests) || {})) {
+        if (g[`pq_${s}_wronged`] === true || settled[s] === 'wronged') wronged++;
+        else if (g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true) helped++;
+    }
+    return { wronged, helped };
+}

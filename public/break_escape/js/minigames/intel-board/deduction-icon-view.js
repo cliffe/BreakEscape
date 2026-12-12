@@ -134,7 +134,7 @@ function supplyEl(sp, ib, S) {
 
 function keySection(ib, st, handlers, rerender) {
     const S = handlers.S;
-    const lines = ib.keyLines;
+    const lines = ib.quests ? [] : ib.keyLines;
     const sec = h('section', { class: `ded-key${st.keyOpen ? ' is-open' : ''}`, 'aria-label': ib.keyHeading });
     // phone: a sticky bar of the profile badges; tapping opens the key as a sheet
     const bar = h('button', { type: 'button', class: 'ded-keybar', 'data-control': 'key-sheet', 'aria-expanded': String(st.keyOpen), 'aria-label': ib.keyHeading },
@@ -158,6 +158,7 @@ function keySection(ib, st, handlers, rerender) {
     }
     if (chips.childNodes.length) body.appendChild(chips);
     for (const l of lines) body.appendChild(keyLineEl(l, S));
+    if (ib.quests) for (const t of ib.quests.keyLines) body.appendChild(h('p', { class: 'ded-line ded-qkey-line', text: t }));
     // the supply pips again inside the sheet, grouped by slot (the column heads are hidden on a phone)
     const sup = h('div', { class: 'ded-key-supply' });
     for (const hd of ib.heads) {
@@ -359,12 +360,44 @@ function liveForResult(name, res, S, outcomeWord) {
     return parts.join(' ');
 }
 
+
+// ---------------------------------------------------------------- the Quests page (personal quests, plan 4.2)
+function questsSection(q, handlers) {
+    const sec = h('section', { class: 'ded-quests', 'data-view': 'quests', 'aria-label': q.heading });
+    sec.appendChild(h('h3', { class: 'ded-h ded-quests-title', text: q.heading }));
+    if (!q.rows.length) sec.appendChild(h('p', { class: 'ded-line ded-quests-empty', text: q.empty }));
+    const list = h('ul', { class: 'ded-qrows' });
+    for (const r of q.rows) {
+        const ticks = !r.ticks ? null : h('span', { class: 'ded-qticks', role: 'img', 'aria-label': r.progress }, (r.ticks || []).map((on, i) => h('span', { class: `ded-qtick${on ? ' is-on' : ''}`, 'data-step': String(i), text: on ? 'X' : '' })));
+        const li = h('li', { class: `ded-qrow ded-qrow-${r.state}`, 'data-quest': r.id, 'data-state': r.state },
+            headshot(r.id, handlers.social),
+            h('div', { class: 'ded-qbody' },
+                h('p', { class: 'ded-qname', text: r.name }),
+                h('p', { class: 'ded-line ded-qwant', text: r.want || r.title }),
+                r.readyLine ? h('p', { class: 'ded-line ded-qready', text: r.readyLine }) : null),
+            ticks,
+            h('span', { class: 'ded-qstamps' }, r.stamps.map((x) => h('span', { class: `ded-qstamp ded-qstamp-${x.id}`, 'data-stamp': x.id, text: x.word }))));
+        list.appendChild(li);
+    }
+    sec.appendChild(list);
+    if (q.gateLine) sec.appendChild(h('p', { class: 'ded-line ded-qgate', 'data-control': 'quest-gate', text: q.gateLine }));
+    if (q.below) {
+        sec.appendChild(h('p', { class: 'ded-line ded-qbelow', 'data-control': 'below-now', text: q.below.tierLine }));
+        if (q.below.because) sec.appendChild(h('p', { class: 'ded-line ded-qbecause', text: q.below.because }));
+    }
+    return sec;
+}
+
 // ---------------------------------------------------------------- the marks and their popover
 
 function markCell(model, s, sx, row, handlers, pop, st) {
     const L = model.labels;
     const cell = h('div', { class: 'ded-markcell' });
     if (row.result) return cell; // the stamp replaces the marks
+    if (model.iconBoard.quests) { // quests case: a row shows only what the player did, never a verdict control
+        for (const st2 of row.stamps || []) cell.appendChild(h('span', { class: `ded-qstamp ded-qstamp-${st2.id}`, 'data-stamp': st2.id, text: st2.word }));
+        return cell;
+    }
     if (sx.locked) { cell.appendChild(h('p', { class: 'ded-locked', text: sx.lockedText })); return cell; }
     if (model.closed) return cell;
     const vrow = h('div', { class: 'ded-verdict-row' });
@@ -526,6 +559,7 @@ export function renderIconBoard(root, model, handlers, st) {
     if (st.infoOpen) wrap.appendChild(infoPanel(model));
     const keySec = keySection(ib, st, handlers, rerender);
     wrap.appendChild(keySec);
+    if (ib.quests) wrap.appendChild(questsSection(ib.quests, handlers));
 
     const board = h('div', { class: 'ded-board', style: `--ded-cols: ${gridCols}` });
     const heads = h('div', { class: 'ded-colheads', 'aria-hidden': 'false' }, h('span', { class: 'ded-colhead-gap' }));

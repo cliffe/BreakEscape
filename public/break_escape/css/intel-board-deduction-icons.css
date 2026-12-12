@@ -509,3 +509,20 @@
 /* casebook (mistakes-cost plan 8): the out-of-reach tile. The mood pip, witnesses, leads and reach line are in intel-board-deduction.css (the text view draws them too). */
 .ded-root .ded-icons .ded-cell-out { background-image: url('../assets/icons/deduction/tile-unknown.png') !important; }
 .ded-root .ded-icons .ded-cell-out::after { content: ''; position: absolute; left: 4px; right: 4px; top: calc(50% - 2px); height: 4px; pointer-events: none; background: var(--ded-accent); }
+
+/* ---- the Quests page (personal quests, plan 4.2): one row per taken quest, step ticks, stamps, the gate line ---- */
+.ded-root .ded-quests { margin: 8px 0; padding: 8px; border: 2px solid var(--ded-edge); background: var(--ded-paper); color: var(--ded-ink); box-sizing: border-box; }
+.ded-root .ded-qrows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ded-root .ded-qrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; padding: 4px; border: 2px solid var(--ded-edge); }
+.ded-root .ded-qrow-closed { opacity: 0.85; }
+.ded-root .ded-qbody { flex: 1 1 120px; min-width: 0; }
+.ded-root .ded-qname { margin: 0; text-transform: none; }
+.ded-root .ded-qticks { display: inline-flex; gap: 4px; }
+.ded-root .ded-qtick { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; box-sizing: border-box; border: 2px solid var(--ded-edge); background: var(--ded-paper); color: var(--ded-ink); line-height: 1; }
+.ded-root .ded-qtick.is-on { border-color: var(--ded-accent); color: var(--ded-accent); }
+.ded-root .ded-qstamps { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.ded-root .ded-qstamp { display: inline-flex; align-items: center; min-height: 28px; padding: 0 8px; box-sizing: border-box; border: 2px solid var(--ded-edge); background: var(--ded-paper); color: var(--ded-ink); text-transform: none; }
+.ded-root .ded-qstamp-wronged { border-color: var(--ded-accent); }
+.ded-root .ded-qkey-line { margin: 4px 0; }
+.ded-root .ded-qgate, .ded-root .ded-qbelow, .ded-root .ded-qbecause { margin: 6px 0 0; }
+.ded-root .ded-qrow .ded-headshot { width: 48px; height: 48px; background-size: 48px 48px; flex: 0 0 auto; }
