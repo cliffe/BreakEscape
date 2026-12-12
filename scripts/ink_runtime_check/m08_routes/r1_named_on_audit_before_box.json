@@ -15,7 +15,7 @@
 { "talk": "netherton", "picks": ["I'll need access", "Step up beside him", "Understood"] },
 { "expect": { "netherton_card_cloned": true } },
 { "talk": "phone", "picks": ["What does the Director need", "Nothing right now"] },
-{ "said": ["Doors before faces"] },
+{ "said": ["Read the door log, not the faces"] },
 { "read": "password_sticky_note" },
 { "enter": "security_archives" },
 { "read": "badge_audit_printout" },

@@ -115,7 +115,8 @@ So I'm going to be very professional tonight. Bear with me.
 + { not mole_identified and not audit_closed } [What does the Director need from me?]
     {
     - (netherton_ko or netherton_hostile) and not found_badge_audit:
-        {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to. Read the door log, not the faces. The door audits are in the Security Archives.
+        {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to.
+        Read the door log, not the faces. The door audits are in the Security Archives.
     // PASS 5 (alignment C3, K2): the KO reading needs a clock source too.
     - (netherton_ko or netherton_hostile) and not (found_timeline or found_access_logs_hint or found_access_logs):
         You've got the door. Now the clock: when was the plan opened? Somebody in this building wrote it down.
@@ -123,7 +124,8 @@ So I'm going to be very professional tonight. Bear with me.
         {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to.
         Tell me you can name the leak, and I'll ask you what he would.
     - not found_badge_audit:
-        A name he can stand behind, and you haven't got one yet. Read the door log, not the faces. The door audits are in the Security Archives.
+        A name he can stand behind, and you haven't got one yet.
+        Read the door log, not the faces. The door audits are in the Security Archives.
     - not (found_timeline or found_access_logs_hint or found_access_logs):
         You've got the door. Now you need the clock: when was the plan opened? Somebody in this building wrote it down.
     // Design C1 (D1): both lab-door men down or hostile skips the confirmation, as in his audit_case.
