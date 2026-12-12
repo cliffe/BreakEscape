@@ -1,0 +1,25 @@
+{
+  "scenario": "test_pq_deal",
+  "start_room": "pq_hall",
+  "nodes": [
+    {
+      "id": "door_pq_archive",
+      "label": "Archive<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "pq_archive",
+      "label": "Archive",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_pq_archive",
+      "to": "pq_archive",
+      "soft": false
+    }
+  ]
+}

@@ -1,0 +1,1266 @@
+{
+  "_comment": "Slice 1 of the personal-quests plan: three suspects, four slots, dealt roles. The authored case is fixture A; the dealer (lib/break_escape/deduction_dealer.rb) deals the rest. Not a mission.",
+  "scenario_brief": "A test case: three members of a circle, one of them a cultist. Cultist: Two marks of: vestry reader at the bell, on the hidden board, Codex leaf in the bag, followed the rite-moved link. Anyone you name will be looked into. Anyone you don't is cleared.",
+  "show_scenario_brief": "once",
+  "startRoom": "pq_hall",
+  "startPosition": {
+    "x": 5,
+    "y": 5
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "disableAttacks": true,
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Algenib",
+      "style": "Calm British narrator, quietly observant.",
+      "language": "en-GB"
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "ded_pq_handler"
+      ],
+      "observations": "Your work phone."
+    }
+  ],
+  "globalVariables": {
+    "se_intel_pq_vale_w": false,
+    "se_intel_pq_vale_o": false,
+    "se_intel_pq_vale_b": false,
+    "se_intel_pq_vale_m": false,
+    "se_intel_pq_ross_w": false,
+    "se_intel_pq_ross_o": false,
+    "se_intel_pq_ross_b": false,
+    "se_intel_pq_ross_m": false,
+    "se_intel_pq_nkem_w": false,
+    "se_intel_pq_nkem_o": false,
+    "se_intel_pq_nkem_b": false,
+    "se_intel_pq_nkem_m": false,
+    "deduction_verdict_ded_pq_vale": "",
+    "deduction_outcome_ded_pq_vale": "",
+    "deduction_decidable_ded_pq_vale": false,
+    "deduction_verdict_ded_pq_ross": "",
+    "deduction_outcome_ded_pq_ross": "",
+    "deduction_decidable_ded_pq_ross": false,
+    "deduction_verdict_ded_pq_nkem": "",
+    "deduction_outcome_ded_pq_nkem": "",
+    "deduction_decidable_ded_pq_nkem": false,
+    "pq_heard_alarm": false,
+    "deduction_closed": false,
+    "pq_cultist_named": false,
+    "pq_wrong_name": false,
+    "pq_briefed": false,
+    "pq_log_w_done": false,
+    "pq_log_o_done": false,
+    "pq_log_b_done": false,
+    "pq_log_m_done": false
+  },
+  "objectives": [
+    {
+      "aimId": "pq_case",
+      "title": "The circle",
+      "description": "Find out who is in the circle, then send Priya Nair the report.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "concludeRequires": {},
+      "conclusionScreen": {
+        "type": "success",
+        "title": "Case closed",
+        "body": "The report has gone up."
+      },
+      "tasks": [
+        {
+          "taskId": "pq_case_solved",
+          "title": "Get every call right",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "pq_case_closed",
+          "title": "Send the report",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_pq_log_w",
+      "on": "global_variable_changed:pq_log_w_done",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "pq_vale_w",
+            "pq_ross_w",
+            "pq_nkem_w"
+          ],
+          "place": "the at the bell log"
+        }
+      ]
+    },
+    {
+      "id": "t_pq_log_o",
+      "on": "global_variable_changed:pq_log_o_done",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "pq_vale_o",
+            "pq_ross_o",
+            "pq_nkem_o"
+          ],
+          "place": "the online log"
+        }
+      ]
+    },
+    {
+      "id": "t_pq_log_b",
+      "on": "global_variable_changed:pq_log_b_done",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "pq_vale_b",
+            "pq_ross_b",
+            "pq_nkem_b"
+          ],
+          "place": "the bag log"
+        }
+      ]
+    },
+    {
+      "id": "t_pq_log_m",
+      "on": "global_variable_changed:pq_log_m_done",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "pq_vale_m",
+            "pq_ross_m",
+            "pq_nkem_m"
+          ],
+          "place": "the mail log"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "pq_hall": {
+      "type": "room_office",
+      "door_sign": "Hall",
+      "connections": {
+        "north": "pq_archive"
+      },
+      "npcs": [
+        {
+          "id": "ded_pq_vale",
+          "displayName": "Ada Vale",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "spriteSheet": "hacker",
+          "storyPath": "scenarios/test_pq_deal/ink/ded_pq_vale.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "ded_pq_ross",
+          "displayName": "Sam Ross",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "spriteSheet": "hacker",
+          "storyPath": "scenarios/test_pq_deal/ink/ded_pq_ross.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "ded_pq_nkem",
+          "displayName": "Ife Nkem",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "spriteSheet": "hacker",
+          "storyPath": "scenarios/test_pq_deal/ink/ded_pq_nkem.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "ded_pq_handler",
+          "displayName": "Priya Nair",
+          "npcType": "phone",
+          "avatar": "assets/characters/priya_raghavan_headshot.png",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_pq_deal/ink/ded_pq_handler.json",
+          "currentKnot": "start",
+          "timedConversation": {
+            "delay": 1500,
+            "targetKnot": "start",
+            "waitForEvent": "game_loaded",
+            "skipIfGlobal": "pq_briefed",
+            "setGlobalOnStart": "pq_briefed"
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "case-file",
+          "id": "pq_board",
+          "name": "Case board",
+          "takeable": false,
+          "observations": "The case board.",
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "minigameData": {
+            "mode": "deduction"
+          }
+        },
+        {
+          "type": "workstation",
+          "id": "pq_alarm_panel",
+          "name": "Alarm panel",
+          "takeable": false,
+          "observations": "The archive alarm panel.",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Alarm panel",
+              "message": "The archive door alarm sounded last night."
+            },
+            {
+              "type": "set_global",
+              "key": "pq_heard_alarm",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    "pq_archive": {
+      "type": "room_servers",
+      "door_sign": "Archive",
+      "locked": true,
+      "lockType": "pin",
+      "requires": "4417",
+      "connections": {
+        "south": "pq_hall"
+      },
+      "objects": [
+        {
+          "type": "workstation",
+          "id": "pq_log_w",
+          "name": "At the bell log",
+          "takeable": false,
+          "observations": "The at the bell log.",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "At the bell log",
+              "message": "The at the bell log, read."
+            },
+            {
+              "type": "set_global",
+              "key": "pq_log_w_done",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "workstation",
+          "id": "pq_log_o",
+          "name": "Online log",
+          "takeable": false,
+          "observations": "The online log.",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Online log",
+              "message": "The online log, read."
+            },
+            {
+              "type": "set_global",
+              "key": "pq_log_o_done",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "workstation",
+          "id": "pq_log_b",
+          "name": "Bag log",
+          "takeable": false,
+          "observations": "The bag log.",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Bag log",
+              "message": "The bag log, read."
+            },
+            {
+              "type": "set_global",
+              "key": "pq_log_b_done",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "workstation",
+          "id": "pq_log_m",
+          "name": "Mail log",
+          "takeable": false,
+          "observations": "The mail log.",
+          "position": {
+            "x": 9,
+            "y": 3
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Mail log",
+              "message": "The mail log, read."
+            },
+            {
+              "type": "set_global",
+              "key": "pq_log_m_done",
+              "value": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "ded_pq_vale",
+        "name": "Ada Vale",
+        "role": "Chair"
+      },
+      {
+        "id": "ded_pq_ross",
+        "name": "Sam Ross",
+        "role": "AV technician"
+      },
+      {
+        "id": "ded_pq_nkem",
+        "name": "Ife Nkem",
+        "role": "Clerk"
+      },
+      {
+        "id": "ded_pq_handler",
+        "name": "Priya Nair",
+        "role": "Handler"
+      }
+    ],
+    "intelFacts": {
+      "pq_vale_w": {
+        "text": "Vale: vestry reader at the bell.",
+        "label": "Vale: vestry reader at the bell",
+        "subject": "ded_pq_vale",
+        "source": "pq_log_w",
+        "deduction": {
+          "suspect": "ded_pq_vale",
+          "clue": "w_mark",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_pq_log_w",
+              "place": "the at the bell log"
+            }
+          ]
+        }
+      },
+      "pq_vale_o": {
+        "text": "Vale: own name on the public board.",
+        "label": "Vale: own name on the public board",
+        "subject": "ded_pq_vale",
+        "source": "pq_log_o",
+        "deduction": {
+          "suspect": "ded_pq_vale",
+          "clue": "o_own",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_pq_log_o",
+              "place": "the online log"
+            }
+          ]
+        }
+      },
+      "pq_vale_b": {
+        "text": "Vale: Codex leaf in the bag.",
+        "label": "Vale: Codex leaf in the bag",
+        "subject": "ded_pq_vale",
+        "source": "pq_log_b",
+        "deduction": {
+          "suspect": "ded_pq_vale",
+          "clue": "b_mark",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_pq_log_b",
+              "place": "the bag log"
+            }
+          ]
+        }
+      },
+      "pq_vale_m": {
+        "text": "Vale: did not open the link.",
+        "label": "Vale: did not open the link",
+        "subject": "ded_pq_vale",
+        "source": "pq_log_m",
+        "deduction": {
+          "suspect": "ded_pq_vale",
+          "clue": "m_unopened",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_pq_log_m",
+              "place": "the mail log"
+            }
+          ]
+        }
+      },
+      "pq_ross_w": {
+        "text": "Ross: hall door at the bell.",
+        "label": "Ross: hall door at the bell",
+        "subject": "ded_pq_ross",
+        "source": "pq_log_w",
+        "deduction": {
+          "suspect": "ded_pq_ross",
+          "clue": "w_hall",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_pq_log_w",
+              "place": "the at the bell log"
+            }
+          ]
+        }
+      },
+      "pq_ross_o": {
+        "text": "Ross: not on the forum.",
+        "label": "Ross: not on the forum",
+        "subject": "ded_pq_ross",
+        "source": "pq_log_o",
+        "deduction": {
+          "suspect": "ded_pq_ross",
+          "clue": "o_none",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_pq_log_o",
+              "place": "the online log"
+            }
+          ]
+        }
+      },
+      "pq_ross_b": {
+        "text": "Ross: hip flask in the bag.",
+        "label": "Ross: hip flask in the bag",
+        "subject": "ded_pq_ross",
+        "source": "pq_log_b",
+        "deduction": {
+          "suspect": "ded_pq_ross",
+          "clue": "b_flask",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_pq_log_b",
+              "place": "the bag log"
+            }
+          ]
+        }
+      },
+      "pq_ross_m": {
+        "text": "Ross: followed the rite-moved link.",
+        "label": "Ross: followed the rite-moved link",
+        "subject": "ded_pq_ross",
+        "source": "pq_log_m",
+        "deduction": {
+          "suspect": "ded_pq_ross",
+          "clue": "m_mark",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_pq_log_m",
+              "place": "the mail log"
+            }
+          ]
+        }
+      },
+      "pq_nkem_w": {
+        "text": "Nkem: in the library at the bell.",
+        "label": "Nkem: in the library at the bell",
+        "subject": "ded_pq_nkem",
+        "source": "pq_log_w",
+        "deduction": {
+          "suspect": "ded_pq_nkem",
+          "clue": "w_library",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_pq_log_w",
+              "place": "the at the bell log"
+            }
+          ]
+        }
+      },
+      "pq_nkem_o": {
+        "text": "Nkem: own name on the public board.",
+        "label": "Nkem: own name on the public board",
+        "subject": "ded_pq_nkem",
+        "source": "pq_log_o",
+        "deduction": {
+          "suspect": "ded_pq_nkem",
+          "clue": "o_own",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_pq_log_o",
+              "place": "the online log"
+            }
+          ]
+        }
+      },
+      "pq_nkem_b": {
+        "text": "Nkem: hip flask in the bag.",
+        "label": "Nkem: hip flask in the bag",
+        "subject": "ded_pq_nkem",
+        "source": "pq_log_b",
+        "deduction": {
+          "suspect": "ded_pq_nkem",
+          "clue": "b_flask",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_pq_log_b",
+              "place": "the bag log"
+            }
+          ]
+        }
+      },
+      "pq_nkem_m": {
+        "text": "Nkem: did not open the link.",
+        "label": "Nkem: did not open the link",
+        "subject": "ded_pq_nkem",
+        "source": "pq_log_m",
+        "deduction": {
+          "suspect": "ded_pq_nkem",
+          "clue": "m_unopened",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_pq_log_m",
+              "place": "the mail log"
+            }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "Dealt cultists (test)",
+      "verdictNoun": {
+        "guilty": "Cultist",
+        "clear": "Not a cultist"
+      },
+      "suspects": [
+        "ded_pq_vale",
+        "ded_pq_ross",
+        "ded_pq_nkem"
+      ],
+      "slots": [
+        {
+          "id": "W",
+          "label": "At the bell",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "O",
+          "label": "Online",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "B",
+          "label": "Bag",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "M",
+          "label": "Mail",
+          "perSuspect": "exactlyOne"
+        }
+      ],
+      "clues": {
+        "w_mark": {
+          "slot": "W",
+          "label": "vestry reader at the bell",
+          "clause": "was on the vestry reader at the bell"
+        },
+        "w_hall": {
+          "slot": "W",
+          "label": "hall door at the bell"
+        },
+        "w_library": {
+          "slot": "W",
+          "label": "in the library at the bell"
+        },
+        "o_mark": {
+          "slot": "O",
+          "label": "on the hidden board",
+          "clause": "had an account on the hidden board"
+        },
+        "o_own": {
+          "slot": "O",
+          "label": "own name on the public board"
+        },
+        "o_none": {
+          "slot": "O",
+          "label": "not on the forum"
+        },
+        "b_mark": {
+          "slot": "B",
+          "label": "Codex leaf in the bag",
+          "clause": "carried a Codex leaf"
+        },
+        "b_flask": {
+          "slot": "B",
+          "label": "hip flask in the bag"
+        },
+        "b_glasses": {
+          "slot": "B",
+          "label": "reading glasses in the bag"
+        },
+        "m_mark": {
+          "slot": "M",
+          "label": "followed the rite-moved link",
+          "clause": "followed the rite-moved link"
+        },
+        "m_unopened": {
+          "slot": "M",
+          "label": "did not open the link"
+        },
+        "m_deleted": {
+          "slot": "M",
+          "label": "deleted the link"
+        }
+      },
+      "profiles": [
+        {
+          "id": "cultist",
+          "label": "Cultist",
+          "text": "Two marks of: vestry reader at the bell, on the hidden board, Codex leaf in the bag, followed the rite-moved link.",
+          "rule": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "has": "w_mark"
+                  },
+                  {
+                    "has": "o_mark"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "has": "w_mark"
+                  },
+                  {
+                    "has": "b_mark"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "has": "w_mark"
+                  },
+                  {
+                    "has": "m_mark"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "has": "o_mark"
+                  },
+                  {
+                    "has": "b_mark"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "has": "o_mark"
+                  },
+                  {
+                    "has": "m_mark"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "has": "b_mark"
+                  },
+                  {
+                    "has": "m_mark"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "solution": {
+        "ded_pq_vale": "cultist",
+        "ded_pq_ross": null,
+        "ded_pq_nkem": null
+      },
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "report"
+        ],
+        "when": "final",
+        "reveal": "end"
+      },
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "Anyone you name will be looked into. Anyone you don't is cleared.",
+        "onRightGuilty": [
+          {
+            "type": "set_global",
+            "key": "pq_cultist_named",
+            "value": true
+          }
+        ],
+        "onWrongGuilty": [
+          {
+            "type": "set_global",
+            "key": "pq_wrong_name",
+            "value": true
+          }
+        ],
+        "onMissedGuilty": [],
+        "onRightClear": [],
+        "solvedTask": "pq_case_solved",
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "pq_case_closed"
+          }
+        ]
+      },
+      "closeRoute": "How this case closes: message Priya Nair with your report. Anyone you don't name is cleared.",
+      "nudge": true,
+      "debrief": {
+        "closingLine": "Two marks put a member in the circle. Three clean cells cleared them.",
+        "notes": []
+      },
+      "cultists": {
+        "min": 1,
+        "max": 1
+      },
+      "gate": 1,
+      "roleSets": {
+        "cells": {
+          "ded_pq_vale": {
+            "W": "pq_vale_w",
+            "O": "pq_vale_o",
+            "B": "pq_vale_b",
+            "M": "pq_vale_m"
+          },
+          "ded_pq_ross": {
+            "W": "pq_ross_w",
+            "O": "pq_ross_o",
+            "B": "pq_ross_b",
+            "M": "pq_ross_m"
+          },
+          "ded_pq_nkem": {
+            "W": "pq_nkem_w",
+            "O": "pq_nkem_o",
+            "B": "pq_nkem_b",
+            "M": "pq_nkem_m"
+          }
+        },
+        "questOnly": {
+          "ded_pq_vale": [
+            "M",
+            "W"
+          ],
+          "ded_pq_ross": [
+            "O",
+            "B"
+          ],
+          "ded_pq_nkem": [
+            "B",
+            "W"
+          ]
+        },
+        "rules": {
+          "marksPerCultist": 2,
+          "maxGeneralMarks": 1,
+          "herrings": [
+            1,
+            2
+          ],
+          "hearsayTrue": 0.75,
+          "maxRangeProven": [
+            1,
+            1
+          ]
+        },
+        "tide": {
+          "reveal": 20,
+          "help": -8,
+          "staff": -4,
+          "beatCultist": -12,
+          "wrongKo": 25,
+          "lostFight": 5
+        },
+        "steps": {
+          "ded_pq_vale": [
+            [
+              "M"
+            ],
+            [
+              "W"
+            ]
+          ],
+          "ded_pq_ross": [
+            [
+              "O"
+            ],
+            [
+              "B"
+            ]
+          ],
+          "ded_pq_nkem": [
+            [
+              "B"
+            ],
+            [
+              "W"
+            ]
+          ]
+        },
+        "effects": {
+          "ded_pq_vale": {
+            "targets": [
+              "pq_vale_w",
+              "pq_vale_o",
+              "pq_vale_b",
+              "pq_vale_m",
+              "ded_pq_vale"
+            ]
+          },
+          "ded_pq_ross": {
+            "targets": [
+              "pq_ross_w",
+              "pq_ross_o",
+              "pq_ross_b",
+              "pq_ross_m",
+              "ded_pq_ross"
+            ]
+          },
+          "ded_pq_nkem": {
+            "targets": [
+              "pq_nkem_w",
+              "pq_nkem_o",
+              "pq_nkem_b",
+              "pq_nkem_m",
+              "ded_pq_nkem"
+            ]
+          }
+        },
+        "fixtures": [
+          {
+            "id": "A",
+            "guilty": [
+              "ded_pq_vale"
+            ],
+            "marks": {
+              "ded_pq_vale": [
+                "W",
+                "B"
+              ],
+              "ded_pq_ross": [
+                "M"
+              ]
+            }
+          },
+          {
+            "id": "B",
+            "guilty": [
+              "ded_pq_ross"
+            ],
+            "marks": {
+              "ded_pq_ross": [
+                "O",
+                "B"
+              ],
+              "ded_pq_nkem": [
+                "O"
+              ]
+            }
+          },
+          {
+            "id": "C",
+            "guilty": [
+              "ded_pq_nkem"
+            ],
+            "marks": {
+              "ded_pq_nkem": [
+                "B",
+                "M"
+              ],
+              "ded_pq_vale": [
+                "B"
+              ]
+            }
+          }
+        ],
+        "templates": {
+          "W": {
+            "mark": [
+              {
+                "clue": "w_mark",
+                "lines": [
+                  "VESTRY READER  Fri",
+                  "21:13  {card}  {NAME}  ACCEPTED"
+                ]
+              },
+              {
+                "clue": "w_mark",
+                "lines": [
+                  "VESTRY READER  Fri",
+                  "{NAME}  card {card}  21:13  OPEN"
+                ]
+              }
+            ],
+            "clean": {
+              "hall_door": {
+                "clue": "w_hall",
+                "lines": [
+                  "HALL DOOR  Fri",
+                  "21:13  {card}  {NAME}  ACCEPTED"
+                ]
+              },
+              "in_library": {
+                "clue": "w_library",
+                "lines": [
+                  "DESK LOG  Fri",
+                  "{NAME}: in the library at the bell"
+                ]
+              }
+            }
+          },
+          "O": {
+            "mark": {
+              "clue": "o_mark",
+              "lines": [
+                "BELOW BOARD  sign-ins",
+                "{NAME}  seen 21:20"
+              ]
+            },
+            "clean": {
+              "own_name": {
+                "clue": "o_own",
+                "lines": [
+                  "PUBLIC BOARD",
+                  "{NAME}  own name only"
+                ]
+              },
+              "not_on_forum": {
+                "clue": "o_none",
+                "lines": [
+                  "FORUM SIGN-INS",
+                  "no account for {NAME}"
+                ]
+              }
+            }
+          },
+          "B": {
+            "mark": {
+              "clue": "b_mark",
+              "lines": [
+                "BAG SEARCH",
+                "{NAME}: a Codex leaf, folded small"
+              ]
+            },
+            "clean": {
+              "hip_flask": {
+                "clue": "b_flask",
+                "lines": [
+                  "BAG SEARCH",
+                  "{NAME}: a hip flask"
+                ]
+              },
+              "reading_glasses": {
+                "clue": "b_glasses",
+                "lines": [
+                  "BAG SEARCH",
+                  "{NAME}: reading glasses"
+                ]
+              }
+            }
+          },
+          "M": {
+            "mark": {
+              "clue": "m_mark",
+              "lines": [
+                "PROXY LOG",
+                "{NAME}  opened 'Rite moved to 21:40'"
+              ]
+            },
+            "clean": {
+              "not_opened": {
+                "clue": "m_unopened",
+                "lines": [
+                  "PROXY LOG",
+                  "{NAME}  never opened the link"
+                ]
+              },
+              "deleted": {
+                "clue": "m_deleted",
+                "lines": [
+                  "PROXY LOG",
+                  "{NAME}  deleted the link unread"
+                ]
+              }
+            }
+          }
+        },
+        "cleanFor": {
+          "ded_pq_vale": {
+            "W": [
+              "hall_door",
+              "in_library"
+            ],
+            "O": [
+              "own_name"
+            ],
+            "B": [
+              "reading_glasses"
+            ],
+            "M": [
+              "not_opened"
+            ]
+          },
+          "ded_pq_ross": {
+            "W": [
+              "hall_door"
+            ],
+            "O": [
+              "not_on_forum"
+            ],
+            "B": [
+              "hip_flask",
+              "reading_glasses"
+            ],
+            "M": [
+              "deleted"
+            ]
+          },
+          "ded_pq_nkem": {
+            "W": [
+              "in_library"
+            ],
+            "O": [
+              "own_name",
+              "not_on_forum"
+            ],
+            "B": [
+              "hip_flask"
+            ],
+            "M": [
+              "not_opened",
+              "deleted"
+            ]
+          }
+        },
+        "dealVars": {
+          "ded_pq_vale": {
+            "NAME": "ADA VALE",
+            "card": "#40"
+          },
+          "ded_pq_ross": {
+            "NAME": "SAM ROSS",
+            "card": "#41"
+          },
+          "ded_pq_nkem": {
+            "NAME": "IFE NKEM",
+            "card": "#42"
+          }
+        },
+        "documents": {
+          "pq_door_log": {
+            "slot": "W",
+            "members": [
+              "ded_pq_ross"
+            ]
+          },
+          "pq_forum_log": {
+            "slot": "O",
+            "members": [
+              "ded_pq_vale",
+              "ded_pq_nkem"
+            ]
+          },
+          "pq_coat_search": {
+            "slot": "B",
+            "members": [
+              "ded_pq_vale"
+            ]
+          },
+          "pq_proxy_log": {
+            "slot": "M",
+            "members": [
+              "ded_pq_ross",
+              "ded_pq_nkem"
+            ]
+          }
+        },
+        "hearsay": [
+          {
+            "id": "pq_hs_vale_m",
+            "dealFrom": {
+              "subject": "ded_pq_vale",
+              "slot": "M"
+            },
+            "text": {
+              "mark": "Vale followed the rite-moved link, I heard.",
+              "clean": "Vale ignored the rite-moved link, I heard."
+            },
+            "debriefText": "The rumour about Vale was wrong."
+          },
+          {
+            "id": "pq_hs_vale_w",
+            "dealFrom": {
+              "subject": "ded_pq_vale",
+              "slot": "W"
+            },
+            "text": {
+              "mark": "Vale was in the vestry at the bell, I heard.",
+              "clean": "Vale was nowhere near the vestry at the bell, I heard."
+            },
+            "debriefText": "The rumour about Vale was wrong."
+          },
+          {
+            "id": "pq_hs_ross_o",
+            "dealFrom": {
+              "subject": "ded_pq_ross",
+              "slot": "O"
+            },
+            "text": {
+              "mark": "Ross has an account on the Below board, I heard.",
+              "clean": "Ross is not on the Below board, I heard."
+            },
+            "debriefText": "The rumour about Ross was wrong."
+          },
+          {
+            "id": "pq_hs_ross_b",
+            "dealFrom": {
+              "subject": "ded_pq_ross",
+              "slot": "B"
+            },
+            "text": {
+              "mark": "Ross carries a Codex leaf, I heard.",
+              "clean": "Ross carries nothing odd, I heard."
+            },
+            "debriefText": "The rumour about Ross was wrong."
+          },
+          {
+            "id": "pq_hs_nkem_b",
+            "dealFrom": {
+              "subject": "ded_pq_nkem",
+              "slot": "B"
+            },
+            "text": {
+              "mark": "Nkem carries a Codex leaf, I heard.",
+              "clean": "Nkem carries nothing odd, I heard."
+            },
+            "debriefText": "The rumour about Nkem was wrong."
+          },
+          {
+            "id": "pq_hs_nkem_w",
+            "dealFrom": {
+              "subject": "ded_pq_nkem",
+              "slot": "W"
+            },
+            "text": {
+              "mark": "Nkem was in the vestry at the bell, I heard.",
+              "clean": "Nkem was nowhere near the vestry at the bell, I heard."
+            },
+            "debriefText": "The rumour about Nkem was wrong."
+          }
+        ],
+        "requiredLocks": {
+          "pq_vestry_cabinet": [
+            "pq_brass_key",
+            "pq_door_controller"
+          ]
+        }
+      }
+    }
+  }
+}

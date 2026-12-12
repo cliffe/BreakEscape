@@ -2,6 +2,7 @@
 
 require_relative '../../lib/break_escape/deduction_eval' unless defined?(BreakEscape::DeductionEval)
 require_relative '../../lib/break_escape/deduction_routes' unless defined?(BreakEscape::DeductionRoutes)
+require_relative '../../lib/break_escape/deduction_dealer' unless defined?(BreakEscape::DeductionDealer)
 require_relative '../../lib/break_escape/action_condition' unless defined?(BreakEscape::ActionCondition)
 require_relative '../../lib/break_escape/network_model' unless defined?(BreakEscape::NetworkModel)
 require_relative '../../lib/break_escape/credential_model' unless defined?(BreakEscape::CredentialModel)
@@ -80,7 +81,8 @@ module ValidateSocial
       issues.concat(dl5(d)) if shape_ok
       issues.concat(dl6(d)) if shape_ok
       issues.concat(dl7(d))
-      issues.concat(dl8(d)) if shape_ok
+      # DL8 reads the evaluator, which needs clue counts; a dealt case authors none, and R4 (DL50) is its dealt version
+      issues.concat(dl8(d)) if shape_ok && !BreakEscape::DeductionDealer.role_sets?(d.json)
       issues.concat(dl46(d)) if shape_ok
       issues.concat(dl9(d))
       issues.concat(dl10(d))
@@ -116,6 +118,7 @@ module ValidateSocial
       issues.concat(dl44(d))
       issues.concat(dl47(d))
       issues.concat(dl49(d))
+      issues.concat(dl50(d))
       issues
     end
 
@@ -489,6 +492,9 @@ module ValidateSocial
       d.clues.each do |id, c|
         issues << err("DL2: clue id '#{id}' must match ^[a-z][a-z0-9_]*$") unless id.match?(CLUE_ID)
         issues << err("DL2: clue '#{id}' names slot '#{c['slot']}', which is not declared") unless d.slot_ids.include?(c['slot'])
+        # A dealt case (roleSets) authors no count: a clue's count would show how many cultists were dealt (DL50, plan 4.6)
+        next if BreakEscape::DeductionDealer.role_sets?(d.json)
+
         issues << err("DL2: clue '#{id}' count must be a whole number of at least 1") unless c['count'].is_a?(Integer) && c['count'] >= 1
       end
       issues
@@ -542,6 +548,7 @@ module ValidateSocial
         errors = EVAL.validate_rule(p['rule'], d.clues.keys)
         errors.each { |e| issues << err("DL4: profile '#{p['id']}' #{e}") }
         next unless errors.empty?
+        next if BreakEscape::DeductionDealer.role_sets?(d.json) # satisfiability reads clue counts; a dealt case has none
 
         sat = EVAL.profile_satisfiable(p, d.ded, d.intel_facts)
         issues << warn_("DL4: profile '#{p['id']}' can be true for nobody: #{sat['reason']}") unless sat['ok']
@@ -4370,6 +4377,33 @@ module ValidateSocial
         end
       end
       out
+    end
+
+    # ---- DL50: dealt cases (personal-quests plan 3.3, 4.6, 4.7) -------------------------------------------------------
+    # Silent without `social.deduction.roleSets`. With one: the dealer enumerates every deal the rules can draw for the
+    # scenario's `cultists` range and for `maxRangeProven`, and each of R1 to R12 must hold for each; the fixtures must
+    # pass too. A dealt case authors neither `guiltyCount` nor a clue `count`, which would show the drawn count (plan 4.6).
+    # Prints one INFO line with the deal count and the failure count.
+    def self.dl50(d)
+      dealer = BreakEscape::DeductionDealer
+      return [] unless d.ded.key?('roleSets')
+
+      return [err('DL50: roleSets must be an object')] unless dealer.role_sets?(d.json)
+
+      issues = []
+      issues << err('DL50: a dealt case must not author guiltyCount (the drawn count would show)') if d.ded.key?('guiltyCount')
+      d.clues.each_key do |id|
+        issues << err("DL50: clue '#{id}' authors a count, which would show how many cultists were dealt") if d.clues[id].key?('count')
+      end
+      %w[cultists gate].each { |k| issues << err("DL50: a dealt case needs '#{k}'") unless d.ded.key?(k) }
+      result = dealer.run(d.json)
+      result[:failures].each { |f| issues << err("DL50: #{f.rule}: #{f.message}") }
+      counts = result[:counts].map { |r, n| "#{n} for #{r}" }.join(', ')
+      issues << "ℹ️ INFO: SOCIAL: deduction: DL50: #{result[:deals]} deals enumerated (#{counts}), " \
+                "#{result[:failures].size} failure(s), #{dealer.fixtures(d.json).size} fixture(s) checked"
+      issues
+    rescue BreakEscape::DeductionDealer::RangeRefused, BreakEscape::DeductionDealer::BadRoleSets => e
+      [err("DL50: #{e.message}")]
     end
 
     # ---- DL49: the casebook (mistakes-cost plan 8) -------------------------------------------------------------------
