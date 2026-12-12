@@ -16,6 +16,7 @@ VAR sarah_given_soon_estimate = false
 VAR patient_bed4_deceased = false
 VAR patient_bed2_deceased = false
 VAR network_isolated = false
+VAR siem_escalated = false
 VAR network_isolation_authorised = false
 VAR isolation_compensating_controls = false
 VAR isolation_risk_accepted = false
@@ -361,16 +362,17 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
 // Blind playtest: this option used to vanish once Bed 4 was escalated. It now
 // stays, and the answer follows where the player has got to.
 + {not network_isolated} [What should I do first?]
+    // 12 Dec (gate m7): a repeat answer names where the player has got to, not "Same as I said".
     {
-    - told_first:
-        Sarah Mitchell: Same as I said. Ravi's in the IT office. Come back the moment anything changes.
     - not bed4_raised and not bed4_escalated and not patient_bed4_deceased:
         Sarah Mitchell: Look at Bed 4's monitor, then come back to me. The paper drug charts are in my desk drawer.
         Sarah Mitchell: After that, Ravi's in the IT office. Your pass opens the door.
-    - not bed4_escalated and not patient_bed4_deceased:
+    - not siem_escalated and not bed4_escalated and not patient_bed4_deceased:
         Sarah Mitchell: Ravi's in the IT office. Your pass opens the door. And keep half an eye on Bed 4 for me.
-    - else:
+    - not siem_escalated:
         Sarah Mitchell: Ravi's in the IT office, and the incident room's through the back of his. Your pass opens the door.
+    - else:
+        Sarah Mitchell: You've seen the alerts. Isolating needs David Osei and Ravi both to sign, and Helen Carver wants a word. They're through the back of the IT office.
     }
     {not told_first and not pump_dose_correct and not pump_dose_error and not patient_bed2_deceased:
         Sarah Mitchell: And Ms Okafor's bag runs out at quarter to eight. Her chart's in my drawer.
