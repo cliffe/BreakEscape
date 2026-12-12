@@ -109,7 +109,8 @@
     "kit_ca05_done": false,
     "kit_ca05_prompt_choice": "",
     "kit_ca05_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca05_away": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -137,7 +138,7 @@
     {
       "id": "kit_ca05_t_tail",
       "startOnGlobal": "kit_ca05_asked",
-      "delayMs": 45000,
+      "delayMs": 300000,
       "condition": "globalVars.kit_ca05_prompt_choice === ''",
       "setGlobal": {
         "kit_ca05_prompt_choice": "silent"
@@ -146,7 +147,7 @@
     {
       "id": "kit_ca05_t_done",
       "startOnGlobal": "kit_ca05_asked",
-      "delayMs": 85000,
+      "delayMs": 340000,
       "condition": "!globalVars.kit_ca05_done",
       "setGlobal": {
         "kit_ca05_done": true
@@ -155,7 +156,7 @@
     {
       "id": "kit_ca05_t_done_out",
       "startOnGlobal": "kit_ca05_out",
-      "delayMs": 145000,
+      "delayMs": 400000,
       "condition": "!globalVars.kit_ca05_done && globalVars.kit_ca05_asked !== true && globalVars.kit_ca05_there !== true",
       "setGlobal": {
         "kit_ca05_done": true
@@ -164,10 +165,19 @@
     {
       "id": "kit_ca05_t_done_late",
       "startOnGlobal": "kit_ca05_out",
-      "delayMs": 300000,
+      "delayMs": 460000,
       "condition": "!globalVars.kit_ca05_done",
       "setGlobal": {
         "kit_ca05_done": true
+      }
+    },
+    {
+      "id": "kit_ca05_t_away",
+      "startOnGlobal": "kit_ca05_away",
+      "delayMs": 1500,
+      "condition": "globalVars.kit_ca05_prompt_choice === ''",
+      "setGlobal": {
+        "kit_ca05_prompt_choice": "silent"
       }
     }
   ],
@@ -1373,7 +1383,8 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca05_prompt_choice",
-              "askCueMs": 45000
+              "askCueMs": 300000,
+              "askCueAwayGlobal": "kit_ca05_away"
             },
             {
               "eventPattern": "conversation_closed:kit_darren_price",
@@ -1438,7 +1449,8 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca05_prompt_choice",
-              "askCueMs": 45000
+              "askCueMs": 300000,
+              "askCueAwayGlobal": "kit_ca05_away"
             },
             {
               "eventPattern": "game_loaded",
@@ -1448,8 +1460,9 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca05_prompt_choice",
-              "askCueMs": 45000,
-              "askCueQuiet": true
+              "askCueMs": 300000,
+              "askCueQuiet": true,
+              "askCueAwayGlobal": "kit_ca05_away"
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_asked",
@@ -1460,7 +1473,8 @@
               "fireDuringMinigame": true,
               "whenInView": true,
               "askCueUntil": "kit_ca05_prompt_choice",
-              "askCueMs": 15000
+              "askCueMs": 270000,
+              "askCueAwayGlobal": "kit_ca05_away"
             }
           ]
         }

@@ -710,7 +710,7 @@ test('fire with awayGlobal: the marker stays while the player lingers, then goes
     const g = { setDepth() { return g; }, setPosition() { return g; }, setVisible() { return g; }, destroy() { g.dead = true; }, fillStyle() { return g; }, fillRect() { return g; } };
     const scene = { add: { graphics: () => g }, events: { on: (n, f) => handlers.set(n, f), off: (n) => handlers.delete(n) }, time: { now: 0 } };
     const sprite = { x: 100, y: 200, depth: 5, displayHeight: 48, active: true, scene };
-    Object.assign(window, { player: { x: 120, y: 200 }, npcManager: { getNPC: () => ({ displayName: 'Darren Price' }) },
+    Object.assign(window, { gameState: { globalVariables: {} }, player: { x: 120, y: 200 }, npcManager: { getNPC: () => ({ displayName: 'Darren Price' }) },
         npcBehaviorManager: { getBehavior: () => ({ sprite }) }, showNotification: () => {},
         npcWorldBubbles: { viewFacts: () => ({ npcRoom: 'office', playerRoom: window.currentRoom }) },
         setGlobalVariable: (n, v) => sets.push([n, v]), eventDispatcher: { on() {}, off() {} } });
@@ -728,7 +728,7 @@ test('fire with awayGlobal: the marker stays while the player lingers, then goes
         scene.time.now = 130000 + AWAY_MS; handlers.get('postupdate')();
         assert.equal(cue.markers.size, 0); assert.equal(g.dead, true);
         assert.deepEqual(sets, [['kit_x_away', true]]);
-    } finally { for (const k of ['player', 'npcManager', 'npcBehaviorManager', 'showNotification', 'npcWorldBubbles', 'setGlobalVariable', 'eventDispatcher', 'currentRoom']) delete window[k]; }
+    } finally { for (const k of ['gameState', 'player', 'npcManager', 'npcBehaviorManager', 'showNotification', 'npcWorldBubbles', 'setGlobalVariable', 'eventDispatcher', 'currentRoom']) delete window[k]; }
 });
 
 test('fire without awayGlobal never watches the player', () => {
@@ -736,13 +736,13 @@ test('fire without awayGlobal never watches the player', () => {
     const g = { setDepth() { return g; }, setPosition() { return g; }, setVisible() { return g; }, destroy() {}, fillStyle() { return g; }, fillRect() { return g; } };
     const scene = { add: { graphics: () => g }, events: { on: (n, f) => handlers.set(n, f), off: () => {} }, time: { now: 0 } };
     const sprite = { x: 0, y: 0, depth: 1, displayHeight: 48, active: true, scene };
-    Object.assign(window, { player: { x: 5000, y: 5000 }, npcManager: { getNPC: () => ({}) }, npcBehaviorManager: { getBehavior: () => ({ sprite }) },
+    Object.assign(window, { gameState: { globalVariables: {} }, player: { x: 5000, y: 5000 }, npcManager: { getNPC: () => ({}) }, npcBehaviorManager: { getBehavior: () => ({ sprite }) },
         showNotification: () => {}, setGlobalVariable: (n, v) => sets.push([n, v]), eventDispatcher: { on() {}, off() {} } });
     try {
         new AskCue().fire('d', { ms: 45000 });
         scene.time.now = 600000; handlers.get('postupdate')();
         assert.deepEqual(sets, []);
-    } finally { for (const k of ['player', 'npcManager', 'npcBehaviorManager', 'showNotification', 'setGlobalVariable', 'eventDispatcher']) delete window[k]; }
+    } finally { for (const k of ['gameState', 'player', 'npcManager', 'npcBehaviorManager', 'showNotification', 'setGlobalVariable', 'eventDispatcher']) delete window[k]; }
 });
 
 test('a mapping config carries the away options through to askCue.fire', () => {
@@ -751,10 +751,10 @@ test('a mapping config carries the away options through to askCue.fire', () => {
     const m = new NPCManager({ on() {}, off() {}, emit() {} }, null);
     m.npcs.set('d', { id: 'd', npcType: 'person', displayName: 'Darren' });
     try {
-        m._handleEventMapping('d', 'x_there', m._buildMappingConfig({ eventPattern: 'x_there', askCue: true, askCueUntil: 'kit_x_choice', askCueAwayGlobal: 'kit_x_away', askCueAwayMs: 6000 }, 0), {});
+        m._handleEventMapping('d', 'x_there', m._buildMappingConfig({ eventPattern: 'x_there', setGlobal: { kit_x_asked: true }, askCue: true, askCueUntil: 'kit_x_choice', askCueAwayGlobal: 'kit_x_away', askCueAwayMs: 6000 }, 0), {});
         assert.equal(fired[0].awayGlobal, 'kit_x_away'); assert.equal(fired[0].awayMs, 6000); assert.equal(fired[0].until, 'kit_x_choice');
         fired.length = 0;
-        m._handleEventMapping('d', 'x_there', m._buildMappingConfig({ eventPattern: 'x_there', askCue: true }, 0), {});
+        m._handleEventMapping('d', 'x_other', m._buildMappingConfig({ eventPattern: 'x_other', setGlobal: { kit_x_asked: true }, askCue: true }, 0), {});
         assert.equal(fired[0].awayGlobal, undefined, 'no option, no watch');
     } finally { delete window.askCue; }
 });
