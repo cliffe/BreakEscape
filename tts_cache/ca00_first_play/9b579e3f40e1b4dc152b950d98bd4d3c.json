@@ -1,0 +1,13 @@
+{
+  "key": "9b579e3f40e1b4dc152b950d98bd4d3c",
+  "npc": "anjali_rao",
+  "text": "Unsettling, isn't it? None of it was secret, but it's enough to fake a message from her. That's why we check before acting. You're all set.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca00_first_play",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T15:43:12Z"
+}

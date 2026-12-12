@@ -1696,6 +1696,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 ...(isStr(landedGlobal) ? { landedGlobal } : {}),
                 ...spec.params,
                 unsafeBeats: unsafeBeatsOf(this._readState()),
+                // The finished hour is kept from the end card until Continue, so a reload returns to the card.
+                hourProgress: this._readState().hourProgress || null,
+                onProgress: (ids) => this._saveHourProgress(ids),
                 onComplete: (success, result) => {
                     if (isNormal(success, result) && result?.finished === true) {
                         this._completeWhileAway('play', { sent: { kind: 'play' } });
@@ -2049,6 +2052,17 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         }
     }
 
+    /** The play stage's finished hour (action ids), or null to drop it (Go again). Does not advance the stage. */
+    _saveHourProgress(ids) {
+        try {
+            const s = { ...this._readState() };
+            if (Array.isArray(ids) && ids.length) s.hourProgress = ids; else delete s.hourProgress;
+            this._saveState(s);
+        } catch (e) {
+            console.error('[episode] saving the kept hour failed:', e);
+        }
+    }
+
     _triageDone(stage, options, holder, reopenBase, episode, set, success, result) {
         if (!isNormal(success, result)) return; // closed mid-round: the stage stays
         const readOnly = holder.launched?.readOnly === true || result?.reopened === true;
@@ -2203,6 +2217,7 @@ export function watchCall({ episode, callId, before = null, reopen = {}, handBac
             return;
         }
         if (++ticks > CALL_WAIT_LIMIT) {
+            console.warn(`[episode] ${episode.id}: call watch gave up after ${CALL_WAIT_LIMIT} ticks`);
             stopCallWatch(episode.id);
             // Only a heard call ends the hold: a learner who never finished the chat can retry and hold then.
             if (isStr(g[key]) && (heard || g[key] !== before)) endHold(g);
@@ -2270,7 +2285,10 @@ export function watchStepAway({ episode, beat, reopen = {}, opener = null, globa
         } else {
             graceAt = null;
         }
-        if (++ticks > CALL_WAIT_LIMIT) { end(); return; }
+        if (++ticks > CALL_WAIT_LIMIT) {
+            console.warn(`[episode] step-away watch gave up after ${CALL_WAIT_LIMIT} ticks; the episode stays closed`);
+            end(); return;
+        }
         timer = schedule(tick, CALL_WAIT_MS);
     };
     stepAwayWatches.set(episode.id, { stop, tick });

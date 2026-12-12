@@ -668,16 +668,34 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
      * key, or a file that fails to load, gives the neutral silhouette, never a broken image.
      */
     _headshot(profile) {
-        const person = this._person(profile.person);
-        const stem = portraitStem({
-            avatar: profile.avatar || person?.avatar,
-            character: profile.character || person?.character,
-            npcSheet: this._npcSheet(profile.person)
-        });
+        const stem = this._headshotStem(profile);
         if (!stem) return this._defaultHeadshot();
         const img = h('img', { class: 'ob-headshot', src: `${CHARACTERS}${stem}.png`, alt: '', 'aria-hidden': 'true',
             width: 32, height: 32 });
         img.addEventListener('error', () => { img.replaceWith(this._defaultHeadshot()); });
+        return img;
+    }
+
+    /** The headshot file stem for a profile or staff row (avatar, character, then the room NPC's sheet), or null. */
+    _headshotStem(profile) {
+        const person = this._person(profile.person);
+        return portraitStem({
+            avatar: profile.avatar || person?.avatar,
+            character: profile.character || person?.character,
+            npcSheet: this._npcSheet(profile.person)
+        });
+    }
+
+    /**
+     * A staff row's face: the 32x32 headshot only when the person has one. Never the silhouette,
+     * and a file that fails to load is removed, so a row never shows a broken image.
+     */
+    _staffFace(block) {
+        const stem = block.person ? this._headshotStem({ person: block.person }) : null;
+        if (!stem) return null;
+        const img = h('img', { class: 'ob-headshot ob-staff-face', src: `${CHARACTERS}${stem}.png`, alt: '',
+            'aria-hidden': 'true', width: 32, height: 32 });
+        img.addEventListener('error', () => { img.remove(); });
         return img;
     }
 
@@ -862,9 +880,13 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     _lines(block) {
         const k = block.kind;
         if (k === 'staff') {
-            return [h('span', { class: 'ob-line ob-staff-name', text: block.name || '' }),
+            const lines = [h('span', { class: 'ob-line ob-staff-name', text: block.name || '' }),
                 block.role ? h('span', { class: 'ob-line ob-staff-role', text: block.role }) : null,
                 block.address ? h('span', { class: 'ob-line ob-staff-address ob-readable', text: block.address }) : null];
+            const face = this._staffFace(block);
+            // No face: the same three spans as ever. With one, the face sits left of the lines.
+            if (!face) return lines;
+            return [h('span', { class: 'ob-staff-row' }, face, h('span', { class: 'ob-staff-text' }, ...lines))];
         }
         if (k === 'field') {
             const hasLabel = typeof block.label === 'string' && block.label.length > 0;
@@ -960,7 +982,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 }
             } else if (isHeld(this.globals, fact)) {
                 outcome = 'already';
-                text = `Already noted: ${factText}`;
+                // A second block for the same fact (`alsoAwards`, e.g. another staff address that shows the
+                // email pattern) just read the line under the first: say so without repeating it.
+                text = block.alsoAwards === true ? 'Already noted.' : `Already noted: ${factText}`;
             } else {
                 outcome = 'nothing';
                 text = NOTHING;
@@ -977,7 +1001,12 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         this._last = { blockId: block.id, fact, outcome };
         this._liveText = text;
         this.live.textContent = text;
+        // A heading that this note newly reveals (a showIf block under the posts) can sit below the fold
+        // of a long page; bring it into view so the payoff is not missed (ca00 glimpse reveal).
+        const headsBefore = this.main?.querySelectorAll?.('.ob-heading').length || 0;
         this._renderMain();
+        const newHead = this.main?.querySelectorAll?.('.ob-heading')?.[headsBefore];
+        if (newHead && outcome !== 'nothing') newHead.scrollIntoView?.({ block: 'start' });
         if (fact && outcome !== 'nothing' && this._answerSpec()) this._checkAnswer(block, fact);
         return this._last;
     }

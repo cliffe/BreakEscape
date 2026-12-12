@@ -1,0 +1,13 @@
+{
+  "key": "0f96e170b002c31ff170877da789eaec",
+  "npc": "sarah_mitchell",
+  "text": "Take what you've found back to Ravi. He's in the IT office.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T14:59:58Z"
+}

@@ -270,3 +270,15 @@ test('confirm_action: confirming runs onConfirm', async () => {
     assert.deepEqual(seen, ['Flip it', 'Confirm']);
     delete window.gameConfirm;
 });
+
+test('hint: a tone of error or warning sets the toast type; anything else stays info', async () => {
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    await quietly(() => applyActions([
+        { type: 'hint', title: 'Restore failed', message: 'It was hit.', tone: 'error' },
+        { type: 'hint', message: 'Careful.', tone: 'warning' },
+        { type: 'hint', message: 'Plain.', tone: 'loud' },
+        { type: 'hint', message: 'Default.' }
+    ]));
+    assert.deepEqual(alerts.map(a => a[1]), ['error', 'warning', 'info', 'info']);
+});

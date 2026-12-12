@@ -1,0 +1,25 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "greet first meeting"
+  },
+  {
+   "talk": "anjali",
+   "picks": []
+  },
+  {
+   "said": [
+    "Welcome",
+    "look after security"
+   ],
+   "notSaid": [
+    "training terminal",
+    "Unsettling"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
