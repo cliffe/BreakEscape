@@ -983,7 +983,8 @@
             "showRedFlagMeter": {"type": "boolean"},
             "doneClosesClient": {"type": "boolean", "description": "After a send that landed, the checklist's \"Done\" also closes the mail client, as the concern form's Done closes its window (mail-client-minigame.js _showChecklist). Default false: Done returns to the inbox"},
             "bodyMode": {"type": "string", "enum": ["templates", "freeText"], "description": "Body composition (design 01 §2 Body; mail-composer.js). templates (default): scored template parts only. freeText: the template parts plus one unscored free-text box; the templated slots still decide the result. Linted by validate_social/options.rb"},
-            "freeTextFlavour": {"type": "boolean", "description": "Alternate switch for the unscored free-text box (design 01 §2 Body); equivalent to bodyMode freeText. The box is shown when either is set. Its text is shown in the sent mail but never judged and never read by the ink (00 §13). Linted by validate_social/options.rb"}
+            "freeTextFlavour": {"type": "boolean", "description": "Alternate switch for the unscored free-text box (design 01 §2 Body); equivalent to bodyMode freeText. The box is shown when either is set. Its text is shown in the sent mail but never judged and never read by the ink (00 §13). Linted by validate_social/options.rb"},
+            "emptyToText": {"type": "string", "maxLength": 140, "description": "Optional wording for the Compose To picker while nobody is noted (default: \"Nobody to write to yet — find who to send it to first.\"). Plain text; say what to note, not who (mail-composer.js _renderTo)"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
