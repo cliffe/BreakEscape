@@ -1,0 +1,71 @@
+{
+ "steps": [
+  {
+   "note": "ESD already in: no hold"
+  },
+  {
+   "set": {
+    "anomaly_detected": true,
+    "helen_briefed": true,
+    "esd_activated": true
+   }
+  },
+  {
+   "talk": "helen",
+   "knot": "gauge_decision",
+   "picks": [
+    "The screen"
+   ]
+  },
+  {
+   "said": [
+    "Dials stick"
+   ]
+  },
+  {
+   "notSaid": [
+    "hold the ESD"
+   ]
+  },
+  {
+   "expect": {
+    "esd_held_by_helen": false
+   }
+  },
+  {
+   "note": "historian proof already found: no hold, the existing lines"
+  },
+  {
+   "set": {
+    "esd_activated": false,
+    "historian_flatline_found": true,
+    "gauge_verdict": ""
+   }
+  },
+  {
+   "talk": "helen",
+   "knot": "gauge_decision",
+   "picks": [
+    "The screen"
+   ]
+  },
+  {
+   "said": [
+    "Dials stick"
+   ]
+  },
+  {
+   "notSaid": [
+    "hold the ESD"
+   ]
+  },
+  {
+   "expect": {
+    "esd_held_by_helen": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

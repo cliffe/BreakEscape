@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "dial verdict: claims_more keeps the dial claim (control for r24g)"
+  },
+  {
+   "set": {
+    "anomaly_detected": true,
+    "sis_tamper_confirmed": true,
+    "esd_activated": true,
+    "shutdown_argument": "hazard",
+    "gauge_verdict": "dial"
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "main_debrief",
+   "picks": [
+    "No. The engineering port"
+   ]
+  },
+  {
+   "said": [
+    "You backed the dial over the screen",
+    "The dial claim half held"
+   ],
+   "notSaid": [
+    "never said whether you believed it"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

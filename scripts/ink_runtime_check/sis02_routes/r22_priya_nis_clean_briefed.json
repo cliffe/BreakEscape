@@ -1,0 +1,63 @@
+{
+ "steps": [
+  {
+   "note": "clean report, Marcus briefed: no Ofgem authority line; unbriefed: Priya keeps it"
+  },
+  {
+   "set": {
+    "nis_notified": true,
+    "nis_briefed": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": []
+  },
+  {
+   "said": [
+    "unknowns marked as unknown"
+   ],
+   "notSaid": [
+    "competent authority"
+   ]
+  },
+  {
+   "set": {
+    "nis_briefed": false
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": []
+  },
+  {
+   "said": [
+    "unknowns marked as unknown",
+    "competent authority"
+   ]
+  },
+  {
+   "set": {
+    "nis_report_picked_unk_safety_stale": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": []
+  },
+  {
+   "said": [
+    "already found out"
+   ],
+   "notSaid": [
+    "unknowns marked as unknown"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

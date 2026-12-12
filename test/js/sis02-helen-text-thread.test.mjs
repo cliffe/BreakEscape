@@ -43,11 +43,11 @@ test('every Helen text sits on the twin, none on the person NPC', () => {
     const person = byId('helen_marsh');
     assert.equal(person.phoneId, undefined);
     assert.ok(!(person.eventMappings || []).some(m => m.sendTimedMessage), 'person has no sendTimedMessage left');
-    // Handler indices are saved state keys: the 17 mappings stay in place, the pure-text ones as stubs
+    // Handler indices are saved state keys: the first 17 text mappings stay in place (Slice 3 appends 6 more), the pure-text ones as stubs
     assert.equal(person.eventMappings.length, 42, 'Helen eventMappings keep their count and order');
     assert.ok(!(person.timedMessages || []).length);
     const texts = byId('helen_marsh_phone').eventMappings.filter(m => m.sendTimedMessage);
-    assert.equal(texts.length, 17);
+    assert.equal(texts.length, 23);
     for (const m of texts) {
         assert.ok(m.sendTimedMessage.message && m.sendTimedMessage.delay > 0);
         assert.equal(m.onceOnly, true);
@@ -82,4 +82,15 @@ test('a Helen text lands in the twin thread and the twin is a phone contact', as
     assert.deepEqual(mgr.getNPCsByPhone('site_phone').map(n => n.id), ['helen_marsh_phone']);
     mgr.addMessage('helen_marsh_phone', 'npc', 'Fifty-one on that dial?');
     assert.ok((mgr.getConversationHistory('helen_marsh_phone') || []).length >= 1);
+});
+
+test('the dial radio drops itself once Helen has asked the gauge question in person', () => {
+    const twin = byId('helen_marsh_phone');
+    const radio = twin.eventMappings.find(m => m.sendTimedMessage && m.sendTimedMessage.message.startsWith('Fifty-one on that dial?'));
+    assert.ok(radio, 'dial radio mapping exists');
+    assert.equal(radio.sendTimedMessage.skipIfGlobal, 'helen_gauge_asked');
+    assert.equal(scenario.globalVariables.helen_gauge_asked, false, 'declared, default false');
+    const ink = readFileSync(join(root, 'scenarios/sis02_energy/ink/npc_helen_marsh.ink'), 'utf8');
+    const knot = ink.split('=== gauge_decision ===')[1].split(/\n===/)[0];
+    assert.match(knot, /#set_global:helen_gauge_asked:true/, 'gauge_decision sets it on entry');
 });

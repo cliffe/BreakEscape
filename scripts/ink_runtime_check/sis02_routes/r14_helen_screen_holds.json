@@ -1,0 +1,60 @@
+{
+ "steps": [
+  {
+   "note": "backing the screen holds the ESD on the player's word; no station is locked"
+  },
+  {
+   "set": {
+    "anomaly_detected": true,
+    "helen_briefed": true
+   }
+  },
+  {
+   "talk": "helen",
+   "knot": "gauge_decision",
+   "picks": [
+    "The screen"
+   ]
+  },
+  {
+   "said": [
+    "hold the ESD on your word",
+    "gas alarm in Hall 1"
+   ]
+  },
+  {
+   "notSaid": [
+    "Dials stick"
+   ]
+  },
+  {
+   "expect": {
+    "esd_held_by_helen": true,
+    "esd_stations_live": true,
+    "gauge_verdict": "screen"
+   }
+  },
+  {
+   "note": "next steps names the hold, and nothing says the stations are shut"
+  },
+  {
+   "talk": "helen",
+   "knot": "next_steps",
+   "picks": []
+  },
+  {
+   "said": [
+    "holding off on your word",
+    "Anybody can still press one"
+   ]
+  },
+  {
+   "notSaid": [
+    "still isn't in"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

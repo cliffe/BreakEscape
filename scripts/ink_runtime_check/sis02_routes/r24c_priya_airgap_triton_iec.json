@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "defer pick: IEC kept to zones, key switch as vendor practice, Triton explained; run stays within 9 (review r1 M3, m6)"
+  },
+  {
+   "set": {
+    "marcus_airgap_view_heard": true,
+    "hydrogen_alarm": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "patch_review",
+   "picks": [
+    "Defer"
+   ]
+  },
+  {
+   "saidInOrder": [
+    "zones, with every link between them controlled",
+    "a key switch someone on site must turn before anything changes",
+    "Triton attackers reprogrammed a Triconex safety controller because its key switch was left in program mode",
+    "A bug in their code then shut the plant down"
+   ]
+  },
+  {
+   "notSaid": [
+    "asks for the opposite",
+    "rewrote the safety logic",
+    "Then those eight weeks are your risk now"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

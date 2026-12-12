@@ -240,6 +240,39 @@ test('too few facts is a nudge, not a failure, and nothing picked offers no Done
     assert.ok($(s, '.cf-finish'), 'a thin report can still be finished: this step is never marked');
 });
 
+test('Check scrolls the last thing it drew into view: Done when it shows, the feedback when it does not', () => {
+    const calls = [];
+    const proto = window.HTMLElement.prototype;
+    const had = Object.getOwnPropertyDescriptor(proto, 'scrollIntoView');
+    proto.scrollIntoView = function (opts) { calls.push({ cls: this.className, opts }); };
+    try {
+        const s = open(config());
+        begin(s);
+        pick(s, 'f_what', 'f_when', 'f_where');
+        check(s);
+        assert.ok($(s, '.cf-finish'));
+        assert.equal(calls.length, 1, 'passes: one scroll');
+        assert.match(calls[0].cls, /cf-finish/, 'passes: Done is the target');
+        assert.deepEqual(calls[0].opts, { block: 'nearest' });
+        calls.length = 0;
+        pick(s, 'f_what');
+        pick(s, 'f_what'); // back to nothing picked
+        pick(s, 'c_blame');
+        check(s);
+        assert.equal($(s, '.cf-finish') !== null, true);
+        const s2 = open(config({ requireNoConclusion: true }));
+        begin(s2);
+        pick(s2, 'f_what', 'f_when', 'c_blame');
+        calls.length = 0;
+        check(s2);
+        assert.equal($(s2, '.cf-finish'), null, 'holds: Done is held back');
+        assert.equal(calls.length, 1, 'holds: one scroll');
+        assert.match(calls[0].cls, /cf-must-remove/, 'holds: the hold note is the target');
+    } finally {
+        if (had) Object.defineProperty(proto, 'scrollIntoView', had); else delete proto.scrollIntoView;
+    }
+});
+
 test('no mark anywhere: no score, no right or wrong styling', () => {
     const s = open(config());
     begin(s);
@@ -654,4 +687,144 @@ test('BC3: the keep-going check says an unsent report is ready when Done is on s
     assert.ok($(t, '.cf-finish'));
     t.requestClose();
     assert.match($(t, '.cf-close-ask-text').textContent, /Press Done to send it/);
+});
+
+// ── prefilled chips (opt-in): seeded once as the form opens, the player can take them out ───────
+const prefilledCfg = (over = {}) => config({
+    factChips: [
+        { id: 'f_a', kind: 'what', label: 'A', prefilled: true },
+        { id: 'f_b', kind: 'when', label: 'B', prefilled: true },
+        { id: 'f_c', kind: 'where', label: 'C' },
+        { id: 'f_d', kind: 'who', label: 'D', prefilled: true, showIf: 'g_show' },
+        { id: 'f_neg', kind: 'who', label: 'Not yet known', showIf: { g_flag: false } }
+    ],
+    conclusionChips: [
+        { id: 'c_one', label: 'They did it', prefilled: true, feedback: 'You do not know that yet.' },
+        { id: 'c_two', label: 'It was planned' }
+    ],
+    requireNoConclusion: true,
+    minFacts: 2,
+    ...over
+});
+
+test('prefilled: the model keeps the flag, initialPicks lists facts then one conclusion, none when unset', () => {
+    const cfg = Model.normaliseConfig(prefilledCfg());
+    assert.equal(cfg.factChips[0].prefilled, true);
+    assert.ok(!('prefilled' in cfg.factChips[2]));
+    assert.deepEqual(Model.initialPicks(cfg), ['f_a', 'f_b', 'f_d', 'c_one']);
+    assert.deepEqual(Model.initialPicks(Model.normaliseConfig(config())), []);
+    assert.deepEqual(Model.initialPicks(null), []);
+    const two = Model.normaliseConfig(prefilledCfg({ conclusionChips: [
+        { id: 'c1', label: 'One', prefilled: true }, { id: 'c2', label: 'Two', prefilled: true }] }));
+    assert.deepEqual(Model.initialPicks(two).filter((id) => id.startsWith('c')), ['c1'], 'at most one conclusion');
+    const bad = Model.normaliseConfig({ factChips: [{ id: 'x', kind: 'what', label: 'X', prefilled: 'yes' }] });
+    assert.ok(!('prefilled' in bad.factChips[0]), 'only true counts');
+});
+
+test('prefilled: a chip hidden by showIf starts unpicked; a { g: false } showIf follows the global', () => {
+    const cfg = Model.normaliseConfig(prefilledCfg());
+    assert.deepEqual(Model.initialPicks(Model.applyShowIf(cfg, { g_flag: false })), ['f_a', 'f_b', 'c_one'], 'f_d hidden by g_show');
+    assert.deepEqual(Model.initialPicks(Model.applyShowIf(cfg, { g_flag: false, g_show: true })), ['f_a', 'f_b', 'f_d', 'c_one']);
+    const ids2 = (g) => Model.applyShowIf(cfg, g).factChips.map((c) => c.id);
+    assert.ok(ids2({ g_flag: false }).includes('f_neg'), 'shown while the global is false');
+    assert.ok(!ids2({ g_flag: true }).includes('f_neg'), 'hidden once it is true');
+    assert.ok(!ids2({}).includes('f_neg'), 'an undeclared global reads undefined and does not match false');
+});
+
+test('prefilled: the form opens with the chips picked and drawn like any picked chip', () => {
+    withGlobals({ g_flag: false }, () => {
+        const s = open(prefilledCfg());
+        assert.deepEqual(st(s).picks, ['f_a', 'f_b', 'c_one']);
+        assert.deepEqual(st(s).prefilled, ['f_a', 'f_b', 'c_one']);
+        begin(s);
+        assert.equal(chip(s, 'f_a').className, chip(s, 'f_b').className, 'no marker on a prefilled chip');
+        assert.equal(chip(s, 'f_a').getAttribute('aria-pressed'), 'true');
+        assert.equal(chip(s, 'f_c').getAttribute('aria-pressed'), 'false');
+        assert.equal(chip(s, 'f_d'), null, 'hidden by showIf: not drawn, not picked');
+        assert.ok(chip(s, 'f_neg'));
+    });
+});
+
+test('prefilled: toggling one off sticks through other toggles and Check', () => {
+    withGlobals({ g_flag: false }, () => {
+        const s = open(prefilledCfg());
+        begin(s);
+        pick(s, 'f_a'); // off
+        assert.deepEqual(st(s).picks, ['f_b', 'c_one']);
+        pick(s, 'f_c'); // an unrelated chip on
+        check(s);
+        pick(s, 'f_neg');
+        check(s);
+        assert.ok(!st(s).picks.includes('f_a'), 'the removed chip does not come back');
+        assert.equal(chip(s, 'f_a').getAttribute('aria-pressed'), 'false');
+        assert.deepEqual(st(s).picks.sort(), ['c_one', 'f_b', 'f_c', 'f_neg']);
+        pick(s, 'f_a'); // the player can put it back
+        assert.ok(st(s).picks.includes('f_a'));
+    });
+});
+
+test('prefilled: a prefilled conclusion holds Done with its own feedback until removed', () => {
+    withGlobals({ g_flag: false }, () => {
+        const s = open(prefilledCfg());
+        begin(s);
+        check(s);
+        assert.equal(st(s).tone, 'facts_verdict', 'left as drafted, the verdict is still in');
+        assert.equal($(s, '.cf-finish'), null, 'Done is held');
+        assert.equal($(s, '.cf-must-remove').textContent, 'You do not know that yet.');
+        pick(s, 'c_one');
+        check(s);
+        assert.equal($(s, '.cf-must-remove'), null);
+        assert.ok($(s, '.cf-finish'), 'removing it lets Done through');
+        assert.equal(st(s).tone, 'facts');
+    });
+});
+
+test('prefilled: the record names what was prefilled and what the player removed, only when something was', () => {
+    const cfg = Model.normaliseConfig(prefilledCfg());
+    const all = Model.applyShowIf(cfg, { g_flag: false });
+    const rec = Model.concernRecord(all, ['f_b', 'f_c']);
+    assert.deepEqual(rec.prefilledIds, ['f_a', 'f_b', 'c_one']);
+    assert.deepEqual(rec.removedPrefilledIds, ['f_a', 'c_one']);
+    assert.deepEqual(Model.concernRecord(all, ['f_a', 'f_b', 'c_one']).removedPrefilledIds, []);
+    assert.ok(!('prefilledIds' in Model.concernRecord(Model.normaliseConfig(config()), ['f_what'])), 'no prefilled chips: record unchanged');
+});
+
+test('prefilled: buildResult lists the facts left in and the prefilled chips taken out', () => {
+    withGlobals({ g_flag: false }, () => {
+        const s = open(prefilledCfg());
+        begin(s);
+        pick(s, 'c_one');
+        check(s);
+        const rec = s.buildResult();
+        assert.deepEqual(rec.factIds, ['f_a', 'f_b']);
+        assert.deepEqual(rec.removedPrefilledIds, ['c_one']);
+    });
+});
+
+test('prefilled: closing untouched gives no confirm; removing one gives it; removing and re-adding gives none', () => {
+    withGlobals({ g_flag: false }, () => {
+        const askShown = (s) => !!$(s, '.cf-close-ask');
+        let s = open(prefilledCfg());
+        begin(s);
+        let closed = 0;
+        s.abort = () => { closed++; };
+        s.requestClose();
+        assert.equal(askShown(s), false, 'untouched: no prompt');
+        s = open(prefilledCfg());
+        begin(s);
+        pick(s, 'f_a');
+        s.requestClose();
+        assert.equal(askShown(s), true, 'a removed prefilled chip asks');
+        s = open(prefilledCfg());
+        begin(s);
+        pick(s, 'f_a');
+        pick(s, 'f_a');
+        s.requestClose();
+        assert.equal(askShown(s), false, 'removed and put back: same set, no prompt');
+        s = open(prefilledCfg());
+        begin(s);
+        pick(s, 'f_c');
+        s.requestClose();
+        assert.equal(askShown(s), true, 'an added chip asks');
+    });
 });

@@ -131,7 +131,36 @@ module ValidateSocial
       names.each do |name|
         issues << Mail.err("#{where} writes the global '#{name}' when finished, but globalVariables does not declare it") unless ctx.all_globals.key?(name)
       end
+      issues.concat(picked_checks(ctx.all_globals, prefix, scene, config, where))
       issues
+    end
+
+    # A concern-form writes <prefix>picked_<chipId> (true when the chip is in the finished report,
+    # false when it was and is taken out) for every fact and conclusion chip. A chip never picked is
+    # not written and keeps its declared value, so each global must be declared (false), or a
+    # reader of it sees undefined.
+    def self.picked_checks(globals, prefix, scene, config, where)
+      return [] unless scene == 'concern-form' && config.is_a?(Hash) && !Mail.blank?(prefix)
+
+      chips = Array(config['factChips']) + Array(config['conclusionChips'])
+      chips.filter_map do |c|
+        next unless c.is_a?(Hash) && !Mail.blank?(c['id'])
+
+        name = "#{prefix}picked_#{c['id']}"
+        next if globals.key?(name)
+
+        Mail.err("#{where} writes the global '#{name}' when chip '#{c['id']}' is picked or taken out, but globalVariables does not declare it (declare it false)")
+      end
+    end
+
+    # The same check for an ink #trigger_minigame:exercise-station tag: the prefix is the tag's own
+    # setGlobalPrefix, else the exercise entry's. Returns the error messages (no prefix: none).
+    def self.ink_tag_picked_checks(globals, social_exercises, ex_id, tag_prefix, where)
+      entry = Array(social_exercises).find { |e| e.is_a?(Hash) && e['id'] == ex_id }
+      return [] unless entry
+
+      prefix = Mail.blank?(tag_prefix) ? entry['setGlobalPrefix'] : tag_prefix
+      picked_checks(globals, prefix, entry['scene'], entry['config'], where)
     end
 
     # ---- event mappings --------------------------------------------------------

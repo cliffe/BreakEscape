@@ -1,26 +1,21 @@
 {
  "steps": [
   {
-   "note": "defer, skip the Triton lines"
+   "note": "defer: one Triton fact line after the pick"
   },
   {
    "talk": "priya",
    "knot": "patch_review",
    "picks": [
-    "Defer",
-    "Understood. What about the notifications"
+    "Defer"
    ]
   },
   {
    "said": [
+    "Patching meant eight weeks",
     "Defensible, if the controls are real",
-    "[choice] Understood. What about the notifications?",
+    "Triton attackers reprogrammed a Triconex safety controller",
     "NIS notification hasn't gone yet"
-   ]
-  },
-  {
-   "notSaid": [
-    "Triton, in 2017"
    ]
   },
   {

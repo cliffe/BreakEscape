@@ -1,0 +1,50 @@
+{
+ "steps": [
+  {
+   "note": "live proof B5 (12 Dec): briefing Marcus on the ENG-02 session authorises Tom's isolation, so the sign-off topic closes"
+  },
+  {
+   "set": {
+    "marcus_webb_contacted": true,
+    "anomaly_detected": true,
+    "historian_flatline_found": true,
+    "sis_tamper_confirmed": true,
+    "network_isolation_requested": true,
+    "nis_form_read": true,
+    "jump_server_confirmed": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": [
+    "Something else.",
+    "ENG-02 shows c.ellison on the jump server since 01:47."
+   ]
+  },
+  {
+   "expect": {
+    "network_isolation_authorised": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": [
+    "Something else.",
+    "More."
+   ]
+  },
+  {
+   "maxChoices": 4
+  },
+  {
+   "notSaid": [
+    "[choice] Tom at CastleTech needs your sign-off to isolate."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

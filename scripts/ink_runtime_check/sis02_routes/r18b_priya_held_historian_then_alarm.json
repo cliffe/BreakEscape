@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "held, historian proof, then the gas alarm: the hold was lifted, so Priya does not say Helen waited"
+  },
+  {
+   "set": {
+    "anomaly_detected": true,
+    "esd_held_by_helen": true,
+    "historian_flatline_found": true,
+    "hydrogen_alarm": true,
+    "esd_activated": true,
+    "gauge_verdict": "screen"
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "the_hall",
+   "picks": []
+  },
+  {
+   "said": [
+    "margin you spent"
+   ]
+  },
+  {
+   "notSaid": [
+    "so Helen waited",
+    "That's the rule working"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

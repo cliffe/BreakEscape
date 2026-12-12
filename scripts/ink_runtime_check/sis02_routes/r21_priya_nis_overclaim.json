@@ -1,0 +1,37 @@
+{
+ "steps": [
+  {
+   "note": "sent with the overclaim left in: one NIS verdict about the claim, no second line on unknowns"
+  },
+  {
+   "set": {
+    "nis_notified": true,
+    "nis_report_picked_what_jump_claim": true,
+    "nis_report_picked_unk_entry_stale": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": []
+  },
+  {
+   "said": [
+    "claimed a way in that nobody had checked"
+   ],
+   "notSaid": [
+    "unknowns marked as unknown",
+    "already found out"
+   ]
+  },
+  {
+   "expect": {
+    "nis_notified": true,
+    "nis_report_picked_what_jump_claim": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
