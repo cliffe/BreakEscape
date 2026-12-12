@@ -936,7 +936,7 @@ export function applyActions(actions, options = {}) {
             // member out. A chat ended because another minigame took over, or by a hit or a knockout, is not seen:
             // the hold stays and the reveal opens again when that minigame closes (or on the next reload).
             // If no chat opens within QUEST_REVEAL_WAIT_MS of the emit (and nothing blocks it) the walk-out runs
-            // anyway, so nothing hangs.
+            // anyway, so nothing hangs; that fallback does not set seen, so a reload shows the reveal.
             // action: { type: 'quest_reveal', npc, quest }
             case 'quest_reveal': {
                 if (typeof action.npc !== 'string' || !action.npc) { console.warn('[applyActions] quest_reveal: no npc'); break; }
@@ -948,6 +948,8 @@ export function applyActions(actions, options = {}) {
                 };
                 const blocked = () => window.breakEscapeSessionOverlayShowing === true
                     || window.missionBriefPending === true || otherOpen();
+                // One watcher per member: a second dispatch while the hold is set would leave two sets of listeners
+                if (questLeaveHold.has(npcId)) break;
                 questLeaveHold.add(npcId);
                 let timer = null;
                 const schedule = (ms) => {
@@ -961,10 +963,12 @@ export function applyActions(actions, options = {}) {
                     window.eventDispatcher?.off?.('minigame_ended', onEnded);
                     window.removeEventListener?.('break-escape:session-overlay-closed', onOverlayClosed);
                 };
-                const release = () => {
+                // markSeen false: the 4 s fallback, where no chat was seen to open. The member still leaves, but a
+                // reload replays the reveal, since only a closed or finished chat counts as read.
+                const release = (markSeen = true) => {
                     if (!questLeaveHold.delete(npcId)) return;
                     stop();
-                    const seenKey = typeof action.quest === 'string' && action.quest ? `pq_${action.quest}_seen` : null;
+                    const seenKey = markSeen && typeof action.quest === 'string' && action.quest ? `pq_${action.quest}_seen` : null;
                     if (seenKey && window.gameState?.globalVariables && window.gameState.globalVariables[seenKey] !== true) {
                         writeGlobal(seenKey, true, { emitAlways: true, openChat: false });
                     }
@@ -977,12 +981,18 @@ export function applyActions(actions, options = {}) {
                     timer = null;
                     if (!questLeaveHold.has(npcId) || chatOpen()) return;
                     if (blocked()) { schedule(QUEST_REVEAL_POLL_MS); return; }
+                    // An onceOnly reveal mapping counts its first fire even when the chat was cut short, so clear the
+                    // count here or every re-emit would be a no-op
+                    const fired = window.npcManager?.triggeredEvents;
+                    if (fired && typeof fired.keys === 'function') {
+                        for (const key of [...fired.keys()]) if (key.startsWith(`${npcId}:quest_reveal`)) fired.delete(key);
+                    }
                     window.eventDispatcher?.emit?.(`quest_reveal:${npcId}`, { npc: npcId });
                     window.eventDispatcher?.emit?.('quest_reveal', { npc: npcId });
                     timer = setTimeout(() => {
                         timer = null;
                         if (!questLeaveHold.has(npcId) || chatOpen()) return;
-                        if (blocked()) attempt(); else release();
+                        if (blocked()) attempt(); else release(false);
                     }, QUEST_REVEAL_WAIT_MS);
                     timer?.unref?.();
                 }

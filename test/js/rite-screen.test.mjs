@@ -20,8 +20,8 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 
 test('the causes come from the applied list as signed lines, with the drift apart and the tier named', () => {
   const v = make('seal');
-  assert.deepEqual(v.causes.map((c) => c.line), ['+8 A friend was wronged', '+10 You rang the bell']);
-  assert.equal(v.driftLine, RITE_STRINGS.drift);
+  assert.deepEqual(v.causes.map((c) => c.line), ['+8 A friend was wronged', '+10 (2 times) You rang the bell']);
+  assert.equal(v.driftLine, `+4 ${RITE_STRINGS.drift}`);
   assert.equal(v.tierLabel, 'ROUSED');
   assert.equal(v.belowLine, 'Below: Dagon ROUSED.');
   assert.ok(v.because.includes('1 innocent knocked out'));
@@ -147,10 +147,17 @@ test('Go below shows busy text while it waits, "No signal" on a network error an
   handle.close();
 });
 
-test('a failed restart shows the "No signal" line, not "Not yet."', async () => {
+test('a failed restart shows its own line, not "No signal" or "Not yet."', async () => {
   const handle = open('seal', { confirm: async () => true, onRestart: async () => { throw new Error('new_session failed'); } });
   doc.querySelector('.rite-restart').click();
   await tick(); await tick(); await tick();
-  assert.equal(doc.querySelector('.rite-note').textContent, RITE_STRINGS.offline);
+  assert.equal(doc.querySelector('.rite-note').textContent, RITE_STRINGS.restartFailed);
+  handle.close();
+});
+
+test('the tier is named once, on the Below line, not in the tide row', () => {
+  const handle = open('seal');
+  assert.equal(doc.querySelectorAll('.rite-tier').length, 0);
+  assert.equal((text().match(/ROUSED/g) || []).length, 1);
   handle.close();
 });

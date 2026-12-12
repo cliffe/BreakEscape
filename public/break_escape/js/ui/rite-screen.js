@@ -27,6 +27,7 @@ export const RITE_STRINGS = Object.freeze({
     restartYes: 'Start again',
     notYet: 'Not yet.',
     offline: 'No signal. Try again.',
+    restartFailed: 'Could not start again. Try again.',
     unreadable: 'The tide cannot be read right now.',
     going: 'Going below...',
     close: 'Close'
@@ -51,7 +52,9 @@ export function riteView({ trigger, data, tiers, atRite = [], wronged = 0, helpe
     const below = level === null ? null : belowNowView({ level, tiers, wronged, helped });
     const causes = (Array.isArray(d.causes) ? d.causes : []).filter((c) => c && Number.isFinite(c.amount) && typeof c.reason === 'string' && c.reason).map((c) => {
         const sign = c.amount < 0 ? '-' : '+';
-        const line = `${sign}${Math.abs(c.amount)} ${c.reason}`;
+        const n = c.count | 0;
+        // A repeated cause gives its total, then the count, so "+15 (3 times)" cannot read as +15 each
+        const line = n > 1 ? `${sign}${Math.abs(c.amount)} (${n} times) ${c.reason}` : `${sign}${Math.abs(c.amount)} ${c.reason}`;
         return { amount: c.amount, reason: c.reason, count: c.count | 0, line };
     });
     return {
@@ -67,7 +70,7 @@ export function riteView({ trigger, data, tiers, atRite = [], wronged = 0, helpe
         because: below ? below.because : '',
         causes,
         unavailable: unavailable === true,
-        driftLine: Number.isFinite(d.drift) && d.drift > 0 ? R.drift : '',
+        driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `+${d.drift} ${R.drift}` : '',
         atRite: (Array.isArray(atRite) ? atRite : []).filter((n) => typeof n === 'string' && n).map((n) => fill(R.atRite, { name: n })),
         sentence: R.unmasked
     };
@@ -122,7 +125,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         card.appendChild(bar);
         const row = el('div', 'rite-tide-row');
         row.appendChild(el('span', 'rite-tide', view.tideLine));
-        if (view.tierLabel) row.appendChild(el('span', 'rite-tier', view.tierLabel));
+        // The tier is named once, on the Below line, not here as well
         card.appendChild(row);
     }
 
@@ -134,7 +137,6 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         const list = el('ul', 'rite-causes');
         for (const c of view.causes) {
             const li = el('li', 'rite-cause', c.line);
-            if (c.count > 1) li.appendChild(el('span', 'rite-cause-count', ` x${c.count}`));
             list.appendChild(li);
         }
         why.appendChild(list);
@@ -188,7 +190,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         let yes = false;
         try { yes = typeof confirm === 'function' ? await confirm(R.restartAsk, R.restartYes, '', { closeX: true }) : false; } catch (e) { yes = false; }
         if (yes && typeof onRestart === 'function') {
-            try { await onRestart(); } catch (e) { note.textContent = R.offline; }
+            try { await onRestart(); } catch (e) { note.textContent = R.restartFailed; }
         }
         if (open) setBusy(false);
     });

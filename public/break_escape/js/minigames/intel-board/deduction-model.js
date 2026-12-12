@@ -1008,9 +1008,11 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
     const counts = questActCounts(ded, g);
     const below = doomView && doomView.shown === true ? belowNowView({ level: doomView.level, tiers: ded.tiers, ...counts }) : null;
     const readyN = rows.filter((r) => r.state === 'ready').length;
+    const openN = rows.filter((r) => r.state === 'open').length;
     return {
-        heading: Q.heading, empty: Q.empty, rows, readyN,
-        summary: readyN ? fillString(Q.summaryReady, { n: readyN }) : Q.heading,
+        heading: Q.heading, empty: Q.empty, rows, readyN, openN,
+        // the phone fold shows only this line until opened: ready first, else how many are still open
+        summary: readyN ? fillString(Q.summaryReady, { n: readyN }) : openN ? fillString(Q.summaryOpen, { n: openN }) : Q.heading,
         gateLine: gate ? fillString(Q.gate, { n, k: gate }) : null,
         below,
         keyLines: [Q.keyOne, Q.keyTwo]

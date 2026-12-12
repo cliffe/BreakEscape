@@ -1001,11 +1001,9 @@ html .game-display-dialog {
 }
 .rite-bar-fill { height: 100%; background: #8a5fd0; }
 .rite-tide-row { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 10px; }
-.rite-tier { font-family: 'Press Start 2P', monospace; font-size: 11px; color: #ffd166; }
 .rite-heading { font-family: 'Press Start 2P', monospace; font-size: 10px; color: #9fb4a0; margin-bottom: 4px; }
 .rite-causes { list-style: none; margin: 0 0 4px; padding: 0; }
 .rite-cause { margin: 0; }
-.rite-cause-count { color: #9fb4a0; }
 .rite-line { margin: 2px 0; }
 .rite-drift, .rite-because { color: #9fb4a0; }
 .rite-below, .rite-here, .rite-why { margin-bottom: 10px; }

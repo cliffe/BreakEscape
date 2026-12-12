@@ -102,7 +102,7 @@ module BreakEscape
         entry['hearsay'] = {} unless entry['hearsay'].is_a?(Hash)
         entry['hearsay']['clue'] = card['clue']
         clue_label = clues[card['clue']].is_a?(Hash) ? clues[card['clue']]['label'] : nil
-        next unless clue_label.is_a?(String)
+        raise BreakEscape::DeductionDealer::BadRoleSets, "clue '#{card['clue']}' has no label" unless clue_label.is_a?(String)
 
         prefix = entry['label'].is_a?(String) && entry['label'].include?(': ') ? entry['label'].split(': ', 2).first : nil
         entry['label'] = prefix ? "#{prefix}: #{clue_label}" : clue_label

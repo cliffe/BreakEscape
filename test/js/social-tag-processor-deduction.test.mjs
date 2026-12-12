@@ -486,3 +486,47 @@ test('a reveal chat the player closes (X / Esc) is seen and she walks out; the l
     assert.equal(r.g.pq_ded_end_q_seen, true);
     assert.deepEqual(r.walked, ['ded_own_npc', 'ded_end_npc'], 'once');
 });
+
+test('the 4 s fallback walks her out without setting seen, so a reload replays the reveal', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    const t = fakeTimers();
+    try {
+        const { emitted, walked, g } = revealSetup('ded_fb_npc', 'ded_fb_q');
+        await applyActions([{ type: 'quest_reveal', npc: 'ded_fb_npc', quest: 'ded_fb_q' }]);
+        assert.deepEqual(emitted, ['quest_reveal:ded_fb_npc', 'quest_reveal']);
+        t.fire(); // nothing opened and nothing blocks: the fallback
+        assert.deepEqual(walked, ['ded_fb_npc']);
+        assert.notEqual(g.pq_ded_fb_q_seen, true);
+    } finally { t.restore(); }
+});
+
+test('a re-emit clears the onceOnly count for that member\'s reveal mapping only', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    const t = fakeTimers();
+    try {
+        revealSetup('ded_once_npc', 'ded_once_q');
+        window.npcManager.triggeredEvents = new Map([
+            ['ded_once_npc:quest_reveal:ded_once_npc:3', { count: 1, lastTime: 1 }],
+            ['ded_once_npc:minigame_completed:x:1', { count: 1, lastTime: 1 }],
+            ['ded_other:quest_reveal:ded_other:0', { count: 1, lastTime: 1 }]
+        ]);
+        await applyActions([{ type: 'quest_reveal', npc: 'ded_once_npc', quest: 'ded_once_q' }]);
+        assert.deepEqual([...window.npcManager.triggeredEvents.keys()].sort(),
+            ['ded_once_npc:minigame_completed:x:1', 'ded_other:quest_reveal:ded_other:0']);
+    } finally { t.restore(); }
+});
+
+test('a second quest_reveal for the same member while held adds no listeners and no second request', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    const t = fakeTimers();
+    try {
+        const { emitted } = revealSetup('ded_dup_npc', 'ded_dup_q');
+        let ons = 0;
+        const base = window.eventDispatcher.on;
+        window.eventDispatcher.on = (n, f) => { ons++; base(n, f); };
+        await applyActions([{ type: 'quest_reveal', npc: 'ded_dup_npc', quest: 'ded_dup_q' }]);
+        await applyActions([{ type: 'quest_reveal', npc: 'ded_dup_npc', quest: 'ded_dup_q' }]);
+        assert.equal(ons, 1);
+        assert.equal(emitted.length, 2, 'one emit pair, not two');
+    } finally { t.restore(); }
+});
