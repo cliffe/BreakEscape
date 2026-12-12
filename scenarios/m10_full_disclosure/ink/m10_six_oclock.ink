@@ -13,7 +13,7 @@ VAR fp_sofia_ko = false
 // ===========================================
 
 // File-locals (six_ prefix)
-VAR six_picks = 0          // walkabout picks used, three at most
+VAR six_picks = 0          // walkabout picks used (no cap; the hub empties as people are visited)
 VAR six_q = false          // Quintero visited
 VAR six_k = false          // Kowalczyk visited
 VAR six_o = false          // the officer sent back visited

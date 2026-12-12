@@ -52,15 +52,8 @@ test('m2: Arakawa\'s call no longer chains straight off the Netherton send-off',
     assert.match(last, /"delayMs": 4000/);
     assert.match(last, /"onceOnly": true/, 'the Arakawa call rings once (validator warning count)');
     assert.match(last, /"targetKnot": "gate"/);
-    // a mapping must not test the flag it sets: this one sets no global
-    assert.doesNotMatch(last, /setGlobal/);
-});
-
-test('m2: the breach call rings well after the door unlocks, not on top of the Arakawa call', () => {
-    const l = ERB.split('\n').find((x) => /global_variable_changed:breach_open/.test(x) && /"targetKnot": "breach_call"/.test(x));
-    assert.ok(l, 'breach_call mapping found');
-    const ms = Number(/"delayMs": (\d+)/.exec(l)[1]);
-    assert.ok(ms >= 10000, `delayMs ${ms}`);
+    // it sets only arakawa_call_queued (never tested by itself): pinned in the m3 queue test below
+    assert.doesNotMatch(last.split('"setGlobal"')[0], /arakawa_call_queued/);
 });
 
 test('m3: the briefing offers no filler choice before each answer', () => {
@@ -77,18 +70,55 @@ test('m3: the Ghost sale menu has no dead-end bargaining choices', () => {
     const GH = read('ink/m10_ghost_phone.json');
     const c = choicesAt(GH, 'selling');
     assert.deepEqual(c, ['You want your last job to be a hospital\'s worst day?', 'Sell it, then. I want to see who\'s buying.']);
-    assert.doesNotMatch(read('ink/m10_ghost_phone.ink'), /leaving fee/);
+    assert.match(read("ink/m10_ghost_phone.ink"), /leaving fee/, "the setup for the last-job choice is kept");
 });
 
-test('L2-1: the outer lock tells a failed PIN attempt where the digits come from', () => {
+test('L2-1: the outer lock answers a wrong PIN with where the digits come from (wrongPinHint, not an on-open lockedHint)', () => {
     const at = ERB.indexOf('"type": "room_m10_core"');
     assert.ok(at >= 0);
     const block = ERB.slice(at, ERB.indexOf('"npcs": [', at));
-    const m = /"lockedHint": "([^"]+)"/.exec(block);
-    assert.ok(m, 'core room carries a lockedHint');
+    assert.doesNotMatch(block, /"lockedHint"/, 'no hint drawn on the pad from open');
+    const m = /"wrongPinHint": "([^"]+)"/.exec(block);
+    assert.ok(m, 'core room carries a wrongPinHint');
     assert.match(m[1], /face plate/i);
+    assert.doesNotMatch(m[1], /which keys|pad shows/i, 'no claim about the pad (this lock is not dustable)');
     assert.ok(m[1].split(/\s+/).length <= 30, 'hint within the 30-word guide');
     assert.doesNotMatch(m[1], /\d{4}/, 'the hint never spells out a code');
+});
+
+test('L2-1: the engine carries wrongPinHint from the room to the door pad and the bootstrap filter', () => {
+    const doors = readFileSync(join(root, 'public/break_escape/js/systems/doors.js'), 'utf8');
+    assert.match(doors, /wrongPinHint: lockProps\.wrongPinHint \?\? connectedRoomData\?\.wrongPinHint/);
+    const pin = readFileSync(join(root, 'public/break_escape/js/minigames/pin/pin-minigame.js'), 'utf8');
+    assert.match(pin, /lk\?\.doorProperties\?\.wrongPinHint/);
+    const game = readFileSync(join(root, 'app/models/break_escape/game.rb'), 'utf8');
+    assert.match(game, /dustHint requiresSample wrongPinHint\]/);
+});
+
+test('m2: breach_call rings inside the shortest tunnel crossing, after HaX\'s door text and before the tripwire call', () => {
+    const line = ERB.split('\n').find((l) => /"targetKnot": "breach_call"/.test(l) && /global_variable_changed:breach_open/.test(l));
+    assert.ok(line);
+    const call = Number(/"delayMs": (\d+)/.exec(line)[1]);
+    const text = Number(/"sendTimedMessage": \{ "delay": (\d+)/.exec(ERB.split('\n').find((l) => /The blast door's unlocked/.test(l)))[1]);
+    assert.ok(call > text, `call ${call} after the door text ${text}`);
+    // Shortest crossing: open the door, ~280 px at 150 px/s (about 2 s), try the inner door, then tripwire_call 1.5 s later: about 4 s.
+    assert.ok(call <= 4000, `call ${call} ms is inside the 4 s the fastest tripwire call needs`);
+});
+
+test('m3: the Arakawa call queues once: the flag-1 arm sets arakawa_call_queued, the send-off and blast-door arms test it, the arm itself does not', () => {
+    const maps = npcMappings('arakawa_gate');
+    const arm = maps.find((l) => /global_variable_changed:flag1_submitted/.test(l));
+    assert.ok(arm);
+    assert.match(arm, /"setGlobal": \{ "arakawa_call_queued": true \}/);
+    assert.doesNotMatch(arm.split('"setGlobal"')[0], /arakawa_call_queued/, 'the arm does not test the flag it sets');
+    for (const ev of ['conversation_closed:director_netherton', 'door_unlock_attempt']) {
+        const l = maps.find((x) => x.includes(`"eventPattern": "${ev}"`) && /"targetKnot": "gate"/.test(x));
+        assert.ok(l, ev);
+        assert.match(l, /!globalVars\.arakawa_call_queued/, `${ev} arm tests the queued flag`);
+    }
+    const reload = maps.find((l) => /"eventPattern": "game_loaded"/.test(l) && /"targetKnot": "gate"/.test(l));
+    assert.doesNotMatch(reload, /arakawa_call_queued/, 'a reload empties the queue, so its arm must still fire');
+    assert.match(ERB, /"arakawa_call_queued": false/);
 });
 
 test('L2-2: the hall guard choice no longer cites a photo the player was never shown', () => {
@@ -154,4 +184,71 @@ test('L3-3: the cross-examination says which answers landed, once', () => {
 test('L3-1: close_the_backdoor still unlocks from flag 2 when the m07 channel is live (no change needed)', () => {
     assert.match(ERB, /global_variable_changed:flag2_submitted", "condition": "value === true && globalVars\.backdoor_channel_live === true", "onceOnly": true, "unlockTask": "close_the_backdoor"/);
     assert.match(ERB, /game_loaded", "condition": "globalVars\.flag2_submitted === true && globalVars\.backdoor_channel_live === true && !globalVars\.backdoor_closed", "unlockTask": "close_the_backdoor"/);
+});
+
+// ---- Restored from 4b112603d8 (blind part 3 minors): accusation gate, Abena, Tesseract, HaX first text, PIN slips ----
+const load = (n) => readFileSync(join(dir, 'ink', `m10_${n}.json`), 'utf8').replace(/^﻿/, '');
+function story(npc, knot, vars) {
+    const s = new Story(load(npc));
+    for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+    s.ChoosePathString(knot);
+    while (s.canContinue) s.Continue();
+    return s;
+}
+const texts = (s) => s.currentChoices.map((c) => c.text);
+const base = { whodunit_live: true, clue_door_log: true };
+
+for (const [npc, knot, re] of [
+    ['quintero', 'menu', /You're WREN/], ['malhotra', 'post', /You're WREN/], ['arakawa', 'menu', /You're WREN/],
+    ['vector', 'post', /You're WREN/], ['kowalczyk', 'menu', /You're WREN/], ['phone_agent0x99', 'support_hub', /I know who WREN is/],
+]) {
+    test(`${npc}: accusation needs the bench log`, () => {
+        const without = story(npc, knot, { ...base, clue_bench_log: false });
+        assert.ok(!texts(without).some((t) => re.test(t)), `offered without the bench log: ${texts(without)}`);
+        const withIt = story(npc, knot, { ...base, clue_bench_log: true });
+        assert.ok(texts(withIt).some((t) => re.test(t)), `not offered with both logs: ${texts(withIt)}`);
+    });
+}
+
+test('phantom: accusation needs the bench log', () => {
+    const s = story('phantom', 'post', { ...base, pha_list_heard: true, clue_bench_log: true });
+    assert.ok(texts(s).some((t) => /You're WREN/.test(t)));
+    const n = story('phantom', 'post', { ...base, pha_list_heard: true, clue_bench_log: false });
+    assert.ok(!texts(n).some((t) => /You're WREN/.test(t)));
+});
+
+test('asante: after Wendell\'s call the corrected model earns one answer', () => {
+    const s = story('asante', 'hall', { server_hall_warned: true, margin_note_read: true });
+    const i = texts(s).findIndex((t) => /corrected figures/.test(t));
+    assert.ok(i >= 0, texts(s).join(' | '));
+    s.ChooseChoiceIndex(i);
+    const lines = [];
+    while (s.canContinue) lines.push(s.Continue());
+    assert.ok(lines.some((l) => /Then you've read them/.test(l)));
+    assert.equal(s.variablesState.asante_confirmed_sheet, true);
+    assert.ok(!texts(s).some((t) => /corrected figures/.test(t)), 'offered once');
+    assert.ok(texts(s).some((t) => /Suit yourself/.test(t)));
+    const none = story('asante', 'hall', { server_hall_warned: true, margin_note_read: false });
+    assert.ok(!texts(none).some((t) => /corrected figures/.test(t)));
+});
+
+test('tesseract: the loose-end line names the bench log when only that is missing', () => {
+    const s = new Story(load('tesseract'));
+    s.variablesState.whodunit_live = true; s.variablesState.clue_door_log = true; s.variablesState.clue_bench_log = false;
+    s.variablesState.casualty_sheet_read = true;
+    s.ChoosePathString('start');
+    const out = [];
+    for (let k = 0; k < 40 && (s.canContinue || s.currentChoices.length); k++) {
+        if (s.canContinue) out.push(s.Continue()); else break;
+    }
+    assert.ok(!out.some((l) => /We never read the office's door log/.test(l)));
+});
+
+test('scenario: HaX first text names the hub; both PIN locks have a readable code in the world', () => {
+    assert.match(ERB, /Get me their monitoring\. If you're stuck, open this chat and pick from my list\./);
+    for (const [id, pin] of [['keypad_reset_slip', 'cupboard_pin'], ['lock_maintenance_slip', 'outer_lock_pin']]) {
+        const m = ERB.match(new RegExp(`"id": "${id}"[\\s\\S]{0,700}?"text": "[^"]*<%= ${pin} %>`));
+        assert.ok(m, `${id} carries ${pin}`);
+        assert.match(ERB.slice(ERB.indexOf(`"id": "${id}"`), ERB.indexOf(`"id": "${id}"`) + 400), /"takeable": true,\s*"readable": true/);
+    }
 });

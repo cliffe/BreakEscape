@@ -6,8 +6,6 @@ INCLUDE m10_carryover_vars.ink
 // The contact speaks with no prefix; HaX on the line is a second speaker.
 // Every branch's last choice writes ghost_call_done.
 
-VAR ghost_l_money = false    // the money miss has been tried
-VAR ghost_l_threat = false   // the threat miss has been tried
 VAR ghost_l_owned = false    // broken branch: the player has owned the broken deal
 
 === start ===
@@ -106,6 +104,7 @@ You turned me down. Why?
     You don't know me. Better that way.
 }
 Two hours' head start on everything in that bunker. Five buyers. One of them wants the hospitals.
+It's my leaving fee. After tonight there's nobody here to find.
 agent_0x99: If it sells, the release console can kill that share. It only does one.
 -> selling_menu
 

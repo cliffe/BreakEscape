@@ -145,8 +145,9 @@ Director Magnus Netherton: Full disclosure is one researcher, one flaw, publishe
 }
 agent_0x99: The door will open for 0x00, he says. We should take our time getting there.
 + [It's a trap.]
-    Director Magnus Netherton: Very probably. We are going in anyway, because the alternative is six o'clock.
-- Director Magnus Netherton: The handbook has a chapter on raids by invitation. It is one page long. It says don't.
++ [He wants me in there.]
+- Director Magnus Netherton: Very probably. We are going in anyway, because the alternative is six o'clock.
+Director Magnus Netherton: The handbook has a chapter on raids by invitation. It is one page long. It says don't.
 -> briefing_objection
 
 // C1 (MC §4), a stance written on the pick.
@@ -224,8 +225,9 @@ Narrator: Netherton and HaX walk you to the van end. Through the open door the t
     Director Magnus Netherton: The ledger, once more, out of their hearing. One of this team. Placed eleven years ago.
 }
 + [Do we know who?]
-    Director Magnus Netherton: No. And if I bench four agents to find out, WREN knows we know.
-- Director Magnus Netherton: I will say nothing to them, and neither will you.
++ [Then we bench the team?]
+- Director Magnus Netherton: No. And if I bench four agents to find out, WREN knows we know.
+Director Magnus Netherton: I will say nothing to them, and neither will you.
 Director Magnus Netherton: Whoever it is wants the same room you do. Find them before you get there.
 {m09_recruiter_offer == "named":
     Director Magnus Netherton: The Recruiter's tape gives our people by codename. The names were in her head.
