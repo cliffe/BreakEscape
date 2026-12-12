@@ -1114,6 +1114,8 @@ export class PasswordMinigame extends MinigameScene {
         tagText('.password-info p', 'password-info-text');
         // The route line goes in as plain text, never markup
         if (routeInfo) this.gameContainer.querySelectorAll('[data-route-info]').forEach((n) => { n.textContent = routeInfo; });
+        // A sync that holds or fades the object changes the line with the screen open (MCI J3)
+        if (routeInfo) this.params.routeInfoBind?.(this.gameContainer);
         tagText('.password-input-container label', 'password-field-label');
 
         // Get references to important elements
@@ -1641,6 +1643,7 @@ export class PasswordMinigame extends MinigameScene {
         // way). Mid-flow cleanup() calls (lockout, accepted, wrong password) leave the screen up
         // with a message, so the snap and pc-view stay; both releases are idempotent
         if (this._ending) {
+            this.gameContainer?.__routeInfoOff?.(); // J3 R1 M2: end the live route-line watch (a mid-flow cleanup keeps the screen, and re-binds)
             this.stopFrameSnap?.();
             this.pcMonitor?.destroy?.();
         }
@@ -1726,7 +1729,10 @@ export class PasswordMinigame extends MinigameScene {
                 ` : ''}
             </div>
         `;
-        if (typeof this.params.routeInfo === 'string' && this.params.routeInfo) this.gameContainer.querySelectorAll('[data-route-info]').forEach((n) => { n.textContent = this.params.routeInfo; });
+        if (typeof this.params.routeInfo === 'string' && this.params.routeInfo) {
+            this.gameContainer.querySelectorAll('[data-route-info]').forEach((n) => { n.textContent = this.params.routeInfo; });
+            this.params.routeInfoBind?.(this.gameContainer);
+        }
 
         this.usernameField = this.gameContainer.querySelector('#signin-username');
         this.passwordField = this.gameContainer.querySelector('#password-field');

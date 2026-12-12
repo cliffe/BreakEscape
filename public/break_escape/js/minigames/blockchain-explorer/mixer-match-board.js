@@ -89,7 +89,21 @@ export class MixerMatchBoard {
                 }
             }
         }
-        if (!this.traced) this.selected = this.deposits[0]?.id ?? null;
+        else {
+            // Not traced yet: restore each link the player already made from its onMatched global
+            // (small per-deposit deltas, so a reload does not reset the count to 0/N).
+            for (const d of requiredDeposits(this.deposits)) {
+                const g = (this.stateWrites.onMatched || {})[d.id];
+                if (!g || !readGlobal(g)) continue;
+                const c = candidatesFor(d, this.withdrawals, this.mixer);
+                if (c.length === 1 && !this.matchedBy(c[0])) this.matches[d.id] = c[0];
+            }
+            if (this.allMatched() && this.skipFinalTrace) {
+                this.traced = true;
+                if (this.stateWrites.onTraced) writeGlobal(this.stateWrites.onTraced, true);
+            }
+        }
+        if (!this.traced) this.selected = this.nextUnmatched() ?? this.deposits[0]?.id ?? null;
         this.render();
     }
 

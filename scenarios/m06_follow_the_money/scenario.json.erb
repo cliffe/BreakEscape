@@ -50,7 +50,7 @@ require 'json'
 # ----------------------------------------------------------------------------
 
 # Password hint lives OUTSIDE the server room it opens (checkpoint noticeboard)
-password_hint_note = "HASHCHAIN IT: NEW STARTER CHECKLIST\n(Rev. January 2025)\n\nStep 4: Door controller passphrases\n\nEvery restricted-area controller uses the house convention:\n  <crypto term, lowercase> + <current year>\n\nThe server room controller was last rotated when this checklist\nwas written, and still follows the convention. The term is whichever one Dr. Volkova's\naudit finds staff pick most. It is the obvious one. It is always the\nobvious one, because nobody wants to be locked out at 3am.\n\n(IT has been asked four times to stop doing this. IT has declined.)\n\nStep 5: If you are locked out, do NOT call the CTO. She has opinions."
+password_hint_note = "HASHCHAIN IT: NEW STARTER CHECKLIST\n(Rev. January 2025)\n\nStep 4: Door controller passphrases\n\nEvery restricted-area controller uses the house convention:\n  <crypto term, lowercase> + <four-digit year of this revision>\n\n(The \"year of this revision\" is the year in the Rev. line at the top. The\nconvention was set that year and nobody has rolled it forward.)\n\nThe server room controller was last rotated when this checklist\nwas written, and still follows the convention. The term is whichever one Dr. Volkova's\naudit finds staff pick most. It is the obvious one. It is always the\nobvious one, because nobody wants to be locked out at 3am.\n\n(IT has been asked four times to stop doing this. IT has declined.)\n\nStep 5: If you are locked out, do NOT call the CTO. She has opinions."
 
 # PASS 4 fix 1: the follow-the-money puzzle. Priya's write-up has what went
 # INTO the mixer (amount + time); the transaction server has what came OUT
@@ -111,7 +111,7 @@ mixer_board = {
   ],
   "withdrawals" => settlement_credits.each_with_index.map { |(t, s, a), i| { "id" => "cr_#{i + 1}", "slot" => s, "amount" => a, "time" => t } },
   "completionText" => "All three ENTROPY deposits come out of the mixer as credits to cold slot #{fund_slot}. Open that slot on the custody console in this room.",
-  "stateWrites" => { "onTraced" => "traced_fund_slot", "onOpen" => ["read_settlement_log"] }
+  "stateWrites" => { "onTraced" => "traced_fund_slot", "onOpen" => ["read_settlement_log"], "onMatched" => { "dep_ransom" => "tracer_matched_ransom", "dep_zeroday" => "tracer_matched_zeroday", "dep_social" => "tracer_matched_social" } }
 }
 
 architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTODY: cold slot #{fund_slot} (1ARCHITECT9FUND)\nAUTHORISED: Satoshi's Ghost (Crypto Anarchists), for The Architect\n\nAdvances paid (4 August): $3.2M\nBalance pending: $12.8M USD (BTC equivalent)\nRelease: pre-signed by Satoshi's Ghost. Goes out on its own in 72 hours unless the wallet is moved first.\n\nPER CELL (advance paid / balance pending):\n- Critical Mass: $0.8M / $3.2M. Pacific Northwest grid control\n- Ghost Protocol: $0.4M / $1.5M. Operation Fracture (election data centre)\n- Social Fabric: $0.5M / $2.1M. Operation Fracture, with Ghost Protocol\n- Supply Chain Saboteurs: $0.3M / $1.3M. Operation Trojan Horse\n- Digital Vanguard: $0.5M / $1.9M. Operation Meltdown (hospitals)\n- Zero Day Syndicate: $0.7M / $2.8M. Operation Meltdown, ordnance\n\nOPERATION: The Architect's Masterpiece\nCOORDINATOR: The Architect\n\nSuccess probability: 94%\nProjected casualties (cells' own estimates, all operations): 350-600"
@@ -769,6 +769,9 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     "irina_confirmed_slot": false,
     "read_settlement_log": false,
     "traced_fund_slot": false,
+    "tracer_matched_ransom": false,
+    "tracer_matched_zeroday": false,
+    "tracer_matched_social": false,
     "entered_data_center": false,
 
     "flag1_submitted": false,
@@ -826,7 +829,6 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     "irina_trust": 0,
     "asked_research": false,
     "asked_paperwork": false,
-    "asked_passwords": false,
     "given_time": false,
     "badge_discussion": false,
     "shown_casualties": false,
@@ -1760,6 +1762,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
         {
           "type": "notes",
           "id": "hashchain_brochure",
+          "_comment": "Blind-playtest minor m2: the auto spot (141,66) was on the far side of the desk top; the desk body stops the player about 33 px short, just out of the 32 px reach, so a tap from the desk front said \"Can't reach it from here.\". Pinned to the near edge of the desk top (tile 4.4, 2.5 = 141,80 px).",
+          "position": { "x": 4.4, "y": 2.5 },
           "name": "HashChain Exchange Brochure",
           "takeable": true,
           "readable": true,
