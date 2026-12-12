@@ -523,5 +523,14 @@ module BreakEscape
       assert_shape('helpdesk.granted_password', ask(game: other))
       assert_shape('helpdesk.granted_mfa', ask(game: other, what: 'mfa'))
     end
+
+    test 'reset_mail_global_names_in tolerates any shape of social, mailClient and accounts' do
+      [nil, 'x', [], { 'social' => [] }, { 'social' => { 'mailClient' => [] } }, { 'social' => { 'mailClient' => 'x' } },
+       { 'social' => { 'mailClient' => { 'accounts' => 'x' } } }, { 'social' => { 'mailClient' => { 'accounts' => ['x', nil] } } }].each do |data|
+        assert_equal [], Game.reset_mail_global_names_in(data), data.inspect
+      end
+      ok = { 'social' => { 'mailClient' => { 'accounts' => [{ 'unlockedByReset' => 'sam', 'unlockedBy' => 'sam_found' }] } } }
+      assert_equal ['sam_found'], Game.reset_mail_global_names_in(ok)
+    end
   end
 end

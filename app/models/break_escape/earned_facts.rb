@@ -72,6 +72,9 @@ module BreakEscape
       social['intelFacts'].each_value { |e| BreakEscape::DeductionRoutes.strip_debrief_text!(e) }
       earned = earned_fact_ids
       (award_source_fact_ids - earned).each { |f| social['intelFacts'].delete(f) }
+      # Personal quests slice 3 (M1): a dealt hearsay card's fact carries the dealt side in its text, label and clue, so it
+      # ships only once earned (ink #grant_fact), like a cell. Without roleSets nothing changes (the lodge's facts stay).
+      (dealt_hearsay_fact_ids - earned).each { |f| social['intelFacts'].delete(f) }
     end
 
     # The author-note-free entries (id => entry) of the given fact ids that the player has earned,
@@ -93,6 +96,14 @@ module BreakEscape
     end
 
     private
+
+    # The ids of the hearsay cards of a dealt case (roleSets). Empty for every other scenario.
+    def dealt_hearsay_fact_ids
+      rs = scenario_data.is_a?(Hash) ? BreakEscape::DeductionDealer.role_sets_hash(scenario_data) : nil
+      return [] unless rs && rs['hearsay'].is_a?(Array)
+
+      rs['hearsay'].filter_map { |c| c['id'] if c.is_a?(Hash) && c['id'].is_a?(String) }
+    end
 
     # Every fact id named by any revealsFacts or by a flagRewards grant_fact (or, in a case, grant_facts), anywhere in the
     # scenario (rooms, NPC holdings, stations, containers, start items).

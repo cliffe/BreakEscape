@@ -1,0 +1,334 @@
+require 'test_helper'
+require_relative '../../support/deduction_case_scenario'
+
+# Personal quests slice 4 (plan 1.2 to 1.4, 4.2 and 10 row 4): POST deduction/quest on test_pq_quests, dealt as fixture A
+# (ded_pq_vale is the cultist, ded_pq_ross and ded_pq_nkem are innocent).
+module BreakEscape
+  class DeductionQuestTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+
+    PATH = Engine.root.join('scenarios/test_pq_quests/scenario.json.erb')
+    VALE = 'ded_pq_vale'.freeze
+    ROSS = 'ded_pq_ross'.freeze
+    NKEM = 'ded_pq_nkem'.freeze
+    ITEM = ->(id) { { 'id' => id, 'type' => id, 'name' => id, 'scenarioData' => { 'id' => id, 'type' => id } } }
+    # Both steps of each member quest, as server state
+    READY = {
+      VALE => { 'signedInPcs' => ['pq_laptop'], 'unlockedObjects' => ['pq_case'] },
+      ROSS => { 'globalVariables' => { 'pq_ross_talked' => true }, 'inventory' => [ITEM.call('pq_ross_key')] },
+      NKEM => { 'logsRead' => ['pq_door_log'], 'unlockedObjects' => ['pq_tablet'] }
+    }.freeze
+
+    setup do
+      @player = break_escape_demo_users(:test_user)
+      PlayerPreference.find_or_create_by!(player: @player) do |pref|
+        pref.selected_sprite = 'female_hacker_hood_v2'
+        pref.in_game_name    = 'TestAgent'
+      end
+    end
+
+    def scenario(fixture: 'A', mutate: nil)
+      data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(PATH)))
+      game = Game.new(scenario_data: data)
+      game.deal_deduction_case!(seed: nil, fixture: fixture)
+      s = game.scenario_data
+      mutate&.call(s['social']['deduction'], s)
+      s
+    end
+
+    # state is merged shallowly; the READY entries and extra are folded together first.
+    def game_for(ready: [], extra: {}, **opts)
+      state = { 'encounteredNPCs' => [VALE, ROSS, NKEM, 'ded_pq_handler'], 'inventory' => [] }
+      (ready + [extra]).each do |h|
+        h.each do |k, v|
+          state[k] = v.is_a?(Array) ? Array(state[k]) + v : (state[k] || {}).merge(v) if v.is_a?(Array) || v.is_a?(Hash)
+        end
+      end
+      DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, state: state, scenario: scenario(**opts))
+    end
+
+    def quest(game, who)
+      post deduction_quest_game_url(game), params: { suspect: who }, as: :json
+      response.parsed_body
+    end
+
+    def globals(game)
+      game.reload.player_state['globalVariables']
+    end
+
+    test 'step reads tick from the server records, and untick without them' do
+      game = game_for
+      assert_equal [false, false], game.deduction_quest_steps(VALE)
+      game.player_state['signedInPcs'] = ['pq_laptop']
+      assert_equal [true, false], game.deduction_quest_steps(VALE)
+      game.player_state['unlockedObjects'] = ['pq_case']
+      assert_equal [true, true], game.deduction_quest_steps(VALE)
+      game.player_state['signedInPcs'] = []
+      assert_equal [false, true], game.deduction_quest_steps(VALE)
+    end
+
+    test 'every evidence kind reads its own record' do
+      game = game_for
+      kinds = { 'signed_in' => ['signedInPcs', ['x1']], 'unlocked' => ['unlockedObjects', ['x1']],
+                'cracked' => ['crackedAccounts', ['x1']], 'log_read' => ['logsRead', ['x1']],
+                'helpdesk_reset' => ['accountResets', { 'x1' => { 'password' => true } }],
+                'capture' => ['seCaptures', { 'x1' => { 'targetId' => 'x1', 'proven' => true } }],
+                'held' => ['inventory', [ITEM.call('x1')]] }
+      kinds.each do |kind, (key, value)|
+        step = { 'kind' => kind, 'id' => 'x1' }
+        assert_not game.deduction_quest_step_ticked?(step), "#{kind} before"
+        game.player_state[key] = value
+        assert game.deduction_quest_step_ticked?(step), "#{kind} after"
+      end
+      game.player_state['globalVariables']['x1'] = true
+      assert game.deduction_quest_step_ticked?('kind' => 'talked', 'id' => 'x1')
+      assert_not game.deduction_quest_step_ticked?('kind' => 'nonsense', 'id' => 'x1')
+    end
+
+    test 'refusals: no case, no quest, not offered, steps, item, closed' do
+      game = game_for
+      assert_equal 'no quest', quest(game, 'nobody')['error']
+      assert_response :unprocessable_entity
+      assert_equal 'steps', quest(game, ROSS)['error']
+      ready = game_for(ready: [READY[ROSS]], extra: { 'inventory' => [] })
+      assert_equal 'item not held', quest(ready, ROSS)['error']
+      unmet = game_for(ready: [READY[ROSS]], extra: { 'encounteredNPCs' => [] })
+      unmet.player_state['encounteredNPCs'] = []
+      unmet.save!
+      assert_equal 'not offered', quest(unmet, ROSS)['error']
+      closed = game_for(ready: [READY[ROSS]], extra: { 'inventory' => [ITEM.call('pq_stick')], 'deduction' => { 'v' => 1, 'earned' => [], 'closed' => true } })
+      assert_equal 'case closed', quest(closed, ROSS)['error']
+      assert_nil game.reload.player_state.dig('deduction', 'quests')
+      plain = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: DeductionCaseScenario.scenario)
+      assert_equal 'no case', quest(plain, ROSS)['error']
+      assert_response :not_found
+    end
+
+    test 'the refusals read the same for the cultist and an innocent' do
+      a = game_for(ready: [READY[VALE]])
+      b = game_for(ready: [READY[ROSS]])
+      assert_equal quest(a, VALE).except('case'), quest(b, ROSS).except('case')
+    end
+
+    def handed(who, items)
+      game_for(ready: [READY[who]], extra: { 'inventory' => items.map { |i| ITEM.call(i) } })
+    end
+
+    test 'an innocent hand-in earns four cells, pays the reward and does not reveal' do
+      game = handed(ROSS, ['pq_stick'])
+      body = quest(game, ROSS)
+      assert_response :ok
+      assert_equal 4, body['facts'].size
+      g = globals(game)
+      assert_equal true, g['pq_ded_pq_ross_handed']
+      assert_equal true, g['pq_ded_pq_ross_tool']
+      assert_nil g['pq_ded_pq_ross_revealed']
+      assert_equal 1, g['pq_gate_count']
+      assert_equal true, g['pq_seal'] # gate 1 in this scenario
+      types = body['effects'].flat_map { |e| e['actions'].map { |a| a['type'] } }
+      assert_includes types, 'remove_item'
+      assert_not_includes types, 'quest_reveal'
+    end
+
+    test 'the cultist hand-in reveals, and only the cultist' do
+      game = handed(VALE, ['pq_slides'])
+      body = quest(game, VALE)
+      assert_response :ok
+      types = body['effects'].flat_map { |e| e['actions'].map { |a| a['type'] } }
+      assert_includes types, 'quest_reveal'
+      # the browser sets pq_<quest>_seen when its reveal chat is closed early, so the action names the quest
+      reveal = body['effects'].flat_map { |e| e['actions'] }.find { |a| a['type'] == 'quest_reveal' }
+      assert_equal VALE, reveal['quest']
+      assert_equal true, globals(game)['pq_ded_pq_vale_revealed']
+      assert_equal 0, globals(game)['pq_gate_count']
+      assert_nil globals(game)['pq_seal']
+    end
+
+    test 'a repeat hand-in replays and runs nothing twice' do
+      game = handed(ROSS, ['pq_stick'])
+      quest(game, ROSS)
+      saved = game.reload.player_state.deep_dup
+      again = quest(game, ROSS)
+      assert_response :ok
+      assert_equal 4, again['facts'].size
+      assert_equal saved['deduction']['quests'], game.reload.player_state['deduction']['quests']
+      assert_equal 1, game.player_state['deduction']['quests'].size
+    end
+
+    # B2: a repeated POST answers 200 but adds no tide, grants no reward and removes nothing twice
+    test 'a repeat hand-in adds no tide and grants no reward twice, for both roles' do
+      [[ROSS, 'pq_stick'], [VALE, 'pq_slides']].each do |who, item|
+        game = handed(who, [item])
+        quest(game, who)
+        before = game.reload.player_state.slice('doom', 'deduction', 'inventory', 'globalVariables').deep_dup
+        level = Game.new(scenario_data: game.scenario_data, player_state: game.player_state).doom_level
+        2.times do
+          again = quest(game, who)
+          assert_response :ok
+          assert_equal 4, again['facts'].size
+        end
+        after = game.reload.player_state
+        assert_equal before['doom'], after['doom'], "#{who}: the doom record is untouched"
+        assert_equal level, Game.new(scenario_data: game.scenario_data, player_state: after).doom_level
+        assert_equal before['deduction']['quests'], after['deduction']['quests']
+        assert_equal before['inventory'], after['inventory'], "#{who}: nothing removed or given again"
+        assert_equal before['globalVariables'].except('ded_ran:q:' + who), after['globalVariables'].except('ded_ran:q:' + who)
+      end
+    end
+
+    test 'the browser never gets a per-member doom source id in the recent tide entries' do
+      game = handed(VALE, ['pq_slides'])
+      body = quest(game, VALE)
+      assert body.dig('doom', 'recent').nil? || body['doom']['recent'].none? { |e| e.key?('source') }
+      recent = bootstrap(game).dig('savedDoom', 'recent')
+      assert recent.present?, 'the reveal rose the tide'
+      assert recent.none? { |e| e.key?('source') }, 'no server-only source id ships'
+      assert_equal 20, recent.last['amount']
+      assert_equal "revealed_#{VALE}", game.reload.player_state['doom']['recent'].last['source'], 'the stored record keeps its source'
+    end
+
+    def bootstrap(game)
+      get scenario_game_url(game), as: :json
+      assert_response :success
+      response.parsed_body
+    end
+
+    # B1: the reveal is pending in the bootstrap until the browser marks it run, then it is gone and the member
+    # is hidden for good by the server's own record (no reliance on the browser's visibility sync).
+    test 'a pending reveal is in the bootstrap until acknowledged, then the cultist stays gone' do
+      game = handed(VALE, ['pq_slides'])
+      quest(game, VALE)
+      b = bootstrap(game)
+      pending = b['deductionEffects'].select { |e| e['token'] == "q:#{VALE}" }
+      assert_equal 1, pending.size, 'the pending reveal replays on a reload'
+      assert_includes pending.first['actions'].map { |a| a['type'] }, 'quest_reveal'
+      assert_equal VALE, pending.first['actions'].find { |a| a['type'] == 'quest_reveal' }['quest'], 'the replay names its quest too'
+      assert_not b.fetch('savedNpcVisibility', {}).key?(VALE), 'the member is still in the hall while the reveal is pending'
+
+      # the browser marks the effect run when the forced chat STARTS: a reload mid-chat still replays the monologue
+      game.reload
+      game.player_state['globalVariables']["ded_ran:q:#{VALE}"] = true
+      game.save!
+      b = bootstrap(game)
+      assert_equal 1, b['deductionEffects'].count { |e| e['token'] == "q:#{VALE}" }, 'mid-chat reload replays the reveal'
+      assert_not b.fetch('savedGlobalVariables', {}).key?("ded_ran:q:#{VALE}"), 'the run mark is withheld so the browser replays'
+      assert_not b.fetch('savedNpcVisibility', {}).key?(VALE), 'the member stays until the chat finished'
+      quest(game, ROSS) # any deduction request prunes run effects: the unfinished reveal must survive it
+      assert_equal 1, game.reload.player_state['deduction']['effects'].count { |e| e['token'] == "q:#{VALE}" }
+
+      # the chat's last line sets pq_<s>_seen: now the reveal is done
+      game.player_state['globalVariables']["pq_#{VALE}_seen"] = true
+      game.save!
+      b = bootstrap(game)
+      assert_empty b['deductionEffects'].select { |e| e['token'] == "q:#{VALE}" }, 'no replay once the reveal was seen'
+      assert_equal false, b['savedNpcVisibility'][VALE], 'the departure is server-backed'
+    end
+
+    test 'an innocent hand-in never hides the member, whatever the browser marks' do
+      game = handed(ROSS, ['pq_stick'])
+      quest(game, ROSS)
+      game.reload
+      game.player_state['globalVariables']["ded_ran:q:#{ROSS}"] = true
+      game.save!
+      assert_not bootstrap(game).fetch('savedNpcVisibility', {}).key?(ROSS)
+    end
+
+    test 'the doom source of each role lands with its own sign' do
+      ross = handed(ROSS, ['pq_stick'])
+      quest(ross, ROSS)
+      vale = handed(VALE, ['pq_slides'])
+      quest(vale, VALE)
+      down = ross.reload.player_state['doom']
+      up = vale.reload.player_state['doom']
+      assert down && up, 'doom records exist'
+      assert_operator Game.new(scenario_data: ross.scenario_data, player_state: ross.player_state).doom_level.to_i,
+                      :<=, Game.new(scenario_data: vale.scenario_data, player_state: vale.player_state).doom_level.to_i
+    end
+
+    test 'staff hand-in earns no cells, pays its reward and counts to nothing' do
+      game = game_for(extra: { 'globalVariables' => { 'pq_briefed' => true }, 'inventory' => [ITEM.call('player_phone')] })
+      body = quest(game, 'ded_pq_handler')
+      assert_response :ok
+      assert_equal({}, body['facts'])
+      assert_equal true, globals(game)['pq_ded_pq_handler_handed']
+      assert_nil globals(game)['pq_ded_pq_handler_revealed']
+    end
+
+    test 'handInCap: nil is no cap, 2 refuses the third member hand-in with the same body for both roles' do
+      cap = ->(d, _s) { d['roleSets']['rules']['handInCap'] = 2 }
+      states = READY.values.reduce({}) { |m, h| m.merge(h) { |_, a, b| a.is_a?(Array) ? a + b : a.merge(b) } }
+      items = %w[pq_slides pq_stick pq_trace].map { |i| ITEM.call(i) } + states['inventory']
+      game = game_for(extra: states.merge('inventory' => items), mutate: cap)
+      assert_nil quest(game, ROSS)['error']
+      assert_nil quest(game, NKEM)['error']
+      body = quest(game, VALE)
+      assert_equal 'cap', body['error']
+      assert_equal 2, game.reload.player_state['deduction']['quests'].size
+      open_game = game_for(extra: states.merge('inventory' => items))
+      [ROSS, NKEM, VALE].each { |m| assert_nil quest(open_game, m)['error'], m }
+    end
+
+    test 'the seal needs the second innocent when the gate is 2' do
+      states = READY.values.reduce({}) { |m, h| m.merge(h) { |_, a, b| a.is_a?(Array) ? a + b : a.merge(b) } }
+      items = %w[pq_slides pq_stick pq_trace].map { |i| ITEM.call(i) } + states['inventory']
+      game = game_for(extra: states.merge('inventory' => items), mutate: ->(d, _s) { d['gate'] = 2 })
+      quest(game, ROSS)
+      assert_equal 1, globals(game)['pq_gate_count']
+      assert_nil globals(game)['pq_seal']
+      quest(game, VALE)
+      assert_nil globals(game)['pq_seal']
+      quest(game, NKEM)
+      assert_equal 2, globals(game)['pq_gate_count']
+      assert_equal true, globals(game)['pq_seal']
+    end
+
+    test 'pq globals are server-owned: a forged sync does not set them' do
+      game = game_for
+      %w[pq_ded_pq_vale_revealed pq_ded_pq_ross_handed pq_gate_count pq_seal].each do |name|
+        assert game.server_deduction_global_names.include?(name), name
+        assert game.server_owned_global_name?(name), name
+      end
+    end
+
+    test 'the public view carries only the whitelisted quest keys' do
+      game = game_for
+      view = game.deduction_public_view(game.deduction_config)
+      assert_equal [VALE, ROSS, NKEM, 'ded_pq_handler'].sort, view['quests'].keys.sort
+      view['quests'].each_value { |q| assert_empty q.keys - DeductionCase::PUBLIC_QUEST_KEYS }
+      %w[steps cells reward onReveal countsToGate].each { |k| assert_not_includes view.to_json, "\"#{k}\"", k }
+      assert_not_includes view.to_json, 'quest_reveal'
+    end
+
+    test 'favour stays unchanged for a case without quests' do
+      s = DeductionCaseScenario.scenario
+      assert_nil s.dig('social', 'deduction', 'quests')
+      game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: s)
+      post deduction_quest_game_url(game), params: { suspect: 'ded_a' }, as: :json
+      assert_response :not_found
+      assert_not game.deduction_client_case.key?('quests')
+    end
+
+    test 'the doom source amounts equal roleSets.tide, so a retune cannot drift' do
+      s = scenario
+      tide = s.dig('social', 'deduction', 'roleSets', 'tide')
+      sources = s.dig('doom', 'sources')
+      [VALE, ROSS, NKEM].each do |m|
+        assert_equal tide['reveal'], sources.dig("revealed_#{m}", 'amount'), "revealed_#{m}"
+        assert_equal tide['help'], sources.dig("helped_#{m}", 'amount'), "helped_#{m}"
+      end
+      assert_equal tide['staff'], sources.dig('helped_ded_pq_handler', 'amount')
+    end
+
+    test 'every quest source an action names exists in doom.sources, and each quest_reveal npc has its replay mapping as a chat' do
+      s = scenario
+      named = s['social']['deduction']['quests'].values.flat_map { |q| Array(q['reward']) + Array(q['onReveal']) }
+                                             .select { |a| a['type'] == 'doom_add' }.map { |a| a['source'] }
+      assert_empty named - s['doom']['sources'].keys
+      npcs = s['rooms'].values.flat_map { |r| Array(r['npcs']) }.to_h { |n| [n['id'], n] }
+      [VALE, ROSS, NKEM].each do |m|
+        map = npcs[m]['eventMappings'].find { |e| e['eventPattern'] == "quest_reveal:#{m}" }
+        assert_equal 'person-chat', map['conversationMode'], "#{m} replay opens a chat, not a bark"
+      end
+    end
+  end
+end

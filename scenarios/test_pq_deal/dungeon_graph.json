@@ -1,0 +1,54 @@
+{
+  "scenario": "test_pq_deal",
+  "start_room": "pq_hall",
+  "nodes": [
+    {
+      "id": "door_pq_archive",
+      "label": "Archive<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "pq_archive",
+      "label": "Archive",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "pq_hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "log_pq_door_log",
+      "label": "Door controller<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_pq_door_terminal",
+      "label": "Door log PC<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_pq_archive",
+      "to": "pq_archive",
+      "soft": false
+    },
+    {
+      "from": "pq_hall",
+      "to": "reader_pq_door_terminal",
+      "soft": false
+    },
+    {
+      "from": "log_pq_door_log",
+      "to": "reader_pq_door_terminal",
+      "soft": true,
+      "undirected": true
+    }
+  ]
+}

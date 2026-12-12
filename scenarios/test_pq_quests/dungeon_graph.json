@@ -1,0 +1,92 @@
+{
+  "scenario": "test_pq_quests",
+  "start_room": "pq_hall",
+  "nodes": [
+    {
+      "id": "door_pq_archive",
+      "label": "Archive<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "pq_archive",
+      "label": "Archive",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_pq_laptop",
+      "label": "Ada's laptop<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_pq_case",
+      "label": "Slide case<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_ded_pq_vale",
+      "label": "Ada Vale sign-in<br/>(avale)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "pq_hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "log_pq_door_log",
+      "label": "Door controller<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_pq_door_terminal",
+      "label": "Door log PC<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_pq_archive",
+      "to": "pq_archive",
+      "soft": false
+    },
+    {
+      "from": "pq_hall",
+      "to": "lock_pq_laptop",
+      "soft": false
+    },
+    {
+      "from": "pq_hall",
+      "to": "lock_pq_case",
+      "soft": false
+    },
+    {
+      "from": "pq_hall",
+      "to": "signin_ded_pq_vale",
+      "soft": false
+    },
+    {
+      "from": "signin_ded_pq_vale",
+      "to": "lock_pq_laptop",
+      "soft": false
+    },
+    {
+      "from": "pq_hall",
+      "to": "reader_pq_door_terminal",
+      "soft": false
+    },
+    {
+      "from": "log_pq_door_log",
+      "to": "reader_pq_door_terminal",
+      "soft": true,
+      "undirected": true
+    }
+  ]
+}

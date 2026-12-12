@@ -595,7 +595,16 @@ export const MinigameFramework = {
                 // The chat-return record is queued here so a throwing cleanup or onComplete cannot skip it;
                 // a parent handing over to a child leaves it to the child (POSE_FIXES_REVIEW_R5 m3)
                 if (ending._suspendedForChild !== true) {
-                    try { window.eventDispatcher?.emit?.('minigame_ended', { success: !!success }); } catch (e) { console.warn('minigame_ended listeners threw', e); }
+                    try { // The detail says why it ended, so a listener can tell the player's own close or a finished
+                    // conversation from a displacement (another minigame took over) or a forced end:
+                    // npcId (a chat), closedByPlayer (X / Esc), conversationEnded (the last line), displaced.
+                    window.eventDispatcher?.emit?.('minigame_ended', {
+                        success: !!success,
+                        npcId: typeof ending.npcId === 'string' ? ending.npcId : null,
+                        closedByPlayer: ending.closedByPlayer === true,
+                        conversationEnded: !!(result && result.conversationEnded === true),
+                        displaced: this._displacing === true
+                    }); } catch (e) { console.warn('minigame_ended listeners threw', e); }
                     try { this._queueChatReturnSettle(); } catch (e) { console.error('chat return settle failed', e); }
                 }
             }

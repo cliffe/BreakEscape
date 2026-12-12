@@ -998,6 +998,7 @@
         "triageSets": {"type": "array", "items": {"$ref": "#/definitions/socialTriageSet"}},
         "exercises": {"type": "array", "description": "Named exercise configs an exercise-station object (or an ink tag, or an event mapping) opens by id: each { id, scene, config }. Linted by scripts/validate_social/exercises.rb.", "items": {"$ref": "#/definitions/socialExercise"}},
         "pretextNpcs": {"type": "array", "items": {"$ref": "#/definitions/socialPretextCall"}},
+        "trackLogReads": {"type": "boolean", "description": "Personal quests (slice 2): true makes an ops_log_terminal tell the server when its rows were served, so a log_read quest step can tick (POST /log_read). Public and the same in every deal; a case with deduction.quests or roleSets tracks reads without it. Absent leaves the log terminal exactly as before (the live lodge until slice 7)."},
         "awarenessEpisode": {"$ref": "#/definitions/socialAwarenessEpisode"},
         "deduction": {"$ref": "#/definitions/socialDeduction"},
         "awareness": {
@@ -1636,7 +1637,7 @@
         "revealsOutcome": {"type": "boolean", "description": "doom_add: the author accepts that this rise's timing gives away a hidden outcome (turns DB10's error into a warning). The server and browser ignore it."},
         "type": {
           "type": "string",
-          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "influence", "open_wifi_panel", "lock_screen", "doom_add", "start_patrol", "resume_patrol"]
+          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "quest_reveal", "influence", "open_wifi_panel", "lock_screen", "doom_add", "start_patrol", "resume_patrol"]
         },
         "pc": { "type": "string", "description": "grant_foothold (slice 9.3b I): the sign-in PC whose own network the implant foothold reaches. Never the sign-in PC's own actions (it sits on a separate prop or a timer)." },
         "needsDropped": { "type": "string", "description": "grant_foothold dropped shape: the item id the player must have dropped (an NPC then uses it). One of needsDropped or needsSession, never both." },
@@ -1926,7 +1927,7 @@
           "description": "Clue id -> clue. Ids are authored, so no _ note keys here.",
           "additionalProperties": {
             "type": "object",
-            "required": ["slot", "label", "count"],
+            "required": ["slot", "label"],
             "properties": {
               "slot": {"type": "string"},
               "label": {"type": "string"},
@@ -1972,6 +1973,7 @@
         "solution": {
           "type": "object",
           "x-id-map": true,
+          "x-serverOnly": true,
           "description": "Suspect id -> the first matching profile id, or null for a clear suspect. Never shipped.",
           "additionalProperties": {"type": ["string", "null"]}
         },
@@ -2074,12 +2076,52 @@
             "additionalProperties": false
           }
         },
+        "quests": {
+          "type": "object",
+          "x-id-map": true,
+          "description": "Personal quests (personal-quests plan 1.2-1.4, slice 4): member or staff id -> the quest the person asks. Replaces `favours` for a dealt case. Only title, want, unlockFact, room and item reach the browser (PUBLIC_QUEST_KEYS); steps, cells, reward, onReveal and countsToGate stay on the server.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "title": {"type": "string"},
+              "want": {"type": "string"},
+              "unlockFact": {"type": "string"},
+              "room": {"type": "string"},
+              "item": {"type": "string"},
+              "steps": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "Two pieces of server evidence, ticked when the server already holds the record. kind is one of signed_in, helpdesk_reset, capture, cracked, unlocked, held, log_read, feed_fact, talked.",
+                "items": {
+                  "type": "object",
+                  "required": ["kind", "id"],
+                  "properties": {
+                    "kind": {"type": "string", "enum": ["signed_in", "helpdesk_reset", "capture", "cracked", "unlocked", "held", "log_read", "feed_fact", "talked"]},
+                    "id": {"type": "string", "minLength": 1}
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "cells": {"type": "object", "x-free-data": true, "description": "Step index (\"0\", \"1\") -> the slots that step reaches. The dealer derives R3 from it (a member's steps reach exactly their quest-only pair)."},
+              "reward": {"$ref": "#/definitions/socialDeductionActions"},
+              "onReveal": {"$ref": "#/definitions/socialDeductionActions"},
+              "countsToGate": {"type": "boolean", "description": "A member hand-in that counts towards the seal (innocent members only). Staff leave it false."}
+            },
+            "patternProperties": {"^_": {}},
+            "additionalProperties": false
+          }
+        },
         "tamperText": {"type": "string"},
         "nudge": {"oneOf": [{"type": "boolean"}, {"type": "string", "enum": ["summary", "afterTip", "afterFull"]}], "description": "true: a per-card nudge (opt-in, text view only); false: none; \"summary\": one nameless line counting unmarked suspects you could settle. Absent means \"summary\". Icon board: \"summary\" shows the ready chip from the start, \"afterTip\" once the count tip has been shown, \"afterFull\" on the first row-full pulse; the text view treats \"afterTip\" and \"afterFull\" like false"},
         "witnesses": {"type": "array", "maxItems": 4, "items": {"type": "string", "minLength": 1}, "description": "Casebook (mistakes-cost plan 8): people who are not suspects whose mood pip the board shows once they move (wary, refuses, reported). Each is a social.people id with an influence number in the globals"},
         "boardView": {"type": "string", "enum": ["icons", "text"], "description": "Which board the player sees. \"icons\": the icon board (every clue and slot needs an icon); \"text\": the text board. Absent means \"text\" until the default flips"},
         "cluePopup": {"type": "boolean", "description": "Opt in to the clue achievement popup (ui/clue-popup.js): a card with the NPC headshot, the clue title and 'n/of clues from <NPC>' with a pip per slot, that flies into the casebook button, in place of the 'Noted' toast for this case's clues (while the popup runs; a favour's batch toast is skipped too). Absent means false"},
         "countTip": {"type": "boolean", "description": "Icon board: the one-time count tip when a row becomes full while a pip is still empty. Absent means true in the icon view; ignored in the text view"},
+        "cultists": {"type": "object", "required": ["min", "max"], "properties": {"min": {"type": "integer", "minimum": 0}, "max": {"type": "integer", "minimum": 0}}, "patternProperties": {"^_": {}}, "additionalProperties": false, "description": "Dealt case (personal-quests plan 2.1): the range the server draws the cultist count from at game creation. Public by design; the draw never is. Needs roleSets and maxRangeProven covering it."},
+        "gate": {"type": "integer", "minimum": 0, "description": "Dealt case: innocent member hand-ins needed for the seal. Fixed per scenario range, never per deal; innocents at the range maximum must be at least gate + 1 (R12)."},
+        "gates": {"type": "object", "x-id-map": true, "propertyNames": {"pattern": "^[0-9]+$"}, "additionalProperties": {"type": "integer", "minimum": 0}, "description": "Dealt case: a range-specific gate keyed by the range maximum (\"3\": 1). Chosen by the range, not the draw."},
+        "roleSets": {"type": "object", "x-free-data": true, "x-serverOnly": true, "description": "Dealt case (personal-quests plan 3.3), withheld from the browser: cells (member to slot to intelFact id), questOnly, rules (marksPerCultist, maxGeneralMarks, herrings, hearsayTrue, maxRangeProven, circleAt, clearAt, stepsPerMember, cellsPerMember, cultistPool, handInCap), tide, handInCap, cultistPool, fixtures, templates, cleanFor, dealVars, documents, hearsay, requiredLocks, openingCells. Read by lib/break_escape/deduction_dealer.rb; checked by validator rule DL50 (R1 to R12). Each member's steps and effects are derived from social.deduction.quests. The suspect pool is social.deduction.suspects; rules.cultistPool (a list of ids) widens who can be dealt guilty."},
         "favourGrants": {"type": "string", "enum": ["cells", "reward"], "description": "What a favour pays. \"cells\" (absent: the default) earns the suspect's cells as well as the reward; \"reward\" pays only the favour's own reward and backfire, and unlockFact may then be left out (the favour is offered once the suspect is met)"},
         "countsView": {"type": "string", "enum": ["grid", "list"], "description": "Clue counts view: \"grid\" is pips and found names only; \"list\" is the sentence view (opt-in, names whose clue is hidden). Absent means \"grid\""},
         "strings": {
@@ -2436,6 +2478,7 @@
         "person": {"type": ["string", "null"]},
         "spoofsFrom": {"type": "boolean"},
         "unlockedBy": {"type": "string", "description": "Global that unlocks the account"},
+        "unlockedByReset": {"type": "string", "description": "NPC id: a helpdesk password reset for this NPC writes the unlockedBy global on the server (the desk mails the reset to this found mailbox)"},
         "createMenu": {
           "type": "array",
           "items": {
