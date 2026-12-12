@@ -37,6 +37,20 @@ export function siemResultCounts(alerts) {
     return `${criticalEscalated} of ${critical.length} ${noun} escalated.${other} ${dismissed} dismissed, ${pending} not triaged.`;
 }
 
+/**
+ * The percentage under the alert panel: critical alerts escalated, minus one for each harmless
+ * alert escalated by mistake, over the critical total (never below 0%). Pure, so a test can pin it.
+ * Display only: success still needs every critical alert escalated.
+ */
+export function siemAlertScore(alerts) {
+    const list = Array.isArray(alerts) ? alerts : [];
+    const critical = list.filter((a) => a.critical);
+    if (critical.length === 0) return '0';
+    const hit = critical.filter((a) => a.status === 'escalated').length;
+    const wrong = list.filter((a) => !a.critical && a.status === 'escalated').length;
+    return `${Math.max(0, Math.floor(((hit - wrong) / critical.length) * 100))}%`;
+}
+
 /** How long the result banner stays up before the scene closes (ms). */
 export const SIEM_RESULT_HOLD_MS = 2000;
 
@@ -71,30 +85,30 @@ function getLatestAlertSecond(alerts = []) {
 
 const ALERT_SETS = {
     northgate_2025_11: [
-        { id: 'NG-001', severity: 'LOW',  timestamp: '07:12:04', source: 'NETOPS-VLAN',    description: 'VLAN 30 migration route advertisement propagated',                         critical: false, status: 'pending' },
-        { id: 'NG-002', severity: 'CRIT', timestamp: '07:12:21', source: 'FINWKS-047',     description: 'Encoded PowerShell execution — base64 encoded command',                   critical: true,  status: 'pending' },
-        { id: 'NG-003', severity: 'LOW',  timestamp: '07:12:38', source: 'SWITCH-W7',      description: 'Spanning-tree topology change notification received',                      critical: false, status: 'pending' },
-        { id: 'NG-004', severity: 'LOW',  timestamp: '07:12:55', source: 'BKP-SCH-01',     description: 'Nightly backup job completed — NHS-STORE-01',                             critical: false, status: 'pending' },
-        { id: 'NG-005', severity: 'MED',  timestamp: '07:13:09', source: 'BKP-SCH-02',     description: 'Backup verification window started — differential snapshot',               critical: false, status: 'pending' },
-        { id: 'NG-006', severity: 'LOW',  timestamp: '07:13:24', source: 'PRINT-MFD-04',   description: 'Print spool queue cleared after overnight batch',                          critical: false, status: 'pending' },
-        { id: 'NG-007', severity: 'LOW',  timestamp: '07:13:41', source: 'NETOPS-VLAN',    description: 'VLAN 40 trunk reconfiguration applied to CLINWKS segment',                 critical: false, status: 'pending' },
-        { id: 'NG-008', severity: 'CRIT', timestamp: '07:13:57', source: 'DC01',           description: 'LSASS memory access by non-system process',                               critical: true,  status: 'pending' },
-        { id: 'NG-009', severity: 'LOW',  timestamp: '07:14:12', source: 'DHCP-SRV',       description: 'DHCP lease renewal burst — returning day-shift workstations',             critical: false, status: 'pending' },
-        { id: 'NG-010', severity: 'MED',  timestamp: '07:14:28', source: 'DNS-INFRA',      description: 'Conditional forwarder policy sync completed',                              critical: false, status: 'pending' },
-        { id: 'NG-011', severity: 'LOW',  timestamp: '07:14:45', source: 'SWITCH-W12',     description: 'Spanning-tree recalculation complete — topology stabilised',               critical: false, status: 'pending' },
-        { id: 'NG-012', severity: 'LOW',  timestamp: '07:15:02', source: 'BKP-SCH-01',     description: 'Cloud backup retention policy check passed',                               critical: false, status: 'pending' },
-        { id: 'NG-013', severity: 'HIGH', timestamp: '07:15:18', source: 'FILESERVER-02',  description: 'Anomalous SMB write volume — 847 files in 3 min',                         critical: true,  status: 'pending' },
-        { id: 'NG-014', severity: 'MED',  timestamp: '07:15:35', source: 'FW-PERIMETER',   description: 'Temporary VLAN migration allowlist rule activated',                        critical: false, status: 'pending' },
-        { id: 'NG-015', severity: 'LOW',  timestamp: '07:15:52', source: 'PRINT-MFD-02',   description: 'Printer offline alert cleared — paper tray refilled',                     critical: false, status: 'pending' },
-        { id: 'NG-016', severity: 'LOW',  timestamp: '07:16:08', source: 'AUTH-SRV',       description: 'Routine Kerberos ticket renewal — clinical workstations',                 critical: false, status: 'pending' },
-        { id: 'NG-017', severity: 'MED',  timestamp: '07:16:25', source: 'IDS-EDGE',       description: 'Port scan probe blocked from external address range',                     critical: false, status: 'pending' },
-        { id: 'NG-018', severity: 'HIGH', timestamp: '07:16:41', source: 'FIREWALL-CORE',  description: 'RDP session: ENTPWKS-012 → CLINWKS-003 (cross-zone)',                    critical: true,  status: 'pending' },
-        { id: 'NG-019', severity: 'LOW',  timestamp: '07:16:58', source: 'NETOPS-VLAN',    description: 'VLAN 50 route propagation verified — no anomalies',                       critical: false, status: 'pending' },
-        { id: 'NG-020', severity: 'LOW',  timestamp: '07:17:14', source: 'PKI-SRV',        description: 'Certificate authority log rotation completed',                             critical: false, status: 'pending' },
-        { id: 'NG-021', severity: 'MED',  timestamp: '07:17:31', source: 'VPN-GW',         description: 'Contractor VPN access window opened — scheduled maintenance',              critical: false, status: 'pending' },
-        { id: 'NG-022', severity: 'LOW',  timestamp: '07:17:47', source: 'SYSLOG-COL',     description: 'Syslog collector reconnected after brief disconnect',                     critical: false, status: 'pending' },
-        { id: 'NG-023', severity: 'LOW',  timestamp: '07:18:03', source: 'NETMON',         description: 'Monitoring heartbeat restored on clinical subnet probes',                 critical: false, status: 'pending' },
-        { id: 'NG-024', severity: 'LOW',  timestamp: '07:18:19', source: 'SWITCH-W7',      description: 'Legacy switch port bounced — auto-recovery complete',                     critical: false, status: 'pending' }
+        { id: 'NG-001', severity: 'LOW',  timestamp: '08:49:04', source: 'NETOPS-VLAN',    description: 'VLAN 30 migration route advertisement propagated',                         critical: false, status: 'pending' },
+        { id: 'NG-002', severity: 'CRIT', timestamp: '08:49:21', source: 'FINWKS-047',     description: 'Encoded PowerShell execution — base64 encoded command',                   critical: true,  status: 'pending' },
+        { id: 'NG-003', severity: 'LOW',  timestamp: '08:49:38', source: 'SWITCH-W7',      description: 'Spanning-tree topology change notification received',                      critical: false, status: 'pending' },
+        { id: 'NG-004', severity: 'LOW',  timestamp: '08:49:55', source: 'BKP-SCH-01',     description: 'Nightly backup job completed — NHS-STORE-01',                             critical: false, status: 'pending' },
+        { id: 'NG-005', severity: 'MED',  timestamp: '08:50:09', source: 'BKP-SCH-02',     description: 'Backup verification window started — differential snapshot',               critical: false, status: 'pending' },
+        { id: 'NG-006', severity: 'LOW',  timestamp: '08:50:24', source: 'PRINT-MFD-04',   description: 'Print spool queue cleared after overnight batch',                          critical: false, status: 'pending' },
+        { id: 'NG-007', severity: 'LOW',  timestamp: '08:50:41', source: 'NETOPS-VLAN',    description: 'VLAN 40 trunk reconfiguration applied to CLINWKS segment',                 critical: false, status: 'pending' },
+        { id: 'NG-008', severity: 'CRIT', timestamp: '08:50:57', source: 'DC01',           description: 'LSASS memory access by non-system process',                               critical: true,  status: 'pending' },
+        { id: 'NG-009', severity: 'LOW',  timestamp: '08:51:12', source: 'DHCP-SRV',       description: 'DHCP lease renewal burst — returning day-shift workstations',             critical: false, status: 'pending' },
+        { id: 'NG-010', severity: 'MED',  timestamp: '08:51:28', source: 'DNS-INFRA',      description: 'Conditional forwarder policy sync completed',                              critical: false, status: 'pending' },
+        { id: 'NG-011', severity: 'LOW',  timestamp: '08:51:45', source: 'SWITCH-W12',     description: 'Spanning-tree recalculation complete — topology stabilised',               critical: false, status: 'pending' },
+        { id: 'NG-012', severity: 'LOW',  timestamp: '08:52:02', source: 'BKP-SCH-01',     description: 'Cloud backup retention policy check passed',                               critical: false, status: 'pending' },
+        { id: 'NG-013', severity: 'HIGH', timestamp: '08:52:18', source: 'FILESERVER-02',  description: 'Anomalous SMB write volume — 847 files in 3 min',                         critical: true,  status: 'pending' },
+        { id: 'NG-014', severity: 'MED',  timestamp: '08:52:35', source: 'FW-PERIMETER',   description: 'Temporary VLAN migration allowlist rule activated',                        critical: false, status: 'pending' },
+        { id: 'NG-015', severity: 'LOW',  timestamp: '08:52:52', source: 'PRINT-MFD-02',   description: 'Printer offline alert cleared — paper tray refilled',                     critical: false, status: 'pending' },
+        { id: 'NG-016', severity: 'LOW',  timestamp: '08:53:08', source: 'AUTH-SRV',       description: 'Routine Kerberos ticket renewal — clinical workstations',                 critical: false, status: 'pending' },
+        { id: 'NG-017', severity: 'MED',  timestamp: '08:53:25', source: 'IDS-EDGE',       description: 'Port scan probe blocked from external address range',                     critical: false, status: 'pending' },
+        { id: 'NG-018', severity: 'HIGH', timestamp: '08:53:41', source: 'FIREWALL-CORE',  description: 'RDP session: ENTPWKS-012 → CLINWKS-003 (cross-zone)',                    critical: true,  status: 'pending' },
+        { id: 'NG-019', severity: 'LOW',  timestamp: '08:53:58', source: 'NETOPS-VLAN',    description: 'VLAN 50 route propagation verified — no anomalies',                       critical: false, status: 'pending' },
+        { id: 'NG-020', severity: 'LOW',  timestamp: '08:54:14', source: 'PKI-SRV',        description: 'Certificate authority log rotation completed',                             critical: false, status: 'pending' },
+        { id: 'NG-021', severity: 'MED',  timestamp: '08:54:31', source: 'VPN-GW',         description: 'Contractor VPN access window opened — scheduled maintenance',              critical: false, status: 'pending' },
+        { id: 'NG-022', severity: 'LOW',  timestamp: '08:54:47', source: 'SYSLOG-COL',     description: 'Syslog collector reconnected after brief disconnect',                     critical: false, status: 'pending' },
+        { id: 'NG-023', severity: 'LOW',  timestamp: '08:55:03', source: 'NETMON',         description: 'Monitoring heartbeat restored on clinical subnet probes',                 critical: false, status: 'pending' },
+        { id: 'NG-024', severity: 'LOW',  timestamp: '08:55:19', source: 'SWITCH-W7',      description: 'Legacy switch port bounced — auto-recovery complete',                     critical: false, status: 'pending' }
     ]
 };
 
@@ -641,14 +655,7 @@ export class SiemDashboardMinigame extends MinigameScene {
     }
 
     calculateAlertScore() {
-        // Score based on escalated critical alerts vs total critical alerts
-        const critical = this.alerts.filter(a => a.critical);
-        const criticalEscalated = critical.filter(a => a.status === 'escalated').length;
-        
-        if (critical.length === 0) return '0';
-        
-        const percentage = Math.floor((criticalEscalated / critical.length) * 100);
-        return `${percentage}%`;
+        return siemAlertScore(this.alerts);
     }
 
     renderTopSources() {
