@@ -1103,7 +1103,7 @@ Sent. He'll read it tonight.
 - catalogue_guide_offered:
     The laptop's live. You've got the catalogue's staff login. Use it, then bring me what you find.
     {status_early_row == 2:
-        Sign in from the laptop's terminal. Once you're in, look through the catalogue for what isn't public. The flag's in the part they don't show visitors.
+        Sign in from the laptop's terminal. Once you're in, look through the catalogue for what isn't public.
     }
     ~ status_early_row = 2
 - else:

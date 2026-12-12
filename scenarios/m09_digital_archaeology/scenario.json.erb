@@ -1729,7 +1729,7 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           "puzzle_graph_unlocks": "restricted_stacks",
           "puzzle_graph_note": "Flag 1 here sets flag1_submitted; HaX's unlockDoor mapping opens the restricted stacks.",
           "flags": <%= flags_for_vm('catalogue_server', ['flag{m09_catalogue_index}', 'flag{m09_initiative_ledger}']) %>,
-          "_comment_hints": "R31 game-side fallback: a Tomb Beta flag tried here is a hint, not a submission, so it is not consumed and the player is sent to the salvage-cage link.",
+          "_comment_hints": "R31 game-side fallback: a Tomb Beta flag tried here is a hint, not a submission, so it is not consumed. The refusal only says it belongs to a later part of the job (blind m09 m3).",
           "hintOnlyFlags": {
             "tomb_beta_server:flag_1": "That flag belongs to a later part of the job. Not this box.",
             "tomb_beta_server:flag_2": "That flag belongs to a later part of the job. Not this box."
