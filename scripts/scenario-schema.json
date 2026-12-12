@@ -2156,6 +2156,8 @@
             "fightConfirm": {"type": "string", "minLength": 1},
             "fightConfirmFight": {"type": "string", "minLength": 1},
             "fightConfirmNotYet": {"type": "string", "minLength": 1},
+            "accuseConfirm": {"type": "string", "minLength": 1},
+            "accuseConfirmYes": {"type": "string", "minLength": 1},
             "debriefNamedByFight": {"type": "string", "minLength": 1},
             "makeCall": {"type": "string", "minLength": 1, "description": "The button that opens the call"},
             "confirmCall": {"type": "string", "minLength": 1, "description": "The button that confirms the call"},
