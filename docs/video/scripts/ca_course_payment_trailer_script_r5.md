@@ -26,7 +26,7 @@ Times are in the finished trailer. Source in/out are seconds in the take. The na
 | 0.0-5.0 | hook | ca07 t05e_cloned_play 18.66-23.66 | t05f_cloned_play 18.47-23.47 | none (voicemail, voiced in game) |
 | 5.0-9.5 | open card | "Payment fraud" | same | "Three ways to trick someone into paying." |
 | 9.5-12.5 | red card | "First, you play the attacker" | same | "First, you play the attacker." |
-| 12.5-16.0 | att_invoice | ca01 t02_attack_run 21.2-24.7 | ca01 t02n_attack_run 20.9-24.4 | "Fake the supplier's bank change." |
+| 12.5-16.0 | att_invoice | ca01 t02_attack_run 21.2-24.7 | ca01 t02n_attack_run 20.9-24.4 | "Fake a supplier's bank change." |
 | 16.0-20.5 | att_pa | ca04 t02_attack_run 20.7-25.2 | ca04 t02n_attack_run 20.65-25.15 | "Email the boss's assistant, as the boss." |
 | 20.5-24.5 | att_voice | ca07 t02_attack_run 34.5-38.5 | ca07 t02b_attack_run_narrow 32.2-36.2 | "Write the email behind a cloned call." |
 | 24.5-27.5 | landed | ca04 t02_attack_run 35.84-38.84 | ca04 t02n_attack_run 35.2-38.2 | "The assistant agrees to pay." |
@@ -57,7 +57,7 @@ Voice Sulafat, style "A calm, warm British presenter introducing a training cour
 |---|---|---|---|---|---|---|---|
 | c1 | 5.10 | 8.05 | 2.95 | 1.45 | 2.37 | Three ways to trick someone into paying. | Three ways to trick / someone into paying. |
 | v2 | 9.70 | 12.10 | 2.40 | 0.40 | 2.10 | First, you play the attacker. (existing clip) | First, you play / the attacker. |
-| a1 | 12.70 | 14.81 | 2.11 | 1.19 | 2.37 | Fake the supplier's bank change. | Fake the supplier's / bank change. |
+| a1 | 12.70 | 14.81 | 2.11 | 1.19 | 2.37 | Fake a supplier's bank change. | Fake a supplier's / bank change. |
 | a2 | 16.10 | 19.70 | 3.60 | 0.80 | 1.94 | Email the boss's assistant, as the boss. | Email the boss's assistant, / as the boss. |
 | a3 | 20.60 | 23.24 | 2.64 | 1.26 | 2.65 | Write the email behind a cloned call. | Write the email behind / a cloned call. |
 | l1 | 24.50 | 26.40 | 1.90 | 1.10 | 2.64 | The assistant agrees to pay. | The assistant agrees to pay. |
@@ -114,3 +114,6 @@ Run with `cd tools/video/remotion && node scripts/lint-edit.mjs ../edits/<list>.
 - Graham's "he" has no subject in the cut. The line starts after a pause at 18.93 (silence 18.39-18.93 wide); "Sounds just like him." is the first sentence, but starting there costs 3.8 s that the 75 s total does not have.
 - Confirm the narrow ca07 attack panel position against a rendered 9:16 frame.
 - Owner sign-off for the close line and the "Hacktivity.co.uk" end line.
+
+
+After render: the a1 clip says "Fake a supplier's bank change" (Gemini transcript, twice, high confidence), so the caption now matches it.
