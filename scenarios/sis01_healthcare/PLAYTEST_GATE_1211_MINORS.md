@@ -14,3 +14,18 @@ Branch `sis01-minors-1212`. Status key: FIXED (code, tests), PARTIAL (code and t
 | m5 VPN row pre-highlighted | NO CHANGE | sis01 config, deliberate: `sis02-ui-minors.test.mjs` pins "sis01 keeps the default (owner pick b)" | Option `highlightAnomaly:false` exists if the owner reverses it | n/a | n/a |
 | m2 SIEM rows prepend | NO CHANGE | Shared minigame already holds rows while the pointer is over the list (mouseenter) and compensates scroll; a touch or synthetic pointer sends no mouseenter | Write-up only | n/a | n/a |
 | m11 tap table | OPEN | Not measured | none | none | none |
+
+## Review R1 fixes (12 Dec)
+
+| Finding | Status | Change | Check |
+|---|---|---|---|
+| M1 SIEM never loaded `northgate_2025_11` | Fixed | `startSiemMinigame` passes `alertConfig` (options, then minigameData); the dashboard also falls back to the object's minigameData. Only sis01 names an alertConfig, so sis02, lab_social_engineering and test-siem keep the seeded 16 rows. | `test/js/siem-alert-config-starter.test.mjs` (5, runs the real starter) |
+| M2 alert times contradicted Ravi | Fixed | Set rewritten as a replay of Mon 3 Nov: PowerShell 08:49:21, LSASS on DC01 15:03:57, cross-zone RDP 21:48:41, SMB burst 22:15:18, noise in between; rows in time order; the console title reads "LOG REPLAY: MON 3 NOV". Still 24 rows, four critical. | same test; goldens only hold the scenario's minigameData, unchanged |
+| m1 `tone` unknown in eventMapping actions | Fixed | Added to the inline action items in `scripts/scenario-schema.json`. | `validator-schema-known-keys` 16/16; validator warning gone |
+| nit1 fireOnlyWhenLoaded | Fixed | Added to Helen's backup_reinfected mapping (validator-only key, engine ignores it). | validator 0 errors, 21 warnings (was 23) |
+| m2 Sarah "do first" | Fixed | Three stages after the SIEM: VPN log, back to Ravi, then David and Helen in the incident room. Ravi placed in the IT office. | route r180 (new), r178, all 180 sis01 routes pass |
+| nit2 panel title listeners | Fixed | Handlers kept and removed in `destroy()`; a name is remembered only after a successful `on`. | `objectives-title-when-global` 6/6 |
+| nit3 titleWhenGlobal keys | Fixed | Validator warns when a key is not in globalVariables. | tested by hand with a typo key |
+| nit4 NG-021 order | Fixed | Contractor window row at 08:40:31, before the 08:52 login. | siem-alert-config-starter test |
+| nit5 credits title wrap | Not done | Needs a live look at the credits screen. | none |
+| Reload lost `network_isolated` | Fixed (engine) | `writeGlobal` now calls `stateSync.requestSoon()` when a value changes (not for deferEmit callers); dual-auth fallback write does too. Delta sync only: the changed key goes up, nothing is re-sent. Cause: SEVER wrote through `writeGlobal` with no sync request, so the value waited for the 30 s timer or a pagehide flush. Event-mapping and ink writes already asked for a sync; minigame and set_global writes did not. Also on main (6e4e2c4118). | `test/js/global-write-syncs-soon.test.mjs` (failing commit 1fa4b78d2f, fix 87ea217e77) |
