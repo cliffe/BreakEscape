@@ -102,7 +102,7 @@
                   "eventPattern": "global_variable_changed:network_isolated"
                 },
                 {
-                  "bark": "That's time, and four of those were the attack. Encoded PowerShell. Something on the domain controller reading passwords out of memory. A flood of SMB writes. RDP across zones. Run it again.",
+                  "bark": "That's time, and four of those were the attack. Encoded PowerShell. Something on the domain controller reading passwords out of memory. RDP across zones. A flood of SMB writes. Run it again.",
                   "onceOnly": true,
                   "barkDelay": 0,
                   "condition": "value === true",
@@ -479,7 +479,7 @@
             {
               "id": "it_security_office_notes_5",
               "name": "Incident Timeline (Draft)",
-              "text": "NORTHGATE TRUST — INCIDENT TIMELINE (WORKING DRAFT)\nRavi Anand, IT Security Manager\n\nMon 2025-11-03\n  08:47 — Phishing email opened; macros enabled on FINWKS-047\n  08:52 — VPN login from Romania on the contractor account, no MFA. ACCEPTED.\n  ~15:00 — Domain admin obtained\n  22:15 — Ransomware deployed. 312 workstations, 4 servers, EHR.\n  22:38 — MAJOR INCIDENT DECLARED.\n\n[SIEM NOTE: Alerts fired Monday morning, in a queue full of migration noise. Not escalated.]",
+              "text": "NORTHGATE TRUST — INCIDENT TIMELINE (WORKING DRAFT)\nRavi Anand, IT Security Manager\n\nMon 2025-11-03\n  08:47 — Phishing email opened; macros enabled on FINWKS-047\n  08:52 — VPN login from Romania on the contractor account, no MFA. ACCEPTED.\n  ~15:00 — Domain admin obtained\n  22:15 — Ransomware deployed. 312 workstations, 4 servers, EHR.\n  22:38 — MAJOR INCIDENT DECLARED.\n\n[SIEM NOTE: Alerts fired through Monday, in a queue full of migration noise. Not escalated.]",
               "type": "notes",
               "onRead": {
                 "setVariable": {
@@ -704,7 +704,8 @@
                   "onceOnly": true,
                   "barkDelay": 500,
                   "condition": "value === true",
-                  "eventPattern": "global_variable_changed:backup_reinfected"
+                  "eventPattern": "global_variable_changed:backup_reinfected",
+                  "fireOnlyWhenLoaded": true
                 }
               ],
               "spriteVisemes": "assets/characters/helen_carver_visemes.png"
