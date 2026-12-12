@@ -446,6 +446,9 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
     padding-right: 4px;
     padding-bottom: 16px;
     min-height: 0;
+    /* A long unbroken string (a Base64 strip, a hash) wraps inside the frame instead of running
+       off the right edge: it has no spaces to break at (m10 margin strip, blind part 2/3). */
+    overflow-wrap: anywhere;
     /* Scrolls inside the frame; gameDisplay adds the shared .pixel-scroll class for the bar */
 }
 
