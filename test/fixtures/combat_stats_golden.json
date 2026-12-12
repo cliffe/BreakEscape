@@ -6089,6 +6089,18 @@
     "ep_host"
    ]
   },
+  "test_pq_network": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "facilities",
+    "member",
+    "portaladmin",
+    "quayle",
+    "ria",
+    "siobhan"
+   ]
+  },
   "test_practice_slot": {
    "fightDifficulty": "story",
    "hostile": {},
