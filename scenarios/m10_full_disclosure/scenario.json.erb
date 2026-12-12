@@ -2321,7 +2321,7 @@ end
             { "eventPattern": "game_loaded", "condition": "globalVars.breach_open === true", "setVisible": false },
             { "eventPattern": "conversation_closed:arakawa_gate", "condition": "globalVars.arakawa_call_done === true", "targetKnot": "start" },
 <%# Blind m10 m2: his call used to open straight after Netherton's send-off, two cutscenes back to back. It now waits for flag 1 (the player is at the gate terminal, where he stands). Appended last so no saved once index moves. %>
-            { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "value === true && globalVars.split_started === true && !globalVars.arakawa_call_done && !globalVars.arakawa_ko && !globalVars.closing_done", "setVisible": true, "conversationMode": "person-chat", "targetKnot": "gate", "delayMs": 4000 }
+            { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "value === true && globalVars.split_started === true && !globalVars.arakawa_call_done && !globalVars.arakawa_ko && !globalVars.closing_done", "setVisible": true, "conversationMode": "person-chat", "targetKnot": "gate", "delayMs": 4000, "onceOnly": true }
           ],
           "observations": "Arakawa by the gate, phone to his ear, turned away from the table."
         },
@@ -4424,6 +4424,7 @@ not_tethered = '!globalVars.nightshade_tethered'
       "lockType": "pin",
       "requires": "<%= outer_lock_pin %>",
       "difficulty": "hard",
+      "lockedHint": "The pad shows which keys get used, not the order. Dust the face plate, lift the print, then read the plate again.",
       "connections": { "west": "gallery" },
       "npcs": [
 <%# T-46 (Tesseract's line on a failed flag-4 submission) is cut: the engine has no failed-flag event (texts review minor 1). %>
