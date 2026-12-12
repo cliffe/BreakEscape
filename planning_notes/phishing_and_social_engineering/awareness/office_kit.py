@@ -187,6 +187,7 @@ def _set_piece(kit, row):
 
 REPLY_MS = 45000   # the step-away reply window; a set piece may override it with `replyMs`
 HELD_ASK_FALLBACK_MS = 300000   # `heldAskAware`: `_t_done_late` sets done this long after `out`, whatever the ask did
+AWAY_LAPSE_MS = 1500   # `holdUntilAway`: the choice lapses this long after the player has walked away from the colleague
 BACKSTOP_MS = 60000   # `_t_done_out` ends the beat this long after the ask-based `_t_done` would have
 
 
@@ -206,7 +207,7 @@ def _ask_condition(cond, done_key, choice_key, with_done=True):
     return cond
 
 
-def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_no_done=False, guard=None):
+def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_no_done=False, guard=None, away_key=None, away_px=None):
     """Re-arm after a reload. Pending and held mappings live in memory only, so a player who reloaded while
     the ask waited (its trigger already true, so it never fires again) would never be asked. On `game_loaded`:
     ask now if the beat is live, nobody has been asked and it is not over; or, if the ask was made and not
@@ -229,6 +230,10 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_
     cue = {'eventPattern': 'game_loaded', 'condition': f'{live} && globalVars.{asked_key} === true',
            'onceOnly': True, 'delayMs': ask['delayMs'], 'askCue': True, 'whenPerceivable': True,
            'askCueUntil': choice_key, 'askCueMs': ask['askCueMs'], 'askCueQuiet': True, KEY: f'{ask[KEY]}~rearm_cue'}
+    if away_key:
+        cue['askCueAwayGlobal'] = away_key
+        if away_px:
+            cue['askCueAwayPx'] = away_px
     out.append(cue)
     return out
 
@@ -245,8 +250,27 @@ def _window_ms(piece, done_key=None):
 
 
 def reminder_delay(piece, done_key=None):
-    """When the second ask cue fires, counted from the ask: two thirds of the window (30 s of 45 s)."""
+    """When the second ask cue fires, counted from the ask: two thirds of the window (30 s of 45 s). A
+    `holdUntilAway` piece has a long backstop window, so its reminder stays at two thirds of the usual 45 s."""
+    if piece.get('holdUntilAway'):
+        return REPLY_MS * 2 // 3
     return _window_ms(piece, done_key) * 2 // 3
+
+
+def _away_key(piece, asked):
+    """`holdUntilAway`: the global the engine sets when the player has walked away from the colleague
+    (`kit_x_asked` -> `kit_x_away`), or None for a piece that keeps the plain timed window."""
+    if not piece.get('holdUntilAway') or len(asked) != 1:
+        return None
+    (ask,) = asked
+    return ask[:-len('_asked')] + '_away' if ask.endswith('_asked') else ask + '_away'
+
+
+def _away_px(piece):
+    """`holdUntilAway` may be true (the engine's default range, 256 px) or {"px": N}: the walk-away range in px."""
+    h = piece.get('holdUntilAway')
+    px = h.get('px') if isinstance(h, dict) else None
+    return int(px) if px else None
 
 
 def _reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key):
@@ -283,6 +307,10 @@ def _reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key):
         out.append({'eventPattern': f'global_variable_changed:{key}', 'condition': cond, 'onceOnly': True,
                     'delayMs': delay, 'askCue': True, 'fireDuringMinigame': True, 'whenInView': True,
                     'askCueUntil': choice_key, 'askCueMs': window - delay, KEY: f"{m[KEY]}~reminder"})
+        if _away_key(piece, asked):
+            out[-1]['askCueAwayGlobal'] = _away_key(piece, asked)
+            if _away_px(piece):
+                out[-1]['askCueAwayPx'] = _away_px(piece)
     return out
 
 
@@ -295,7 +323,10 @@ def step_away_defaults(piece):
     player's room, so the clock starts when the ask can be noticed); the colleague's ask bark
     mapping on the same event waits with it. Both need a delayMs to wait on, so at least 1 ms.
     Optional piece keys: `heldAskAware` (true, or the name of the global that arms the ask; the backstop also needs `there` not true, and an unconditional `_t_done_late` follows HELD_ASK_FALLBACK_MS after out), `noBackstop` (no `_t_done_out`: the beat ends only from the ask), `tailKeys` (keys of mappings kept after the re-arms), `noRearmKeys` (ask mappings that get no game_loaded re-arm: ca07's trust-path copy, whose reload ask is the plain one's), `leadInNoDone`, `tailFromChoice`, and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
-    stop re-asking after the debrief). It must be one `&&`-safe term: the engine's condition evaluator rejects
+    stop re-asking after the debrief), and `holdUntilAway` (true, or {"px": N} for the walk-away range in px; ca05: the reply window is `replyMs`, a long backstop, and the
+    ask's marker stays until the player answers or has walked away from the colleague; the engine then sets the
+    piece's `*_away` global and a `_t_away` timer lapses the choice 1.5 s later, so a slow reader is never cut off at 45 s).
+    It must be one `&&`-safe term: the engine's condition evaluator rejects
     parentheses and `||`, so the guard is appended bare."""
     piece = copy.deepcopy(piece)
     asked = set()
@@ -317,6 +348,16 @@ def step_away_defaults(piece):
                 t['startOnGlobal'] = choice_key
                 t['condition'] = f"globalVars.{choice_key} === 'asked'"
                 t['waitUntilIdle'] = True
+    away_key = _away_key(piece, asked)
+    lapse = None
+    if away_key and choice_key:
+        piece.setdefault('globals', {})[away_key] = False
+        tail = next((t for t in piece.get('timers', []) if str(t.get('id', '')).endswith('_t_tail') and t.get('startOnGlobal') in asked), None)
+        if tail:
+            lapse = copy.deepcopy(tail)
+            lapse['id'] = tail['id'][:-len('_t_tail')] + '_t_away'
+            lapse['startOnGlobal'] = away_key
+            lapse['delayMs'] = AWAY_LAPSE_MS
     done_key = None
     out_key = None
     # The `_t_done` fallback counted from `out`, but the ask now waits until it can be noticed, so a
@@ -374,6 +415,8 @@ def step_away_defaults(piece):
                 done_key = next(iter(t.get('setGlobal') or {}), None)
                 out_key = out_start
         piece['timers'] = [t for t in piece.get('timers', []) if t['id'] not in {e['id'] for e in extra}] + extra
+    if lapse:
+        piece['timers'] = piece['timers'] + [lapse]   # last: a new timer is merged after the shipped ones
     for rec in piece.get('staff', {}).values():
         maps = _ensure_keys(rec.get('eventMappings', []), 'set piece staff eventMappings')
         rearm = []
@@ -385,6 +428,10 @@ def step_away_defaults(piece):
                 if choice_key:
                     m['askCueUntil'] = choice_key
                 m['askCueMs'] = piece.get('replyMs', REPLY_MS)
+                if away_key:
+                    m['askCueAwayGlobal'] = away_key
+                    if _away_px(piece):
+                        m['askCueAwayPx'] = _away_px(piece)
                 twins = [b for b in maps if b is not m and b.get('bark') and b.get('targetKnot')
                          and b['eventPattern'] == m['eventPattern'] and (b.get('delayMs') or 0) == (m.get('delayMs') or 0)]
                 for b in twins:
@@ -401,7 +448,7 @@ def step_away_defaults(piece):
                     for x in [m] + twins:
                         x['condition'] = _ask_condition(x.get('condition'), done_key, choice_key, x_done(x))
                     if m.get(KEY) not in set(piece.get('noRearmKeys') or []):
-                        rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key, no_done, piece.get('rearmGuard'))
+                        rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key, no_done, piece.get('rearmGuard'), away_key, _away_px(piece))
         if done_key and choice_key:
             # the follow-through (a witness reacts to the colleague's answer) is not tied to the quiet flag either
             for m in maps:

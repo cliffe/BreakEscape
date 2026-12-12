@@ -137,6 +137,8 @@ import { execFileSync } from 'node:child_process';
 
 const AW = join(root, 'planning_notes/phishing_and_social_engineering/awareness');
 const rowsFile = JSON.parse(readFileSync(join(AW, 'office_kits/episodes.json'), 'utf8'));
+// the reply window per episode: ca15 90 s; ca05 holds its ask until the player answers or walks away, with a 5 minute backstop (B2)
+const replyWindow = (ep) => (ep === 'ca15' ? 90000 : ep === 'ca05' ? 300000 : 45000);
 const kitRows = rowsFile.episodes.filter((r) => r.tier && r.tier !== 'none');
 // The step-away is on in either form: the legacy `stepAway: true`, or a `stepAways` list (plan E3) with a post-defend beat.
 const stepAwayOn = (ep) => Array.isArray(ep.stepAways)
@@ -301,7 +303,7 @@ test('kit conformance: pools, quiet gate, mappings and kiosk text in every shell
 // ---- plan 4.5 chain rules ----------------------------------------------------------------------
 // A chain shell is one with the step-away panel. Every kit mapping (host and kit staff) is walked.
 // _comment: engine-ignored note, used by retired-in-place slots that keep later once-only indices.
-const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'whenInView', 'fireDuringMinigame', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'unlockTask', 'unlockAim', 'completeTask', 'skipTask'];
+const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'whenInView', 'fireDuringMinigame', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'askCueAwayGlobal', 'askCueAwayPx', 'unlockTask', 'unlockAim', 'completeTask', 'skipTask'];
 // Bark gates. The ask bark (a targetKnot bark on there, and its game_loaded re-arm copy) does not read kit_quiet in a
 // shell with the done backstop: reopening and closing the debrief sets kit_quiet false, which would drop the ask.
 // It reads !done and an empty choice instead. A follow-through bark on the answer reads !done and may keep or drop
@@ -1603,16 +1605,16 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     const tailStart = ep === 'ca06' ? ch : asked, tailCond = ep === 'ca06' ? `globalVars.${ch} === 'asked'` : `globalVars.${ch} === ''`;
     // ca15 R1205 (2026-12-05): ca15's reply window is 90 s (persona run: too short to answer Fatima), so its tail and ask cue
     // are 90000 and its done fallback moves 45 s later to 160000
-    assert.ok(tail && tail.startOnGlobal === tailStart && tail.delayMs === (ep === 'ca15' ? 90000 : 45000) && tail.condition === tailCond && tail.setGlobal[ch] === w.silent, `${name}: tail timer`);
+    assert.ok(tail && tail.startOnGlobal === tailStart && tail.delayMs === replyWindow(ep) && tail.condition === tailCond && tail.setGlobal[ch] === w.silent, `${name}: tail timer`);
     const fb = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done`);
-    assert.ok(fb && fb.startOnGlobal === asked && fb.setGlobal[done] === true && fb.condition === `!globalVars.${done}` && fb.delayMs === (ep === 'ca15' ? 160000 : 85000), `${name}: done fallback`);
+    assert.ok(fb && fb.startOnGlobal === asked && fb.setGlobal[done] === true && fb.condition === `!globalVars.${done}` && fb.delayMs === (ep === 'ca15' ? 160000 : replyWindow(ep) + 40000), `${name}: done fallback`);
     // backstop: done is also set 60 s after the ask's own tail, started from out alone (reload / reopened-debrief cannot strand it)
     const fbo = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done_out`);
     // ca07 (noBackstop, 2026-12-09): a held ask (waits until perceivable) must not be cut off by a clock from out, so its shell has none
     if (ep === 'ca07') assert.equal(fbo, undefined, `${name}: no out-based backstop (noBackstop)`);
     else assert.ok(fbo && fbo.startOnGlobal === `kit_${ep}_out` && fbo.setGlobal[done] === true && fbo.condition === `!globalVars.${done} && globalVars.${asked} !== true && globalVars.kit_${ep}_${ep === 'ca09' ? 'note_up' : 'there'} !== true` && fbo.delayMs === fb.delayMs + 60000, `${name}: done backstop from out`);
     // the ask is gated on not answered and not done; the re-arm copies the same and add asked !== true / === true
-    assert.ok(ask.condition.includes(`!globalVars.${done}`) && ask.condition.includes(`globalVars.${ch} === ''`) && !/kit_quiet/.test(ask.condition) && ask.askCue === true && ask.askCueUntil === ch && ask.askCueMs === (ep === 'ca15' ? 90000 : 45000), `${name}: ask gated on !done and empty choice, no kit_quiet, marker lasts the reply window`);
+    assert.ok(ask.condition.includes(`!globalVars.${done}`) && ask.condition.includes(`globalVars.${ch} === ''`) && !/kit_quiet/.test(ask.condition) && ask.askCue === true && ask.askCueUntil === ch && ask.askCueMs === replyWindow(ep) && (ep === 'ca05' ? ask.askCueAwayGlobal === 'kit_ca05_away' && ask.askCueAwayPx === 140 : ask.askCueAwayGlobal === undefined), `${name}: ask gated on !done and empty choice, no kit_quiet, marker lasts the reply window`);
     const rearm = cm.filter((m) => m.eventPattern === 'game_loaded');
     assert.ok(rearm.length === 3 && rearm.every((m) => m.onceOnly === true && m.delayMs === ask.delayMs && m.condition.includes(`globalVars.${w.there} === true`) && (m.condition.includes(`!globalVars.${done}`) || (LEAD_IN_NO_DONE.has(ep) && m.bark && m.targetKnot))), `${name}: three onceOnly game_loaded re-arm mappings, same delay as the ask`);
     // re-arms come after every mapping that existed before the tail keys were added; only the piece's named tailKeys (ca07's Trust
@@ -1964,7 +1966,7 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     assert.equal(r5.condition, LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === ''${tr} && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
     assert.equal(r6.condition, `${c.v}${tr} && ${c.nD} && globalVars.${ch} === ''`, `${name}: row 6 reads not done and an empty choice, no quiet`);
     assert.ok(!/kit_quiet/.test(r5.condition + r6.condition), `${name}: neither ask row reads kit_quiet`);
-    assert.deepEqual([r6.askCue, r6.askCueUntil, r6.askCueMs, r6.whenPerceivable], [true, ch, 45000, true], `${name}: row 6 marker lasts the reply window and until the answer`);
+    assert.deepEqual([r6.askCue, r6.askCueUntil, r6.askCueMs, r6.whenPerceivable], [true, ch, replyWindow(ep), true], `${name}: row 6 marker lasts the reply window and until the answer`);
     const rd = w.requestDelay ?? 4500;   // 5500 after Fc (the first-line clip runs 4.70 s from 1.5 s)
     assert.deepEqual([r5.delayMs, r6.delayMs], [rd, rd], `${name}: rows 5 and 6 share the ${rd} delay`);
     assert.deepEqual(r6.setGlobal, { [`kit_${ep}_asked`]: true }, `${name}: row 6 sets only asked`);
@@ -1981,11 +1983,11 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     const T = (id) => (sc.timers || []).find((t) => t.id === `kit_${ep}_t_${id}`);
     assert.deepEqual([T('there').startOnGlobal, T('there').delayMs, T('there').condition, T('there').setGlobal], [`kit_${ep}_out`, 4000, `!globalVars.${w.there}`, { [w.there]: true }], `${name}: t_there`);
     assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal],
-      ep === 'ca06' ? [ch, 45000, `globalVars.${ch} === 'asked'`, { [ch]: w.silent }] : [`kit_${ep}_asked`, 45000, `globalVars.${ch} === ''`, { [ch]: w.silent }], `${name}: t_tail`);
-    assert.deepEqual([T('done').startOnGlobal, T('done').delayMs, T('done').condition, T('done').setGlobal], [`kit_${ep}_asked`, 85000, c.nD, { [`kit_${ep}_done`]: true }], `${name}: t_done`);
+      ep === 'ca06' ? [ch, 45000, `globalVars.${ch} === 'asked'`, { [ch]: w.silent }] : [`kit_${ep}_asked`, replyWindow(ep), `globalVars.${ch} === ''`, { [ch]: w.silent }], `${name}: t_tail`);
+    assert.deepEqual([T('done').startOnGlobal, T('done').delayMs, T('done').condition, T('done').setGlobal], [`kit_${ep}_asked`, replyWindow(ep) + 40000, c.nD, { [`kit_${ep}_done`]: true }], `${name}: t_done`);
     // the backstop: started from out alone, 60 s after t_done would have fired
     if (ep === 'ca07') assert.equal(T('done_out'), undefined, `${name}: ca07 has no t_done_out (noBackstop)`);
-    else assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [`kit_${ep}_out`, 85000 + 60000, `${c.nD} && globalVars.kit_${ep}_asked !== true && globalVars.kit_${ep}_${ep === 'ca09' ? 'note_up' : 'there'} !== true`, { [`kit_${ep}_done`]: true }], `${name}: t_done_out backstop`);
+    else assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [`kit_${ep}_out`, replyWindow(ep) + 40000 + 60000, `${c.nD} && globalVars.kit_${ep}_asked !== true && globalVars.kit_${ep}_${ep === 'ca09' ? 'note_up' : 'there'} !== true`, { [`kit_${ep}_done`]: true }], `${name}: t_done_out backstop`);
   });
 });
 
@@ -2049,7 +2051,7 @@ test('wave 5: replacement for the fallback-timer case: no mapping reads npc_arri
     const mappings = [...sc.rooms.training_room.npcs.filter((n) => n.id.startsWith('kit_')).flatMap((n) => w3Maps(n)), ...w3Maps(hostOf(sc))];
     assert.ok(!mappings.some((m) => /^npc_arrived/.test(m.eventPattern)), `${name}: no mapping reads npc_arrived`);
     const ids = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${w.ep}_t_`)).map((t) => t.id.split('_t_')[1]).filter((i) => i !== 'done_late').sort();   // done_late: the heldAskAware 300 s fallback
-    assert.deepEqual(ids, (w.ep === 'ca14' ? ['done', 'done_out', 'tail', 'there', 'unseen'] : w.ep === 'ca07' ? ['done', 'tail', 'there'] : ['done', 'done_out', 'tail', 'there']), `${name}: the timers`);
+    assert.deepEqual(ids, (w.ep === 'ca14' ? ['done', 'done_out', 'tail', 'there', 'unseen'] : w.ep === 'ca07' ? ['done', 'tail', 'there'] : w.ep === 'ca05' ? ['away', 'done', 'done_out', 'tail', 'there'] : ['done', 'done_out', 'tail', 'there']), `${name}: the timers`);
   });
 });
 
