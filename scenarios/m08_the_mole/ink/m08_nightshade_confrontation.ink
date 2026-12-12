@@ -99,9 +99,9 @@ Narrator: Nightshade lets you finish. He has read it already.
 + [(Turn back to him.)] -> opening
 
 === opening ===
-Agent 0x47 'Nightshade': You found it. Forty-seven minutes on the Portland plan, two days before you deployed. My account, my terminal, my mail.
-Agent 0x47 'Nightshade': The name they stripped off that intercept in the cable vault was mine. I could have scrubbed it years ago.
-{ nightshade_suspected:
+Agent 0x47 'Nightshade': You found it. Forty-seven minutes on the Portland plan, two days before you deployed. The planning login, my terminal, my mail.
+Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was mine. I could have scrubbed it years ago.
+{ accused_nightshade:
     Agent 0x47 'Nightshade': You're wondering why I didn't. Because you'd already decided. I watched you do it, across my desk in the lab.
     Agent 0x47 'Nightshade': Some part of me wanted it to be you who closed the loop. My student. You never did trust the quiet.
 - else:
@@ -165,18 +165,15 @@ Agent 0x47 'Nightshade': The name they stripped off that intercept in the cable 
 // Script edit round (S1, approved): one line for the player before the candle.
 === the_case ===
 + [It's over, Nightshade. Tell me why.]
-    Agent 0x47 'Nightshade': Order is a candle in a hurricane. We stand round it with our hands cupped, night after night, and call it a career.
-    Agent 0x47 'Nightshade': ENTROPY only told me what I'd already worked out alone. The storm always wins.
-    Agent 0x47 'Nightshade': So I stopped shielding the flame. I helped the wind. God help me, it felt like honesty.
+    Agent 0x47 'Nightshade': Order is a candle in a hurricane, and I stopped shielding the flame. God help me, it felt like honesty.
     -> hub
 
 === hub ===
 // Playtest round: the database reveal and the Architect come last among the topics.
-+ { not asked_why } [Two people are dead. You keep talking about wind. Say what you actually did.]
++ { not asked_why } [Two people are dead. Say what you actually did.]
     ~ asked_why = true
     Agent 0x47 'Nightshade': I gave them your deployment. Four fires, one bucket, and you in one of them. I did the arithmetic of who, and did it anyway.
     Agent 0x47 'Nightshade': I'm not asking you to forgive the sum. I'm telling you I did it with my eyes open.
-    Agent 0x47 'Nightshade': You'd call it dressing murder up as physics. Perhaps. You always were better than me at the part I decided to skip.
     -> hub
 + { not asked_recruit } [When. When did they turn you?]
     ~ asked_recruit = true
@@ -185,10 +182,9 @@ Agent 0x47 'Nightshade': The name they stripped off that intercept in the cable 
     Agent 0x47 'Nightshade': Then they waited fifteen years. I doubt I was the only tired one they found.
     -> hub
 // PASS 4 (fix 11): the PIN cracker, held back since m03 "on his bench".
-+ { not asked_cracker } [ATHENA logged the PIN device against you since St. Catherine's. It stayed on your bench.]
++ { not asked_cracker } [The PIN device from St. Catherine's. ATHENA still has it signed out to you.]
     ~ asked_cracker = true
-    Agent 0x47 'Nightshade': It did. Every lock it would have opened in a minute, you opened the long way.
-    Agent 0x47 'Nightshade': Nobody asks a careful man why he's keeping a device for study. I chose what you went in without.
+    Agent 0x47 'Nightshade': Yes. I kept it, and every lock it could have opened in a minute you opened the long way. That was my choice, not an accident.
     -> hub
 + { not asked_taught } [Netherton told me to learn mole-catching from you.]
     ~ asked_taught = true
@@ -201,7 +197,7 @@ Agent 0x47 'Nightshade': The name they stripped off that intercept in the cable 
     { asked_architect:
         Agent 0x47 'Nightshade': You have the coordinates now. Montana was always where I was going. It seems you'll get there first.
     - else:
-        Agent 0x47 'Nightshade': Montana. Work out what Portland was really for, and where it went, and you'll have your Montana.
+        Agent 0x47 'Nightshade': Montana. Ask me where the database went.
     }
     -> hub
 + { not asked_database } [The four attacks were cover for something else. Weren't they?]
@@ -227,6 +223,7 @@ Agent 0x47 'Nightshade': The name they stripped off that intercept in the cable 
 // cleared the flag before the save, so the next visit fell through to the hub.
 Narrator: The disposition screen behind you takes one entry per detainee, and {netherton_ko:the Director will countersign it when he is back on his feet|{netherton_hostile:the Director, who will not see you tonight, countersigns whatever goes in|the Director countersigns whatever goes in}}. Nightshade is watching you.
 Narrator: Once it is entered, the case closes. Anything else in the building, finish it first.
+Narrator: A court keeps him honest and learns nothing more from him. A leash keeps him talking, and keeps a man who sold two of your colleagues inside SAFETYNET.
 Agent 0x47 'Nightshade': So. What does SAFETYNET do with a man who thinks he was right?
 + [No deals. The police get the file. You answer for those two names in court. #ending_check]
     #complete_task:decide_the_fate
@@ -234,7 +231,7 @@ Agent 0x47 'Nightshade': So. What does SAFETYNET do with a man who thinks he was
     ~ nightshade_arrested = true
     -> lock_in ->
     Agent 0x47 'Nightshade': Clean. Predictable. I'd expect nothing else from you, and I mean that as a compliment.
-    Agent 0x47 'Nightshade': Enter it. I won't fight it.
+    Agent 0x47 'Nightshade': Enter it. I won't fight it. Which of your own catalogued weaknesses guard Tomb Gamma goes into the cell with me, and the court will not ask.
     -> aftermath
 + [No cell. A leash. Feed us ENTROPY, and pay it back an inch a day. #ending_check]
     #complete_task:decide_the_fate
@@ -289,14 +286,13 @@ Agent 0x47 'Nightshade': An old Cold War bunker in Montana. Everything they took
 }
 // PASS 4 (dialogue): the teacher's line from m07, unexplained.
 Agent 0x47 'Nightshade': And 0x00. Let it hurt afterwards, not during.
-Narrator: You hold his eye a moment longer than you mean to. Then you go.
 ~ after_quiet = true
 #exit_conversation
 -> after_choice
 
 === after_choice ===
 { not after_quiet:
-    Agent 0x47 'Nightshade': {nightshade_triple_agent: Go on. They'll be expecting you upstairs.|Go on. I'll still be here when the police come.}
+    Agent 0x47 'Nightshade': {nightshade_triple_agent: Go on. The Director's waiting.|Go on. I'll still be here when the police come.}
 }
 ~ after_quiet = false
 + [Leave him.]
