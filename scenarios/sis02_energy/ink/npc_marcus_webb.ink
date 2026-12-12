@@ -220,9 +220,9 @@ LIST hub_item = safety, nis, rdp_or_scope, tom, lore_boundary, lore_patch, lore_
 + [Back.]
     -> hub
 
-// The remainder (never more than three, because at most six topics can be open together).
+// The remainder, capped at three (at most six topics can be open together, and keep_first guards it).
 === hub_more2 ===
-~ temp shown = drop_first(ranked_items(), 3)
+~ temp shown = keep_first(drop_first(ranked_items(), 3), 3)
 + { shown has safety and anomaly_detected and not esd_activated and not hydrogen_alarm and not topic_shutdown_argued } [I think Hall 1 should come off now.]
     -> shutdown_argument_scene
 + { shown has safety and anomaly_detected and not esd_activated and topic_shutdown_argued and evidence_before_esd == "" and not bms_registers_saved } [We're pressing the ESD now.]
@@ -504,7 +504,7 @@ Same draft as before. Nothing you changed last time was saved.
         Then I'll hold it. The clock's still running.
         -> hub
 + { nis_initial_choice == "wait" } [Not yet. Still holding.]
-    Your call. The clock's running.
+    Your call. Say the word.
     -> hub
 
 === nis_send ===

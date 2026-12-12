@@ -1,23 +1,106 @@
 {
  "steps": [
-  {"note": "every gate open: safety first, at most four choices on each of the three screens"},
-  {"set": {"marcus_webb_contacted": true, "anomaly_detected": true, "historian_flatline_found": true, "sis_tamper_confirmed": true, "network_isolation_requested": true, "nis_form_read": true, "jump_server_confirmed": true, "marcus_rdp_briefed": true}},
-  {"talk": "marcus", "knot": "hub", "picks": []},
-  {"maxChoices": 4},
-  {"said": ["[choice] I think Hall 1 should come off now.", "[choice] Something else.", "[choice] Where are we?", "[choice] That's all for now."]},
-  {"notSaid": ["[choice] About that NIS", "[choice] Tom at CastleTech"]},
-  {"talk": "marcus", "knot": "hub", "picks": ["Something else."]},
-  {"maxChoices": 4},
-  {"said": ["[choice] About the NIS notification.", "[choice] How far do we cut them off?", "[choice] More."]},
-  {"talk": "marcus", "picks": ["More."]},
-  {"maxChoices": 4},
-  {"said": ["[choice] Tom at CastleTech needs your sign-off to isolate.", "[choice] Has anyone ever written up that jump server?", "[choice] Why was the SIS patch deferred?", "[choice] Back."]},
-  {"note": "after the ESD is pressed the safety item is gone and the NIS entry leads"},
-  {"set": {"esd_activated": true}},
-  {"talk": "marcus", "knot": "hub", "picks": [], "reload": true},
-  {"maxChoices": 4},
-  {"said": ["[choice] About the NIS notification.", "[choice] Something else."]},
-  {"notSaid": ["[choice] I think Hall 1 should come off now."]},
-  {"maxRun": 9}
+  {
+   "note": "every gate open: safety first, at most four choices on each of the three screens"
+  },
+  {
+   "set": {
+    "marcus_webb_contacted": true,
+    "anomaly_detected": true,
+    "historian_flatline_found": true,
+    "sis_tamper_confirmed": true,
+    "network_isolation_requested": true,
+    "nis_form_read": true,
+    "jump_server_confirmed": true,
+    "marcus_rdp_briefed": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "maxChoices": 4
+  },
+  {
+   "said": [
+    "[choice] I think Hall 1 should come off now.",
+    "[choice] Something else.",
+    "[choice] Where are we?",
+    "[choice] That's all for now."
+   ]
+  },
+  {
+   "notSaid": [
+    "[choice] About the NIS notification.",
+    "[choice] Tom at CastleTech"
+   ]
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": [
+    "Something else."
+   ]
+  },
+  {
+   "maxChoices": 4
+  },
+  {
+   "said": [
+    "[choice] About the NIS notification.",
+    "[choice] How far do we cut them off?",
+    "[choice] More."
+   ]
+  },
+  {
+   "talk": "marcus",
+   "picks": [
+    "More."
+   ]
+  },
+  {
+   "maxChoices": 4
+  },
+  {
+   "said": [
+    "[choice] Tom at CastleTech needs your sign-off to isolate.",
+    "[choice] Has anyone ever written up that jump server?",
+    "[choice] Why was the SIS patch deferred?",
+    "[choice] Back."
+   ]
+  },
+  {
+   "note": "after the ESD is pressed the safety item is gone and the NIS entry leads"
+  },
+  {
+   "set": {
+    "esd_activated": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": [],
+   "reload": true
+  },
+  {
+   "maxChoices": 4
+  },
+  {
+   "said": [
+    "[choice] About the NIS notification.",
+    "[choice] Something else."
+   ]
+  },
+  {
+   "notSaid": [
+    "[choice] I think Hall 1 should come off now."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
  ]
 }

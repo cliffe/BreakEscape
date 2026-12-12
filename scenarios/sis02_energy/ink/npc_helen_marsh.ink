@@ -32,6 +32,7 @@ VAR priya_s_visible = false  // Synced scenario global: set here at the end of e
 VAR battery_hall_badge_collected = false
 VAR helen_briefed = false
 VAR gauge_verdict = ""
+VAR helen_gauge_asked = false  // Synced scenario global: Helen has put the dial-or-screen question in person (stops the radio asking it again)
 VAR shutdown_argument = ""  // Synced scenario global, also set by Marcus (last argument wins)
 VAR helen_patch_view_heard = false
 VAR esd_before_dial = false  // Synced scenario global (read only): the ESD went in before the dial was read
@@ -163,6 +164,8 @@ Helen Marsh: I'm staying on this desk while that screen's telling us fairy stori
 // ===========================================
 
 === gauge_decision ===
+~ helen_gauge_asked = true
+#set_global:helen_gauge_asked:true
 // R2-2 (round 2): once the ESD is in, the question is which reading they went on.
 Helen Marsh: Fifty-one on the dial. Twenty-eight on my screen. {esd_activated: The ESD's in, but one of them was lying to us. Which did you go on?|One of them's lying to us. Which would you bet the hall on?}
 + [The screen. It's calibrated and logged, and an old dial can stick.]

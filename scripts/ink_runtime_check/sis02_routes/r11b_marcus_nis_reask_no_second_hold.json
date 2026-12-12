@@ -29,6 +29,18 @@
    ]
   },
   {
+   "talk": "marcus",
+   "knot": "nis_send_or_hold",
+   "picks": [
+    "Not yet. Still holding."
+   ]
+  },
+  {
+   "said": [
+    "Your call. Say the word."
+   ]
+  },
+  {
    "maxRun": 9
   }
  ]

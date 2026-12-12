@@ -1,10 +1,55 @@
 {
  "steps": [
-  {"note": "start state: the first call is done, the early hub fits one screen and keeps Where are we?"},
-  {"set": {"marcus_webb_contacted": true}},
-  {"talk": "marcus", "knot": "hub", "picks": []},
-  {"maxChoices": 4},
-  {"said": ["[choice] Where are we?", "[choice] That's all for now."]},
-  {"maxRun": 9}
+  {
+   "note": "start state: the first call is done, the early hub fits one screen and keeps Where are we?"
+  },
+  {
+   "note": "the first call: 'Nothing solid yet' does not hand over the key drawer unprompted"
+  },
+  {
+   "set": {
+    "marcus_webb_contacted": false
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "start",
+   "picks": [
+    "Nothing solid yet"
+   ]
+  },
+  {
+   "said": [
+    "Get me something I can look at"
+   ],
+   "notSaid": [
+    "duty desk"
+   ]
+  },
+  {
+   "maxChoices": 4
+  },
+  {
+   "set": {
+    "marcus_webb_contacted": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "maxChoices": 4
+  },
+  {
+   "said": [
+    "[choice] Where are we?",
+    "[choice] That's all for now."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
  ]
 }

@@ -83,3 +83,14 @@ test('a Helen text lands in the twin thread and the twin is a phone contact', as
     mgr.addMessage('helen_marsh_phone', 'npc', 'Fifty-one on that dial?');
     assert.ok((mgr.getConversationHistory('helen_marsh_phone') || []).length >= 1);
 });
+
+test('the dial radio drops itself once Helen has asked the gauge question in person', () => {
+    const twin = byId('helen_marsh_phone');
+    const radio = twin.eventMappings.find(m => m.sendTimedMessage && m.sendTimedMessage.message.startsWith('Fifty-one on that dial?'));
+    assert.ok(radio, 'dial radio mapping exists');
+    assert.equal(radio.sendTimedMessage.skipIfGlobal, 'helen_gauge_asked');
+    assert.equal(scenario.globalVariables.helen_gauge_asked, false, 'declared, default false');
+    const ink = readFileSync(join(root, 'scenarios/sis02_energy/ink/npc_helen_marsh.ink'), 'utf8');
+    const knot = ink.split('=== gauge_decision ===')[1].split(/\n===/)[0];
+    assert.match(knot, /#set_global:helen_gauge_asked:true/, 'gauge_decision sets it on entry');
+});

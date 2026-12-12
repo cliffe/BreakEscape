@@ -40,7 +40,8 @@
   },
   {
    "expect": {
-    "esd_held_by_helen": false
+    "esd_held_by_helen": false,
+    "helen_gauge_asked": true
    }
   },
   {

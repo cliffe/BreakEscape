@@ -69,6 +69,7 @@ require 'base64'
     "rate_of_change_viewed": false,
     "compare_racks_viewed": false,
     "gauge_verdict": "",
+    "helen_gauge_asked": false,
     "shutdown_argument": "",
 
     "jump_server_confirmed": false,
@@ -1136,13 +1137,14 @@ require 'base64'
           "eventMappings": [
             {
               // The dial has been read: the historian and the ESD aims open. Helen asks a question
-              // instead of deciding for the player (HEL-1); her hub then holds the gauge decision. Not once the player
-              // has already answered her (gauge_verdict set): the radio would repeat what they just said.
+              // instead of deciding for the player (HEL-1); her hub then holds the gauge decision. Not once Helen has
+              // asked in person (helen_gauge_asked, set on entry to gauge_decision): skipIfGlobal drops the text at delivery
+              // and again if it was queued behind a conversation, so the radio never repeats her question.
               // R2-1 (round 2): not in a gas alarm, where Helen offers no gauge debate (D3-2).
               "eventPattern": "global_variable_changed:anomaly_detected",
-              "condition": "value === true && globalVars.esd_before_dial !== true && globalVars.hydrogen_alarm !== true && globalVars.gauge_verdict === ''",
+              "condition": "value === true && globalVars.esd_before_dial !== true && globalVars.hydrogen_alarm !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 3000, "message": "Fifty-one on that dial? Come and tell me which one you believe." }
+              "sendTimedMessage": { "delay": 3000, "skipIfGlobal": "helen_gauge_asked", "message": "Fifty-one on that dial? Come and tell me which one you believe." }
             },
             {
               // P7 (round 1b): the ESD went in before anyone read the dial ("Go and see if we needed
