@@ -138,7 +138,11 @@ Agent HaX: There you are. Sit down before you fall down.
     }
 }
 { sterling_alerted and not terry_to_sterling and not guard_told_safetynet:
-    Agent HaX: When you ran from the guard, he radioed Sterling.
+    { guard_knocked_out:
+        Agent HaX: When you fought the guard, he got a call out to Sterling before he went down.
+    - else:
+        Agent HaX: When you ran from the guard, he radioed Sterling.
+    }
     Agent HaX: That's what put her car out front.
 }
 // D187 (owner-approved): only a player who lied to Terry and was believed, with no walk

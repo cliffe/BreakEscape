@@ -307,8 +307,11 @@
 .ob-profile-name { font-weight: 700; text-decoration: underline; }
 .ob-handle { color: #4a4f5c; font-size: 16px; }
 .ob-headshot { width: 64px; height: 64px; image-rendering: pixelated; background: #d8d2c2; flex: 0 0 auto; }
+/* The portrait sits in a 2px frame (no radius); content-box keeps the art at a whole 2x (32 -> 64) or 1x (32) */
+.ob-profile-head .ob-headshot, .ob-profile-link .ob-headshot, .ob-post-author .ob-headshot { box-sizing: content-box; border: 2px solid #1f2430; }
 .ob-profile-head { display: flex; align-items: center; gap: 14px; }
-.ob-profile-who { display: flex; flex-direction: column; gap: 2px; }
+.ob-profile-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+@media (max-width: 420px) { .ob-profile-head { align-items: flex-start; gap: 10px; } }
 .ob-bio { margin: 4px 0 0; }
 .ob-back { margin: 0; }
 
