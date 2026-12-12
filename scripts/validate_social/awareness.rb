@@ -3501,6 +3501,10 @@ module ValidateSocial
         ids << c['id']
         issues.concat(concern_chip_extras_checks(c, "concernForm.conclusionChips[#{c['id']}]", declared))
       end
+      prefilled = (conclusions || []).select { |c| c.is_a?(Hash) && c['prefilled'] == true }
+      if prefilled.length > 1
+        issues << err("concernForm.conclusionChips: only one conclusion chip may be prefilled (a form keeps one); found #{prefilled.map { |c| "'#{c['id']}'" }.join(', ')}")
+      end
       if f.key?('minFacts')
         min = f['minFacts']
         fact_count = chips.is_a?(Array) ? chips.length : 0
@@ -3531,6 +3535,7 @@ module ValidateSocial
         end
       end
       issues << err("#{where}.feedback must be a non-empty string") if c.key?('feedback') && (!c['feedback'].is_a?(String) || Mail.blank?(c['feedback']))
+      issues << err("#{where}.prefilled must be true or false") if c.key?('prefilled') && ![true, false].include?(c['prefilled'])
       issues
     end
 

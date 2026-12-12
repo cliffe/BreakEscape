@@ -20,7 +20,7 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import {
     KINDS, normaliseConfig, concernText, kindLabel, assessReport, feedbackFor, concernRecord, shownTone,
-    applyShowIf, chipNotes, conclusionHold
+    applyShowIf, chipNotes, conclusionHold, initialPicks
 } from './concern-form-model.js';
 
 function el(tag, className, text) {
@@ -58,6 +58,9 @@ export class ConcernFormMinigame extends SocialOverlayScene {
         const raw = isObj(this.params.config) ? this.params.config : this.params.episode?.concernForm;
         // R3-6.2: chips with a `showIf` that fails are left out, read once as the form opens
         this.config = applyShowIf(normaliseConfig(raw), window.gameState?.globalVariables);
+        // Seed the prefilled chips once, here. Not in _showStep('build'), which runs on every toggle:
+        // a chip the player removed would come straight back.
+        this.picks = new Set(initialPicks(this.config));
 
         const root = el('div', 'cf-root');
         root.setAttribute('role', 'region');
@@ -419,6 +422,7 @@ export class ConcernFormMinigame extends SocialOverlayScene {
                 factChips: (this.config?.factChips || []).map((c) => ({ id: c.id, kind: c.kind })),
                 conclusionChips: (this.config?.conclusionChips || []).map((c) => c.id),
                 picks: [...this.picks],
+                prefilled: [...(this.config?.factChips || []), ...(this.config?.conclusionChips || [])].filter((c) => c.prefilled === true).map((c) => c.id),
                 tone: a.tone,
                 checked: this.checked,
                 minFacts: this.config?.minFacts ?? null,

@@ -13,6 +13,7 @@
 //   applyShowIf(config, globals)     the config with the chips whose `showIf` fails left out (opt-in)
 //   chipNotes(assess)                the picked fact chips' own `feedback` lines (opt-in)
 //   conclusionHold(config, assess)   the line shown while a conclusion holds Done back
+//   initialPicks(config)             the ids of the `prefilled` chips on show, picked when the form opens
 //
 // Tones (the feedback the learner reads):
 //   empty          nothing picked yet
@@ -137,6 +138,8 @@ function chipExtras(c) {
     const showIf = cleanShowIf(c.showIf);
     if (showIf !== undefined) out.showIf = showIf;
     if (isStr(c.feedback)) out.feedback = c.feedback;
+    // opt-in: the chip starts picked when the form opens (the player can still take it out)
+    if (c.prefilled === true) out.prefilled = true;
     return out;
 }
 
@@ -205,6 +208,17 @@ export function applyShowIf(config, globals) {
     const conclusionChips = config.conclusionChips.filter((c) => shownBy(c.showIf, globals));
     const wanted = Number.isInteger(config.minFactsWanted) ? config.minFactsWanted : config.minFacts;
     return { ...config, factChips, conclusionChips, minFacts: Math.min(wanted, Math.max(1, factChips.length)) };
+}
+
+/**
+ * The ids a form starts with: every chip left in the (showIf-filtered) config that is `prefilled`,
+ * facts first. At most one conclusion chip is picked, so a second prefilled conclusion is ignored.
+ * Read once, as the form opens: a chip the player takes out must not come back.
+ */
+export function initialPicks(config) {
+    const facts = (config?.factChips || []).filter((c) => c.prefilled === true).map((c) => c.id);
+    const first = (config?.conclusionChips || []).find((c) => c.prefilled === true);
+    return first ? [...facts, first.id] : facts;
 }
 
 /** The picked fact chips' own `feedback` lines, in the config's order: [{ id, text }]. Notes only. */
@@ -288,7 +302,11 @@ function quotedList(labels) {
  */
 export function concernRecord(config, picks) {
     const a = assessReport(config, picks);
-    return { done: true, facts: a.facts.length, conclusions: a.conclusions.length, kinds: a.kinds, tone: a.tone,
+    const set = new Set(Array.isArray(picks) ? picks : []);
+    const prefilled = [...config.factChips, ...config.conclusionChips].filter((c) => c.prefilled === true).map((c) => c.id);
+    // the two prefilled lists appear only on a form that has prefilled chips, so other records are unchanged
+    const extra = prefilled.length ? { prefilledIds: prefilled, removedPrefilledIds: prefilled.filter((id) => !set.has(id)) } : {};
+    return { ...extra, done: true, facts: a.facts.length, conclusions: a.conclusions.length, kinds: a.kinds, tone: a.tone,
         factIds: a.facts.map((c) => c.id), conclusionIds: a.conclusions.map((c) => c.id),
         missingRequired: a.missingRequired.map((c) => c.id) };
 }

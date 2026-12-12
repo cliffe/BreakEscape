@@ -6,7 +6,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -281,4 +282,103 @@ test('the schema rejects a bad exercise, a bad openMinigame and a bad videoCall'
   j = scenario();
   reed(j).timedConversation = { delay: 0, targetKnot: 'k', videoCall: 'yes' };
   assert.ok(errors(j).some((e) => /videoCall/.test(e)), 'videoCall is a boolean');
+});
+
+// ── prefilled chips, and the picked_ globals a concern form writes ─────────────────────────────
+const concernChipsOf = (j) => exerciseById(j, 'concern_demo').config;
+const pickedNames = ['ex_concern_picked_f_what', 'ex_concern_picked_f_where', 'ex_concern_picked_f_how', 'ex_concern_picked_k_thief'];
+
+test('prefilled is accepted on chips; two prefilled conclusions are an error', { skip }, () => {
+  let j = scenario();
+  concernChipsOf(j).factChips[0].prefilled = true;
+  concernChipsOf(j).conclusionChips[0].prefilled = true;
+  assert.equal(hits(check(j), /prefilled/), 0);
+  j = scenario();
+  concernChipsOf(j).conclusionChips = [{ id: 'k1', label: 'One', prefilled: true }, { id: 'k2', label: 'Two', prefilled: true }];
+  for (const id of ['k1', 'k2']) j.globalVariables[`ex_concern_picked_${id}`] = false;
+  expectIn(check(j), /only one conclusion chip may be prefilled/);
+  j = scenario();
+  concernChipsOf(j).factChips[0].prefilled = 'yes';
+  expectIn(check(j), /prefilled must be true or false/);
+});
+
+test('a concern-form chip with no declared picked_ global is an error: object station', { skip }, () => {
+  assert.equal(hits(check(scenario()), /picked_/), 0, 'the fixture declares them all');
+  for (const name of pickedNames) {
+    const j = scenario();
+    delete j.globalVariables[name];
+    expectIn(check(j), new RegExp(`objects\\[1\\].*writes the global '${name}'`));
+  }
+});
+
+test('a concern-form chip with no declared picked_ global is an error: openMinigame mapping', { skip }, () => {
+  const j = scenario();
+  delete j.globalVariables.ex_concern_picked_f_how;
+  expectIn(check(j), /NPC 'reed' eventMappings\[\d+\] openMinigame.*writes the global 'ex_concern_picked_f_how'/);
+});
+
+test('a conclusion chip is checked the same way, and an inline config reaches it', { skip }, () => {
+  const j = scenario();
+  const station = objs(j).find((o) => o.minigameData?.exerciseId === 'concern_demo');
+  station.minigameData = { scene: 'concern-form', setGlobalPrefix: 'ex_other_', config: clone(concernChipsOf(j)) };
+  const out = check(j).filter((m) => /picked_/.test(m));
+  assert.equal(out.length, 4, out.join('\n'));
+  assert.ok(out.some((m) => /ex_other_picked_k_thief/.test(m)));
+});
+
+test('an ink #trigger_minigame:exercise-station tag checks the picked_ globals, using the tag prefix first', { skip }, () => {
+  const run = (tag, mutate = () => {}) => {
+    const repo = mkdtempSync(join(tmpdir(), 'ex-picked-'));
+    try {
+      mkdirSync(join(repo, 'scenarios/x/ink'), { recursive: true });
+      writeFileSync(join(repo, 'scenarios/x/ink/ria.ink'), `=== start ===\nRia: Fill it in.\n# trigger_minigame:${tag}\n-> END\n`);
+      const sc = scenario();
+      sc.rooms.hall.npcs = [{ id: 'ria', npcType: 'person', storyPath: 'scenarios/x/ink/ria.json' }];
+      mutate(sc);
+      const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+        puts JSON.generate(check_recurring_bugs(JSON.parse(STDIN.read), ${JSON.stringify(repo)}))`;
+      const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(sc), encoding: 'utf8', env });
+      assert.equal(r.status, 0, r.stderr);
+      return JSON.parse(r.stdout.trim().split('\n').pop()).filter((m) => /picked_/.test(m));
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  };
+  // entry prefix (no prefix in the tag): all four declared in the fixture, so clean
+  assert.deepEqual(run('exercise-station exerciseId=concern_demo'), []);
+  // missing declaration under the entry's own prefix
+  let out = run('exercise-station exerciseId=concern_demo', (sc) => { delete sc.globalVariables.ex_concern_picked_f_how; });
+  assert.equal(out.length, 1, out.join('\n'));
+  assert.match(out[0], /trigger_minigame:exercise-station.*ex_concern_picked_f_how/);
+  // a tag prefix that differs from the entry's is the one checked
+  out = run('exercise-station exerciseId=concern_demo setGlobalPrefix=ex_tag_');
+  assert.equal(out.length, 4, out.join('\n'));
+  assert.ok(out.every((m) => /ex_tag_picked_/.test(m)));
+  out = run('exercise-station exerciseId=concern_demo setGlobalPrefix=ex_tag_', (sc) => {
+    for (const n of pickedNames) sc.globalVariables[n.replace('ex_concern_', 'ex_tag_')] = false;
+  });
+  assert.deepEqual(out, [], 'declared under the tag prefix: clean');
+  // a non-concern exercise is not checked
+  assert.deepEqual(run('exercise-station exerciseId=sort_basic'), []);
+});
+
+test('the schema accepts prefilled on both chip kinds and rejects a non-boolean', { skip }, () => {
+  const script = (json) => `require 'json'
+    require 'set'
+    require 'json-schema'
+    schema = JSON.parse(File.read(${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))
+    json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
+    puts JSON.generate(JSON::Validator.fully_validate(schema, json, strict: false))`;
+  const errors = (json) => {
+    const r = spawnSync('ruby', ['-e', script(json)], { encoding: 'utf8', env });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+  };
+  let j = scenario();
+  concernChipsOf(j).factChips[0].prefilled = true;
+  concernChipsOf(j).conclusionChips[0].prefilled = true;
+  assert.deepEqual(errors(j), []);
+  j = scenario();
+  concernChipsOf(j).factChips[0].prefilled = 'yes';
+  assert.ok(errors(j).some((e) => /exercises\/\d+/.test(e)));
 });
