@@ -1,13 +1,13 @@
 {
-  "key": "1dd5d544f7ad99313a52aa8b2c9ae7d1",
+  "key": "665548e41db281595a2c1cd42102efce",
   "npc": "priya_s",
-  "text": "Marcus wrote the boundary up twice. A risk the board only notes hasn't been decided.",
+  "text": "Tampered firmware on your printers gave them a foothold. From there they took CastleTech's management account, and then your domain.",
   "voice": "Leda",
   "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "sis02_energy",
   "source": "generate",
-  "generated": "2026-10-09",
-  "recorded_at": "2026-10-09T12:22:17Z"
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T13:50:39Z"
 }
