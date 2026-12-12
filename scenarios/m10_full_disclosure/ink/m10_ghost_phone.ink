@@ -6,8 +6,6 @@ INCLUDE m10_carryover_vars.ink
 // The contact speaks with no prefix; HaX on the line is a second speaker.
 // Every branch's last choice writes ghost_call_done.
 
-VAR ghost_l_money = false    // the money miss has been tried
-VAR ghost_l_threat = false   // the threat miss has been tried
 VAR ghost_l_owned = false    // broken branch: the player has owned the broken deal
 
 === start ===
@@ -111,14 +109,6 @@ agent_0x99: If it sells, the release console can kill that share. It only does o
 -> selling_menu
 
 === selling_menu ===
-+ {not ghost_l_money} [I'll pay you more.]
-    ~ ghost_l_money = true
-    Numbers are my department.
-    -> selling_menu
-+ {not ghost_l_threat} [We'll find you.]
-    ~ ghost_l_threat = true
-    You won't.
-    -> selling_menu
 + {m02_ghost_deal_accepted and not ghost_l_owned} [I didn't keep it. I'm asking anyway.]
     ~ ghost_l_owned = true
     No. You didn't. That's the first honest thing anyone's said on this line.
