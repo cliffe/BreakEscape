@@ -264,7 +264,7 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "SEALED PSYCH EVALUATION: Read. The warning was in writing a year ago.", "style": "entry", "condition": "globalVars.found_nightshade_profile" },
           { "text": "'DEEP STATE' RECRUITMENT BRIEF: Recovered from his locker", "style": "entry", "condition": "globalVars.found_deep_state_manual" },
           { "text": "GO-BAG: Packed nine days ago. Never used.", "style": "entry", "condition": "globalVars.go_bag_lining_known && !globalVars.nightshade_tidied" },
-          { "text": "GO-BAG: Gone from his locker the night you tipped him off", "style": "warning", "condition": "globalVars.found_go_bag && globalVars.nightshade_tidied" },
+          { "text": "GO-BAG: Emptied the night you tipped him off", "style": "warning", "condition": "globalVars.found_go_bag && globalVars.nightshade_tidied" },
           { "text": "THE USB STICK: His thumbprint on the casing. Nobody planted the mail.", "style": "entry", "condition": "globalVars.nightshade_print_lifted && !globalVars.nightshade_tidied" },
           { "text": "THE USB STICK: Wiped after you tipped him off. His thumbprint survived it.", "style": "warning", "condition": "globalVars.nightshade_print_lifted && globalVars.nightshade_tidied" },
           { "text": "THE SERVER ROOM: The Director's card, cloned off his lanyard while he watched the window", "style": "entry", "condition": "globalVars.netherton_card_cloned" },
@@ -735,7 +735,8 @@ CREDITS
     whatever the player has not already taken. The locker keeps its contents
     (containers cannot change contents on a global); textVariants and
     observationVariants on the stick, the brief and the go-bag show them
-    wiped and gone, and the credits, HaX and the confrontation read
+    wiped (stick) and emptied (holdall: no engine route drops a container item
+    on a global), and the credits, HaX and the confrontation read
     nightshade_tidied.
     PASS 5 (alignment C2, n6): the tidy takes him time. It latches on the
     player's next entry into a room other than the Crypto Lab and the break
@@ -2782,11 +2783,11 @@ CREDITS
               "observationDisplay": "gameDisplay",
               "text": "A packed holdall on the top shelf. Nothing in it has his name on it.\n - A passport in a name you have never heard, with his photograph, sewn into the lining.\n - An e-ticket, one way, economy, to Helena, Montana, for the morning after Portland. Not used.\n - A change of clothes. No cash. No photographs.\n\nHe packed to leave nine days ago, and he is still at his desk.",
               "textVariants": [
-                { "condition": "globalVars.nightshade_tidied", "value": "Fresh scratches round the lock on the inside of the door. The top shelf is empty: a clean rectangle in the dust where a holdall stood until tonight.\n\nWhatever he packed, he has taken it somewhere you will not find it." },
+                { "condition": "globalVars.nightshade_tidied", "value": "The holdall is on the top shelf, unzipped and empty. No passport, no ticket, no change of clothes. A clean outline in the dust where the contents sat.\n\nFresh scratches round the lock on the inside of the door. He got here before you." },
                 { "condition": "!globalVars.mole_identified", "value": "A packed holdall on the top shelf. A change of clothes, a wash bag, a paperback with an uncracked spine. Nothing with a name on it.\n\nHalf the agents on this floor keep a bag like this ready. You keep one yourself." }
               ],
               "observationVariants": [
-                { "condition": "globalVars.nightshade_tidied", "value": "The top shelf, where something stood until tonight." }
+                { "condition": "globalVars.nightshade_tidied", "value": "A holdall on the top shelf, unzipped. It looks empty." }
               ],
               "onRead": { "setVariable": { "found_go_bag": true } },
               "puzzle_graph_role": "clue",
