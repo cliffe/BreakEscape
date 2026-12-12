@@ -31,6 +31,9 @@ module BreakEscape
     NOT_AVAILABLE = { ok: false, reason: 'not_available' }.freeze
     DEFAULT_MIN_FIGHT_MS = 4000
     ACCUSATION_STATES = %w[open settled lost closed].freeze
+    # States a settle can move to `settled`: `lost` is here for a lost call that beat the member's KO to the server.
+    SETTLEABLE_STATES = %w[open lost].freeze
+    LOST_TOKEN_SLOTS = 3
 
     # The authored accusation config, or {}.
     def deduction_accusation_config
@@ -95,7 +98,8 @@ module BreakEscape
       lost = params['lost'] == true || params['lost'].to_s == 'true'
       return settle_answer(s, current) if current['state'] == 'settled'
       return lost_repeat_answer(s, current) if lost && current['state'] == 'lost'
-      return accusation_refusal('not_open') unless current['state'] == 'open'
+      # A `lost` that beat the member's KO sync to the server: the KO arrived after, so the beaten member still settles
+      return accusation_refusal('not_open') unless settleable_state?(current, lost, s)
 
       if lost && !npc_defeated?(s)
         apply_lost_fight!(s)
@@ -145,7 +149,7 @@ module BreakEscape
       return false unless deduction_quests_case? && !deduction_finale?
 
       deduction_accusations.any? do |s, a|
-        a.is_a?(Hash) && a['state'] == 'open' && npc_ko_record_present?(s) && accusation_fight_long_enough?(a)
+        a.is_a?(Hash) && SETTLEABLE_STATES.include?(a['state']) && npc_defeated?(s) && accusation_fight_long_enough?(a)
       end
     end
 
@@ -157,10 +161,14 @@ module BreakEscape
       changed = false
       deduction_accusations.keys.sort.each do |s|
         a = deduction_accusations[s]
-        next unless a.is_a?(Hash) && a['state'] == 'open' && npc_defeated?(s) && accusation_fight_long_enough?(a)
+        next unless a.is_a?(Hash) && SETTLEABLE_STATES.include?(a['state']) && npc_defeated?(s) && accusation_fight_long_enough?(a)
 
         changed = true if apply_settle!(s)
       end
+      changed
+    rescue BreakEscape::DeductionCase::InvalidCase => e
+      # A rule set the truth cannot grade must not fail the whole load; the settle route answers it instead
+      Rails.logger.warn "[deduction] case-read settle skipped: #{e.message}"
       changed
     end
 
@@ -187,7 +195,7 @@ module BreakEscape
     # The one compare-and-set: `open` to `to`, never from anything else. False when someone got there first.
     def accusation_move!(suspect, from, to, extra = {})
       a = deduction_accusations[suspect]
-      return false unless a.is_a?(Hash) && a['state'] == from
+      return false unless a.is_a?(Hash) && Array(from).include?(a['state'])
 
       a['state'] = to
       a.merge!(extra)
@@ -223,7 +231,7 @@ module BreakEscape
     # The outcome of a fight that ended in the member's KO. Nil when the state had already moved (no second write).
     def apply_settle!(suspect)
       guilty = deduction_guilty?(suspect)
-      return nil unless accusation_move!(suspect, 'open', 'settled', 'result' => guilty ? 'beaten' : 'wronged')
+      return nil unless accusation_move!(suspect, SETTLEABLE_STATES, 'settled', 'result' => guilty ? 'beaten' : 'wronged')
 
       cells = deduction_favour_cells(suspect)
       earn_cells!(cells, fade_check: false) if cells.any?
@@ -250,21 +258,33 @@ module BreakEscape
 
     # A fight the player lost: the accusation ends (lost), the lost-fight list runs. No cell, no tool, no role.
     def apply_lost_fight!(suspect)
-      at = deduction_accusations.dig(suspect, 'at')
       return accusation_refusal('not_open') unless accusation_move!(suspect, 'open', 'lost')
 
-      effects = run_deduction_actions!(Array(deduction_accusation_config['onLost']), lost_token(suspect, at))
+      token = lost_token(suspect)
+      deduction_accusations[suspect]['lostToken'] = token
+      effects = run_deduction_actions!(Array(deduction_accusation_config['onLost']), token)
       save!
       { status: :ok, body: { ok: true, lost: true, case: deduction_client_case, effects: effects } }
     end
 
-    def lost_token(suspect, at)
-      "l:#{suspect}:#{at}"
+    # One token per member and a small slot count: the lost-fight list repeats at most LOST_TOKEN_SLOTS times a member, so
+    # the client's `ded_ran:` globals stay bounded however often the player loses and accuses again.
+    def lost_token(suspect)
+      lost = (deduction_record!['lostFights'] ||= {})
+      slot = [lost[suspect].to_i, LOST_TOKEN_SLOTS - 1].min
+      lost[suspect] = lost[suspect].to_i + 1
+      "l:#{suspect}:#{slot}"
     end
 
-    def lost_repeat_answer(suspect, record)
+    def settleable_state?(record, lost, suspect)
+      return true if record['state'] == 'open'
+
+      record['state'] == 'lost' && !lost && npc_defeated?(suspect)
+    end
+
+    def lost_repeat_answer(_suspect, record)
       { status: :ok, body: { ok: true, lost: true, case: deduction_client_case,
-                             effects: deduction_effects_for(lost_token(suspect, record['at'])) } }
+                             effects: deduction_effects_for(record['lostToken'].to_s) } }
     end
   end
 end

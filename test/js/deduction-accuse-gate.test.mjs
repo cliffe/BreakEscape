@@ -31,16 +31,19 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const settle = async (n = 10) => { for (let i = 0; i < n; i++) await tick(); };
 
-function setup({ accuseAnswer = { ok: true }, quests = ['ded_x'] } = {}) {
-    const scenario = clone({ social: FIX.social, deductionCase: { quests, accused: [], finale: false } });
+function setup({ accuseAnswer = { ok: true }, quests = ['ded_x'], settleAnswers = [], finale = false } = {}) {
+    const scenario = clone({ social: FIX.social, deductionCase: { quests, accused: [], finale } });
     Object.assign(scenario.social.deduction, { slots: [{ id: 'access', label: 'Access' }] });
     const toasts = [];
     const log = [];
+    const hostile = new Set(); const ko = new Set(); const calmed = [];
+    let koSync = () => Promise.resolve();
     globalThis.document = { body: { appendChild() {} }, createElement: () => ({ attrs: {}, style: {}, setAttribute() {}, remove() {} }) };
     globalThis.window = {
         gameState: { globalVariables: {} }, gameScenario: scenario, eventDispatcher: new Dispatcher(),
         gameAlert: (...a) => toasts.push(a), MinigameFramework: { currentMinigame: null },
-        npcHostileSystem: { isNPCHostile: () => false, isNPCKO: () => false },
+        npcHostileSystem: { isNPCHostile: (s) => hostile.has(s), isNPCKO: (s) => ko.has(s), pendingKoSyncs: () => [koSync()],
+            setNPCHostile: (s, on) => { if (!on) hostile.delete(s); calmed.push(s); } },
         addEventListener() {}, removeEventListener() {},
         stateSync: { nextClientTs: () => 1, applyServerWrites() {}, sync() {}, async syncConfirmed() { return true; } },
         async applyActions() {}
@@ -49,10 +52,15 @@ function setup({ accuseAnswer = { ok: true }, quests = ['ded_x'] } = {}) {
         const route = endpoint.split('/').pop();
         log.push({ route, body: clone(body) });
         if (route === 'accuse') return accuseAnswer;
+        if (route === 'settle' && settleAnswers.length) {
+            const a = settleAnswers.shift();
+            if (a.ok === false) { const e = new Error('refused'); e.body = a; throw e; }
+            return a;
+        }
         return { ok: true };
     } };
     const rt = RT.installDeductionRuntime({ scenario, dispatcher: window.eventDispatcher, api, verdictLimitMs: 200 });
-    return { rt, toasts, log };
+    return { rt, toasts, log, hostile, ko, calmed, setKoSync: (f) => { koSync = f; } };
 }
 const confirmWith = (answers) => {
     const asked = [];
@@ -67,7 +75,8 @@ test('a first punch at a member opens the accuse confirm, and "Accuse" posts acc
     assert.deepEqual(out, { started: true });
     assert.match(asked[0][0], /^Accuse .* to their face\?/);
     assert.deepEqual([asked[0][1], asked[0][2]], ['Accuse', 'Not yet']);
-    assert.equal(asked[0][3].safeFirst, true);
+    assert.equal(asked[0][3].closeX, true); // the X closes; no Cancel button
+    assert.match(asked[0][0], /their errand is off either way/);
     await settle();
     assert.deepEqual(t.log.map((l) => l.route), ['accuse']);
     assert.deepEqual(t.log[0].body, { suspect: 'ded_x' });
@@ -96,5 +105,59 @@ test('settle and go below post their routes, with the lost flag only when asked'
     await t.rt.doGoBelow();
     assert.deepEqual(t.log.map((l) => [l.route, l.body]), [
         ['settle', { suspect: 'ded_x' }], ['settle', { suspect: 'ded_x', lost: true }], ['go_below', {}]]);
+    t.rt.uninstall();
+});
+
+// ---- ending the fight: wiring of settle and lost ------------------------------------------------------
+const realNow = Date.now;
+const later = (ms) => { const base = realNow(); Date.now = () => base + ms; };
+const restoreNow = () => { Date.now = realNow; };
+
+test('a member KO settles after the KO sync is confirmed, and retries on too_soon', async () => {
+    const t = setup({ settleAnswers: [{ ok: false, reason: 'too_soon' }, { ok: true, settled: true }] });
+    confirmWith([true]);
+    await t.rt.startFight('ded_x');
+    t.hostile.add('ded_x');
+    const order = [];
+    let release;
+    t.setKoSync(() => new Promise((r) => { release = () => { order.push('ko-synced'); r(); }; }));
+    later(5000);
+    window.eventDispatcher.emit('npc_ko', { npcId: 'ded_x' });
+    await settle();
+    assert.equal(t.log.filter((l) => l.route === 'settle').length, 0, 'no settle before the KO sync lands');
+    release();
+    await new Promise((r) => setTimeout(r, 1300));
+    restoreNow();
+    const settles = t.log.filter((l) => l.route === 'settle');
+    assert.equal(settles.length, 2);
+    assert.deepEqual(settles[0].body, { suspect: 'ded_x' });
+    assert.equal(t.log.some((l) => l.route === 'verdict'), false);
+    t.rt.uninstall();
+});
+
+test('the player going down posts lost after the member KO sync, and calms the member', async () => {
+    const t = setup();
+    confirmWith([true]);
+    await t.rt.startFight('ded_x');
+    t.hostile.add('ded_x');
+    let release;
+    t.setKoSync(() => new Promise((r) => { release = r; }));
+    window.eventDispatcher.emit('player_ko', {});
+    await settle();
+    assert.equal(t.log.filter((l) => l.route === 'settle').length, 0, 'lost waits for the KO syncs');
+    release();
+    await settle(20);
+    const settles = t.log.filter((l) => l.route === 'settle');
+    assert.deepEqual(settles.map((l) => l.body), [{ suspect: 'ded_x', lost: true }]);
+    assert.deepEqual(t.calmed, ['ded_x']);
+    t.rt.uninstall();
+});
+
+test('a punch below the finale says so and posts nothing', async () => {
+    const t = setup({ finale: true });
+    confirmWith([true]);
+    assert.deepEqual(await t.rt.startFight('ded_x'), { started: false, reason: 'finale' });
+    assert.equal(t.log.length, 0);
+    assert.equal(t.toasts.length, 1);
     t.rt.uninstall();
 });

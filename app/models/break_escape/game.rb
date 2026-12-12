@@ -990,8 +990,8 @@ module BreakEscape
     # that committed after the load. This decides from the loaded copy whether any
     # bootstrap repair is needed; each predicate reads only the loaded copy and
     # writes nothing. When none holds, it returns without a lock. Otherwise it takes
-    # the row lock (reloading the row), repeats each check, runs the writers (none of
-    # which saves) and saves once. Steps 4 (P1 repair_saved_cards!) and 6a (R2
+    # the row lock (reloading the row), repeats each check, runs the writers (most do not
+    # save; the deduction settle writer saves inside, harmless under the lock) and saves once. Steps 4 (P1 repair_saved_cards!) and 6a (R2
     # migrate_legacy_captures!, record_shared_logins!, stamp_proven_captures!) add
     # their predicates and writers here; until then nothing needs a write.
     def prepare_bootstrap_state!

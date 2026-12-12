@@ -122,7 +122,7 @@ const TABLE = {
     firstPunchStrict: ' A wrong one loses the mission.',
     // the first-punch confirm (EP1, lodge plan §8.1): the punch is held until the player answers
     fightConfirm: "Start a fight with <name>? They'll fight back, and once it starts you won't easily stop. It counts as naming them, with everything that follows.",
-    accuseConfirm: 'Accuse <name> to their face? They will fight back. If they are innocent, you will have hurt an honest person.',
+    accuseConfirm: "Accuse <name> to their face? They'll fight, and their errand is off either way. If they're innocent, you'll have beaten an honest person.",
     accuseConfirmYes: 'Accuse',
     fightConfirmFight: 'Fight',
     fightConfirmNotYet: 'Not yet',

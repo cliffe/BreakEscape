@@ -1206,6 +1206,7 @@ export function installDeductionRuntime({
     function onKO(data) {
         const s = data && data.npcId;
         if (!installed || !suspects.includes(s) || !attacksOn()) return;
+        if (Array.isArray(kase.quests)) { settleAfterKo(s); return; } // a fight, not a verdict (S5)
         recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
     }
     /** The first punch on a calm suspect: one warning per suspect (`ded_kow:<s>`), alert node, 10 s. */
@@ -1291,20 +1292,68 @@ export function installDeductionRuntime({
             if (playerGone(s)) settleWalkOut(s);
         } catch (e) { /* the verdict stands either way */ }
     }
+    // ---- ending a quests-case fight (S5): the member's KO settles it; the player's KO loses it -------------
+    // openAccusations: member -> when the accusation was made (memory only; a reload is settled by the server's
+    // case-read sweep). The calls ride the existing events: npc_ko and player_ko. Nothing here reads a role.
+    const openAccusations = new Map();
+    const settleBusy = new Set();
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const MIN_FIGHT_MS = 4000;
+    /** The KO POSTs in flight, then a confirmed sync, so the server holds what the settle reads (a KO before a settle). */
+    async function koSyncConfirmed() {
+        try { await Promise.allSettled(window.npcHostileSystem?.pendingKoSyncs?.() || []); } catch (e) { /* ask anyway */ }
+        try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* the retry below covers a late sync */ }
+    }
+    const settleDone = (s) => { openAccusations.delete(s); };
+    /** A member was knocked out: settle once the server holds the KO and 4 s have passed; retry on too_soon. */
+    async function settleAfterKo(s) {
+        if (!installed || !openAccusations.has(s) || settleBusy.has(s)) return;
+        settleBusy.add(s);
+        try {
+            await koSyncConfirmed();
+            for (let attempt = 0; attempt < 5 && installed; attempt++) {
+                const wait = MIN_FIGHT_MS - (Date.now() - (openAccusations.get(s) || 0));
+                if (wait > 0) await sleep(wait + 100);
+                const out = await doSettle(s);
+                if (out.ok) { settleDone(s); return; }
+                if (out.error !== 'too_soon' && out.error !== 'not_defeated') { settleDone(s); return; }
+                await sleep(1000);
+            }
+        } finally { settleBusy.delete(s); }
+    }
+    /** The player went down mid-fight: the sync of any member KO goes first, then `lost`; the member is calmed. */
+    async function loseFights() {
+        for (const s of [...openAccusations.keys()]) {
+            if (!installed || settleBusy.has(s) || !hostileNow(s)) continue;
+            if (koNow(s)) { settleAfterKo(s); continue; }
+            settleBusy.add(s);
+            try {
+                await koSyncConfirmed();
+                const out = await doSettle(s, { lost: true });
+                if (out.ok) {
+                    settleDone(s);
+                    try { window.npcHostileSystem?.setNPCHostile?.(s, false); } catch (e) { /* calm is best effort */ }
+                } else if (out.error !== 'request' && out.error !== 'busy') settleDone(s);
+            } finally { settleBusy.delete(s); }
+        }
+    }
     /** Quests cases: confirm, then POST /deduction/accuse. { started: true } only when the server answered ok. */
     async function startAccusation(s, ask) {
         if (fightAsking || fightPending.has(s)) return { started: false, reason: 'asking' };
+        // Below, the case is frozen: say so before a confirm the server would only refuse
+        if (kase.finale === true) { warn(S.fightRefused); return { started: false, reason: 'finale' }; }
         fightAsking = s;
         try {
             let yes = false;
-            try { yes = await ask(fillString(S.accuseConfirm, { name: nameOf(s) }), S.accuseConfirmYes, S.fightConfirmNotYet, { safeFirst: true }); } catch (e) { yes = false; }
+            // The corner X is the way out (one-X rule): one named button, no Cancel
+            try { yes = await ask(fillString(S.accuseConfirm, { name: nameOf(s) }), S.accuseConfirmYes, S.fightConfirmNotYet, { closeX: true }); } catch (e) { yes = false; }
             if (yes !== true) return { started: false, reason: 'not yet' };
             if (hostileNow(s)) return { started: false, reason: 'hostile' };
             if (typeof navigator !== 'undefined' && navigator && navigator.onLine === false) { warn(S.fightRefused); return { started: false, reason: 'offline' }; }
             fightPending.add(s);
             let answer = null;
             try { answer = await request('accuse', { suspect: s }); } catch (e) { answer = null; } finally { fightPending.delete(s); }
-            if (answer && answer.ok === true) return { started: true };
+            if (answer && answer.ok === true) { openAccusations.set(s, Date.now()); return { started: true }; }
             warn(S.fightRefused);
             return { started: false, reason: 'refused' };
         } finally {
@@ -1576,6 +1625,7 @@ export function installDeductionRuntime({
         if (truthy(`${PREFIX.fl}${id}`)) writeState(`${PREFIX.fl}${id}`, null);
         onKO(data);
     });
+    on('player_ko', () => { if (installed && Array.isArray(kase.quests) && openAccusations.size) loseFights(); });
     on('npc_hostile_state_changed', (data) => {
         if (!data || !suspects.includes(data.npcId)) return;
         if (data.isHostile === true) promoteWalkOut(data.npcId);
