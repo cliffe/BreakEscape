@@ -57,3 +57,43 @@ and `merrinsallow-studio.example` are not used by E14 content. The fake Catherin
 Owed before release, per `00_README.md` §12 and P11: **Fenwick** (as a surname / a real business, e.g.
 the department store), and the new one-off names **Elif Demir** and **Harriet Beaumont**. "Dani Fenwick",
 "Jordan Vale", Merrin & Sallow and Kettlewick Talent are already on the standing pre-ship list.
+
+## Defend-twin cast (R1212 M1: the standalone `ca14_social_media_defend` fresh set)
+
+The persona playtest (Hamza, 12 Dec, M1) found the standalone defend episode repeated the full
+episode's senders verbatim, so the learner answered by recall. A fresh triage set `e14_social_dms_twin`
+replaces them with new senders. New names, varied in background and age, no company/domain added:
+
+- **Yasmin Chaudhry** (`@yasmin.chaudhry`) — finance controller, already built E14 cast (attack half);
+  reused here as a real colleague ask. British Pakistani, 40s. REAL.
+- **Marcus Webb** (`@marcus.webb.cad`) — fictitious "supplier" scout, FAKE (recon on CAD/BIM + who signs
+  off purchases). White British, 30s. A plausible-looking account, not a thin one: the tell is the ask.
+- **Ingrid Solberg at Kettlewick Talent** (`@ingrid.kettlewick`) — a second named consultant at the
+  already-built genuine agency Kettlewick Talent (`kettlewick.example`). Norwegian, 40s. REAL (the
+  genuine recruiter the fake one is dressed up as). Shares the firm with Roseanne Wadsworth; distinct person.
+- **Priya Nandakumar, "Executive Search"** (`@priya.exec.search`) — fictitious thin profile, FAKE
+  (`fake_profile` + the new `offsite_move` tell; personal email `priya.search@fastmail-recruit.example`).
+  British Indian, 30s. This is the kit keyMessage. The `fastmail-recruit.example` address is an invented
+  free-mail-style look-alike used only as on-screen phish bait, not a sender domain.
+- **"M&S IT Service Desk"** (`@ms.servicedesk`) — a brand-new social account impersonating the learner's
+  own internal IT desk, FAKE (`fake_profile` + `recon_request`). Not a person; an impersonation account.
+  "M&S" here is the Merrin & Sallow studio's internal shorthand, not the real retailer; it is only an
+  internal-desk handle, carries no retail branding, and adds no new company or domain.
+- **Adaeze Nwankwo** (`@adaeze.designs`) — fictitious former colleague offering a lead, REAL (reads like
+  a pitch; asks nothing about your work). British Nigerian, 30s. Mirrors the feed drill's handover card,
+  where "Adaeze is covering my projects" appears as the named cover person.
+
+New scenario-local tell: **`offsite_move`** ("Pushing the chat off the platform").
+
+### Name-clash search (defend-twin names, grep across `scenarios planning_notes docs`, run 2026-12-12)
+- **Marcus Webb / Webb:** no hits in built `scenarios/`. Clear.
+- **Ingrid Solberg / Solberg:** no hits. Clear.
+- **Priya Nandakumar / Nandakumar:** no hits. Clear.
+- **Adaeze Nwankwo / Nwankwo:** no hits. Clear.
+- **Kettlewick Talent:** already E14's built agency; Ingrid is a second consultant there, no clash.
+
+### Pre-ship web searches owed (added for the defend twin)
+Owed before release, per `00_README.md` §12 and P11, as real businesses/people: **Marcus Webb**,
+**Ingrid Solberg**, **Priya Nandakumar** and **Adaeze Nwankwo**. The invented bait domain
+`fastmail-recruit.example` must stay a non-resolving `.example`. "M&S IT Service Desk" is an internal
+handle, not a real business, but confirm it does not read as the retailer in review.
