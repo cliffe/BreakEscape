@@ -100,7 +100,7 @@
     "bodyMode": "templates",
     "freeTextFlavour": false,
     "showRedFlagMeter": true,
-    "emptyToText": "Note someone at the depot to write to."
+    "emptyToText": "Note someone at the depot first."
   },
 
   "osint": {
