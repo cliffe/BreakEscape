@@ -2000,12 +2000,23 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
 
                 // A "dispenses" container (a badge printer) hands its contents over at once; if that
                 // fails it falls back to the container screen, so nothing is ever stuck behind it
+                // The unlock toast is held for a 1.5 s expectation set when it was raised. A slow
+                // key screen close plus this 500 ms delay can outlast it: the toast then shows,
+                // the container opens a moment later and pulls it back, and it shows again on
+                // close (sis02: "Unlock Successful" twice). Count the wait from here instead.
+                if (autoOpen && lockable.scenarioData.dispenses !== true) window.expectPanelWithin?.(2500);
                 setTimeout(() => {
                     afterContainerUnlock(lockable.scenarioData, {
                         autoOpen,
                         openScreen: () => {
                             if (!window.handleContainerInteraction) return;
                             console.log('Auto-launching container minigame after unlock');
+                            // The panel opens only after the server answers with its contents,
+                            // which can outlast the 1.5 s expectation set before the unlock toast.
+                            // The held toast would then show, be pulled back by the opening panel
+                            // and show again on close (sis02: "Unlock Successful" twice). Keep
+                            // waiting; the framework clears this when the panel starts.
+                            window.expectPanelWithin?.(5000);
                             window.handleContainerInteraction(lockable);
                         }
                     });
