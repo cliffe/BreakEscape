@@ -586,6 +586,7 @@ html .game-display-dialog {
 .scenario-timer-label {
     font-size: 9px;
     text-align: center;
+    line-height: 12px;
     color: #ffffff;
     text-transform: uppercase;
     letter-spacing: 1px;
