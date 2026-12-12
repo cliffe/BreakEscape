@@ -113,3 +113,27 @@ test('B1: two of three facts never open the gate', async () => {
         assert.notEqual(sim.status('see_attacker_glimpse'), 'completed');
     }
 });
+
+test('ending waits for Anjali: wrap_heard gates the conclusion and completes the last task', async () => {
+    const aim = scenario.objectives[0];
+    assert.deepEqual(aim.concludeRequires.globals,
+        ['episode_core_00_first_play_done', 'osint_done', 'wrap_heard']);
+    assert.equal((scenario.globalVariables || {}).wrap_heard, false);
+    const tasks = aim.tasks.map((t) => t.taskId);
+    assert.equal(tasks[tasks.length - 1], 'tell_anjali', 'tell_anjali is the last task');
+    const m = maps.find((x) => x.eventPattern === 'global_variable_changed:wrap_heard');
+    assert.ok(m, 'wrap_heard mapping present');
+    assert.equal(m.completeTask, 'tell_anjali');
+    assert.equal(m.onceOnly, true);
+    assert.equal(maps.indexOf(m), maps.length - 1, 'appended last (server keys mappings by index)');
+    const sim = await makeSim(scenario);
+    for (const f of FACTS) await sim.set(f, true);
+    assert.notEqual(sim.status('tell_anjali'), 'completed', 'the glimpse alone does not finish');
+    await sim.set('wrap_heard', true);
+    assert.equal(sim.status('tell_anjali'), 'completed');
+});
+
+test('the terminal sits on the meeting table, not in mid-air', () => {
+    const t = (scenario.rooms.training_room.objects || []).find((o) => o.id === 'ff_lookup_desk');
+    assert.deepEqual(t.position, { x: 4.2, y: 7.1 });
+});

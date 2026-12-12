@@ -375,6 +375,7 @@ def build(bare=False):
         # eventMappings appended in build(). Declared so the save shape is stable. kit_ep is
         # appended after these by the office kit.
         'osint_done': False,
+        'wrap_heard': False,      # set by Anjali's wrap-up line (anjali_rao.ink); gates the ending
         'se_intel_ff_niamh_role': False,
         'se_intel_ff_niamh_townhall': False,
         'se_intel_ff_niamh_away': False,
@@ -421,7 +422,9 @@ def build(bare=False):
     # the notes without a board, social-intel.js:244), so no HUD board button and no ready toast.
     sc['social'].update(strip_private(copy.deepcopy(frag['glimpse'])))
     # Required to finish: the learner cannot conclude without noting all three facts (osint_done).
-    sc['objectives'][0]['concludeRequires']['globals'].append('osint_done')
+    # The ending also waits for Anjali's wrap-up line (wrap_heard, set by her #set_global tag), so the
+    # learner hears the lesson's payoff first; the success screen then opens when that chat closes.
+    sc['objectives'][0]['concludeRequires']['globals'].extend(['osint_done', 'wrap_heard'])
     # The task shows the next step in the HUD after the kiosk is read.
     tasks.append({'taskId': 'see_attacker_glimpse', 'title': "See the attacker's side",
                   'description': 'Look up a colleague on the training terminal and see what a stranger could do with it.',
@@ -432,11 +435,14 @@ def build(bare=False):
     sc['rooms']['training_room']['objects'].append({
         'type': 'osint-workstation', 'id': 'ff_lookup_desk', 'name': 'Training terminal',
         'takeable': False, 'interactable': True, 'active': True,
-        'position': {'x': 1.8, 'y': 4.5},
+        'position': {'x': 4.2, 'y': 7.1},   # top-left, on the meeting table's right end
         'observations': "A training terminal with a colleague's public posts open in the browser. "
                         "Anjali set it up to show what a stranger could piece together.",
         'minigameData': {'siteIds': ['niamh_friendface'], 'start': 'niamh_friendface.niamh_doherty'},
     })
+    tasks.append({'taskId': 'tell_anjali', 'title': 'Tell Anjali what you found',
+                  'description': 'Go back to Anjali at the front of the room.',
+                  'type': 'custom', 'status': 'active'})
     # The osint_done flip ticks the task (appended before the fact mappings; the osint_done event
     # these emit arrives after they run, so index order does not matter).
     host_mappings.append({'eventPattern': 'global_variable_changed:osint_done', 'condition': 'value === true',
@@ -457,6 +463,10 @@ def build(bare=False):
             'onceOnly': True,
             'setGlobal': {'osint_done': True},
         })
+    # Appended last (the server keys eventMappings by index): Anjali's wrap-up line sets wrap_heard,
+    # which ticks the last task and lets the ending fire once that chat closes.
+    host_mappings.append({'eventPattern': 'global_variable_changed:wrap_heard', 'condition': 'value === true',
+                          'onceOnly': True, 'completeTask': 'tell_anjali'})
     ink = open(f'{AW}/core00/ink/anjali_rao.ink').read()
     return MISSION, sc, META, HOST['id'], ink
 

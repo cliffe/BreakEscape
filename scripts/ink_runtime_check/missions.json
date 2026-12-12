@@ -3638,7 +3638,8 @@
   "ca00_first_play": {
     "globals": {
       "episode_core_00_first_play_done": false,
-      "osint_done": false
+      "osint_done": false,
+      "wrap_heard": false
     },
     "npcs": [
       {

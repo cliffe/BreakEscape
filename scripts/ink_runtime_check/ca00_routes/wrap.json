@@ -8,6 +8,11 @@
    "note": "wrap glimpse done"
   },
   {
+   "expect": {
+    "wrap_heard": false
+   }
+  },
+  {
    "talk": "anjali",
    "picks": []
   },
@@ -15,12 +20,18 @@
    "said": [
     "Unsettling",
     "fake a message",
-    "all set"
+    "all set",
+    "finish when you're ready"
    ],
    "notSaid": [
     "training terminal",
     "Start whenever"
    ]
+  },
+  {
+   "expect": {
+    "wrap_heard": true
+   }
   },
   {
    "maxRun": 9

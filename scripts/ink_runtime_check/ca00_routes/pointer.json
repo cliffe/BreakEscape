@@ -22,6 +22,11 @@
   },
   {
    "maxRun": 9
+  },
+  {
+   "expect": {
+    "wrap_heard": false
+   }
   }
  ]
 }

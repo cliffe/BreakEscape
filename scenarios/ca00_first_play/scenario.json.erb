@@ -33,7 +33,8 @@
       "concludeRequires": {
         "globals": [
           "episode_core_00_first_play_done",
-          "osint_done"
+          "osint_done",
+          "wrap_heard"
         ]
       },
       "conclusionScreen": {
@@ -61,6 +62,13 @@
           "description": "Look up a colleague on the training terminal and see what a stranger could do with it.",
           "type": "custom",
           "status": "active"
+        },
+        {
+          "taskId": "tell_anjali",
+          "title": "Tell Anjali what you found",
+          "description": "Go back to Anjali at the front of the room.",
+          "type": "custom",
+          "status": "active"
         }
       ]
     }
@@ -70,6 +78,7 @@
     "episode_core_00_first_play_state": {},
     "episode_core_00_first_play_done": false,
     "osint_done": false,
+    "wrap_heard": false,
     "se_intel_ff_niamh_role": false,
     "se_intel_ff_niamh_townhall": false,
     "se_intel_ff_niamh_away": false,
@@ -260,6 +269,10 @@
                 {
                   "showIf": "osint_done",
                   "text": "Nothing here was secret. A stranger needed only three ordinary posts to sound exactly like a colleague. When a message asks you to click, upload, send or pay, even one that sounds right, check it through a route you already trust, not the link or number in the message."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "Close this when you are done and go back to Anjali."
                 }
               ]
             }
@@ -396,6 +409,12 @@
               "setGlobal": {
                 "osint_done": true
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:wrap_heard",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "tell_anjali"
             }
           ]
         },
@@ -527,8 +546,8 @@
           "interactable": true,
           "active": true,
           "position": {
-            "x": 1.8,
-            "y": 4.5
+            "x": 4.2,
+            "y": 7.1
           },
           "observations": "A training terminal with a colleague's public posts open in the browser. Anjali set it up to show what a stranger could piece together.",
           "minigameData": {

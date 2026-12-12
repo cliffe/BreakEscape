@@ -186,6 +186,10 @@
                 {
                   "showIf": "osint_done",
                   "text": "Nothing here was secret. A stranger needed only three ordinary posts to sound exactly like a colleague. When a message asks you to click, upload, send or pay, even one that sounds right, check it through a route you already trust, not the link or number in the message."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "Close this when you are done and go back to Anjali."
                 }
               ]
             }
