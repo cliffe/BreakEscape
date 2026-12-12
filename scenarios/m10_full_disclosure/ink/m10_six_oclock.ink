@@ -47,8 +47,8 @@ Narrator: The forward post, a few minutes before six. Floodlights, engines runni
 }
 -> walkabout
 
-// MC §8.2, FA §4.6: a hub of the people the night left standing here, at
-// most three picks, Quintero first. One line each. Nobody absent is offered.
+// MC §8.2, FA §4.6: a hub of the people the night left standing here,
+// Quintero first (L3-2: no pick cap, see below). One line each. Nobody absent is offered.
 === walkabout ===
 ~ temp gary_here = m02_completed and (m02_gary_protected or not m02_exposed_hospital) and gary_outcome != "left_in_place"
 // Alignment R12-m1: card_cloned is Gary's "stay at the bench" pick; Imran stays where Gary stays.
@@ -59,12 +59,38 @@ Narrator: The forward post, a few minutes before six. Floodlights, engines runni
 ~ temp officer_here = officer_out != "" and officer_out != "quintero"
 // Release playtest 2026-11-20: Asante wrote the release; held at the gate at every stopped-release ending.
 ~ temp asante_here = true
-// Regression fix pass m-2: the cap is said in the scene (one more, then Netherton calls the agent over).
-{ six_picks >= 3:
+// Blind leg 3 L3-2: no cap. Everyone offered can be visited; Netherton calls the agent over once the
+// hub is empty, and says "one more" only when exactly one person is left. "That's everyone" still leaves early.
+~ temp left = 0
+{ not six_q:
+    ~ left = left + 1
+}
+{ not six_k and kow_here:
+    ~ left = left + 1
+}
+{ not six_o and officer_here:
+    ~ left = left + 1
+}
+{ not six_v and (m04_voltage_captured or m04_voltage_escaped):
+    ~ left = left + 1
+}
+{ not six_g and (gary_here or imran_here):
+    ~ left = left + 1
+}
+{ not six_w and wendell_here:
+    ~ left = left + 1
+}
+{ not six_vic and vic_here:
+    ~ left = left + 1
+}
+{ not six_as and asante_here:
+    ~ left = left + 1
+}
+{ left == 0:
     Director Magnus Netherton: Agent. With me.
     -> phone_beat
 }
-{ six_picks == 2:
+{ left == 1 and six_picks >= 1:
     Narrator: Netherton's at the lead car, watching you. Time for one more.
 }
 + { not six_q } { quintero_wounded } [(Go to Quintero's stretcher.)]
