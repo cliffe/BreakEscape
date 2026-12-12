@@ -35,7 +35,7 @@ import { formatAddress } from './address-bar.js';
 import { createConceptCard } from './concept-card.js';
 import {
     STATE_KEY, TOOLS_KEY, toolsAllowed, showIfHolds, isHeld, readOsintState, listSites,
-    visiblePages, locate, keyOf, visitKeys, resolveLink, listTools
+    visiblePages, locate, keyOf, visitKeys, resolveLink, listTools, portraitStem
 } from './osint-model.js';
 
 const ICON = '/break_escape/assets/icons/';
@@ -54,6 +54,8 @@ export function brandLogo(site) {
     return { logo: null, logoAlt: null };
 }
 const CHARACTERS = '/break_escape/assets/characters/';
+// The neutral 32x32 pixel-art silhouette for a person with no headshot (social profiles and posts).
+const PLACEHOLDER = '/break_escape/assets/social/friendface_placeholder.png';
 const NOTHING = 'Nothing here you can use.';
 const HINT_ID = 'ob-hint-add';
 
@@ -460,7 +462,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 body.appendChild(this._replyEntry({ person: profile.person, post }, true));
                 continue;
             }
-            this._addBlock(body, { kind: 'post', ...post }, site);
+            this._addBlock(body, { kind: 'post', author: profile.person, ...post }, site);
             const row = this._reactionRow(post.id);
             if (row) body.appendChild(row);
             const replies = this._feedReplies(post.id);
@@ -470,7 +472,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 body.appendChild(thread);
             }
         }
-        for (const post of profile.posts || []) this._addBlock(body, { kind: 'post', ...post }, site);
+        for (const post of profile.posts || []) this._addBlock(body, { kind: 'post', author: profile.person, ...post }, site);
         for (const b of profile.blocks || []) this._addBlock(body, b, site);
         wrap.appendChild(body);
         return wrap;
@@ -652,15 +654,28 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         return profile.name || person?.forms?.full || person?.name || profile.person;
     }
 
+    /** The sprite of a room NPC whose id is this person's id (the client's NPC record), or null. */
+    _npcSheet(personId) {
+        const w = typeof window !== 'undefined' ? window : null;
+        const rec = w?.npcManager?.getNPC?.(personId) || w?.npcManager?.npcs?.get?.(personId);
+        return typeof rec?.spriteSheet === 'string' ? rec.spriteSheet : null;
+    }
+
+    /**
+     * A person's headshot: a 32x32 `<key>_headshot.png`, drawn pixelated at a whole multiple (the
+     * CSS sets 64px on profile pages and 32px beside a post). The key comes from the profile's or
+     * the person's `avatar` / `character` (portraitStem), else the room NPC with the same id. No
+     * key, or a file that fails to load, gives the neutral silhouette, never a broken image.
+     */
     _headshot(profile) {
         const person = this._person(profile.person);
-        const raw = profile.avatar || person?.avatar;
-        // No avatar: fall back to the default person icon, as 00 says the board's people
-        // card and the mail reader do (never nothing). A named avatar that fails to load
-        // is swapped for the same default.
-        if (!raw) return this._defaultHeadshot();
-        const key = String(raw).replace(/\.png$/, '');
-        const img = h('img', { class: 'ob-headshot', src: `${CHARACTERS}${key}.png`, alt: '', 'aria-hidden': 'true',
+        const stem = portraitStem({
+            avatar: profile.avatar || person?.avatar,
+            character: profile.character || person?.character,
+            npcSheet: this._npcSheet(profile.person)
+        });
+        if (!stem) return this._defaultHeadshot();
+        const img = h('img', { class: 'ob-headshot', src: `${CHARACTERS}${stem}.png`, alt: '', 'aria-hidden': 'true',
             width: 32, height: 32 });
         img.addEventListener('error', () => { img.replaceWith(this._defaultHeadshot()); });
         return img;
@@ -674,7 +689,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     }
 
     _defaultHeadshot() {
-        return h('img', { class: 'ob-headshot ob-headshot-default', src: `${ICON}mail-account.png`, alt: '',
+        return h('img', { class: 'ob-headshot ob-headshot-default', src: PLACEHOLDER, alt: '',
             'aria-hidden': 'true', width: 32, height: 32 });
     }
 
