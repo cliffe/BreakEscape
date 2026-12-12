@@ -1,0 +1,151 @@
+// Personal quests, slice 6b: the Quests page model, its key, the stamps and the "Below now" line.
+//  - rows only for taken quests, in authored order, no verdict controls' worth of data;
+//  - nothing on the page says who is a cultist before a reveal (no order, count or colour tell);
+//  - the "Below now" tier and reasons from the tide marks and the player's own settled acts.
+// Run with: node test/js/eh-pq-quests-page-model.test.mjs
+
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dir = mkdtempSync(join(tmpdir(), 'eh-pq-quests-page-'));
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js', 'utils/global-condition.js', 'minigames/intel-board/deduction-model.js']) {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
+}
+const M = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-model.js')).href);
+const STR = await import(pathToFileURL(join(dir, 'systems/deduction-strings.js')).href);
+const FX = JSON.parse(readFileSync(join(here, 'fixtures/social/deduction-board.json'), 'utf8'));
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const A = 'ded_a_';
+const Q = STR.QUESTS_STRINGS;
+
+function questsCase() {
+    const f = clone(FX.A);
+    const d = f.deduction;
+    d.boardView = 'icons';
+    for (const [c, def] of Object.entries(d.clues)) def.icon = `ic-${c.replace(/_/g, '-')}`;
+    d.slots.forEach((y, i) => { y.icon = `slot-${i}`; y.short = `s${i}`; });
+    d.gate = 2;
+    d.tiers = [{ at: 0, label: 'Low water' }, { at: 50, label: 'Waking' }, { at: 70, label: 'Risen' }, { at: 100, label: 'Stands' }];
+    d.quests = {};
+    for (const s of ['venn', 'okafor', 'marsh']) d.quests[`${A}${s}`] = { title: `Job ${s}`, want: `Wants ${s} sorted`, room: 'lobby', item: 'key' };
+    return { social: { deduction: d, people: f.people, intelFacts: {} } };
+}
+const DV = (level) => ({ shown: true, readout: String(level), level, labels: { name: 'Tide', marks: [50, 70, 100].map((at, i) => ({ id: `m${i}`, at, passed: level >= at, label: `m${i}` })) } });
+function page(globals = {}, cv = {}, opts = {}) {
+    const { social } = questsCase();
+    return M.buildDeductionModel(social, globals, cv, opts).iconBoard.quests;
+}
+
+test('the page lists only taken quests, in authored order, with the gate line', () => {
+    assert.deepEqual(page().rows, []);
+    assert.equal(page().empty, Q.empty);
+    const p = page({ [`pq_${A}marsh_taken`]: true, [`pq_${A}venn_taken`]: true, pq_gate_count: 1 });
+    assert.deepEqual(p.rows.map((r) => r.id), [`${A}venn`, `${A}marsh`]);
+    assert.equal(p.gateLine, 'Members who trust you: 1 of 2');
+    assert.deepEqual(p.keyLines, [Q.keyOne, Q.keyTwo]);
+    assert.equal(p.keyLines.join(' '), 'Two marks: in the circle. Three clean: cleared. One mark proves nothing.');
+});
+
+test('step ticks come from the server answer and 2 of 2 reads as ready', () => {
+    const g = { [`pq_${A}venn_taken`]: true };
+    assert.equal(page(g).rows[0].ticks, null);
+    const open = page(g, {}, { questSteps: { [`${A}venn`]: [true, false] } }).rows[0];
+    assert.deepEqual(open.ticks, [true, false]);
+    assert.equal(open.state, 'open');
+    const both = { questSteps: { [`${A}venn`]: [true, true] } };
+    // both ticks but the item is not in the inventory: not ready, and the page says to bring it
+    const noItem = page(g, {}, { ...both, itemsHeld: [] }).rows[0];
+    assert.equal(noItem.state, 'open');
+    assert.equal(noItem.readyLine, Q.bring);
+    const ready = page(g, {}, { ...both, itemsHeld: ['key'] }).rows[0];
+    assert.equal(ready.state, 'ready');
+    assert.equal(ready.readyLine, Q.ready);
+});
+
+test('a burned or accused member reads Closed, never Ready, even with both steps and the item', () => {
+    const v = `${A}venn`;
+    const opts = { questSteps: { [v]: [true, true] }, itemsHeld: ['key'] };
+    const burned = page({ [`pq_${v}_taken`]: true, [`${v}_burned`]: true, [`${v}_influence`]: -70 }, {}, opts).rows[0];
+    assert.equal(burned.state, 'closed');
+    assert.equal(burned.readyLine, Q.closed);
+    for (const accused of [[v], { [v]: true }]) {
+        const r = page({ [`pq_${v}_taken`]: true }, { accused }, opts).rows[0];
+        assert.equal(r.state, 'closed');
+        assert.equal(r.readyLine, Q.closed);
+    }
+    assert.equal(page({ [`pq_${v}_taken`]: true }, { accused: [`${A}okafor`] }, opts).rows[0].state, 'ready');
+});
+
+test('stamps come only from the player\'s own acts, and a hand-in alone does not say cultist', () => {
+    const v = `${A}venn`;
+    const stamps = (g, cv = {}) => page({ [`pq_${v}_taken`]: true, ...g }, cv).rows[0].stamps.map((x) => x.word);
+    assert.deepEqual(stamps({}), []);
+    assert.deepEqual(stamps({ [`pq_${v}_handed`]: true }, { quests: [v] }), [Q.stampHelped]);
+    assert.deepEqual(stamps({ [`pq_${v}_handed`]: true, [`pq_${v}_revealed`]: true }, { quests: [v] }), [Q.stampCircle]);
+    assert.deepEqual(stamps({ [`pq_${v}_beaten`]: true, [`pq_${v}_revealed`]: true }), [Q.stampCircle, Q.stampBeaten]);
+    assert.deepEqual(stamps({ [`pq_${v}_wronged`]: true }), [Q.stampWronged]);
+    // there is no caseView.settled: S5 writes the globals
+    assert.deepEqual(stamps({}, { settled: { [v]: 'wronged' } }), []);
+});
+
+test('no tell before a reveal: innocent and guilty rows are the same shape, and no count shows', () => {
+    const g = { [`pq_${A}venn_taken`]: true, [`pq_${A}okafor_taken`]: true };
+    const m = (() => { const { social } = questsCase(); return M.buildDeductionModel(social, g, { quests: [`${A}venn`, `${A}okafor`] }, {}); })();
+    const rows = m.iconBoard.quests.rows;
+    assert.equal(rows.length, 2);
+    assert.deepEqual(rows.map((r) => r.stamps), [[{ id: 'helped', word: Q.stampHelped }], [{ id: 'helped', word: Q.stampHelped }]]);
+    assert.equal(m.iconBoard.labels.keyGuilty, null);
+    assert.equal(m.iconBoard.labels.readyChip, null);
+    const text = JSON.stringify(m.iconBoard.quests);
+    for (const banned of ['guilty', 'cultist', 'innocent']) assert.ok(!text.toLowerCase().includes(banned), banned);
+    const { deduction } = questsCase().social;
+    for (const q of Object.values(deduction.quests)) for (const k of Object.keys(q)) assert.ok(['title', 'want', 'unlockFact', 'room', 'item'].includes(k), k);
+});
+
+test('Below now: tier by tide, reasons from settled wrongs and revealed hand-ins only', () => {
+    const t = (level, c) => STR.belowNowView({ level, tiers: [{ at: 0, label: 'Low water' }, { at: 50, label: 'Waking' }, { at: 70, label: 'Risen' }, { at: 100, label: 'Stands' }], wronged: 0, helped: 0, ...c });
+    assert.equal(t(10).tier, 'LOW WATER');
+    assert.equal(t(50).tier, 'WAKING');
+    assert.equal(t(70).tier, 'RISEN');
+    assert.equal(t(100).tier, 'STANDS');
+    assert.equal(t(60, { wronged: 1, helped: 1 }).tierLine, 'Below now: WAKING');
+    assert.equal(t(60, { wronged: 1, helped: 1 }).because, 'Harder because: 1 innocent knocked out, 1 cultist helped');
+    assert.equal(t(60).because, Q.becauseNone);
+    assert.equal(STR.belowNowView({ level: 60, wronged: 0, helped: 0 }), null); // no tiers authored, no line
+    // a fifth tier or other marks change nothing: the tiers come from config, not from counting tide marks
+    assert.equal(STR.belowNowView({ level: 90, tiers: [{ at: 0, label: 'Calm' }, { at: 80, label: 'Storm' }] }).tier, 'STORM');
+    const p = page({}, {}, { doomView: DV(72) });
+    assert.equal(p.below.tierLine, 'Below now: RISEN');
+    assert.equal(page({}, {}, { doomView: { ...DV(72), shown: false } }).below, null);
+});
+
+test('a case without quests has no page, no stamps and keeps its key and counts', () => {
+    const f = clone(FX.A); f.deduction.boardView = 'icons';
+    for (const [c, def] of Object.entries(f.deduction.clues)) def.icon = `ic-${c}`;
+    f.deduction.slots.forEach((y, i) => { y.icon = `slot-${i}`; y.short = `s${i}`; });
+    const m = M.buildDeductionModel({ deduction: f.deduction, people: f.people, intelFacts: {} }, {}, {}, {});
+    assert.equal(m.iconBoard.quests, null);
+    assert.ok(m.iconBoard.rows.every((r) => Array.isArray(r.stamps) && r.stamps.length === 0));
+});
+
+test('a taken staff quest keeps its row while another member is accused, beaten or wronged (B2)', () => {
+    const h = `${A}handler`;
+    const v = `${A}venn`;
+    const { social } = questsCase();
+    social.deduction.quests[h] = { title: 'Tip', want: 'Wants the phone checked', room: 'lobby' };
+    const rowsOf = (g, cv) => M.buildDeductionModel(social, g, cv, {}).iconBoard.quests.rows;
+    const taken = { [`pq_${h}_taken`]: true, [`pq_${v}_taken`]: true };
+    for (const extra of [{}, { [`pq_${v}_beaten`]: true, [`pq_${v}_revealed`]: true }, { [`pq_${v}_wronged`]: true }]) {
+        const rows = rowsOf({ ...taken, ...extra }, { accused: [v] });
+        assert.deepEqual(rows.map((r) => r.id), [v, h].sort((a, b) => Object.keys(social.deduction.quests).indexOf(a) - Object.keys(social.deduction.quests).indexOf(b)));
+        assert.equal(rows.find((r) => r.id === h).staff, true);
+    }
+});

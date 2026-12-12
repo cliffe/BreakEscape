@@ -719,7 +719,7 @@ module BreakEscape
     # fields, and (for a doom_add) the member a source id ends with, so a copied lose_ally or doom source that still
     # names another member is caught. A source naming no member (a shared one) is not a target.
     def quest_action_targets(quest, members = [])
-      %w[reward onReveal].flat_map { |k| Array(quest[k]) }.grep(Hash).flat_map do |a|
+      %w[reward onReveal onBeaten onWronged].flat_map { |k| Array(quest[k]) }.grep(Hash).flat_map do |a|
         ids = []
         ids << a['key'] if a['type'] == 'set_global'
         ids << a['fact'] if a['type'] == 'grant_fact'

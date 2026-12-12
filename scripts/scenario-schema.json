@@ -2106,11 +2106,25 @@
               "cells": {"type": "object", "x-free-data": true, "description": "Step index (\"0\", \"1\") -> the slots that step reaches. The dealer derives R3 from it (a member's steps reach exactly their quest-only pair)."},
               "reward": {"$ref": "#/definitions/socialDeductionActions"},
               "onReveal": {"$ref": "#/definitions/socialDeductionActions"},
+              "onBeaten": {"$ref": "#/definitions/socialDeductionActions", "description": "Slice 5: the list the server runs when the member was accused and knocked out and was a cultist (a `beat_<member>` tide source, never client-visible)."},
+              "onWronged": {"$ref": "#/definitions/socialDeductionActions", "description": "Slice 5: the list the server runs when the member was accused and knocked out and was innocent (a `wronged_<member>` source and the tool lost)."},
               "countsToGate": {"type": "boolean", "description": "A member hand-in that counts towards the seal (innocent members only). Staff leave it false."}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false
           }
+        },
+        "accusation": {
+          "type": "object",
+          "description": "Personal quests slice 5, server-side only (never in the public view). Accusation by fight for a `quests` case: wrongKoTriggersFinale is the owner's open call Q3 (default false: one wrong KO does not end the evening); minFightMs is the wait between the fight-start record and a settle; onLost the list a lost fight runs; finaleRoom the room go below unlocks.",
+          "properties": {
+            "wrongKoTriggersFinale": {"type": "boolean"},
+            "minFightMs": {"type": "integer", "minimum": 0},
+            "onLost": {"$ref": "#/definitions/socialDeductionActions"},
+            "finaleRoom": {"type": "string", "minLength": 1}
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
         },
         "tamperText": {"type": "string"},
         "nudge": {"oneOf": [{"type": "boolean"}, {"type": "string", "enum": ["summary", "afterTip", "afterFull"]}], "description": "true: a per-card nudge (opt-in, text view only); false: none; \"summary\": one nameless line counting unmarked suspects you could settle. Absent means \"summary\". Icon board: \"summary\" shows the ready chip from the start, \"afterTip\" once the count tip has been shown, \"afterFull\" on the first row-full pulse; the text view treats \"afterTip\" and \"afterFull\" like false"},
@@ -2120,6 +2134,7 @@
         "countTip": {"type": "boolean", "description": "Icon board: the one-time count tip when a row becomes full while a pip is still empty. Absent means true in the icon view; ignored in the text view"},
         "cultists": {"type": "object", "required": ["min", "max"], "properties": {"min": {"type": "integer", "minimum": 0}, "max": {"type": "integer", "minimum": 0}}, "patternProperties": {"^_": {}}, "additionalProperties": false, "description": "Dealt case (personal-quests plan 2.1): the range the server draws the cultist count from at game creation. Public by design; the draw never is. Needs roleSets and maxRangeProven covering it."},
         "gate": {"type": "integer", "minimum": 0, "description": "Dealt case: innocent member hand-ins needed for the seal. Fixed per scenario range, never per deal; innocents at the range maximum must be at least gate + 1 (R12)."},
+        "tiers": {"type": "array", "items": {"type": "object", "required": ["at", "label"], "properties": {"at": {"type": "integer", "minimum": 0}, "label": {"type": "string"}}, "additionalProperties": false}, "description": "Quests case (personal-quests S6b): the named tide tiers the casebook's Below now line reads, ascending by `at`, the first at 0. Public and role-neutral."},
         "gates": {"type": "object", "x-id-map": true, "propertyNames": {"pattern": "^[0-9]+$"}, "additionalProperties": {"type": "integer", "minimum": 0}, "description": "Dealt case: a range-specific gate keyed by the range maximum (\"3\": 1). Chosen by the range, not the draw."},
         "roleSets": {"type": "object", "x-free-data": true, "x-serverOnly": true, "description": "Dealt case (personal-quests plan 3.3), withheld from the browser: cells (member to slot to intelFact id), questOnly, rules (marksPerCultist, maxGeneralMarks, herrings, hearsayTrue, maxRangeProven, circleAt, clearAt, stepsPerMember, cellsPerMember, cultistPool, handInCap), tide, handInCap, cultistPool, fixtures, templates, cleanFor, dealVars, documents, hearsay, requiredLocks, openingCells. Read by lib/break_escape/deduction_dealer.rb; checked by validator rule DL50 (R1 to R12). Each member's steps and effects are derived from social.deduction.quests. The suspect pool is social.deduction.suspects; rules.cultistPool (a list of ids) widens who can be dealt guilty."},
         "favourGrants": {"type": "string", "enum": ["cells", "reward"], "description": "What a favour pays. \"cells\" (absent: the default) earns the suspect's cells as well as the reward; \"reward\" pays only the favour's own reward and backfire, and unlockFact may then be left out (the favour is offered once the suspect is met)"},
@@ -2142,6 +2157,8 @@
             "fightConfirm": {"type": "string", "minLength": 1},
             "fightConfirmFight": {"type": "string", "minLength": 1},
             "fightConfirmNotYet": {"type": "string", "minLength": 1},
+            "accuseConfirm": {"type": "string", "minLength": 1},
+            "accuseConfirmYes": {"type": "string", "minLength": 1},
             "debriefNamedByFight": {"type": "string", "minLength": 1},
             "makeCall": {"type": "string", "minLength": 1, "description": "The button that opens the call"},
             "confirmCall": {"type": "string", "minLength": 1, "description": "The button that confirms the call"},

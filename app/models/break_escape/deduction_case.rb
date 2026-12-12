@@ -24,7 +24,7 @@ module BreakEscape
     # §4.1 "Kept as authored"; everything else in social.deduction stays on the server.
     PUBLIC_KEYS = %w[title verdictNoun suspects slots clues profiles guiltyCount brief verdicts closeHint closeRoute
                      tamperText nudge strings showMarked markedLabel earlyCollapse countsView verdictBeat boardView countTip witnesses cluePopup
-                     cultists gate gates].freeze
+                     cultists gate gates tiers].freeze
     PUBLIC_STAKES_KEYS = %w[rigidity disclosure briefText scoreLine retry solvedTask].freeze
     PUBLIC_FAVOUR_KEYS = %w[unlockFact room item].freeze
     PUBLIC_QUEST_KEYS = %w[title want unlockFact room item].freeze # personal quests (S4): the rest stays on the server
@@ -145,7 +145,11 @@ module BreakEscape
         'closed' => rec['closed'] == true, 'retry' => rec['retry'] || 'none', 'disclosed' => disclosed,
         'finished' => rec['finished'] == true, 'favours' => Array(rec['favours']), 'outcomes' => outcomes, 'deduced' => deduced,
         'earned' => earned, 'fadedEarned' => earned.select { |id| deduction_cell_faded?(id) } }.tap do |view|
-        view['quests'] = Array(rec['quests']) if deduction_config&.dig('quests').is_a?(Hash) # personal quests (S4): handed ids
+        if deduction_config&.dig('quests').is_a?(Hash) # personal quests (S4): handed ids; S5: accused members and the finale stamp (no role, no state)
+          view['quests'] = Array(rec['quests'])
+          view['accused'] = deduction_accused_members
+          view['finale'] = deduction_finale?
+        end
       end
     end
 
@@ -467,8 +471,9 @@ module BreakEscape
           lists.push(f['reward'], f['onBackfire']) if f.is_a?(Hash)
         end
         (config['quests'].is_a?(Hash) ? config['quests'] : {}).each_value do |q|
-          lists.push(q['reward'], q['onReveal']) if q.is_a?(Hash)
+          lists.push(q['reward'], q['onReveal'], q['onBeaten'], q['onWronged']) if q.is_a?(Hash)
         end
+        lists << config['accusation']['onLost'] if config['accusation'].is_a?(Hash)
         lists.select { |l| l.is_a?(Array) }
       end
 
@@ -488,7 +493,8 @@ module BreakEscape
         # Personal quests (S4): role-neutral, the same list for every deal
         if config['quests'].is_a?(Hash) && config['quests'].any?
           config['quests'].each_key { |s| names.push("pq_#{s}_handed", "pq_#{s}_revealed") }
-          names.push('pq_gate_count', 'pq_seal')
+          names.push('pq_gate_count', 'pq_seal', 'pq_finale', 'pq_wrong_ko_finale')
+          config['quests'].each_key { |s| names.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
         end
         deduction_actions_of_type(config, 'set_global').each { |a| names << a['key'].to_s if a['key'].present? }
         names.uniq.sort
@@ -521,6 +527,7 @@ module BreakEscape
     # POST deduction/verdict { suspect, value, kind, source } (§5.14 "Verdicts").
     def record_deduction_verdict!(params)
       return deduction_no_case unless deduction_case?
+      return deduction_not_available if deduction_quests_case? # personal quests S5: the fight settles, not a verdict
 
       prune_deduction_effects!
       s = params['suspect'].to_s
@@ -573,6 +580,7 @@ module BreakEscape
 
     # POST deduction/close { verdicts?: [{ suspect, value }], ko?: [suspect] } (§5.14 "Close").
     def close_deduction_case!(params)
+      return deduction_not_available if deduction_quests_case? # personal quests S5: shut for a quests case
       return deduction_no_case unless deduction_case?
 
       prune_deduction_effects!
@@ -612,6 +620,7 @@ module BreakEscape
 
     # POST deduction/retry { choice: "retry" | "decline" } (§5.14 "Retry").
     def retry_deduction_case!(params)
+      return deduction_not_available if deduction_quests_case? # personal quests S5: shut for a quests case
       return deduction_no_case unless deduction_case?
 
       prune_deduction_effects!
@@ -647,6 +656,7 @@ module BreakEscape
 
     # POST deduction/favour { suspect } (§5.14 "Favours").
     def do_deduction_favour!(params)
+      return deduction_not_available if deduction_quests_case? # personal quests S5: shut for a quests case
       return deduction_no_case unless deduction_case?
 
       prune_deduction_effects!
@@ -710,6 +720,7 @@ module BreakEscape
     # onClose's gate set_globals just before them, then always rechecks a pending conclusion, then (settled
     # only) onClose's other actions (token close). `endingConfirmed` is read by nothing here.
     def finish_deduction_case!(_params = {})
+      return deduction_not_available if deduction_quests_case? # personal quests S5: shut for a quests case
       return deduction_no_case unless deduction_case?
 
       adopt_legacy_restart! # a row reset before the restart key existed: Finish can conclude with no task step

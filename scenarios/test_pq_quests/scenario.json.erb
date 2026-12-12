@@ -12,7 +12,7 @@
     "displayName": "Agent",
     "spriteSheet": "female_hacker_hood_v2"
   },
-  "disableAttacks": true,
+  "disableAttacks": false,
   "narrator": {
     "id": "narrator",
     "skipTextValidation": true,
@@ -39,17 +39,24 @@
   },
   "globalVariables": {
     "doom_level": 23,
+    "doom_threshold_waking": false,
+    "doom_threshold_risen": false,
+    "doom_threshold_stands": false,
     "pq_ded_pq_vale_handed": false,
     "pq_ded_pq_vale_revealed": false,
     "pq_ded_pq_vale_seen": false,
+    "pq_ded_pq_vale_taken": false,
     "pq_ded_pq_vale_refused": "",
     "pq_ded_pq_ross_handed": false,
     "pq_ded_pq_ross_revealed": false,
     "pq_ded_pq_ross_seen": false,
+    "pq_ded_pq_ross_taken": false,
     "pq_ded_pq_ross_refused": "",
     "pq_ded_pq_nkem_handed": false,
     "pq_ded_pq_nkem_revealed": false,
     "pq_ded_pq_nkem_seen": false,
+    "pq_ded_pq_nkem_taken": false,
+    "pq_ded_pq_handler_taken": false,
     "pq_ded_pq_nkem_refused": "",
     "pq_ross_talked": false,
     "se_intel_pq_vale_w": false,
@@ -793,79 +800,100 @@
         "ded_pq_ross",
         "ded_pq_nkem"
       ],
+      "boardView": "icons",
       "slots": [
         {
           "id": "W",
           "label": "At the bell",
-          "perSuspect": "exactlyOne"
+          "perSuspect": "exactlyOne",
+          "icon": "slot-where",
+          "short": "Where"
         },
         {
           "id": "O",
           "label": "Online",
-          "perSuspect": "exactlyOne"
+          "perSuspect": "exactlyOne",
+          "icon": "slot-online",
+          "short": "Online"
         },
         {
           "id": "B",
           "label": "Bag",
-          "perSuspect": "exactlyOne"
+          "perSuspect": "exactlyOne",
+          "icon": "slot-has",
+          "short": "Bag"
         },
         {
           "id": "M",
           "label": "Mail",
-          "perSuspect": "exactlyOne"
+          "perSuspect": "exactlyOne",
+          "icon": "slot-sent",
+          "short": "Mail"
         }
       ],
       "clues": {
         "w_mark": {
           "slot": "W",
+          "icon": "door-vestry",
           "label": "vestry reader at the bell",
           "clause": "was on the vestry reader at the bell"
         },
         "w_hall": {
           "slot": "W",
+          "icon": "hall",
           "label": "hall door at the bell"
         },
         "w_library": {
           "slot": "W",
+          "icon": "shelf",
           "label": "in the library at the bell"
         },
         "o_mark": {
           "slot": "O",
+          "icon": "forum",
           "label": "on the hidden board",
           "clause": "had an account on the hidden board"
         },
         "o_own": {
           "slot": "O",
+          "icon": "name-tag",
           "label": "own name on the public board"
         },
         "o_none": {
           "slot": "O",
+          "icon": "forum/none",
           "label": "not on the forum"
         },
         "b_mark": {
           "slot": "B",
+          "icon": "leaf",
           "label": "Codex leaf in the bag",
           "clause": "carried a Codex leaf"
         },
         "b_flask": {
           "slot": "B",
+          "icon": "flask",
           "label": "hip flask in the bag"
         },
         "b_glasses": {
           "slot": "B",
+          "icon": "eye",
           "label": "reading glasses in the bag"
         },
         "m_mark": {
           "slot": "M",
+          "icon": "envelope-out",
           "label": "followed the rite-moved link",
           "clause": "followed the rite-moved link"
         },
         "m_unopened": {
           "slot": "M",
+          "icon": "envelope-out/none",
           "label": "did not open the link"
         },
         "m_deleted": {
           "slot": "M",
+          "icon": "chip-no",
           "label": "deleted the link"
         }
       },
@@ -994,6 +1022,12 @@
         "max": 1
       },
       "gate": 1,
+      "tiers": [
+        { "at": 0, "label": "Low water" },
+        { "at": 50, "label": "Waking" },
+        { "at": 70, "label": "Risen" },
+        { "at": 100, "label": "Stands" }
+      ],
       "roleSets": {
         "cells": {
           "ded_pq_vale": {
@@ -1409,6 +1443,18 @@
           ]
         }
       },
+      "accusation": {
+        "_why": "Slice 5: server-side only. wrongKoTriggersFinale is the owner's open call Q3 (plan 12.3); off is the plan's recommendation (a): the +25 tide and the harder boss carry the cost. finaleRoom is what go below unlocks.",
+        "wrongKoTriggersFinale": false,
+        "minFightMs": 4000,
+        "finaleRoom": "pq_archive",
+        "onLost": [
+          {
+            "type": "doom_add",
+            "source": "lost_fight"
+          }
+        ]
+      },
       "quests": {
         "ded_pq_vale": {
           "title": "Ada Vale's slides",
@@ -1457,6 +1503,23 @@
             {
               "type": "doom_add",
               "source": "revealed_ded_pq_vale"
+            }
+          ],
+          "onBeaten": [
+            {
+              "type": "doom_add",
+              "source": "beat_ded_pq_vale"
+            }
+          ],
+          "onWronged": [
+            {
+              "type": "set_global",
+              "key": "pq_ded_pq_vale_tool",
+              "value": false
+            },
+            {
+              "type": "doom_add",
+              "source": "wronged_ded_pq_vale"
             }
           ],
           "countsToGate": true
@@ -1510,6 +1573,23 @@
               "source": "revealed_ded_pq_ross"
             }
           ],
+          "onBeaten": [
+            {
+              "type": "doom_add",
+              "source": "beat_ded_pq_ross"
+            }
+          ],
+          "onWronged": [
+            {
+              "type": "set_global",
+              "key": "pq_ded_pq_ross_tool",
+              "value": false
+            },
+            {
+              "type": "doom_add",
+              "source": "wronged_ded_pq_ross"
+            }
+          ],
           "countsToGate": true
         },
         "ded_pq_nkem": {
@@ -1559,6 +1639,23 @@
             {
               "type": "doom_add",
               "source": "revealed_ded_pq_nkem"
+            }
+          ],
+          "onBeaten": [
+            {
+              "type": "doom_add",
+              "source": "beat_ded_pq_nkem"
+            }
+          ],
+          "onWronged": [
+            {
+              "type": "set_global",
+              "key": "pq_ded_pq_nkem_tool",
+              "value": false
+            },
+            {
+              "type": "doom_add",
+              "source": "wronged_ded_pq_nkem"
             }
           ],
           "countsToGate": true
@@ -1620,11 +1717,44 @@
         "amount": <%= pq_tide[:reveal] %>,
         "reason": "Ife Nkem is in the circle, and you helped them"
       },
+      "beat_ded_pq_vale": {
+        "amount": <%= pq_tide[:beatCultist] %>,
+        "reason": "You beat Ada Vale, and the circle is one short"
+      },
+      "wronged_ded_pq_vale": {
+        "amount": <%= pq_tide[:wrongKo] %>,
+        "reason": "Ada Vale was not in the circle"
+      },
+      "beat_ded_pq_ross": {
+        "amount": <%= pq_tide[:beatCultist] %>,
+        "reason": "You beat Sam Ross, and the circle is one short"
+      },
+      "wronged_ded_pq_ross": {
+        "amount": <%= pq_tide[:wrongKo] %>,
+        "reason": "Sam Ross was not in the circle"
+      },
+      "beat_ded_pq_nkem": {
+        "amount": <%= pq_tide[:beatCultist] %>,
+        "reason": "You beat Ife Nkem, and the circle is one short"
+      },
+      "wronged_ded_pq_nkem": {
+        "amount": <%= pq_tide[:wrongKo] %>,
+        "reason": "Ife Nkem was not in the circle"
+      },
+      "lost_fight": {
+        "amount": <%= pq_tide[:lostFight] %>,
+        "repeat": 3,
+        "reason": "You lost a fight, and the lodge heard it"
+      },
       "helped_ded_pq_handler": {
         "amount": <%= pq_tide[:staff] %>,
         "reason": "Priya has what she asked for"
       }
     },
-    "thresholds": []
+    "thresholds": [
+      { "id": "waking", "at": 50, "label": "Waking", "actions": [] },
+      { "id": "risen", "at": 70, "label": "Risen", "actions": [] },
+      { "id": "stands", "at": 100, "label": "Stands", "actions": [] }
+    ]
   }
 }

@@ -5,10 +5,11 @@
 VAR pq_ded_pq_nkem_handed = false
 VAR pq_ded_pq_nkem_revealed = false
 VAR pq_ded_pq_nkem_seen = false
+VAR pq_ded_pq_nkem_taken = false
 VAR pq_ded_pq_nkem_refused = ""
 
 === start ===
-Ife Nkem: Evening. I need the door trace from the archive log.
+Ife Nkem: Evening. I need the door trace from the archive log. #set_global:pq_ded_pq_nkem_taken:true
 -> topics
 
 === topics ===

@@ -119,6 +119,7 @@ module ValidateSocial
       issues.concat(dl47(d))
       issues.concat(dl49(d))
       issues.concat(dl50(d))
+      issues.concat(dl51(d))
       issues
     end
 
@@ -564,7 +565,8 @@ module ValidateSocial
       attacks_off = d.json['disableAttacks'] == true
       if d.allowed.include?('ko') && attacks_off
         issues << err("DL11: verdict kind 'ko' is allowed but disableAttacks is true: nobody can be knocked out")
-      elsif !attacks_off && !d.allowed.include?('ko')
+      elsif !attacks_off && !d.allowed.include?('ko') && !(d.ded['quests'].is_a?(Hash) && d.ded['quests'].any?)
+        # (a quests case ends a fight with settle, never a ko verdict: the server answers a ko verdict not_available)
         issues << err("DL11: attacks are on, so a knockout counts as a verdict: add 'ko' to verdicts.allowed")
       end
       d.npcs.each do |n|
@@ -2112,7 +2114,8 @@ module ValidateSocial
       quests = config['quests'].is_a?(Hash) ? config['quests'] : {}
       if quests.any?
         quests.each_key { |s| globals.push("pq_#{s}_handed", "pq_#{s}_revealed") }
-        globals.push('pq_gate_count', 'pq_seal')
+        globals.push('pq_gate_count', 'pq_seal', 'pq_finale', 'pq_wrong_ko_finale')
+        quests.each_key { |s| globals.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
       end
       actions.each { |a| globals << a['key'] if a['type'] == 'set_global' && text?(a['key']) }
       tasks = actions.filter_map { |a| a['taskId'] if a['type'] == 'complete_task' && text?(a['taskId']) }
@@ -4411,6 +4414,7 @@ module ValidateSocial
       %w[marksPerCultist herrings hearsayTrue].each do |k|
         issues << err("DL50: a dealt case needs roleSets.rules.#{k} written out (never a code default)") unless rs['rules'].is_a?(Hash) && rs['rules'].key?(k)
       end
+      issues.concat(dl50_quest_page(d))
       opening = begin
         opening_facts(d).to_a
       rescue StandardError
@@ -4426,9 +4430,55 @@ module ValidateSocial
       [err("DL50: #{e.message}")]
     end
 
+    # The casebook Quests page (PQ S6b): every quest needs a `pq_<id>_taken` global that some story's ink sets (otherwise
+    # its row never shows), and the case needs explicit `tiers` (ascending, first at 0) for the Below now line.
+    def self.dl50_quest_page(d)
+      quests = d.ded['quests']
+      return [] unless quests.is_a?(Hash) && !quests.empty?
+
+      issues = []
+      texts = ink_texts(d).join("\n")
+      globals = d.json['globalVariables'].is_a?(Hash) ? d.json['globalVariables'] : {}
+      quests.each_key do |q|
+        g = "pq_#{q}_taken"
+        issues << err("DL50: quest '#{q}' needs a global #{g} (the casebook row shows only once it is set)") unless globals.key?(g)
+        issues << err("DL50: no ink sets #{g}; the Quests page row for '#{q}' would never show") unless texts.match?(/#set_global:#{Regexp.escape(g)}:true/)
+      end
+      tiers = d.ded['tiers']
+      if !tiers.is_a?(Array) || tiers.empty?
+        issues << err('DL50: a quests case needs social.deduction.tiers ([{at, label}], ascending, first at 0) for the Below now line')
+      else
+        ats = tiers.map { |t| t.is_a?(Hash) ? t['at'] : nil }
+        labels_ok = tiers.all? { |t| t.is_a?(Hash) && t['label'].is_a?(String) && !t['label'].strip.empty? }
+        issues << err('DL50: tiers need an integer `at` and a text `label` each') unless ats.all? { |a| a.is_a?(Integer) } && labels_ok
+        issues << err('DL50: tiers must ascend and the first must be at 0') unless ats.all?(Integer) && ats.first == 0 && ats.each_cons(2).all? { |a, b| a < b }
+      end
+      issues
+    end
+
     # ---- DL49: the casebook (mistakes-cost plan 8) -------------------------------------------------------------------
     # A lead's `leadFor` must name a cell (an intel fact with a `deduction` block), and the lead itself must not be a cell
     # or hearsay; `deduction.witnesses` must name social.people ids, and none may be a suspect (a suspect has a card).
+    # DL51 (personal quests plan 4.6, "Fight behaviour"): nothing a member does in a fight may read a role. A member's
+    # NPC record (hostile block, barks, chatter, event mappings, anything but the ink path and start knot) names no
+    # role global (`pq_*_revealed|beaten|wronged`, `pq_finale`) and no role word; the dealer writes none of these, and a
+    # fight cue that read one would show the role before the KO. The ink itself may read `_revealed`: it is true only
+    # after the member's own reveal, which is public.
+    FIGHT_ROLE_READ = /pq_[a-z0-9_]*(?:revealed|beaten|wronged)|pq_finale|pq_wrong_ko_finale|roleSets|\b(?:cultist|guilty|innocent|dealt)\b/i.freeze
+
+    def self.dl51(d)
+      return [] unless d.ded['quests'].is_a?(Hash)
+
+      d.suspects.filter_map do |s|
+        npc = d.npcs.find { |n| n['id'] == s }
+        next unless npc
+
+        text = JSON.generate(npc.reject { |k, _| %w[storyPath currentKnot].include?(k) })
+        hit = text[FIGHT_ROLE_READ]
+        err("DL51: member '#{s}' has a fight-side field that reads a role ('#{hit}'); nothing in a fight may differ by role") if hit
+      end
+    end
+
     def self.dl49(d)
       out = []
       cells = d.intel_facts.select { |_id, f| f.is_a?(Hash) && f['deduction'].is_a?(Hash) }.keys

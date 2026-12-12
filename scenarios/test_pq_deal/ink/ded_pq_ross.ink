@@ -1,8 +1,9 @@
 // Stub for the dealt-case test: the same lines for every role.
 VAR pq_heard_alarm = false
+VAR pq_ded_pq_ross_taken = false
 
 === start ===
-Sam Ross: Evening.
+Sam Ross: Evening. #set_global:pq_ded_pq_ross_taken:true
 -> topics
 
 === topics ===

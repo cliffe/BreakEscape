@@ -113,6 +113,8 @@ module BreakEscape
         return { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells),
                                       effects: deduction_effects_for(token) } }
       end
+      return deduction_quest_refusal('finale') if deduction_finale?
+      return deduction_quest_refusal('accused') if deduction_accusations.key?(s) # an accusation closes the quest, for either role
       return deduction_quest_refusal('case closed') if rec['closed'] == true
       return deduction_quest_refusal('not offered') unless deduction_favour_offered?(s, quest)
       return deduction_quest_refusal('steps') unless deduction_quest_steps(s).all?
@@ -122,6 +124,15 @@ module BreakEscape
       return deduction_quest_refusal('cap') if member && deduction_quest_cap_reached?(quest)
 
       deduction_complete_quest!(s, quest, cells, member, token)
+    end
+
+    # POST deduction/quest_steps. Read-only: { steps: { <id> => [bool, bool] } } for every authored quest. Step evidence
+    # does not depend on the dealt roles, so no entry differs by role and nothing is stored. Public keys only.
+    def do_deduction_quest_steps!(_params)
+      return deduction_no_case unless deduction_quests_case?
+
+      steps = deduction_quests.each_key.with_object({}) { |s, out| out[s] = deduction_quest_steps(s) }
+      { status: :ok, body: { steps: steps } }
     end
 
     private

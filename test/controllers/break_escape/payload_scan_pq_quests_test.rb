@@ -111,5 +111,43 @@ module BreakEscape
       assert_equal true, globals["pq_#{VALE}_revealed"]
       assert_nil globals["pq_#{ROSS}_revealed"]
     end
+
+    # Slice 5 (plan 4.6): the accuse, settle and go-below answers before any outcome.
+    test 'test_pq_quests: accuse, settle refusals and go below ship no role before the outcome, whichever fixture was dealt' do
+      %w[A B C].each do |fixture|
+        game = dealt_game(fixture)
+        [VALE, ROSS, NKEM].each do |m|
+          post deduction_settle_game_url(game), params: { suspect: m }, as: :json
+          assert_equal 422, response.status
+          assert_clean(response.body, "settle refusal #{fixture} #{m}")
+          post deduction_accuse_game_url(game), params: { suspect: m }, as: :json
+          assert_equal 200, response.status
+          assert_equal({ 'ok' => true }, response.parsed_body, "accuse answer #{fixture} #{m}")
+          assert_clean(response.body, "accuse answer #{fixture} #{m}")
+          post deduction_settle_game_url(game), params: { suspect: m }, as: :json
+          assert_equal 422, response.status
+          assert_clean(response.body, "open settle refusal #{fixture} #{m}")
+        end
+        post deduction_go_below_game_url(game), params: {}, as: :json
+        assert_equal 422, response.status
+        assert_clean(response.body, "go below refusal #{fixture}")
+        scan_routes(game, "after accusations #{fixture}")
+      end
+    end
+
+    test 'test_pq_quests: a settled innocent ships no cultist role; the beaten cultist reads revealed only for himself' do
+      game = dealt_game('A')
+      [ROSS, VALE].each do |m|
+        post deduction_accuse_game_url(game), params: { suspect: m }, as: :json
+        st = game.reload.player_state
+        st['npcHostility'] = (st['npcHostility'] || {}).merge(m => { 'ko' => true })
+        st['deduction']['accusations'][m]['at'] -= 10_000
+        game.save!
+        post deduction_settle_game_url(game), params: { suspect: m }, as: :json
+        assert_equal 200, response.status
+        assert_clean(response.body, "settle answer #{m}", revealed_ok: m == VALE ? [VALE] : [])
+      end
+      scan_routes(game, 'after both settles', revealed_ok: [VALE])
+    end
   end
 end
