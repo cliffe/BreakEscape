@@ -355,3 +355,35 @@ test('a replayed quest_reveal with no chat to open still lets her leave after th
     fire();
     assert.deepEqual(walked, ['ded_hold_b']);
 });
+
+test('closing the reveal chat before its last line sets pq_<quest>_seen once; a finished chat is left alone', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    setup();
+    const handlers = {};
+    const walked = [];
+    window.eventDispatcher = { emit() {}, on: (n, f) => { handlers[n] = f; }, off: (n) => { delete handlers[n]; } };
+    window.npcManager = { getNPC: () => ({}) };
+    window.npcBehaviorManager = { walkNPCOut: (id) => walked.push(id), setNPCVisible: () => {} };
+    window.gameState = window.gameState || {};
+    window.gameState.globalVariables = window.gameState.globalVariables || {};
+    const g = window.gameState.globalVariables;
+    // the player closes the forced chat early (quest id differs from the npc id on purpose)
+    window.MinigameFramework = { currentMinigame: { npcId: 'ded_early_npc' } };
+    await applyActions([{ type: 'quest_reveal', npc: 'ded_early_npc', quest: 'ded_early_q' }, { type: 'lose_ally', npc: 'ded_early_npc', leave: true }]);
+    assert.notEqual(g.pq_ded_early_q_seen, true, 'open chat: not seen yet');
+    window.MinigameFramework.currentMinigame = null;
+    handlers.minigame_ended();
+    assert.equal(g.pq_ded_early_q_seen, true, 'early close counts as seen');
+    assert.deepEqual(walked, ['ded_early_npc'], 'and she walks out');
+    // a chat that reached its last line already set it: no second write
+    g.pq_ded_done_seen = true;
+    let writes = 0;
+    const desc = Object.getOwnPropertyDescriptor(g, 'pq_ded_done_seen');
+    Object.defineProperty(g, 'pq_ded_done_seen', { get: () => desc.value, set: () => { writes++; }, configurable: true, enumerable: true });
+    window.MinigameFramework = { currentMinigame: { npcId: 'ded_done_npc' } };
+    await applyActions([{ type: 'quest_reveal', npc: 'ded_done_npc', quest: 'ded_done' }]);
+    window.MinigameFramework.currentMinigame = null;
+    handlers.minigame_ended();
+    assert.equal(writes, 0);
+    assert.deepEqual(walked, ['ded_early_npc', 'ded_done_npc']);
+});

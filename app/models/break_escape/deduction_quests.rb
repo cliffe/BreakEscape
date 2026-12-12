@@ -126,6 +126,14 @@ module BreakEscape
 
     private
 
+    # The browser closes a reveal chat early by setting `pq_<quest>_seen`, so the quest_reveal action carries the
+    # quest id (the authored action names only the npc, which need not equal the quest id).
+    def tag_quest_reveal(action, suspect)
+      return action unless action.is_a?(Hash) && action['type'] == 'quest_reveal'
+
+      action.merge('quest' => suspect)
+    end
+
     def deduction_quest_refusal(error)
       { status: :unprocessable_entity, body: { error: error, case: deduction_client_case } }
     end
@@ -151,7 +159,7 @@ module BreakEscape
       item = quest['item']
       actions = []
       actions << { 'type' => 'remove_item', 'item' => item } if item.is_a?(String) && !item.empty?
-      actions.concat(Array(guilty ? quest['onReveal'] : quest['reward']))
+      actions.concat(Array(guilty ? quest['onReveal'] : quest['reward']).map { |a| tag_quest_reveal(a, suspect) })
       effects = run_deduction_actions!(actions, token)
       deduction_write_gate_globals!
       save!

@@ -920,7 +920,10 @@ export function applyActions(actions, options = {}) {
             // already open the ink is on its reveal lines; otherwise (a reload with the effect still pending) emit
             // quest_reveal:<npc>, which the NPC's eventMappings point at its reveal chat (conversationMode person-chat).
             // If no chat opens within QUEST_REVEAL_WAIT_MS the walk-out runs anyway, so nothing hangs.
-            // action: { type: 'quest_reveal', npc }
+            // The reveal counts as seen when the chat ends, at its last line or earlier (the player closes it, or the
+            // wait above runs out): the server tags the action with `quest`, and the release sets pq_<quest>_seen
+            // (synced), so a reload neither replays the reveal nor keeps the member in the hall.
+            // action: { type: 'quest_reveal', npc, quest }
             case 'quest_reveal': {
                 if (typeof action.npc !== 'string' || !action.npc) { console.warn('[applyActions] quest_reveal: no npc'); break; }
                 const npcId = action.npc;
@@ -929,6 +932,10 @@ export function applyActions(actions, options = {}) {
                 const release = () => {
                     if (!questLeaveHold.delete(npcId)) return;
                     window.eventDispatcher?.off?.('minigame_ended', onEnded);
+                    const seenKey = typeof action.quest === 'string' && action.quest ? `pq_${action.quest}_seen` : null;
+                    if (seenKey && window.gameState?.globalVariables && window.gameState.globalVariables[seenKey] !== true) {
+                        writeGlobal(seenKey, true, { emitAlways: true, openChat: false });
+                    }
                     const bm = window.npcBehaviorManager;
                     if (window.npcManager?.getNPC?.(npcId) && typeof bm?.walkNPCOut === 'function') bm.walkNPCOut(npcId, {});
                     else if (typeof bm?.setNPCVisible === 'function') bm.setNPCVisible(npcId, false);

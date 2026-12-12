@@ -136,6 +136,9 @@ module BreakEscape
       assert_response :ok
       types = body['effects'].flat_map { |e| e['actions'].map { |a| a['type'] } }
       assert_includes types, 'quest_reveal'
+      # the browser sets pq_<quest>_seen when its reveal chat is closed early, so the action names the quest
+      reveal = body['effects'].flat_map { |e| e['actions'] }.find { |a| a['type'] == 'quest_reveal' }
+      assert_equal VALE, reveal['quest']
       assert_equal true, globals(game)['pq_ded_pq_vale_revealed']
       assert_equal 0, globals(game)['pq_gate_count']
       assert_nil globals(game)['pq_seal']
@@ -199,6 +202,7 @@ module BreakEscape
       pending = b['deductionEffects'].select { |e| e['token'] == "q:#{VALE}" }
       assert_equal 1, pending.size, 'the pending reveal replays on a reload'
       assert_includes pending.first['actions'].map { |a| a['type'] }, 'quest_reveal'
+      assert_equal VALE, pending.first['actions'].find { |a| a['type'] == 'quest_reveal' }['quest'], 'the replay names its quest too'
       assert_not b.fetch('savedNpcVisibility', {}).key?(VALE), 'the member is still in the hall while the reveal is pending'
 
       # the browser marks the effect run when the forced chat STARTS: a reload mid-chat still replays the monologue
