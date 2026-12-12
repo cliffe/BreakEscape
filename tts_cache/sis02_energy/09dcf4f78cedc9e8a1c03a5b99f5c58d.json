@@ -1,0 +1,13 @@
+{
+  "key": "09dcf4f78cedc9e8a1c03a5b99f5c58d",
+  "npc": "helen_marsh",
+  "text": "Whoever's on that server is cut off. They'll know we've seen them, and we can't watch what they do next. Leave the box powered on. Its memory is evidence.",
+  "voice": "Aoede",
+  "style": "Senior SCADA engineer in her late forties from Nottinghamshire; warm, plain-spoken and calm under pressure. Speak with a consistent East Midlands (Nottingham) accent throughout. Do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T13:50:44Z"
+}

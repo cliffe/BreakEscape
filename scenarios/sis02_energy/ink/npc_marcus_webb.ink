@@ -38,6 +38,7 @@ VAR isolation_scope = ""
 VAR nis_form_read = false
 VAR nis_notified = false
 VAR nis_initial_choice = ""
+VAR nis_deadline_missed = false  // Synced scenario global (read only): the notification clock ran out
 VAR en001_claim_assessed = false
 VAR marcus_airgap_view_heard = false
 
@@ -358,6 +359,11 @@ Before I sign it. Do we send what we've got, or wait till we know more?
     Everyone out, nobody hurt.
 }
 It goes to Ofgem, NCSC copied. We update it when we know more.
+{ nis_deadline_missed:
+    We sat on that longer than we should have. Ofgem will ask why. It's in now.
+- else:
+    That's it in. No undue delay, and well inside the seventy-two hours.
+}
 { hydrogen_alarm:
     The fire service already know. HSE get a call from me after.
 - else:

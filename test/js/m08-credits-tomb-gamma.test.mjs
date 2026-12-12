@@ -1,0 +1,30 @@
+// m08 credits: Montana is only named when the player learned the location (the knocked-out-before-
+// the-fate route ends without tomb_gamma_location_known). Renders the real scenario ERB.
+// Run with: node --test test/js/m08-credits-tomb-gamma.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+
+function render() {
+    const script = `require 'json'; require ${JSON.stringify(join(root, 'lib/break_escape/scenario_binding'))}
+      puts BreakEscape::ScenarioBinding.render(File.read(${JSON.stringify(join(root, 'scenarios/m08_the_mole/scenario.json.erb'))}), {})`;
+    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+}
+
+test('ticker never names Montana; summary rows name it only on the location-known condition', { skip }, () => {
+    const s = render();
+    assert.ok(s.creditsOverlay.ticker.some((t) => /TOMB GAMMA/.test(t)));
+    assert.ok(!s.creditsOverlay.ticker.some((t) => /MONTANA/i.test(t)), 'ticker has no Montana');
+    const all = [];
+    const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (typeof o.text === 'string' && /Montana/.test(o.text) && /^(THE ARCHITECT|TOMB GAMMA)/.test(o.text)) all.push(o); Object.values(o).forEach(walk); } };
+    walk(s);
+    assert.ok(all.length >= 2, `rows naming Montana: ${all.length}`);
+    for (const r of all) assert.equal(r.condition, 'globalVars.tomb_gamma_location_known', r.text);
+});

@@ -353,3 +353,6 @@ A reusable watch point for m01–m10 and the awareness course, with tests, test 
 
 ## Show an item to a suspect (m08 blind playtest, m3; not built)
 Let the player hold up an inventory item (the badge audit, the access log) in a conversation, so "take it to Vector or Nightshade" has a direct control instead of relying on the talk options that fire once the item is held.
+
+## NPC eventMappings wait for the NPC's room to load (sis02 live, 12 Dec)
+An NPC's eventMappings are registered only when its room loads: `npc-lazy-loader.js:96-103` calls `registerNPC`, which runs `_setupEventMappings` (`npc-manager.js:413`). A global that changes before the player has entered that room fires nothing for that NPC. In sis02, Helen's cable-pull bark was lost when the player pulled the cable without visiting the SCADA control room first (the validator warns "outside the start room" for Helen and Priya). Options: register mappings for every NPC at scenario load and keep only sprite/ink loading lazy; or have the loader replay globals that changed before the room loaded through the mapping conditions (onceOnly-aware). Needs a test scenario where the global changes in another room first, plus live proof.

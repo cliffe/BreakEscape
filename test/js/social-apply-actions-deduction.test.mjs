@@ -401,3 +401,39 @@ test('lose_ally with deferLeave: a caller that takes the walk-out keeps it back;
     applyActions([{ type: 'lose_ally', npc: 'ally_here' }], { deferLeave: () => false });
     assert.deepEqual(named('walkNPCOut'), [['walkNPCOut', 'ally_here', {}]]);
 });
+
+// ---- Slice 6a: the clue popup replaces the "Noted" toast for a clue it covers (cluePopupCovers) ----
+test('6a: a lone grant_fact the popup covers shows no Noted toast; one it does not cover still does', () => {
+    reset();
+    window.deductionRuntime.cluePopupCovers = (id) => id === 'covered';
+    applyActions([{ type: 'grant_fact', fact: 'covered' }]);
+    assert.deepEqual(toasts, []);
+    applyActions([{ type: 'grant_fact', fact: 'other' }]);
+    assert.deepEqual(toasts.map(t => [t.title, t.msg]), [['Noted', 'L:other']]);
+});
+
+test('6a: a grant_facts batch counts only the clues the popup does not cover; all covered means no Case file toast', () => {
+    reset();
+    window.deductionRuntime.cluePopupCovers = (id) => id !== 'plain';
+    applyActions([{ type: 'grant_facts', facts: ['c1', 'c2', 'c3'], place: 'the HR file' }]);
+    assert.deepEqual(toasts, []);
+    reset();
+    window.deductionRuntime.cluePopupCovers = (id) => id !== 'plain';
+    applyActions([{ type: 'grant_facts', facts: ['c1', 'plain'], place: 'the HR file' }]);
+    assert.deepEqual(toasts.map(t => t.msg), ['Noted: 1 clue from the HR file']);
+});
+
+test('6a: a runtime with no cluePopupCovers (every case that has not opted in) toasts as before', () => {
+    reset();
+    applyActions([{ type: 'grant_fact', fact: 'solo' }]);
+    assert.deepEqual(toasts.map(t => [t.title, t.msg]), [['Noted', 'L:solo']]);
+});
+
+test('6a: the facts a claim answer grants (source deduction_claim) toast nothing when the popup covers them', () => {
+    reset();
+    window.deductionRuntime.cluePopupCovers = () => true;
+    applyActions([{ type: 'grant_fact', fact: 'x1' }], { source: 'deduction_claim' });
+    applyActions([{ type: 'grant_fact', fact: 'x2' }], { source: 'deduction_claim' });
+    assert.equal(window.__grants.length, 2, 'both facts are granted');
+    assert.deepEqual(toasts, []);
+});
