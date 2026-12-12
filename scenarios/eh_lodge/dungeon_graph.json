@@ -1,0 +1,565 @@
+{
+  "scenario": "eh_lodge",
+  "start_room": "lodge_quay",
+  "nodes": [
+    {
+      "id": "door_lodge_office",
+      "label": "Secretary's office<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lodge_office",
+      "label": "Secretary's office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_lodge_cloakroom",
+      "label": "Cloakroom<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lodge_cloakroom",
+      "label": "Cloakroom",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_lodge_vestry",
+      "label": "Vestry. Enrolled members only.<br/>Biometric lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lodge_vestry",
+      "label": "Vestry. Enrolled members only.",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_lodge_sea_steps",
+      "label": "Sea steps<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lodge_sea_steps",
+      "label": "Sea steps",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_lodge_undercroft",
+      "label": "Undercroft<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lodge_undercroft",
+      "label": "Undercroft",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lodge_quay",
+      "label": "Quay",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lockpick",
+      "label": "Lockpick",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_menon_bag",
+      "label": "Lodge Menon Bag",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_oduya_briefcase",
+      "label": "Lodge Oduya Briefcase",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_wrona_duffel",
+      "label": "Lodge Wrona Duffel",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_quayle_handbag",
+      "label": "Lodge Quayle Handbag",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_hargreaves_tote",
+      "label": "Lodge Hargreaves Tote",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_library_drawer",
+      "label": "Lodge Library Drawer",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "casebook",
+      "label": "Casebook",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "lodge_foyer",
+      "label": "Foyer",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_portal_pc",
+      "label": "Members' portal PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_key_safe",
+      "label": "Key safe<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "key_safe",
+      "label": "Key safe",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "lodge_hall",
+      "label": "Great Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "coffee_cup",
+      "label": "Coffee cup",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_av_laptop",
+      "label": "AV laptop<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lodge_bar",
+      "label": "Bar",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "sherry_glass",
+      "label": "Sherry glass",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_oduya_phone",
+      "label": "Oduya's phone<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_hargreaves_phone",
+      "label": "Hargreaves's phone<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "mug",
+      "label": "Mug",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_siobhan_pc",
+      "label": "Siobhan's PC<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "tobacco_tin",
+      "label": "Tobacco tin",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "signin_ded_l_menon",
+      "label": "Ravi Menon sign-in<br/>(r.menon)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_ded_l_oduya",
+      "label": "Delphine Oduya sign-in<br/>(d.oduya)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_ded_l_wrona",
+      "label": "Tomasz Wrona sign-in<br/>(t.wrona)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_ded_l_quayle",
+      "label": "Prof. Harriet Quayle sign-in<br/>(h.quayle)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lodge_library",
+      "label": "Library",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_ded_l_hargreaves",
+      "label": "Mei Lin Hargreaves sign-in<br/>(m.hargreaves)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lodge_porch",
+      "label": "Porch",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lodge_terrace",
+      "label": "Terrace",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "log_door_controller",
+      "label": "Door controller<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "log_vestry_reader",
+      "label": "Vestry reader<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_lodge_door_log",
+      "label": "Door controller<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "reader_lodge_vestry_reader",
+      "label": "Vestry reader log<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_lodge_office",
+      "to": "lodge_office",
+      "soft": false
+    },
+    {
+      "from": "door_lodge_cloakroom",
+      "to": "lodge_cloakroom",
+      "soft": false
+    },
+    {
+      "from": "door_lodge_vestry",
+      "to": "lodge_vestry",
+      "soft": false
+    },
+    {
+      "from": "door_lodge_sea_steps",
+      "to": "lodge_sea_steps",
+      "soft": false
+    },
+    {
+      "from": "door_lodge_undercroft",
+      "to": "lodge_undercroft",
+      "soft": false
+    },
+    {
+      "from": "lodge_quay",
+      "to": "lockpick",
+      "soft": false
+    },
+    {
+      "from": "lockpick",
+      "to": "door_lodge_cloakroom",
+      "soft": false
+    },
+    {
+      "from": "lockpick",
+      "to": "lock_lodge_menon_bag",
+      "soft": false
+    },
+    {
+      "from": "lockpick",
+      "to": "lock_lodge_oduya_briefcase",
+      "soft": false
+    },
+    {
+      "from": "lockpick",
+      "to": "lock_lodge_wrona_duffel",
+      "soft": false
+    },
+    {
+      "from": "lockpick",
+      "to": "lock_lodge_quayle_handbag",
+      "soft": false
+    },
+    {
+      "from": "lockpick",
+      "to": "lock_lodge_hargreaves_tote",
+      "soft": false
+    },
+    {
+      "from": "lockpick",
+      "to": "lock_lodge_library_drawer",
+      "soft": false
+    },
+    {
+      "from": "lodge_quay",
+      "to": "casebook",
+      "soft": false
+    },
+    {
+      "from": "casebook",
+      "to": "door_lodge_undercroft",
+      "soft": false
+    },
+    {
+      "from": "lodge_foyer",
+      "to": "lock_lodge_portal_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_foyer",
+      "to": "lock_lodge_key_safe",
+      "soft": false
+    },
+    {
+      "from": "lodge_foyer",
+      "to": "key_safe",
+      "soft": false
+    },
+    {
+      "from": "key_safe",
+      "to": "door_lodge_office",
+      "soft": false
+    },
+    {
+      "from": "lodge_hall",
+      "to": "coffee_cup",
+      "soft": false
+    },
+    {
+      "from": "coffee_cup",
+      "to": "door_lodge_vestry",
+      "soft": false
+    },
+    {
+      "from": "lodge_hall",
+      "to": "lock_lodge_av_laptop",
+      "soft": false
+    },
+    {
+      "from": "lodge_hall",
+      "to": "lock_lodge_menon_bag",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
+      "to": "sherry_glass",
+      "soft": false
+    },
+    {
+      "from": "sherry_glass",
+      "to": "door_lodge_vestry",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
+      "to": "lock_lodge_oduya_briefcase",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
+      "to": "lock_lodge_oduya_phone",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
+      "to": "lock_lodge_wrona_duffel",
+      "soft": false
+    },
+    {
+      "from": "lodge_library",
+      "to": "lock_lodge_quayle_handbag",
+      "soft": false
+    },
+    {
+      "from": "lodge_library",
+      "to": "lock_lodge_hargreaves_tote",
+      "soft": false
+    },
+    {
+      "from": "lodge_library",
+      "to": "lock_lodge_hargreaves_phone",
+      "soft": false
+    },
+    {
+      "from": "lodge_library",
+      "to": "lock_lodge_library_drawer",
+      "soft": false
+    },
+    {
+      "from": "lodge_office",
+      "to": "mug",
+      "soft": false
+    },
+    {
+      "from": "mug",
+      "to": "door_lodge_vestry",
+      "soft": false
+    },
+    {
+      "from": "lodge_office",
+      "to": "lock_lodge_siobhan_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_cloakroom",
+      "to": "tobacco_tin",
+      "soft": false
+    },
+    {
+      "from": "tobacco_tin",
+      "to": "door_lodge_sea_steps",
+      "soft": false
+    },
+    {
+      "from": "lodge_hall",
+      "to": "signin_ded_l_menon",
+      "soft": false
+    },
+    {
+      "from": "signin_ded_l_menon",
+      "to": "lock_lodge_portal_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
+      "to": "signin_ded_l_oduya",
+      "soft": false
+    },
+    {
+      "from": "signin_ded_l_oduya",
+      "to": "lock_lodge_portal_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
+      "to": "signin_ded_l_wrona",
+      "soft": false
+    },
+    {
+      "from": "signin_ded_l_wrona",
+      "to": "lock_lodge_portal_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_library",
+      "to": "signin_ded_l_quayle",
+      "soft": false
+    },
+    {
+      "from": "signin_ded_l_quayle",
+      "to": "lock_lodge_portal_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_library",
+      "to": "signin_ded_l_hargreaves",
+      "soft": false
+    },
+    {
+      "from": "signin_ded_l_hargreaves",
+      "to": "lock_lodge_portal_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_quay",
+      "to": "lodge_porch",
+      "soft": false
+    },
+    {
+      "from": "lodge_porch",
+      "to": "lodge_foyer",
+      "soft": false
+    },
+    {
+      "from": "lodge_foyer",
+      "to": "lodge_hall",
+      "soft": false
+    },
+    {
+      "from": "lodge_hall",
+      "to": "lodge_library",
+      "soft": false
+    },
+    {
+      "from": "lodge_hall",
+      "to": "lodge_bar",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
+      "to": "lodge_terrace",
+      "soft": false
+    },
+    {
+      "from": "lodge_office",
+      "to": "reader_lodge_door_log",
+      "soft": false
+    },
+    {
+      "from": "log_door_controller",
+      "to": "reader_lodge_door_log",
+      "soft": true,
+      "undirected": true
+    },
+    {
+      "from": "lodge_vestry",
+      "to": "reader_lodge_vestry_reader",
+      "soft": false
+    },
+    {
+      "from": "log_vestry_reader",
+      "to": "reader_lodge_vestry_reader",
+      "soft": true,
+      "undirected": true
+    }
+  ]
+}

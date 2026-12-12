@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "Late Sarah: the other answer"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "bed4_escalated": true,
+    "network_isolated": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "It'll be worth it",
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "explaining it to my nurses"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+  "key": "fae7ab87e05baf1b09fafc98ce3139ff",
+  "npc": "graham_whitfield",
+  "text": "A voice that sounds just like the boss is easy to fake now. Ring back on his saved number and it falls apart.",
+  "delivery": "kind, matter-of-fact",
+  "voice": "Umbriel",
+  "style": "A regular at the café, a neighbour from the next street, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:51:25Z"
+}

@@ -1,0 +1,10 @@
+{
+  "mission": "ca13_ai_assistant",
+  "globals": { "phish_assist_reader_attempts": 0 },
+  "steps": [
+    { "note": "A fresh game: the two new welcome lines, then the seat-swap line" },
+    { "talk": "gwen", "knot": "start" },
+    { "said": ["Brightwell Assist is live, and it reads what other people write: emails, attachments, web pages.", "First you play the attacker: write a supplier brief for it to read, with or without a line hidden in it.", "Then swap seats"], "notSaid": ["red team"] },
+    { "maxRun": 9 }
+  ]
+}

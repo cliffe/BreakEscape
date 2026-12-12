@@ -1,0 +1,121 @@
+{
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ca19_out": true,
+    "kit_quiet": true
+  },
+  "steps": [
+    {
+      "note": "ask, answer monday, Darren after, Anjali first visit after"
+    },
+    {
+      "bark": {
+        "npc": "niamh",
+        "event": "npc_arrived:kit_niamh_doherty",
+        "data": {
+          "owner": "patrol"
+        },
+        "has": "pen and paper"
+      }
+    },
+    {
+      "bark": {
+        "npc": "darren",
+        "event": "global_variable_changed:kit_ca19_there",
+        "data": {
+          "value": true
+        },
+        "has": "quarterly claims"
+      }
+    },
+    {
+      "expect": {
+        "kit_ca19_asked": true,
+        "kit_ca19_there": true
+      }
+    },
+    {
+      "talk": "darren",
+      "picks": [
+        "Monday's fine"
+      ]
+    },
+    {
+      "said": [
+        "quarterly claims",
+        "Lovely. Monday it is."
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca19_restart_choice": "monday"
+      }
+    },
+    {
+      "noBark": {
+        "npc": "darren",
+        "event": "conversation_closed:kit_darren_price"
+      }
+    },
+    {
+      "expect": {
+        "kit_ca19_restart_choice": "monday"
+      }
+    },
+    {
+      "noBark": {
+        "npc": "darren",
+        "event": "global_variable_changed:kit_ca19_restart_choice",
+        "data": {
+          "value": "monday"
+        }
+      }
+    },
+    {
+      "set": {
+        "kit_ca19_done": true
+      }
+    },
+    {
+      "talk": "darren"
+    },
+    {
+      "said": [
+        "Still says restart pending"
+      ],
+      "notSaid": [
+        "quarterly claims"
+      ]
+    },
+    {
+      "talk": "anjali"
+    },
+    {
+      "said": [
+        "Leo's locked screen",
+        "Darren's still waiting on his restart",
+        "Restart when the machine asks"
+      ],
+      "times": {
+        "Darren's still waiting on his restart": 1
+      }
+    },
+    {
+      "expect": {
+        "kit_ca19_restart_said": true
+      }
+    },
+    {
+      "talk": "anjali"
+    },
+    {
+      "notSaid": [
+        "Darren's still waiting on his restart",
+        "Leo's locked screen"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

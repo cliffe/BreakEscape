@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "Ms Okafor dies"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "bed4_escalated": true,
+    "patient_bed2_deceased": true,
+    "pump_dose_error": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "Ms Okafor's gone"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

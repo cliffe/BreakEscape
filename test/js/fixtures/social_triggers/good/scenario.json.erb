@@ -1,0 +1,37 @@
+{
+  "scenario_brief": "Fixture: a scenario with a top-level triggers array and clue grants placed correctly. No social block.",
+  "startRoom": "office",
+  "globalVariables": { "badge_log_done": false, "case_note": false, "door_seen": false },
+  "objectives": [
+    { "aimId": "a1", "title": "One", "status": "active", "order": 0, "tasks": [] }
+  ],
+  "triggers": [
+    { "id": "t_badge_log", "on": "global_variable_changed:badge_log_done", "where": { "value": true },
+      "condition": "globalVars.badge_log_done && !globalVars.case_note",
+      "actions": [ { "type": "grant_fact", "fact": "f_badge" }, { "type": "set_global", "key": "case_note", "value": true } ] },
+    { "id": "t_notes_pickup", "on": "item_picked_up", "where": { "itemId": "hr_notes" },
+      "actions": [ { "type": "grant_facts", "facts": ["f_hr_a", "f_hr_b"], "place": "the HR cabinet" } ] },
+    { "id": "t_door", "on": "door_unlocked", "where": { "connectedRoom": "lab" }, "once": true,
+      "actions": [ { "type": "hint", "title": "Case file", "message": "The lab is open." } ] },
+    { "id": "t_door_npc", "on": "door_unlocked_by_npc", "where": { "roomId": "lab" },
+      "actions": [ { "type": "confirm_action", "text": "Go in?", "onConfirm": [ { "type": "grant_fact", "fact": "f_lab" } ] } ] }
+  ],
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "connections": { "north": "lab" },
+      "objects": [
+        { "type": "notes", "id": "desk_note", "name": "Desk note" },
+        { "type": "safe", "id": "hr_cabinet", "name": "HR cabinet", "takeable": false, "locked": true, "lockType": "pin", "requires": "2468",
+          "observations": "A locked cabinet. The evidence is inside it.",
+          "contents": [ { "type": "notes", "id": "hr_notes", "name": "HR summary", "takeable": true, "readable": true, "text": "Three entries, none unusual." } ] },
+        { "type": "forensic_data_platform", "id": "device_list", "name": "Device list", "takeable": false, "observations": "A list of devices on the staff network.",
+          "minigameData": { "title": "Device list" } },
+        { "type": "notes", "id": "loose_notes", "name": "Loose notes", "takeable": true, "readable": true, "text": "Handwritten times." },
+        { "type": "notes", "id": "wall_chart", "name": "Wall chart", "takeable": false, "observations": "A shift chart.",
+          "triggerOnInteract": [ { "type": "grant_fact", "fact": "f_chart" } ] }
+      ]
+    },
+    "lab": { "type": "room_office", "connections": { "south": "office" }, "objects": [ { "type": "notes", "id": "lab_note", "name": "Lab note" } ] }
+  }
+}

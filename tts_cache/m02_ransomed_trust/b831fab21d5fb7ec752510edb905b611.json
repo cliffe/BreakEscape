@@ -1,0 +1,21 @@
+{
+  "key": "b831fab21d5fb7ec752510edb905b611",
+  "npc": "ghost",
+  "text": "I'll waive the fee, because the story is worth more. Once it's published, every board on my list pays the day my note arrives.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:55:15Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/b831fab21d5fb7ec752510edb905b611.mp3",
+    "clean_md5": "35cd94838973e5b345c441a569d14982",
+    "baked_md5": "9ac2d681d258ebf7acb55ca6a014ef42",
+    "baked": "2026-12-06"
+  }
+}

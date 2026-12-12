@@ -1,0 +1,124 @@
+{
+  "result": {
+    "label": "ca08B",
+    "url": "http://127.0.0.1:3467/break_escape/games/15899",
+    "ok": true
+  },
+  "log": [
+    {
+      "t": 17.5,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca08B_spawn.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nSee the first hour\n○\nSee the first hour at the training kiosk\n○\nSay it to Anjali Rao\n◆\nSort the signs that follow"
+        }
+      }
+    },
+    {
+      "t": 19.9,
+      "k": "kiosk",
+      "d": [
+        "×",
+        "Go to Anjali",
+        "Skip this part"
+      ]
+    },
+    {
+      "t": 21.2,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca08B_card.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nSee the first hour\n○\nSee the first hour at the training kiosk\n○\nSay it to Anjali Rao\n◆\nSort the signs that follow"
+        }
+      }
+    },
+    {
+      "t": 21.2,
+      "k": "click",
+      "d": {
+        "re": "^Go to Anjali",
+        "hit": "Go to Anjali",
+        "buttons": []
+      }
+    },
+    {
+      "t": 24.8,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca08B_after_go.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nSee the first hour\n○\nSee the first hour at the training kiosk\n○\nSay it to Anjali Rao\n◆\nSort the signs that follow"
+        }
+      }
+    },
+    {
+      "t": 24.8,
+      "k": "log:after_go",
+      "d": {
+        "buttons": [
+          "Skip [SPACE]"
+        ],
+        "body": "Objectives\n◆\nSee the first hour\n○\nSee the first hour at the training kiosk\n○\nSay it to Anjali Rao\n◆\nSort the signs that follow\nTraining kiosk: A touch-screen training kiosk for the Quayholt after-the-click episode: first the first hour in a stranger's seat, then the signs to sort in a colleague's account.\n×\nAnjali Rao\n\nLet's say it out loud. I'm the service desk, you're Hana, and it's the minute you noticed. Ring me.\n\nSkip [SPACE]"
+      }
+    },
+    {
+      "t": 24.8,
+      "k": "eval:globals_after_go",
+      "d": {
+        "ca08_said": false,
+        "kit_ca08_reported": false,
+        "kit_ca08_response": "tell"
+      }
+    },
+    {
+      "t": 31.5,
+      "k": "chat",
+      "d": {
+        "trace": [
+          "Let's say it out loud. I'm the service desk, you're Hana, and it's the minute you noticed.",
+          "\"At ten to three I signed in through an email link. It asked twice.\"",
+          "That's all I need to start. Resetting your password and signing you out everywhere now.",
+          "And since then, what have you done?",
+          "\"Nothing. It's as it was.\"",
+          "Good. Leave it just like that.",
+          "A good report says what you saw, when, and what you've done since. Now back to the kiosk. "
+        ]
+      }
+    },
+    {
+      "t": 33.1,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca08B_after_chat.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nSee the first hour\n○\nSee the first hour at the training kiosk\n✓\nSay it to Anjali Rao\n◆\nSort the signs that follow"
+        }
+      }
+    },
+    {
+      "t": 33.1,
+      "k": "log:after_chat",
+      "d": {
+        "buttons": [
+          "×"
+        ],
+        "body": "Task Complete\n✓ Say it to Anjali Rao\n×\nObjectives\n◆\nSee the first hour\n○\nSee the first hour at the training kiosk\n✓\nSay it to Anjali Rao\n◆\nSort the signs that follow\nTraining kiosk: A touch-screen training kiosk for the Quayholt after-the-click episode: first the first hour in a stranger's seat, then the signs to sort in a colleague's account.\nTask Complete: ✓ Say it to Anjali Rao"
+      }
+    },
+    {
+      "t": 33.1,
+      "k": "eval:globals_after_chat",
+      "d": {
+        "ca08_said": true,
+        "kit_ca08_reported": true,
+        "kit_ca08_response": "tell"
+      }
+    }
+  ]
+}

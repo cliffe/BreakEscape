@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "Debrief Bed 2 line: a_deceased"
+  },
+  {
+   "set": {
+    "patient_bed2_deceased": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "died of a morphine overdose"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "key": "2cd12242e4ecda4e7751a13ed0cbfec8",
+  "npc": "security_guard_patrol",
+  "text": "Dr Kim, it's Val on the security channel. Did you countersign a badge for a consultant?",
+  "voice": "Leda",
+  "style": "Hospital security officer on nights. Consistent Liverpool / Scouse accent throughout. Warm and quick with a joke until the moment she isn't -- then completely immovable. Not stupid, not a jobsworth, genuinely believes the corridor is her responsibility.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:25:41Z"
+}

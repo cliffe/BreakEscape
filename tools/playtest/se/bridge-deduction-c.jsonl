@@ -1,0 +1,280 @@
+{"cmd":"note","message":"bridge-deduction-c: fixture C (safe house), the careful run, plan 9.3 C0 to C5 and 11.6. Choices are picked by their text. KO and lockpick steps are assisted; the garage reader is driven through the cloner UI."}
+{"cmd":"bootstrap","tutorial":"decline","resume":"new","autoBrief":true}
+{"cmd":"eval","fn":"async () => { /* S0 throttle to 20 fps, toast spy on */\n    window.__test.throttleFps(20);\n    window.__toasts = [];\n    const orig = window.gameAlert;\n    window.gameAlert = (...a) => { window.__toasts.push(a); return orig ? orig(...a) : undefined; };\n    return true;\n  }"}
+{"cmd":"eval","fn":"async () => { /* the page request log records every deduction route call and its answer (kept in sessionStorage across a reload) */\n    const keep = () => { try { sessionStorage.setItem('__reqLog', JSON.stringify(window.__reqLog)); } catch (e) { /* storage may be off */ } };\n    try { window.__reqLog = JSON.parse(sessionStorage.getItem('__reqLog') || '[]'); } catch (e) { window.__reqLog = []; }\n    if (window.__reqWrapped) return true;\n    window.__reqWrapped = true;\n    const orig = window.fetch.bind(window);\n    window.fetch = async (url, opts) => {\n      const u = String(url && url.url ? url.url : url);\n      const rec = /deduction\\//.test(u) ? { url: u, body: (() => { try { return JSON.parse((opts && opts.body) || 'null'); } catch (e) { return null; } })(), t: Date.now() } : null;\n      if (rec) { window.__reqLog.push(rec); keep(); }\n      const r = await orig(url, opts);\n      if (rec) { try { rec.res = await r.clone().json(); } catch (e) { rec.res = null; } keep(); }\n      return r;\n    };\n    return true;\n  }"}
+{"cmd":"eval","fn":"async () => { /* C0a every deduction global and the 12 intel cells declared and false; runtime installed; nudge off; no verdict; HaX briefed */\n  const G = window.__test.getState().globals;\n  const facts = Object.keys(G).filter((k) => k.startsWith('se_intel_c_'));\n  const st = window.deductionRuntime && window.deductionRuntime.getState();\n  return !!st && facts.length === 12 && facts.every((k) => G[k] === false) && window.gameScenario.social.deduction.nudge === false &&\n    Object.keys(st.case.verdicts).length === 0 && st.case.closed === false && st.held.length === 0 && G.c_keycard_revoked === false &&\n    G.c_comms_locked === false && G.c_leaving === false && G.c_briefed === true;\n}"}
+{"cmd":"note","message":"C0 the board"}
+{"cmd":"moveToNear","id":"c_board"}
+{"cmd":"interact","id":"c_board"}
+{"cmd":"waitFor","kind":"minigame","id":"intel-board","timeoutMs":30000}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const mg = window.MinigameFramework.currentMinigame; return !!(mg && mg.getTestState && mg.getTestState().board && mg.getTestState().board.deduction); }","timeoutMs":20000}
+{"cmd":"eval","fn":"async () => { /* C0b board: title Safe house, one Sleeper profile with two parts, twelve hidden cells (kit 2/2/2, travel 1, alibi 1 each), 0 found, no Make the call, no nudge line, no brief text */\n  const mg = window.MinigameFramework.currentMinigame; const b = mg.getTestState().board.deduction;\n  const hidden = b.suspects.every((s) => s.cells.length === 4 && s.cells.every((c) => c.state === 'hidden'));\n  return b.view === 'board' && b.title === 'Safe house' && b.profiles.length === 1 && b.profiles[0].id === 'sleeper' &&\n    b.profiles[0].parts.join === 'any' && b.profiles[0].parts.items.length === 2 && b.suspects.length === 3 && hidden &&\n    b.progress.found === 0 && b.progress.total === 12 && b.stakesLine === 'The stakes are not known. A wrong call costs you something straight away, and you find out what when it happens. Locking someone in the comms room, or knocking them out, is a call.' && !b.briefText &&\n    !mg.container.querySelector('[data-control=\"make-call\"]') && !mg.container.querySelector('.ded-nudge') && b.suspects.every((s) => !s.nudge);\n}"}
+{"cmd":"eval","fn":"async () => { /* C0c the closeRoute footer reads how the case closes */\n  const b = window.MinigameFramework.currentMinigame.getTestState().board.deduction;\n  return /use the exit phone in the lounge/.test(b.footerLine || '') && /Anyone you haven't named stays on as a trusted contact/.test(b.footerLine || '');\n}"}
+{"cmd":"eval","fn":"async () => { /* C0d Space and E are inert while the board is open: the player does not move, no interaction starts, the board stays */\n  const t = window.__test; const p0 = t.getState().player;\n  for (const k of [' ', 'e', 'E']) {\n    document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));\n    document.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true }));\n  }\n  await new Promise((r) => setTimeout(r, 400));\n  const p1 = t.getState().player; const mg = window.MinigameFramework.currentMinigame;\n  return window.MinigameFramework.currentMinigame === mg && mg.getTestState().board.mode === 'deduction' && Math.abs(p1.x - p0.x) < 1 && Math.abs(p1.y - p0.y) < 1 && !t.getState().dialogue;\n}"}
+{"cmd":"eval","fn":"async () => { /* C0e Tab order: the controls reach every mark button of every card in document order, and each takes focus */\n  const mg = window.MinigameFramework.currentMinigame;\n  const ctl = [...mg.container.querySelectorAll('button, input, [tabindex]:not([tabindex=\"-1\"])')].filter((e) => !e.disabled && e.offsetParent !== null);\n  const marks = ctl.filter((e) => /^mark-/.test(e.dataset.control || ''));\n  const order = marks.map((e) => e.dataset.suspect);\n  const ids = ['ded_c_ahmed', 'ded_c_novak', 'ded_c_baptiste'];\n  const grouped = ids.every((id) => { const idx = order.map((s, i) => (s === id ? i : -1)).filter((i) => i >= 0); return idx.length === 3 && idx[2] - idx[0] === 2; });\n    window.__test.note('DIAG C0e', JSON.stringify({ n: ctl.length, marks: marks.length, order, focus: ctl.filter((e) => { e.focus(); return document.activeElement !== e; }).map((e) => e.tagName + e.dataset.control) }));\n  const unfocusable = ctl.filter((e) => { e.focus(); return document.activeElement !== e; });\n  return marks.length === 9 && grouped && unfocusable.length === 0 && !ctl.some((e) => Number(e.getAttribute('tabindex')) > 0);\n}"}
+{"cmd":"note","message":"C0 esc"}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"eval","fn":"async () => { /* C0f Esc closes the board as a normal exit: no minigame_failed since the note */\n  const t = window.__test; const l = t.peekLog(500); let i = -1;\n  l.forEach((e, j) => { if (e.kind === 'note' && e.message === 'C0 esc') i = j; });\n  return !t.getState().activeMinigame && !l.slice(i + 1).some((e) => e.kind === 'event' && e.event === 'minigame_failed');\n}"}
+{"cmd":"interact","id":"c_board"}
+{"cmd":"waitFor","kind":"minigame","id":"intel-board","timeoutMs":30000}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const mg = window.MinigameFramework.currentMinigame; return !!(mg && mg.getTestState && mg.getTestState().board && mg.getTestState().board.deduction); }","timeoutMs":20000}
+{"cmd":"eval","fn":"async () => { /* the board closes from its own Close button */\n    const m = window.MinigameFramework.currentMinigame;\n    const b = m.container.querySelector('button.se-overlay-close[aria-label=\"Close\"]');\n    if (!b) return false;\n    b.click();\n    return true;\n  }"}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"note","message":"C1 kits and gossip"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"ded_c_ahmed"}
+{"cmd":"converse","id":"ded_c_ahmed","choices":[]}
+{"cmd":"mg","action":"choose","args":["^Show me your kit"]}
+{"cmd":"waitFor","kind":"global","name":"se_intel_c_ahmed_kit_1","expected":true,"timeoutMs":15000}
+{"cmd":"converse","choices":[]}
+{"cmd":"mg","action":"choose","args":["^Has Baptiste been out to the quarry"]}
+{"cmd":"waitFor","kind":"global","name":"se_intel_c_baptiste_travel","expected":true,"timeoutMs":15000}
+{"cmd":"converse","choices":[]}
+{"cmd":"converse","choices":["^I'll let you get on"]}
+{"cmd":"eval","fn":"async () => { /* C1a Ahmed: his phone (free) and Baptiste never went granted; the gossip is his first charged ask, so free; not wary; nobody waiting */\n  const G = window.__test.getState().globals;\n  return G.se_intel_c_ahmed_kit_1 === true && G.se_intel_c_baptiste_travel === true && G.se_intel_c_ahmed_alibi === false &&\n    (G.ded_c_ahmed_influence || 0) === 0 && G.ded_c_ahmed_questions === 1 && G.ded_c_ahmed_wary === false && G.c_waiting_ded_c_ahmed === false;\n}"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"ded_c_baptiste"}
+{"cmd":"converse","id":"ded_c_baptiste","choices":[]}
+{"cmd":"mg","action":"choose","args":["^Show me your kit"]}
+{"cmd":"waitFor","kind":"global","name":"se_intel_c_baptiste_kit_1","expected":true,"timeoutMs":15000}
+{"cmd":"converse","choices":[]}
+{"cmd":"converse","choices":["^I'll let you get on"]}
+{"cmd":"eval","fn":"async () => { /* C1b Baptiste: her phone granted, free */\n  const G = window.__test.getState().globals;\n  return G.se_intel_c_baptiste_kit_1 === true && (G.ded_c_baptiste_influence || 0) === 0 && G.ded_c_baptiste_wary === false;\n}"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"openInventoryItem","item":"phone"}
+{"cmd":"waitFor","kind":"minigame","id":"phone-chat","timeoutMs":15000}
+{"cmd":"mg","action":"clickText","args":["Agent HaX"]}
+{"cmd":"eval","fn":"async () => { /* HaX chat is open on his hub with choices showing */\n    const t0 = Date.now();\n    while (Date.now() - t0 < 20000) {\n      const d = (window.__test.minigame.getState().dialogue || {});\n      if ((d.choices || []).length) return true;\n      await new Promise((r) => setTimeout(r, 300));\n    }\n    return false;\n  }"}
+{"cmd":"eval","fn":"async () => { /* C1c HaX hub: no lock, no release and no office code offered (nobody waits, keycard live); the profile reminder and Talk later are */\n  const t = ((window.__test.minigame.getState().dialogue || {}).choices || []).map((c) => String(c.text || c));\n  return !t.some((x) => /Lock the comms room/.test(x)) && !t.some((x) => /Let \\w+ go/.test(x)) && !t.some((x) => /office code/.test(x)) && t.some((x) => /sleeper look like/.test(x)) && t.some((x) => /Talk later/.test(x));\n}"}
+{"cmd":"mg","action":"choose","args":["^Talk later"]}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"door:c_lounge->c_bedroom"}
+{"cmd":"interact","id":"door:c_lounge->c_bedroom"}
+{"cmd":"enter","room":"c_bedroom"}
+{"cmd":"enter","room":"c_bedroom"}
+{"cmd":"eval","fn":"async () => window.__test.getState().room === 'c_bedroom'"}
+{"cmd":"moveToNear","id":"c_bedroom_drawer"}
+{"cmd":"interact","id":"c_bedroom_drawer"}
+{"cmd":"waitFor","kind":"minigame","id":"lockpicking","timeoutMs":15000}
+{"cmd":"mg","action":"completeLockpick","args":[]}
+{"cmd":"waitFor","kind":"minigame","id":"container","timeoutMs":15000}
+{"cmd":"eval","fn":"async () => { /* the container has drawn its contents (the item is shown) */\n    const t0 = Date.now();\n    while (Date.now() - t0 < 15000) {\n      const m = window.MinigameFramework.currentMinigame; const el = m && m.container && m.container.querySelector('.container-content-item, .desktop-icon');\n      if (el && (!m.isTestVisible || m.isTestVisible(el))) { await new Promise((r) => setTimeout(r, 1200)); return true; }\n      await new Promise((r) => setTimeout(r, 200));\n    }\n    return false;\n  }"}
+{"cmd":"mg","action":"clickControl","args":["Baptiste's bag"]}
+{"cmd":"waitFor","kind":"global","name":"se_intel_c_baptiste_kit_2","expected":true,"timeoutMs":15000}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"eval","fn":"async () => { /* C1e the bag (picks, assisted) granted Baptiste's field kit and carries the office code note; no nudge toast (nudge is off) */\n  const G = window.__test.getState().globals;\n  window.__test.note('DIAG C1e', JSON.stringify({ kit2: G.se_intel_c_baptiste_kit_2, inv: window.inventory.items.map((i) => i && i.scenarioData && i.scenarioData.id), toasts: (window.__toasts || []).map((a) => String(a[0])).slice(-3) }));\n  return G.se_intel_c_baptiste_kit_2 === true &&\n    !(window.__toasts || []).some((a) => /You have enough to decide/.test(String(a[0])));\n}"}
+{"cmd":"drain"}
+{"cmd":"enter","room":"c_lounge"}
+{"cmd":"moveToNear","id":"c_board"}
+{"cmd":"interact","id":"c_board"}
+{"cmd":"waitFor","kind":"minigame","id":"intel-board","timeoutMs":30000}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const mg = window.MinigameFramework.currentMinigame; return !!(mg && mg.getTestState && mg.getTestState().board && mg.getTestState().board.deduction); }","timeoutMs":20000}
+{"cmd":"eval","fn":"async () => { /* C1f marks: Novak Undecided; Ahmed Not a sleeper with a reason (his SAFETYNET phone); a mark is a note, no verdict */\n  const mg = window.MinigameFramework.currentMinigame;\n  const q = (s, c) => mg.container.querySelector(`[data-suspect=\"${s}\"][data-control=\"${c}\"]`);\n  const a = q('ded_c_novak', 'mark-undecided'); const b = q('ded_c_ahmed', 'mark-clear');\n  if (!a || !b) return false;\n  a.click(); b.click();\n  await new Promise((r) => setTimeout(r, 500));\n  const why = window.MinigameFramework.currentMinigame.container.querySelector('[data-suspect=\"ded_c_ahmed\"][data-control=\"reason-c_ahmed_kit_1\"]');\n  if (!why) return false;\n  why.click();\n  await new Promise((r) => setTimeout(r, 500));\n  const m = window.deductionRuntime.getState().state.marks.ded_c_ahmed;\n  return m.mark === 'clear' && (m.because || []).includes('c_ahmed_kit_1') && Object.keys(window.deductionRuntime.getState().case.verdicts).length === 0;\n}"}
+{"cmd":"eval","fn":"async () => { /* the board closes from its own Close button */\n    const m = window.MinigameFramework.currentMinigame;\n    const b = m.container.querySelector('button.se-overlay-close[aria-label=\"Close\"]');\n    if (!b) return false;\n    b.click();\n    return true;\n  }"}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"note","message":"RELOAD C1"}
+{"cmd":"sync"}
+{"cmd":"waitFor","kind":"condition","fn":"() => { window.__preReload = true; setTimeout(() => location.assign(location.pathname + \"?skip_resume=1\"), 50); return true; }","timeoutMs":20000}
+{"cmd":"waitFor","kind":"condition","fn":"() => !window.__preReload && window.__test && window.__test.isReady && window.__test.isReady() === true","timeoutMs":60000}
+{"cmd":"waitFor","kind":"condition","fn":"() => !window.__preReload && window.__test && window.__test.isReady && window.__test.isReady() === true","timeoutMs":60000}
+{"cmd":"waitFor","kind":"condition","fn":"() => !window.__preReload && window.__test && window.__test.isReady && window.__test.isReady() === true","timeoutMs":60000}
+{"cmd":"eval","fn":"async () => { /* RELOAD C1: the page reloaded (sentinel gone) and the game is ready */\n    const t0 = Date.now();\n    while (!(window.__test && window.__test.waitUntilReady) && Date.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 250));\n    if (window.__preReload) return false;\n    const r = await window.__test.waitUntilReady({ timeoutMs: 60000 });\n    window.__test.throttleFps(20);\n    return !!(r && r.ok);\n  }"}
+{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}
+{"cmd":"eval","fn":"async () => { /* the page request log records every deduction route call and its answer (kept in sessionStorage across a reload) */\n    const keep = () => { try { sessionStorage.setItem('__reqLog', JSON.stringify(window.__reqLog)); } catch (e) { /* storage may be off */ } };\n    try { window.__reqLog = JSON.parse(sessionStorage.getItem('__reqLog') || '[]'); } catch (e) { window.__reqLog = []; }\n    if (window.__reqWrapped) return true;\n    window.__reqWrapped = true;\n    const orig = window.fetch.bind(window);\n    window.fetch = async (url, opts) => {\n      const u = String(url && url.url ? url.url : url);\n      const rec = /deduction\\//.test(u) ? { url: u, body: (() => { try { return JSON.parse((opts && opts.body) || 'null'); } catch (e) { return null; } })(), t: Date.now() } : null;\n      if (rec) { window.__reqLog.push(rec); keep(); }\n      const r = await orig(url, opts);\n      if (rec) { try { rec.res = await r.clone().json(); } catch (e) { rec.res = null; } keep(); }\n      return r;\n    };\n    return true;\n  }"}
+{"cmd":"eval","fn":"async () => { /* C1g after the reload: the marks, the held cells and the influence all survive; the board shows Ahmed marked clear */\n  const G = window.__test.getState().globals;\n  const m = window.deductionRuntime.getState().state.marks;\n  return m.ded_c_ahmed.mark === 'clear' && G.se_intel_c_baptiste_kit_2 === true && G.se_intel_c_ahmed_kit_1 === true && G.ded_c_ahmed_questions === 1;\n}"}
+{"cmd":"note","message":"C2 the office"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"door:c_lounge->c_office"}
+{"cmd":"interact","id":"door:c_lounge->c_office"}
+{"cmd":"waitFor","kind":"minigame","timeoutMs":20000}
+{"cmd":"lock","code":"5183"}
+{"cmd":"enter","room":"c_office"}
+{"cmd":"eval","fn":"async () => window.__test.getState().room === 'c_office'"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"ded_c_novak"}
+{"cmd":"converse","id":"ded_c_novak","choices":[]}
+{"cmd":"mg","action":"choose","args":["^Show me your kit"]}
+{"cmd":"waitFor","kind":"global","name":"se_intel_c_novak_kit_2","expected":true,"timeoutMs":15000}
+{"cmd":"converse","choices":[]}
+{"cmd":"mg","action":"choose","args":["^Ask to see her badge"]}
+{"cmd":"eval","fn":"async () => { /* C2b the badge ask opened the RFID cloner in clone mode */\n  const t0 = Date.now();\n  while (Date.now() - t0 < 20000) { const s = window.__test.minigame.getState(); if (s && /Save/.test(s.text || '')) return true; await new Promise((r) => setTimeout(r, 400)); }\n  window.__test.note('DIAG C2b', JSON.stringify((window.__test.minigame.getState() || {}).text || null));\n  return false;\n}"}
+{"cmd":"mg","action":"clickText","args":["Save"]}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const s = window.__test.minigame.getState(); return !s || !s.isActive || !/Save/.test(s.text || '') || (s.dialogue && true); }","timeoutMs":20000}
+{"cmd":"eval","fn":"async () => { /* C2c the copy is saved under the name Novak's badge, and her phone (not her bag) was granted by her kit line */\n  const cl = window.inventory.items.find((i) => i && i.scenarioData && i.scenarioData.type === 'rfid_cloner'); const cards = (cl && cl.scenarioData.saved_cards) || [];\n  const G = window.__test.getState().globals;\n  window.__test.note('DIAG C2c', JSON.stringify({ cards: cards.map((c) => [c.name, c.card_id, c.cardId, c.id]), active: (window.__test.getState().activeMinigame || {}).id }));\n  return cards.some((c) => /Novak's badge/.test(c.name || '') || c.card_id === 'c_novak_badge' || c.cardId === 'c_novak_badge') && G.se_intel_c_novak_kit_2 === true && G.se_intel_c_novak_kit_1 === false;\n}"}
+{"cmd":"converse","choices":["^I'll let you get on"]}
+{"cmd":"moveToNear","id":"c_novak_drawer"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"c_novak_drawer"}
+{"cmd":"interact","id":"c_novak_drawer"}
+{"cmd":"waitFor","kind":"minigame","id":"lockpicking","timeoutMs":15000}
+{"cmd":"mg","action":"completeLockpick","args":[]}
+{"cmd":"waitFor","kind":"minigame","id":"container","timeoutMs":15000}
+{"cmd":"eval","fn":"async () => { /* the container has drawn its contents (the item is shown) */\n    const t0 = Date.now();\n    while (Date.now() - t0 < 15000) {\n      const m = window.MinigameFramework.currentMinigame; const el = m && m.container && m.container.querySelector('.container-content-item, .desktop-icon');\n      if (el && (!m.isTestVisible || m.isTestVisible(el))) { await new Promise((r) => setTimeout(r, 1200)); return true; }\n      await new Promise((r) => setTimeout(r, 200));\n    }\n    return false;\n  }"}
+{"cmd":"mg","action":"take","args":["Novak's bag"]}
+{"cmd":"waitFor","kind":"global","name":"se_intel_c_novak_kit_1","expected":true,"timeoutMs":15000}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"moveToNear","id":"c_ahmed_locker"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"c_ahmed_locker"}
+{"cmd":"interact","id":"c_ahmed_locker"}
+{"cmd":"waitFor","kind":"minigame","id":"lockpicking","timeoutMs":15000}
+{"cmd":"mg","action":"completeLockpick","args":[]}
+{"cmd":"waitFor","kind":"minigame","id":"container","timeoutMs":15000}
+{"cmd":"eval","fn":"async () => { /* the container has drawn its contents (the item is shown) */\n    const t0 = Date.now();\n    while (Date.now() - t0 < 15000) {\n      const m = window.MinigameFramework.currentMinigame; const el = m && m.container && m.container.querySelector('.container-content-item, .desktop-icon');\n      if (el && (!m.isTestVisible || m.isTestVisible(el))) { await new Promise((r) => setTimeout(r, 1200)); return true; }\n      await new Promise((r) => setTimeout(r, 200));\n    }\n    return false;\n  }"}
+{"cmd":"mg","action":"take","args":["Ahmed's canvas roll"]}
+{"cmd":"waitFor","kind":"global","name":"se_intel_c_ahmed_kit_2","expected":true,"timeoutMs":15000}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"moveToNear","id":"c_safe_note"}
+{"cmd":"interact","id":"c_safe_note"}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"moveToNear","id":"c_office_safe"}
+{"cmd":"interact","id":"c_office_safe"}
+{"cmd":"lock","code":"1890"}
+{"cmd":"waitFor","kind":"minigame","id":"container","timeoutMs":15000}
+{"cmd":"eval","fn":"async () => { /* the container has drawn its contents (the item is shown) */\n    const t0 = Date.now();\n    while (Date.now() - t0 < 15000) {\n      const m = window.MinigameFramework.currentMinigame; const el = m && m.container && m.container.querySelector('.container-content-item, .desktop-icon');\n      if (el && (!m.isTestVisible || m.isTestVisible(el))) { await new Promise((r) => setTimeout(r, 1200)); return true; }\n      await new Promise((r) => setTimeout(r, 200));\n    }\n    return false;\n  }"}
+{"cmd":"mg","action":"take","args":["Travel log"]}
+{"cmd":"waitFor","kind":"global","name":"se_intel_c_novak_travel","expected":true,"timeoutMs":15000}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"eval","fn":"async () => { /* C2d office cells held: Novak's burner, Ahmed's field kit, both quarry trips (the safe's travel log); Baptiste never went (the gossip); no alibi cell and no nudge toast yet */\n  const G = window.__test.getState().globals;\n  return G.se_intel_c_novak_kit_1 && G.se_intel_c_ahmed_kit_2 && G.se_intel_c_novak_travel && G.se_intel_c_ahmed_travel && G.se_intel_c_baptiste_travel &&\n    !G.se_intel_c_novak_alibi && !G.se_intel_c_ahmed_alibi && !G.se_intel_c_baptiste_alibi && !(window.__toasts || []).some((a) => /You have enough to decide/.test(String(a[0])));\n}"}
+{"cmd":"drain"}
+{"cmd":"note","message":"C2 garage reader"}
+{"cmd":"enter","room":"c_lounge"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"door:c_lounge->c_garage"}
+{"cmd":"interact","id":"door:c_lounge->c_garage"}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const s = window.__test.minigame.getState(); return !!(s && s.isActive && /Saved/.test(s.text || '')); }","timeoutMs":20000}
+{"cmd":"mg","action":"clickText","args":["Saved"]}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const s = window.__test.minigame.getState(); return !!(s && /Novak's badge/.test(s.text || '')); }","timeoutMs":15000}
+{"cmd":"mg","action":"clickText","args":["Novak's badge"]}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const s = window.__test.minigame.getState(); return !!(s && /Emulate/.test(s.text || '')); }","timeoutMs":15000}
+{"cmd":"mg","action":"clickText","args":["Emulate"]}
+{"cmd":"waitFor","kind":"global","name":"se_intel_c_novak_alibi","expected":true,"timeoutMs":30000}
+{"cmd":"eval","fn":"async () => { /* C2e t_c_badge (rfid card_emulated, cardId c_novak_badge, targetId c_garage) granted her no-alibi cell with the \"Garage reader\" text; the door log has not been done */\n  const G = window.__test.getState().globals;\n  const f = window.gameScenario.social.intelFacts && window.gameScenario.social.intelFacts.c_novak_alibi;\n  const seen = (window.__toasts || []).map((a) => String(a[0]));\n  window.__test.note('DIAG C2e', JSON.stringify({ f: f && f.text, toasts: seen.slice(-4), facts: (window.__reqLog || []).filter((r) => /deduction\\/fact/.test(r.url)).map((r) => [JSON.stringify(r.body), JSON.stringify(r.res).slice(0, 120)]) }));\n  return G.se_intel_c_novak_alibi === true && G.c_door_log_done === false && G.se_intel_c_ahmed_alibi === false && !!f && /^Garage reader:/.test(f.text || '');\n}"}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const s = window.__test.minigame.getState(); return !s || !s.isActive || /granted|Access/i.test(s.text || ''); }","timeoutMs":15000}
+{"cmd":"drain"}
+{"cmd":"note","message":"C3 the garage door log"}
+{"cmd":"enter","room":"c_garage"}
+{"cmd":"moveToNear","id":"c_door_log"}
+{"cmd":"interact","id":"c_door_log"}
+{"cmd":"waitFor","kind":"minigame","id":"log-filter","timeoutMs":15000}
+{"cmd":"eval","fn":"async () => { /* C3a flag the one anomaly (the maintenance badge at 02:12, who is not a suspect) and confirm */\n  const m = window.MinigameFramework.currentMinigame;\n  const row = [...m.container.querySelectorAll('tr.lf-log-row')].find((e) => /maint/i.test(e.textContent));\n  if (!row || !/maint/i.test(row.textContent)) { window.__test.note('DIAG C3a row', JSON.stringify({ rows: m.container.querySelectorAll('tr').length, txt: m.container.textContent.slice(0, 300) })); return false; }\n  row.click(); await new Promise((r) => setTimeout(r, 300));\n  const flag = m.container.querySelector('.lf-detail-btn-flag'); if (!flag) { window.__test.note('DIAG C3a flag', JSON.stringify([...m.container.querySelectorAll('button')].map((e) => e.textContent.slice(0, 30)))); return false; }\n  flag.click(); await new Promise((r) => setTimeout(r, 300));\n  const ok = [...document.querySelectorAll('button')].find((e) => /CONFIRM/i.test(e.textContent)); if (!ok) { window.__test.note('DIAG C3a confirm', JSON.stringify([...document.querySelectorAll('button')].map((e) => e.textContent.slice(0, 30)))); return false; }\n  ok.click(); await new Promise((r) => setTimeout(r, 600));\n  return true;\n}"}
+{"cmd":"drain"}
+{"cmd":"waitFor","kind":"global","name":"c_door_log_done","expected":true,"timeoutMs":15000}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"eval","fn":"async () => { /* C3b the door log granted all three alibi cells; all twelve cells held; the flagged row was not a suspect, so no verdict and no case change */\n  const G = window.__test.getState().globals;\n  const facts = Object.keys(G).filter((k) => k.startsWith('se_intel_c_'));\n  return facts.length === 12 && facts.every((k) => G[k] === true) && Object.keys(window.deductionRuntime.getState().case.verdicts).length === 0 && G.deduction_closed === false &&\n    !(window.__toasts || []).some((a) => /You have enough to decide/.test(String(a[0])));\n}"}
+{"cmd":"enter","room":"c_lounge"}
+{"cmd":"moveToNear","id":"c_board"}
+{"cmd":"interact","id":"c_board"}
+{"cmd":"waitFor","kind":"minigame","id":"intel-board","timeoutMs":30000}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const mg = window.MinigameFramework.currentMinigame; return !!(mg && mg.getTestState && mg.getTestState().board && mg.getTestState().board.deduction); }","timeoutMs":20000}
+{"cmd":"eval","fn":"async () => { /* C3c the board shows every cell held: 12 of 12, each card 4 of 4, nothing hidden, no nudge line */\n  const m = window.MinigameFramework.currentMinigame; const b = m.getTestState().board.deduction;\n  window.__test.note('DIAG C3c', JSON.stringify({ progress: b.progress, per: b.suspects.map((s) => [s.id, s.found, s.total]) }));\n  return b.progress.found === 12 && b.progress.total === 12 && b.suspects.every((s) => s.found === 4 && s.total === 4 && s.cells.every((c) => c.state === 'shown')) && !m.container.querySelector('.ded-nudge');\n}"}
+{"cmd":"eval","fn":"async () => { /* the board closes from its own Close button */\n    const m = window.MinigameFramework.currentMinigame;\n    const b = m.container.querySelector('button.se-overlay-close[aria-label=\"Close\"]');\n    if (!b) return false;\n    b.click();\n    return true;\n  }"}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"note","message":"C3b release then reload"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"ded_c_ahmed"}
+{"cmd":"converse","id":"ded_c_ahmed","choices":["^Ask Ahmed to wait in the comms room","^Send Ahmed to wait"]}
+{"cmd":"eval","fn":"async () => { /* C3d Ahmed waits: c_waiting_ded_c_ahmed true, he left the scene, no verdict on him, comms still open */\n  const G = window.__test.getState().globals;\n  return G.c_waiting_ded_c_ahmed === true && G.c_comms_locked === false && G.deduction_verdict_ded_c_ahmed === '' && !window.deductionRuntime.getState().case.verdicts.ded_c_ahmed;\n}"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"openInventoryItem","item":"phone"}
+{"cmd":"waitFor","kind":"minigame","id":"phone-chat","timeoutMs":15000}
+{"cmd":"mg","action":"clickText","args":["Agent HaX"]}
+{"cmd":"eval","fn":"async () => { /* HaX chat is open on his hub with choices showing */\n    const t0 = Date.now();\n    while (Date.now() - t0 < 20000) {\n      const d = (window.__test.minigame.getState().dialogue || {});\n      if ((d.choices || []).length) return true;\n      await new Promise((r) => setTimeout(r, 300));\n    }\n    return false;\n  }"}
+{"cmd":"eval","fn":"async () => { /* C3e HaX names Ahmed in the comms room and offers \"Let Ahmed go\" and the lock */\n  const d = window.__test.minigame.getState().dialogue || {};\n  const t = (d.choices || []).map((c) => String(c.text || c));\n  const txt = JSON.stringify(window.__test.minigame.getState()) + document.body.textContent;\n  return /Ahmed's in there\\./.test(txt) && t.some((x) => /^Let Ahmed go/.test(x)) && t.some((x) => /Lock the comms room/.test(x)) && !t.some((x) => /Let (Novak|Baptiste) go/.test(x));\n}"}
+{"cmd":"mg","action":"choose","args":["^Let Ahmed go"]}
+{"cmd":"mg","action":"choose","args":["^Not yet"]}
+{"cmd":"eval","fn":"async () => { /* C3f \"Not yet\": nothing changed, he is still waiting and the release is still offered */\n  const G = window.__test.getState().globals;\n  const t = ((window.__test.minigame.getState().dialogue || {}).choices || []).map((c) => String(c.text || c));\n  return G.c_waiting_ded_c_ahmed === true && G.c_released_ded_c_ahmed === false && t.some((x) => /^Let Ahmed go/.test(x));\n}"}
+{"cmd":"mg","action":"choose","args":["^Let Ahmed go"]}
+{"cmd":"mg","action":"choose","args":["^Let him go"]}
+{"cmd":"mg","action":"choose","args":["^Go on"]}
+{"cmd":"eval","fn":"async () => { /* C3g released: waiting false, released true, no verdict on Ahmed, the lock is no longer offered (nobody waits), the release is gone */\n  const G = window.__test.getState().globals;\n  const t = ((window.__test.minigame.getState().dialogue || {}).choices || []).map((c) => String(c.text || c));\n  return G.c_waiting_ded_c_ahmed === false && G.c_released_ded_c_ahmed === true && G.deduction_verdict_ded_c_ahmed === '' && !window.deductionRuntime.getState().case.verdicts.ded_c_ahmed &&\n    !t.some((x) => /Lock the comms room/.test(x)) && !t.some((x) => /^Let Ahmed go/.test(x));\n}"}
+{"cmd":"mg","action":"choose","args":["^Talk later"]}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"note","message":"RELOAD C3b"}
+{"cmd":"sync"}
+{"cmd":"waitFor","kind":"condition","fn":"() => { window.__preReload = true; setTimeout(() => location.assign(location.pathname + \"?skip_resume=1\"), 50); return true; }","timeoutMs":20000}
+{"cmd":"waitFor","kind":"condition","fn":"() => !window.__preReload && window.__test && window.__test.isReady && window.__test.isReady() === true","timeoutMs":60000}
+{"cmd":"waitFor","kind":"condition","fn":"() => !window.__preReload && window.__test && window.__test.isReady && window.__test.isReady() === true","timeoutMs":60000}
+{"cmd":"waitFor","kind":"condition","fn":"() => !window.__preReload && window.__test && window.__test.isReady && window.__test.isReady() === true","timeoutMs":60000}
+{"cmd":"eval","fn":"async () => { /* RELOAD C3b: the page reloaded (sentinel gone) and the game is ready */\n    const t0 = Date.now();\n    while (!(window.__test && window.__test.waitUntilReady) && Date.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 250));\n    if (window.__preReload) return false;\n    const r = await window.__test.waitUntilReady({ timeoutMs: 60000 });\n    window.__test.throttleFps(20);\n    return !!(r && r.ok);\n  }"}
+{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}
+{"cmd":"eval","fn":"async () => { /* the page request log records every deduction route call and its answer (kept in sessionStorage across a reload) */\n    const keep = () => { try { sessionStorage.setItem('__reqLog', JSON.stringify(window.__reqLog)); } catch (e) { /* storage may be off */ } };\n    try { window.__reqLog = JSON.parse(sessionStorage.getItem('__reqLog') || '[]'); } catch (e) { window.__reqLog = []; }\n    if (window.__reqWrapped) return true;\n    window.__reqWrapped = true;\n    const orig = window.fetch.bind(window);\n    window.fetch = async (url, opts) => {\n      const u = String(url && url.url ? url.url : url);\n      const rec = /deduction\\//.test(u) ? { url: u, body: (() => { try { return JSON.parse((opts && opts.body) || 'null'); } catch (e) { return null; } })(), t: Date.now() } : null;\n      if (rec) { window.__reqLog.push(rec); keep(); }\n      const r = await orig(url, opts);\n      if (rec) { try { rec.res = await r.clone().json(); } catch (e) { rec.res = null; } keep(); }\n      return r;\n    };\n    return true;\n  }"}
+{"cmd":"eval","fn":"async () => { /* C3h after the reload the release holds: released true, waiting false, no verdict, Ahmed is gone from the lounge, the release and the lock are not offered */\n  const G = window.__test.getState().globals;\n  const sprites = (window.rooms && window.rooms.c_lounge && window.rooms.c_lounge.npcSprites) || [];\n  const here = sprites.some((x) => x && x.npcId === 'ded_c_ahmed' && !x.destroyed && x.active !== false && x.visible !== false);\n  window.__test.note('DIAG C3h', JSON.stringify({ here, room: window.__test.getState().room }));\n  return G.c_released_ded_c_ahmed === true && G.c_waiting_ded_c_ahmed === false && !window.deductionRuntime.getState().case.verdicts.ded_c_ahmed && !here;\n}"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"openInventoryItem","item":"phone"}
+{"cmd":"waitFor","kind":"minigame","id":"phone-chat","timeoutMs":15000}
+{"cmd":"mg","action":"clickText","args":["Agent HaX"]}
+{"cmd":"eval","fn":"async () => { /* HaX chat is open on his hub with choices showing */\n    const t0 = Date.now();\n    while (Date.now() - t0 < 20000) {\n      const d = (window.__test.minigame.getState().dialogue || {});\n      if ((d.choices || []).length) return true;\n      await new Promise((r) => setTimeout(r, 300));\n    }\n    return false;\n  }"}
+{"cmd":"eval","fn":"async () => { /* C3i HaX after the reload: no release, no lock, no \"in there\" line */\n  const t = ((window.__test.minigame.getState().dialogue || {}).choices || []).map((c) => String(c.text || c));\n  const d = window.__test.minigame.getState().dialogue || {};\n  window.__test.note('DIAG C3i', JSON.stringify({ text: d.text, t }));\n  return !t.some((x) => /^Let \\w+ go/.test(x)) && !t.some((x) => /Lock the comms room/.test(x)) && !/in there\\./.test(String(d.text || ''));\n}"}
+{"cmd":"mg","action":"choose","args":["^Talk later"]}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"note","message":"C4 act"}
+{"cmd":"enter","room":"c_office"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"ded_c_novak"}
+{"cmd":"converse","id":"ded_c_novak","choices":["^Ask Novak to wait in the comms room","^Send Novak to wait"]}
+{"cmd":"eval","fn":"async () => { /* C4a Novak waits: c_waiting_ded_c_novak true, she left her badge with the player, no verdict yet, comms not locked */\n  const G = window.__test.getState().globals;\n  return G.c_waiting_ded_c_novak === true && G.c_comms_locked === false && G.deduction_verdict_ded_c_novak === '' && !window.deductionRuntime.getState().case.verdicts.ded_c_novak &&\n    window.inventory.items.some((i) => i && i.scenarioData && i.scenarioData.id === 'c_novak_badge_card');\n}"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"openInventoryItem","item":"phone"}
+{"cmd":"waitFor","kind":"minigame","id":"phone-chat","timeoutMs":15000}
+{"cmd":"mg","action":"clickText","args":["Agent HaX"]}
+{"cmd":"eval","fn":"async () => { /* HaX chat is open on his hub with choices showing */\n    const t0 = Date.now();\n    while (Date.now() - t0 < 20000) {\n      const d = (window.__test.minigame.getState().dialogue || {});\n      if ((d.choices || []).length) return true;\n      await new Promise((r) => setTimeout(r, 300));\n    }\n    return false;\n  }"}
+{"cmd":"eval","fn":"async () => { /* C4b HaX now offers the lock (only now: Ahmed is released) and names Novak inside; no Ahmed release */\n  const st = window.__test.minigame.getState(); const t = ((st.dialogue || {}).choices || []).map((c) => String(c.text || c));\n  return /Novak's in there\\./.test(JSON.stringify(st)) && t.some((x) => /Lock the comms room/.test(x)) && t.some((x) => /^Let Novak go/.test(x)) && !t.some((x) => /Let Ahmed go/.test(x));\n}"}
+{"cmd":"mg","action":"choose","args":["^Lock the comms room"]}
+{"cmd":"mg","action":"choose","args":["^Lock it"]}
+{"cmd":"mg","action":"choose","args":["^Go on"]}
+{"cmd":"waitFor","kind":"global","name":"c_comms_locked","expected":true,"timeoutMs":15000}
+{"cmd":"eval","fn":"async () => { /* C4c the lock gave Novak an act verdict (guilty) and nobody else a verdict; reveal end: no outcome, no Right call toast; the case is open; no keycard loss; the lock is not offered again */\n  const G = window.__test.getState().globals; const v = window.deductionRuntime.getState().case.verdicts;\n  const t = ((window.__test.minigame.getState().dialogue || {}).choices || []).map((c) => String(c.text || c));\n  window.__test.note('DIAG C4c', JSON.stringify({ v, outcome: G.deduction_outcome_ded_c_novak }));\n  return G.deduction_verdict_ded_c_novak === 'guilty' && !!v.ded_c_novak && v.ded_c_novak.kind === 'act' && Object.keys(v).length === 1 && G.deduction_outcome_ded_c_novak === '' &&\n    !(window.__toasts || []).some((a) => /Right call|Wrong call/.test(String(a[0]))) && G.deduction_closed === false && G.c_keycard_revoked === false && !t.some((x) => /Lock the comms room/.test(x));\n}"}
+{"cmd":"mg","action":"choose","args":["^Talk later"]}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"note","message":"RELOAD C4"}
+{"cmd":"sync"}
+{"cmd":"waitFor","kind":"condition","fn":"() => { window.__preReload = true; setTimeout(() => location.assign(location.pathname + \"?skip_resume=1\"), 50); return true; }","timeoutMs":20000}
+{"cmd":"waitFor","kind":"condition","fn":"() => !window.__preReload && window.__test && window.__test.isReady && window.__test.isReady() === true","timeoutMs":60000}
+{"cmd":"waitFor","kind":"condition","fn":"() => !window.__preReload && window.__test && window.__test.isReady && window.__test.isReady() === true","timeoutMs":60000}
+{"cmd":"waitFor","kind":"condition","fn":"() => !window.__preReload && window.__test && window.__test.isReady && window.__test.isReady() === true","timeoutMs":60000}
+{"cmd":"eval","fn":"async () => { /* RELOAD C4: the page reloaded (sentinel gone) and the game is ready */\n    const t0 = Date.now();\n    while (!(window.__test && window.__test.waitUntilReady) && Date.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 250));\n    if (window.__preReload) return false;\n    const r = await window.__test.waitUntilReady({ timeoutMs: 60000 });\n    window.__test.throttleFps(20);\n    return !!(r && r.ok);\n  }"}
+{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}
+{"cmd":"eval","fn":"async () => { /* the page request log records every deduction route call and its answer (kept in sessionStorage across a reload) */\n    const keep = () => { try { sessionStorage.setItem('__reqLog', JSON.stringify(window.__reqLog)); } catch (e) { /* storage may be off */ } };\n    try { window.__reqLog = JSON.parse(sessionStorage.getItem('__reqLog') || '[]'); } catch (e) { window.__reqLog = []; }\n    if (window.__reqWrapped) return true;\n    window.__reqWrapped = true;\n    const orig = window.fetch.bind(window);\n    window.fetch = async (url, opts) => {\n      const u = String(url && url.url ? url.url : url);\n      const rec = /deduction\\//.test(u) ? { url: u, body: (() => { try { return JSON.parse((opts && opts.body) || 'null'); } catch (e) { return null; } })(), t: Date.now() } : null;\n      if (rec) { window.__reqLog.push(rec); keep(); }\n      const r = await orig(url, opts);\n      if (rec) { try { rec.res = await r.clone().json(); } catch (e) { rec.res = null; } keep(); }\n      return r;\n    };\n    return true;\n  }"}
+{"cmd":"eval","fn":"async () => { /* C4d after the reload the act verdict holds with no outcome shown, the lock holds, and the marks survive */\n  const G = window.__test.getState().globals; const st = window.deductionRuntime.getState(); const v = st.case.verdicts;\n  return !!v.ded_c_novak && v.ded_c_novak.kind === 'act' && G.deduction_outcome_ded_c_novak === '' && G.c_comms_locked === true && G.c_released_ded_c_ahmed === true && st.state.marks.ded_c_ahmed.mark === 'clear' && st.case.closed === false;\n}"}
+{"cmd":"enter","room":"c_lounge"}
+{"cmd":"moveToNear","id":"c_board"}
+{"cmd":"interact","id":"c_board"}
+{"cmd":"waitFor","kind":"minigame","id":"intel-board","timeoutMs":30000}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const mg = window.MinigameFramework.currentMinigame; return !!(mg && mg.getTestState && mg.getTestState().board && mg.getTestState().board.deduction); }","timeoutMs":20000}
+{"cmd":"eval","fn":"async () => { /* C4e the board after the act: Novak is locked with her verdict line and no outcome row */\n  const m = window.MinigameFramework.currentMinigame; const b = m.getTestState().board.deduction; const n = b.suspects.find((s) => s.id === 'ded_c_novak');\n  window.__test.note('DIAG C4e', JSON.stringify({ locked: n.locked, verdict: n.verdict, outcome: n.outcome }));\n  return n.locked === true && !!n.verdict && !n.outcome && !m.container.querySelector('.ded-outcome');\n}"}
+{"cmd":"eval","fn":"async () => { /* the board closes from its own Close button */\n    const m = window.MinigameFramework.currentMinigame;\n    const b = m.container.querySelector('button.se-overlay-close[aria-label=\"Close\"]');\n    if (!b) return false;\n    b.click();\n    return true;\n  }"}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"note","message":"C5 the exit phone"}
+{"cmd":"moveToNear","id":"c_exit_phone"}
+{"cmd":"interact","id":"c_exit_phone"}
+{"cmd":"eval","fn":"async () => { /* C5a the confirm names what leaving does; \"Not yet\" leaves the case open */\n  await new Promise((r) => setTimeout(r, 400));\n  const c = document.querySelector('.game-confirm-btn.game-confirm-cancel');\n  if (!c || !/Call extraction and leave\\?/.test(document.body.textContent) || !/Not yet/.test(c.textContent)) return false;\n  c.click();\n  await new Promise((r) => setTimeout(r, 400));\n  const G = window.__test.getState().globals;\n  return G.deduction_closed === false && G.c_leaving === false;\n}"}
+{"cmd":"interact","id":"c_exit_phone"}
+{"cmd":"eval","fn":"async () => { /* C5b \"Call extraction\" confirms */\n  await new Promise((r) => setTimeout(r, 400));\n  const ok = document.querySelector('.game-confirm-btn.game-confirm-ok');\n  if (!ok || !/Call extraction/.test(ok.textContent)) return false;\n  ok.click();\n  return true;\n}"}
+{"cmd":"waitFor","kind":"global","name":"deduction_closed","expected":true,"timeoutMs":30000}
+{"cmd":"waitFor","kind":"minigame","id":"intel-board","timeoutMs":30000}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const mg = window.MinigameFramework.currentMinigame; return !!(mg && mg.getTestState && mg.getTestState().board && mg.getTestState().board.deduction); }","timeoutMs":20000}
+{"cmd":"eval","fn":"async () => { /* C5c debrief: Novak right_guilty by act with the burner reason; Ahmed and Baptiste right_clear, no verdict; Ahmed carries his release note; the all-right no-blame line */\n  const d = window.MinigameFramework.currentMinigame.getTestState().board.deduction;\n  const x = d.debrief; if (!x) return false;\n  const card = (id) => x.cards.find((c) => c.id === id);\n  const n = card('ded_c_novak'), a = card('ded_c_ahmed'), b = card('ded_c_baptiste');\n  window.__test.note('DIAG C5c', JSON.stringify({ n: [n.outcome, n.verdictKind, n.why, n.notes], a: a, b: [b.outcome, b.verdictKind, b.why, b.notes], noBlame: x.noBlame, summary: x.summary }));\n  return n.outcome === 'right_guilty' && n.verdictKind === 'act' && n.why.some((w) => /Sleeper: yes, carries a cult-issued burner/.test(w)) &&\n    a.outcome === 'right_clear' && a.verdictKind === 'none' && a.why.some((w) => /Sleeper: no, .*verified alibi/.test(w)) && a.notes.some((t) => /Sending Ahmed to wait was a call against him/.test(t)) &&\n    b.outcome === 'right_clear' && b.verdictKind === 'none' && b.why.some((w) => /Sleeper: no, .*never went to the quarry site/.test(w));\n}"}
+{"cmd":"mg","action":"clickText","args":["Finish"]}
+{"cmd":"waitFor","kind":"task","id":"c_extracted","timeoutMs":30000}
+{"cmd":"waitFor","kind":"global","name":"c_ending","expected":true,"timeoutMs":30000}
+{"cmd":"eval","fn":"async () => { /* C5d Finish: c_case_solved and c_extracted completed; credits under EXTRACTED with \"Tariq Ahmed has left the network.\" and without the escape, trust, network or taken-down lines; MISSION COMPLETE nowhere */\n    const t0 = Date.now();\n    while (!(window.BondVisualiser && window.BondVisualiser.isOpen && window.BondVisualiser.isOpen()) && Date.now() - t0 < 25000) await new Promise((r) => setTimeout(r, 250));\n    const must = [\"Tariq Ahmed has left the network.\"]; const mustNot = [\"A sleeper walked out\",\"stopped trusting your judgement\",\"The network scattered\",\"taken down for nothing\"];\n    const seen = new Set(); let header = ''; let ticker = '';\n    const t1 = Date.now();\n    while (Date.now() - t1 < 70000) {\n      header = [...document.querySelectorAll('.bv-title-block h1')].map((e) => e.textContent).join(' | ') || header;\n      ticker = [...document.querySelectorAll('.bv-ticker-inner')].map((e) => e.textContent).join(' | ') || ticker;\n      const lab = document.querySelector('#bv-cr-label'); if (lab && lab.textContent.trim()) seen.add(lab.textContent.trim());\n      const all = [...seen].join(' || ');\n      if (must.every((m) => all.includes(m))) { await new Promise((r) => setTimeout(r, 4000)); const lab2 = document.querySelector('#bv-cr-label'); if (lab2) seen.add(lab2.textContent.trim()); break; }\n      await new Promise((r) => setTimeout(r, 300));\n    }\n    const credits = [...seen].join(' || ');\n    const g = window.__test.getState().globals; const om = window.objectivesManager; const st = (id) => om && om.taskIndex && om.taskIndex[id] && om.taskIndex[id].status;\n    window.__test.note('DIAG credits', JSON.stringify({ header, ticker, credits: credits.slice(0, 900), solved: st('c_case_solved'), extracted: st('c_extracted') }));\n    return (st('c_case_solved') === 'completed' && st('c_extracted') === 'completed' && g.c_sleeper_escaped === false && g.c_hax_trust_down === false) && /EXTRACTED/.test(header + ticker) && must.every((m) => credits.includes(m)) && !mustNot.some((m) => credits.includes(m)) && !/MISSION COMPLETE/i.test(header + ticker + credits);\n  }"}
+{"cmd":"sync"}
+{"cmd":"drain"}
+{"cmd":"quit"}

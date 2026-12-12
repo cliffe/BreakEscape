@@ -1,0 +1,20 @@
+{"steps":[
+{"note": "S3 B2.2: both Run choices radio Sterling when she is not alerted; Tackle and Wait do not; an already-alerted Sterling is not radioed twice."},
+{"set": {"briefing_played": true, "victoria_card_cloned": true, "mission_phase": "act2_infiltration", "clone_call_done": true, "guard_hostile": true, "ordered_out": true}},
+{"talk": "terry", "knot": "hostile_confrontation", "picks": ["Tackle"]},
+{"expect": {"sterling_alerted": false}},
+{"talk": "terry", "reload": true, "knot": "hostile_confrontation", "picks": ["Wait", "I'm going"]},
+{"expect": {"sterling_alerted": false}},
+{"talk": "terry", "reload": true, "knot": "hostile_confrontation", "picks": ["Run"]},
+{"said": ["Oi! Get back here!", "Ms. Sterling, it's Terry. Someone's in the exec wing."]},
+{"expect": {"sterling_alerted": true}},
+{"note": "trespass_warning run, fresh"},
+{"set": {"sterling_alerted": false, "idle_quiet": false}},
+{"talk": "terry", "reload": true, "knot": "trespass_warning", "picks": ["Try to run past"]},
+{"said": ["HEY! STOP!", "Ms. Sterling, it's Terry."]},
+{"expect": {"sterling_alerted": true}},
+{"note": "already alerted: no second radio call"},
+{"talk": "terry", "reload": true, "knot": "trespass_warning", "picks": ["Try to run past"]},
+{"said": ["HEY! STOP!"], "notSaid": ["Ms. Sterling, it's Terry."]},
+{"maxRun": 9}
+]}

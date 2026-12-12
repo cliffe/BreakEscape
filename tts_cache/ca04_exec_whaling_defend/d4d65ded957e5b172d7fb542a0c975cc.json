@@ -1,0 +1,13 @@
+{
+  "key": "d4d65ded957e5b172d7fb542a0c975cc",
+  "npc": "kit_lorna_easton",
+  "text": "Fenlow locked me out. Whatever I tacked on the old password, this morning's lot had already tried it. I'm redoing it properly now: three words I've never used, saved in the manager.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca04_exec_whaling_defend",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T12:07:19Z"
+}

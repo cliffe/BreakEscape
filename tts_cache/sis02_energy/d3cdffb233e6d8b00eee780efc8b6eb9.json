@@ -1,0 +1,13 @@
+{
+  "key": "d3cdffb233e6d8b00eee780efc8b6eb9",
+  "npc": "priya_s",
+  "text": "I'd push you on one thing. You pulled the jump server cable before Marcus knew about the session. Cutting a session mid-write to a safety controller can leave it half-configured.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T19:37:45Z"
+}

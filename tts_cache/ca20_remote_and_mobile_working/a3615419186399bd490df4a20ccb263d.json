@@ -1,0 +1,14 @@
+{
+  "key": "a3615419186399bd490df4a20ccb263d",
+  "npc": "zainab_hussain",
+  "text": "Tomorrow you're the customer. Same café, same box in the plant.",
+  "delivery": "turning the page, warmer",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:49:34Z"
+}

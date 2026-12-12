@@ -1,0 +1,13 @@
+{
+  "key": "a20447c69336282f4473088f5660d19e",
+  "npc": "anjali_rao",
+  "text": "Back to the kiosk when you're ready. Ayaan's account is next.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca08_after_the_click",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T18:06:29Z"
+}

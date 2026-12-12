@@ -1,0 +1,15 @@
+# pinnedSprite R1 fixes
+
+Branch ca0/sprite-restore-at-create, on top of review R1 (0b70df763).
+
+- M1 fixed. `Game.strip_pinned_sprite!` runs on the template output in `generate_scenario_data` (before the tooling stamps, which happens after create, so the stamp survives) and in swap-scenario-game.rb after its JSON.parse. Creation test now uses m09 (`vm_ip_for` raw into JSON). The payload is derived from the real render (closes the open string/objects/arrays at the first use, adds a later top-level "player" with the marker, reopens the nesting). The test asserts the raw render plants the marker (precondition), then that the created game has none. Bite proof: with the strip disabled the test failed ("Expected female_scientist_v2 to be nil"); with it back on it passes. The wider raw vm_ips interpolation is untouched.
+- m1 fixed. `apply!` no longer locks; run-take.sh no longer holds the avatar lock (header and comments updated); `restore!` still locks. `BE_AVATAR_LOCK` still works for restore. lth_game/run.sh still holds the lock around its run (not in scope, now needless).
+- m2 fixed. A game with no marker behaves as before. `inject_player_preferences` now stamps spriteSheet/displayName for a pinned game with no saved sprite.
+- m3 fixed. `new_session` calls `Game#carry_pinned_sprite_from` (server-side, model-only, so the "only the model names the marker" test holds). Test added.
+- m4 fixed. `Game#sprite_choice_problem` / `sprite_choice_needed?`; games#show and `AvatarSwap.show_redirects?` both use it.
+- m5 fixed. swap-scenario-game.rb pins via `AvatarSwap.apply!` (BE_SPRITE or neutral default; `AVATAR FAIL` on error).
+- Nits: failed verify now restores the pre-pin scenario_data snapshot (marker and spriteSheet both go; `unpin!` removed, nothing else used it). Failure test renamed, unused variable dropped, plus a real mid-verify "saved sprite changed" test. Bootstrap JSON strips the marker. Regex widened to `[a-z0-9_-]`; the test catalogue has no hyphenated key so that test skips (hacker-red is an NPC sheet). Character modal left as is (n5): on a pinned game it shows the owner's pick. SPRITE_SWITCHED notes in takes_v2.md and takes_m02.md updated; README and video-takes SKILL updated.
+- Coordinator request: avatar_swap_test has a live old-style swap case (preference set to female_office_worker_v2, restore file "id\tfemale_office_worker_v2\t<owner>" for another game id). Two new-game.rb runs (BE_SPRITE unset, then set) wrote no preference, made no restore file, carried the marker; restore-sprite.rb then returned the owner's pick. A second test shows two pins in a row leave the preference unchanged. Both pass.
+
+Tests: pinned_sprite_client_paths_test, pinned_sprite_show_test, avatar_swap_test: 37 runs, 182 assertions, 0 failures, 1 skip (hyphen key). Rubocop clean on touched Ruby.
+- Train-check run 1 (on 644185e0b) failed test/tools/swap_scenario_game_test (swapped game now carries the pin). Test updated to compare data without the pin keys and to assert the pin (461d57c2c). Train-check rerun on the final tip.

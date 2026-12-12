@@ -1,0 +1,13 @@
+{
+  "key": "c79ce55de820561a98fa4ff43a5914b5",
+  "npc": "narrator",
+  "text": "You close the relay. Behind you, unhurried, a man in a plain suit, who has stood by the relay all night, steps between you and the door.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T06:23:24Z"
+}

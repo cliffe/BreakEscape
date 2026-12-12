@@ -1,0 +1,13 @@
+{
+  "key": "5ab540e861809be43ae67caad776b5bb",
+  "npc": "dr_sharma",
+  "text": "One last thing. Almost everything that failed today was known before Monday: the segmentation gap, the vendor VPN, and the yearly isolation rehearsal, last run nineteen months ago.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:34:35Z"
+}

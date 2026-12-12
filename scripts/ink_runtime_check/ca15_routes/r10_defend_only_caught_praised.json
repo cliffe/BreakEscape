@@ -1,0 +1,9 @@
+{
+  "mission": "ca15_shadow_it_defend",
+  "globals": { "kit_defend_done": true, "kit_ep": "ca15", "kit_key_caught": true },
+  "steps": [
+    { "note": "ca15_defend has no physical stick: caught still earns the praise, as before the gate." },
+    { "talk": "fatima", "knot": "start" },
+    { "said": ["Good call on that stick"], "notSaid": ["found a USB stick by the desks"] }
+  ]
+}

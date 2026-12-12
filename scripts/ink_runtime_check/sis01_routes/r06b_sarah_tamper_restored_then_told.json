@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "Library restored from a clean copy, Sarah told, pump_dose_correct"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "bed4_escalated": true,
+    "drug_library_compromised": true,
+    "drug_library_restored": true,
+    "pump_dose_correct": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "restored it from a clean copy",
+    "raised the morphine",
+    "Which medicines",
+    "get on"
+   ]
+  },
+  {
+   "said": [
+    "Ms Okafor's already on two"
+   ]
+  },
+  {
+   "notSaid": [
+    "Read hers twice"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

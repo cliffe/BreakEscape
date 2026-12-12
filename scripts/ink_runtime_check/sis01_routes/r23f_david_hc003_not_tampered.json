@@ -1,0 +1,20 @@
+{
+ "steps": [
+  {
+   "note": "HC-003 asked directly before isolation"
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "doesn't hold",
+    "Understood",
+    "What does the drug library safety claim",
+    "I'll check the library"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

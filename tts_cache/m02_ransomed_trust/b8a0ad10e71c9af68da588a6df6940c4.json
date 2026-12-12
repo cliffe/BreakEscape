@@ -1,0 +1,21 @@
+{
+  "key": "b8a0ad10e71c9af68da588a6df6940c4",
+  "npc": "ghost",
+  "text": "Or they don't pay, and these wards run on paper for eight more hours. You know what I did to one patient tonight.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T22:56:38Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/b8a0ad10e71c9af68da588a6df6940c4.mp3",
+    "clean_md5": "11edb20d7118cba97079404984444d54",
+    "baked_md5": "aedeea5103cc829b94647c905b9f2b33",
+    "baked": "2026-12-06"
+  }
+}

@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "held, then sent with the overclaim left in: Priya praises the send and still names the unchecked entry route"
+  },
+  {
+   "set": {
+    "nis_notified": true,
+    "nis_initial_choice": "wait",
+    "nis_briefed": true,
+    "nis_report_picked_what_jump_claim": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": []
+  },
+  {
+   "said": [
+    "Sending it was the right call",
+    "named the jump server as the way in before anyone had checked"
+   ],
+   "notSaid": [
+    "unknowns marked as unknown"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

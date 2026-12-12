@@ -1,0 +1,25 @@
+{
+  "scenario": "ca12_visitor_tailgater_defend",
+  "start_room": "training_room",
+  "nodes": [
+    {
+      "id": "training_room",
+      "label": "Training Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lobby",
+      "label": "Reception",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "training_room",
+      "to": "lobby",
+      "soft": false
+    }
+  ]
+}

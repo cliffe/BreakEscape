@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "note": "Debrief console advice: b_back"
+  },
+  {
+   "set": {
+    "pump_console_advice": "console_back",
+    "helen_tamper_view_heard": true,
+    "safety_claim_hc003_assessed": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "notSaid": [
+    "backed Helen"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

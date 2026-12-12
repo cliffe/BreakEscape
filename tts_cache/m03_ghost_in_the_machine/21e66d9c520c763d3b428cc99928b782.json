@@ -1,0 +1,13 @@
+{
+  "key": "21e66d9c520c763d3b428cc99928b782",
+  "npc": "narrator",
+  "text": "You leave him with the photo, the open folder and the phone.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T21:00:57Z"
+}

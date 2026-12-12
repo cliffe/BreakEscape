@@ -1,0 +1,11 @@
+{"steps":[
+{"note":"S9 R3 m1: the relay knot ran but the give was refused (HaX still holds the card, has_keycard true, pickup global unset). 'Where do I stand' must not claim the copy is in the kit."},
+{"set":{"briefing_played":true,"victoria_ko":true,"victoria_fate":"ko","has_keycard":true,"relay_card_received":false}},
+{"talk":"phone","knot":"on_victoria_ko_card","picks":["Thanks"]},
+{"talk":"phone","picks":["Where do I stand","Thanks"]},
+{"said":["Nightshade's copy hasn't reached your kit","Ask me to send it again"],"notSaid":["is in your kit"]},
+{"set":{"has_keycard":false,"relay_card_received":true}},
+{"talk":"phone","picks":["Where do I stand","Thanks"]},
+{"said":["is in your kit"],"notSaid":["hasn't reached your kit"]},
+{"maxRun":9}
+]}

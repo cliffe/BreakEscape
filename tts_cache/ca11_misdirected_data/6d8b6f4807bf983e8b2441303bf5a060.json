@@ -1,0 +1,13 @@
+{
+  "key": "6d8b6f4807bf983e8b2441303bf5a060",
+  "npc": "kit_yusuf_demir",
+  "text": "Whitaker and Whitlow, one line apart under Sam W. It catches us all.",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T17:47:31Z"
+}

@@ -1,0 +1,43 @@
+{
+ "steps": [
+  {
+   "note": "ico_deadline_missed: Hartley warns, then the late send acknowledged"
+  },
+  {
+   "set": {
+    "ico_deadline_missed": true
+   }
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "We can still notify late",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "said": [
+    "have passed"
+   ]
+  },
+  {
+   "set": {
+    "ico_notified": true
+   }
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "I'll let you get on"
+   ]
+  },
+  {
+   "said": [
+    "Helen's sent it, late"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

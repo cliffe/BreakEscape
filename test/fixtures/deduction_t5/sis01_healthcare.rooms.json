@@ -1,0 +1,2682 @@
+{
+  "rooms": {
+    "it_security_office": {
+      "status": 200,
+      "body": {
+        "room_id": "it_security_office",
+        "room": {
+          "npcs": [
+            {
+              "id": "ravi_anand",
+              "voice": {
+                "name": "Puck",
+                "style": "British Indian IT security manager in his mid-thirties, exhausted after a night shift, matter-of-fact. Speak with a consistent Leeds, with a light British Indian lilt, accent throughout — do not shift to any other accent.",
+                "language": "en-GB"
+              },
+              "npcType": "person",
+              "position": {
+                "x": 6.7,
+                "y": 6.0
+              },
+              "taskOnKO": "brief_ravi",
+              "itemsHeld": [
+                {
+                  "id": "ravi_anand_held_0",
+                  "name": "IT Network Change Authorisation Form",
+                  "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nIT NETWORK CHANGE AUTHORISATION\n\nAuthorises: cutting the enterprise-to-clinical network link to contain the ransomware.\n\nSigned: R. Anand, IT Security Manager\nDate: Tue 4 Nov 2025, morning\n\nClinical Engineering must also sign.",
+                  "type": "notes",
+                  "readable": true,
+                  "takeable": true,
+                  "important": true,
+                  "observations": "Ravi's signed change form. Clinical Engineering signs the other one.",
+                  "puzzle_graph_unlocks": "network_map_screen"
+                }
+              ],
+              "storyPath": "scenarios/sis01_healthcare/ink/npc_ravi.json",
+              "spriteTalk": "assets/characters/ravi_anand_talk.png",
+              "currentKnot": "start",
+              "displayName": "Ravi Anand",
+              "spriteSheet": "ravi_anand",
+              "observations": "Ravi Anand, IT Security — he looks exhausted.",
+              "spriteConfig": {
+                "idleFrameRate": 6,
+                "walkFrameRate": 10
+              },
+              "eventMappings": [
+                {
+                  "bark": "Right, those are the critical alerts. That cross-zone RDP is how they got across to the clinical side.",
+                  "onceOnly": true,
+                  "barkDelay": 0,
+                  "condition": "value === true",
+                  "setGlobal": {
+                    "ravi_siem_briefed": true
+                  },
+                  "completeTask": "access_siem",
+                  "eventPattern": "global_variable_changed:siem_escalated"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.vpn_anomaly_identified === true",
+                  "unlockTask": "brief_ravi",
+                  "eventPattern": "global_variable_changed:siem_escalated"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.siem_escalated === true",
+                  "unlockTask": "brief_ravi",
+                  "eventPattern": "global_variable_changed:vpn_anomaly_identified"
+                },
+                {
+                  "bark": "Sunday's NAS snapshot is clean of everything we know about. That's all I can promise.",
+                  "onceOnly": true,
+                  "barkDelay": 0,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:nas_integrity_checked"
+                },
+                {
+                  "bark": "Marcus Blake. NetSol's engineer. He was in London half an hour before. Someone's got his password.",
+                  "onceOnly": true,
+                  "barkDelay": 1400,
+                  "condition": "value === true",
+                  "setGlobal": {
+                    "ravi_vpn_briefed": true
+                  },
+                  "eventPattern": "global_variable_changed:vpn_anomaly_identified"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "completeTask": "authorise_isolation_panel",
+                  "eventPattern": "global_variable_changed:network_isolated"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.network_isolation_authorised === true",
+                  "eventPattern": "global_variable_changed:network_isolated"
+                },
+                {
+                  "bark": "The network's gone down, and I never signed for it. That needed IT and clinical sign-off.",
+                  "onceOnly": true,
+                  "barkDelay": 500,
+                  "condition": "value === true && !globalVars.network_isolation_authorised",
+                  "eventPattern": "global_variable_changed:network_isolated"
+                },
+                {
+                  "bark": "That's time, and four of those were the attack. Encoded PowerShell. Something on the domain controller reading passwords out of memory. RDP across zones. A flood of SMB writes. Run it again.",
+                  "onceOnly": true,
+                  "barkDelay": 0,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:siem_missed_alerts"
+                }
+              ],
+              "spriteVisemes": "assets/characters/ravi_anand_visemes.png"
+            }
+          ],
+          "type": "room_hospital_office_it",
+          "locked": true,
+          "objects": [
+            {
+              "id": "siem_console",
+              "name": "SIEM Console — Ravi's Laptop",
+              "type": "siem_dashboard",
+              "active": true,
+              "position": "as-type:pc",
+              "takeable": false,
+              "interactable": true,
+              "minigameData": {
+                "onFailVar": "siem_missed_alerts",
+                "systemName": "NORTHGATE TRUST // SIEM CONSOLE",
+                "alertConfig": "northgate_2025_11",
+                "onSuccessVar": "siem_escalated",
+                "timeLimitSec": 240,
+                "verdictToast": true
+              },
+              "observations": "Ravi's own laptop, the only working machine here. The SIEM dashboard is open.",
+              "puzzle_graph_role": "vm"
+            },
+            {
+              "id": "vpn_terminal",
+              "name": "VPN Authentication Log Terminal",
+              "type": "log_filter_terminal",
+              "active": true,
+              "sprite": "pc",
+              "position": "as-type:pc",
+              "takeable": false,
+              "interactable": true,
+              "observations": "A terminal displaying VPN authentication logs and filter controls for anomaly triage.",
+              "scenarioData": {
+                "type": "log_filter_terminal",
+                "minigameData": {
+                  "noise": [
+                    {
+                      "ip": "91.108.14.4",
+                      "mfa": "NO",
+                      "user": "w.price",
+                      "result": "ACCEPT",
+                      "country": "UK",
+                      "timestamp": "2025-11-03 08:44"
+                    }
+                  ],
+                  "title": "NORTHGATE TRUST // VPN AUTHENTICATION LOG",
+                  "anomaly": {
+                    "ip": "185.220.101.47",
+                    "mfa": "NO",
+                    "user": "m.blake",
+                    "result": "ACCEPT",
+                    "country": "RO",
+                    "position": 21,
+                    "timestamp": "2025-11-03 08:52"
+                  },
+                  "logType": "vpn",
+                  "entryCount": 50,
+                  "threatIntel": {
+                    "ip": "185.220.101.47",
+                    "asn": "AS60729 - Zwiebelfreunde e.V.",
+                    "type": "Tor Exit Node",
+                    "knownBad": true,
+                    "location": "Bucharest, Romania",
+                    "lastFlagged": "2025-10-31 (fraud-related traffic)"
+                  },
+                  "accountHistory": {
+                    "role": "Network Engineer",
+                    "status": "ACTIVE",
+                    "account": "m.blake",
+                    "fullName": "Marcus Blake",
+                    "contractor": "NetSol Ltd",
+                    "accessLevel": "CONTRACTOR",
+                    "anomalyBadge": "IMPOSSIBLE TRAVEL — 30 min, 2100 km",
+                    "currentSession": "2025-11-03 08:52 from 185.220.101.47 (RO)",
+                    "lastLegitimateSession": "2025-11-03 08:22 from 82.15.4.29 (UK)"
+                  },
+                  "completeBanner": "✓ INVESTIGATION COMPLETE: Login flagged.",
+                  "flagActionLabel": "FLAG LOGIN",
+                  "flagConfirmBody": "Flag m.blake's login from 185.220.101.47 (Romania) as suspicious? Ravi will be told.",
+                  "instructionText": "Click a row to open it. FLAG LOGIN is inside.",
+                  "progressActions": [
+                    {
+                      "key": "vpn_threat_intel_checked",
+                      "type": "set_global",
+                      "value": true,
+                      "trigger": "threat_intel_opened"
+                    },
+                    {
+                      "key": "vpn_impossible_travel_identified",
+                      "type": "set_global",
+                      "value": true,
+                      "trigger": "account_history_opened"
+                    }
+                  ],
+                  "flagConfirmTitle": "CONFIRM — FLAG LOGIN",
+                  "impossibleTravel": {
+                    "to": "Bucharest",
+                    "from": "London",
+                    "enabled": true,
+                    "distanceKm": 2100,
+                    "priorEntry": {
+                      "ip": "82.15.4.29",
+                      "country": "UK",
+                      "timestamp": "2025-11-03 08:22"
+                    },
+                    "deltaMinutes": 30
+                  },
+                  "completionActions": [
+                    {
+                      "key": "vpn_anomaly_identified",
+                      "type": "set_global",
+                      "value": true
+                    },
+                    {
+                      "type": "complete_task",
+                      "taskId": "vpn_anomaly"
+                    }
+                  ]
+                }
+              },
+              "puzzle_graph_role": "vm",
+              "referenced": true
+            },
+            {
+              "id": "network_map_screen",
+              "name": "Network Architecture Map",
+              "type": "network-segmentation-map",
+              "active": true,
+              "position": "as-type:whiteboard",
+              "takeable": false,
+              "interactable": true,
+              "minigameData": {
+                "auth": {
+                  "claimRef": "CLAIM-HC-007, the joint sign-off rule for cutting the network",
+                  "itsecVar": "itsec_authorised",
+                  "resultVar": "network_isolation_authorised",
+                  "itsecLabel": "IT Security (Ravi Anand)",
+                  "clinicalVar": "clinical_eng_authorised",
+                  "clinicalLabel": "Clinical Engineering (David Osei)"
+                },
+                "rules": [
+                  {
+                    "id": "rule1",
+                    "label": "WARD 5",
+                    "title": "Ward 5 Dual-Homed Workstations",
+                    "toSlot": "clinical",
+                    "fromSlot": "enterprise",
+                    "consequences": [
+                      {
+                        "text": "Ward 5 clinical workstations lose EHR access",
+                        "severity": "high"
+                      },
+                      {
+                        "text": "Prescriptions must be transcribed to paper",
+                        "severity": "high"
+                      },
+                      {
+                        "text": "Manual entry increases medication error risk",
+                        "severity": "med"
+                      },
+                      {
+                        "text": "Compromised enterprise account → dual-homed bridge → clinical zone devices",
+                        "severity": "positive",
+                        "isAttackPath": true
+                      }
+                    ],
+                    "connectionType": "direct"
+                  },
+                  {
+                    "id": "rule2",
+                    "label": "WARD 7",
+                    "title": "Ward 7 Enterprise Domain Join",
+                    "toSlot": "legacy",
+                    "fromSlot": "enterprise",
+                    "consequences": [
+                      {
+                        "text": "Ward 7 nursing station cannot authenticate to enterprise",
+                        "severity": "high"
+                      },
+                      {
+                        "text": "Loss of email and file server access",
+                        "severity": "high"
+                      },
+                      {
+                        "text": "Ward 7 nurses lose electronic drug charts and allergy checks; every dose goes on paper",
+                        "severity": "high"
+                      },
+                      {
+                        "text": "Enterprise AD compromise → bidirectional domain link → Ward 7 systems",
+                        "severity": "positive",
+                        "isAttackPath": true
+                      }
+                    ],
+                    "connectionType": "curved"
+                  },
+                  {
+                    "id": "rule3",
+                    "label": "FLEET",
+                    "title": "Fleet Management Admin Access",
+                    "toSlot": "clinical",
+                    "fromSlot": "enterprise",
+                    "consequences": [
+                      {
+                        "text": "Pump fleet console offline — no central view of the pumps",
+                        "severity": "high"
+                      },
+                      {
+                        "text": "Drug library updates unavailable",
+                        "severity": "high"
+                      },
+                      {
+                        "text": "Pumps keep whatever library they already have",
+                        "severity": "med"
+                      },
+                      {
+                        "text": "Compromised admin workstation → permitted firewall rule → fleet management console",
+                        "severity": "positive",
+                        "isAttackPath": true
+                      }
+                    ],
+                    "connectionType": "direct"
+                  }
+                ],
+                "title": "NORTHGATE TRUST // NETWORK SEGMENTATION MAP",
+                "zones": [
+                  {
+                    "slot": "external",
+                    "label": "EXTERNAL ZONE",
+                    "devices": [
+                      "Internet",
+                      "NHS HSCN Network",
+                      "Vendor Remote Access"
+                    ]
+                  },
+                  {
+                    "slot": "enterprise",
+                    "label": "ENTERPRISE IT ZONE",
+                    "devices": [
+                      "Active Directory",
+                      "Email Server",
+                      "Electronic Health Records",
+                      "File Servers",
+                      "Admin Workstations",
+                      "Backup Infrastructure",
+                      "SIEM"
+                    ]
+                  },
+                  {
+                    "slot": "clinical",
+                    "label": "CLINICAL / DEVICE ZONE",
+                    "devices": [
+                      "Infusion Pump Fleet Manager",
+                      "Patient Monitors (480 units)",
+                      "Bedside Monitors (320)",
+                      "Ventilators (60)",
+                      "PACS Server",
+                      "Imaging Modalities"
+                    ]
+                  },
+                  {
+                    "slot": "legacy",
+                    "label": "LEGACY FLAT SEGMENT",
+                    "devices": [
+                      "Patient Monitors (Legacy)",
+                      "Ward Workstations",
+                      "Infusion Pumps (Legacy)"
+                    ]
+                  }
+                ],
+                "severVar": "network_isolated",
+                "onOpenVar": "network_rules_reviewed",
+                "severReadyHint": "Risk paths reviewed. Both signed forms, Ravi Anand's and David Osei's, should be in hand before you cut.",
+                "severLockedHint": "SEVER is locked until you have reviewed the risk paths. Click an orange dashed line, or its ! marker, to see what it carries and what cutting it costs.",
+                "rulesReviewedVar": "network_rules_reviewed",
+                "severButtonLabel": "SEVER ENTERPRISE → CLINICAL LINK",
+                "modalConsequences": [
+                  "EHR offline → paper-based prescribing",
+                  "Pump console offline → no central view or library updates",
+                  "Clinical workstation remote management unavailable"
+                ],
+                "severConsequences": [
+                  {
+                    "text": "EHR OFFLINE — wards on paper records",
+                    "severity": "high"
+                  },
+                  {
+                    "text": "FLEET CONSOLE OFFLINE — manual operation required",
+                    "severity": "high"
+                  },
+                  {
+                    "text": "Enterprise-to-clinical link SEVERED",
+                    "severity": "positive"
+                  },
+                  {
+                    "text": "Attacker propagation route blocked",
+                    "severity": "positive"
+                  }
+                ],
+                "defaultConsequences": [
+                  {
+                    "items": [
+                      {
+                        "text": "EHR offline on affected wards: prescribing reverts to paper",
+                        "severity": "high"
+                      },
+                      {
+                        "text": "Pump fleet console offline — no central view or library updates; rates set at the bedside from paper charts",
+                        "severity": "high"
+                      },
+                      {
+                        "text": "Clinical workstation remote management unavailable",
+                        "severity": "med"
+                      }
+                    ],
+                    "section": "IF SEVER IS CONFIRMED:"
+                  },
+                  {
+                    "items": [
+                      {
+                        "text": "Attacker lateral movement from enterprise blocked",
+                        "severity": "positive"
+                      },
+                      {
+                        "text": "Safety-critical devices isolated from ransomware propagation",
+                        "severity": "positive"
+                      }
+                    ],
+                    "section": "SECURITY BENEFIT:"
+                  }
+                ]
+              },
+              "observations": "The network map. Three exception rules show in orange. Review them before any cut.",
+              "puzzle_graph_role": "lock",
+              "referenced": true
+            },
+            {
+              "id": "it_security_office_pc_3",
+              "name": "Infected Workstation (IT Office)",
+              "type": "pc",
+              "locked": false,
+              "sprite": "kvm_cart_ransomware",
+              "lockType": "ransomware_display",
+              "position": "as-type:kvm_cart",
+              "takeable": false,
+              "minigameData": {
+                "groupName": "DarkVault Ransomware Group",
+                "timerRate": 84,
+                "timerHours": 63,
+                "organisation": "Northgate General Hospital NHS Trust",
+                "ransomAmount": "£1,200,000",
+                "supportPortal": "darkv4ult7xkrp2c.onion",
+                "encryptedSystems": "312 workstations | 4 file servers | EHR database"
+              },
+              "observations": "A workstation pulled off the network for triage, showing the same ransom note."
+            },
+            {
+              "id": "it_security_office_notes_4",
+              "name": "VPN Log Printout",
+              "text": "VPN AUTHENTICATION LOG\nNorthgate Trust remote access, Mon 2025-11-03\nPrinted Tue 2025-11-04 06:50 (50 entries on the terminal)\n\nFields: TIMESTAMP, USER, SOURCE IP, COUNTRY, MFA, RESULT\n\n08:44  w.price  91.108.14.4  UK  MFA=NO  ACCEPT\n\nHandwritten at the top: \"Terminal has the rest. Filter it. Who logs in from somewhere odd?\"",
+              "type": "notes",
+              "readable": true,
+              "takeable": false,
+              "observations": "A VPN log printout: one line, and a note on top."
+            },
+            {
+              "id": "it_security_office_notes_5",
+              "name": "Incident Timeline (Draft)",
+              "text": "NORTHGATE TRUST — INCIDENT TIMELINE (WORKING DRAFT)\nRavi Anand, IT Security Manager\n\nMon 2025-11-03\n  08:47 — Phishing email opened; macros enabled on FINWKS-047\n  08:52 — VPN login from Romania on the contractor account, no MFA. ACCEPTED.\n  ~15:00 — Domain admin obtained\n  22:15 — Ransomware deployed. 312 workstations, 4 servers, EHR.\n  22:38 — MAJOR INCIDENT DECLARED.\n\n[SIEM NOTE: Alerts fired through Monday, in a queue full of migration noise. Not escalated.]",
+              "type": "notes",
+              "onRead": {
+                "setVariable": {
+                  "incident_timeline_read": true
+                }
+              },
+              "readable": true,
+              "takeable": false,
+              "observations": "Ravi's draft timeline from the night, in smudged red ink."
+            },
+            {
+              "id": "itsec_cold_coffee",
+              "name": "Cold Coffee",
+              "type": "dirty_mugs",
+              "takeable": false,
+              "observations": "Three mugs of cold coffee. Nobody in IT has been home."
+            },
+            {
+              "id": "itsec_overnight_bag",
+              "name": "Overnight Bag",
+              "type": "bag",
+              "takeable": false,
+              "observations": "Ravi's rucksack: charger, toothbrush, a clean shirt. He came ready to stay."
+            }
+          ],
+          "lighting": {
+            "ambient": "#d2cdc8"
+          },
+          "lockType": "rfid",
+          "requires": "ravi_rfid_card",
+          "door_sign": "IT Security",
+          "connections": {
+            "north": "major_incident_room",
+            "south": "ward_7"
+          },
+          "ambientSound": "server_room_ventilation",
+          "ambientVolume": 0.25,
+          "chatBackground": "assets/backgrounds/rooms/sis01_it_security_office_blended.png"
+        }
+      }
+    },
+    "major_incident_room": {
+      "status": 200,
+      "body": {
+        "room_id": "major_incident_room",
+        "room": {
+          "npcs": [
+            {
+              "id": "david_osei",
+              "voice": {
+                "name": "Iapetus",
+                "style": "Ghanaian-British head of clinical engineering in his mid-fifties, methodical, serious and deliberate. Speak with a consistent London-raised, settled in Leeds, with a slight Ghanaian lilt, accent throughout — do not shift to any other accent.",
+                "language": "en-GB"
+              },
+              "npcType": "person",
+              "position": {
+                "x": 2.6,
+                "y": 3.0
+              },
+              "taskOnKO": "david_safety_case",
+              "itemsHeld": [
+                {
+                  "id": "david_osei_held_0",
+                  "name": "Clinical Safety Sign-Off — Network Isolation",
+                  "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nCLINICAL SAFETY SIGN-OFF — NETWORK ISOLATION\n\nAuthorises: cutting the network link. The clinical risk of proceeding is accepted.\n\nSigned: D. Osei, Clinical Safety Officer\nDate: Tue 4 Nov 2025, morning\n\nIT Security must also sign.",
+                  "type": "notes",
+                  "readable": true,
+                  "takeable": true,
+                  "important": true,
+                  "observations": "David's signed clinical sign-off. IT Security signs the other one.",
+                  "puzzle_graph_role": "item",
+                  "puzzle_graph_unlocks": "network_map_screen"
+                }
+              ],
+              "storyPath": "scenarios/sis01_healthcare/ink/npc_david.json",
+              "spriteTalk": "assets/characters/david_osei_talk.png",
+              "currentKnot": "start",
+              "displayName": "David Osei",
+              "spriteSheet": "david_osei",
+              "spriteConfig": {
+                "idleFrameRate": 6,
+                "walkFrameRate": 10
+              },
+              "eventMappings": [
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "completeTask": "verify_drug_library",
+                  "eventPattern": "global_variable_changed:drug_library_verified"
+                },
+                {
+                  "bark": "That's the library. Talk to me before anything else goes on a pump.",
+                  "onceOnly": true,
+                  "barkDelay": 4300,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:drug_library_compromised"
+                },
+                {
+                  "bark": "We're isolated. Talk to me before anyone touches the drug library.",
+                  "onceOnly": true,
+                  "barkDelay": 16100,
+                  "condition": "value === true && globalVars.network_isolation_authorised === true && !globalVars.drug_library_restored",
+                  "eventPattern": "global_variable_changed:network_isolated"
+                },
+                {
+                  "bark": "We're isolated, and the library's already checked. Come and see me.",
+                  "onceOnly": true,
+                  "barkDelay": 16100,
+                  "condition": "value === true && globalVars.network_isolation_authorised === true && globalVars.drug_library_restored",
+                  "eventPattern": "global_variable_changed:network_isolated"
+                },
+                {
+                  "bark": "Hold on. The network's been cut and I haven't signed anything. Where was the clinical sign-off?",
+                  "onceOnly": true,
+                  "barkDelay": 16100,
+                  "condition": "value === true && !globalVars.network_isolation_authorised",
+                  "eventPattern": "global_variable_changed:network_isolated"
+                },
+                {
+                  "bark": "Ms Okafor's dead? That's exactly what the library was meant to stop.",
+                  "onceOnly": true,
+                  "barkDelay": 8600,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:patient_bed2_deceased"
+                }
+              ],
+              "spriteVisemes": "assets/characters/david_osei_visemes.png"
+            },
+            {
+              "id": "helen_carver",
+              "voice": {
+                "name": "Pulcherrima",
+                "style": "NHS chief information officer in her mid-fifties, decisive and under pressure, clipped and authoritative. Speak with a consistent well-spoken North Yorkshire (Harrogate) accent throughout — do not shift to any other accent.",
+                "language": "en-GB"
+              },
+              "npcType": "person",
+              "position": {
+                "x": 7.6,
+                "y": 2.8
+              },
+              "taskOnKO": "helen_ico_advisory",
+              "storyPath": "scenarios/sis01_healthcare/ink/npc_helen.json",
+              "spriteTalk": "assets/characters/helen_carver_talk.png",
+              "currentKnot": "start",
+              "displayName": "Helen Carver",
+              "spriteSheet": "helen_carver",
+              "spriteConfig": {
+                "idleFrameRate": 6,
+                "walkFrameRate": 10
+              },
+              "eventMappings": [
+                {
+                  "bark": "The NCSC have our reference. Priya's picking it up, and she'll join us once we're recovering.",
+                  "onceOnly": true,
+                  "barkDelay": 500,
+                  "condition": "value === true && globalVars.network_isolated === true",
+                  "completeTask": "notify_ncsc",
+                  "eventPattern": "global_variable_changed:ncsc_notified"
+                },
+                {
+                  "bark": "David will tell you to wait. Come and hear my side too.",
+                  "onceOnly": true,
+                  "barkDelay": 16300,
+                  "condition": "value === true",
+                  "setGlobal": {
+                    "pharmacist_on_ward": true
+                  },
+                  "eventPattern": "global_variable_changed:drug_library_compromised"
+                },
+                {
+                  "bark": "The restore's started. Come and see me when you can.",
+                  "onceOnly": true,
+                  "barkDelay": 1000,
+                  "condition": "value === true",
+                  "completeTask": "initiate_backup",
+                  "eventPattern": "global_variable_changed:backup_restore_initiated"
+                },
+                {
+                  "bark": "Isolated. Good. I'll want you up here next.",
+                  "onceOnly": true,
+                  "barkDelay": 8000,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:network_isolated"
+                },
+                {
+                  "bark": "Mr Ahmed? I'll have to tell the Board.",
+                  "onceOnly": true,
+                  "barkDelay": 6600,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:patient_bed4_deceased"
+                },
+                {
+                  "bark": "Ms Okafor? Through the pump? God. I'll have to tell the Board.",
+                  "onceOnly": true,
+                  "barkDelay": 15100,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:patient_bed2_deceased"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value !== \"\" && globalVars.network_isolated === true",
+                  "completeTask": "advise_helen_ransom",
+                  "eventPattern": "global_variable_changed:ransom_advice"
+                },
+                {
+                  "bark": "The NCSC have our reference. Priya's picking it up, and she'll join us once we're recovering.",
+                  "onceOnly": true,
+                  "barkDelay": 500,
+                  "condition": "value === true && globalVars.network_isolated !== true",
+                  "eventPattern": "global_variable_changed:ncsc_notified"
+                },
+                {
+                  "bark": "The restore's been hit. They were still inside. That's five more days on paper.",
+                  "actions": [
+                    {
+                      "tone": "error",
+                      "type": "hint",
+                      "title": "Restore failed",
+                      "message": "The attacker was still inside and encrypted the restored copy. The outage runs about five days longer."
+                    }
+                  ],
+                  "onceOnly": true,
+                  "barkDelay": 500,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:backup_reinfected",
+                  "fireOnlyWhenLoaded": true
+                }
+              ],
+              "spriteVisemes": "assets/characters/helen_carver_visemes.png"
+            },
+            {
+              "id": "dr_hartley",
+              "voice": {
+                "name": "Gacrux",
+                "style": "Consultant and Caldicott Guardian in her late fifties, cautious, precise, slightly formal. Speak with a consistent Edinburgh, Scottish accent throughout — do not shift to any other accent.",
+                "language": "en-GB"
+              },
+              "npcType": "person",
+              "position": {
+                "x": 8.3,
+                "y": 6.8
+              },
+              "storyPath": "scenarios/sis01_healthcare/ink/npc_hartley.json",
+              "spriteTalk": "assets/characters/fiona_hartley_talk.png",
+              "currentKnot": "start",
+              "displayName": "Dr Fiona Hartley",
+              "spriteSheet": "fiona_hartley",
+              "spriteConfig": {
+                "idleFrameRate": 6,
+                "walkFrameRate": 10
+              },
+              "eventMappings": [
+                {
+                  "bark": "Helen tells me the ICO report has gone.",
+                  "onceOnly": true,
+                  "barkDelay": 3000,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:ico_notified"
+                },
+                {
+                  "bark": "The ICO deadline has gone. We need to talk.",
+                  "onceOnly": true,
+                  "barkDelay": 7300,
+                  "condition": "value === true && !globalVars.debrief_complete",
+                  "eventPattern": "global_variable_changed:ico_deadline_missed"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value !== \"\" && globalVars.network_isolated === true",
+                  "completeTask": "tell_hartley_disclosure",
+                  "eventPattern": "global_variable_changed:patient_disclosure"
+                }
+              ],
+              "spriteVisemes": "assets/characters/fiona_hartley_visemes.png"
+            },
+            {
+              "id": "dr_sharma",
+              "voice": {
+                "name": "Leda",
+                "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+                "language": "en-GB"
+              },
+              "npcType": "person",
+              "behavior": {
+                "initiallyHidden": true
+              },
+              "position": {
+                "x": 2.6,
+                "y": 6.8
+              },
+              "taskOnKO": "attend_debrief",
+              "storyPath": "scenarios/sis01_healthcare/ink/npc_sharma.json",
+              "spriteTalk": "assets/characters/priya_s_talk.png",
+              "currentKnot": "start",
+              "displayName": "Priya S.",
+              "spriteSheet": "priya_s",
+              "disableClose": true,
+              "observations": "Priya S., NCSC. She's waiting for your debrief.",
+              "spriteConfig": {
+                "idleFrameRate": 6,
+                "walkFrameRate": 10
+              },
+              "eventMappings": [
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.backup_restore_initiated === true",
+                  "setGlobal": {
+                    "debrief_started": true
+                  },
+                  "eventPattern": "global_variable_changed:drug_library_verified"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.drug_library_verified === true",
+                  "setGlobal": {
+                    "debrief_started": true
+                  },
+                  "eventPattern": "global_variable_changed:backup_restore_initiated"
+                },
+                {
+                  "bark": "I'm from the NCSC, and I've been briefed. Finish what you need to, then come and find me.",
+                  "onceOnly": true,
+                  "barkDelay": 1500,
+                  "condition": "value === true && !globalVars.ico_deadline_missed",
+                  "setGlobal": {
+                    "sharma_visible": true
+                  },
+                  "setVisible": true,
+                  "eventPattern": "global_variable_changed:debrief_started"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "setGlobal": {
+                    "debrief_forced": true,
+                    "sharma_visible": true,
+                    "debrief_started": true
+                  },
+                  "setVisible": true,
+                  "targetKnot": "start",
+                  "disableClose": true,
+                  "eventPattern": "global_variable_changed:ico_deadline_missed",
+                  "conversationMode": "person-chat"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.ico_deadline_missed === true && !globalVars.debrief_forced && !globalVars.debrief_complete",
+                  "setGlobal": {
+                    "debrief_forced": true,
+                    "sharma_visible": true,
+                    "debrief_started": true
+                  },
+                  "setVisible": true,
+                  "targetKnot": "start",
+                  "disableClose": true,
+                  "eventPattern": "room_entered:major_incident_room",
+                  "conversationMode": "person-chat"
+                },
+                {
+                  "condition": "globalVars.debrief_started === true",
+                  "setVisible": true,
+                  "eventPattern": "room_entered:major_incident_room"
+                }
+              ],
+              "spriteVisemes": "assets/characters/priya_s_visemes.png"
+            }
+          ],
+          "type": "room_hospital_meeting",
+          "objects": [
+            {
+              "id": "command_board",
+              "name": "Major Incident Command Board",
+              "type": "command_board",
+              "active": true,
+              "position": "as-type:conference_screen",
+              "takeable": false,
+              "commandBoard": {
+                "preseed": [
+                  {
+                    "text": "RESPONSE TEAM ON SITE - nine hours after the declaration.",
+                    "type": "response",
+                    "timestamp": "Tue 07:30"
+                  },
+                  {
+                    "text": "MAJOR INCIDENT DECLARED - Enterprise IT systems encrypted.",
+                    "type": "security",
+                    "timestamp": "Mon 22:38"
+                  }
+                ]
+              },
+              "interactable": true,
+              "observations": "The command board: incident timeline on the left, system status on the right.",
+              "referenced": true
+            },
+            {
+              "id": "backup_console",
+              "name": "Backup Recovery Console",
+              "type": "backup_recovery",
+              "contents": [
+                {
+                  "id": "backup_console_content_0",
+                  "name": "Backup Status Report",
+                  "text": "BACKUP STATUS — Tue 07:30\nRTO: how long the restore takes. RPO: the last point you get back.\n\nNAS (on site): RTO about 5 hours. RPO Sunday 21:00, and only after R. Anand scans it: the attacker held domain admin while Monday's snapshots were taken.\nVENDOR CLOUD (EHR only): RTO about 18 hours. RPO Monday 20:00. Immutable, behind the vendor's own credentials.\nTAPE: RTO 3-5 days, as the catalogue was wiped. RPO Friday 23:00. Offline, so clean.\n\n⚠ Recommendation: Isolate the network before initiating any restore.",
+                  "type": "notes",
+                  "readable": true,
+                  "takeable": false,
+                  "observations": "Restore time and restore point for each backup source."
+                }
+              ],
+              "position": "as-type:laptop",
+              "takeable": false,
+              "postitNote": "NAS: fast, ask Ravi to scan it first | Cloud: clean, 18 h | Tape: clean, days | Isolate the network before you restore anything",
+              "showPostit": true,
+              "minigameData": {
+                "keySlots": [
+                  {
+                    "id": "nas_scan",
+                    "label": "NAS integrity scan (Ravi Anand)",
+                    "global": "nas_integrity_checked",
+                    "loadedText": "SUNDAY 21:00: NO KNOWN INDICATORS",
+                    "blockedText": "Integrity not checked. The attacker held domain admin while Monday's snapshots were taken. Ask Ravi Anand in the IT Security office to scan the NAS first.",
+                    "missingText": "NOT RUN"
+                  }
+                ],
+                "backupRecoverySources": [
+                  {
+                    "id": "nas_snapshot",
+                    "icon": "[NAS]",
+                    "name": "NAS Snapshot (on site)",
+                    "needs": [
+                      "nas_scan"
+                    ],
+                    "marker": "?",
+                    "status": "INTEGRITY UNVERIFIED",
+                    "bullets": [
+                      "Restore time: about 5 hours.",
+                      "Restore point: Sunday 21:00. Monday's snapshots were taken while the attacker held domain admin, so they are not offered.",
+                      "Integrity: unverified. Ravi's scan checks for the indicators found so far; anything not yet found would come back with the restore.",
+                      "Data lost: Monday's EHR entries. Wards re-key a day of records from paper."
+                    ],
+                    "etaHours": 5,
+                    "etaLabel": "ETA: ABOUT 5 HOURS",
+                    "variants": [
+                      {
+                        "condition": "!globalVars.network_isolated",
+                        "outcomeTone": "danger",
+                        "outcomeBullets": [
+                          "Restore started from Sunday night's snapshot, after the integrity scan.",
+                          "About 5 hours on paper, if it survives.",
+                          "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
+                          "Isolate the network before you restore: a restore started while the attacker is still inside is wasted."
+                        ]
+                      }
+                    ],
+                    "bannerText": "FASTEST - BUT ONLY AS CLEAN AS THE SCAN",
+                    "bannerTone": "warning",
+                    "statusTone": "warning",
+                    "compromised": false,
+                    "outcomeHeader": "RESTORE INITIATED - NAS SNAPSHOT (SUNDAY 21:00)",
+                    "outcomeStatus": "NAS SNAPSHOT - ETA: ABOUT 5 HOURS",
+                    "whenAvailable": {
+                      "status": "SCANNED - NO KNOWN INDICATORS",
+                      "bullets": [
+                        "Restore time: about 5 hours.",
+                        "Restore point: Sunday 21:00. Monday's snapshots were taken while the attacker held domain admin, so they are not offered.",
+                        "Integrity: Ravi's scan found none of the indicators known so far. Anything not yet found would come back with the restore.",
+                        "Data lost: Monday's EHR entries. Wards re-key a day of records from paper."
+                      ],
+                      "bannerText": "FASTEST - AS CLEAN AS THE SCAN CAN SHOW"
+                    },
+                    "outcomeBullets": [
+                      "Restore started from Sunday night's snapshot, after the integrity scan.",
+                      "About 5 hours on paper. Monday's records are re-entered from the paper charts.",
+                      "The scan covered the indicators known so far; it cannot rule out anything not yet found."
+                    ]
+                  },
+                  {
+                    "id": "cloud_vendor",
+                    "icon": "[CLOUD]",
+                    "name": "Vendor Cloud Backup",
+                    "marker": "!",
+                    "status": "CLEAN",
+                    "bullets": [
+                      "Restore time: about 18 hours, run by the EHR vendor.",
+                      "Restore point: Monday 20:00, two hours before the ransomware ran. EHR only.",
+                      "Integrity: immutable copy behind the vendor's own credentials. The attacker never reached it.",
+                      "Clinical impact: wards stay on paper until the early hours."
+                    ],
+                    "etaHours": 18,
+                    "etaLabel": "ETA: 18 HOURS",
+                    "variants": [
+                      {
+                        "condition": "!globalVars.network_isolated",
+                        "outcomeTone": "danger",
+                        "outcomeBullets": [
+                          "Restore process initiated with the EHR cloud backup vendor.",
+                          "About 18 hours on paper, if it survives.",
+                          "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
+                          "Isolate the network before you restore: a restore started while the attacker is still inside is wasted."
+                        ]
+                      }
+                    ],
+                    "bannerText": "CLEAN COPY - 18-HOUR RESTORATION WINDOW ON PAPER",
+                    "bannerTone": "warning",
+                    "statusTone": "success",
+                    "compromised": false
+                  },
+                  {
+                    "id": "tape_library",
+                    "icon": "[TAPE]",
+                    "name": "Tape Library",
+                    "marker": "!",
+                    "status": "CLEAN - SLOW",
+                    "bullets": [
+                      "Restore time: three to five days. The attacker wiped the catalogue, so every tape is read back by hand.",
+                      "Restore point: Friday night's full backup. Saturday to Monday are lost.",
+                      "Integrity: the tapes were offline, so the data on them is clean.",
+                      "Clinical impact: days of paper operations on every ward."
+                    ],
+                    "etaHours": 96,
+                    "etaLabel": "ETA: 3-5 DAYS",
+                    "variants": [
+                      {
+                        "condition": "!globalVars.network_isolated",
+                        "outcomeTone": "danger",
+                        "outcomeBullets": [
+                          "Catalogue rebuild started. Tapes are being read back one at a time.",
+                          "Three to five days on paper, if it survives.",
+                          "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
+                          "Isolate the network before you restore: a restore started while the attacker is still inside is wasted."
+                        ]
+                      }
+                    ],
+                    "bannerText": "CLEAN BUT SLOW - CATALOGUE WIPED, SO EVERY TAPE IS READ BACK BY HAND",
+                    "bannerTone": "warning",
+                    "statusTone": "success",
+                    "compromised": false,
+                    "outcomeHeader": "RESTORE INITIATED - TAPE LIBRARY",
+                    "outcomeStatus": "TAPE LIBRARY - ETA: 3-5 DAYS",
+                    "outcomeBullets": [
+                      "Catalogue rebuild started. Tapes are being read back one at a time.",
+                      "Three to five days on paper. Nothing after Friday night comes back.",
+                      "The tapes were offline, so the data is clean."
+                    ]
+                  }
+                ]
+              },
+              "observations": "The backup recovery console. Pick one of three restore sources.",
+              "puzzle_graph_role": "lock",
+              "locked": false
+            },
+            {
+              "id": "drug_library_checker",
+              "name": "Drug Library Integrity Terminal",
+              "type": "drug_library_terminal",
+              "position": "as-type:laptop",
+              "takeable": false,
+              "minigameData": {
+                "hashFile": "drug_library.sha256",
+                "backupFile": "drug_library.signed.bak",
+                "drugLibrary": [
+                  {
+                    "name": "PARACETAMOL",
+                    "unit": "mg",
+                    "doseMax": 1000,
+                    "doseMin": 500,
+                    "concMgPerMl": 10,
+                    "rateMaxMlHr": 100
+                  },
+                  {
+                    "name": "AMOXICILLIN 500MG",
+                    "unit": "mg",
+                    "doseMax": 3000,
+                    "doseMin": 500,
+                    "concMgPerMl": 5,
+                    "rateMaxMlHr": 60
+                  },
+                  {
+                    "name": "HEPARIN",
+                    "unit": "units",
+                    "doseMax": 24000,
+                    "doseMin": 1000,
+                    "concMgPerMl": 1000,
+                    "rateMaxMlHr": 24
+                  },
+                  {
+                    "name": "NORADRENALINE",
+                    "unit": "mcg/kg/m",
+                    "doseMax": 0.3,
+                    "doseMin": 0.01,
+                    "concMgPerMl": 0.08,
+                    "rateMaxMlHr": 40
+                  },
+                  {
+                    "name": "FUROSEMIDE",
+                    "unit": "mg",
+                    "doseMax": 80,
+                    "doseMin": 20,
+                    "concMgPerMl": 10,
+                    "rateMaxMlHr": 10
+                  },
+                  {
+                    "name": "MORPHINE",
+                    "unit": "mg/hr",
+                    "doseMax": 40,
+                    "doseMin": 20,
+                    "concMgPerMl": 1,
+                    "rateMaxMlHr": 40
+                  },
+                  {
+                    "name": "METRONIDAZOLE",
+                    "unit": "mg",
+                    "doseMax": 1500,
+                    "doseMin": 500,
+                    "concMgPerMl": 5,
+                    "rateMaxMlHr": 100
+                  },
+                  {
+                    "name": "INSULIN (ACTRAPID)",
+                    "unit": "units/hr",
+                    "doseMax": 50,
+                    "doseMin": 0.5,
+                    "concMgPerMl": 100,
+                    "rateMaxMlHr": 50
+                  },
+                  {
+                    "name": "VANCOMYCIN",
+                    "unit": "mg",
+                    "doseMax": 2000,
+                    "doseMin": 500,
+                    "concMgPerMl": 5,
+                    "rateMaxMlHr": 120
+                  },
+                  {
+                    "name": "PIPERACILLIN/TZB",
+                    "unit": "mg",
+                    "doseMax": 4500,
+                    "doseMin": 2250,
+                    "concMgPerMl": 9,
+                    "rateMaxMlHr": 60
+                  },
+                  {
+                    "name": "GENTAMICIN",
+                    "unit": "mg",
+                    "doseMax": 240,
+                    "doseMin": 60,
+                    "concMgPerMl": 1,
+                    "rateMaxMlHr": 30
+                  },
+                  {
+                    "name": "POTASSIUM CHLORIDE",
+                    "unit": "mmol/hr",
+                    "doseMax": 20,
+                    "doseMin": 10,
+                    "concMgPerMl": 20,
+                    "rateMaxMlHr": 1
+                  },
+                  {
+                    "name": "MAGNESIUM SULFATE",
+                    "unit": "g",
+                    "doseMax": 5,
+                    "doseMin": 1,
+                    "concMgPerMl": 500,
+                    "rateMaxMlHr": 10
+                  },
+                  {
+                    "name": "FENTANYL",
+                    "unit": "mcg/kg/hr",
+                    "doseMax": 2,
+                    "doseMin": 0.5,
+                    "concMgPerMl": 0.05,
+                    "rateMaxMlHr": 40
+                  },
+                  {
+                    "name": "MIDAZOLAM",
+                    "unit": "mg/hr",
+                    "doseMax": 10,
+                    "doseMin": 0.5,
+                    "concMgPerMl": 1,
+                    "rateMaxMlHr": 10
+                  },
+                  {
+                    "name": "PROPOFOL 1%",
+                    "unit": "mg/kg/hr",
+                    "doseMax": 4,
+                    "doseMin": 0.3,
+                    "concMgPerMl": 10,
+                    "rateMaxMlHr": 40
+                  },
+                  {
+                    "name": "LABETALOL",
+                    "unit": "mg/hr",
+                    "doseMax": 160,
+                    "doseMin": 20,
+                    "concMgPerMl": 1,
+                    "rateMaxMlHr": 160
+                  },
+                  {
+                    "name": "AMIODARONE",
+                    "unit": "mg",
+                    "doseMax": 900,
+                    "doseMin": 150,
+                    "concMgPerMl": 1.5,
+                    "rateMaxMlHr": 120
+                  },
+                  {
+                    "name": "DOBUTAMINE",
+                    "unit": "mcg/kg/m",
+                    "doseMax": 20,
+                    "doseMin": 2.5,
+                    "concMgPerMl": 0.5,
+                    "rateMaxMlHr": 40
+                  },
+                  {
+                    "name": "DOPAMINE",
+                    "unit": "mcg/kg/m",
+                    "doseMax": 15,
+                    "doseMin": 2,
+                    "concMgPerMl": 0.8,
+                    "rateMaxMlHr": 15
+                  },
+                  {
+                    "name": "CEFUROXIME",
+                    "unit": "mg",
+                    "doseMax": 1500,
+                    "doseMin": 750,
+                    "concMgPerMl": 7.5,
+                    "rateMaxMlHr": 100
+                  },
+                  {
+                    "name": "ONDANSETRON",
+                    "unit": "mg",
+                    "doseMax": 8,
+                    "doseMin": 4,
+                    "concMgPerMl": 0.16,
+                    "rateMaxMlHr": 50
+                  },
+                  {
+                    "name": "DEXAMETHASONE",
+                    "unit": "mg",
+                    "doseMax": 24,
+                    "doseMin": 2,
+                    "concMgPerMl": 1,
+                    "rateMaxMlHr": 20
+                  }
+                ],
+                "fleetReport": {
+                  "enabled": true,
+                  "logDate": "2025-11-04",
+                  "outcomeText": {
+                    "risk": "The rate entered sat inside the tampered 20–40 mg/hr range, so the pump accepted it without an alert. The correct ward range is 0.5–4 mg/hr.",
+                    "safe": "Rate set at the prescribed 2.0 mg/hr. Under this library the pump challenges that rate as below its minimum; it holds only when staff trust the prescription."
+                  },
+                  "closingLines": [
+                    "This library version was pushed to the pump fleet at 18:47 on Monday, three and a half hours before the ransomware ran.",
+                    "No pharmacist approved it. The fleet audit log recorded the change.",
+                    "This was not an opportunistic side-effect of the ransomware."
+                  ],
+                  "affectedPumps": [
+                    {
+                      "bed": "Bed 2",
+                      "ward": "Ward 7",
+                      "serial": "PUMP-W7B2-001",
+                      "lastActive": "Mon 16:20",
+                      "activeToday": true,
+                      "programmedAtGlobal": "pump_programmed_at"
+                    },
+                    {
+                      "bed": "Bed 3",
+                      "ward": "Ward 5",
+                      "serial": "PUMP-W5B3-002",
+                      "lastActive": "18:44 yesterday",
+                      "activeToday": false
+                    },
+                    {
+                      "bed": "Bed 1",
+                      "ward": "Ward 3",
+                      "serial": "PUMP-W3B1-007",
+                      "lastActive": "11:22 yesterday",
+                      "activeToday": false
+                    }
+                  ],
+                  "activePumpGlobals": {
+                    "serial": "PUMP-W7B2-001",
+                    "linkedDrugGlobal": "pump_drug_name",
+                    "linkedDoseErrorGlobal": "pump_dose_error",
+                    "linkedDoseCorrectGlobal": "pump_dose_correct"
+                  }
+                },
+                "libraryFile": "drug_library.csv",
+                "consoleTitle": "NORTHGATE TRUST — PUMP FLEET MANAGEMENT CONSOLE",
+                "tamperedEntry": {
+                  "drug": "MORPHINE",
+                  "field": "DOSE_MIN",
+                  "changes": [
+                    {
+                      "field": "DOSE_MIN",
+                      "correctValue": 0.5,
+                      "tamperedValue": 20
+                    },
+                    {
+                      "field": "DOSE_MAX",
+                      "correctValue": 4,
+                      "tamperedValue": 40
+                    },
+                    {
+                      "unit": "mL/hr",
+                      "field": "RATE_MAX",
+                      "correctValue": 4,
+                      "tamperedValue": 40
+                    }
+                  ],
+                  "backupDate": "Sat 2025-11-01 09:12",
+                  "modifiedAt": "Mon 2025-11-03 18:47",
+                  "correctValue": 0.5,
+                  "tamperedValue": 20
+                },
+                "consoleSubtitle": "InfusionGuard Fleet Manager v4.2 | northgate-fleet-01",
+                "progressActions": {
+                  "onTimestampViewed": [
+                    {
+                      "key": "library_tamper_timestamp_noted",
+                      "type": "set_global",
+                      "value": true
+                    }
+                  ],
+                  "onMARChartsReferenced": [
+                    {
+                      "key": "mar_charts_drug_referenced",
+                      "type": "set_global",
+                      "value": true
+                    }
+                  ],
+                  "onManufacturerReferenced": [
+                    {
+                      "key": "manufacturer_datasheet_referenced",
+                      "type": "set_global",
+                      "value": true
+                    }
+                  ]
+                },
+                "completionActions": [
+                  {
+                    "key": "drug_library_verified",
+                    "type": "set_global",
+                    "value": true
+                  },
+                  {
+                    "key": "drug_library_restored",
+                    "type": "set_global",
+                    "value": true
+                  }
+                ],
+                "verificationSources": [
+                  {
+                    "id": "paper_mar_charts",
+                    "label": "Paper MAR Charts",
+                    "content": {
+                      "dose": "2.0 mg/hr, continuous",
+                      "drug": "Morphine Sulphate 1 mg/mL (IV)",
+                      "note": "Ward range 0.5–4 mg/hr. Specialist review above 4 mg/hr.",
+                      "unit": "mg/hr",
+                      "field": "DOSE_MIN",
+                      "title": "MEDICATION ADMINISTRATION RECORD — WARD 7",
+                      "value": 0.5,
+                      "patient": "Ms A. Okafor — Bed 2",
+                      "verified": "J. Chen (Mon 3 Nov 2025)",
+                      "prescriber": "Dr A. Hassan"
+                    },
+                    "buttonLabel": "READ MAR CHART",
+                    "onConsulted": "onMARChartsReferenced",
+                    "lockedMessage": "Paper medication charts not collected — required for verification. Return to Ward 7 nursing station.",
+                    "requiresGlobal": "paper_charts_collected"
+                  },
+                  {
+                    "id": "manufacturer_datasheet",
+                    "label": "Manufacturer Datasheet",
+                    "content": {
+                      "drug": "Morphine Sulphate / Diamorphine",
+                      "rows": [
+                        {
+                          "key": "Title",
+                          "value": "INFUSIONGUARD GP — DRUG LIBRARY CONFIGURATION GUIDE"
+                        },
+                        {
+                          "key": "Drug",
+                          "value": "Morphine Sulphate / Diamorphine"
+                        },
+                        {
+                          "key": "Concentration",
+                          "value": "1 mg/mL (standard)"
+                        },
+                        {
+                          "key": "DOSE_MIN",
+                          "tone": "green",
+                          "value": "0.5 mg/hr"
+                        },
+                        {
+                          "key": "DOSE_MAX",
+                          "tone": "amber",
+                          "value": "4.0 mg/hr — specialist pharmacist review above this"
+                        },
+                        {
+                          "key": "Rate max",
+                          "value": "4.0 mL/hr"
+                        }
+                      ],
+                      "title": "INFUSIONGUARD GP — DRUG LIBRARY CONFIGURATION GUIDE",
+                      "warning": "Library limits are enforced at the pump. Any change must be authorised by a clinical pharmacist and recorded in the fleet audit log."
+                    },
+                    "buttonLabel": "READ DATASHEET",
+                    "onConsulted": "onManufacturerReferenced",
+                    "lockedMessage": "Manufacturer documentation not yet read. The InfusionGuard binder is on the conference table in this room, beside the laptops: read it, then come back.",
+                    "requiresGlobal": "manufacturer_datasheet_available",
+                    "lockedClickMessage": "Not read yet. The InfusionGuard binder is on the conference table in this room."
+                  }
+                ],
+                "onCompromisedDetected": [
+                  {
+                    "key": "drug_library_compromised",
+                    "type": "set_global",
+                    "value": true
+                  }
+                ]
+              },
+              "observations": "The pump fleet console. Drug library integrity: NOT VERIFIED.",
+              "puzzle_graph_role": "lock"
+            },
+            {
+              "id": "pump_manufacturer_binder",
+              "name": "InfusionGuard GP — Manufacturer Safety Documentation",
+              "text": "INFUSIONGUARD GP — DRUG LIBRARY CONFIGURATION GUIDE\nPump Fleet Management Reference\n\nMORPHINE SULPHATE / DIAMORPHINE\n\nConcentration:  1 mg/mL (standard)\nDOSE_MIN:       0.5 mg/hr\nDOSE_MAX:       4.0 mg/hr  ← specialist pharmacist review above this\nRate max:       4.0 mL/hr\n\nAn entry outside DOSE_MIN–DOSE_MAX raises a dose-range alert at the pump.\nThe pump trusts its library: it judges every entry against these values.\n\nAny change to drug library parameters must be authorised by a clinical pharmacist\nand recorded in the fleet management audit log.",
+              "type": "notes",
+              "onRead": {
+                "setVariable": {
+                  "manufacturer_datasheet_available": true
+                }
+              },
+              "readable": true,
+              "takeable": false,
+              "observations": "The pump maker's safety binder, with the drug library settings it expects."
+            },
+            {
+              "id": "major_incident_room_notes_4",
+              "name": "Printed Ransom Note",
+              "text": "YOUR FILES HAVE BEEN ENCRYPTED\n\nNorthgate General Hospital NHS Trust\n312 workstations | 4 file servers | EHR database\n\nRecovery price: 16 BITCOIN (approx. £1,200,000)\nWallet address: bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh\n\nDO NOT attempt recovery — encrypted files will be destroyed\nDO NOT contact law enforcement — price will double\n\nTime remaining: about 63 hours\n\nDarkVault Ransomware Group\nSupport: darkv4ult7xkrp2c.onion",
+              "type": "notes",
+              "position": {
+                "x": 6,
+                "y": 4
+              },
+              "readable": true,
+              "takeable": false,
+              "observations": "A printout of the ransom note. Someone has written WE ARE NOT PAYING across it."
+            },
+            {
+              "id": "major_incident_room_tablet_5",
+              "name": "ICO Notification Deadline",
+              "text": "ICO NOTIFICATION — UK GDPR ARTICLE 33\n\n⏱  DEADLINE COUNTDOWN: top-right corner of the screen, in hours left\n\nTrust became aware: Mon 22:38\n72-hour deadline: Thu 22:38\nYou arrive Tue 07:30, so 63 of the 72 hours are left. The countdown runs fast: those 63 hours take about 45 minutes of play.\n\nThe rules: IG briefing, beside this tablet.\nFailure to notify: up to £8.7 million or 2% of turnover. For public bodies the ICO usually issues a published reprimand.\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nNOTIFICATION CHECKLIST:\n  [ ] Consult the Caldicott Guardian (Dr Hartley — she is in this room)\n  [ ] Assess whether data was taken, or encrypted in place only\n  [ ] Agree scope and facts with Helen Carver (CIO)\n  [ ] Submit to the ICO: ico.org.uk/make-a-report\n\nNHS England: statutory NIS incident report — made Mon 23:05 (H. Carver).\nNCSC: voluntary; recommended for attacks affecting clinical systems.",
+              "type": "tablet",
+              "readable": true,
+              "takeable": false,
+              "minigameData": {
+                "timerRef": "ico_deadline"
+              },
+              "observations": "The ICO checklist and deadline. The same countdown runs in the top-right corner."
+            },
+            {
+              "id": "ig_breach_briefing",
+              "name": "IG Briefing — Reporting a Personal Data Breach",
+              "text": "NORTHGATE TRUST — INFORMATION GOVERNANCE BRIEFING\nReporting a personal data breach (UK GDPR Article 33)\n\n1. Tell the ICO without undue delay, and within 72 hours of becoming aware of the breach. Art. 33(1)\n2. Say what happened, whose data, the likely consequences, and the measures taken OR PROPOSED. Art. 33(3)\n3. If we don't know everything yet, report what we know and send the rest in phases. Art. 33(4)\n4. A late report must say why it is late.\n\nThe report describes containment. It does not wait for it.\n\nDr F. Hartley, Caldicott Guardian",
+              "type": "notes",
+              "onRead": {
+                "setVariable": {
+                  "ico_guidance_read": true
+                }
+              },
+              "position": "as-type:tablet",
+              "readable": true,
+              "takeable": false,
+              "observations": "A one-page briefing from Dr Hartley on reporting a data breach. Article 33 is highlighted."
+            },
+            {
+              "id": "major_incident_room_notes_7",
+              "name": "Safety Case Extract (CLAIM-HC-001, HC-003, HC-007)",
+              "text": "NORTHGATE TRUST — SAFETY CASE EXTRACT\nPrepared to DCB0129 by the clinical safety officer. Hazards follow ISO 14971. Ward 7 network risks: IEC 80001-1 file. Device zones and conduits: IEC 62443.\n\n--- CLAIM-HC-001 ---\nClaim: Provided there are no dual-homed workstations and no legacy exception rules, a compromise of the enterprise zone cannot propagate to safety-critical clinical devices.\nEvidence: VLAN segmentation project (70% complete). Legacy exception rules documented.\n\n--- CLAIM-HC-003 ---\nClaim: Dose limits loaded into the infusion pump fleet are authorised by a pharmacist, version-controlled and audited before deployment.\nEvidence: Every library change is hash-checked against a signed copy. Change control procedure v2.1. Annual library audit record.\n\n--- CLAIM-HC-007 ---\nClaim: Incident response decisions that affect clinical safety are made jointly by IT security and clinical engineering, and the isolation procedure is rehearsed at least annually.\nEvidence: IRP v3.0. Last tabletop exercise: March 2024 (19 months ago).",
+              "type": "notes",
+              "readable": true,
+              "takeable": false,
+              "observations": "David Osei's copy of the safety case, dog-eared and annotated. Check each claim's conditions."
+            },
+            {
+              "id": "major_incident_room_notes_8",
+              "name": "Vendor Remote Access Exception Register",
+              "text": "CLINICAL ENGINEERING — EXCEPTION REGISTER\nVendor remote access to the clinical zone\n\nException: InfusionGuard Fleet Support keeps a VPN open into the clinical network, 24/7, with no MFA.\nRisk: a stolen vendor login lands inside the clinical device zone, past the enterprise perimeter.\nOwner: Clinical Engineering\nStatus: TEMPORARY. Security review OVERDUE (due 7 months ago).",
+              "type": "notes",
+              "readable": true,
+              "takeable": false,
+              "observations": "An exception register for vendor access to the clinical zone, highlighted in orange."
+            },
+            {
+              "id": "major_incident_room_notes_9",
+              "name": "Internal Audit Follow-Up — Backup and Governance Gaps",
+              "text": "INTERNAL AUDIT FOLLOW-UP — MEDICAL DEVICE CYBER RISK\n\n1. No joint IT Security / Clinical Engineering governance board.\n   Risk: device cyber risks fall between two reporting lines.\n   Owner: H. Carver (CIO). Status: OPEN\n\n2. No medical device cyber risk register.\n   Risk: segmentation exceptions and vendor access are tracked informally.\n   Fix: time-limited brokered vendor access.\n   Owner: D. Osei (Clinical Engineering). Status: OPEN\n\n3. NAS and tape backups reachable from production.\n   Risk: an attacker inside the network can reach the recovery copies.\n   Fix: an immutable or air-gapped backup.\n   Owner: IT Infrastructure. Status: PARTIAL (only the vendor cloud copy is separate)\n\n4. Joint cyber / clinical tabletop exercise overdue (last: Mar 2024).\n   Risk: the isolation procedure is not rehearsed.\n   Owner: Emergency Planning. Status: OPEN",
+              "type": "notes",
+              "readable": true,
+              "takeable": false,
+              "observations": "An internal audit follow-up. STILL OPEN? is written across the top in red."
+            },
+            {
+              "id": "mir_radios",
+              "name": "Radios on Charge",
+              "type": "radio_charger",
+              "takeable": false,
+              "observations": "Handheld radios on charge, each labelled with an incident role."
+            },
+            {
+              "id": "mir_coffee",
+              "name": "Coffee Machine",
+              "type": "coffee_station",
+              "takeable": false,
+              "observations": "Sent up from the canteen overnight. The jug is nearly empty again."
+            },
+            {
+              "id": "mir_incident_log",
+              "name": "Major Incident Log",
+              "type": "clipboard_chart",
+              "takeable": false,
+              "observations": "The loggist's clipboard: every decision since 22:38, with a time and a name."
+            }
+          ],
+          "lighting": {
+            "ambient": "#d2cdc8"
+          },
+          "door_sign": "Major Incident Room",
+          "connections": {
+            "south": "it_security_office"
+          },
+          "ambientSound": "office_ambient",
+          "ambientVolume": 0.15,
+          "chatBackground": [
+            {
+              "x": [
+                0,
+                0.5
+              ],
+              "image": "assets/backgrounds/rooms/sis01_major_incident_room_left_blended.png"
+            },
+            {
+              "x": [
+                0.5,
+                1
+              ],
+              "image": "assets/backgrounds/rooms/sis01_major_incident_room_blended.png"
+            }
+          ]
+        }
+      }
+    },
+    "ward_7": {
+      "status": 200,
+      "body": {
+        "room_id": "ward_7",
+        "room": {
+          "npcs": [
+            {
+              "id": "sarah_mitchell",
+              "voice": {
+                "name": "Kore",
+                "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+                "language": "en-GB"
+              },
+              "npcType": "person",
+              "position": {
+                "x": 16,
+                "y": 4
+              },
+              "taskOnKO": "talk_to_sarah",
+              "itemsHeld": [
+                {
+                  "id": "sarah_mitchell_held_0",
+                  "name": "Northgate IT Security — Visitor Access Card",
+                  "type": "keycard",
+                  "card_id": "ravi_rfid_card",
+                  "takeable": true,
+                  "important": true,
+                  "observations": "Ravi's visitor pass for the IT Security office. A sticky note: 'Authorised — R. Anand'.",
+                  "puzzle_graph_unlocks": "it_security_office"
+                }
+              ],
+              "storyPath": "scenarios/sis01_healthcare/ink/npc_sarah.json",
+              "spriteTalk": "assets/characters/sarah_mitchell_talk.png",
+              "currentKnot": "start",
+              "displayName": "Sarah Mitchell",
+              "spriteSheet": "sarah_mitchell",
+              "observations": "Sarah Mitchell, Charge Nurse — she's waving you over.",
+              "spriteConfig": {
+                "idleFrameRate": 6,
+                "walkFrameRate": 10
+              },
+              "eventMappings": [
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.bed4_escalated && !globalVars.patient_bed2_deceased",
+                  "setGlobal": {
+                    "sarah_at_bed2": true
+                  },
+                  "eventPattern": "global_variable_changed:bed2_alarm_raised",
+                  "patrolOverride": {
+                    "speed": 150,
+                    "targetTile": {
+                      "x": 8,
+                      "y": 4
+                    },
+                    "stopOnArrival": true
+                  }
+                },
+                {
+                  "condition": "globalVars.sarah_at_bed2 === true",
+                  "eventPattern": "game_loaded",
+                  "patrolOverride": {
+                    "speed": 200,
+                    "targetTile": {
+                      "x": 8,
+                      "y": 4
+                    },
+                    "stopOnArrival": true
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:monitoring_station_viewed"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "unlockAim": [
+                    "authorise_isolation",
+                    "restore_operations"
+                  ],
+                  "eventPattern": "global_variable_changed:network_isolated"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.network_isolated === true",
+                  "unlockAim": [
+                    "restore_operations",
+                    "ncsc_debrief"
+                  ],
+                  "eventPattern": "global_variable_changed:debrief_started"
+                },
+                {
+                  "condition": "globalVars.network_isolated === true",
+                  "unlockAim": [
+                    "authorise_isolation",
+                    "restore_operations"
+                  ],
+                  "eventPattern": "game_loaded"
+                },
+                {
+                  "condition": "globalVars.debrief_started === true && globalVars.network_isolated === true",
+                  "unlockAim": [
+                    "restore_operations",
+                    "ncsc_debrief"
+                  ],
+                  "eventPattern": "game_loaded"
+                },
+                {
+                  "onceOnly": true,
+                  "skipTask": [
+                    "ravi_signoff",
+                    "david_safety_case"
+                  ],
+                  "condition": "value === true && !globalVars.network_isolation_authorised",
+                  "eventPattern": "global_variable_changed:network_isolated"
+                },
+                {
+                  "skipTask": [
+                    "ravi_signoff",
+                    "david_safety_case"
+                  ],
+                  "condition": "globalVars.network_isolated === true && !globalVars.network_isolation_authorised",
+                  "eventPattern": "game_loaded"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "unlockTask": "warn_sarah",
+                  "eventPattern": "global_variable_changed:drug_library_compromised"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:network_isolated"
+                },
+                {
+                  "bark": "Come down when you can. Ms Okafor needs a new bag, and I want a word about the pumps.",
+                  "onceOnly": true,
+                  "barkDelay": 10300,
+                  "condition": "value === true && !globalVars.pump_dose_correct && !globalVars.pump_dose_error",
+                  "eventPattern": "global_variable_changed:drug_library_compromised"
+                },
+                {
+                  "bark": "Anything on those pumps I should know about? Come down when you can.",
+                  "onceOnly": true,
+                  "barkDelay": 10300,
+                  "condition": "value === true && globalVars.pump_dose_correct",
+                  "eventPattern": "global_variable_changed:drug_library_compromised"
+                },
+                {
+                  "bark": "Come down when you can. I need to know exactly what went into Bed 2.",
+                  "onceOnly": true,
+                  "barkDelay": 10300,
+                  "condition": "value === true && globalVars.pump_dose_error && !globalVars.pump_dose_correct",
+                  "eventPattern": "global_variable_changed:drug_library_compromised"
+                },
+                {
+                  "bark": "Crash call, Bed 2! Amy, now!",
+                  "onceOnly": true,
+                  "barkDelay": 1500,
+                  "condition": "value === true && !globalVars.bed4_escalated",
+                  "eventPattern": "global_variable_changed:patient_bed2_deceased"
+                },
+                {
+                  "bark": "Crash call, Bed 2! I'm going!",
+                  "onceOnly": true,
+                  "barkDelay": 1500,
+                  "condition": "value === true && globalVars.bed4_escalated",
+                  "eventPattern": "global_variable_changed:patient_bed2_deceased"
+                },
+                {
+                  "bark": "The ICO deadline's gone. They want you in the incident room, now.",
+                  "onceOnly": true,
+                  "barkDelay": 2000,
+                  "condition": "value === true && !globalVars.debrief_complete",
+                  "setGlobal": {
+                    "sharma_visible": true,
+                    "debrief_started": true
+                  },
+                  "eventPattern": "global_variable_changed:ico_deadline_missed"
+                },
+                {
+                  "bark": "Mr Ahmed's arrested. Come and find me when you can.",
+                  "onceOnly": true,
+                  "barkDelay": 2800,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:patient_bed4_deceased"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "completeTask": "talk_to_sarah",
+                  "eventPattern": "global_variable_changed:briefing_played"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "completeTask": "bed4_estimate",
+                  "eventPattern": "global_variable_changed:bed4_escalated"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "completeTask": "bed4_estimate",
+                  "eventPattern": "global_variable_changed:sarah_given_soon_estimate"
+                },
+                {
+                  "bark": "That alarm from Bed 4. Come and talk to me about it.",
+                  "onceOnly": true,
+                  "barkDelay": 3000,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:bed4_monitor_viewed"
+                },
+                {
+                  "bark": "Bed 2's pump argued with the chart? Come and tell me what it said.",
+                  "onceOnly": true,
+                  "barkDelay": 2000,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:drug_library_override"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.ransom_advice !== \"\"",
+                  "completeTask": "advise_helen_ransom",
+                  "eventPattern": "global_variable_changed:network_isolated"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.patient_disclosure !== \"\"",
+                  "completeTask": "tell_hartley_disclosure",
+                  "eventPattern": "global_variable_changed:network_isolated"
+                },
+                {
+                  "condition": "globalVars.ransom_advice !== \"\" && globalVars.network_isolated === true",
+                  "completeTask": "advise_helen_ransom",
+                  "eventPattern": "game_loaded"
+                },
+                {
+                  "condition": "globalVars.patient_disclosure !== \"\" && globalVars.network_isolated === true",
+                  "completeTask": "tell_hartley_disclosure",
+                  "eventPattern": "game_loaded"
+                },
+                {
+                  "onceOnly": true,
+                  "skipTask": "helen_ico_advisory",
+                  "condition": "value === true && !globalVars.ico_notified && globalVars.ico_deadline_missed === true",
+                  "eventPattern": "global_variable_changed:debrief_started"
+                },
+                {
+                  "skipTask": "helen_ico_advisory",
+                  "condition": "globalVars.debrief_started === true && !globalVars.ico_notified && globalVars.ico_deadline_missed === true",
+                  "eventPattern": "game_loaded"
+                },
+                {
+                  "onceOnly": true,
+                  "skipTask": "helen_ico_advisory",
+                  "condition": "value === true && !globalVars.ico_notified",
+                  "eventPattern": "global_variable_changed:ico_deadline_missed"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.ncsc_notified === true",
+                  "completeTask": "notify_ncsc",
+                  "eventPattern": "global_variable_changed:network_isolated"
+                },
+                {
+                  "condition": "globalVars.network_isolated === true && globalVars.ncsc_notified === true",
+                  "completeTask": "notify_ncsc",
+                  "eventPattern": "game_loaded"
+                },
+                {
+                  "bark": "Bed 4's alarm has changed pitch. Mr Ahmed is getting worse.",
+                  "onceOnly": true,
+                  "barkDelay": 500,
+                  "condition": "value === 'critical'",
+                  "eventPattern": "global_variable_changed:patient_bed4_state"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.network_isolated !== true",
+                  "unlockAim": [
+                    "ncsc_debrief"
+                  ],
+                  "eventPattern": "global_variable_changed:debrief_started"
+                },
+                {
+                  "condition": "globalVars.debrief_started === true && globalVars.network_isolated !== true",
+                  "unlockAim": [
+                    "ncsc_debrief"
+                  ],
+                  "eventPattern": "game_loaded"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "completeTask": "review_network_rules",
+                  "eventPattern": "global_variable_changed:network_rules_reviewed"
+                },
+                {
+                  "condition": "globalVars.network_rules_reviewed === true",
+                  "completeTask": "review_network_rules",
+                  "eventPattern": "game_loaded"
+                }
+              ],
+              "spriteVisemes": "assets/characters/sarah_mitchell_visemes.png",
+              "timedConversation": {
+                "delay": 0,
+                "background": "assets/backgrounds/northgate_hospital.png",
+                "targetKnot": "arrival_briefing",
+                "disableClose": true,
+                "skipIfGlobal": "briefing_played",
+                "waitForEvent": "game_loaded",
+                "setGlobalOnStart": "briefing_played"
+              }
+            },
+            {
+              "id": "patrol_nurse",
+              "los": {
+                "angle": 360,
+                "range": 16,
+                "enabled": true
+              },
+              "voice": {
+                "name": "Despina",
+                "style": "Busy NHS staff nurse in her late twenties, brisk and focused. Speak with a consistent Sheffield, South Yorkshire accent throughout — do not shift to any other accent.",
+                "language": "en-GB"
+              },
+              "npcType": "person",
+              "behavior": {
+                "patrol": {
+                  "loop": true,
+                  "speed": 80,
+                  "enabled": true,
+                  "waypoints": [
+                    {
+                      "x": 4,
+                      "y": 4.5,
+                      "dwellTime": 8000
+                    },
+                    {
+                      "x": 8,
+                      "y": 4,
+                      "dwellTime": 8000
+                    },
+                    {
+                      "x": 12,
+                      "y": 4.5,
+                      "dwellTime": 8000
+                    },
+                    {
+                      "x": 12,
+                      "y": 7,
+                      "dwellTime": 8000
+                    },
+                    {
+                      "x": 8,
+                      "y": 7.5,
+                      "dwellTime": 8000
+                    },
+                    {
+                      "x": 4,
+                      "y": 7,
+                      "dwellTime": 8000
+                    }
+                  ],
+                  "waypointMode": "sequential"
+                },
+                "initiallyHidden": false
+              },
+              "position": {
+                "x": 4,
+                "y": 4.5
+              },
+              "storyPath": "scenarios/sis01_healthcare/ink/npc_patrol_nurse.json",
+              "spriteTalk": "assets/characters/amy_clarke_talk.png",
+              "currentKnot": "patrol_idle",
+              "displayName": "Amy Clarke",
+              "spriteSheet": "amy_clarke",
+              "observations": "Amy Clarke, staff nurse, on her rounds. She hasn't noticed you yet.",
+              "spriteConfig": {
+                "idleFrameRate": 6,
+                "walkFrameRate": 10
+              },
+              "eventMappings": [
+                {
+                  "bark": "On my way to Bed 4 now.",
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "setGlobal": {
+                    "patrol_nurse_at_bed4": true
+                  },
+                  "targetKnot": "at_bed4",
+                  "eventPattern": "global_variable_changed:bed4_escalated",
+                  "patrolOverride": {
+                    "speed": 150,
+                    "targetTile": {
+                      "x": 4,
+                      "y": 8
+                    },
+                    "stopOnArrival": true
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && !globalVars.bed4_escalated && !globalVars.patient_bed2_deceased",
+                  "setGlobal": {
+                    "patrol_nurse_at_bed2": true
+                  },
+                  "eventPattern": "global_variable_changed:bed2_alarm_raised",
+                  "patrolOverride": {
+                    "speed": 150,
+                    "targetTile": {
+                      "x": 8,
+                      "y": 4
+                    },
+                    "stopOnArrival": true
+                  }
+                },
+                {
+                  "condition": "globalVars.patrol_nurse_at_bed4 === true",
+                  "eventPattern": "game_loaded",
+                  "patrolOverride": {
+                    "speed": 200,
+                    "targetTile": {
+                      "x": 4,
+                      "y": 8
+                    },
+                    "stopOnArrival": true
+                  }
+                },
+                {
+                  "condition": "globalVars.patrol_nurse_at_bed2 === true && globalVars.patrol_nurse_at_bed4 !== true",
+                  "eventPattern": "game_loaded",
+                  "patrolOverride": {
+                    "speed": 200,
+                    "targetTile": {
+                      "x": 8,
+                      "y": 4
+                    },
+                    "stopOnArrival": true
+                  }
+                },
+                {
+                  "bark": "That Bed 4 alarm's been going too long. Has anyone told Sarah?",
+                  "onceOnly": true,
+                  "condition": "value === 'distressed'",
+                  "eventPattern": "global_variable_changed:patient_bed4_state"
+                },
+                {
+                  "bark": "The pharmacist is checking every pump. It's going to take a while.",
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "targetKnot": "post_drug",
+                  "eventPattern": "global_variable_changed:drug_library_compromised",
+                  "setPatrolSpeed": 150,
+                  "setDwellMultiplier": 0.3
+                },
+                {
+                  "bark": "Crash call, Bed 4!",
+                  "onceOnly": true,
+                  "barkDelay": 800,
+                  "condition": "value === true",
+                  "targetKnot": "bed4_death",
+                  "eventPattern": "global_variable_changed:patient_bed4_deceased",
+                  "setPatrolSpeed": 150,
+                  "setDwellMultiplier": 0.3
+                }
+              ],
+              "spriteVisemes": "assets/characters/amy_clarke_visemes.png"
+            },
+            {
+              "id": "bed4_patient",
+              "voice": {
+                "name": "Charon",
+                "style": "Weak, unwell British Pakistani man of about seventy, two days after heart surgery. Speak with a consistent Bradford, with Punjabi undertones, accent throughout — do not shift to any other accent. Use a slow, laboured delivery.",
+                "language": "en-GB"
+              },
+              "npcType": "person",
+              "behavior": {
+                "immovable": true,
+                "facePlayer": false,
+                "collisionBox": "bottom_half",
+                "staticSprite": true,
+                "initiallyHidden": false
+              },
+              "position": {
+                "x": 3.088,
+                "y": 6.646
+              },
+              "storyPath": "scenarios/sis01_healthcare/ink/npc_bed4_patient.json",
+              "spriteTalk": "assets/characters/mr_ahmed_talk.png",
+              "currentKnot": "state_resting_unmonitored",
+              "displayName": "Mr T. Ahmed",
+              "spriteSheet": "bed_mr_ahmed",
+              "spriteConfig": {
+                "idleFrame": 0
+              },
+              "eventMappings": [
+                {
+                  "bark": "Hello? Is anyone there? My machine is beeping.",
+                  "onceOnly": true,
+                  "barkDelay": 4300,
+                  "condition": "value === 'distressed'",
+                  "targetKnot": "state_distressed",
+                  "eventPattern": "global_variable_changed:patient_bed4_state"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === 'critical'",
+                  "targetKnot": "state_critical",
+                  "eventPattern": "global_variable_changed:patient_bed4_state"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === 'attended'",
+                  "targetKnot": "state_attended",
+                  "eventPattern": "global_variable_changed:patient_bed4_state"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "setGlobal": {
+                    "patient_bed4_state": "attended"
+                  },
+                  "eventPattern": "global_variable_changed:patrol_nurse_at_bed4"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "targetKnot": "state_deceased",
+                  "eventPattern": "global_variable_changed:patient_bed4_deceased"
+                }
+              ],
+              "spriteVisemes": "assets/characters/mr_ahmed_visemes.png",
+              "chatBackground": "assets/backgrounds/rooms/sis01_ward_bedside_blended.png"
+            },
+            {
+              "id": "bed2_patient",
+              "voice": {
+                "name": "Leda",
+                "style": "Drowsy Nigerian-British woman in her mid-40s after surgery. Speak with a consistent Leeds, with a light Nigerian heritage, accent throughout — do not shift to any other accent. Use a slow, groggy delivery.",
+                "language": "en-GB"
+              },
+              "npcType": "person",
+              "behavior": {
+                "immovable": true,
+                "facePlayer": false,
+                "collisionBox": "bottom_half",
+                "staticSprite": true,
+                "initiallyHidden": false
+              },
+              "position": {
+                "x": 8.078,
+                "y": 3
+              },
+              "storyPath": "scenarios/sis01_healthcare/ink/npc_bed2_patient.json",
+              "spriteTalk": "assets/characters/ms_okafor_talk.png",
+              "currentKnot": "state_stable",
+              "displayName": "Ms A. Okafor",
+              "spriteSheet": "bed_ms_okafor",
+              "spriteConfig": {
+                "idleFrame": 0
+              },
+              "eventMappings": [
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "completeTask": "pump_dose_check",
+                  "eventPattern": "global_variable_changed:pump_dose_correct"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "completeTask": "pump_dose_check",
+                  "eventPattern": "global_variable_changed:drug_library_override"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "setGlobal": {
+                    "patient_bed2_state": "sedated"
+                  },
+                  "eventPattern": "global_variable_changed:pump_dose_error"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === 'sedated'",
+                  "targetKnot": "state_sedated",
+                  "eventPattern": "global_variable_changed:patient_bed2_state"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === 'critical'",
+                  "targetKnot": "state_critical",
+                  "eventPattern": "global_variable_changed:patient_bed2_state"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "targetKnot": "state_deceased",
+                  "eventPattern": "global_variable_changed:patient_bed2_deceased"
+                }
+              ],
+              "spriteVisemes": "assets/characters/ms_okafor_visemes.png",
+              "chatBackground": "assets/backgrounds/rooms/sis01_ward_bedside_blended.png"
+            },
+            {
+              "id": "bed5_patient",
+              "voice": {
+                "name": "Aoede",
+                "style": "Polish-born woman in her early eighties, bed-bound, alert, anxious but trying to stay calm. Speak with a consistent northern English with a Polish lilt accent throughout — do not shift to any other accent.",
+                "language": "en-GB"
+              },
+              "npcType": "person",
+              "behavior": {
+                "immovable": true,
+                "facePlayer": false,
+                "collisionBox": "bottom_half",
+                "staticSprite": true,
+                "initiallyHidden": false
+              },
+              "position": {
+                "x": 7.708,
+                "y": 6.583
+              },
+              "storyPath": "scenarios/sis01_healthcare/ink/npc_bed5_patient.json",
+              "spriteTalk": "assets/characters/mrs_kowalski_talk.png",
+              "currentKnot": "stable_witness",
+              "displayName": "Mrs Kowalski",
+              "spriteSheet": "bed_mrs_kowalski",
+              "spriteConfig": {
+                "idleFrame": 0
+              },
+              "eventMappings": [
+                {
+                  "bark": "Could you get someone? The lady in Bed 2. I don't think she looks right.",
+                  "onceOnly": true,
+                  "barkDelay": 0,
+                  "condition": "value === true",
+                  "targetKnot": "pump_concern",
+                  "eventPattern": "global_variable_changed:pump_dose_error"
+                },
+                {
+                  "bark": "She's not waking up. This isn't right.",
+                  "onceOnly": true,
+                  "barkDelay": 4000,
+                  "condition": "value === 'sedated'",
+                  "targetKnot": "sedated_witness",
+                  "eventPattern": "global_variable_changed:patient_bed2_state"
+                },
+                {
+                  "bark": "Somebody help her!",
+                  "onceOnly": true,
+                  "barkDelay": 0,
+                  "condition": "value === 'critical'",
+                  "targetKnot": "state_critical",
+                  "eventPattern": "global_variable_changed:patient_bed2_state"
+                },
+                {
+                  "bark": "She's gone. She stopped breathing.",
+                  "onceOnly": true,
+                  "barkDelay": 5000,
+                  "condition": "value === true",
+                  "targetKnot": "state_deceased",
+                  "eventPattern": "global_variable_changed:patient_bed2_deceased"
+                }
+              ],
+              "spriteVisemes": "assets/characters/mrs_kowalski_visemes.png",
+              "chatBackground": "assets/backgrounds/rooms/sis01_ward_bedside_blended.png"
+            },
+            {
+              "id": "pharmacist_npc",
+              "los": {
+                "angle": 360,
+                "range": 32,
+                "enabled": true
+              },
+              "voice": {
+                "name": "Enceladus",
+                "style": "British Pakistani clinical pharmacist in his early thirties, professional and brisk. Speak with a consistent Bradford, West Yorkshire accent throughout — do not shift to any other accent.",
+                "language": "en-GB"
+              },
+              "npcType": "person",
+              "behavior": {
+                "patrol": {
+                  "loop": true,
+                  "speed": 80,
+                  "enabled": true,
+                  "waypoints": [
+                    {
+                      "x": 10,
+                      "y": 4.5,
+                      "dwellTime": 3000
+                    },
+                    {
+                      "x": 8,
+                      "y": 4,
+                      "dwellTime": 8000
+                    },
+                    {
+                      "x": 4,
+                      "y": 7,
+                      "dwellTime": 8000
+                    }
+                  ],
+                  "waypointMode": "sequential"
+                },
+                "facePlayer": true,
+                "initiallyHidden": true
+              },
+              "position": {
+                "x": 10,
+                "y": 4.5
+              },
+              "storyPath": "scenarios/sis01_healthcare/ink/npc_pharmacist.json",
+              "spriteTalk": "assets/characters/hamza_iqbal_talk.png",
+              "currentKnot": "start",
+              "displayName": "Hamza Iqbal",
+              "spriteSheet": "hamza_iqbal",
+              "spriteConfig": {
+                "idleFrameRate": 6,
+                "walkFrameRate": 10
+              },
+              "eventMappings": [
+                {
+                  "bark": "Right. Where's Bed 2's chart?",
+                  "onceOnly": true,
+                  "barkDelay": 1200,
+                  "condition": "value === true",
+                  "setVisible": true,
+                  "targetKnot": "start",
+                  "eventPattern": "global_variable_changed:pharmacist_on_ward"
+                }
+              ],
+              "spriteVisemes": "assets/characters/hamza_iqbal_visemes.png"
+            }
+          ],
+          "type": "room_hospital_ward",
+          "objects": [
+            {
+              "id": "ward_monitoring_station",
+              "name": "Ward 7 — Central Monitoring Station",
+              "type": "pc",
+              "locked": false,
+              "onRead": {
+                "setVariable": {
+                  "monitoring_station_viewed": true
+                }
+              },
+              "sprite": "pc_ransomware",
+              "lockType": "ransomware_display",
+              "takeable": false,
+              "minigameData": {
+                "groupName": "DarkVault Ransomware Group",
+                "timerRate": 84,
+                "timerHours": 63,
+                "organisation": "Northgate General Hospital NHS Trust",
+                "ransomAmount": "£1,200,000",
+                "ransomBitcoin": "16 BITCOIN",
+                "supportPortal": "darkv4ult7xkrp2c.onion",
+                "walletAddress": "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+                "encryptedSystems": "6 patient monitoring workstations | Ward 7 nursing station | EHR prescribing terminals | 3 ward file servers"
+              },
+              "observations": "A ransom note where all six beds' vitals should be. No central view. The bedside alarm from Bed 4 is audible.",
+              "observationVariants": [
+                {
+                  "value": "Still locked by the ransom note. The ward stays on bedside checks and paper.",
+                  "condition": "globalVars.debrief_started"
+                },
+                {
+                  "value": "Still showing the ransom note. The spread is contained; bedside monitors work locally only.",
+                  "condition": "globalVars.network_isolated"
+                },
+                {
+                  "value": "Still showing the ransom note. Bed 4's alarm never reached this screen.",
+                  "condition": "globalVars.patient_bed4_deceased"
+                }
+              ]
+            },
+            {
+              "id": "bed2_pump_terminal",
+              "name": "Bed 2 — Infusion Pump Terminal",
+              "type": "infusion_pump",
+              "takeable": false,
+              "postitNote": "Collect paper MAR charts before using this terminal",
+              "showPostit": true,
+              "minigameData": {
+                "patient": "OKAFOR, A. (DOB: 19/07/1984)",
+                "duration": "Continuous",
+                "ward_bed": "Ward 7, Bed 2",
+                "allergies": "PENICILLIN (SEVERE)",
+                "drug_name": "MORPHINE SULPHATE",
+                "consultant": "Dr F. Hartley",
+                "hold_label": "KEEP MY ENTRY",
+                "prescriber": "Dr A. Hassan",
+                "library_max": 40,
+                "library_min": 20,
+                "correct_dose": "2",
+                "rate_display": "2.0 mg/hr",
+                "restored_max": 4,
+                "restored_min": 0.5,
+                "reenter_label": "ENTER A NEW RATE",
+                "conflict_title": "DOSE BELOW LIBRARY MINIMUM",
+                "conflict_prompt": "The pump and the paper prescription disagree.",
+                "library_ok_global": "drug_library_restored",
+                "pharmacy_hold_text": "PRESCRIPTION MATCHED — 2.0 mg/hr",
+                "programmed_at_global": "pump_programmed_at",
+                "pharmacy_mismatch_text": "PHARMACY: NOT PRESCRIBED"
+              },
+              "observations": "Bed 2's infusion pump. The morphine bag has finished; it is waiting for a new rate.",
+              "puzzle_graph_role": "lock",
+              "observationVariants": [
+                {
+                  "value": "Bed 2's pump. The screen shows a rate in mg/hr and the line is running.",
+                  "condition": "globalVars.pump_programmed_at"
+                }
+              ],
+              "referenced": true
+            },
+            {
+              "id": "mar_charts_stack",
+              "name": "MAR Charts — Paper Backup",
+              "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nWard 7 — Medication Administration Record (PAPER BACKUP)\nDate: Tuesday\n\nBED 2 — Patient: Ms A. Okafor   DOB 19/07/1984\nALLERGIES: PENICILLIN (SEVERE)\n\nDrug: MORPHINE SULPHATE 1 mg/mL\nPrescribed rate: 2.0 mg/hr IV infusion, continuous\nPrescriber: Dr A. Hassan\nPharmacy check: J. Chen, Mon 16:10\nNext bag due: approx. 07:45 Tue\nWard range 0.5–4 mg/hr. Specialist review above 4 mg/hr.\n\nNOTE: Check the decimal point before pump entry.\nPrescribed rate is 2.0 mg/hr — NOT 20 mg/hr.",
+              "type": "notes",
+              "onRead": {
+                "setVariable": {
+                  "paper_charts_collected": true
+                }
+              },
+              "readable": true,
+              "takeable": true,
+              "important": true,
+              "observations": "Paper drug charts from the desk drawer. Handwritten. The decimal points are small.",
+              "collection_group": "mar_charts",
+              "puzzle_graph_role": "item",
+              "puzzle_graph_unlocks": "bed2_pump_terminal"
+            },
+            {
+              "id": "ward_7_notes_3",
+              "name": "Nursing Handover Notes",
+              "text": "WARD 7 HANDOVER — Night to Day Shift\nWritten approx. 07:15\n\nCentral monitoring down since approx. 22:30. IT: no ETA.\n\nBED 4 (Mr T. Ahmed, cardiac post-op, day 2):\n  Obs hourly overnight. 06:30 set borderline — sats 93%, BP 96/58.\n  Bedside alarm sounding on and off since ~06:45.\n\nBED 2 (Ms A. Okafor, post-surgical, IV morphine):\n  Infusion due renewal approx. 07:45.\n  Paper MAR chart in drawer — USE THIS to confirm the rate.\n  EHR unavailable; do NOT guess the dose. Penicillin allergy (on chart).\n\nBEDS 1, 3, 5, 6: Checked at 06:30 — all stable.",
+              "type": "notes",
+              "readable": true,
+              "takeable": false,
+              "observations": "Handover notes at the nursing station, written quickly."
+            },
+            {
+              "id": "ward_desk_phone",
+              "name": "Ward 7 Desk Phone",
+              "type": "phone",
+              "voice": "This is for Ward 7. It's Ravi Anand in IT Security, about quarter to eleven on Monday night. A Major Incident has been declared. Your monitors going down isn't a fault. It's ransomware, across the hospital network. Central monitoring, the EHR terminals and the ward file servers are all affected. Please don't plug anything back into the network. Go to paper for everything until you hear otherwise. If you need me, it's extension 4499. I'm sorry. I'll update you when I can.",
+              "avatar": "assets/characters/ravi_anand_headshot.png",
+              "sender": "Ravi Anand (IT Security)",
+              "phoneId": "ward_desk_phone",
+              "readable": true,
+              "takeable": false,
+              "ttsVoice": {
+                "name": "Puck",
+                "style": "British Indian IT security manager in his mid-thirties, exhausted after a night shift, matter-of-fact. Speak with a consistent Leeds, with a light British Indian lilt, accent throughout — do not shift to any other accent.",
+                "language": "en-GB"
+              },
+              "timestamp": "Yesterday, 10:47 PM",
+              "observations": "The ward desk phone. The message light is blinking — one unheard voicemail.",
+              "referenced": true
+            },
+            {
+              "id": "ehr_terminal",
+              "name": "EHR Prescribing Terminal",
+              "type": "pc",
+              "active": true,
+              "takeable": false,
+              "interactable": true,
+              "minigameData": {
+                "patients": [
+                  {
+                    "id": "W7-BED2-001",
+                    "bed": "Bed 2",
+                    "dob": "1984-07-19",
+                    "name": "A. Okafor",
+                    "ward": "Ward 7",
+                    "allergies": [
+                      {
+                        "allergen": "Penicillin",
+                        "severity": "SEVERE"
+                      }
+                    ],
+                    "consultant": "Dr F. Hartley",
+                    "medications": [
+                      {
+                        "dose": "2 mg/hr",
+                        "drug": "Morphine Sulphate 1 mg/mL",
+                        "route": "IV",
+                        "frequency": "Continuous IV infusion",
+                        "interactionWarning": "Manual pharmacy check required — EHR unavailable"
+                      }
+                    ],
+                    "prescriptions": [
+                      {
+                        "drug": "Morphine Sulphate",
+                        "unit": "mg/hr",
+                        "safeMax": 4,
+                        "safeMin": 0.5,
+                        "currentDose": 2
+                      }
+                    ]
+                  },
+                  {
+                    "id": "W7-BED4-001",
+                    "bed": "Bed 4",
+                    "dob": "1951-03-04",
+                    "name": "T. Ahmed",
+                    "ward": "Ward 7",
+                    "allergies": [],
+                    "consultant": "Dr F. Hartley",
+                    "medications": [
+                      {
+                        "dose": "5 mg",
+                        "drug": "Bisoprolol",
+                        "route": "PO",
+                        "frequency": "OD"
+                      },
+                      {
+                        "dose": "75 mg",
+                        "drug": "Aspirin",
+                        "route": "PO",
+                        "frequency": "OD"
+                      }
+                    ],
+                    "prescriptions": []
+                  }
+                ],
+                "customMessage": "SYSTEM UNAVAILABLE\n\nElectronic Health Record service is unreachable.\nNetwork connectivity to EHR server: FAILED\n\nDo not attempt to prescribe from memory.\nUse paper MAR charts from the desk drawer.\n\nContact IT Security if this persists."
+              },
+              "observations": "The ward's prescribing terminal. A red banner: SYSTEM UNAVAILABLE.",
+              "locked": false
+            },
+            {
+              "id": "bed4_monitor",
+              "name": "Bed 4 — Bedside Monitor (Cardiac)",
+              "text": "ALARM — CARDIAC IRREGULAR RHYTHM\n\nHR: 47 bpm [LOW — threshold 50]\nSpO2: 91% [BORDERLINE]\nBP: 88/52 mmHg [LOW]\n\nCENTRAL STATION: OFFLINE\nLocal alarm: ACTIVE\nRemote notification: UNAVAILABLE\n\nLast obs: 06:30",
+              "type": "vitals-monitor",
+              "locked": false,
+              "onRead": {
+                "setVariable": {
+                  "bed4_monitor_viewed": true
+                }
+              },
+              "readable": true,
+              "takeable": false,
+              "addToNotes": false,
+              "readDisplay": "gameDisplay",
+              "observations": "Bed 4's monitor is alarming. Nobody at the desk can see it.",
+              "textVariants": [
+                {
+                  "value": "BED 4 MONITOR\n\nNO DETECTABLE RHYTHM\nHR: --\nSpO2: --\nBP: --\n\nSTATUS: NO OUTPUT DETECTED\nLocal alarm: CONTINUOUS\nCentral station: OFFLINE",
+                  "condition": "globalVars.patient_bed4_deceased"
+                },
+                {
+                  "value": "ALARM — CRITICAL CARDIAC DETERIORATION\n\nHR: 34 bpm [CRITICAL LOW]\nSpO2: 84% [CRITICAL]\nBP: 72/40 mmHg [CRITICAL]\n\nSTATUS: IMMEDIATE CLINICAL INTERVENTION REQUIRED\nLocal alarm: CRITICAL\nCentral station: OFFLINE",
+                  "condition": "globalVars.patient_bed4_state === 'critical'"
+                },
+                {
+                  "value": "ALARM — CARDIAC DETERIORATION\n\nHR: 42 bpm [LOW]\nSpO2: 88% [LOW]\nBP: 82/48 mmHg [LOW]\n\nSTATUS: URGENT REVIEW REQUIRED\nLocal alarm: ACTIVE\nCentral station: OFFLINE",
+                  "condition": "globalVars.patient_bed4_state === 'distressed'"
+                },
+                {
+                  "value": "BED 4 MONITOR\n\nClinical escalation raised. Ward nurse redirected to bedside observation.\n\nCurrent trend: unstable but under active review.\nCentral station remains offline.",
+                  "condition": "globalVars.bed4_escalated && !globalVars.patient_bed4_deceased"
+                }
+              ],
+              "observationVariants": [
+                {
+                  "value": "Bed 4's monitor shows no rhythm. The alarm is continuous.",
+                  "condition": "globalVars.patient_bed4_deceased"
+                },
+                {
+                  "value": "Bed 4's monitor is in critical alarm. The tone is fast and urgent.",
+                  "condition": "globalVars.patient_bed4_state === 'critical'"
+                },
+                {
+                  "value": "Bed 4's alarm is faster now. The waveform is irregular.",
+                  "condition": "globalVars.patient_bed4_state === 'distressed'"
+                },
+                {
+                  "value": "Bed 4 is still alarming, but a nurse is with him now.",
+                  "condition": "globalVars.bed4_escalated && !globalVars.patient_bed4_deceased"
+                }
+              ],
+              "referenced": true
+            },
+            {
+              "id": "bed5_vitals",
+              "name": "Bed 5 — Bedside Monitor",
+              "text": "VITALS — BED 5\n\nHR: 74 bpm [NORMAL]\nSpO2: 99%\nBP: 130/82 mmHg\n\nSTATUS: STABLE\nCENTRAL STATION: OFFLINE",
+              "type": "vitals-monitor",
+              "readable": true,
+              "takeable": false
+            },
+            {
+              "id": "bed6_vitals",
+              "name": "Bed 6 — Bedside Monitor",
+              "text": "VITALS — BED 6\n\nHR: 80 bpm [NORMAL]\nSpO2: 96%\nBP: 135/85 mmHg\n\nSTATUS: STABLE\nCENTRAL STATION: OFFLINE",
+              "type": "vitals-monitor",
+              "readable": true,
+              "takeable": false
+            },
+            {
+              "id": "bed1_vitals",
+              "name": "Bed 1 — Bedside Monitor",
+              "text": "VITALS — BED 1\n\nHR: 76 bpm [NORMAL]\nSpO2: 97%\nBP: 124/78 mmHg\n\nSTATUS: STABLE\nCENTRAL STATION: OFFLINE",
+              "type": "vitals-monitor",
+              "readable": true,
+              "takeable": false
+            },
+            {
+              "id": "bed2_vitals",
+              "name": "Bed 2 — Bedside Monitor",
+              "text": "VITALS — BED 2\n\nHR: 64 bpm [NORMAL]\nSpO2: 98%\nBP: 116/74 mmHg\n\nSTATUS: STABLE\nCENTRAL STATION: OFFLINE",
+              "type": "vitals-monitor",
+              "readable": true,
+              "takeable": false
+            },
+            {
+              "id": "bed3_monitor",
+              "name": "Bed 3 — Bedside Monitor",
+              "text": "VITALS — BED 3\n\nHR: 72 bpm [NORMAL]\nSpO2: 98%\nBP: 118/76 mmHg\n\nSTATUS: STABLE\nCENTRAL STATION: OFFLINE",
+              "type": "vitals-monitor",
+              "readable": true,
+              "takeable": false
+            },
+            {
+              "id": "ward7_aed",
+              "name": "Defibrillator (AED)",
+              "type": "aed_cabinet",
+              "takeable": false,
+              "observations": "The ward's defibrillator, seal intact. Night staff signed the daily check."
+            },
+            {
+              "id": "ward7_ecg_machine",
+              "name": "12-Lead ECG Machine",
+              "type": "monitor_stand",
+              "takeable": false,
+              "observations": "The ward's ECG machine, paper loaded, leads coiled ready."
+            }
+          ],
+          "lighting": {
+            "emitters": {
+              "bed4_monitor": [
+                {
+                  "above": true,
+                  "color": "#ff2414",
+                  "effect": null,
+                  "radius": 20,
+                  "offsetY": -20,
+                  "condition": "globalVars.patient_bed4_deceased",
+                  "intensity": 1.0
+                },
+                {
+                  "above": true,
+                  "color": "#ff2414",
+                  "effect": "pulse",
+                  "radius": 20,
+                  "offsetY": -20,
+                  "intensity": 1.0
+                }
+              ]
+            }
+          },
+          "door_sign": "Ward 7",
+          "connections": {
+            "north": "it_security_office"
+          },
+          "ambientSound": "hospital_ambient",
+          "ambientVolume": 0.3,
+          "chatBackground": [
+            {
+              "x": [
+                0.65,
+                1
+              ],
+              "image": "assets/backgrounds/rooms/sis01_ward_7_right_blended.png"
+            },
+            {
+              "x": [
+                0.35,
+                0.65
+              ],
+              "image": "assets/backgrounds/rooms/sis01_ward_7_centre_blended.png"
+            },
+            {
+              "x": [
+                0,
+                0.35
+              ],
+              "image": "assets/backgrounds/rooms/sis01_ward_7_left_blended.png"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "containers": {
+    "backup_console": {
+      "status": 200,
+      "body": {
+        "container_id": "backup_console",
+        "contents": [
+          {
+            "id": "backup_console_content_0",
+            "name": "Backup Status Report",
+            "text": "BACKUP STATUS — Tue 07:30\nRTO: how long the restore takes. RPO: the last point you get back.\n\nNAS (on site): RTO about 5 hours. RPO Sunday 21:00, and only after R. Anand scans it: the attacker held domain admin while Monday's snapshots were taken.\nVENDOR CLOUD (EHR only): RTO about 18 hours. RPO Monday 20:00. Immutable, behind the vendor's own credentials.\nTAPE: RTO 3-5 days, as the catalogue was wiped. RPO Friday 23:00. Offline, so clean.\n\n⚠ Recommendation: Isolate the network before initiating any restore.",
+            "type": "notes",
+            "readable": true,
+            "takeable": false,
+            "observations": "Restore time and restore point for each backup source."
+          }
+        ]
+      }
+    },
+    "ehr_terminal": {
+      "status": 404,
+      "body": {
+        "error": "Container not found: ehr_terminal"
+      }
+    },
+    "it_security_office_pc_3": {
+      "status": 404,
+      "body": {
+        "error": "Container not found: it_security_office_pc_3"
+      }
+    },
+    "ward_monitoring_station": {
+      "status": 404,
+      "body": {
+        "error": "Container not found: ward_monitoring_station"
+      }
+    }
+  }
+}

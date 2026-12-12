@@ -1,0 +1,13 @@
+{
+  "frameSize": 128,
+  "visemes": [
+    "rest",
+    "teeth",
+    "round",
+    "small_open",
+    "medium_open",
+    "wide_open",
+    "blink"
+  ],
+  "source": "pixellab /animate-with-text-v3 talk frames (4 frames, bust as first and last), lower face pasted on the bust from row 24 down (nose kept): rest:hand cell (tools/pixellab_overrides/adaeze_okafor/visemes/cells/rest.png), teeth:hand cell (tools/pixellab_overrides/adaeze_okafor/visemes/cells/teeth.png), round:hand cell (tools/pixellab_overrides/adaeze_okafor/visemes/cells/round.png), small_open:hand cell (tools/pixellab_overrides/adaeze_okafor/visemes/cells/small_open.png), medium_open:hand cell (tools/pixellab_overrides/adaeze_okafor/visemes/cells/medium_open.png), wide_open:hand cell (tools/pixellab_overrides/adaeze_okafor/visemes/cells/wide_open.png), blink:hand cell (tools/pixellab_overrides/adaeze_okafor/visemes/cells/blink.png) | Cells made by PixelLab edit_image_pro_flash edits of adaeze_okafor's talk init (lips redrawn with an outline for rest, round and blink; teeth and small open from the earlier edit round; medium and wide open edited from teeth), with only the mouth box composited onto the init; the owner's picks, 29 Nov 2026, CA product trailer."
+}

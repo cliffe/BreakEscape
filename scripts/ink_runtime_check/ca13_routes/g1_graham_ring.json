@@ -1,0 +1,12 @@
+{
+  "mission": "ca13_ai_assistant",
+  "globals": { "kit_ep": "ca13", "kit_ca13_out": true, "kit_ca13_done": false },
+  "steps": [
+    { "note": "Graham's request: the ring choice reads 'can't reliably tell' and still lands" },
+    { "talk": "graham", "knot": "start" },
+    { "choices": { "has": ["can't reliably tell"] } },
+    { "talk": "graham", "picks": ["Ring Pennine"] },
+    { "said": ["Fair enough"] },
+    { "maxRun": 9 }
+  ]
+}

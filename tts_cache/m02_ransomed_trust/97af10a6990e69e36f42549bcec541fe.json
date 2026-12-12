@@ -1,0 +1,13 @@
+{
+  "key": "97af10a6990e69e36f42549bcec541fe",
+  "npc": "ward_nurse",
+  "text": "Drug rounds off the midnight printout. The printers went with everything else.",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:58:24Z"
+}

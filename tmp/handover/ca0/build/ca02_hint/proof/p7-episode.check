@@ -1,0 +1,4 @@
+check-bridge: tmp/handover/ca0/build/ca02_hint/proof/p7-episode.log
+eval assertions: 37, passed: 37, failed: 0, expected: 37
+  warn line 31: waitFor failed: page.evaluate: Execution context was destroyed, most likely because of a navigation.
+RESULT: PASS

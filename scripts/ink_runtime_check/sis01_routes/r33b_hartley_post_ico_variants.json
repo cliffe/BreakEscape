@@ -1,0 +1,27 @@
+{
+ "steps": [
+  {
+   "note": "Hartley after the ICO report: early, after isolation"
+  },
+  {
+   "set": {
+    "ico_notified": true,
+    "ico_notified_early": true
+   }
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "I'll let you get on"
+   ]
+  },
+  {
+   "said": [
+    "before the isolation"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

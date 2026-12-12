@@ -1,0 +1,34 @@
+/* The Wi-Fi panel (ca20 plan E1). Frame is the shared .device-frame; rows reuse the triage .tri-wifi-* look. */
+.minigame-container[data-minigame="wifi-panel"] > .minigame-header { display: none; }
+.minigame-container[data-minigame="wifi-panel"] > .minigame-game-container {
+    width: auto; height: auto; max-width: 100%; margin: 16px;
+    background: none; display: flex; justify-content: center; overflow: visible;
+}
+.wifi-panel.device-frame {
+    width: min(calc(100vw - 32px), 560px);
+    padding: var(--device-frame-gap);
+    font-family: 'VT323', monospace; font-size: 20px; line-height: 24px;
+}
+.wifi-panel * { border-radius: 0; font-style: normal; }
+.wifi-panel .wifi-panel-title { padding-right: 40px; }
+.wifi-panel .wifi-panel-title-text { margin: 0 0 8px; font-family: 'Press Start 2P', monospace; font-size: 12px; font-weight: 400; color: var(--device-palette-accent); }
+.wifi-panel-pane { max-height: 60vh; overflow-y: auto; }
+.wifi-panel-row { cursor: pointer; }
+/* Rows sit on the device palette, not the triage browser mock's white card: the triage look hard-codes
+   a white row and dark ink, and the panel's own text inherits the frame's light ink, which left the
+   name and signal label pale on white. Every colour here is a --device-palette-* token. */
+.wifi-panel .tri-wifi-row { background: var(--device-palette-button); border: 2px solid var(--device-palette-edge); color: var(--device-palette-text); }
+.wifi-panel .tri-wifi-ssid { color: var(--device-palette-text); }
+.wifi-panel .tri-wifi-secured, .wifi-panel .tri-wifi-open { color: var(--device-palette-text); }
+.wifi-panel .tri-wifi-signal { color: var(--device-palette-dim); }
+.wifi-panel .tri-wifi-note { color: var(--device-palette-dim); }
+.wifi-panel .tri-wifi-bar { background: var(--device-palette-face); border-color: var(--device-palette-edge); }
+.wifi-panel .tri-wifi-bar.on { background: var(--device-palette-info); border-color: var(--device-palette-info); }
+.wifi-panel-row:focus-visible { outline: 2px solid var(--device-palette-accent); outline-offset: 2px; }
+.wifi-panel-empty { color: var(--device-palette-dim); list-style: none; }
+.wifi-panel .wifi-panel-button {
+    display: block; margin: 12px auto 0; padding: 8px 14px;
+    font-family: 'Press Start 2P', monospace; font-size: 10px;
+    color: var(--device-palette-text); background: var(--device-palette-button);
+    border: 2px solid var(--device-palette-edge); cursor: pointer;
+}

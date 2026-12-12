@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "Same, other answer, library tamper known"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "pump_dose_error": true,
+    "bed2_seen_unwell": true,
+    "bed2_alarm_raised": true,
+    "drug_library_compromised": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "Someone tampered",
+    "get on"
+   ]
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "read her chart as twenty",
+    "Nothing. It just took it",
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "Next time, check the chart"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

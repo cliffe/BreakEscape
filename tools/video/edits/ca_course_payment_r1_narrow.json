@@ -1,0 +1,631 @@
+{
+ "mission": "ca_course_payment",
+ "theme": "ca",
+ "fps": 30,
+ "music": {
+  "track": "PeaceFolk/Guitar Motif.mp3",
+  "analysis": "guitar_motif_75.json",
+  "start": 19.758,
+  "length": 60.0,
+  "gain_db": -5,
+  "fade_in": 0,
+  "fade_out": 2.5,
+  "alternatives": [
+   "PeaceFolk/Quietly Cinematic.mp3 @27.183",
+   "PeaceFolk/Gently Decaying Again.mp3 @25.061"
+  ]
+ },
+ "beat": {
+  "bpm": 120,
+  "period": 0.5,
+  "offset": 0
+ },
+ "duck": {
+  "db": -10,
+  "attack": 0.12,
+  "release": 0.3
+ },
+ "audio": {
+  "fade_ms": 8,
+  "target_lufs": -14,
+  "true_peak": -1.5
+ },
+ "id": "ca_course_payment_r1_narrow",
+ "title": "Cyber Aware Payment fraud course trailer, draft r1 (9:16 and 1:1; 16:9 renders from ca_course_payment_r1.json)",
+ "script": {
+  "heading": "Payment fraud course trailer (draft r1)",
+  "owner_card": "none yet",
+  "brief": "See docs/video/scripts/ca_course_payment_trailer_script.md. Reuses ca01, ca04, ca07 takes; narrator VO throughout; integer pixel scales; draft for review rounds."
+ },
+ "length": 60.0,
+ "shots": [
+  {
+   "id": "hook",
+   "type": "gameplay",
+   "duration": 4.5,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "t01_gwen_hook.trimmed.mkv",
+    "in": 9.42,
+    "out": 13.92
+   },
+   "audio": {
+    "gain_db": 0,
+    "dialogue": true,
+    "duck_music": true
+   },
+   "seat": {
+    "seat": "full"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.7,
+     "cy": 0.5,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.7,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "dialogue": true,
+   "caption": {
+    "9:16": true,
+    "1:1": true
+   },
+   "lines": [
+    {
+     "start": 0.56,
+     "end": 4.44,
+     "speaker": "Gwen",
+     "text": "Heard you've been through the inbox. Some real traps in there lately."
+    }
+   ],
+   "spoiler": {
+    "reviewed": false,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA: spoilers not an issue (owner), no masks; reused from the episode trailer edit"
+   }
+  },
+  {
+   "preset": "ca-open",
+   "id": "open",
+   "join": {
+    "type": "seam"
+   },
+   "ca": {
+    "title": "Payment fraud",
+    "company": "Three episodes",
+    "stripe": "#6b4c9a"
+   },
+   "duration": 4.5
+  },
+  {
+   "id": "red_card",
+   "type": "card",
+   "style": "ca",
+   "chapter": "attack",
+   "duration": 3.0,
+   "join": {
+    "type": "cut"
+   },
+   "text": [
+    "You play the attacker"
+   ],
+   "spoiler": {
+    "reviewed": false,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA: spoilers not an issue (owner), no masks; reused from the episode trailer edit"
+   }
+  },
+  {
+   "id": "att_invoice",
+   "type": "gameplay",
+   "duration": 4.0,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "t02_attack_run.trimmed.mkv",
+    "in": 20.5,
+    "out": 24.5
+   },
+   "audio": {
+    "gain_db": -6
+   },
+   "seat": {
+    "seat": "attack",
+    "chip": "INVOICE FRAUD",
+    "stripe": "#6b4c9a"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.27,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "framing_note": "ca01 has no narrow take: 9:16 and 1:1 are placeholders at scale 1 (panel 960 px wide, text about 11 px). Retake narrow.",
+   "spoiler": {
+    "reviewed": false,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA: spoilers not an issue (owner), no masks; reused from the episode trailer edit"
+   }
+  },
+  {
+   "id": "att_pa",
+   "type": "gameplay",
+   "duration": 4.0,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "t02n_attack_run.trimmed.mkv",
+    "in": 19.4,
+    "out": 23.4
+   },
+   "audio": {
+    "gain_db": -6
+   },
+   "seat": {
+    "seat": "attack",
+    "chip": "EXECUTIVE FRAUD",
+    "stripe": "#6b4c9a"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.27,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.501042,
+     "cy": 0.5,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.501042,
+     "cy": 0.27,
+     "zoom": 2
+    }
+   },
+   "spoiler": {
+    "reviewed": false,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA: spoilers not an issue (owner), no masks; reused from the episode trailer edit"
+   }
+  },
+  {
+   "id": "att_voice",
+   "type": "gameplay",
+   "duration": 4.0,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "t02d_attack_reply_narrow.trimmed.mkv",
+    "in": 29.447,
+    "out": 33.447
+   },
+   "audio": {
+    "gain_db": -6
+   },
+   "seat": {
+    "seat": "attack",
+    "chip": "CLONED VOICE",
+    "stripe": "#6b4c9a"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.26852,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.46296,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.26852,
+     "zoom": 2
+    }
+   },
+   "spoiler": {
+    "reviewed": false,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA: spoilers not an issue (owner), no masks; reused from the episode trailer edit"
+   }
+  },
+  {
+   "id": "blue_card",
+   "type": "card",
+   "style": "ca",
+   "chapter": "defend",
+   "duration": 2.5,
+   "join": {
+    "type": "seam"
+   },
+   "text": [
+    "Now you defend"
+   ],
+   "spoiler": {
+    "reviewed": false,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA: spoilers not an issue (owner), no masks; reused from the episode trailer edit"
+   }
+  },
+  {
+   "id": "def_invoice",
+   "type": "gameplay",
+   "duration": 4.0,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "t04_payments_inbox.trimmed.mkv",
+    "in": 7.0,
+    "out": 11.0
+   },
+   "audio": {
+    "gain_db": -6
+   },
+   "seat": {
+    "seat": "defend",
+    "chip": "INVOICE FRAUD",
+    "stripe": "#6b4c9a"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.33,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "framing_note": "ca01 has no narrow take: 9:16 and 1:1 are placeholders. Retake narrow.",
+   "spoiler": {
+    "reviewed": false,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA: spoilers not an issue (owner), no masks; reused from the episode trailer edit"
+   }
+  },
+  {
+   "id": "def_pa",
+   "type": "gameplay",
+   "duration": 4.0,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "t04n_pa_inbox.B.trimmed.mkv",
+    "in": 3.2,
+    "out": 7.2
+   },
+   "audio": {
+    "gain_db": -6
+   },
+   "seat": {
+    "seat": "defend",
+    "chip": "EXECUTIVE FRAUD",
+    "stripe": "#6b4c9a"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.27,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.27,
+     "zoom": 1
+    }
+   },
+   "spoiler": {
+    "reviewed": false,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA: spoilers not an issue (owner), no masks; reused from the episode trailer edit"
+   }
+  },
+  {
+   "id": "def_voice",
+   "type": "gameplay",
+   "duration": 5.0,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "t05d_cloned_play_narrow.trimmed.mkv",
+    "in": 12.183,
+    "out": 17.183
+   },
+   "audio": {
+    "gain_db": 0,
+    "dialogue": true,
+    "duck_music": true
+   },
+   "seat": {
+    "seat": "defend",
+    "chip": "HIS VOICE, COPIED",
+    "stripe": "#6b4c9a"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.501042,
+     "cy": 0.509259,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.501042,
+     "cy": 0.509259,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.501042,
+     "cy": 0.509259,
+     "zoom": 2
+    }
+   },
+   "dialogue": true,
+   "lines": [
+    {
+     "start": 0.2,
+     "end": 4.55,
+     "text": "I'm on a borrowed phone, mine's died, so don't bother trying my mobile."
+    }
+   ],
+   "spoiler": {
+    "reviewed": false,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA: spoilers not an issue (owner), no masks; reused from the episode trailer edit"
+   }
+  },
+  {
+   "id": "check_card",
+   "type": "card",
+   "style": "ca",
+   "duration": 5.0,
+   "join": {
+    "type": "seam"
+   },
+   "text": [
+    "Finance check"
+   ],
+   "body": [
+    "A few questions before,\na matching set after."
+   ],
+   "reveal": {
+    "at": [
+     1.0
+    ]
+   },
+   "spoiler": {
+    "reviewed": false,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA: spoilers not an issue (owner), no masks; reused from the episode trailer edit"
+   }
+  },
+  {
+   "id": "habit_card",
+   "type": "card",
+   "style": "ca",
+   "duration": 6.0,
+   "join": {
+    "type": "seam"
+   },
+   "text": [
+    "The habit"
+   ],
+   "body": [
+    "Before you pay, or change\nanyone's bank details, ring\na number you already hold.\nNever use the one in the\nmessage, however senior\nit sounds."
+   ],
+   "reveal": {
+    "at": [
+     0.5
+    ]
+   },
+   "lesson": true,
+   "spoiler": {
+    "reviewed": false,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA: spoilers not an issue (owner), no masks; reused from the episode trailer edit"
+   }
+  },
+  {
+   "preset": "ca-close",
+   "id": "close",
+   "join": {
+    "type": "seam"
+   },
+   "ca": {
+    "name": "Payment fraud",
+    "hacktivity": "Hacktivity",
+    "cta": "Learn on Hacktivity.co.uk",
+    "wordmark": [
+     "HACKTIVITY",
+     "CYBER AWARE"
+    ],
+    "layout": {
+     "1:1": {
+      "mark_y": 0.14
+     }
+    },
+    "only": [
+     "The only security awareness",
+     "training where you play",
+     "the attacker first."
+    ],
+    "stages": {
+     "split": 5.6
+    },
+    "tagline": "Play the attack · Learn to stop it",
+    "timing": {
+     "slide_end": 0.4,
+     "shrink_end": 0.8,
+     "text": 0.8,
+     "url": 0.9,
+     "tag": 1.0
+    }
+   },
+   "duration": 9.5
+  }
+ ],
+ "vo": [
+  {
+   "id": "c1",
+   "start": 4.7,
+   "end": 8.69,
+   "text": "Three ways to trick someone into paying.",
+   "caption": "Three ways to trick\nsomeone into paying."
+  },
+  {
+   "id": "v2",
+   "start": 9.2,
+   "end": 11.6,
+   "text": "First, you play the attacker.",
+   "onCard": "hide",
+   "file": "/home/cliffe/video-takes-local/ca01/vo_v2/trim/v2.mp3",
+   "caption": "First, you play\nthe attacker."
+  },
+  {
+   "id": "a1",
+   "start": 12.2,
+   "end": 15.05,
+   "text": "Send the fake invoice yourself.",
+   "caption": "Send the fake\ninvoice yourself."
+  },
+  {
+   "id": "a2",
+   "start": 16.2,
+   "end": 19.62,
+   "text": "Email her assistant as the boss.",
+   "caption": "Email her assistant\nas the boss."
+  },
+  {
+   "id": "a3",
+   "start": 20.2,
+   "end": 22.48,
+   "text": "Back up the cloned call.",
+   "caption": "Back up the\ncloned call."
+  },
+  {
+   "id": "b1",
+   "start": 24.2,
+   "end": 25.91,
+   "text": "Now you defend.",
+   "onCard": "hide"
+  },
+  {
+   "id": "d1",
+   "start": 26.7,
+   "end": 29.55,
+   "text": "Spot the fake bank change.",
+   "caption": "Spot the fake\nbank change."
+  },
+  {
+   "id": "d2",
+   "start": 30.7,
+   "end": 34.12,
+   "text": "Urgent, from the boss? Check first.",
+   "caption": "Urgent, from the boss?\nCheck first."
+  },
+  {
+   "id": "k1",
+   "start": 39.7,
+   "end": 43.69,
+   "text": "Answer a few questions before, and after.",
+   "caption": "Answer a few questions\nbefore, and after."
+  },
+  {
+   "id": "h1",
+   "start": 45.0,
+   "end": 48.42,
+   "text": "Ring a number you already hold.",
+   "caption": "Ring a number you\nalready hold."
+  },
+  {
+   "id": "only",
+   "start": 51.3,
+   "end": 56.052,
+   "text": "The only security awareness training where you play the attacker first.",
+   "onCard": "hide",
+   "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
+   "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3"
+  },
+  {
+   "id": "cta",
+   "start": 56.4,
+   "end": 59.448,
+   "text": "Learn on Hacktivity.co.uk.",
+   "onCard": "hide",
+   "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3"
+  }
+ ]
+}

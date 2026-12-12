@@ -1,0 +1,79 @@
+{
+ "p4_seed": {
+  "loaded": true,
+  "scKeys": [
+   "type",
+   "connections",
+   "locked",
+   "lockType",
+   "difficulty",
+   "door_sign",
+   "keyPins",
+   "lockedHint",
+   "lighting",
+   "hasPresentNpc"
+  ],
+  "cell": {
+   "x": 1124,
+   "y": -252
+  }
+ },
+ "grey2_chairs": [
+  {
+   "i": 0,
+   "k": "chair-grey-2-rotate1",
+   "x": 1098,
+   "y": -297
+  }
+ ],
+ "grey2_order": [
+  "south",
+  "south-west",
+  "west",
+  "north-west",
+  "north",
+  "north-east",
+  "east",
+  "south-east"
+ ],
+ "grey2_facing_files": [
+  "tmp/handover/seat-chairs/live/grey2_chair_south.png",
+  "tmp/handover/seat-chairs/live/grey2_chair_south-west.png",
+  "tmp/handover/seat-chairs/live/grey2_chair_west.png",
+  "tmp/handover/seat-chairs/live/grey2_chair_north-west.png",
+  "tmp/handover/seat-chairs/live/grey2_chair_north.png",
+  "tmp/handover/seat-chairs/live/grey2_chair_north-east.png",
+  "tmp/handover/seat-chairs/live/grey2_chair_east.png",
+  "tmp/handover/seat-chairs/live/grey2_chair_south-east.png"
+ ],
+ "grey2_seated": [
+  {
+   "wanted": "south",
+   "seatedOk": true,
+   "tries": 1,
+   "st": {
+    "seated": true,
+    "pose": "sit",
+    "dir": "down",
+    "chairFacing": "south",
+    "tex": "chair-grey-2-rotate1"
+   },
+   "file": "tmp/handover/seat-chairs/live/grey2_seated_south.png"
+  },
+  {
+   "wanted": "north",
+   "seatedOk": true,
+   "tries": 1,
+   "st": {
+    "seated": true,
+    "pose": "sit",
+    "dir": "up",
+    "chairFacing": "north",
+    "tex": "chair-grey-2-rotate5"
+   },
+   "file": "tmp/handover/seat-chairs/live/grey2_seated_north.png"
+  }
+ ],
+ "errs": [],
+ "phase": "facings"
+}

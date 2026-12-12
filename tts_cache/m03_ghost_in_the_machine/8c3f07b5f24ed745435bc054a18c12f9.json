@@ -1,0 +1,13 @@
+{
+  "key": "8c3f07b5f24ed745435bc054a18c12f9",
+  "npc": "narrator",
+  "text": "She's already through the door.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T05:47:37Z"
+}

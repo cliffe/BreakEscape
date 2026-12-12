@@ -1,0 +1,14 @@
+{
+  "key": "7637e0553cddfaa418c9413190c86c37",
+  "npc": "ded_l_handler",
+  "text": "The tide's coming in slowly on its own. At high water the rite calls up Dagon. Every wrong name brings the tide in fast.",
+  "delivery": "slow, dry",
+  "voice": "Charon",
+  "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T20:52:47Z"
+}

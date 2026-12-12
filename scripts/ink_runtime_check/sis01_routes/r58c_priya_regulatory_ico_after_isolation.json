@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "Debrief regulatory: c_ico_after_isolation"
+  },
+  {
+   "set": {
+    "ico_notified": true,
+    "network_isolated": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "enough to send"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

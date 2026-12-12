@@ -1,0 +1,21 @@
+{
+  "key": "096be97263ff1c365dc581bce59deb35",
+  "npc": "ghost",
+  "text": "Took you longer than I'd allowed for.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T06:21:31Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/096be97263ff1c365dc581bce59deb35.mp3",
+    "clean_md5": "170f95d5e1b94c42c5d10935876bfd80",
+    "baked_md5": "314c707dc0af8cca69bd6ea35b2c236c",
+    "baked": "2026-12-07"
+  }
+}

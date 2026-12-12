@@ -1,0 +1,76 @@
+{
+ "_comment": "R1205 m6/n2: plant named 'leafy plant in the corner, past the tables' (no window in the cafe art; 'east corner' was ambiguous beside the Tall plant)",
+ "steps": [
+  {
+   "talk": "zainab",
+   "knot": "set_trap",
+   "picks": [
+    "Which plant",
+    "On it."
+   ]
+  },
+  {
+   "said": [
+    "Before we're you",
+    "copies a Wi-Fi name",
+    "Scan first",
+    "leafy plant in the corner, past the tables"
+   ],
+   "notSaid": [
+    "Welcome to Tarrowby"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_trap_given": true
+   }
+  },
+  {
+   "note": "re-talk mid-trap: a reopen at the hub reaches trap_again"
+  },
+  {
+   "talk": "zainab",
+   "picks": [
+    "On it."
+   ]
+  },
+  {
+   "said": [
+    "leafy plant in the corner, past the tables"
+   ],
+   "notSaid": [
+    "Welcome to Tarrowby"
+   ]
+  },
+  {
+   "note": "reasoning: the same name"
+  },
+  {
+   "talk": "zainab",
+   "knot": "trap_reasoning",
+   "picks": [
+    "The same name.",
+    "Back to the kiosk."
+   ]
+  },
+  {
+   "said": [
+    "Same name, letter for letter",
+    "Stronger signal",
+    "asked for more than a caf\u00e9",
+    "Tomorrow you're the customer"
+   ],
+   "notSaid": [
+    "Welcome to Tarrowby"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_trap_done": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

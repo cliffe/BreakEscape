@@ -1,0 +1,53 @@
+{
+  "scenario": "test_social_deduction_b",
+  "start_room": "b_office",
+  "nodes": [
+    {
+      "id": "door_b_server",
+      "label": "Server room<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "b_server",
+      "label": "Server room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_hr_cabinet",
+      "label": "HR cabinet<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "b_office",
+      "label": "Night office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "b_kitchen",
+      "label": "Kitchen",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_b_server",
+      "to": "b_server",
+      "soft": false
+    },
+    {
+      "from": "b_office",
+      "to": "lock_hr_cabinet",
+      "soft": false
+    },
+    {
+      "from": "b_office",
+      "to": "b_kitchen",
+      "soft": false
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "globals": { "kp_creds_captured": true, "kp_signed_in": true, "kp_usb_foothold": true, "kp_store_picked": true, "kp_badge_tailgated": true },
+  "steps": [
+    { "note": "A player with the core only: the scorecard's no-extras line, then a working hub" },
+    { "talk": "debrief", "picks": ["Walk me through it"] },
+    { "said": ["No side-findings beyond the core today", "Pick what you want to go through"], "notSaid": ["a few extras", "a fair few extras", "nearly everything else"] },
+    { "choices": { "has": ["passwords and the screens", "dropped devices", "records door", "cupboard, the controller", "What goes in the fixes", "That's everything. File it."], "lacks": ["The drop box.", "fake staff Wi-Fi", "Paper, people"], "last": "File it", "count": 6 } },
+    { "tasks": { "closing_debrief": false } },
+    { "expect": { "engagement_closed": false } },
+
+    { "note": "Credentials topic: lesson first, then the hub reopens with the exit" },
+    { "talk": "debrief", "picks": ["passwords and the screens"] },
+    { "said": ["A screen lock is no defence against a keylogger", "Melanie, at the next desk, never locks hers", "Using the password is what the client remembers"], "notSaid": ["You clipped it on behind Chris's machine", "look who it landed on"] },
+    { "choices": { "has": ["dropped devices", "File it"], "last": "File it", "count": 6 } },
+    { "tasks": { "closing_debrief": false } },
+    { "expect": { "engagement_closed": false } },
+
+    { "note": "Devices topic, then the hub again" },
+    { "talk": "debrief", "picks": ["dropped devices"] },
+    { "said": ["Curiosity is the payload", "Device control on the endpoints"], "notSaid": ["Sofia found it and plugged it in"] },
+    { "choices": { "has": ["passwords and the screens", "File it"], "last": "File it", "count": 6 } },
+    { "tasks": { "closing_debrief": false } },
+
+    { "note": "A topic heard twice is still there (sticky) and the hub still reopens" },
+    { "talk": "debrief", "picks": ["passwords and the screens"] },
+    { "choices": { "has": ["passwords and the screens", "File it"], "last": "File it", "count": 6 } },
+
+    { "note": "The fixes topic, then the exit" },
+    { "talk": "debrief", "picks": ["What goes in the fixes"] },
+    { "said": ["Mostly three habits", "one morning's picture"] },
+    { "choices": { "last": "File it", "count": 6 } },
+    { "tasks": { "closing_debrief": false } },
+    { "expect": { "engagement_closed": false } },
+
+    { "talk": "debrief", "picks": ["File it"] },
+    { "said": ["look who it landed on", "The fixes go in whether you proved each one", "one badge one person", "I'll file it with no names in", "and you kept it clean", "Today was easy", "nobody challenged you", "a receptionist rings the host"], "notSaid": ["Melanie too, the third of them", "lifted a deed-box lid", "left every lid shut"] },
+    { "tasks": { "closing_debrief": true } },
+    { "expect": { "engagement_closed": true } },
+    { "maxRun": 9 }
+  ]
+}

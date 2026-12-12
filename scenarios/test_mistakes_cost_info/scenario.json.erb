@@ -1,0 +1,1206 @@
+<%# test_mistakes_cost_info: focused fixture for the hearsay engine (mistakes-cost plan slice B). Two suspects, five cells, two hearsay items (one true, one false) and the terrace cell that contradicts the false one. Not a mission. %>
+{
+  "scenario_brief": "Two people signed in to the hall last night and one of them took the ledger. A thief is anyone who was in the hall and has a wave tattoo. Not everything you are told is true: what people say stays in pencil until a record backs it up. Name the wrong person and the thief walks. Make the call by telling the person you have made it.",
+  "show_scenario_brief": "once",
+  "startRoom": "mci_hall",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Inspector",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "disableAttacks": true,
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Algenib",
+      "style": "Dry British narrator.",
+      "language": "en-GB"
+    }
+  },
+  "globalVariables": {
+    "se_intel_mci_hs_ada_tattoo": false,
+    "se_intel_mci_hs_ben_hall": false,
+    "deduction_closed": false,
+    "deduction_verdict_mci_ada": "",
+    "deduction_outcome_mci_ada": "",
+    "deduction_decidable_mci_ada": false,
+    "deduction_verdict_mci_ben": "",
+    "deduction_outcome_mci_ben": "",
+    "deduction_decidable_mci_ben": false,
+    "deduction_solved": false,
+    "deduction_wrong_calls": 0,
+    "deduction_missed": 0,
+    "se_intel_mci_ada_where": false,
+    "se_intel_mci_ben_where": false,
+    "se_intel_mci_ada_sign_1": false,
+    "se_intel_mci_ben_sign_1": false,
+    "se_intel_mci_ada_sign_2": false,
+    "se_intel_mci_ben_sign_2": false,
+    "se_intel_mci_ada_sign_3": false,
+    "se_intel_mci_ben_scar": false,
+    "se_intel_mci_lead_ben_scar": false,
+    "se_intel_mci_lead_ada_register": false,
+    "mci_ada_influence": 0,
+    "mci_ada_latched": "",
+    "mci_ada_wary": false,
+    "mci_ada_cold": false,
+    "mci_ada_burned": false,
+    "mci_ada_recovered": false,
+    "mci_ada_cascade_heard": false,
+    "mci_ada_lure": "",
+    "mci_ada_caught_n": 0,
+    "mci_ada_caught_at": 0,
+    "mci_ada_lockout_until": 0,
+    "mci_ada_lockout_channel": "",
+    "mci_ada_refused": false,
+    "mci_ada_press": false,
+    "mci_ben_influence": 0,
+    "mci_ben_latched": "",
+    "mci_ben_wary": false,
+    "mci_ben_cold": false,
+    "mci_ben_burned": false,
+    "mci_ben_recovered": false,
+    "mci_ben_cascade_heard": false,
+    "mci_ben_lure": "",
+    "mci_ben_caught_n": 0,
+    "mci_ben_caught_at": 0,
+    "mci_ben_lockout_until": 0,
+    "mci_ben_lockout_channel": "",
+    "mci_ben_refused": false,
+    "mci_ben_press": false,
+    "mci_gwen_influence": 0,
+    "mci_gwen_latched": "",
+    "mci_gwen_wary": false,
+    "mci_gwen_cold": false,
+    "mci_gwen_burned": false,
+    "mci_gwen_recovered": false,
+    "mci_gwen_cascade_heard": false,
+    "mci_gwen_lure": "",
+    "mci_gwen_caught_n": 0,
+    "mci_gwen_caught_at": 0,
+    "mci_gwen_lockout_until": 0,
+    "mci_gwen_lockout_channel": "",
+    "mci_gwen_refused": false,
+    "mci_gwen_press": false
+  },
+  "objectives": [
+    {
+      "aimId": "mci_case",
+      "title": "Who took the ledger",
+      "description": "Find out who fits the profile, then make the call on the case file.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "concludeRequires": {},
+      "conclusionScreen": {
+        "type": "success",
+        "title": "Case closed",
+        "body": "The debrief has the details."
+      },
+      "tasks": [
+        {
+          "taskId": "mci_case_solved",
+          "title": "Name the culprit, and only them",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "mci_case_closed",
+          "title": "Make the call",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "mci_hall": {
+      "type": "room_meeting",
+      "door_sign": "Hall",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "mci_ada",
+          "displayName": "Ada Quill",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 6
+          },
+          "spriteSheet": "lorna_easton",
+          "spriteTalk": "assets/characters/lorna_easton_talk.png",
+          "spriteVisemes": "assets/characters/lorna_easton_visemes.png",
+          "storyPath": "scenarios/test_mistakes_cost_info/ink/mci_people.json",
+          "currentKnot": "ada",
+          "needsRooms": ["mci_hall"],
+          "needs": {},
+          "interests": { "mci_ada_papers": { "weight": 4, "noticeRooms": ["mci_hall"] } }
+        },
+        {
+          "id": "mci_ben",
+          "displayName": "Ben Rowe",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 6
+          },
+          "spriteSheet": "julian_sallow",
+          "spriteTalk": "assets/characters/julian_sallow_talk.png",
+          "spriteVisemes": "assets/characters/julian_sallow_visemes.png",
+          "storyPath": "scenarios/test_mistakes_cost_info/ink/mci_people.json",
+          "currentKnot": "ben",
+          "needsRooms": ["mci_hall"],
+          "needs": {},
+          "interests": { "mci_ben_papers": { "weight": 4, "noticeRooms": ["mci_hall"] } }
+        },
+        {
+          "id": "mci_gwen",
+          "displayName": "Gwen Pritchard",
+          "npcType": "person",
+          "position": { "x": 1.5, "y": 6 },
+          "spriteSheet": "gwen_pritchard",
+          "spriteTalk": "assets/characters/gwen_pritchard_talk.png",
+          "spriteVisemes": "assets/characters/gwen_pritchard_visemes.png",
+          "storyPath": "scenarios/test_mistakes_cost_info/ink/mci_gwen.json",
+          "currentKnot": "gwen"
+        }
+      ],
+      "objects": [
+        {
+          "type": "case-file",
+          "id": "mci_case_file",
+          "name": "Case file",
+          "takeable": false,
+          "observations": "Your notes on Ada and Ben. Make the call here.",
+          "position": {
+            "x": 5,
+            "y": 3.5
+          },
+          "minigameData": {
+            "mode": "deduction"
+          }
+        },
+        {
+          "type": "notes",
+          "id": "mci_register",
+          "name": "Hall register",
+          "takeable": false,
+          "readable": false,
+          "observations": "The hall register: Ada Quill signed in at seven and was still in the hall at midnight.",
+          "routeFacts": ["mci_ada_where"],
+          "position": {
+            "x": 2,
+            "y": 2.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Hall register",
+              "display": "panel",
+              "message": "The hall register: Ada Quill signed in at seven and was still in the hall at midnight."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "mci_ada_where"
+              ],
+              "place": "the hall register"
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "mci_camera",
+          "name": "Terrace camera",
+          "takeable": false,
+          "readable": false,
+          "observations": "The terrace camera log: Ben Rowe on the terrace from eight until close.",
+          "routeFacts": ["mci_ben_where"],
+          "position": {
+            "x": 8,
+            "y": 2.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Terrace camera",
+              "display": "panel",
+              "message": "The terrace camera log: Ben Rowe on the terrace from eight until close."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "mci_ben_where"
+              ],
+              "place": "the terrace camera"
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "mci_photo",
+          "name": "Staff photo",
+          "takeable": false,
+          "readable": false,
+          "observations": "The staff photo: a wave tattoo on Ada Quill's wrist.",
+          "routeFacts": ["mci_ada_sign_1", "mci_lead_ben_scar"],
+          "position": {
+            "x": 3.5,
+            "y": 2.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Staff photo",
+              "display": "panel",
+              "message": "The staff photo: a wave tattoo on Ada Quill's wrist."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "mci_ada_sign_1",
+                "mci_lead_ben_scar"
+              ],
+              "place": "the staff photo"
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "mci_lockers",
+          "name": "Locker list",
+          "takeable": false,
+          "readable": false,
+          "observations": "The locker list: a signet ring under Ada Quill, a hip flask and a ledger book under Ben Rowe.",
+          "position": {
+            "x": 6.5,
+            "y": 2.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Locker list",
+              "display": "panel",
+              "message": "The locker list: a signet ring under Ada Quill, a hip flask and a ledger book under Ben Rowe."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "mci_ada_sign_2",
+                "mci_ada_sign_3",
+                "mci_ben_sign_1",
+                "mci_ben_sign_2"
+              ],
+              "place": "the locker list"
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "mci_duty_roster",
+          "name": "Duty roster",
+          "takeable": false,
+          "readable": false,
+          "observations": "The duty roster: Ada Quill's hall shift runs to midnight, and someone has pencilled a note about her wrist beside it.",
+          "routeFacts": ["mci_ada_where", "mci_hs_ada_tattoo"],
+          "_why": "Test fixture for the slice J route-held line: one cell (the hall register) and one non-cell hearsay fact (asking Ben about Ada) are earned by separate real actions. The roster shows its normal text while either is missing and the held line once both are held, with no reload.",
+          "position": {
+            "x": 5,
+            "y": 2.5
+          }
+        },
+        {
+          "type": "notes",
+          "id": "mci_scar_note",
+          "name": "Cloakroom note",
+          "takeable": false,
+          "readable": false,
+          "observations": "A cloakroom note: the locker keys are listed here, one brass key under Ada Quill.",
+          "routeFacts": ["mci_ada_sign_3"],
+          "_why": "Test fixture for MCI J2 R1 B1: mci_ada_sign_3 has two routes (the locker list and this note) and a fade closes both (closedBy deduction_faded_mci_ada_sign_3). So a tamper that fades mci_ada_sign_3 destroys the cell and this note reads as destroyed, while the hall register (mci_ada_where, a second open route) never does.",
+          "position": {
+            "x": 3,
+            "y": 4.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Cloakroom note",
+              "display": "panel",
+              "message": "A cloakroom note: the locker keys are listed here, one brass key under Ada Quill."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "mci_ada_sign_3"
+              ],
+              "place": "the cloakroom note"
+            }
+          ]
+        },
+        {
+          "type": "laptop",
+          "id": "mci_locked_laptop",
+          "name": "Hall laptop",
+          "takeable": false,
+          "observations": "The hall laptop. Its sign-in log may show where people were.",
+          "routeFacts": ["mci_ada_where"],
+          "_why": "Test fixture for MCI J2: a password-locked route object. It is a real route for mci_ada_where (the cell's second route, a trigger on the sign-in log inside it, with the hall register). The lock screen shows the preview, the held line once the hall register is read (mci_ada_where held), and, because the register route has no fade, never the faded line for that cell. The faded line is shown by mci_scar_note instead (cell mci_ada_sign_3, every route closed by its fade). Password: Hallnight1.",
+          "sprite": "laptop1",
+          "locked": true,
+          "lockType": "password",
+          "requires": "Hallnight1",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "mci_laptop_log",
+              "name": "Sign-in log",
+              "takeable": true,
+              "readable": true,
+              "text": "Hall laptop sign-in log: A. Quill, 19:02, hall desk. Never logged out."
+            }
+          ],
+          "position": {
+            "x": 7,
+            "y": 4.5
+          }
+        },
+        {
+          "type": "laptop",
+          "id": "mci_locked_cloak_laptop",
+          "name": "Cloakroom laptop",
+          "takeable": false,
+          "observations": "The cloakroom laptop. Its locker spreadsheet may show who holds which key.",
+          "routeFacts": ["mci_ada_sign_3"],
+          "_why": "Test fixture for MCI J3: a password-locked route object whose only cell (mci_ada_sign_3) a fade destroys, so the open lock screen can be proved to change from the preview to the faded line live, with no reopen. A third route of that cell, closed by the same fade. Password: Cloaknight1.",
+          "sprite": "laptop1",
+          "locked": true,
+          "lockType": "password",
+          "requires": "Cloaknight1",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "mci_cloak_sheet",
+              "name": "Locker spreadsheet",
+              "takeable": true,
+              "readable": true,
+              "text": "Cloakroom locker spreadsheet: brass key, locker 4, A. Quill."
+            }
+          ],
+          "position": {
+            "x": 8,
+            "y": 5.6
+          }
+        },
+        {
+          "type": "pc",
+          "id": "mci_signin_pc",
+          "name": "Cloakroom sign-in PC",
+          "takeable": false,
+          "observations": "The cloakroom sign-in PC. Its login log may show who holds which key.",
+          "routeFacts": ["mci_ada_sign_3"],
+          "_why": "Test fixture for MCI J3 R1: a login (sign-in) route object on the same cell as the cloakroom laptop, so the sign-in screen can be proved to change live to the faded line, and to keep it after the screen is rebuilt.",
+          "sprite": "pc4",
+          "locked": true,
+          "lockType": "login",
+          "access": {
+            "people": ["mci_ada"]
+          },
+          "position": {
+            "x": 5,
+            "y": 5.6
+          }
+        },
+        {
+          "type": "ops_log_terminal",
+          "id": "mci_ops_log",
+          "name": "Cloakroom door log",
+          "sprite": "m09_door_controller1",
+          "takeable": false,
+          "observations": "The cloakroom door log. It may show who held which key.",
+          "routeFacts": ["mci_ada_sign_3"],
+          "_why": "Test fixture for MCI J3 R1: an ops-log route object on the same cell as the cloakroom laptop, so the ops-log screen can be proved to change live to the faded line.",
+          "position": {
+            "x": 2.5,
+            "y": 5.6
+          },
+          "minigameData": {
+            "logSource": "door_controller",
+            "anomaly": {"rowId": "s3"},
+            "flagActionLabel": "Flag it",
+            "instructionText": "Select the row that does not fit, press Flag it, then press CONFIRM.",
+            "flagCue": true,
+            "flagActions": [
+              {
+                "type": "set_global",
+                "key": "mci_ops_log_done",
+                "value": true
+              }
+            ]
+          }
+        },
+        {
+          "type": "checklist",
+          "id": "lodge_lv_mci_ada_1",
+          "name": "Ada's running order",
+          "sprite": "checklist",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "mci_ada_papers",
+          "observations": "Ada's running order. It belongs on the hall table.",
+          "position": {
+            "x": 4.2,
+            "y": 4.2
+          }
+        },
+        {
+          "type": "checklist",
+          "id": "lodge_lv_mci_ada_2",
+          "name": "Ada's seating plan",
+          "sprite": "checklist",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "mci_ada_papers",
+          "observations": "Ada's seating plan. It belongs on the hall table.",
+          "position": {
+            "x": 4.8,
+            "y": 4.2
+          }
+        },
+        {
+          "type": "checklist",
+          "id": "lodge_lv_mci_ben_1",
+          "name": "Ben's ledger slip",
+          "sprite": "checklist",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "mci_ben_papers",
+          "observations": "Ben's ledger slip. It belongs on the hall table.",
+          "position": {
+            "x": 6.0,
+            "y": 4.2
+          }
+        },
+        {
+          "type": "checklist",
+          "id": "mci_gwen_item_1",
+          "name": "Gwen's cloakroom ticket",
+          "sprite": "checklist",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "mci_gwen_item",
+          "observations": "A cloakroom ticket for the lost property box.",
+          "position": {
+            "x": 5.4,
+            "y": 4.6
+          }
+        },
+        {
+          "type": "table",
+          "id": "mci_table",
+          "name": "Hall table",
+          "takeable": false,
+          "position": {
+            "x": 5,
+            "y": 5.6
+          },
+          "observations": "The hall table. The members' papers belong here.",
+          "sprite": "sideboard1",
+          "affordance": {
+            "accepts": [
+              "mci_ada_papers",
+              "mci_ben_papers"
+            ],
+            "useSeconds": 6,
+            "useFrom": {
+              "dx": 0,
+              "dy": -0.5
+            }
+          }
+        },
+        {
+          "type": "notes",
+          "id": "mci_lost_property",
+          "name": "Lost property box",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 1.5,
+            "y": 4.5
+          },
+          "observations": "The lost property box. Things left in the hall go in here.",
+          "sprite": "lodge_lost_property1",
+          "receptacle": {
+            "label": "the lost property box",
+            "accepts": [
+              "mci_gwen_item"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "gameClock": { "start": "Fri 21:30", "rate": 1 },
+  "logSources": {
+    "door_controller": {
+      "title": "Door controller",
+      "events": ["badge_swipe"],
+      "where": { "rooms": ["mci_hall"] },
+      "seedRows": [
+        { "id": "s1", "at": "21:02", "event": "badge_swipe", "as": "mci_ada", "where": { "kind": "door", "id": "mci_hall" }, "result": "ok" },
+        { "id": "s2", "at": "21:05", "event": "badge_swipe", "where": { "kind": "door", "id": "mci_hall" }, "result": "ok" },
+        { "id": "s3", "at": "21:09", "event": "badge_swipe", "where": { "kind": "door", "id": "mci_hall" }, "result": "ok" }
+      ]
+    }
+  },
+  "triggers": [
+    {
+      "id": "t_mci_cloak_sheet", "on": "item_picked_up:notes", "where": { "itemId": "mci_cloak_sheet" }, "once": true,
+      "condition": "!globalVars.deduction_faded_mci_ada_sign_3",
+      "_why": "MCI J3: the cloakroom laptop is a third route for mci_ada_sign_3, through the spreadsheet inside it (behind the password).",
+      "actions": [ { "type": "grant_fact", "fact": "mci_ada_sign_3" } ]
+    },
+    {
+      "id": "t_mci_laptop_log", "on": "item_picked_up:notes", "where": { "itemId": "mci_laptop_log" }, "once": true,
+      "_why": "MCI J2 R1 m6: the hall laptop is a real route for mci_ada_where, through the sign-in log inside it (behind the password).",
+      "actions": [ { "type": "grant_fact", "fact": "mci_ada_where" } ]
+    },
+    {
+      "id": "t_mci_press_ada", "on": "global_variable_changed:mci_ada_press", "where": { "value": true }, "once": false,
+      "_why": "A failed push on Ada: -25, counted once inside 60 s, at most twice, never more than one stage.",
+      "actions": [ { "type": "influence", "npc": "mci_ada", "delta": -25, "reason": "press", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_mci_press_ben", "on": "global_variable_changed:mci_ben_press", "where": { "value": true }, "once": false,
+      "actions": [ { "type": "influence", "npc": "mci_ben", "delta": -25, "reason": "press", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_mci_press_gwen", "on": "global_variable_changed:mci_gwen_press", "where": { "value": true }, "once": false,
+      "actions": [ { "type": "influence", "npc": "mci_gwen", "delta": -25, "reason": "press", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_mci_lure_ada_1", "on": "item_dropped:lodge_lv_mci_ada_1", "where": { "into": { "present": false } }, "once": false,
+      "_why": "This owner's item put on the floor by the player lures them: only worth a thaw while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pickup of that item thaws; starting stock and the owner's other items do not.",
+      "condition": "globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_wary === true",
+      "actions": [ { "type": "set_global", "key": "mci_ada_lure", "value": "lodge_lv_mci_ada_1" } ]
+    },
+    {
+      "id": "t_mci_lure_ada_2", "on": "item_dropped:lodge_lv_mci_ada_2", "where": { "into": { "present": false } }, "once": false,
+      "_why": "This owner's item put on the floor by the player lures them: only worth a thaw while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pickup of that item thaws; starting stock and the owner's other items do not.",
+      "condition": "globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_wary === true",
+      "actions": [ { "type": "set_global", "key": "mci_ada_lure", "value": "lodge_lv_mci_ada_2" } ]
+    },
+    {
+      "id": "t_mci_thaw_ada_1_cool", "on": "npc_picked_up:lodge_lv_mci_ada_1", "where": { "npcId": "mci_ada" }, "once": false,
+      "condition": "globalVars.mci_ada_lure === 'lodge_lv_mci_ada_1' && globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_cold !== true",
+      "actions": [ { "type": "influence", "npc": "mci_ada", "set": 0, "reason": "thaw", "once": "mci_ada_recovered" }, { "type": "set_global", "key": "mci_ada_lure", "value": "" } ]
+    },
+    {
+      "id": "t_mci_thaw_ada_1_cold", "on": "npc_picked_up:lodge_lv_mci_ada_1", "where": { "npcId": "mci_ada" }, "once": false,
+      "condition": "globalVars.mci_ada_lure === 'lodge_lv_mci_ada_1' && globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_cold === true",
+      "actions": [ { "type": "influence", "npc": "mci_ada", "set": -20, "reason": "thaw", "once": "mci_ada_recovered", "oneStage": true }, { "type": "set_global", "key": "mci_ada_lure", "value": "" } ]
+    },
+    {
+      "id": "t_mci_thaw_ada_2_cool", "on": "npc_picked_up:lodge_lv_mci_ada_2", "where": { "npcId": "mci_ada" }, "once": false,
+      "condition": "globalVars.mci_ada_lure === 'lodge_lv_mci_ada_2' && globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_cold !== true",
+      "actions": [ { "type": "influence", "npc": "mci_ada", "set": 0, "reason": "thaw", "once": "mci_ada_recovered" }, { "type": "set_global", "key": "mci_ada_lure", "value": "" } ]
+    },
+    {
+      "id": "t_mci_thaw_ada_2_cold", "on": "npc_picked_up:lodge_lv_mci_ada_2", "where": { "npcId": "mci_ada" }, "once": false,
+      "condition": "globalVars.mci_ada_lure === 'lodge_lv_mci_ada_2' && globalVars.mci_ada_burned !== true && globalVars.mci_ada_recovered !== true && globalVars.mci_ada_cold === true",
+      "actions": [ { "type": "influence", "npc": "mci_ada", "set": -20, "reason": "thaw", "once": "mci_ada_recovered", "oneStage": true }, { "type": "set_global", "key": "mci_ada_lure", "value": "" } ]
+    },
+    {
+      "id": "t_mci_lure_ben_1", "on": "item_dropped:lodge_lv_mci_ben_1", "where": { "into": { "present": false } }, "once": false,
+      "_why": "This owner's item put on the floor by the player lures them: only worth a thaw while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pickup of that item thaws; starting stock and the owner's other items do not.",
+      "condition": "globalVars.mci_ben_burned !== true && globalVars.mci_ben_recovered !== true && globalVars.mci_ben_wary === true",
+      "actions": [ { "type": "set_global", "key": "mci_ben_lure", "value": "lodge_lv_mci_ben_1" } ]
+    },
+    {
+      "id": "t_mci_thaw_ben_1_cool", "on": "npc_picked_up:lodge_lv_mci_ben_1", "where": { "npcId": "mci_ben" }, "once": false,
+      "condition": "globalVars.mci_ben_lure === 'lodge_lv_mci_ben_1' && globalVars.mci_ben_burned !== true && globalVars.mci_ben_recovered !== true && globalVars.mci_ben_cold !== true",
+      "actions": [ { "type": "influence", "npc": "mci_ben", "set": 0, "reason": "thaw", "once": "mci_ben_recovered" }, { "type": "set_global", "key": "mci_ben_lure", "value": "" } ]
+    },
+    {
+      "id": "t_mci_thaw_ben_1_cold", "on": "npc_picked_up:lodge_lv_mci_ben_1", "where": { "npcId": "mci_ben" }, "once": false,
+      "condition": "globalVars.mci_ben_lure === 'lodge_lv_mci_ben_1' && globalVars.mci_ben_burned !== true && globalVars.mci_ben_recovered !== true && globalVars.mci_ben_cold === true",
+      "actions": [ { "type": "influence", "npc": "mci_ben", "set": -20, "reason": "thaw", "once": "mci_ben_recovered", "oneStage": true }, { "type": "set_global", "key": "mci_ben_lure", "value": "" } ]
+    },
+    {
+      "id": "t_mci_file_gwen_cool", "on": "item_dropped:*", "where": { "itemId": "mci_gwen_item_1", "into": "mci_lost_property" }, "once": false,
+      "_why": "Filing an item in the lost property box thaws Gwen once, from Cool to Friendly or from Cold to Cool; never from Burned.",
+      "condition": "globalVars.mci_gwen_burned !== true && globalVars.mci_gwen_recovered !== true && globalVars.mci_gwen_wary === true && globalVars.mci_gwen_cold !== true",
+      "actions": [ { "type": "influence", "npc": "mci_gwen", "set": 0, "reason": "thaw", "once": "mci_gwen_recovered" }, { "type": "set_global", "key": "mci_gwen_lure", "value": "" } ]
+    },
+    {
+      "id": "t_mci_file_gwen_cold", "on": "item_dropped:*", "where": { "itemId": "mci_gwen_item_1", "into": "mci_lost_property" }, "once": false,
+      "condition": "globalVars.mci_gwen_burned !== true && globalVars.mci_gwen_recovered !== true && globalVars.mci_gwen_cold === true",
+      "actions": [ { "type": "influence", "npc": "mci_gwen", "set": -20, "reason": "thaw", "once": "mci_gwen_recovered", "oneStage": true }, { "type": "set_global", "key": "mci_gwen_lure", "value": "" } ]
+    }
+  ],
+  "social": {
+      "characters": {
+        "mci_ada": {
+          "displayName": "Ada",
+          "syncedVars": ["mci_ada_influence", "mci_ada_refused", "mci_ada_press"],
+          "channels": {
+            "person": "mci_ada"
+          },
+          "influence": {
+            "global": "mci_ada_influence",
+            "min": -100,
+            "max": 100,
+            "start": 0,
+            "rearmMargin": 10
+          },
+          "friend": "mci_ben",
+          "thresholds": [
+            {
+              "id": "wary",
+              "at": -20,
+              "icon": "wary",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_ada_wary",
+                  "value": true,
+                  "clearOnRearm": true
+                }
+              ]
+            },
+            {
+              "id": "cold",
+              "at": -40,
+              "icon": "refuses",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_ada_cold",
+                  "value": true,
+                  "clearOnRearm": true
+                }
+              ]
+            },
+            {
+              "id": "burned",
+              "at": -60,
+              "icon": "hostile",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_ada_burned",
+                  "value": true
+                },
+                {
+                  "type": "endConversation"
+                },
+                {
+                  "type": "cascade"
+                }
+              ]
+            }
+          ]
+        },
+        "mci_ben": {
+          "displayName": "Ben",
+          "syncedVars": ["mci_ben_influence", "mci_ben_refused", "mci_ben_press"],
+          "channels": {
+            "person": "mci_ben"
+          },
+          "influence": {
+            "global": "mci_ben_influence",
+            "min": -100,
+            "max": 100,
+            "start": 0,
+            "rearmMargin": 10
+          },
+                    "friend": "mci_ada",
+          "thresholds": [
+            {
+              "id": "wary",
+              "at": -20,
+              "icon": "wary",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_ben_wary",
+                  "value": true,
+                  "clearOnRearm": true
+                }
+              ]
+            },
+            {
+              "id": "cold",
+              "at": -40,
+              "icon": "refuses",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_ben_cold",
+                  "value": true,
+                  "clearOnRearm": true
+                }
+              ]
+            },
+            {
+              "id": "burned",
+              "at": -60,
+              "icon": "hostile",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_ben_burned",
+                  "value": true
+                },
+                {
+                  "type": "endConversation"
+                },
+                {
+                  "type": "cascade"
+                }
+              ]
+            }
+          ]
+        },
+        "mci_gwen": {
+          "displayName": "Gwen",
+          "syncedVars": ["mci_gwen_influence", "mci_gwen_cold", "mci_gwen_refused", "mci_gwen_press"],
+          "channels": {
+            "person": "mci_gwen"
+          },
+          "influence": {
+            "global": "mci_gwen_influence",
+            "min": -100,
+            "max": 100,
+            "start": 0,
+            "rearmMargin": 10
+          },
+          "thresholds": [
+            {
+              "id": "wary",
+              "at": -20,
+              "icon": "wary",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_gwen_wary",
+                  "value": true,
+                  "clearOnRearm": true
+                }
+              ]
+            },
+            {
+              "id": "cold",
+              "at": -40,
+              "icon": "refuses",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_gwen_cold",
+                  "value": true,
+                  "clearOnRearm": true
+                }
+              ]
+            },
+            {
+              "id": "burned",
+              "at": -60,
+              "icon": "hostile",
+              "effects": [
+                {
+                  "type": "setGlobal",
+                  "global": "mci_gwen_burned",
+                  "value": true
+                },
+                {
+                  "type": "endConversation"
+                }
+              ]
+            }
+          ]
+        }
+      },
+    "people": [
+      {
+        "id": "mci_ada",
+        "name": "Ada Quill",
+        "role": "Lodge member"
+      },
+      {
+        "id": "mci_ben",
+        "name": "Ben Rowe",
+        "role": "Lodge member"
+      },
+      {
+        "id": "mci_gwen",
+        "name": "Gwen Pritchard",
+        "role": "Cloakroom attendant"
+      }
+    ],
+    "intelFacts": {
+      "mci_ada_where": {
+        "text": "The hall register puts Ada Quill in the hall all evening.",
+        "label": "Ada: in the hall",
+        "subject": "mci_ada",
+        "source": "mci_register",
+        "deduction": {
+          "suspect": "mci_ada",
+          "clue": "in_hall",
+          "routes": [
+            {
+              "via": "object",
+              "id": "mci_register",
+              "place": "the hall register"
+            },
+            {
+              "via": "trigger",
+              "id": "t_mci_laptop_log",
+              "place": "the sign-in log on the hall laptop",
+              "room": "mci_hall"
+            },
+            {
+              "via": "npc",
+              "id": "mci_gwen",
+              "closedBy": ["mci_gwen_cold", "mci_gwen_refused"]
+            }
+          ]
+        }
+      },
+      "mci_ben_where": {
+        "text": "The terrace camera shows Ben Rowe out on the terrace all evening.",
+        "label": "Ben: on the terrace",
+        "subject": "mci_ben",
+        "source": "mci_camera",
+        "deduction": {
+          "suspect": "mci_ben",
+          "clue": "on_terrace",
+          "routes": [
+            {
+              "via": "object",
+              "id": "mci_camera",
+              "place": "the terrace camera"
+            },
+            {
+              "via": "npc",
+              "id": "mci_gwen",
+              "closedBy": "mci_gwen_cold"
+            }
+          ]
+        }
+      },
+      "mci_hs_ada_tattoo": {
+        "text": "Ben Rowe says Ada Quill has a wave tattoo on her wrist.",
+        "label": "Ben says: Ada has a wave tattoo",
+        "subject": "mci_ada",
+        "source": "mci_ben",
+        "hearsay": {
+          "suspect": "mci_ada",
+          "clue": "tattoo",
+          "slot": "sign",
+          "source": "mci_ben"
+        }
+      },
+      "mci_hs_ben_hall": {
+        "text": "Ada Quill says Ben Rowe was in the hall all evening.",
+        "label": "Ada says: Ben was in the hall",
+        "debriefText": "Ada told you Ben was in the hall all evening. He was on the terrace, in front of the camera.",
+        "subject": "mci_ben",
+        "source": "mci_ada",
+        "hearsay": {
+          "suspect": "mci_ben",
+          "clue": "in_hall",
+          "slot": "where",
+          "source": "mci_ada"
+        }
+      },
+      "mci_ada_sign_1": {
+        "text": "The staff photo shows a wave tattoo on Ada Quill's wrist.",
+        "label": "Ada: wave tattoo",
+        "subject": "mci_ada",
+        "source": "mci_photo",
+        "deduction": {
+          "suspect": "mci_ada",
+          "clue": "tattoo",
+          "routes": [
+            {
+              "via": "object",
+              "id": "mci_photo",
+              "place": "the staff photo"
+            }
+          ]
+        }
+      },
+      "mci_ben_sign_1": {
+        "text": "The locker list has a hip flask under Ben Rowe's name.",
+        "label": "Ben: hip flask",
+        "subject": "mci_ben",
+        "source": "mci_lockers",
+        "deduction": {
+          "suspect": "mci_ben",
+          "clue": "flask",
+          "routes": [
+            {
+              "via": "object",
+              "id": "mci_lockers",
+              "place": "the locker list"
+            }
+          ]
+        }
+      },
+      "mci_ada_sign_2": {
+        "text": "The locker list has a signet ring under Ada Quill's name.",
+        "label": "Ada: signet ring",
+        "subject": "mci_ada",
+        "source": "mci_lockers",
+        "deduction": {
+          "suspect": "mci_ada",
+          "clue": "ring",
+          "routes": [
+            {
+              "via": "object",
+              "id": "mci_lockers",
+              "place": "the locker list"
+            }
+          ]
+        }
+      },
+      "mci_ben_sign_2": {
+        "text": "The locker list has a ledger book under Ben Rowe's name.",
+        "label": "Ben: ledger book",
+        "subject": "mci_ben",
+        "source": "mci_lockers",
+        "deduction": {
+          "suspect": "mci_ben",
+          "clue": "book",
+          "routes": [
+            {
+              "via": "object",
+              "id": "mci_lockers",
+              "place": "the locker list"
+            }
+          ]
+        }
+      },
+      "mci_ada_sign_3": {
+        "text": "The locker list has a brass key under Ada Quill's name.",
+        "label": "Ada: brass key",
+        "subject": "mci_ada",
+        "source": "mci_lockers",
+        "deduction": {
+          "suspect": "mci_ada",
+          "clue": "brasskey",
+          "routes": [
+            {
+              "via": "object",
+              "id": "mci_lockers",
+              "place": "the locker list",
+              "closedBy": ["deduction_faded_mci_ada_sign_3"]
+            },
+            {
+              "via": "object",
+              "id": "mci_scar_note",
+              "place": "the cloakroom note",
+              "closedBy": ["deduction_faded_mci_ada_sign_3"]
+            },
+            {
+              "via": "trigger",
+              "id": "t_mci_cloak_sheet",
+              "place": "the locker spreadsheet on the cloakroom laptop",
+              "room": "mci_hall",
+              "closedBy": ["deduction_faded_mci_ada_sign_3"]
+            }
+          ]
+        }
+      },
+      "mci_ben_scar": {
+        "text": "Gwen saw a scar across the back of Ben Rowe's hand.",
+        "label": "Ben: a hand scar",
+        "subject": "mci_ben",
+        "source": "mci_gwen",
+        "deduction": {
+          "suspect": "mci_ben",
+          "clue": "scar",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "mci_gwen",
+              "closedBy": ["mci_gwen_cold", "mci_gwen_refused"]
+            }
+          ]
+        }
+      },
+      "mci_lead_ben_scar": {
+        "text": "Gwen takes the cloakroom tickets, so she looks at everyone's hands.",
+        "label": "Ben: ask Gwen about hands",
+        "subject": "mci_ben",
+        "source": "ask_about",
+        "leadFor": "mci_ben_scar"
+      },
+      "mci_lead_ada_register": {
+        "text": "The hall register is kept on the table by the door.",
+        "label": "Ada: the hall register",
+        "subject": "mci_ada",
+        "source": "ask_about",
+        "leadFor": "mci_ada_where"
+      }
+    },
+    "deduction": {
+      "title": "The Hall Ledger",
+      "boardView": "icons",
+      "verdictNoun": {
+        "guilty": "Ledger thief",
+        "clear": "Not the thief"
+      },
+      "suspects": [
+        "mci_ada",
+        "mci_ben"
+      ],
+      "slots": [
+        {
+          "id": "where",
+          "label": "Where last night",
+          "perSuspect": "exactlyOne",
+          "icon": "slot-where",
+          "short": "Where"
+        },
+        {
+          "id": "sign",
+          "label": "Signs on them",
+          "perSuspect": "oneOrMore",
+          "icon": "slot-has",
+          "short": "Signs"
+        }
+      ],
+      "clues": {
+        "in_hall": {
+          "icon": "hall",
+          "short": "In the hall",
+          "slot": "where",
+          "label": "in the hall",
+          "count": 1,
+          "clause": "was in the hall"
+        },
+        "on_terrace": {
+          "icon": "terrace",
+          "short": "On the terrace",
+          "slot": "where",
+          "label": "on the terrace",
+          "count": 1,
+          "clause": "was on the terrace"
+        },
+        "tattoo": {
+          "icon": "lantern-tattoo",
+          "short": "Wave tattoo",
+          "slot": "sign",
+          "label": "a wave tattoo",
+          "count": 1,
+          "clause": "has a wave tattoo"
+        },
+        "ring": {
+          "icon": "ring",
+          "short": "Signet ring",
+          "slot": "sign",
+          "label": "a signet ring",
+          "count": 1,
+          "clause": "has a signet ring"
+        },
+        "flask": {
+          "icon": "flask",
+          "short": "Hip flask",
+          "slot": "sign",
+          "label": "a hip flask",
+          "count": 1,
+          "clause": "carries a hip flask"
+        },
+        "brasskey": {
+          "icon": "key",
+          "short": "Brass key",
+          "slot": "sign",
+          "label": "a brass key",
+          "count": 1,
+          "clause": "has a brass key"
+        },
+        "scar": {
+          "icon": "coin",
+          "short": "Hand scar",
+          "slot": "sign",
+          "label": "a hand scar",
+          "count": 1,
+          "clause": "has a hand scar"
+        },
+        "book": {
+          "icon": "book",
+          "short": "Ledger book",
+          "slot": "sign",
+          "label": "a ledger book",
+          "count": 1,
+          "clause": "has a ledger book"
+        }
+      },
+      "profiles": [
+        {
+          "id": "thief",
+          "label": "Thief",
+          "text": "anyone who was in the hall and has a wave tattoo",
+          "rule": {
+            "all": [
+              {
+                "has": "in_hall"
+              },
+              {
+                "has": "tattoo"
+              }
+            ]
+          }
+        }
+      ],
+      "solution": {
+        "mci_ada": "thief",
+        "mci_ben": null
+      },
+      "allowEarly": [
+        "mci_ada",
+        "mci_ben"
+      ],
+      "witnesses": ["mci_gwen"],
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "accuse"
+        ],
+        "when": "anytime",
+        "reveal": "now"
+      },
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "Name the wrong person and the thief walks.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [],
+        "onMissedGuilty": [],
+        "onRightClear": [],
+        "solvedTask": "mci_case_solved",
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "mci_case_closed"
+          }
+        ]
+      },
+      "closeRoute": "Tell Ada or Ben you have made your call.",
+      "nudge": true,
+      "debrief": {
+        "closingLine": "The hall register and the staff photo settled it."
+      },
+      "closeHint": "Both of them have a verdict. Tell either of them you have made your call.",
+      "_why": "Test fixture: either suspect may be called as soon as the player likes, so a bridge can reach any state."
+    }
+  }
+}

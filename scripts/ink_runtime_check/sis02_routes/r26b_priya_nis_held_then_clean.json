@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "held, then sent clean: only the held line, no overclaim line"
+  },
+  {
+   "set": {
+    "nis_notified": true,
+    "nis_initial_choice": "wait",
+    "nis_briefed": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": []
+  },
+  {
+   "said": [
+    "Sending it was the right call"
+   ],
+   "notSaid": [
+    "named the jump server",
+    "after you had found the answer",
+    "unknowns marked as unknown"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

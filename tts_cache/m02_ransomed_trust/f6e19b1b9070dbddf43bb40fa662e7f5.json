@@ -1,0 +1,13 @@
+{
+  "key": "f6e19b1b9070dbddf43bb40fa662e7f5",
+  "npc": "roaming_ward_nurse",
+  "text": "Mrs Hargreaves is steady again. Her pump cut its own dose, so I'm checking pumps by hand as well now.",
+  "voice": "Erinome",
+  "style": "Staff nurse, late twenties, four hours into doing the work of a monitoring system by hand. Consistent West Yorkshire accent -- Bradford, flat and quick. Brisk to the point of curt, not unkind, genuinely has no time for you. Talks while walking.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T08:59:05Z"
+}

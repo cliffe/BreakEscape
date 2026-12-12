@@ -1,0 +1,22 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "talk": "thandiwe",
+   "picks": [
+    "Thanks, Thandiwe"
+   ]
+  },
+  {
+   "said": [
+    "Welcome to the Merrin"
+   ],
+   "notSaid": [
+    "went out"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

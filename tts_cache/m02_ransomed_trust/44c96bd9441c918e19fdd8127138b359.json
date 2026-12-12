@@ -1,0 +1,13 @@
+{
+  "key": "44c96bd9441c918e19fdd8127138b359",
+  "npc": "narrator",
+  "text": "You show her the offline keys. She looks at them for a long moment.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T06:02:12Z"
+}

@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "note": "Tape, NCSC already notified"
+  },
+  {
+   "set": {
+    "ncsc_notified": true,
+    "ico_notified": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "What do you need"
+   ]
+  },
+  {
+   "set": {
+    "backup_restore_initiated": true,
+    "backup_recovery_source": "tape_library",
+    "network_isolated": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "I'll get back"
+   ]
+  },
+  {
+   "said": [
+    "Priya at the NCSC"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

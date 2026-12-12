@@ -1,0 +1,14 @@
+{
+  "key": "55ba8dbeacfbcb9ddb9ea0fdcafb85b6",
+  "npc": "cafe_barista",
+  "text": "There you go. Mind, it's hot.",
+  "delivery": "warm, handing it over",
+  "voice": "Sadachbia",
+  "style": "BeanBarrow's owner and barista, in his 50s, warm and unhurried. Speak with a consistent West Yorkshire accent with a light Ghanaian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:50:27Z"
+}

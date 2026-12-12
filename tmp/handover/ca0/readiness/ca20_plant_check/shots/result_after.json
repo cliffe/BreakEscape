@@ -1,0 +1,178 @@
+{
+ "tag": "after",
+ "inv0": {
+  "held": [],
+  "retired": 0,
+  "hideable": {
+   "spots": [
+    "cafe_window_plant"
+   ]
+  },
+  "hidden": []
+ },
+ "plants": {
+  "cafe_window_plant": {
+   "id": "cafe_window_plant",
+   "before": {
+    "id": "cafe_window_plant",
+    "interactable": true,
+    "_hidingSpot": false,
+    "hasScenarioData": true,
+    "spotsFor": [
+     "ca20_kit_rogue_ap"
+    ],
+    "hosted": false,
+    "claims": false,
+    "held": [],
+    "hiddenKeys": [],
+    "hid": 0,
+    "globals": {
+     "open": true,
+     "twin": false
+    }
+   },
+   "moveNear": {
+    "ok": true
+   },
+   "afterMove": {
+    "id": "cafe_window_plant",
+    "interactable": true,
+    "_hidingSpot": false,
+    "hasScenarioData": true,
+    "spotsFor": [
+     "ca20_kit_rogue_ap"
+    ],
+    "hosted": false,
+    "claims": false,
+    "held": [],
+    "hiddenKeys": [],
+    "hid": 0,
+    "globals": {
+     "open": true,
+     "twin": false
+    }
+   },
+   "pos": {
+    "player": {
+     "x": 225.23254475223905,
+     "y": 198.47074485066472
+    },
+    "sprite": {
+     "x": 243,
+     "y": 211
+    },
+    "near": [
+     {
+      "dist": 21.7,
+      "inRange": true
+     }
+    ]
+   },
+   "E": {
+    "fired": [
+     {
+      "h": "claims",
+      "id": "cafe_window_plant",
+      "r": false
+     },
+     {
+      "h": "claims",
+      "id": "cafe_window_plant",
+      "r": false
+     }
+    ],
+    "confirm": [],
+    "toasts": []
+   },
+   "click": {
+    "ok": true,
+    "mode": "direct",
+    "via": "minigame",
+    "picked": {
+     "kind": "object",
+     "id": "cafe_window_plant",
+     "name": "Plant by the window",
+     "matches": true
+    },
+    "aim": {
+     "x": 263,
+     "y": 251,
+     "clean": true,
+     "onPixels": true
+    },
+    "fired": [
+     {
+      "h": "handleObjectInteraction(window)",
+      "id": "cafe_window_plant"
+     },
+     {
+      "h": "claims",
+      "id": "cafe_window_plant",
+      "r": false
+     }
+    ],
+    "confirm": [],
+    "toasts": []
+   }
+  }
+ },
+ "tasks": "{\"aims\":[{\"id\":\"attacker_morning_aim\",\"title\":\"The attacker's morning\",\"status\":\"active\",\"tasks\":[{\"id\":\"plant_the_box\",\"title\":\"When the kiosk sends you: plant the box in the café and copy its Wi-Fi\",\"status\":\"active\",\"type\":\"custom\",\"optional\":true}]},{\"id\":\"tell_them_apart_aim\",\"title\":\"Tell the safe networks and pages from the fakes\",\"status\":\"active\",\"tasks\":[{\"id\":\"tell_them_apart\",\"title\":\"Sort the networks and pages\",\"status\":\"active\",\"type\":\"custom\",\"optional\":false}]}],\"activeTasks\":[\"plant_the_box\",\"tell_them_apart\"],\"completedTasks\":[],\"skippedTasks\":[]}",
+ "errs": [],
+ "consoleErrors": [
+  "1796374456028 [warning] The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+  "1796374456036 [warning] Cannot disable main game input - no main game scene or input available {sceneType: title-screen, mainGameScene: null, hasInput: false}",
+  "1796374456148 [warning] [.WebGL-0x1b3c02a51e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "1796374456160 [warning] [.WebGL-0x1b3c02a51e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "1796374456165 [warning] [.WebGL-0x1b3c02a51e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "1796374456169 [warning] [.WebGL-0x1b3c02a51e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+  "1796374463036 [warning] ⚠️ Cannot update door pathfinding - room cafe not initialized",
+  "1796374463036 [warning] ⚠️ Cannot update door pathfinding - room cafe not initialized",
+  "1796374463308 [error] Failed to load resource: the server responded with a status of 403 (Forbidden)",
+  "1796374463308 [error] Failed to load room cafe_porch: 403 Forbidden",
+  "1796374467497 [warning] 🧱 [graham_whitfield] No progress for 4000ms at (47, 287), recovery step 1",
+  "1796374467497 [warning] 🧱 [yusuf_demir] No progress for 4000ms at (47, 287), recovery step 1"
+ ],
+ "posts": [
+  {
+   "t": 1796374463104,
+   "url": "/break_escape/games/16288/inventory",
+   "body": "{\"action_type\":\"add\",\"item\":{\"type\":\"notepad\",\"name\":\"Notepad\",\"sprite\":\"notes5\",\"takeable\":true,\"readable\":true,\"text\":\"Use this notepad to review your collected notes and observations.\",\"observation"
+  },
+  {
+   "t": 1796374463343,
+   "url": "/break_escape/games/16288/update_room",
+   "body": "{\"roomId\":\"cafe\",\"actionType\":\"update_npc_state\",\"data\":{\"npcId\":\"graham_whitfield\",\"stateChanges\":{\"isVisible\":true}}}"
+  },
+  {
+   "t": 1796374463345,
+   "url": "/break_escape/games/16288/update_room",
+   "body": "{\"roomId\":\"cafe\",\"actionType\":\"update_npc_state\",\"data\":{\"npcId\":\"agnieszka_duda\",\"stateChanges\":{\"isVisible\":true}}}"
+  },
+  {
+   "t": 1796374463345,
+   "url": "/break_escape/games/16288/update_room",
+   "body": "{\"roomId\":\"cafe\",\"actionType\":\"update_npc_state\",\"data\":{\"npcId\":\"yusuf_demir\",\"stateChanges\":{\"isVisible\":true}}}"
+  },
+  {
+   "t": 1796374576057,
+   "url": "/break_escape/games/16288/tts",
+   "body": "{\"npc_id\":\"graham_whitfield\",\"text\":\"Best flat white in town, they say.\"}"
+  },
+  {
+   "t": 1796374640170,
+   "url": "/break_escape/games/16288/tts",
+   "body": "{\"npc_id\":\"graham_whitfield\",\"text\":\"Best flat white in town, they say.\"}"
+  },
+  {
+   "t": 1796374642792,
+   "url": "/break_escape/games/16288/tts",
+   "body": "{\"npc_id\":\"agnieszka_duda\",\"text\":\"They've run out of croissants again.\"}"
+  },
+  {
+   "t": 1796374646201,
+   "url": "/break_escape/games/16288/tts",
+   "body": "{\"npc_id\":\"agnieszka_duda\",\"text\":\"They've run out of croissants again.\"}"
+  }
+ ],
+ "invResp": []
+}

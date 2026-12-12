@@ -1,0 +1,46 @@
+{
+ "globals": {
+  "kit_ep": "ca04",
+  "kit_key_caught": false,
+  "kit_ca04_vm_caught": true,
+  "kit_caught": false,
+  "kit_defend_done": true,
+  "episode_e4_exec_whaling_defend_defend_complete": true
+ },
+ "steps": [
+  {
+   "talk": "thandiwe",
+   "picks": [
+    "Thanks, Thandiwe"
+   ]
+  },
+  {
+   "said": [
+    "That urgent payment in Catherine's name, pushed through on a voicemail that sounded like her, was the one to stop.",
+    "The sender wants the retainer in an account they control. Skipping Yasmin's approval is how it gets there, and the real Catherine never asked for it."
+   ]
+  },
+  {
+   "talk": "julian",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "The real supplier's chasing money that went to the wrong account. Messy."
+   ]
+  },
+  {
+   "talk": "lorna",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "The partner came back knowing nothing about any payment. Awful moment."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ],
+ "mission": "scenarios/ca04_exec_whaling_defend"
+}

@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "Both patients dead before the first hub visit; both death knots fire once"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "patient_bed4_deceased": true,
+    "patient_bed2_deceased": true,
+    "drug_library_compromised": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "Who tells Mr Ahmed",
+    "Someone tampered",
+    "get on"
+   ]
+  },
+  {
+   "said": [
+    "Ms Okafor's gone",
+    "Mr Ahmed arrested"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

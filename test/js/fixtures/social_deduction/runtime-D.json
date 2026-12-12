@@ -1,0 +1,467 @@
+{
+  "_why": "P10-U1b runtime data for fixture D (plan §9), built from test/js/fixtures/social_deduction/atoms.js caseOf(D): the bootstrap's public view (skeleton, no cell entry, no solution) with the row's verdicts and stakes lists; `cells` is what the route stub holds; `solution` is for the stub's reveal only. U2 reads these.",
+  "social": {
+    "people": [
+      {
+        "id": "ded_d_sato",
+        "name": "Sato"
+      },
+      {
+        "id": "ded_d_chen",
+        "name": "Chen"
+      },
+      {
+        "id": "ded_d_devries",
+        "name": "Devries"
+      },
+      {
+        "id": "ded_d_volkov",
+        "name": "Volkov"
+      },
+      {
+        "id": "ded_d_mensah",
+        "name": "Mensah"
+      }
+    ],
+    "intelFacts": {},
+    "deduction": {
+      "title": "Fixture D",
+      "suspects": [
+        "ded_d_sato",
+        "ded_d_chen",
+        "ded_d_devries",
+        "ded_d_volkov",
+        "ded_d_mensah"
+      ],
+      "slots": [
+        {
+          "id": "pass",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "want",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "carry",
+          "perSuspect": "oneOrMore"
+        }
+      ],
+      "clues": {
+        "archive_pass": {
+          "slot": "pass",
+          "count": 2,
+          "marked": false,
+          "label": "In the Archive",
+          "clause": "was in the Archive"
+        },
+        "lecture_hall": {
+          "slot": "pass",
+          "count": 2,
+          "marked": false,
+          "label": "In the lecture hall",
+          "clause": "was in the lecture hall"
+        },
+        "garden": {
+          "slot": "pass",
+          "count": 1,
+          "marked": false,
+          "label": "In the garden",
+          "clause": "was in the garden"
+        },
+        "wants_codex": {
+          "slot": "want",
+          "count": 2,
+          "marked": true,
+          "label": "wants the Codex"
+        },
+        "wants_promotion": {
+          "slot": "want",
+          "count": 1,
+          "marked": true,
+          "label": "wants a promotion"
+        },
+        "wants_funding": {
+          "slot": "want",
+          "count": 1,
+          "marked": false,
+          "label": "wants funding"
+        },
+        "wants_peace": {
+          "slot": "want",
+          "count": 1,
+          "marked": false,
+          "label": "wants peace and quiet"
+        },
+        "brass_key": {
+          "slot": "carry",
+          "count": 1,
+          "marked": true,
+          "label": "brass key",
+          "clause": "carries the brass Tesseract key"
+        },
+        "sigil_ring": {
+          "slot": "carry",
+          "count": 1,
+          "marked": true,
+          "label": "sigil ring"
+        },
+        "burner_sim": {
+          "slot": "carry",
+          "count": 1,
+          "marked": true,
+          "label": "burner SIM"
+        },
+        "ward_charm": {
+          "slot": "carry",
+          "count": 2,
+          "marked": false,
+          "label": "ward charm",
+          "clause": "carries a ward charm"
+        },
+        "notebook": {
+          "slot": "carry",
+          "count": 2,
+          "marked": false,
+          "label": "notebook"
+        },
+        "umbrella": {
+          "slot": "carry",
+          "count": 1,
+          "marked": false,
+          "label": "folded umbrella"
+        }
+      },
+      "profiles": [
+        {
+          "id": "keyholder",
+          "label": "Keyholder",
+          "text": "Carries the brass Tesseract key. There is only one.",
+          "rule": {
+            "has": "brass_key"
+          }
+        },
+        {
+          "id": "courier",
+          "label": "Courier",
+          "text": "Was in the Archive, wants the Codex, and has no ward charm.",
+          "rule": {
+            "all": [
+              {
+                "has": "archive_pass"
+              },
+              {
+                "has": "wants_codex"
+              },
+              {
+                "not": {
+                  "has": "ward_charm"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "devotee",
+          "label": "Devotee",
+          "text": "Has three or more marked clues.",
+          "rule": {
+            "markedAtLeast": 3
+          }
+        }
+      ],
+      "skeleton": {
+        "d_sato_pass": {
+          "suspect": "ded_d_sato",
+          "slot": "pass"
+        },
+        "d_sato_want": {
+          "suspect": "ded_d_sato",
+          "slot": "want"
+        },
+        "d_sato_carry_1": {
+          "suspect": "ded_d_sato",
+          "slot": "carry"
+        },
+        "d_chen_pass": {
+          "suspect": "ded_d_chen",
+          "slot": "pass"
+        },
+        "d_chen_want": {
+          "suspect": "ded_d_chen",
+          "slot": "want"
+        },
+        "d_chen_carry_1": {
+          "suspect": "ded_d_chen",
+          "slot": "carry"
+        },
+        "d_chen_carry_2": {
+          "suspect": "ded_d_chen",
+          "slot": "carry"
+        },
+        "d_devries_pass": {
+          "suspect": "ded_d_devries",
+          "slot": "pass"
+        },
+        "d_devries_want": {
+          "suspect": "ded_d_devries",
+          "slot": "want"
+        },
+        "d_devries_carry_1": {
+          "suspect": "ded_d_devries",
+          "slot": "carry"
+        },
+        "d_devries_carry_2": {
+          "suspect": "ded_d_devries",
+          "slot": "carry"
+        },
+        "d_volkov_pass": {
+          "suspect": "ded_d_volkov",
+          "slot": "pass"
+        },
+        "d_volkov_want": {
+          "suspect": "ded_d_volkov",
+          "slot": "want"
+        },
+        "d_volkov_carry_1": {
+          "suspect": "ded_d_volkov",
+          "slot": "carry"
+        },
+        "d_volkov_carry_2": {
+          "suspect": "ded_d_volkov",
+          "slot": "carry"
+        },
+        "d_mensah_pass": {
+          "suspect": "ded_d_mensah",
+          "slot": "pass"
+        },
+        "d_mensah_want": {
+          "suspect": "ded_d_mensah",
+          "slot": "want"
+        },
+        "d_mensah_carry_1": {
+          "suspect": "ded_d_mensah",
+          "slot": "carry"
+        }
+      },
+      "verdicts": {
+        "allowed": [
+          "final",
+          "ko"
+        ],
+        "when": "final",
+        "reveal": "end",
+        "finalCall": {
+          "requiresAll": true,
+          "requireGlobal": "d_last_stop"
+        }
+      },
+      "stakes": {
+        "disclosure": "disclosed",
+        "rigidity": "strict",
+        "retry": 0,
+        "solvedTask": "d_case_solved",
+        "onWrongGuilty": [
+          {
+            "type": "fail_mission",
+            "reason": "wrong_call"
+          }
+        ],
+        "onMissedGuilty": [
+          {
+            "type": "fail_mission",
+            "reason": "wrong_call"
+          }
+        ],
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "d_case_closed"
+          },
+          {
+            "type": "set_global",
+            "key": "d_ending",
+            "value": true
+          }
+        ]
+      }
+    }
+  },
+  "cells": {
+    "d_sato_pass": {
+      "label": "d_sato_pass",
+      "subject": "ded_d_sato",
+      "deduction": {
+        "suspect": "ded_d_sato",
+        "clue": "archive_pass"
+      }
+    },
+    "d_sato_want": {
+      "label": "d_sato_want",
+      "subject": "ded_d_sato",
+      "deduction": {
+        "suspect": "ded_d_sato",
+        "clue": "wants_codex"
+      }
+    },
+    "d_sato_carry_1": {
+      "label": "d_sato_carry_1",
+      "subject": "ded_d_sato",
+      "deduction": {
+        "suspect": "ded_d_sato",
+        "clue": "notebook"
+      }
+    },
+    "d_chen_pass": {
+      "label": "d_chen_pass",
+      "subject": "ded_d_chen",
+      "deduction": {
+        "suspect": "ded_d_chen",
+        "clue": "archive_pass"
+      }
+    },
+    "d_chen_want": {
+      "label": "d_chen_want",
+      "subject": "ded_d_chen",
+      "deduction": {
+        "suspect": "ded_d_chen",
+        "clue": "wants_codex"
+      }
+    },
+    "d_chen_carry_1": {
+      "label": "d_chen_carry_1",
+      "subject": "ded_d_chen",
+      "deduction": {
+        "suspect": "ded_d_chen",
+        "clue": "ward_charm"
+      }
+    },
+    "d_chen_carry_2": {
+      "label": "d_chen_carry_2",
+      "subject": "ded_d_chen",
+      "deduction": {
+        "suspect": "ded_d_chen",
+        "clue": "notebook"
+      }
+    },
+    "d_devries_pass": {
+      "label": "d_devries_pass",
+      "subject": "ded_d_devries",
+      "deduction": {
+        "suspect": "ded_d_devries",
+        "clue": "lecture_hall"
+      }
+    },
+    "d_devries_want": {
+      "label": "d_devries_want",
+      "subject": "ded_d_devries",
+      "deduction": {
+        "suspect": "ded_d_devries",
+        "clue": "wants_promotion"
+      }
+    },
+    "d_devries_carry_1": {
+      "label": "d_devries_carry_1",
+      "subject": "ded_d_devries",
+      "deduction": {
+        "suspect": "ded_d_devries",
+        "clue": "sigil_ring"
+      }
+    },
+    "d_devries_carry_2": {
+      "label": "d_devries_carry_2",
+      "subject": "ded_d_devries",
+      "deduction": {
+        "suspect": "ded_d_devries",
+        "clue": "burner_sim"
+      }
+    },
+    "d_volkov_pass": {
+      "label": "d_volkov_pass",
+      "subject": "ded_d_volkov",
+      "deduction": {
+        "suspect": "ded_d_volkov",
+        "clue": "garden"
+      }
+    },
+    "d_volkov_want": {
+      "label": "d_volkov_want",
+      "subject": "ded_d_volkov",
+      "deduction": {
+        "suspect": "ded_d_volkov",
+        "clue": "wants_funding"
+      }
+    },
+    "d_volkov_carry_1": {
+      "label": "d_volkov_carry_1",
+      "subject": "ded_d_volkov",
+      "deduction": {
+        "suspect": "ded_d_volkov",
+        "clue": "brass_key"
+      }
+    },
+    "d_volkov_carry_2": {
+      "label": "d_volkov_carry_2",
+      "subject": "ded_d_volkov",
+      "deduction": {
+        "suspect": "ded_d_volkov",
+        "clue": "ward_charm"
+      }
+    },
+    "d_mensah_pass": {
+      "label": "d_mensah_pass",
+      "subject": "ded_d_mensah",
+      "deduction": {
+        "suspect": "ded_d_mensah",
+        "clue": "lecture_hall"
+      }
+    },
+    "d_mensah_want": {
+      "label": "d_mensah_want",
+      "subject": "ded_d_mensah",
+      "deduction": {
+        "suspect": "ded_d_mensah",
+        "clue": "wants_peace"
+      }
+    },
+    "d_mensah_carry_1": {
+      "label": "d_mensah_carry_1",
+      "subject": "ded_d_mensah",
+      "deduction": {
+        "suspect": "ded_d_mensah",
+        "clue": "umbrella"
+      }
+    }
+  },
+  "solution": {
+    "ded_d_sato": "courier",
+    "ded_d_chen": null,
+    "ded_d_devries": "devotee",
+    "ded_d_volkov": "keyholder",
+    "ded_d_mensah": null
+  },
+  "music": {
+    "events": [
+      {
+        "trigger": "global_variable_changed:d_ending",
+        "condition": "!globalVars.mission_failed",
+        "headerText": "CASE CLOSED",
+        "credits": [
+          {
+            "text": "CASE CLOSED"
+          }
+        ]
+      },
+      {
+        "trigger": "global_variable_changed:d_ending",
+        "condition": "globalVars.mission_failed",
+        "headerText": "MISSION FAILED",
+        "credits": [
+          {
+            "text": "THE RITUAL COMPLETED"
+          }
+        ]
+      }
+    ]
+  }
+}

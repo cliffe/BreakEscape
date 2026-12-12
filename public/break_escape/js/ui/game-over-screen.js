@@ -1,0 +1,385 @@
+/**
+ * Game Over Screen
+ * Displayed when player is knocked out (0 HP)
+ */
+
+import { CombatEvents } from '../events/combat-events.js';
+import { isAppWindow, appHomeUrl, safeShellUrl } from '../utils/desktop-app.js';
+import { markRespawn } from '../systems/player-health.js';
+import { respawnCheckpointFor } from '../core/respawn-checkpoint.js';
+
+export const DEFEATED_TEXT = 'You have been defeated';
+export const RESPAWN_LABEL = 'Respawn';
+export const RESPAWN_NOTE = 'Your progress is kept. You wake at the start.';
+export const STORY_LINK_TEXT = 'Fights too hard? Turn on Story mode (lighter enemy damage).';
+export const STORY_ON_TEXT = 'Story mode is on. It applies when you respawn.';
+export const CLOCK_NOTE_PREFIX = 'The clock keeps running:';
+export const RESPAWN_NOTE_CHECKPOINT = 'Your progress is kept. You wake nearby.';
+
+/** The note for the Respawn button: "nearby" when combat.respawnCheckpoint will apply to the reload, else "at the start". */
+export function respawnNote(scenario, globals) {
+  return respawnCheckpointFor(scenario, globals, true) ? RESPAWN_NOTE_CHECKPOINT : RESPAWN_NOTE;
+}
+
+/**
+ * "Knocked out by <name>." when the cause names someone, else the generic line. A role label that opens
+ * with "The" or "One of" reads mid-sentence in lower case ("Knocked out by one of the circle."). "A" and
+ * "An" are also first names ("An Nguyen"), so those are lowered only when the NPC is flagged
+ * `roleLabel: true` in the scenario (cause.roleLabel).
+ */
+export function knockoutMessage(cause) {
+  const name = cause && typeof cause.name === 'string' ? cause.name.trim() : '';
+  if (!name) return DEFEATED_TEXT;
+  const re = cause.roleLabel === true ? /^(The|One|An|A)(?= )/ : /^(The|One(?= of ))(?= )/;
+  const mid = name.replace(re, (w) => w.toLowerCase());
+  return `Knocked out by ${mid}.`;
+}
+
+/**
+ * The scenario's kept-damage line (hostile.keptDamageLine): shown when a hostile NPC with
+ * keepDamageOnRespawn is below its starting HP, so the player knows the respawn keeps that damage.
+ * The first such NPC in scenario (registration) order gives the one line; no flag, no line. The words
+ * come from the scenario, never from here.
+ * @param {Iterable<[string, object]>} behaviors npcId -> behaviour (config.hostileBase / config.hostile)
+ * @param {{getState:Function}} sys the hostile system
+ * @returns {string} '' when none qualifies
+ */
+export function keptDamageLineFor(behaviors, sys) {
+  if (!behaviors || !sys?.getState) return '';
+  for (const [npcId, beh] of behaviors) {
+    const base = beh?.config?.hostileBase || beh?.config?.hostile;
+    if (base?.keepDamageOnRespawn !== true) continue;
+    const line = typeof base.keptDamageLine === 'string' ? base.keptDamageLine.trim() : '';
+    if (!line) continue;
+    const st = sys.getState(npcId);
+    if (!st || !st.isHostile || st.isKO) continue;
+    const start = st.startHP > 0 ? st.startHP : st.maxHP;
+    if (st.currentHP < start) return line;
+  }
+  return '';
+}
+
+export class GameOverScreen {
+  constructor() {
+    this.overlay = null;
+    this.isShowing = false;
+
+    this.createUI();
+    this.setupEventListeners();
+
+    console.log('✅ Game over screen initialized');
+  }
+
+  createUI() {
+    // Create overlay
+    this.overlay = document.createElement('div');
+    this.overlay.id = 'game-over-screen';
+    this.overlay.style.cssText = `
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.9);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+      flex-direction: column;
+      gap: 30px;
+    `;
+
+    // Title
+    const title = document.createElement('h1');
+    title.textContent = 'KNOCKED OUT';
+    title.style.cssText = `
+      color: #ff0000;
+      font-size: 48px;
+      font-family: 'Press Start 2P', monospace;
+      font-weight: normal;
+      margin: 0;
+      text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.8);
+      animation: pulse 2s infinite;
+    `;
+
+    // Message
+    const message = document.createElement('p');
+    message.textContent = DEFEATED_TEXT;
+    this.message = message;
+    message.style.cssText = `
+      color: #ffffff;
+      font-size: 24px;
+      font-family: 'VT323', monospace;
+      margin: 0;
+    `;
+
+    // Buttons container
+    const buttonsContainer = document.createElement('div');
+    buttonsContainer.style.cssText = `
+      display: flex;
+      gap: 20px;
+    `;
+
+    // Respawn button
+    const restartBtn = document.createElement('button');
+    restartBtn.textContent = RESPAWN_LABEL;
+    restartBtn.id = 'game-over-respawn-btn';
+    restartBtn.style.cssText = `
+      padding: 15px 40px;
+      font-size: 20px;
+      font-family: 'VT323', monospace;
+      background: #4CAF50;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: background 0.3s;
+    `;
+    restartBtn.onmouseover = () => restartBtn.style.background = '#45a049';
+    restartBtn.onmouseout = () => restartBtn.style.background = '#4CAF50';
+    restartBtn.onclick = () => this.restart();
+
+    // Main menu button
+    const menuBtn = document.createElement('button');
+    menuBtn.textContent = 'Main Menu';
+    menuBtn.style.cssText = `
+      padding: 15px 40px;
+      font-size: 20px;
+      font-family: 'VT323', monospace;
+      background: #555;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: background 0.3s;
+    `;
+    menuBtn.onmouseover = () => menuBtn.style.background = '#666';
+    menuBtn.onmouseout = () => menuBtn.style.background = '#555';
+    menuBtn.onclick = () => this.mainMenu();
+
+    buttonsContainer.appendChild(restartBtn);
+    buttonsContainer.appendChild(menuBtn);
+
+    this.overlay.appendChild(title);
+    this.overlay.appendChild(message);
+    this.overlay.appendChild(buttonsContainer);
+
+    // What Respawn does, so it is not mistaken for a wipe (the resume screen's Start over is)
+    const note = document.createElement('p');
+    note.id = 'game-over-respawn-note';
+    note.textContent = RESPAWN_NOTE;
+    note.style.cssText = `
+      color: #aaaaaa;
+      font-size: 20px;
+      font-family: 'VT323', monospace;
+      margin: 0;
+    `;
+    this.overlay.appendChild(note);
+
+    // The scenario's kept-damage line (textContent only; filled in show())
+    const kept = document.createElement('p');
+    kept.id = 'game-over-kept-damage';
+    kept.style.cssText = `
+      color: #c9a0e8;
+      font-size: 20px;
+      font-family: 'VT323', monospace;
+      margin: 0;
+      display: none;
+    `;
+    this.keptLine = kept;
+    this.overlay.appendChild(kept);
+
+    // Any scenario clock on the HUD keeps running under this screen: say so, with the time left now
+    const clockNote = document.createElement('p');
+    clockNote.id = 'game-over-clock-note';
+    clockNote.style.cssText = `
+      color: #ffb74d;
+      font-size: 20px;
+      font-family: 'VT323', monospace;
+      margin: 0;
+      display: none;
+    `;
+    this.clockNote = clockNote;
+    this.overlay.appendChild(clockNote);
+
+    // One line that turns the Story fight difficulty on (display setting; applies from the respawn). textContent only.
+    const storyLink = document.createElement('button');
+    storyLink.id = 'game-over-story-link';
+    storyLink.type = 'button';
+    storyLink.textContent = STORY_LINK_TEXT;
+    storyLink.style.cssText = `
+      background: none;
+      border: none;
+      padding: 0;
+      color: #8ab4f8;
+      text-decoration: underline;
+      font-size: 20px;
+      font-family: 'VT323', monospace;
+      cursor: pointer;
+    `;
+    storyLink.onclick = () => {
+      if (window.beStoryMode === true) return;
+      window.beSetStoryMode?.(true);
+      storyLink.textContent = STORY_ON_TEXT;
+      storyLink.style.textDecoration = 'none';
+      storyLink.style.cursor = 'default';
+    };
+    this.storyLink = storyLink;
+    this.overlay.appendChild(storyLink);
+
+    // Add CSS animation for pulse
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.8; transform: scale(1.05); }
+      }
+    `;
+    document.head.appendChild(style);
+
+    document.body.appendChild(this.overlay);
+  }
+
+  setupEventListeners() {
+    if (!window.eventDispatcher) {
+      console.warn('Event dispatcher not found');
+      return;
+    }
+
+    // Listen for player KO
+    window.eventDispatcher.on(CombatEvents.PLAYER_KO, (payload) => {
+      // Who did it, when the hit said (player-health.js); textContent only, names are scenario data
+      this.message.textContent = knockoutMessage(payload?.cause);
+      this.lastCause = payload?.cause || null;
+      // Add 1 second delay before showing game over screen
+      setTimeout(() => {
+        this.show();
+      }, 1000);
+    });
+  }
+
+  /**
+   * Whether the Story link can change anything: not when the fight is already story (the toggle is on, the
+   * scenario is a story one such as m01, m02 or a lab), and not when a bystander landed the knockout (a
+   * bystander's damage is never scaled).
+   */
+  storyModeWouldHelp() {
+    if (window.beStoryMode === true) return false;
+    const sys = window.npcHostileSystem;
+    if (sys?.fightDifficulty?.() === 'story') return false;
+    const npcId = this.lastCause?.npcId;
+    if (npcId && sys?.getState?.(npcId)?.bystander === true) return false;
+    return true;
+  }
+
+  /** Rewrite the "clock keeps running" line from the live HUD clocks (hidden when none run). */
+  refreshClockNote() {
+    if (!this.clockNote) return;
+    const lines = window.scenarioTimerUI?.runningClockLines?.() || [];
+    this.clockNote.textContent = lines.length ? `${CLOCK_NOTE_PREFIX} ${lines.join(', ')}.` : '';
+    this.clockNote.style.display = lines.length ? '' : 'none';
+  }
+
+  show() {
+    if (!this.isShowing) {
+      const note = this.overlay.querySelector('#game-over-respawn-note');
+      if (note) note.textContent = respawnNote(window.gameScenario, window.gameState?.globalVariables);
+      if (this.keptLine) {
+        const line = keptDamageLineFor(window.npcBehaviorManager?.behaviors, window.npcHostileSystem);
+        this.keptLine.textContent = line;
+        this.keptLine.style.display = line ? '' : 'none';
+      }
+      this.refreshClockNote();
+      // The clocks keep running under this screen, so the note follows them
+      clearInterval(this.clockNoteTimer);
+      this.clockNoteTimer = setInterval(() => this.refreshClockNote(), 500);
+      this.clockNoteTimer?.unref?.();  // node tests: never keep the process alive
+      if (this.storyLink) {
+        this.storyLink.textContent = STORY_LINK_TEXT;
+        this.storyLink.style.textDecoration = 'underline';
+        this.storyLink.style.cursor = 'pointer';
+        this.storyLink.style.display = this.storyModeWouldHelp() ? '' : 'none';
+      }
+      this.overlay.style.display = 'flex';
+      this.isShowing = true;
+
+      // Close anything opened in the second since the knockout, so nothing
+      // runs under this screen (m04 confirmation R2 N1)
+      window.closeMinigameForKnockout?.();
+
+      // Disable player movement
+      if (window.player) {
+        window.player.disableMovement = true;
+      }
+    }
+  }
+
+  hide() {
+    clearInterval(this.clockNoteTimer);
+    this.clockNoteTimer = null;
+    if (this.isShowing) {
+      this.overlay.style.display = 'none';
+      this.isShowing = false;
+    }
+  }
+
+  async restart() {
+    // Full health, saved with the reset below, so the reload doesn't bring back
+    // the HP from before the knockout (m05 E6)
+    if (window.playerHealth) {
+      window.playerHealth.reset();
+    }
+    // ...and marked, so the reload is full health even if that sync is late (player-health.js)
+    markRespawn();
+
+    // Hostile NPCs that aren't knocked out calm down and go back to their posts
+    // (7.1d): the reset is saved before the reload, so the player doesn't wake
+    // up beside an NPC still swinging at them
+    try {
+      window.npcHostileSystem?.resetHostilesForRespawn?.();
+      if (window.stateSync?.sync) {
+        await Promise.race([
+          window.stateSync.sync(),
+          new Promise(resolve => setTimeout(resolve, 2000))
+        ]);
+      }
+    } catch (err) {
+      console.warn('Respawn hostility reset failed:', err);
+    }
+
+    // Re-enable player movement
+    if (window.player) {
+      window.player.disableMovement = false;
+    }
+
+    // Hide game over screen
+    this.hide();
+
+    // Reload the page to restart. skip_resume=1 stops show.html.erb opening the
+    // "Resume session?" / "Other sessions" overlay: the player just chose Respawn, and
+    // a plain reload has saved progress, so the overlay would otherwise appear.
+    const url = new URL(window.location.href);
+    url.searchParams.set('skip_resume', '1');
+    window.location.href = url.toString();
+  }
+
+  mainMenu() {
+    // Navigate to scenario select or main menu. A host game shell names its own menu (the game
+    // runs in the shell's tab). The Hacktivity desktop app has no missions page for players: the
+    // host's root sends it back to its game's event page.
+    const shellMenu = safeShellUrl(window.breakEscapeConfig?.shellMenuUrl);
+    if (shellMenu) {
+        window.location.href = shellMenu;
+        return;
+    }
+    if (isAppWindow(window)) {
+        window.location.href = appHomeUrl(window);
+        return;
+    }
+    window.location.href = '/break_escape/missions';
+  }
+
+  destroy() {
+    if (this.overlay && this.overlay.parentNode) {
+      this.overlay.parentNode.removeChild(this.overlay);
+    }
+  }
+}

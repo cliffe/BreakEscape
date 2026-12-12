@@ -1,0 +1,15 @@
+{
+ "globals": {
+  "backdoor_fully_exploited": true, "flag_proftpd_submitted": true, "ransom_decision_made": true, "restore_aftermath_shown": true,
+  "slow_path_window_open": true, "paid_ransom": false, "ward_recovering": false,
+  "lore_zds_invoice_found": true, "lore_ghosts_manifesto_found": true, "insider_asset_exposed": true
+ },
+ "steps": [
+  { "note": "r9e: the send. Every optional bundle line found (invoice, statement, inside man), the longest send screen. Open, pick Send, confirm; no run of more than 9 lines." },
+  { "talk": "press", "picks": ["Send it. The trusts", "Confirmed. Send it all"] },
+  { "said": ["SENDING...", "[SENT] Board email", "[SENT] Zero Day Syndicate invoice", "[SENT] The attackers' own statement", "[SENT] Inside man named", "Trust network: delivered to 43", "Press list: delivered to 14"],
+    "notSaid": ["INCOMING", "Bundle cleared"] },
+  { "expect": { "exposed_hospital": true } },
+  { "maxRun": 9 }
+ ]
+}

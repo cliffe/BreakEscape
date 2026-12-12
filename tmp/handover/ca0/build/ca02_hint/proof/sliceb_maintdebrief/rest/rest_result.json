@@ -1,0 +1,173 @@
+{
+ "part": "rest",
+ "gid": "14848",
+ "steps": [
+  {
+   "n": "kiosk",
+   "text": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | The first hour | (done) | 3 | Ayaan | 4 | Defend | 5 | Debrief | Say it out loud | Now say it out loud: Anjali Rao is over there. Look up from the kiosk; your place is saved. | Look upCarry on"
+  },
+  {
+   "n": "after-open",
+   "mg": {
+    "cls": "PersonChatMinigame",
+    "active": {
+     "id": "person-chat",
+     "type": "PersonChatMinigame",
+     "title": null,
+     "isActive": true
+    }
+   },
+   "text": "× | Anjali Rao | Let's say it out loud. I'm the service desk, you're Hana, and it's the minute you noticed. Ring me. | Skip [SPACE]"
+  },
+  {
+   "n": "line0",
+   "speaker": "Anjali Rao",
+   "text": "Let's say it out loud. I'm the service desk, you're Hana, and it's the minute you noticed. Ring me.",
+   "choices": []
+  },
+  {
+   "n": "line1",
+   "speaker": "Anjali Rao",
+   "text": "Let's say it out loud. I'm the service desk, you're Hana, and it's the minute you noticed. Ring me.",
+   "choices": [
+    "\"At ten to three I signed in through an email link. It asked twice.\"",
+    "\"I think I've done something stupid. My email's being weird.\""
+   ]
+  },
+  {
+   "n": "pick",
+   "t": "\"At ten to three I signed in through an email link. It asked twice.\"",
+   "r": "{\"ok\":true,\"clicked\":\"1. \\\"At ten to three I signed in through an email link. It"
+  },
+  {
+   "n": "line2",
+   "speaker": "playtest",
+   "text": "\"At ten to three I signed in through an email link. It asked twice.\"",
+   "choices": []
+  },
+  {
+   "n": "line3",
+   "speaker": "Anjali Rao",
+   "text": "That's all I need to start. Resetting your password and signing you out everywhere now.",
+   "choices": []
+  },
+  {
+   "n": "line4",
+   "speaker": "Anjali Rao",
+   "text": "And since then, what have you done?",
+   "choices": []
+  },
+  {
+   "n": "line5",
+   "speaker": "Anjali Rao",
+   "text": "And since then, what have you done?",
+   "choices": [
+    "\"Nothing. It's as it was.\"",
+    "\"I shut the laptop down to be safe.\""
+   ]
+  },
+  {
+   "n": "pick",
+   "t": "\"Nothing. It's as it was.\"",
+   "r": "{\"ok\":true,\"clicked\":\"1. \\\"Nothing. It's as it was.\\\"\"}"
+  },
+  {
+   "n": "line6",
+   "speaker": "playtest",
+   "text": "\"Nothing. It's as it was.\"",
+   "choices": []
+  },
+  {
+   "n": "line7",
+   "speaker": "Anjali Rao",
+   "text": "Good. Leave it just like that.",
+   "choices": []
+  },
+  {
+   "n": "line8",
+   "speaker": "Anjali Rao",
+   "text": "A good report says what you saw, when, and what you've done since. Now back to the kiosk. Ayaan's account is next.",
+   "choices": []
+  },
+  {
+   "n": "line9",
+   "speaker": "Anjali Rao",
+   "text": "A good report says what you saw, when, and what you've done since. Now back to the kiosk. Ayaan's account is next.",
+   "choices": []
+  },
+  {
+   "n": "line10"
+  },
+  {
+   "n": "after-chat-wait",
+   "pollMs": 4091,
+   "openAtMs": 4091,
+   "mg": {
+    "cls": "EpisodeRunnerMinigame",
+    "active": {
+     "id": "episode-runner",
+     "type": "EpisodeRunnerMinigame",
+     "title": "Training kiosk",
+     "isActive": true
+    }
+   },
+   "text": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | The first hour | (done) | 3 | Ayaan | 4 | Defend | 5 | Debrief | Back to three o'clock | You had the whole hour in Hana's account. The same page had caught Ayaan Warsame too, and he told no one. Go back to three o'clock: this is his account. | Now you are Ayaan, and it is just gone three | Ayaan got the same email, read between two claims, in the week his team was clearing a backlog. The service desk's own address was on it, and it only asked him to sign in again, which IT had said would happen while single sign-on moved. So he did, on the same page. That was not carelessness: it was built to pass for the notice he acts on. Here is his account a few minutes later. | Folder | Sent | To | claims-client@marsden-holloway.example | Subject | Your settlement payment | Time | 15:08 | Ayaan did not write this; it is in h"
+  },
+  {
+   "n": "end",
+   "mg": {
+    "cls": "EpisodeRunnerMinigame",
+    "active": {
+     "id": "episode-runner",
+     "type": "EpisodeRunnerMinigame",
+     "title": "Training kiosk",
+     "isActive": true
+    }
+   },
+   "g": {
+    "kit_ep": "ca08",
+    "kit_quiet": true,
+    "kit_caught": false,
+    "kit_ca08_out": false,
+    "kit_ca08_done": false,
+    "kit_ca08_there": false,
+    "kit_key_caught": false,
+    "kit_attack_done": false,
+    "kit_defend_done": false,
+    "kit_ca08_reported": true,
+    "kit_ca08_response": "tell",
+    "kit_ca08_host_said": false,
+    "kit_ca08_hour_landed": true,
+    "episode_e8_after_the_click_state": {
+     "v": 1,
+     "variant": "full",
+     "stage": "flip",
+     "done": [
+      "brief",
+      "play"
+     ],
+     "sent": {
+      "kind": "play"
+     },
+     "defend": null,
+     "worldBeatPicked": true,
+     "worldBeatPickedVia": "resumed"
+    },
+    "episode_e8_after_the_click_defend_percent": 0,
+    "episode_e8_after_the_click_defend_complete": false,
+    "episode_e8_after_the_click_defend_reportRate": 0
+   },
+   "text": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | The first hour | (done) | 3 | Ayaan | 4 | Defend | 5 | Debrief | Back to three o'clock | You had the whole hour in Hana's account. The same page had caught Ayaan Warsame too, and he told no one. Go back to three o'clock: this is his account. | Now you are Ayaan, and it is just gone three | Ayaan got the same email, read between two claims, in the week his team was clearing a backlog. The service desk's own address was on it, and it only asked him to sign in again, which IT had said would happen while single sign-on moved. So he did, on the same page. That was not carelessness: it was built to pass for the notice he acts on. Here is his account a few minutes later. | Folder | Sent | To | claims-client@marsden-holloway.example | Subject | Your settlement payment | Time | 15:08 | Ayaan did not write this; it is in h"
+  }
+ ],
+ "errs": [],
+ "posts": [
+  "/break_escape/games/14848/inventory",
+  "/break_escape/games/14848/tts",
+  "/break_escape/games/14848/tts",
+  "/break_escape/games/14848/tts",
+  "/break_escape/games/14848/tts",
+  "/break_escape/games/14848/tts",
+  "/break_escape/games/14848/objectives/tasks/say_it_to_anjali"
+ ]
+}

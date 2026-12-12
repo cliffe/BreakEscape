@@ -1,0 +1,18 @@
+{
+ "globals": {
+  "backdoor_fully_exploited": true, "flag_proftpd_submitted": true, "ransom_decision_made": true, "restore_aftermath_shown": true,
+  "slow_path_window_open": false, "paid_ransom": false, "ward_recovering": true,
+  "bed2_arrested": false, "bed2_arrest_known_at_decision": false, "bed2_warning_seen": false
+ },
+ "steps": [
+  { "note": "r8a: combined restore, Bed 2 saved at the bed. Bay B line only, no Renal, no Bed 2 or Bed 4 line." },
+  { "talk": "press", "picks": ["step away"] },
+  { "said": ["WARD STATUS · Bay B: 2 deteriorating, families called"],
+    "notSaid": ["Renal", "Bed 2", "Bed 4", "SAFETYNET"] },
+  { "note": "A player who read the escrow tile after the arrest, then chose combined: not counted as dead." },
+  { "set": { "bed2_arrested": true, "bed2_arrest_known_at_decision": true, "bed2_warning_seen": true } },
+  { "talk": "press", "reload": "wipe", "picks": ["step away"] },
+  { "said": ["Ward 3 Bed 2: post-arrest, holding"], "notSaid": ["Bed 2: died"] },
+  { "maxRun": 9 }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "key": "2f3bbe25c15d3f0fe6efda606c9bb040",
+  "npc": "ca12_jun_watanabe",
+  "text": "Thandiwe's forever leaving that unlocked. Glad someone said.",
+  "voice": "Puck",
+  "style": "A junior architect at Merrin & Sallow, in his early 20s, in his first job, eager and polite; Japanese-British, grew up in the UK. Speak with a consistent southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T19:06:04Z"
+}

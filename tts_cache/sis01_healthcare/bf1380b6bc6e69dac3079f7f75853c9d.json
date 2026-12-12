@@ -1,0 +1,13 @@
+{
+  "key": "bf1380b6bc6e69dac3079f7f75853c9d",
+  "npc": "dr_sharma",
+  "text": "Isolation traded one risk for another. No printouts went out first, but the gap was written down with a name against it. That's the minimum.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:33:56Z"
+}

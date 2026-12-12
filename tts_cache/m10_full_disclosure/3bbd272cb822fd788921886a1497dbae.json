@@ -1,0 +1,13 @@
+{
+  "key": "3bbd272cb822fd788921886a1497dbae",
+  "npc": "director_netherton",
+  "text": "At six he publishes every vulnerability we ever catalogued. Each one, with working detail, free, to anyone.",
+  "voice": "Charon",
+  "style": "Cinematic thriller. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. SAFETYNET's director, running a raid from a folding table in the Montana cold; he does not raise his voice and he does not soften anything, and under the control this one is personal.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T12:47:51Z"
+}

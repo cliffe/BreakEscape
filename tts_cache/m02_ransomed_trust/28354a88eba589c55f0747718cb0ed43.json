@@ -1,0 +1,13 @@
+{
+  "key": "28354a88eba589c55f0747718cb0ed43",
+  "npc": "narrator",
+  "text": "The screen cuts to black.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:55:39Z"
+}

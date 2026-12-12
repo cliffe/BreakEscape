@@ -1,0 +1,13 @@
+{
+  "key": "1e7a26ff840089b4285a720d8cc56684",
+  "npc": "receptionist",
+  "text": "I'd never once clapped eyes on that man before July.",
+  "voice": "Despina",
+  "style": "Night reception coordinator, eleven years on this desk. South London / Multicultural London English accent throughout -- warm, quick, dry. Unflappable on the surface, running on fumes underneath.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:51:39Z"
+}

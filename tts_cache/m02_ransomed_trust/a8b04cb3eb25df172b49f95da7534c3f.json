@@ -1,0 +1,13 @@
+{
+  "key": "a8b04cb3eb25df172b49f95da7534c3f",
+  "npc": "narrator",
+  "text": "Mrs Hargreaves is grey against the pillow. Her pressure is written on the chart every five minutes, each number lower.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T06:22:29Z"
+}

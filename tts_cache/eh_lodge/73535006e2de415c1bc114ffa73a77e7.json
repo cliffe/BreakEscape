@@ -1,0 +1,13 @@
+{
+  "key": "73535006e2de415c1bc114ffa73a77e7",
+  "npc": "ded_l_handler",
+  "text": "Cultists, a sea god and a bar. I've had worse evenings.",
+  "voice": "Charon",
+  "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T20:52:29Z"
+}

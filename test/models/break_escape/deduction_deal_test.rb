@@ -1,0 +1,220 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+require_relative '../../support/pq_deal_scan'
+
+# Personal quests slice 3 (plan 3.4, 4.6 and 10 row 3): the deal at game creation (BreakEscape::DeductionDeal).
+# test_pq_deal is the only scenario with roleSets; every other scenario is a no-op.
+module BreakEscape
+  class DeductionDealTest < ActiveSupport::TestCase
+    D = DeductionDealer
+    PATH = Engine.root.join('scenarios/test_pq_deal/scenario.json.erb')
+    MEMBERS = %w[ded_pq_vale ded_pq_ross ded_pq_nkem].freeze
+    FIXTURES = %w[A B C].freeze
+
+    def scenario(wide: false)
+      PqDealScan.scenario(wide: wide)
+    end
+
+    # An unsaved game holding the authored scenario, dealt by the public method (what creation calls).
+    def dealt(seed: 1, fixture: nil, range: nil, wide: false)
+      game = Game.new(scenario_data: scenario(wide: wide))
+      game.deal_deduction_case!(seed: seed, fixture: fixture, range: range)
+      game
+    end
+
+    def deduction_of(game)
+      game.scenario_data.dig('social', 'deduction')
+    end
+
+    def solution_of(game)
+      deduction_of(game)['solution']
+    end
+
+    def fact_keys(game)
+      game.scenario_data.dig('social', 'intelFacts').keys.sort
+    end
+
+    test 'a scenario without roleSets is left exactly as it was' do
+      data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/test_simple_success/scenario.json.erb'))))
+      before = data.deep_dup
+      game = Game.new(scenario_data: data)
+      assert_nil game.deal_deduction_case!(seed: 5)
+      assert_equal before, game.scenario_data
+
+      lodge = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/eh_lodge/scenario.json.erb'))))
+      lodge_before = lodge.deep_dup
+      lodge_game = Game.new(scenario_data: lodge)
+      assert_nil lodge_game.deal_deduction_case!(seed: 5)
+      assert_equal lodge_before, lodge_game.scenario_data, 'the live lodge is not touched by the deal'
+    end
+
+    test 'the same seed gives the same deal and two seeds can differ in solution with the same skeleton' do
+      a = dealt(seed: 1)
+      assert_equal a.scenario_data, dealt(seed: 1).scenario_data
+
+      other = (2..60).map { |s| dealt(seed: s) }.find { |g| solution_of(g) != solution_of(a) }
+      assert other, 'some seed in 2..60 deals another solution'
+      assert_equal a.deduction_skeleton, other.deduction_skeleton, 'the skeleton does not show the deal'
+      assert_equal fact_keys(a), fact_keys(other), 'the intelFact key set does not show the deal'
+      refute_equal a.scenario_data.dig('social', 'deduction', 'roleSets', 'dealt', 'seed'),
+                   other.scenario_data.dig('social', 'deduction', 'roleSets', 'dealt', 'seed')
+    end
+
+    test 'fixtures A, B and C each deal their own guilty member and the same skeleton' do
+      guilty = FIXTURES.to_h { |f| [f, dealt(fixture: f)] }
+      assert_equal [%w[ded_pq_vale], %w[ded_pq_ross], %w[ded_pq_nkem]],
+                   FIXTURES.map { |f| Array(deduction_of(guilty[f]).dig('roleSets', 'dealt', 'guilty')) }
+      assert_equal 3, FIXTURES.map { |f| solution_of(guilty[f]).to_json }.uniq.size, 'three fixtures, three solutions'
+      assert_equal 1, FIXTURES.map { |f| guilty[f].deduction_skeleton }.uniq.size
+      assert_equal 1, FIXTURES.map { |f| fact_keys(guilty[f]) }.uniq.size
+      FIXTURES.each { |f| assert_equal f, deduction_of(guilty[f]).dig('roleSets', 'dealt', 'fixture') }
+    end
+
+    test 'a range outside maxRangeProven is refused' do
+      assert_raises(D::RangeRefused) { dealt(range: { 'min' => 1, 'max' => 2 }) }
+    end
+
+    test 'the public view carries the range and gate and nothing of the deal' do
+      game = dealt(fixture: 'B')
+      view = game.send(:deduction_public_view, deduction_of(game))
+      assert_equal({ 'min' => 1, 'max' => 1 }, view['cultists'])
+      assert view.key?('gate')
+      %w[roleSets dealt solution].each { |k| refute view.key?(k), k }
+      assert_equal [], %w[guiltyCount count] & view.keys
+      refute_includes JSON.generate(view), 'dealt'
+    end
+
+    # The wide fixture (range 1..2) lets a drawn count differ from the public range (S3 review m10).
+    test 'a drawn count of 1 and a drawn count of 2 leave the same public view' do
+      one = (1..60).map { |s| dealt(seed: s, wide: true) }.find { |g| deduction_of(g).dig('roleSets', 'dealt', 'guilty').size == 1 }
+      two = (1..60).map { |s| dealt(seed: s, wide: true) }.find { |g| deduction_of(g).dig('roleSets', 'dealt', 'guilty').size == 2 }
+      assert one && two, 'seeds 1..60 draw both counts'
+      views = [one, two].map { |g| g.send(:deduction_public_view, deduction_of(g)) }
+      %w[solution guiltyCount].each { |k| views.each { |v| refute v.key?(k), k } }
+      views.each { |v| assert_equal({ 'min' => 1, 'max' => 2 }, v['cultists']) }
+      assert_equal views.first['gate'], views.last['gate'], 'the gate comes from the range maximum, never the draw'
+    end
+
+    # S3 review M1: a dealt hearsay card's fact carries the dealt side, so it ships only once earned.
+    HEARSAY = 'pq_hs_vale_w'
+
+    def bootstrap_facts(game)
+      game.filtered_scenario_for_bootstrap.dig('social', 'intelFacts') || {}
+    end
+
+    test 'dealt hearsay is rewritten whole (text, label, clue) and withheld from the bootstrap until earned' do
+      %w[A B C].each do |f|
+        game = dealt(fixture: f)
+        fact = game.scenario_data.dig('social', 'intelFacts', HEARSAY)
+        says = D.render_hearsay(game.scenario_data, deduction_of(game).dig('roleSets', 'dealt'))[HEARSAY]
+        assert_equal says['text'], fact['text']
+        assert_equal says['clue'], fact['hearsay']['clue']
+        clue_label = deduction_of(game).dig('clues', says['clue'], 'label')
+        assert_equal "Priya says: #{clue_label}", fact['label'], 'the label follows the dealt side, not the authored one'
+        refute_includes bootstrap_facts(game).keys, HEARSAY, "fixture #{f}: unearned hearsay ships"
+        refute_includes JSON.generate(game.filtered_scenario_for_bootstrap), fact['text']
+
+        game.player_state['earnedFacts'] = [HEARSAY]
+        earned = bootstrap_facts(game)[HEARSAY]
+        assert_equal fact['text'], earned['text'], 'an earned card ships with the dealt text'
+      end
+    end
+
+    test 'a hearsay card gives text and a clue for either side' do
+      cards = (1..80).map { |s| D.render_hearsay(scenario, D.deal(scenario, seed: s))[HEARSAY] }
+      true_ones, false_ones = cards.partition { |c| c['truth'] }
+      assert true_ones.any? && false_ones.any?
+      assert(false_ones.all? { |c| c['clue'].is_a?(String) && c['text'].is_a?(String) })
+    end
+
+    test 'a missing variant fails closed instead of shipping the authored text' do
+      data = scenario
+      data['social']['deduction']['roleSets']['templates'].each_value do |t|
+        (t['mark'].is_a?(Hash) ? [t['mark']] : t['mark']).each { |v| v.delete('lines') }
+      end
+      assert_raises(D::BadRoleSets) { Game.new(scenario_data: data).deal_deduction_case!(seed: 1) }
+
+      data = scenario
+      data['social']['deduction']['roleSets']['hearsay'].find { |c| c['id'] == HEARSAY }['text'].delete('clean')
+      data['social']['deduction']['roleSets']['hearsay'].find { |c| c['id'] == HEARSAY }['text'].delete('mark')
+      assert_raises(D::BadRoleSets) { Game.new(scenario_data: data).deal_deduction_case!(seed: 1) }
+
+      data = scenario
+      data['social']['intelFacts'].delete('pq_vale_w')
+      assert_raises(D::BadRoleSets) { Game.new(scenario_data: data).deal_deduction_case!(seed: 1) }
+    end
+
+    test 'a redeal rewrites the case and keeps the dealt row ids stable' do
+      game = dealt(seed: 1)
+      first_rows = deduction_of(game).dig('roleSets', 'dealt', 'rows')
+      game.deal_deduction_case!(seed: 9)
+      assert_equal first_rows.keys, deduction_of(game).dig('roleSets', 'dealt', 'rows').keys
+      ids = game.scenario_data['logSources']['pq_door_log']['seedRows'].map { |r| r['id'] }
+      assert_equal ids.uniq, ids, 'no row id twice after a redeal'
+      assert_equal 's1', ids.first, 'the authored row stays first'
+    end
+
+    # R11 (2.3): a document row names only its own members, and carries no other member's values.
+    def assert_document_rows_hold(data, label)
+      docs = D.role_sets_hash(data)['documents']
+      vars = D.role_sets_hash(data)['dealVars']
+      docs.each do |doc_id, doc|
+        listed = doc['member'] ? [doc['member']] : Array(doc['members'])
+        # Only a document that is a log source carries seed rows; the others (forum, search) have none.
+        Array(data.dig('logSources', doc_id, 'seedRows')).each do |row|
+          next unless row['as'].is_a?(String) # an authored neutral row names no one
+
+          assert_includes listed, row['as'], "#{label}: #{doc_id} row #{row['id']} names a member not on its list"
+          (vars.keys - [row['as']]).each do |other|
+            vars[other].each_value do |value|
+              refute_includes JSON.generate(row), value.to_s, "#{label}: #{doc_id} row #{row['id']} carries #{other}'s #{value}"
+            end
+          end
+        end
+      end
+    end
+
+    test 'R11: every enumerated deal writes only listed members into the document rows' do
+      game = Game.new(scenario_data: scenario)
+      count = 0
+      D.each_deal(game.scenario_data) do |deal|
+        data = scenario
+        game.send(:write_dealt_documents!, data, deal)
+        assert_document_rows_hold(data, "deal #{count}")
+        count += 1
+      end
+      assert_operator count, :>, 50
+    end
+
+    test 'R11: seeds 1..200 and each fixture, through the public method, write only listed members' do
+      (1..200).each { |s| assert_document_rows_hold(dealt(seed: s).scenario_data, "seed #{s}") }
+      FIXTURES.each { |f| assert_document_rows_hold(dealt(fixture: f).scenario_data, "fixture #{f}") }
+    end
+
+    test 'the dealt rows are readable as log rows and name only the document members' do
+      game = dealt(fixture: 'A')
+      game.scenario_data['logSources']['pq_door_log']['seedRows'].each { |r| assert_match(/\As\d+\z/, r['id']) }
+      rows = game.log_rows_for_client('pq_door_log')[:rows]
+      assert_equal 2, rows.size, 'one authored row and one dealt row'
+      assert_equal ['-', 'Sam Ross'], rows.map { |r| r[:as] }
+    end
+
+    test 'the Game creation hook deals test_pq_deal and no other scenario' do
+      mission = Mission.create!(name: 'test_pq_deal', display_name: 'PQ deal', published: true, difficulty_level: 1)
+      game = Game.create!(mission: mission, player: break_escape_demo_users(:test_user))
+      dealt_record = deduction_of(game).dig('roleSets', 'dealt')
+      assert dealt_record.is_a?(Hash)
+      assert dealt_record['seed'].is_a?(Integer)
+      assert_equal 1, Array(dealt_record['guilty']).size
+      assert deduction_of(game)['solution'].present?
+
+      # S3 review m7: "no other scenario" is shown, not just claimed, through the same creation path.
+      %w[test_simple_success eh_lodge].each do |name|
+        other = Mission.create!(name: name, display_name: name, published: true, difficulty_level: 1)
+        other_game = Game.create!(mission: other, player: break_escape_demo_users(:test_user))
+        assert_nil other_game.scenario_data.dig('social', 'deduction', 'roleSets', 'dealt'), "#{name} is dealt nothing"
+      end
+    end
+  end
+end

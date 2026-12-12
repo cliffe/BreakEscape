@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "David: sign-off asked too early (no HC-001, no SIEM)"
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Can we skip this"
+   ]
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Take me through the network safety claim",
+    "doesn't hold",
+    "Understood",
+    "I need your clinical sign-off",
+    "I'll come back"
+   ]
+  },
+  {
+   "said": [
+    "Triage the alerts on his laptop first"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

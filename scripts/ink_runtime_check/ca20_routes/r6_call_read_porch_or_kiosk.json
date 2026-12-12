@@ -1,0 +1,25 @@
+{
+ "globals": {
+  "ca20_in_cafe": false,
+  "ca20_call_pick": "call_back"
+ },
+ "steps": [
+  {
+   "talk": "lorna",
+   "knot": "incoming",
+   "picks": [
+    "Go on then"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_call_pick": "read_it_out",
+    "ca20_call_overheard": false,
+    "ca20_call_ended": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

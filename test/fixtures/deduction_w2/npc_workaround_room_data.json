@@ -1,0 +1,137 @@
+{
+  "npcs": [
+    {
+      "id": "una",
+      "needs": {
+        "work": {
+          "initial": 60,
+          "urgentAt": 50,
+          "decayPerMin": 40
+        }
+      },
+      "npcType": "person",
+      "itemsHeld": [
+        {
+          "id": "una_card",
+          "name": "Card",
+          "type": "keycard",
+          "revealsFacts": [
+            "c_a_said"
+          ]
+        }
+      ],
+      "needsHome": "una_pc",
+      "displayName": "Una",
+      "needsDeferMin": 0.5,
+      "work": {
+        "breakDrain": 10.0,
+        "needs": [
+          {
+            "id": "email",
+            "kind": "email",
+            "admitted": true
+          },
+          {
+            "id": "rota",
+            "kind": "rota",
+            "admitted": true,
+            "offWhen": "rota_down"
+          }
+        ]
+      }
+    }
+  ],
+  "type": "room_office",
+  "access": {
+    "roles": [
+      "facilities"
+    ]
+  },
+  "locked": true,
+  "objects": [
+    {
+      "id": "una_pc",
+      "name": "una_pc",
+      "type": "pc",
+      "owner": "una",
+      "locked": true,
+      "lockType": "login",
+      "affordance": {
+        "satisfies": "work",
+        "useSeconds": 5
+      },
+      "hasContents": true,
+      "loginAccounts": [
+        {
+          "username": "temp",
+          "displayName": "Temp",
+          "portrait": null,
+          "avatar": null
+        },
+        {
+          "username": "dreyes",
+          "displayName": "Dana",
+          "portrait": null,
+          "avatar": null
+        },
+        {
+          "username": "kbrennan",
+          "displayName": "Kai",
+          "portrait": null,
+          "avatar": null
+        },
+        {
+          "username": "ishaw",
+          "displayName": "Ian",
+          "portrait": null,
+          "avatar": null
+        },
+        {
+          "username": "acole",
+          "displayName": "Amy",
+          "portrait": null,
+          "avatar": null
+        },
+        {
+          "username": "ohaddad",
+          "displayName": "Omar",
+          "portrait": null,
+          "avatar": null
+        },
+        {
+          "username": "tfletcher",
+          "displayName": "Tom",
+          "portrait": null,
+          "avatar": null
+        },
+        {
+          "username": "uwalsh",
+          "displayName": "Una",
+          "portrait": null,
+          "avatar": null
+        }
+      ],
+      "referenced": true
+    },
+    {
+      "id": "store_note",
+      "name": "Store note",
+      "type": "notes",
+      "takeable": true,
+      "revealsFacts": [
+        "c_a_item",
+        "plain_fact"
+      ],
+      "triggerOnInteract": [
+        {
+          "fact": "c_a_motive",
+          "type": "grant_fact"
+        }
+      ]
+    }
+  ],
+  "lockType": "rfid",
+  "connections": {
+    "south": "office"
+  }
+}

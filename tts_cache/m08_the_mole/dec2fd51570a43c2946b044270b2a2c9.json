@@ -1,0 +1,13 @@
+{
+  "key": "dec2fd51570a43c2946b044270b2a2c9",
+  "npc": "agnieszka_duda",
+  "text": "I wrote the time I came for water.",
+  "voice": "Callirrhoe",
+  "style": "SAFETYNET's night-watch log-keeper, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout -- do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T02:38:49Z"
+}

@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "Debrief Bed 2 line: b_error_alarm"
+  },
+  {
+   "set": {
+    "pump_dose_error": true,
+    "bed2_alarm_raised": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "the last check left"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

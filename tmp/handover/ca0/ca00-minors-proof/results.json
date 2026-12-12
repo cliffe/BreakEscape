@@ -1,0 +1,119 @@
+{
+  "gid": "22024",
+  "port": "3835",
+  "checks": {
+    "aimTitle": {
+      "expected": "Get set for your first episode",
+      "found": true
+    },
+    "niamhClosingLine": {
+      "line": "See you later.",
+      "taskCompleteOnClosingLine": false,
+      "taskCompleteAfterClose": false
+    },
+    "objectivesAfterNiamh": [
+      {
+        "text": "✓ Say hello to a colleague",
+        "cls": "objective-task task-completed task-optional"
+      }
+    ],
+    "anjaliFirst": {
+      "expected": "Welcome. I'm Anjali, I look after security here. The kiosk has a quick brief, and the team here are friendly if you want to say hello first.",
+      "found": true
+    },
+    "anjaliAgain": {
+      "expected": "Take your time. The kiosk is ready when you are.",
+      "found": true
+    },
+    "darrenLines": [
+      "Welcome aboard. Good to have you on the floor with us.",
+      "See you later."
+    ],
+    "kioskCard1": {
+      "expected": "Everything here is practice. Your results reach your organiser; nothing else you do leaves the game.",
+      "found": true
+    },
+    "endScreen": {
+      "expected": "Episode 1, Invoice fraud, is next in your episode list. Start whenever you're ready.",
+      "found": true,
+      "seenEndBlock": true
+    }
+  },
+  "talks": {
+    "niamh": {
+      "lines": [
+        "Hiya, welcome in. Give us a shout if you need anything at all.",
+        "See you later."
+      ],
+      "toastAtLine": {
+        "1": false,
+        "2": false
+      },
+      "taskCompleteVisibleAfterClose": false
+    },
+    "anjali1": {
+      "lines": [
+        "Welcome. I'm Anjali, I look after security here. The kiosk has a quick brief, and the team here are friendly if you want to say hello first.",
+        "Thanks, Anjali."
+      ],
+      "toastAtLine": {
+        "1": false,
+        "2": false
+      },
+      "taskCompleteVisibleAfterClose": false
+    },
+    "anjali2": {
+      "lines": [
+        "Take your time. The kiosk is ready when you are.",
+        "Thanks, Anjali."
+      ],
+      "toastAtLine": {
+        "1": false,
+        "2": false
+      },
+      "taskCompleteVisibleAfterClose": false
+    },
+    "darren": {
+      "lines": [
+        "Welcome aboard. Good to have you on the floor with us.",
+        "See you later."
+      ],
+      "toastAtLine": {
+        "1": false,
+        "2": false
+      },
+      "taskCompleteVisibleAfterClose": false
+    }
+  },
+  "log": [
+    "niamh: moveToNear {\"ok\":true,\"id\":\"kit_niamh_doherty\",\"aimedAt\":{\"x\":159,\"y\":181},\"clickedFeetTarget\":{\"x\":159,\"y\":212},\"moveVia\":\"pathfin tap {\"ok\":true,\"x\":152,\"y\":186}",
+    "niamh line 1: Hiya, welcome in. Give us a shout if you need anything at all. | choices: [\"×\",\"Skip [SPACE]\"]",
+    "niamh picked choice: {\"ok\":true,\"key\":\"1\",\"matchedPattern\":\"/Thanks, Anjali|See you later/i\",\"chose\":\"See you later.\",\"number\":1}",
+    "niamh line 2: See you later. | choices: [\"×\",\"Skip [SPACE]\"]",
+    "anjali1: moveToNear {\"ok\":true,\"id\":\"anjali_rao\",\"aimedAt\":{\"x\":176,\"y\":107},\"clickedFeetTarget\":{\"x\":176,\"y\":138},\"moveVia\":\"pathfinder-dir tap {\"ok\":true,\"x\":188,\"y\":91}",
+    "anjali1 line 1: Welcome. I'm Anjali, I look after security here. The kiosk has a quick brief, and the team here are friendly if you want to say hello first. | choices: [\"×\",\"Skip [SPACE]\"]",
+    "anjali1 picked choice: {\"ok\":true,\"key\":\"1\",\"matchedPattern\":\"/Thanks, Anjali|See you later/i\",\"chose\":\"Thanks, Anjali.\",\"number\":1}",
+    "anjali1 line 2: Thanks, Anjali. | choices: [\"×\",\"Skip [SPACE]\"]",
+    "anjali2: moveToNear {\"ok\":true,\"id\":\"anjali_rao\",\"aimedAt\":{\"x\":176,\"y\":107},\"clickedFeetTarget\":{\"x\":176,\"y\":138},\"moveVia\":\"pathfinder-dir tap {\"ok\":true,\"x\":188,\"y\":91}",
+    "anjali2 line 1: Take your time. The kiosk is ready when you are. | choices: [\"×\",\"Skip [SPACE]\"]",
+    "anjali2 picked choice: {\"ok\":true,\"key\":\"1\",\"matchedPattern\":\"/Thanks, Anjali|See you later/i\",\"chose\":\"Thanks, Anjali.\",\"number\":1}",
+    "anjali2 line 2: Thanks, Anjali. | choices: [\"×\",\"Skip [SPACE]\"]",
+    "darren: moveToNear {\"ok\":true,\"id\":\"kit_darren_price\",\"aimedAt\":{\"x\":226,\"y\":180},\"clickedFeetTarget\":{\"x\":226,\"y\":211},\"moveVia\":\"pathfind tap {\"ok\":true,\"x\":248,\"y\":197}",
+    "darren line 1: Welcome aboard. Good to have you on the floor with us. | choices: [\"×\",\"Skip [SPACE]\"]",
+    "darren picked choice: {\"ok\":true,\"key\":\"1\",\"matchedPattern\":\"/Thanks, Anjali|See you later/i\",\"chose\":\"See you later.\",\"number\":1}",
+    "darren line 2: See you later. | choices: [\"×\",\"Skip [SPACE]\"]",
+    "kiosk move {\"ok\":true,\"id\":\"training_kiosk\",\"aimedAt\":{\"x\":228,\"y\":157},\"clickedFeetTarget\":{\"x\":228,\"y\":188},\"moveVia\":\"pathfinder-direct(no-click)\",\"predictedDistance\":1",
+    "kiosk interact {\"ok\":true,\"id\":\"training_kiosk\",\"mode\":\"direct\",\"entity\":{\"kind\":\"object\",\"id\":\"training_kiosk\",\"name\":\"Training kiosk\",\"type\":\"kiosk\",\"room\":\"training_room\",\"",
+    "card loop 0: buttons [\"Next\"]",
+    "card loop 1: buttons [\"Next\"]",
+    "card loop 2: buttons [\"Next\"]",
+    "card loop 3: buttons [\"Next\"]",
+    "card loop 4: buttons [\"Next\"]",
+    "card loop 5: buttons [\"Next\"]",
+    "card loop 6: buttons [\"Got it\"]"
+  ],
+  "errs": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ]
+}

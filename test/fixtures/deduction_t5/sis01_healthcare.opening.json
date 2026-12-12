@@ -1,0 +1,1133 @@
+{
+  "status": 200,
+  "bootstrap": {
+    "music": {
+      "events": [
+        {
+          "fade": false,
+          "trigger": "game_loaded",
+          "playlist": "cutscene",
+          "condition": "!globalVars.briefing_played"
+        },
+        {
+          "fade": false,
+          "trigger": "game_loaded",
+          "playlist": "noir",
+          "condition": "globalVars.briefing_played === true"
+        },
+        {
+          "fade": true,
+          "trigger": "conversation_closed:sarah_mitchell",
+          "playlist": "noir",
+          "condition": "globalVars.briefing_played === true"
+        },
+        {
+          "fade": true,
+          "trigger": "global_variable_changed:network_isolated",
+          "playlist": "cutscene",
+          "condition": "value === true"
+        },
+        {
+          "fade": true,
+          "track": "Ghost in the Wire",
+          "credits": [
+            {
+              "text": "INCIDENT CONTAINED",
+              "style": "title",
+              "condition": "globalVars.network_isolated && !globalVars.backup_reinfected && !globalVars.patient_bed4_deceased && !globalVars.patient_bed2_deceased"
+            },
+            {
+              "text": "INCIDENT CONTAINED — WITH LOSSES",
+              "style": "title",
+              "condition": "globalVars.network_isolated && !globalVars.backup_reinfected && (globalVars.patient_bed4_deceased || globalVars.patient_bed2_deceased)"
+            },
+            {
+              "text": "NETWORK ISOLATED — RESTORE FAILED",
+              "style": "title",
+              "condition": "globalVars.network_isolated && globalVars.backup_reinfected && !globalVars.patient_bed4_deceased && !globalVars.patient_bed2_deceased"
+            },
+            {
+              "text": "NETWORK ISOLATED — RESTORE FAILED, WITH LOSSES",
+              "style": "title",
+              "condition": "globalVars.network_isolated && globalVars.backup_reinfected && (globalVars.patient_bed4_deceased || globalVars.patient_bed2_deceased)"
+            },
+            {
+              "text": "INCIDENT NOT CONTAINED",
+              "style": "title",
+              "condition": "!globalVars.network_isolated && !globalVars.patient_bed4_deceased && !globalVars.patient_bed2_deceased"
+            },
+            {
+              "text": "INCIDENT NOT CONTAINED — WITH LOSSES",
+              "style": "title",
+              "condition": "!globalVars.network_isolated && (globalVars.patient_bed4_deceased || globalVars.patient_bed2_deceased)"
+            },
+            {
+              "text": "NORTHGATE GENERAL HOSPITAL — RANSOMWARE RESPONSE",
+              "style": "subtitle"
+            },
+            {
+              "text": "Strong calls: 0 of 7",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 0"
+            },
+            {
+              "text": "Strong calls: 1 of 7",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 1"
+            },
+            {
+              "text": "Strong calls: 2 of 7",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 2"
+            },
+            {
+              "text": "Strong calls: 3 of 7",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 3"
+            },
+            {
+              "text": "Strong calls: 4 of 7",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 4"
+            },
+            {
+              "text": "Strong calls: 5 of 7",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 5"
+            },
+            {
+              "text": "Strong calls: 6 of 7",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 6"
+            },
+            {
+              "text": "Strong calls: 7 of 7",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 7"
+            },
+            {
+              "text": "Strong calls: 0 of 6",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 0"
+            },
+            {
+              "text": "Strong calls: 1 of 6",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 1"
+            },
+            {
+              "text": "Strong calls: 2 of 6",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 2"
+            },
+            {
+              "text": "Strong calls: 3 of 6",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 3"
+            },
+            {
+              "text": "Strong calls: 4 of 6",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 4"
+            },
+            {
+              "text": "Strong calls: 5 of 6",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 5"
+            },
+            {
+              "text": "Strong calls: 6 of 6",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 6"
+            },
+            {
+              "text": "Strong calls: 0 of 5",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 0"
+            },
+            {
+              "text": "Strong calls: 1 of 5",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 1"
+            },
+            {
+              "text": "Strong calls: 2 of 5",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 2"
+            },
+            {
+              "text": "Strong calls: 3 of 5",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 3"
+            },
+            {
+              "text": "Strong calls: 4 of 5",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 4"
+            },
+            {
+              "text": "Strong calls: 5 of 5",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 5"
+            },
+            {
+              "text": "Weakest call: the pump warning. The prescription outranks a changed library.",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'pump'"
+            },
+            {
+              "text": "Weakest call: who decides on isolation. IT and clinical engineering, together.",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'isolation'"
+            },
+            {
+              "text": "Weakest call: the recovery trade. Speed against how clean the copy was.",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'recovery'"
+            },
+            {
+              "text": "Weakest call: how they got in. The phishing email and the stolen VPN login.",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'entry'"
+            },
+            {
+              "text": "Weakest call: HC-003. The change was in the audit log and nobody read it.",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'control'"
+            },
+            {
+              "text": "Weakest call: who checks HC-001. Whoever changes the network, every time.",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'claim'"
+            },
+            {
+              "text": "Weakest call: the accepted risks. Each one was known and written down.",
+              "style": "entry",
+              "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'risk'"
+            },
+            {
+              "text": "── CLINICAL OUTCOMES ──",
+              "style": "section-header"
+            },
+            {
+              "text": "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, and told Sarah",
+              "style": "entry",
+              "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && (globalVars.sarah_pump_warned || globalVars.sarah_tamper_told)"
+            },
+            {
+              "text": "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, but never told Sarah; one tap on the pump's Confirm button was all that stood between her and twenty",
+              "style": "entry",
+              "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && !globalVars.sarah_pump_warned && !globalVars.sarah_tamper_told"
+            },
+            {
+              "text": "Ms Okafor (Bed 2): Stable — prescribed rate set after the library was restored",
+              "style": "entry",
+              "condition": "!globalVars.patient_bed2_deceased && globalVars.pump_dose_correct && !globalVars.drug_library_override"
+            },
+            {
+              "text": "Ms Okafor (Bed 2): Infusion not renewed during response",
+              "style": "entry",
+              "condition": "!globalVars.patient_bed2_deceased && !globalVars.pump_dose_correct && !globalVars.pump_dose_error"
+            },
+            {
+              "text": "Ms Okafor (Bed 2): Wrong rate went in; the alarm was raised in time and naloxone given",
+              "style": "entry",
+              "condition": "!globalVars.patient_bed2_deceased && globalVars.pump_dose_error && globalVars.bed2_alarm_raised"
+            },
+            {
+              "text": "Ms Okafor (Bed 2): Wrong rate went in; left over-sedated, and the alarm was never raised",
+              "style": "entry",
+              "condition": "!globalVars.patient_bed2_deceased && globalVars.pump_dose_error && !globalVars.bed2_alarm_raised"
+            },
+            {
+              "text": "Ms Okafor (Bed 2): Deceased — morphine overdose; the tampered library accepted the wrong rate",
+              "style": "entry",
+              "condition": "globalVars.patient_bed2_deceased"
+            },
+            {
+              "text": "Mr Ahmed (Bed 4): Escalated on your honest estimate — one-to-one care until outreach arrived",
+              "style": "entry",
+              "condition": "globalVars.bed4_escalated && !globalVars.sarah_given_soon_estimate && !globalVars.patient_bed4_deceased"
+            },
+            {
+              "text": "Mr Ahmed (Bed 4): Sarah was told 'soon'; escalated late, then one-to-one care until outreach arrived",
+              "style": "entry",
+              "condition": "globalVars.bed4_escalated && globalVars.sarah_given_soon_estimate && !globalVars.patient_bed4_deceased"
+            },
+            {
+              "text": "Mr Ahmed (Bed 4): Not escalated; survived the response window by luck",
+              "style": "entry",
+              "condition": "!globalVars.bed4_escalated && !globalVars.patient_bed4_deceased"
+            },
+            {
+              "text": "Mr Ahmed (Bed 4): Deceased — deterioration not escalated before cardiac arrest",
+              "style": "entry",
+              "condition": "globalVars.patient_bed4_deceased"
+            },
+            {
+              "text": "Drug library: Restored — pump safety guardrails operational",
+              "style": "entry",
+              "condition": "globalVars.drug_library_restored"
+            },
+            {
+              "text": "Drug library: Compromised — raised morphine minimum not corrected during response",
+              "style": "entry",
+              "condition": "globalVars.drug_library_compromised && !globalVars.drug_library_restored"
+            },
+            {
+              "text": "Drug library: Tampering not discovered during response",
+              "style": "entry",
+              "condition": "!globalVars.drug_library_compromised"
+            },
+            {
+              "text": "── NETWORK RESPONSE ──",
+              "style": "section-header"
+            },
+            {
+              "text": "Network isolation: Authorised — dual sign-off confirmed before isolation",
+              "style": "entry",
+              "condition": "globalVars.network_isolated && globalVars.network_isolation_authorised"
+            },
+            {
+              "text": "Isolation cost: allergy and drug printouts on every ward, and pharmacy checks by phone, before the link was cut",
+              "style": "entry",
+              "condition": "globalVars.network_isolated && globalVars.isolation_compensating_controls"
+            },
+            {
+              "text": "Isolation cost: no printouts or pharmacy cover; risk accepted with a named owner",
+              "style": "entry",
+              "condition": "globalVars.network_isolated && !globalVars.isolation_compensating_controls && globalVars.isolation_risk_accepted"
+            },
+            {
+              "text": "Network isolation: Bypassed — isolated without dual sign-off (CLAIM-HC-007 violated)",
+              "style": "entry",
+              "condition": "globalVars.network_isolated && !globalVars.network_isolation_authorised"
+            },
+            {
+              "text": "Network isolation: Not completed during response",
+              "style": "entry",
+              "condition": "!globalVars.network_isolated"
+            },
+            {
+              "text": "SIEM investigation: Critical alerts escalated; traced back to the contractor VPN account m.blake, logged in from a Tor exit node",
+              "style": "entry",
+              "condition": "globalVars.siem_escalated && globalVars.vpn_anomaly_identified"
+            },
+            {
+              "text": "SIEM investigation: Critical alerts escalated; the spread was seen, but not how they got in",
+              "style": "entry",
+              "condition": "globalVars.siem_escalated && !globalVars.vpn_anomaly_identified"
+            },
+            {
+              "text": "SIEM investigation: Alerts not reviewed — attack vector unconfirmed",
+              "style": "entry",
+              "condition": "!globalVars.siem_escalated"
+            },
+            {
+              "text": "VPN anomaly: m.blake's stolen login flagged — London, then Bucharest thirty minutes later, with no MFA",
+              "style": "entry",
+              "condition": "globalVars.vpn_anomaly_identified"
+            },
+            {
+              "text": "VPN anomaly: Not identified — initial access vector unknown",
+              "style": "entry",
+              "condition": "!globalVars.vpn_anomaly_identified"
+            },
+            {
+              "text": "── GOVERNANCE ──",
+              "style": "section-header"
+            },
+            {
+              "text": "CLAIM-HC-001: Judged not supported — its own conditions were never met",
+              "style": "entry",
+              "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict === 'invalid'"
+            },
+            {
+              "text": "CLAIM-HC-001: You judged it to hold; it never did — its conditions (no exception rules, no dual-homed PCs) were already false",
+              "style": "entry",
+              "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict === 'holds'"
+            },
+            {
+              "text": "CLAIM-HC-001: You judged it to hold until the attack; it never did — the exceptions were older than the attack",
+              "style": "entry",
+              "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict === 'held_until_attack'"
+            },
+            {
+              "text": "CLAIM-HC-001: Reviewed with Clinical Engineering before isolation; the verdict on whether it held was left open",
+              "style": "entry",
+              "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict !== 'invalid' && globalVars.hc001_verdict !== 'holds' && globalVars.hc001_verdict !== 'held_until_attack'"
+            },
+            {
+              "text": "CLAIM-HC-001: Not reviewed during response; nobody checked whether the segmentation it relied on still held",
+              "style": "entry",
+              "condition": "!globalVars.safety_claim_hc001_assessed"
+            },
+            {
+              "text": "CLAIM-HC-003: Change control failed — an unauthorised library change reached the pumps",
+              "style": "entry",
+              "condition": "globalVars.safety_claim_hc003_assessed"
+            },
+            {
+              "text": "CLAIM-HC-003: Library checked and restored from a verified copy; the claim itself was not reviewed with Clinical Engineering",
+              "style": "entry",
+              "condition": "!globalVars.safety_claim_hc003_assessed && globalVars.drug_library_restored"
+            },
+            {
+              "text": "CLAIM-HC-003: Tampered library found but not restored; the claim was not reviewed with Clinical Engineering",
+              "style": "entry",
+              "condition": "!globalVars.safety_claim_hc003_assessed && globalVars.drug_library_compromised && !globalVars.drug_library_restored"
+            },
+            {
+              "text": "CLAIM-HC-003: Not reviewed during response",
+              "style": "entry",
+              "condition": "!globalVars.safety_claim_hc003_assessed && !globalVars.drug_library_compromised && !globalVars.drug_library_restored"
+            },
+            {
+              "text": "CLAIM-HC-007: Joint sign-off honoured; the annual rehearsal had lapsed (19 months)",
+              "style": "entry",
+              "condition": "globalVars.network_isolation_authorised"
+            },
+            {
+              "text": "CLAIM-HC-007: Joint sign-off skipped; the annual rehearsal had lapsed (19 months)",
+              "style": "entry",
+              "condition": "globalVars.network_isolated && !globalVars.network_isolation_authorised"
+            },
+            {
+              "text": "CLAIM-HC-007: Not engaged — network isolation not completed",
+              "style": "entry",
+              "condition": "!globalVars.network_isolated"
+            },
+            {
+              "text": "Pump console: advised keeping pumps off it until the library was verified; safest for patients, but every pump was checked by hand",
+              "style": "entry",
+              "condition": "globalVars.pump_console_advice === 'hold'"
+            },
+            {
+              "text": "Pump console: advised giving it back once the restore was clean; quickest back to normal, if the restore really was clean",
+              "style": "entry",
+              "condition": "globalVars.pump_console_advice === 'console_back'"
+            },
+            {
+              "text": "Pump console: advised bringing it back to monitor only, library pushes off; nurses could see the pumps, and nothing could be pushed to them",
+              "style": "entry",
+              "condition": "globalVars.pump_console_advice === 'view_only'"
+            },
+            {
+              "text": "Patients (Article 34): told now, before forensics; people at high risk heard while they could still protect themselves",
+              "style": "entry",
+              "condition": "globalVars.patient_disclosure === 'now'"
+            },
+            {
+              "text": "Patients (Article 34): told only after forensics; Article 34 says without undue delay, and forensics can take weeks",
+              "style": "entry",
+              "condition": "globalVars.patient_disclosure === 'wait'"
+            },
+            {
+              "text": "Patients (Article 34): told only if the records leak; the duty turns on high risk to people, not on a leak",
+              "style": "entry",
+              "condition": "globalVars.patient_disclosure === 'only_if_leaked'"
+            },
+            {
+              "text": "Ransom: advised not to pay; paying funds the next attack, and the decryptor may not work",
+              "style": "entry",
+              "condition": "globalVars.ransom_advice === 'dont_pay'"
+            },
+            {
+              "text": "Ransom: advised keeping payment open as a fallback; payment funds crime, and the decryptor may never arrive",
+              "style": "entry",
+              "condition": "globalVars.ransom_advice === 'pay'"
+            },
+            {
+              "text": "Ransom: left to the Board, with the costs of each option; the Board owns a risk this size, and it decided with the costs laid out",
+              "style": "entry",
+              "condition": "globalVars.ransom_advice === 'board'"
+            },
+            {
+              "text": "── RECOVERY ──",
+              "style": "section-header"
+            },
+            {
+              "text": "Backup restoration: Vendor cloud copy — clean, about 18 hours on paper",
+              "style": "entry",
+              "condition": "globalVars.backup_restore_initiated && !globalVars.backup_reinfected && globalVars.backup_recovery_source === 'cloud_vendor'"
+            },
+            {
+              "text": "Backup restoration: NAS, Sunday's snapshot — about 5 hours; scanned for known indicators only; Monday's records re-entered from paper",
+              "style": "entry",
+              "condition": "globalVars.backup_restore_initiated && !globalVars.backup_reinfected && globalVars.backup_recovery_source === 'nas_snapshot'"
+            },
+            {
+              "text": "Backup restoration: Tape — clean, but three to five days, and nothing after Friday night",
+              "style": "entry",
+              "condition": "globalVars.backup_restore_initiated && !globalVars.backup_reinfected && globalVars.backup_recovery_source === 'tape_library'"
+            },
+            {
+              "text": "Backup restoration: Initiated — source not recorded",
+              "style": "entry",
+              "condition": "globalVars.backup_restore_initiated && !globalVars.backup_reinfected && globalVars.backup_recovery_source !== 'cloud_vendor' && globalVars.backup_recovery_source !== 'tape_library' && globalVars.backup_recovery_source !== 'nas_snapshot'"
+            },
+            {
+              "text": "Backup restoration: Reinfected — restore ran while the network was still exposed; the outage ran about five days longer",
+              "style": "entry",
+              "condition": "globalVars.backup_reinfected"
+            },
+            {
+              "text": "Backup restoration: Not initiated during response",
+              "style": "entry",
+              "condition": "!globalVars.backup_restore_initiated"
+            },
+            {
+              "text": "ICO notification: Submitted early, before containment (Article 33 applied correctly)",
+              "style": "entry",
+              "condition": "globalVars.ico_notified_early"
+            },
+            {
+              "text": "ICO notification: Submitted after isolation, inside the 72-hour window; but Article 33 does not wait for containment",
+              "style": "entry",
+              "condition": "globalVars.ico_notified && !globalVars.ico_notified_early && !globalVars.ico_deadline_missed"
+            },
+            {
+              "text": "NIS incident report: Made to NHS England on Monday night",
+              "style": "entry"
+            },
+            {
+              "text": "NCSC: Support requested directly; free expert help with an attack on clinical systems",
+              "style": "entry",
+              "condition": "globalVars.ncsc_notified"
+            },
+            {
+              "text": "ICO notification: Deadline missed — regulatory consequences pending",
+              "style": "entry",
+              "condition": "globalVars.ico_deadline_missed"
+            },
+            {
+              "text": "ICO notification: Not submitted during response",
+              "style": "entry",
+              "condition": "!globalVars.ico_notified && !globalVars.ico_deadline_missed"
+            }
+          ],
+          "trigger": "global_variable_changed:debrief_complete",
+          "autoStop": true,
+          "playlist": "victory",
+          "condition": "value === true",
+          "disableClose": true
+        }
+      ]
+    },
+    "rooms": {
+      "ward_7": {
+        "type": "room_hospital_ward",
+        "connections": {
+          "north": "it_security_office"
+        },
+        "door_sign": "Ward 7",
+        "ambientSound": "hospital_ambient",
+        "ambientVolume": 0.3,
+        "chatBackground": [
+          {
+            "x": [
+              0.65,
+              1
+            ],
+            "image": "assets/backgrounds/rooms/sis01_ward_7_right_blended.png"
+          },
+          {
+            "x": [
+              0.35,
+              0.65
+            ],
+            "image": "assets/backgrounds/rooms/sis01_ward_7_centre_blended.png"
+          },
+          {
+            "x": [
+              0,
+              0.35
+            ],
+            "image": "assets/backgrounds/rooms/sis01_ward_7_left_blended.png"
+          }
+        ],
+        "lighting": {
+          "emitters": {
+            "bed4_monitor": [
+              {
+                "above": true,
+                "color": "#ff2414",
+                "effect": null,
+                "radius": 20,
+                "offsetY": -20,
+                "condition": "globalVars.patient_bed4_deceased",
+                "intensity": 1.0
+              },
+              {
+                "above": true,
+                "color": "#ff2414",
+                "effect": "pulse",
+                "radius": 20,
+                "offsetY": -20,
+                "intensity": 1.0
+              }
+            ]
+          }
+        },
+        "hasPresentNpc": true
+      },
+      "it_security_office": {
+        "type": "room_hospital_office_it",
+        "connections": {
+          "north": "major_incident_room",
+          "south": "ward_7"
+        },
+        "locked": true,
+        "lockType": "rfid",
+        "requires": "ravi_rfid_card",
+        "door_sign": "IT Security",
+        "ambientSound": "server_room_ventilation",
+        "ambientVolume": 0.25,
+        "chatBackground": "assets/backgrounds/rooms/sis01_it_security_office_blended.png",
+        "lighting": {
+          "ambient": "#d2cdc8"
+        },
+        "hasPresentNpc": true
+      },
+      "major_incident_room": {
+        "type": "room_hospital_meeting",
+        "connections": {
+          "south": "it_security_office"
+        },
+        "door_sign": "Major Incident Room",
+        "ambientSound": "office_ambient",
+        "ambientVolume": 0.15,
+        "chatBackground": [
+          {
+            "x": [
+              0,
+              0.5
+            ],
+            "image": "assets/backgrounds/rooms/sis01_major_incident_room_left_blended.png"
+          },
+          {
+            "x": [
+              0.5,
+              1
+            ],
+            "image": "assets/backgrounds/rooms/sis01_major_incident_room_blended.png"
+          }
+        ],
+        "lighting": {
+          "ambient": "#d2cdc8"
+        },
+        "hasPresentNpc": true
+      }
+    },
+    "player": {
+      "displayName": "TestAgent",
+      "spriteSheet": "female_hacker_hood_v2"
+    },
+    "timers": [
+      {
+        "id": "bed4_deterioration_1",
+        "label": "Patient Deterioration",
+        "delayMs": 480000,
+        "onceOnly": true,
+        "condition": "!globalVars.bed4_escalated",
+        "setGlobal": {
+          "patient_bed4_state": "distressed"
+        },
+        "showCountdown": true
+      },
+      {
+        "id": "bed4_deterioration_2",
+        "label": "Patient Deterioration",
+        "delayMs": 900000,
+        "onceOnly": true,
+        "condition": "!globalVars.bed4_escalated",
+        "setGlobal": {
+          "patient_bed4_state": "critical"
+        },
+        "showCountdown": true
+      },
+      {
+        "id": "bed4_deterioration_3",
+        "label": "Critical Event",
+        "delayMs": 1320000,
+        "onceOnly": true,
+        "condition": "!globalVars.bed4_escalated && !globalVars.patient_bed4_deceased",
+        "setGlobal": {
+          "patient_bed4_state": "deceased",
+          "patient_bed4_deceased": true
+        },
+        "showCountdown": true
+      },
+      {
+        "id": "ico_deadline",
+        "label": "ICO 72-hour deadline",
+        "delayMs": 2700000,
+        "onceOnly": true,
+        "condition": "!globalVars.ico_notified",
+        "setGlobal": {
+          "ico_deadline_missed": true
+        },
+        "showCountdown": true,
+        "countdownHours": 63
+      },
+      {
+        "id": "nas_integrity_scan",
+        "label": "NAS Integrity Scan",
+        "actions": [
+          {
+            "type": "hint",
+            "title": "NAS scan finished",
+            "message": "Ravi's scan of Sunday's NAS snapshot is done. The NAS is now a choice at the backup console."
+          }
+        ],
+        "delayMs": 90000,
+        "onceOnly": true,
+        "setGlobal": {
+          "nas_integrity_checked": true
+        },
+        "showCountdown": false,
+        "startOnGlobal": "nas_scan_requested"
+      },
+      {
+        "id": "bed2_respiratory_arrest",
+        "label": "Patient Critical Event",
+        "delayMs": 90000,
+        "onceOnly": true,
+        "condition": "!globalVars.drug_library_restored && !globalVars.bed2_alarm_raised",
+        "setGlobal": {
+          "patient_bed2_state": "critical"
+        },
+        "showCountdown": false,
+        "startOnGlobal": "pump_dose_error",
+        "cancelOnGlobal": "bed2_alarm_raised"
+      },
+      {
+        "id": "bed2_double_jeopardy",
+        "label": "Patient Death",
+        "delayMs": 180000,
+        "onceOnly": true,
+        "condition": "!globalVars.drug_library_restored && !globalVars.bed2_alarm_raised",
+        "setGlobal": {
+          "patient_bed2_state": "deceased",
+          "patient_bed2_deceased": true
+        },
+        "showCountdown": false,
+        "startOnGlobal": "pump_dose_error",
+        "cancelOnGlobal": "bed2_alarm_raised"
+      }
+    ],
+    "lighting": {
+      "enabled": true,
+      "defaultMode": "on"
+    },
+    "narrator": {
+      "id": "narrator",
+      "voice": {
+        "name": "Schedar",
+        "style": "Calm, clinical narrator with a neutral southern English accent; measured, even pace. Keep the same accent throughout.",
+        "language": "en-GB"
+      },
+      "skipTextValidation": true
+    },
+    "gameClock": {
+      "start": "Tue 07:30"
+    },
+    "startRoom": "ward_7",
+    "objectives": [
+      {
+        "aimId": "assess_ward",
+        "order": 0,
+        "tasks": [
+          {
+            "type": "npc_conversation",
+            "title": "Talk to Charge Nurse Sarah Mitchell",
+            "status": "active",
+            "taskId": "talk_to_sarah",
+            "targetNPC": "sarah_mitchell"
+          },
+          {
+            "type": "manual",
+            "title": "Tell Sarah when the monitors will be back (Ward 7)",
+            "status": "active",
+            "taskId": "bed4_estimate",
+            "optional": true
+          },
+          {
+            "type": "collect_items",
+            "title": "Collect the paper drug charts (Sarah's desk drawer)",
+            "status": "active",
+            "taskId": "collect_mar_charts",
+            "targetCount": 1,
+            "targetGroup": "mar_charts",
+            "showProgress": true
+          },
+          {
+            "type": "manual",
+            "title": "Set Bed 2's morphine from her paper chart (Sarah has no one free)",
+            "status": "active",
+            "taskId": "pump_dose_check",
+            "optional": true
+          }
+        ],
+        "title": "Assess Ward 7",
+        "status": "active",
+        "description": "Ward 7 has lost its central monitors. Find out which patients are at risk and what Sarah needs from you."
+      },
+      {
+        "aimId": "investigate_attack",
+        "order": 1,
+        "tasks": [
+          {
+            "type": "npc_conversation",
+            "title": "Get a briefing from Ravi Anand (IT Security office, your pass opens it)",
+            "status": "active",
+            "taskId": "meet_ravi",
+            "targetNPC": "ravi_anand"
+          },
+          {
+            "type": "manual",
+            "title": "Escalate all four real attack alerts (security alert log on Ravi's laptop, IT office)",
+            "status": "locked",
+            "taskId": "access_siem"
+          },
+          {
+            "type": "manual",
+            "title": "Find and flag the suspicious remote login (log terminal, IT office)",
+            "status": "locked",
+            "taskId": "vpn_anomaly"
+          },
+          {
+            "type": "npc_conversation",
+            "title": "Brief Ravi on your findings",
+            "status": "locked",
+            "taskId": "brief_ravi",
+            "targetNPC": "ravi_anand"
+          }
+        ],
+        "title": "Investigate the Attack",
+        "status": "locked",
+        "description": "Find how the attackers got in. Ravi needs evidence before he will sign an isolation.",
+        "unlockCondition": {
+          "aimCompleted": "assess_ward"
+        }
+      },
+      {
+        "aimId": "authorise_isolation",
+        "order": 2,
+        "tasks": [
+          {
+            "type": "npc_conversation",
+            "title": "Get IT Security sign-off (Ravi Anand, IT Security office)",
+            "status": "active",
+            "taskId": "ravi_signoff",
+            "targetNPC": "ravi_anand"
+          },
+          {
+            "type": "manual",
+            "title": "Review the network rules at the map (IT office)",
+            "status": "active",
+            "taskId": "review_network_rules"
+          },
+          {
+            "type": "npc_conversation",
+            "title": "Get clinical sign-off (David Osei, Major Incident Room)",
+            "status": "active",
+            "taskId": "david_safety_case",
+            "targetNPC": "david_osei"
+          },
+          {
+            "type": "npc_conversation",
+            "title": "Decide with Helen when the ICO hears (Major Incident Room)",
+            "status": "active",
+            "taskId": "helen_ico_advisory",
+            "targetNPC": "helen_carver"
+          },
+          {
+            "type": "manual",
+            "title": "Confirm the isolation at the network map (IT office)",
+            "status": "active",
+            "taskId": "authorise_isolation_panel"
+          }
+        ],
+        "title": "Authorise Network Isolation",
+        "status": "locked",
+        "description": "Cutting the network is a safety decision. IT and clinical should both sign before anyone cuts it. Helen also needs a decision on the ICO.",
+        "unlockCondition": {
+          "aimCompleted": "investigate_attack"
+        }
+      },
+      {
+        "aimId": "restore_operations",
+        "order": 3,
+        "tasks": [
+          {
+            "type": "manual",
+            "title": "Choose a restore source at the backup console (Major Incident Room)",
+            "status": "active",
+            "taskId": "initiate_backup",
+            "titleWhenGlobal": {
+              "backup_reinfected": "Restore failed: reinfected (outage +5 days)"
+            }
+          },
+          {
+            "type": "manual",
+            "title": "Verify drug library integrity (Major Incident Room)",
+            "status": "active",
+            "taskId": "verify_drug_library"
+          },
+          {
+            "type": "npc_conversation",
+            "title": "Advise Helen Carver on asking the NCSC for help (Major Incident Room)",
+            "status": "active",
+            "taskId": "notify_ncsc",
+            "optional": true,
+            "targetNPC": "helen_carver"
+          },
+          {
+            "type": "manual",
+            "title": "Advise Helen on the ransom (Major Incident Room)",
+            "status": "active",
+            "taskId": "advise_helen_ransom",
+            "optional": true
+          },
+          {
+            "type": "manual",
+            "title": "Tell Dr Hartley when patients should hear (Major Incident Room)",
+            "status": "active",
+            "taskId": "tell_hartley_disclosure",
+            "optional": true
+          },
+          {
+            "type": "npc_conversation",
+            "title": "Tell Sarah the drug library was tampered with",
+            "status": "locked",
+            "taskId": "warn_sarah",
+            "optional": true,
+            "targetNPC": "sarah_mitchell"
+          }
+        ],
+        "title": "Restore Safe Clinical Operations",
+        "status": "locked",
+        "description": "Bring systems back without bringing the attacker back, and make sure the pumps are safe.",
+        "unlockCondition": {
+          "aimCompleted": "authorise_isolation"
+        }
+      },
+      {
+        "aimId": "ncsc_debrief",
+        "order": 4,
+        "tasks": [
+          {
+            "type": "npc_conversation",
+            "title": "Attend the debrief with Priya S. (Major Incident Room)",
+            "status": "active",
+            "taskId": "attend_debrief",
+            "targetNPC": "dr_sharma"
+          }
+        ],
+        "title": "NCSC Debrief",
+        "status": "locked",
+        "description": "Priya S. from the NCSC is waiting in the Major Incident Room. Speak to her when you are ready.",
+        "unlockCondition": {
+          "aimCompleted": "restore_operations"
+        },
+        "concludeRequires": {
+          "evidence": [
+            {
+              "roomUnlocked": "it_security_office"
+            }
+          ]
+        },
+        "missionConclusion": true
+      }
+    ],
+    "npcThoughts": false,
+    "creditsTheme": "cyber",
+    "formatVersion": 3,
+    "startPosition": {
+      "x": 17,
+      "y": 6
+    },
+    "disableAttacks": true,
+    "scenario_brief": "Tuesday, 07:30. Major Incident at Northgate General Hospital.\nRansomware hit at 22:15 last night. It has encrypted workstations and reached part of the clinical zone.\nYour job: keep patients safe, find how the attackers got in, contain it, and meet the Trust's reporting duties.",
+    "globalVariables": {
+      "ehr_status": "offline",
+      "ico_notified": false,
+      "hc001_verdict": "",
+      "ncsc_notified": false,
+      "ransom_advice": "",
+      "sarah_at_bed2": false,
+      "bed4_escalated": false,
+      "debrief_forced": false,
+      "sharma_visible": false,
+      "siem_escalated": false,
+      "briefing_played": false,
+      "debrief_started": false,
+      "pump_dose_error": false,
+      "bed2_seen_unwell": false,
+      "debrief_complete": false,
+      "dual_auth_failed": false,
+      "itsec_authorised": false,
+      "network_isolated": false,
+      "ravi_vpn_briefed": false,
+      "backup_reinfected": false,
+      "bed2_alarm_raised": false,
+      "bed4_alarm_active": true,
+      "ico_guidance_read": false,
+      "isolation_aborted": false,
+      "pump_dose_correct": false,
+      "ravi_siem_briefed": false,
+      "sarah_pump_warned": false,
+      "sarah_tamper_told": false,
+      "ico_notified_early": false,
+      "nas_scan_requested": false,
+      "patient_bed2_state": "stable",
+      "patient_bed4_state": "resting_unmonitored",
+      "patient_disclosure": "",
+      "pharmacist_on_ward": false,
+      "pump_programmed_at": "",
+      "recovery_eta_hours": 0,
+      "siem_missed_alerts": false,
+      "bed4_monitor_viewed": false,
+      "debrief_calls_asked": 0,
+      "ico_deadline_missed": false,
+      "pump_console_advice": "",
+      "ransomware_deployed": true,
+      "ward_monitor_status": "offline",
+      "debrief_strong_calls": 0,
+      "debrief_weakest_call": "none",
+      "helen_ico_view_heard": false,
+      "patrol_nurse_at_bed2": false,
+      "patrol_nurse_at_bed4": false,
+      "drug_library_override": false,
+      "drug_library_restored": false,
+      "drug_library_verified": false,
+      "nas_integrity_checked": false,
+      "patient_bed2_deceased": false,
+      "patient_bed4_deceased": false,
+      "backup_recovery_source": "",
+      "incident_timeline_read": false,
+      "network_rules_reviewed": false,
+      "paper_charts_collected": false,
+      "vpn_anomaly_identified": false,
+      "clinical_eng_authorised": false,
+      "hartley_backs_early_ico": false,
+      "helen_tamper_view_heard": false,
+      "isolation_risk_accepted": false,
+      "backup_restore_initiated": false,
+      "drug_library_compromised": false,
+      "vpn_threat_intel_checked": false,
+      "monitoring_station_viewed": false,
+      "sarah_given_soon_estimate": false,
+      "ehr_terminal_viewed_online": false,
+      "mar_charts_drug_referenced": false,
+      "ehr_terminal_viewed_offline": false,
+      "safety_claim_hc001_assessed": false,
+      "safety_claim_hc003_assessed": false,
+      "safety_claim_hc007_assessed": false,
+      "network_isolation_authorised": false,
+      "library_tamper_timestamp_noted": false,
+      "isolation_compensating_controls": false,
+      "ward_monitoring_timeout_started": false,
+      "manufacturer_datasheet_available": false,
+      "vpn_impossible_travel_identified": false,
+      "manufacturer_datasheet_referenced": false
+    },
+    "show_scenario_brief": "once",
+    "characterSprites": [
+      "sarah_mitchell",
+      "amy_clarke",
+      "bed_mr_ahmed",
+      "bed_ms_okafor",
+      "bed_mrs_kowalski",
+      "hamza_iqbal",
+      "ravi_anand",
+      "david_osei",
+      "helen_carver",
+      "fiona_hartley",
+      "priya_s",
+      "female_hacker_hood_v2"
+    ],
+    "savedCurrentRoom": "ward_7",
+    "commandBoard": {
+      "preseed": [
+        {
+          "text": "RESPONSE TEAM ON SITE - nine hours after the declaration.",
+          "type": "response",
+          "timestamp": "Tue 07:30"
+        },
+        {
+          "text": "MAJOR INCIDENT DECLARED - Enterprise IT systems encrypted.",
+          "type": "security",
+          "timestamp": "Mon 22:38"
+        }
+      ]
+    },
+    "sessions": {},
+    "signedInPcs": [],
+    "sessionLockingSupported": false,
+    "credentialsDeclared": false,
+    "footholds": [],
+    "gainedFootholds": [],
+    "npcFrustration": {},
+    "feedPosts": {},
+    "lockoutPcs": []
+  },
+  "playerState": {
+    "notes": [],
+    "health": 100,
+    "opsUsed": [],
+    "cachedAt": [],
+    "sessions": {},
+    "crackRuns": {},
+    "footholds": {},
+    "inventory": [],
+    "lockSteps": {},
+    "pinDusted": {},
+    "mfaPending": {},
+    "mfaPrompts": {},
+    "copiedItems": [],
+    "currentRoom": "ward_7",
+    "earnedFacts": [],
+    "mfaAccounts": {},
+    "opsFindings": {},
+    "room_states": {},
+    "signedInPcs": [],
+    "crackStarted": {},
+    "droppedItems": [],
+    "feedRevealed": {},
+    "plantedItems": [],
+    "sePhishSends": {},
+    "serverClones": {},
+    "sharedLogins": [],
+    "guestSessions": {},
+    "keyringGained": {},
+    "loginFailures": {},
+    "loginLockouts": [],
+    "npcStepGrants": {},
+    "opsDiscovered": {},
+    "unlockedRooms": [],
+    "npcFrustration": {},
+    "pending_events": [],
+    "seLandingPages": {},
+    "crackedAccounts": [],
+    "credentialClock": {},
+    "encounteredNPCs": [],
+    "gainedFootholds": [],
+    "globalVariables": {},
+    "guestSessionsAt": {},
+    "npc_given_items": {},
+    "submitted_flags": [],
+    "unlockedObjects": [],
+    "wearableGlobals": [],
+    "biometricSamples": [],
+    "biometricUnlocks": [],
+    "bluetoothDevices": [],
+    "endedCredentials": [],
+    "harvestedAccounts": [],
+    "serverCompletedOnly": [],
+    "serverCreditGlobals": [],
+    "credentialEndGlobals": {},
+    "flag_rewards_claimed": []
+  }
+}

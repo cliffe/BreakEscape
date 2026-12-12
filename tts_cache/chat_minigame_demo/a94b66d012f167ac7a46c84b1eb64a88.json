@@ -1,0 +1,13 @@
+{
+  "key": "a94b66d012f167ac7a46c84b1eb64a88",
+  "npc": "cipher",
+  "text": "I know.",
+  "voice": "Charon",
+  "style": "Cool, confident remote contact on a video link. Faintly amused.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "chat_minigame_demo",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:50:44Z"
+}

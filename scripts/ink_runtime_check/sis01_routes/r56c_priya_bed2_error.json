@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "Debrief Bed 2 line: c_error"
+  },
+  {
+   "set": {
+    "pump_dose_error": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "nobody checked the chart"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

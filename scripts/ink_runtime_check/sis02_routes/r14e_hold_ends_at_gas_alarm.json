@@ -1,0 +1,50 @@
+{
+ "steps": [
+  {
+   "note": "held, then the gas alarm: Marcus drops the hold line"
+  },
+  {
+   "set": {
+    "anomaly_detected": true,
+    "helen_briefed": true
+   }
+  },
+  {
+   "talk": "helen",
+   "knot": "gauge_decision",
+   "picks": [
+    "The screen"
+   ]
+  },
+  {
+   "expect": {
+    "esd_held_by_helen": true
+   }
+  },
+  {
+   "set": {
+    "hydrogen_alarm": true,
+    "marcus_webb_contacted": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "current_status",
+   "picks": []
+  },
+  {
+   "said": [
+    "gas alarm",
+    "Door station"
+   ]
+  },
+  {
+   "notSaid": [
+    "holding the ESD on your call"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

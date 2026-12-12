@@ -1,0 +1,400 @@
+// Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.3, §5.1, §6.1, §10.1).
+// Gwen Pryce, steward: foyer desk and cloak hatch. A witness (koImmune), not a suspect. MCI F3: she has
+// influence now. Her one small-talk topic pays +5, and her one witness topic is hearsay H3 (Hargreaves came
+// back up the vestry corridor, true), priced at +5 (Not yet / Ask anyway, a rendered roll, closedBy Cold or
+// her own refusal). Cool: a push on the witness request; Cold: the witness topic and the keys offers close
+// (lost property stays open at every stage); Burned: clam-up, one cascade to Siobhan (and she hears from Siobhan
+// or from Wrona, whose friend she is; the cascade greeting names whichever of them was burned).
+// Recovery is filing: she is thawed once by a player putting a member's lost item in the lost property
+// box (scenario trigger), never by a pickup. Her witness topic is gated on its own se_intel global and
+// closed by Cold, went_cold and her own refusal (DL8 still counts it as a witness). She points the player at Kwame's fridge (§6.1), keeps lost
+// property (one lever item per member and Siobhan, each given once), and hands over her keys on
+// "I'll mind the desk" only while the circle has not been warned (eh_circle_warned, the first wrong
+// call's cost, §10.1; DL9 reads this gate). The keys and the lost-property items live in her itemsHeld
+// (lost property from L5, lodge_lv_<owner>_2); the keys' give sits in a has_key branch. Resting point: hub.topics.
+EXTERNAL se_influence(delta, reason)
+VAR eh_circle_warned = false
+VAR ded_l_steward_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
+VAR ded_l_steward_wary = false
+VAR ded_l_steward_cold = false // Synced scenario global (the Cold band; stays true while Burned)
+VAR ded_l_steward_burned = false // Synced scenario global
+VAR ded_l_steward_recovered = false // Synced scenario global
+VAR ded_l_steward_cascade_heard = false // Synced scenario global
+VAR ded_l_wrona_burned = false // Synced scenario global (read only to name who the cascade came from)
+VAR ded_l_secretary_burned = false // Synced scenario global (ditto)
+VAR ded_l_steward_witness_refused = false // Synced scenario global (a failed push closes that request for the evening)
+VAR gwen_push_owed = false
+VAR gwen_push_new = 0
+VAR lodge_push_steward_witness = 0 // Synced scenario global (push roll 1..100, rendered once per game)
+VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_cold = false // Synced scenario global
+VAR lodge_nar_burned = false // Synced scenario global
+VAR lodge_nar_cascade = false // Synced scenario global
+VAR lodge_nar_thaw = false // Synced scenario global
+VAR lodge_nar_push_ok = false // Synced scenario global
+VAR lodge_nar_hs_heard = false // Synced scenario global
+VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
+VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
+VAR se_intel_lodge_hs_gwen_hargreaves_vestry = false // Synced scenario global (hearsay H3)
+VAR gwen_cool_noted = false
+VAR gwen_burned_noted = false
+VAR gwen_cold_noted = false
+VAR gwen_cascade_noted = false
+VAR gwen_thaw_noted = false
+VAR gwen_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
+VAR has_key = false
+VAR gwen_keys_given = false
+VAR gwen_lp_quayle = false
+VAR gwen_lp_menon = false
+VAR gwen_lp_oduya = false
+VAR gwen_lp_wrona = false
+VAR gwen_lp_hargreaves = false
+VAR gwen_lp_siobhan = false
+VAR gwen_lp2_quayle = false
+VAR gwen_lp2_menon = false
+VAR gwen_lp2_oduya = false
+VAR gwen_lp2_wrona = false
+VAR gwen_lp2_hargreaves = false
+VAR gwen_met = false
+VAR gwen_remarked = false
+VAR gwen_stirs_noted = false
+VAR gwen_cloak_noted = false
+VAR gwen_clear_noted = false
+VAR gwen_robes_noted = false
+VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
+VAR doom_threshold_robes = false // Synced scenario global (c3r1 J1)
+VAR lodge_got_cane = false
+VAR lodge_got_cable = false
+VAR lodge_got_umbrella = false
+VAR lodge_got_tin = false
+VAR lodge_got_notebook = false
+VAR deduction_outcome_ded_l_quayle = ""
+VAR deduction_outcome_ded_l_menon = ""
+VAR deduction_outcome_ded_l_oduya = ""
+VAR deduction_outcome_ded_l_wrona = ""
+VAR deduction_outcome_ded_l_hargreaves = ""
+VAR lodge_favour_warned = false // Synced scenario global: set at the first favour ask anywhere; read here for the cloakroom choice (M1)
+
+=== function se_influence(delta, reason) ===
+// Fallback only: the real binding does the work.
+~ return 0
+
+=== start ===
+// A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
+{ gwen_met: -> hub }
+~ gwen_met = true
+Gwen Pryce: Evening, love! Welcome to Members' Night. Coats go through the hatch, when it agrees to open.
+Gwen Pryce: Kwame's fridge is full tonight, if you're peckish.
+Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
+{ ded_l_steward_cascade_heard and not gwen_cascade_noted and not ded_l_steward_burned: -> hub }
+-> hub.topics
+
+=== hub ===
+{ ded_hs_struck and not lodge_nar_hs_struck:
+    ~ lodge_nar_hs_struck = true
+    Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
+}
+~ gwen_went_cold = false
+~ gwen_push_owed = false
+{
+- ded_l_steward_burned:
+    { not gwen_burned_noted:
+        ~ gwen_burned_noted = true
+        { not lodge_nar_burned:
+            ~ lodge_nar_burned = true
+            Narrator: They would tell you nothing more tonight, and their friends would hear why.
+        }
+    }
+    Gwen Pryce: I've nothing more to say to you, love. Off you go. #delivery: flat, final
+- ded_l_steward_cascade_heard and not gwen_cascade_noted:
+    ~ gwen_cascade_noted = true
+    { not lodge_nar_cascade:
+        ~ lodge_nar_cascade = true
+        Narrator: Word had got round. A friend of theirs was cooler with you too.
+    }
+    { ded_l_wrona_burned and not ded_l_secretary_burned:
+        Gwen Pryce: Tomasz told me about you. I'll keep this quick. #delivery: guarded
+    - else:
+        Gwen Pryce: Siobhan told me about you. I'll keep this quick. #delivery: guarded
+    }
+- ded_l_steward_cold:
+    { not gwen_cold_noted:
+        ~ gwen_cold_noted = true
+        { not lodge_nar_cold:
+            ~ lodge_nar_cold = true
+            Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
+        }
+    }
+    Gwen Pryce: I've said all I'm going to, love. #delivery: quiet, closed
+- ded_l_steward_recovered and not gwen_thaw_noted:
+    ~ gwen_thaw_noted = true
+    { not lodge_nar_thaw:
+        ~ lodge_nar_thaw = true
+        Narrator: A small kindness. They warmed to you a little.
+    }
+    Gwen Pryce: You handed that in, didn't you? Someone will be glad of it, love.
+    Gwen Pryce: I was a bit sharp earlier, love. Sorry. #delivery: sheepish
+- ded_l_steward_wary and ded_l_steward_influence < -10:
+    { not gwen_cool_noted:
+        ~ gwen_cool_noted = true
+        { not lodge_nar_cool and ded_l_steward_influence <= -20:
+            ~ lodge_nar_cool = true
+            Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+        }
+        Gwen Pryce: I'd rather have a bit less fuss tonight, if that's all right. #delivery: wary, polite
+    - else:
+        Gwen Pryce: Oh. You again. Will this be quick, love? #delivery: wary, polite
+    }
+- eh_circle_warned:
+    Gwen Pryce: Folk are on edge tonight, love. Somebody's been saying things. #delivery: worried, lowered voice
+    { not gwen_keys_given:
+        Gwen Pryce: And I'm keeping my keys on me. Sorry. That hatch lock's older than I am, mind.
+    }
+- else:
+    Gwen Pryce: {&Hello again, love. Need anything?|Back, love? What can I do you for?|Still finding your feet? Ask away.}
+}
+{ not gwen_cloak_noted and not gwen_keys_given and (lodge_got_cane or lodge_got_cable or lodge_got_umbrella or lodge_got_tin or lodge_got_notebook):
+    ~ gwen_cloak_noted = true
+    Gwen Pryce: Somebody's been in my cloakroom without my keys, love. That lock fights me every night. I'm almost impressed.
+}
+{ not gwen_clear_noted and (deduction_outcome_ded_l_quayle == "right_clear" or deduction_outcome_ded_l_menon == "right_clear" or deduction_outcome_ded_l_oduya == "right_clear" or deduction_outcome_ded_l_wrona == "right_clear" or deduction_outcome_ded_l_hargreaves == "right_clear"):
+    ~ gwen_clear_noted = true
+    Gwen Pryce: Word is somebody vouched for one of ours tonight. That's kind of them, love.
+}
+{ doom_threshold_robes and not gwen_robes_noted:
+    ~ gwen_robes_noted = true
+    Gwen Pryce: Somebody's tracked wet footprints up the vestry corridor. Bare feet, love. I'm not mopping that.
+}
+{ doom_threshold_stirs and not doom_threshold_robes and not gwen_stirs_noted:
+    ~ gwen_stirs_noted = true
+    Gwen Pryce: The tide bell's gone again, love, and hours early. My nan would've had us all home by now.
+}
+{ not gwen_remarked and (deduction_outcome_ded_l_quayle == "right_guilty" or deduction_outcome_ded_l_menon == "right_guilty" or deduction_outcome_ded_l_oduya == "right_guilty" or deduction_outcome_ded_l_wrona == "right_guilty" or deduction_outcome_ded_l_hargreaves == "right_guilty"):
+    ~ gwen_remarked = true
+    Gwen Pryce: They say someone had a quiet word with a member tonight. Never thought I'd see it, love.
+}
+-> topics
+
+= topics
++ {not gwen_talk_night} [How's the night going?] -> gwen_talk_night
++ {not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness
++ [Has anything been handed in?] -> gwen_lost_property
++ [Where can I get something to eat?] -> gwen_food
++ {lodge_favour_warned and not gwen_keys_given and not eh_circle_warned and not ded_l_steward_cold and not gwen_went_cold and not (lodge_got_cane and lodge_got_cable and lodge_got_umbrella and lodge_got_tin and lodge_got_notebook)} [Someone's asked me to fetch something from the cloakroom.] -> gwen_keys
++ {not eh_circle_warned and not gwen_keys_given and not ded_l_steward_cold and not gwen_went_cold} [I'll mind the desk if you want a break.] -> gwen_keys
++ [I'll let you get on.] -> gwen_leave
+
+=== gwen_talk_night ===
+{ not ded_l_steward_cold and not gwen_went_cold:
+    ~ se_influence(5, "talk")
+}
+Gwen Pryce: Busy! Forty members, one speaker, and a cloak hatch that sticks if you look at it wrong.
+Gwen Pryce: And the tide bell went at thirteen minutes past nine, right on time. My nan said it rang for Old Father Dagon. Gives me the shivers. #delivery: cheerful, a little spooked
+-> hub.topics
+
+=== gwen_witness ===
+// Hearsay H3 (true). Priced at +5 influence; below it is a push (Not yet / Ask anyway).
+{ ded_l_steward_influence < 5: -> gwen_witness_price }
+-> gwen_witness_grant
+
+=== gwen_witness_grant ===
+Gwen Pryce: Past my desk? Only young Mei Lin. Asked me for the loo just after ten past nine.
+Gwen Pryce: Came back up the vestry corridor right after the tide bell, white as a sheet. #grant_fact:lodge_hs_gwen_hargreaves_vestry
+~ se_intel_lodge_hs_gwen_hargreaves_vestry = true
+Gwen Pryce: I gave her a biscuit. Students never eat properly.
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+}
+-> gwen_push_close
+
+=== gwen_witness_price ===
+Gwen Pryce: I don't gossip about people I've only just met, love.
++ [Not yet.] -> hub.topics
++ [Ask anyway.] -> gwen_witness_push
+
+=== gwen_witness_push ===
+// The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
+{ lodge_push_steward_witness <= push_odds(5 - ded_l_steward_influence): -> gwen_witness_push_ok }
+~ ded_l_steward_witness_refused = true
+~ temp before = ded_l_steward_influence
+~ se_influence(-20, "push_failed")
+Gwen Pryce: No, love. I won't say more on that. #set_global:ded_l_steward_witness_refused:true #delivery: firm, upset
+-> gwen_stage_after(before - 20) ->
+-> hub.topics
+
+=== gwen_witness_push_ok ===
+~ temp before = ded_l_steward_influence
+~ se_influence(-10, "push_granted")
+~ gwen_push_new = before - 10
+~ gwen_push_owed = true
+Gwen Pryce: Go on, then, love. #delivery: reluctant
+-> gwen_witness_grant
+
+// What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out
+// from the value held before se_influence ran (MCI F1 B1).
+=== gwen_push_close ===
+// After a granted push has given its information: the cost note and stage beat, once per evening.
+{ gwen_push_owed:
+    ~ gwen_push_owed = false
+    -> gwen_push_ok_note(gwen_push_new) ->
+}
+-> hub.topics
+
+=== gwen_push_ok_note(new) ===
+{ not lodge_nar_push_ok:
+    ~ lodge_nar_push_ok = true
+    Narrator: It worked, but it cost you some goodwill.
+}
+-> gwen_stage_after(new) ->
+->->
+
+=== gwen_stage_after(new) ===
+{
+- new <= -40:
+    ~ gwen_went_cold = true
+    { not lodge_nar_cold:
+        ~ lodge_nar_cold = true
+        ~ lodge_nar_cool = true
+        Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
+    }
+- new <= -20:
+    { not lodge_nar_cool:
+        ~ lodge_nar_cool = true
+        Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+    }
+}
+->->
+
+=== gwen_food ===
+Gwen Pryce: Kwame's fridge, behind the bar. Cake or pizza, and there's no end to it tonight.
+Gwen Pryce: Put it out near where folk are sitting. Anyone peckish will come for some.
+-> hub.topics
+
+=== gwen_keys ===
+~ gwen_keys_given = true
+{ has_key:
+    #give_item:key:lodge_gwen_keys
+    Gwen Pryce: Would you, love? Bless you. Here's my keys, and the brass one's the cloak hatch. Saves me a trip.
+- else:
+    Gwen Pryce: Kind of you, love, but I've mislaid my keys. Again.
+}
+-> hub.topics
+
+=== gwen_lost_property ===
+// Re-askable: the topic stays on the menu; each item goes once, the five members each have one spare (the choice reads "Anything more of ...?"), then she says plainly it is all gone, and once everything is out she says so.
+{ gwen_lp_quayle and gwen_lp_menon and gwen_lp_oduya and gwen_lp_wrona and gwen_lp_hargreaves and gwen_lp_siobhan and gwen_lp2_quayle and gwen_lp2_menon and gwen_lp2_oduya and gwen_lp2_wrona and gwen_lp2_hargreaves:
+    Gwen Pryce: You've had the lot, love, and two of most. Nothing left in the box but fluff.
+    -> hub.topics
+}
+Gwen Pryce: Lost property? Folk leave everything with me. Whose?
+-> gwen_lp_menu
+
+=== gwen_lp_menu ===
+// One choice per owner (dialog R1 E1): the knot behind it gives the first item, then the second, then says that's the lot.
++ [Never mind.] -> hub.topics
++ [Anything {gwen_lp_quayle:more }of Professor Quayle's?] -> gwen_lp_ask_quayle
++ [Anything {gwen_lp_menon:more }of Ravi Menon's?] -> gwen_lp_ask_menon
++ [Anything {gwen_lp_oduya:more }of Delphine Oduya's?] -> gwen_lp_ask_oduya
++ [Anything {gwen_lp_wrona:more }of Tomasz Wrona's?] -> gwen_lp_ask_wrona
++ [Anything {gwen_lp_hargreaves:more }of Mei Lin Hargreaves's?] -> gwen_lp_ask_hargreaves
++ {not gwen_lp_siobhan} [Anything of Siobhan Doyle's?] -> gwen_lp_ask_siobhan
+
+=== gwen_lp_ask_quayle ===
+{
+- not gwen_lp_quayle:
+    ~ gwen_lp_quayle = true
+    #give_item:checklist:lodge_lv_quayle_2
+    Gwen Pryce: The evening's running order, hers.
+    Gwen Pryce: Take it through to her in the library, would you? She'll want it.
+- not gwen_lp2_quayle:
+    ~ gwen_lp2_quayle = true
+    #give_item:checklist:lodge_lv_quayle_4
+    Gwen Pryce: The running order again, a second copy. Folk print two.
+- else:
+    Gwen Pryce: That's the lot of Professor Quayle's, love. Nothing more in the box.
+}
+-> gwen_lp_menu
+
+=== gwen_lp_ask_menon ===
+{
+- not gwen_lp_menon:
+    ~ gwen_lp_menon = true
+    #give_item:cable:lodge_lv_menon_2
+    Gwen Pryce: A spare adaptor, Ravi's.
+    Gwen Pryce: Run it back to him in the hall, would you? He'll want it.
+- not gwen_lp2_menon:
+    ~ gwen_lp2_menon = true
+    #give_item:cable:lodge_lv_menon_4
+    Gwen Pryce: Another adaptor, Ravi's. He's forever leaving them.
+- else:
+    Gwen Pryce: That's the lot of Ravi's, love. Nothing more in the box.
+}
+-> gwen_lp_menu
+
+=== gwen_lp_ask_oduya ===
+{
+- not gwen_lp_oduya:
+    ~ gwen_lp_oduya = true
+    #give_item:checklist:lodge_lv_oduya_2
+    Gwen Pryce: A label off the display case, Delphine's.
+    Gwen Pryce: Take it through to her in the bar, would you? She'll want it.
+- not gwen_lp2_oduya:
+    ~ gwen_lp2_oduya = true
+    #give_item:checklist:lodge_lv_oduya_4
+    Gwen Pryce: One more label off the display case, Delphine's. The last, mind.
+- else:
+    Gwen Pryce: That's the lot of Delphine's, love. Nothing more in the box.
+}
+-> gwen_lp_menu
+
+=== gwen_lp_ask_wrona ===
+{
+- not gwen_lp_wrona:
+    ~ gwen_lp_wrona = true
+    #give_item:clipboard:lodge_lv_wrona_2
+    Gwen Pryce: The harbour notice, Tomasz's.
+    Gwen Pryce: Take it through to him in the bar, would you? He'll want it.
+- not gwen_lp2_wrona:
+    ~ gwen_lp2_wrona = true
+    #give_item:clipboard:lodge_lv_wrona_4
+    Gwen Pryce: A second notice to mariners, Tomasz's. They post them in twos.
+- else:
+    Gwen Pryce: That's the lot of Tomasz's, love. Nothing more in the box.
+}
+-> gwen_lp_menu
+
+=== gwen_lp_ask_hargreaves ===
+{
+- not gwen_lp_hargreaves:
+    ~ gwen_lp_hargreaves = true
+    #give_item:checklist:lodge_lv_hargreaves_2
+    Gwen Pryce: A bookplate with Mei Lin's name on.
+    Gwen Pryce: Take it through to her in the library, would you? She'll want it.
+- not gwen_lp2_hargreaves:
+    ~ gwen_lp2_hargreaves = true
+    #give_item:checklist:lodge_lv_hargreaves_4
+    Gwen Pryce: Another bookplate, Mei Lin's. There was a sheet of them.
+- else:
+    Gwen Pryce: That's the lot of Mei Lin's, love. Nothing more in the box.
+}
+-> gwen_lp_menu
+
+=== gwen_lp_ask_siobhan ===
+~ gwen_lp_siobhan = true
+#give_item:binders:lodge_lv_siobhan_2
+Gwen Pryce: Membership forms, Siobhan's.
+Gwen Pryce: Leave it out by her office, would you? She'll want it.
+-> gwen_lp_menu
+
+=== gwen_leave ===
+Gwen Pryce: Off you go, love. Don't let the hatch bite you. #exit_conversation
+-> hub.topics
+
+=== function push_odds(gap) ===
+// Odds (percent) by the gap between influence and the request's price: 5 or less 75, 6 to 15 50, more than 15 25.
+{
+- gap <= 5: ~ return 75
+- gap <= 15: ~ return 50
+- else: ~ return 25
+}

@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "Debrief drug tamper line: a_tamper_restored"
+  },
+  {
+   "set": {
+    "drug_library_compromised": true,
+    "drug_library_restored": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "Call that recovery"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

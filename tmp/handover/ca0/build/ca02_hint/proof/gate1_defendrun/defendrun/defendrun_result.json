@@ -1,0 +1,106 @@
+{
+ "part": "defendrun",
+ "gid": "14917",
+ "steps": [
+  {
+   "n": "inbox-open",
+   "text": "Ayaan's inbox after the click | 1 Brief | (done) | 2 Sort | 3 Review | 4 Result | × | 0 of 6 sorted | Signs reported or checked for the team: 0 | Unread. | Quayholt Sign-in | 15:02 | Sign-in prompt Quayholt Sign-in: sign-in request | Unread. | Ayaan Warsame | 15:08 | Your settlement payment | Unread. | Quayholt IT | 15:05 | Your claims system password was reset | Unread. | Reuben Ofori | 09:21 | I"
+  },
+  {
+   "n": "answer Planned maintenance on the claims system, Saturday 08:00 to 12:00",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "target-locked",
+   "text": "Ayaan's inbox after the click | 1 Brief | (done) | 2 Sort | 3 Review | 4 Result | × | Verdict locked: Report. | 1 of 6 sorted | Signs reported or checked for the team: 0 | Unread. | Quayholt Sign-in | 15:02 | Sign-in prompt Quayholt Sign-in: sign-in request | Unread. | Ayaan Warsame | 15:08 | Your settlement payment | Unread. | Quayholt IT | 15:05 | Your claims system password was reset | Unread. | Reuben Ofori | 09:21 | I think I've sent something to the wrong client | Unread. | shared drive | 15:40 | Web page Your files are locked | Quayholt IT | 08:05 | Planned maintenance on the claims system, Saturday 08:00 to 12:00 | Reported | Planned maintenance on the claims system, Saturday 08:00 to 12:00 | From | Quayholt IT <it-servicedesk@quayholt.example> | To | all-staff@quayholt.example | Time | 08:05 | Hello all, | The claims system will be down for planned maintenance this Saturday from"
+  },
+  {
+   "n": "reload-mid-sort",
+   "kit_ep": "ca08",
+   "kit_quiet": true,
+   "kit_caught": false,
+   "kit_ca08_out": false,
+   "kit_ca08_done": false,
+   "kit_ca08_there": false,
+   "kit_key_caught": false,
+   "kit_attack_done": true,
+   "kit_defend_done": false,
+   "kit_ca08_reported": true,
+   "kit_ca08_response": "tell",
+   "kit_ca08_host_said": false,
+   "kit_ca08_hour_landed": true,
+   "episode_e8_after_the_click_state": {
+    "v": 1,
+    "done": [
+     "brief",
+     "play",
+     "flip"
+    ],
+    "sent": null,
+    "stage": "defend",
+    "defend": null,
+    "variant": "full",
+    "defendProgress": [
+     {
+      "id": "e8_maintenance",
+      "ms": 1775,
+      "flags": [],
+      "verdict": "report",
+      "unflagged": true
+     }
+    ],
+    "worldBeatPicked": true,
+    "worldBeatPickedVia": "resumed"
+   },
+   "episode_e8_after_the_click_defend_percent": 0,
+   "episode_e8_after_the_click_defend_complete": false,
+   "episode_e8_after_the_click_defend_reportRate": 0
+  },
+  {
+   "n": "after-reload-inbox",
+   "text": "Ayaan's inbox after the click | 1 Brief | (done) | 2 Sort | 3 Review | 4 Result | × | 1 of 6 sorted | Signs reported or checked for the team: 0 | Quayholt Sign-in | 15:02 | Sign-in prompt Quayholt Sign-in: sign-in request | Unread. | Ayaan Warsame | 15:08 | Your settlement payment | Unread. | Quayholt IT | 15:05 | Your claims system password was reset | Unread. | Reuben Ofori | 09:21 | I think I've sent something to the wrong client | Unread. | shared drive | 15:40 | Web page Your files are locked | Quayholt IT | 08:05 | Planned maintenance on the claims system, Saturday 08:00 to 12:00 | Reported | QUAYHOLT SIGN-IN | Are you trying to sign in? | Account | ayaan.warsame@quayholt.example | Time | 15:02 | Location | Unknown location, outside the UK | Device | Windows PC | Approve | Deny | Deny and report"
+  },
+  {
+   "n": "answer I think I've sent something to the wrong client",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "answer Sign-in prompt",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "answer Your settlement payment",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "answer Your claims system password was reset",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "answer Your files are locked",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "debrief",
+   "found": false,
+   "snippet": null
+  }
+ ],
+ "errs": [],
+ "posts": [
+  "/break_escape/games/14917/inventory",
+  "/break_escape/games/14917/objectives/tasks/sort_the_signs"
+ ]
+}

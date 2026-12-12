@@ -1,0 +1,21 @@
+{
+  "mission": "ca13_ai_assistant_defend",
+  "globals": {},
+  "steps": [
+    { "note": "Kiosk first: welcome plus the desk pointer" },
+    { "talk": "gwen", "knot": "start" },
+    { "said": ["Brightwell's switched on its assistant", "It's open on the desk PC: check it before it goes"] },
+    { "note": "Triage done, key email missed, desk not done: the :30 line plus the pointer" },
+    { "set": { "episode_e13_ai_assistant_defend_defend_complete": true, "kit_key_caught": false } },
+    { "talk": "gwen" },
+    { "said": ["site contact list goes to a stranger", "It's open on the desk PC: check it before it goes"] },
+    { "note": "Desk done, draft checked: the :30 line plus the checked line once" },
+    { "set": { "e13_draft_outcome": "caught" } },
+    { "talk": "gwen" },
+    { "said": ["site contact list goes to a stranger", "You checked that report before it went"], "notSaid": ["open on the desk PC"] },
+    { "note": "Later talk: the key line only" },
+    { "talk": "gwen" },
+    { "said": ["site contact list goes to a stranger"], "notSaid": ["You checked that report before it went"] },
+    { "maxRun": 9 }
+  ]
+}

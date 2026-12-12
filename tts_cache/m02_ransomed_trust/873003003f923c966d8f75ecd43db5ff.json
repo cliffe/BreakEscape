@@ -1,0 +1,21 @@
+{
+  "key": "873003003f923c966d8f75ecd43db5ff",
+  "npc": "ghost",
+  "text": "Or they don't pay, and I go on. One pump, one patient at a time, until somebody in that boardroom changes their mind.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:52:44Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/873003003f923c966d8f75ecd43db5ff.mp3",
+    "clean_md5": "a66d7980e37de550e712d5d7cf35b6fb",
+    "baked_md5": "3efe562e686ccecfec6903c3581e91e2",
+    "baked": "2026-12-06"
+  }
+}

@@ -1,0 +1,2286 @@
+<%# Showcase SC4, "The Vigil" (case sheet SC4_CASE_SHEET.md): a night vigil in a chapter house, tampering and recovery.
+    Built from the case sheet. Not part of the campaign. The minutes and ledger texts and their 15 fade variants come from the helper below. %>
+<%
+  sc4_roles = %w[choir verger scholar treasurer]
+  sc4_variants = lambda do |header, lines, burnt, slot|
+    out = []
+    4.downto(1) do |k|
+      [0, 1, 2, 3].combination(k).each do |sub|
+        cond = sc4_roles.each_with_index.map { |r, i| (sub.include?(i) ? '' : '!') + "globalVars.deduction_faded_sc4_#{r}_#{slot}" }.join(' && ')
+        val = ([header] + lines.each_with_index.map { |l, i| sub.include?(i) ? burnt : l }).join("\n")
+        out << { 'condition' => cond, 'value' => val }
+      end
+    end
+    out
+  end
+  sc4_min_header = "Chapter of the Grey Bell. Minutes of the closed meeting before the vigil, taken by the verger."
+  sc4_min_lines = ["Present: H. C., choir mistress.", "Present: B. O., verger (taking these minutes).", "Absent: L. V., visiting scholar (not of the inner circle).", "Present: G. H., treasurer."]
+  sc4_led_header = "VIGIL FUND LEDGER (treasurer's copy). Payments this year:"
+  sc4_led_lines = ["H. C., choir mistress: stipend, paid quarterly.", "B. O., verger: nothing paid. The verger serves unpaid.", "L. V., visiting scholar: research grant, paid quarterly.", "G. H., treasurer: honorarium, paid quarterly."]
+%>
+{
+  "scenario_brief": "The Chapter of the Grey Bell keeps its vigil tonight, and the cult is inside it. Every time the chapter clock strikes, someone slips a record into the vestry grate. At the last bell the vigil goes down to the crypt, and you go with it. You can ring that bell yourself when you're sure.\n\nBellwarden: Was at the closed meeting, was paid from the vigil fund, and signed out the crypt key.\n\nName a member, by word or by bell, and the others will know you're looking.\n\nAny member who fits the profile is a cultist. Above each member's stall hangs a bell: tolling it hands that member to the Chapter's wardens. A wrong guess at a password never burns anything.",
+  "show_scenario_brief": "once",
+  "startRoom": "sc4_nave",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "disableAttacks": true,
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Algenib",
+      "style": "Hushed pulp narrator, candles and old stone.",
+      "language": "en-GB"
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "sc4_hax"
+      ],
+      "observations": "HaX is on speed dial."
+    },
+    {
+      "type": "lockpick",
+      "name": "Lockpick",
+      "takeable": true,
+      "observations": "A slim set of picks."
+    },
+    {
+      "type": "fingerprint_kit",
+      "name": "Fingerprint kit",
+      "takeable": true,
+      "observations": "Powder, brush and lifting tape."
+    }
+  ],
+  "creditsOverlay": {
+    "ticker": [
+      "CASE CLOSED",
+      "THE VIGIL"
+    ]
+  },
+  "objectives": [
+    {
+      "aimId": "sc4_case",
+      "title": "The Vigil",
+      "description": "Find the cultists keeping the vigil before the records burn, then go down to the crypt with HaX.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "conclusionScreen": {
+        "type": "bond_visualiser",
+        "bondVisualiserOpts": {
+          "headerText": "CASE CLOSED"
+        }
+      },
+      "tasks": [
+        {
+          "taskId": "sc4_case_solved",
+          "title": "Name every cultist, and nobody else",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "sc4_case_closed",
+          "title": "Go down to the crypt",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "music": {
+    "events": [
+      {
+        "trigger": "global_variable_changed:sc4_ending",
+        "condition": "globalVars.deduction_solved",
+        "playlist": "victory",
+        "outcome": "contained",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "CASE CLOSED",
+        "closingCard": {
+          "lines": [
+            "The wardens took the hooded ones down the crypt stair, and the vigil ended at dawn.",
+            "In the vestry, the grate stayed cold."
+          ]
+        },
+        "credits": [
+          {
+            "text": "THE VIGIL",
+            "style": "title"
+          },
+          {
+            "text": "CASE CLOSED",
+            "style": "subtitle"
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": "Every call was right. Nothing they burnt stayed burnt."
+          }
+        ]
+      },
+      {
+        "trigger": "global_variable_changed:sc4_ending",
+        "condition": "!globalVars.deduction_solved",
+        "playlist": "end",
+        "outcome": "active",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "THE VIGIL WENT DOWN",
+        "closingCard": {
+          "lines": [
+            "The vigil went down to the crypt with its candles.",
+            "Somewhere below, a bell rang that nobody pulled."
+          ]
+        },
+        "credits": [
+          {
+            "text": "THE VIGIL WENT DOWN",
+            "style": "title"
+          },
+          {
+            "text": "THE VIGIL",
+            "style": "subtitle"
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": "You gave the wardens someone who had done nothing.",
+            "condition": "globalVars.deduction_wrong_calls >= 1"
+          },
+          {
+            "text": "A cultist walked down to the crypt and nobody stopped them.",
+            "condition": "globalVars.deduction_missed >= 1"
+          }
+        ]
+      }
+    ]
+  },
+  "globalVariables": {
+    "se_intel_sc4_choir_meeting": false,
+    "se_intel_sc4_verger_meeting": false,
+    "se_intel_sc4_scholar_meeting": false,
+    "se_intel_sc4_treasurer_meeting": false,
+    "se_intel_sc4_choir_fund": false,
+    "se_intel_sc4_verger_fund": false,
+    "se_intel_sc4_scholar_fund": false,
+    "se_intel_sc4_treasurer_fund": false,
+    "se_intel_sc4_choir_key": false,
+    "se_intel_sc4_verger_key": false,
+    "se_intel_sc4_scholar_key": false,
+    "se_intel_sc4_treasurer_key": false,
+    "deduction_closed": false,
+    "deduction_verdict_sc4_choir": "",
+    "deduction_verdict_sc4_verger": "",
+    "deduction_verdict_sc4_scholar": "",
+    "deduction_verdict_sc4_treasurer": "",
+    "deduction_outcome_sc4_choir": "",
+    "deduction_outcome_sc4_verger": "",
+    "deduction_outcome_sc4_scholar": "",
+    "deduction_outcome_sc4_treasurer": "",
+    "deduction_decidable_sc4_choir": false,
+    "deduction_decidable_sc4_verger": false,
+    "deduction_decidable_sc4_scholar": false,
+    "deduction_decidable_sc4_treasurer": false,
+    "deduction_solved": false,
+    "deduction_wrong_calls": 0,
+    "deduction_missed": 0,
+    "deduction_faded_sc4_choir_meeting": false,
+    "deduction_faded_sc4_verger_meeting": false,
+    "deduction_faded_sc4_scholar_meeting": false,
+    "deduction_faded_sc4_treasurer_meeting": false,
+    "deduction_faded_sc4_choir_fund": false,
+    "deduction_faded_sc4_verger_fund": false,
+    "deduction_faded_sc4_scholar_fund": false,
+    "deduction_faded_sc4_treasurer_fund": false,
+    "sc4_ringer_influence": 0,
+    "sc4_ringer_questions": 0,
+    "sc4_ringer_wary": false,
+    "sc4_ringer_reported": false,
+    "sc4_ringer_kind_given": false,
+    "sc4_ringer_latched": false,
+    "sc4_hax_briefed": false,
+    "sc4_ringer_thanked": false,
+    "sc4_chalice_smudged": false,
+    "sc4_minutes_read": false,
+    "sc4_ledger_read": false,
+    "sc4_letter_read": false,
+    "sc4_shred_done": false,
+    "sc4_bell_1_go": false,
+    "sc4_bell_2_go": false,
+    "sc4_last_bell_go": false,
+    "sc4_bell_1": false,
+    "sc4_bell_2": false,
+    "sc4_last_bell": false,
+    "sc4_pip_pressed": false,
+    "sc4_bells_live": true,
+    "sc4_bell_choir_tolled": false,
+    "sc4_bell_verger_tolled": false,
+    "sc4_bell_scholar_tolled": false,
+    "sc4_bell_treasurer_tolled": false,
+    "sc4_ending": false,
+    "network_isolated": false,
+    "backup_restore_initiated": false,
+    "backup_recovery_source": "",
+    "recovery_eta_hours": 0,
+    "backup_reinfected": false
+  },
+  "triggers": [
+    {
+      "id": "t_sc4_chalice",
+      "on": "fingerprint_identified:sc4_choir",
+      "where": {
+        "objectId": "sc4_chalice"
+      },
+      "condition": "!globalVars.deduction_faded_sc4_choir_meeting",
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc4_choir_meeting"
+          ],
+          "place": "the chalice on the altar rail"
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_chalice_smudged",
+      "on": "fingerprint_collected:sc4_choir",
+      "where": {
+        "objectId": "sc4_chalice",
+        "identified": false
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc4_chalice_smudged",
+          "value": true
+        },
+        {
+          "type": "hint",
+          "title": "The Vigil",
+          "message": "That print didn't give a name. Pip set the chalice out for the closed meeting: ask her who drank from it."
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_chalice_wiped",
+      "on": "global_variable_changed:deduction_faded_sc4_choir_meeting",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "remove_world_item",
+          "item": "sc4_chalice",
+          "roomId": "sc4_nave"
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_register",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc4_key_register"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc4_choir_key",
+            "sc4_verger_key",
+            "sc4_scholar_key",
+            "sc4_treasurer_key"
+          ],
+          "place": "the crypt-key register in the vestry"
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_minutes_choir",
+      "on": "global_variable_changed:sc4_minutes_read",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_faded_sc4_choir_meeting",
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc4_choir_meeting"
+          ],
+          "place": "the minutes on the vestry desk"
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_minutes_verger",
+      "on": "global_variable_changed:sc4_minutes_read",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_faded_sc4_verger_meeting",
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc4_verger_meeting"
+          ],
+          "place": "the minutes on the vestry desk"
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_minutes_scholar",
+      "on": "global_variable_changed:sc4_minutes_read",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_faded_sc4_scholar_meeting",
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc4_scholar_meeting"
+          ],
+          "place": "the minutes on the vestry desk"
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_minutes_treasurer",
+      "on": "global_variable_changed:sc4_minutes_read",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_faded_sc4_treasurer_meeting",
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc4_treasurer_meeting"
+          ],
+          "place": "the minutes on the vestry desk"
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_shred",
+      "on": "global_variable_changed:sc4_shred_done",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc4_choir_meeting",
+            "sc4_verger_meeting",
+            "sc4_scholar_meeting",
+            "sc4_treasurer_meeting"
+          ],
+          "place": "the draft in the vestry shredder"
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_ledger_choir",
+      "on": "global_variable_changed:sc4_ledger_read",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_faded_sc4_choir_fund",
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc4_choir_fund"
+          ],
+          "place": "the fund ledger on the treasurer's laptop"
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_ledger_verger",
+      "on": "global_variable_changed:sc4_ledger_read",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_faded_sc4_verger_fund",
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc4_verger_fund"
+          ],
+          "place": "the fund ledger on the treasurer's laptop"
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_ledger_scholar",
+      "on": "global_variable_changed:sc4_ledger_read",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_faded_sc4_scholar_fund",
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc4_scholar_fund"
+          ],
+          "place": "the fund ledger on the treasurer's laptop"
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_ledger_treasurer",
+      "on": "global_variable_changed:sc4_ledger_read",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_faded_sc4_treasurer_fund",
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc4_treasurer_fund"
+          ],
+          "place": "the fund ledger on the treasurer's laptop"
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_letter",
+      "on": "global_variable_changed:sc4_letter_read",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_faded_sc4_scholar_fund",
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc4_scholar_fund"
+          ],
+          "place": "the grant letter on the scholar's laptop"
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_backup",
+      "on": "global_variable_changed:backup_restore_initiated",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc4_choir_fund",
+            "sc4_verger_fund",
+            "sc4_scholar_fund",
+            "sc4_treasurer_fund"
+          ],
+          "place": "the ledger restored from backup"
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_reinfected",
+      "on": "global_variable_changed:backup_reinfected",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_closed",
+      "once": true,
+      "actions": [
+        {
+          "type": "deduction_tamper",
+          "facts": [
+            "sc4_choir_meeting",
+            "sc4_verger_meeting",
+            "sc4_scholar_meeting",
+            "sc4_treasurer_meeting"
+          ],
+          "text": "Someone on the network saw the restore. A page of the minutes is gone.",
+          "emptyText": "They saw the restore. There was nothing left to burn."
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_bell_1",
+      "on": "global_variable_changed:sc4_bell_1_go",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_closed",
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc4_bell_1",
+          "value": true
+        },
+        {
+          "type": "deduction_tamper",
+          "facts": [
+            "sc4_treasurer_meeting",
+            "sc4_scholar_meeting"
+          ],
+          "text": "A page of the minutes curls in the vestry grate.",
+          "emptyText": "They came for the minutes. You already have them."
+        },
+        {
+          "type": "deduction_tamper",
+          "facts": [
+            "sc4_scholar_meeting",
+            "sc4_treasurer_meeting"
+          ],
+          "text": "Then another."
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_bell_2",
+      "on": "global_variable_changed:sc4_bell_2_go",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_closed",
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc4_bell_2",
+          "value": true
+        },
+        {
+          "type": "deduction_tamper",
+          "facts": [
+            "sc4_treasurer_fund",
+            "sc4_verger_fund"
+          ],
+          "text": "A line of the ledger is gone.",
+          "emptyText": "They came for the ledger. You already have it."
+        },
+        {
+          "type": "deduction_tamper",
+          "facts": [
+            "sc4_verger_fund",
+            "sc4_treasurer_fund"
+          ],
+          "text": "And a second."
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_last_bell",
+      "on": "global_variable_changed:sc4_last_bell_go",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc4_last_bell",
+          "value": true
+        },
+        {
+          "type": "deduction_tamper",
+          "facts": [
+            "sc4_treasurer_meeting",
+            "sc4_scholar_fund",
+            "sc4_choir_meeting",
+            "sc4_verger_fund"
+          ],
+          "text": "The last bell. Someone tidied as it rang.",
+          "emptyText": "They came for the records. You already have them."
+        },
+        {
+          "type": "hint",
+          "title": "The Vigil",
+          "message": "The vigil is gathering at the crypt stair. Call HaX when you're ready to follow."
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_pip_told",
+      "on": "global_variable_changed:sc4_ringer_reported",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_closed",
+      "once": true,
+      "actions": [
+        {
+          "type": "deduction_tamper",
+          "facts": [
+            "sc4_choir_fund",
+            "sc4_verger_meeting",
+            "sc4_treasurer_meeting",
+            "sc4_scholar_fund"
+          ],
+          "text": "Pip told someone you were asking. Something's gone from the records."
+        }
+      ]
+    },
+    {
+      "id": "t_sc4_pip_pressed",
+      "on": "npc_reported",
+      "where": {
+        "character": "sc4_ringer"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc4_pip_pressed",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "timers": [
+    {
+      "id": "sc4_bell_1_warn",
+      "delayMs": 130000,
+      "cancelOnGlobal": "deduction_closed",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "The Vigil",
+          "message": "The chapter clock whirs. It is about to strike one."
+        }
+      ]
+    },
+    {
+      "id": "sc4_bell_1_timer",
+      "delayMs": 150000,
+      "cancelOnGlobal": "deduction_closed",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc4_bell_1_go",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "sc4_bell_2_warn",
+      "delayMs": 280000,
+      "cancelOnGlobal": "deduction_closed",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "The Vigil",
+          "message": "The chapter clock whirs. It is about to strike two."
+        }
+      ]
+    },
+    {
+      "id": "sc4_bell_2_timer",
+      "delayMs": 300000,
+      "cancelOnGlobal": "deduction_closed",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc4_bell_2_go",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "sc4_bell_3_warn",
+      "delayMs": 420000,
+      "cancelOnGlobal": "sc4_last_bell",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "The Vigil",
+          "message": "Pip is climbing to the great bell. Half a minute to the last bell."
+        }
+      ]
+    },
+    {
+      "id": "sc4_bell_3_timer",
+      "delayMs": 450000,
+      "cancelOnGlobal": "sc4_last_bell",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc4_last_bell_go",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "sc4_tower": {
+      "type": "room_closet",
+      "door_sign": "Bell tower",
+      "connections": {
+        "north": "sc4_nave"
+      },
+      "npcs": [
+        {
+          "id": "sc4_ringer",
+          "displayName": "Pip Arden",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 6
+          },
+          "spriteSheet": "ffion_rees",
+          "spriteTalk": "assets/characters/ffion_rees_talk.png",
+          "spriteVisemes": "assets/characters/ffion_rees_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_tamper/ink/sc4_ringer.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "key",
+              "id": "sc4_key_ring",
+              "name": "Verger's key ring",
+              "takeable": true,
+              "opens_lock": "sc4_chapter_lock",
+              "keyPins": [
+                40,
+                55,
+                30,
+                50
+              ],
+              "observations": "The verger's ring: vestry and library. He leaves it on the tower hook while he rings the hours."
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "sc4_bell_rope",
+          "sprite": "aes_cable_drum1",
+          "name": "Bell pull",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "observations": "The pull for the great bell. When it rings, the vigil goes down to the crypt.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.sc4_last_bell",
+              "value": "The great bell has rung. The vigil is waiting at the crypt stair."
+            }
+          ],
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "condition": "!globalVars.sc4_last_bell",
+              "text": "Ring the last bell now? The vigil goes down to the crypt when you follow, and whoever is still upstairs will tidy as it rings.",
+              "confirmLabel": "Ring it",
+              "cancelLabel": "Not yet",
+              "onConfirm": [
+                {
+                  "type": "set_global",
+                  "key": "sc4_last_bell_go",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "type": "hint",
+              "condition": "globalVars.sc4_last_bell",
+              "title": "The Vigil",
+              "message": "The last bell has rung. Call HaX when you're ready to go down."
+            }
+          ]
+        },
+        {
+          "type": "command_board",
+          "id": "sc4_vigil_log",
+          "name": "Vigil log",
+          "takeable": false,
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "observations": "Pip's clipboard for tonight: the bells, and anything odd.",
+          "commandBoard": {
+            "title": "The Vigil: ringer's log",
+            "subtitle": "Bells and records",
+            "preseed": [],
+            "statusRows": [
+              {
+                "label": "The clock strikes one",
+                "states": [
+                  {
+                    "condition": "globalVars.sc4_bell_1",
+                    "state": "PASSED",
+                    "label": "Struck"
+                  }
+                ],
+                "default": {
+                  "state": "AHEAD",
+                  "label": "Not yet"
+                }
+              },
+              {
+                "label": "The clock strikes two",
+                "states": [
+                  {
+                    "condition": "globalVars.sc4_bell_2",
+                    "state": "PASSED",
+                    "label": "Struck"
+                  }
+                ],
+                "default": {
+                  "state": "AHEAD",
+                  "label": "Not yet"
+                }
+              },
+              {
+                "label": "The last bell",
+                "states": [
+                  {
+                    "condition": "globalVars.sc4_last_bell",
+                    "state": "PASSED",
+                    "label": "Rung"
+                  }
+                ],
+                "default": {
+                  "state": "AHEAD",
+                  "label": "Not yet"
+                }
+              },
+              {
+                "label": "Minutes",
+                "states": [
+                  {
+                    "condition": "globalVars.sc4_shred_done",
+                    "state": "INTACT",
+                    "label": "Recovered from the shredder"
+                  },
+                  {
+                    "condition": "globalVars.deduction_faded_sc4_choir_meeting || globalVars.deduction_faded_sc4_verger_meeting || globalVars.deduction_faded_sc4_scholar_meeting || globalVars.deduction_faded_sc4_treasurer_meeting",
+                    "state": "LOST",
+                    "label": "A page burnt"
+                  }
+                ],
+                "default": {
+                  "state": "INTACT",
+                  "label": "Not touched"
+                }
+              },
+              {
+                "label": "Ledger",
+                "states": [
+                  {
+                    "condition": "globalVars.backup_restore_initiated",
+                    "state": "INTACT",
+                    "label": "Restored from backup"
+                  },
+                  {
+                    "condition": "globalVars.deduction_faded_sc4_choir_fund || globalVars.deduction_faded_sc4_verger_fund || globalVars.deduction_faded_sc4_scholar_fund || globalVars.deduction_faded_sc4_treasurer_fund",
+                    "state": "LOST",
+                    "label": "Lines deleted"
+                  }
+                ],
+                "default": {
+                  "state": "INTACT",
+                  "label": "Not touched"
+                }
+              },
+              {
+                "label": "Pip",
+                "states": [
+                  {
+                    "condition": "globalVars.sc4_pip_pressed",
+                    "state": "LOST",
+                    "label": "Pressed, and told someone"
+                  },
+                  {
+                    "condition": "globalVars.sc4_ringer_reported",
+                    "state": "LOST",
+                    "label": "Told someone you were asking"
+                  }
+                ],
+                "default": {
+                  "state": "INTACT",
+                  "label": "Kept her counsel"
+                }
+              }
+            ],
+            "timeline": [
+              {
+                "id": "log_sc4_choir_meeting",
+                "fact": "sc4_choir_meeting"
+              },
+              {
+                "id": "log_sc4_verger_meeting",
+                "fact": "sc4_verger_meeting"
+              },
+              {
+                "id": "log_sc4_scholar_meeting",
+                "fact": "sc4_scholar_meeting"
+              },
+              {
+                "id": "log_sc4_treasurer_meeting",
+                "fact": "sc4_treasurer_meeting"
+              },
+              {
+                "id": "log_sc4_choir_fund",
+                "fact": "sc4_choir_fund"
+              },
+              {
+                "id": "log_sc4_verger_fund",
+                "fact": "sc4_verger_fund"
+              },
+              {
+                "id": "log_sc4_scholar_fund",
+                "fact": "sc4_scholar_fund"
+              },
+              {
+                "id": "log_sc4_treasurer_fund",
+                "fact": "sc4_treasurer_fund"
+              },
+              {
+                "id": "log_sc4_choir_key",
+                "fact": "sc4_choir_key"
+              },
+              {
+                "id": "log_sc4_verger_key",
+                "fact": "sc4_verger_key"
+              },
+              {
+                "id": "log_sc4_scholar_key",
+                "fact": "sc4_scholar_key"
+              },
+              {
+                "id": "log_sc4_treasurer_key",
+                "fact": "sc4_treasurer_key"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "sc4_nave": {
+      "type": "room_meeting",
+      "door_sign": "Nave",
+      "connections": {
+        "south": "sc4_tower",
+        "north": "sc4_vestry"
+      },
+      "npcs": [
+        {
+          "id": "sc4_choir",
+          "displayName": "Hester Crane",
+          "npcType": "person",
+          "position": {
+            "x": 1,
+            "y": 6
+          },
+          "spriteSheet": "vivian_ashby",
+          "spriteTalk": "assets/characters/vivian_ashby_talk.png",
+          "spriteVisemes": "assets/characters/vivian_ashby_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_tamper/ink/sc4_choir.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "sc4_verger",
+          "displayName": "Bertram Oakes",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 6
+          },
+          "spriteSheet": "gareth_fairbairn",
+          "spriteTalk": "assets/characters/gareth_fairbairn_talk.png",
+          "spriteVisemes": "assets/characters/gareth_fairbairn_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_tamper/ink/sc4_verger.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "sc4_scholar",
+          "displayName": "Dr Linnet Vale",
+          "npcType": "person",
+          "position": {
+            "x": 6,
+            "y": 6
+          },
+          "spriteSheet": "delphine_arvanitis",
+          "spriteTalk": "assets/characters/delphine_arvanitis_talk.png",
+          "spriteVisemes": "assets/characters/delphine_arvanitis_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_tamper/ink/sc4_scholar.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "sc4_treasurer",
+          "displayName": "Gideon Hale",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 6
+          },
+          "spriteSheet": "robert_vance",
+          "spriteTalk": "assets/characters/robert_vance_talk.png",
+          "spriteVisemes": "assets/characters/robert_vance_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_tamper/ink/sc4_treasurer.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "sc4_hax",
+          "displayName": "HaX",
+          "npcType": "phone",
+          "avatar": "assets/characters/agent_hax_v2_headshot.png",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/showcase_deduction_tamper/ink/sc4_hax.json",
+          "currentKnot": "start",
+          "timedConversation": {
+            "delay": 2000,
+            "waitForEvent": "game_loaded",
+            "targetKnot": "first_call",
+            "skipIfGlobal": "sc4_hax_briefed",
+            "setGlobalOnStart": "sc4_hax_briefed"
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "case-file",
+          "id": "sc4_case_file",
+          "name": "Case file",
+          "takeable": false,
+          "observations": "Your notes on the four members keeping the vigil.",
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "minigameData": {
+            "mode": "deduction"
+          }
+        },
+        {
+          "type": "notes",
+          "id": "sc4_chalice",
+          "sprite": "water_glass1",
+          "name": "Communion chalice",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "observations": "A silver chalice on the altar rail, set out for the closed meeting before the vigil. Prints round the stem.",
+          "hasFingerprint": true,
+          "fingerprintOwner": "sc4_choir",
+          "fingerprintDifficulty": "easy"
+        },
+        {
+          "type": "notes",
+          "id": "sc4_chalice_wiped",
+          "sprite": "water_glass1",
+          "name": "Communion chalice",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "revealOnGlobal": "deduction_faded_sc4_choir_meeting",
+          "observations": "Wiped clean. Someone polished it after you looked away."
+        },
+        {
+          "type": "emergency-button",
+          "id": "sc4_bell_choir",
+          "name": "Stall bell, H. C.",
+          "takeable": false,
+          "locked": false,
+          "position": {
+            "x": 1,
+            "y": 8
+          },
+          "observations": "A brass bell-push under a hinged flap, over the choir mistress's stall. The Chapter wired its stalls to the wardens' lodge in 1924.",
+          "minigameData": {
+            "label": "STALL BELL - HESTER CRANE",
+            "authVar": "sc4_bells_live",
+            "activatedVar": "sc4_bell_choir_tolled",
+            "confirmDesc": "Toll Hester Crane's bell. The wardens will come for her and it cannot be undone. Everyone in the nave will hear it.",
+            "confirmTitle": "TOLL THE STALL BELL?",
+            "confirmButtonText": "TOLL IT - IT CANNOT BE UNRUNG",
+            "unauthorizedText": "The vigil is over. The bell is dead.",
+            "alreadyActiveText": "Tolled. The wardens have been called to this stall.",
+            "confirmedText": "The bell rings out over the nave.",
+            "completionActions": [
+              {
+                "type": "verdict",
+                "suspect": "sc4_choir",
+                "kind": "act"
+              }
+            ]
+          }
+        },
+        {
+          "type": "emergency-button",
+          "id": "sc4_bell_verger",
+          "name": "Stall bell, B. O.",
+          "takeable": false,
+          "locked": false,
+          "position": {
+            "x": 3,
+            "y": 8
+          },
+          "observations": "A brass bell-push under a hinged flap, over the verger's stall. The Chapter wired its stalls to the wardens' lodge in 1924.",
+          "minigameData": {
+            "label": "STALL BELL - BERTRAM OAKES",
+            "authVar": "sc4_bells_live",
+            "activatedVar": "sc4_bell_verger_tolled",
+            "confirmDesc": "Toll Bertram Oakes's bell. The wardens will come for him and it cannot be undone. Everyone in the nave will hear it.",
+            "confirmTitle": "TOLL THE STALL BELL?",
+            "confirmButtonText": "TOLL IT - IT CANNOT BE UNRUNG",
+            "unauthorizedText": "The vigil is over. The bell is dead.",
+            "alreadyActiveText": "Tolled. The wardens have been called to this stall.",
+            "confirmedText": "The bell rings out over the nave.",
+            "completionActions": [
+              {
+                "type": "verdict",
+                "suspect": "sc4_verger",
+                "kind": "act"
+              }
+            ]
+          }
+        },
+        {
+          "type": "emergency-button",
+          "id": "sc4_bell_scholar",
+          "name": "Stall bell, L. V.",
+          "takeable": false,
+          "locked": false,
+          "position": {
+            "x": 6,
+            "y": 8
+          },
+          "observations": "A brass bell-push under a hinged flap, over the visiting scholar's stall. The Chapter wired its stalls to the wardens' lodge in 1924.",
+          "minigameData": {
+            "label": "STALL BELL - DR LINNET VALE",
+            "authVar": "sc4_bells_live",
+            "activatedVar": "sc4_bell_scholar_tolled",
+            "confirmDesc": "Toll Dr Linnet Vale's bell. The wardens will come for her and it cannot be undone. Everyone in the nave will hear it.",
+            "confirmTitle": "TOLL THE STALL BELL?",
+            "confirmButtonText": "TOLL IT - IT CANNOT BE UNRUNG",
+            "unauthorizedText": "The vigil is over. The bell is dead.",
+            "alreadyActiveText": "Tolled. The wardens have been called to this stall.",
+            "confirmedText": "The bell rings out over the nave.",
+            "completionActions": [
+              {
+                "type": "verdict",
+                "suspect": "sc4_scholar",
+                "kind": "act"
+              }
+            ]
+          }
+        },
+        {
+          "type": "emergency-button",
+          "id": "sc4_bell_treasurer",
+          "name": "Stall bell, G. H.",
+          "takeable": false,
+          "locked": false,
+          "position": {
+            "x": 8,
+            "y": 8
+          },
+          "observations": "A brass bell-push under a hinged flap, over the treasurer's stall. The Chapter wired its stalls to the wardens' lodge in 1924.",
+          "minigameData": {
+            "label": "STALL BELL - GIDEON HALE",
+            "authVar": "sc4_bells_live",
+            "activatedVar": "sc4_bell_treasurer_tolled",
+            "confirmDesc": "Toll Gideon Hale's bell. The wardens will come for him and it cannot be undone. Everyone in the nave will hear it.",
+            "confirmTitle": "TOLL THE STALL BELL?",
+            "confirmButtonText": "TOLL IT - IT CANNOT BE UNRUNG",
+            "unauthorizedText": "The vigil is over. The bell is dead.",
+            "alreadyActiveText": "Tolled. The wardens have been called to this stall.",
+            "confirmedText": "The bell rings out over the nave.",
+            "completionActions": [
+              {
+                "type": "verdict",
+                "suspect": "sc4_treasurer",
+                "kind": "act"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "sc4_vestry": {
+      "type": "room_lw_records_office",
+      "door_sign": "Vestry",
+      "locked": true,
+      "lockType": "key",
+      "requires": "sc4_chapter_lock",
+      "keyPins": [
+        40,
+        55,
+        30,
+        50
+      ],
+      "difficulty": "easy",
+      "connections": {
+        "south": "sc4_nave",
+        "north": "sc4_library"
+      },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "sc4_minutes",
+          "sprite": "notes_ledger1",
+          "name": "Minute book",
+          "takeable": false,
+          "readable": true,
+          "position": {
+            "x": 2,
+            "y": 4
+          },
+          "observations": "The Chapter's minute book, open on the vestry desk. The grate beside it is still warm.",
+          "onRead": {
+            "setVariable": {
+              "sc4_minutes_read": true
+            }
+          },
+          "text": <%= ([sc4_min_header] + sc4_min_lines).join("\n").to_json %>,
+          "textVariants": <%= sc4_variants.call(sc4_min_header, sc4_min_lines, "[A line here is burnt away.]", "meeting").to_json %>
+        },
+        {
+          "type": "notes",
+          "id": "sc4_key_register",
+          "sprite": "notes_notebook1",
+          "name": "Crypt-key register",
+          "takeable": true,
+          "readable": true,
+          "position": {
+            "x": 3,
+            "y": 6
+          },
+          "observations": "The register for the crypt key, chained to the key cabinet. The chain has been cut.",
+          "text": "Crypt key: signed out tonight 22:15 H. Crane (returned 22:30); 22:40 G. Hale (not returned). No other signature this year. Never signed: B. Oakes (verger), Dr L. Vale (visitor)."
+        },
+        {
+          "type": "shredder",
+          "id": "sc4_shredder",
+          "sprite": "shredder1",
+          "name": "Shredder bin",
+          "takeable": false,
+          "position": {
+            "x": 8,
+            "y": 4
+          },
+          "observations": "The verger's shredder. Strips of a handwritten draft in the bin.",
+          "minigameData": {
+            "title": "Torn draft",
+            "documentTitle": "DRAFT MINUTES",
+            "content": "Closed meeting, before the vigil. Present: H. Crane, B. Oakes (minutes), G. Hale. Absent: Dr L. Vale.",
+            "stripCount": 8,
+            "allowRotation": false,
+            "successMessage": "The verger's draft of the minutes, whole again.",
+            "stateWrites": {
+              "onComplete": "sc4_shred_done"
+            }
+          }
+        },
+        {
+          "type": "alarm_panel",
+          "id": "sc4_alarm_panel",
+          "sprite": "alarm_panel2",
+          "name": "Records alarm",
+          "takeable": false,
+          "position": {
+            "x": 8,
+            "y": 2
+          },
+          "observations": "A brass-cased alarm the Chapter fitted to its record presses. Two lamps.",
+          "minigameData": {
+            "panelTitle": "GREY BELL<br>RECORD PRESSES",
+            "footer": "LAMP LIT: A RECORD HAS BEEN TAMPERED WITH",
+            "lamps": [
+              {
+                "label": "MINUTES",
+                "multiState": true,
+                "variables": [
+                  "sc4_shred_done",
+                  "deduction_faded_sc4_choir_meeting",
+                  "deduction_faded_sc4_verger_meeting",
+                  "deduction_faded_sc4_scholar_meeting",
+                  "deduction_faded_sc4_treasurer_meeting"
+                ],
+                "states": [
+                  {
+                    "variable": "sc4_shred_done",
+                    "cssClass": "ap-green",
+                    "statusText": "RECOVERED"
+                  },
+                  {
+                    "variable": "deduction_faded_sc4_choir_meeting",
+                    "cssClass": "ap-red",
+                    "statusText": "PAGE BURNT",
+                    "flash": true
+                  },
+                  {
+                    "variable": "deduction_faded_sc4_verger_meeting",
+                    "cssClass": "ap-red",
+                    "statusText": "PAGE BURNT",
+                    "flash": true
+                  },
+                  {
+                    "variable": "deduction_faded_sc4_scholar_meeting",
+                    "cssClass": "ap-red",
+                    "statusText": "PAGE BURNT",
+                    "flash": true
+                  },
+                  {
+                    "variable": "deduction_faded_sc4_treasurer_meeting",
+                    "cssClass": "ap-red",
+                    "statusText": "PAGE BURNT",
+                    "flash": true
+                  },
+                  {
+                    "cssClass": "ap-off",
+                    "statusText": "INTACT"
+                  }
+                ]
+              },
+              {
+                "label": "LEDGER",
+                "multiState": true,
+                "variables": [
+                  "backup_restore_initiated",
+                  "deduction_faded_sc4_choir_fund",
+                  "deduction_faded_sc4_verger_fund",
+                  "deduction_faded_sc4_scholar_fund",
+                  "deduction_faded_sc4_treasurer_fund"
+                ],
+                "states": [
+                  {
+                    "variable": "backup_restore_initiated",
+                    "cssClass": "ap-green",
+                    "statusText": "RESTORED"
+                  },
+                  {
+                    "variable": "deduction_faded_sc4_choir_fund",
+                    "cssClass": "ap-red",
+                    "statusText": "LINES DELETED",
+                    "flash": true
+                  },
+                  {
+                    "variable": "deduction_faded_sc4_verger_fund",
+                    "cssClass": "ap-red",
+                    "statusText": "LINES DELETED",
+                    "flash": true
+                  },
+                  {
+                    "variable": "deduction_faded_sc4_scholar_fund",
+                    "cssClass": "ap-red",
+                    "statusText": "LINES DELETED",
+                    "flash": true
+                  },
+                  {
+                    "variable": "deduction_faded_sc4_treasurer_fund",
+                    "cssClass": "ap-red",
+                    "statusText": "LINES DELETED",
+                    "flash": true
+                  },
+                  {
+                    "cssClass": "ap-off",
+                    "statusText": "INTACT"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "notes",
+          "id": "sc4_till_postit",
+          "sprite": "notes_postit1",
+          "name": "Post-it on the till",
+          "takeable": true,
+          "readable": true,
+          "position": {
+            "x": 7,
+            "y": 7
+          },
+          "observations": "A yellow post-it stuck to the collection till.",
+          "text": "Library laptops: treasurer candlemas, scholar palimpsest. Safe: 1662 (founding year, so nobody forgets)."
+        },
+        {
+          "type": "safe",
+          "id": "sc4_vestry_safe",
+          "sprite": "hq_green_safe1",
+          "name": "Vestry safe",
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "1662",
+          "position": {
+            "x": 2,
+            "y": 8
+          },
+          "observations": "A green safe under the vestment press. The verger keeps the offsite backup in it.",
+          "contents": [
+            {
+              "type": "usb_storage_swivel",
+              "id": "sc4_offsite_stick",
+              "sprite": "usb_storage_swivel",
+              "name": "Offsite backup stick",
+              "takeable": true,
+              "observations": "A USB stick labelled 'Ledger, offsite. Monthly. Never on the network.'"
+            }
+          ]
+        }
+      ]
+    },
+    "sc4_library": {
+      "type": "room_hq_director",
+      "door_sign": "Library",
+      "locked": true,
+      "lockType": "key",
+      "requires": "sc4_chapter_lock",
+      "keyPins": [
+        40,
+        55,
+        30,
+        50
+      ],
+      "difficulty": "easy",
+      "connections": {
+        "south": "sc4_vestry"
+      },
+      "objects": [
+        {
+          "type": "laptop",
+          "id": "sc4_hale_laptop",
+          "sprite": "laptop3",
+          "name": "Treasurer's laptop",
+          "takeable": false,
+          "locked": true,
+          "lockType": "password",
+          "requires": "candlemas",
+          "maxAttempts": 3,
+          "lockoutSeconds": 60,
+          "observations": "The treasurer's laptop. The Chapter's accounts live on it.",
+          "contents": [
+            {
+              "type": "text_file",
+              "id": "sc4_ledger",
+              "name": "vigil_fund_ledger.txt",
+              "takeable": false,
+              "readable": true,
+              "onRead": {
+                "setVariable": {
+                  "sc4_ledger_read": true
+                }
+              },
+              "text": <%= ([sc4_led_header] + sc4_led_lines).join("\n").to_json %>,
+              "textVariants": <%= sc4_variants.call(sc4_led_header, sc4_led_lines, "[Line deleted.]", "fund").to_json %>
+            }
+          ],
+          "position": {
+            "x": 2,
+            "y": 4
+          }
+        },
+        {
+          "type": "laptop",
+          "id": "sc4_vale_laptop",
+          "sprite": "laptop3",
+          "name": "Scholar's laptop",
+          "takeable": false,
+          "locked": true,
+          "lockType": "password",
+          "requires": "palimpsest",
+          "maxAttempts": 3,
+          "lockoutSeconds": 60,
+          "observations": "The visiting scholar's laptop, left open to a folder of letters.",
+          "contents": [
+            {
+              "type": "text_file",
+              "id": "sc4_grant_letter",
+              "name": "grant_letter.txt",
+              "takeable": false,
+              "readable": true,
+              "onRead": {
+                "setVariable": {
+                  "sc4_letter_read": true
+                }
+              },
+              "text": "From the Treasurer, Chapter of the Grey Bell. Dear Dr Vale, the vigil fund will pay your research grant quarterly, for your study of the Chapter's bell records. Attached: the payment schedule.",
+              "textVariants": [
+                {
+                  "condition": "globalVars.deduction_faded_sc4_scholar_fund",
+                  "value": "From the Treasurer, Chapter of the Grey Bell. Dear Dr L. V., please find attached... The letter's attachment is gone, and everything it said with it."
+                }
+              ]
+            }
+          ],
+          "position": {
+            "x": 7,
+            "y": 4
+          }
+        },
+        {
+          "type": "notes",
+          "id": "sc4_library_hub",
+          "sprite": "comms_cabinet1",
+          "name": "Library network hub",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 6,
+            "y": 2
+          },
+          "observations": "The hub that puts the library on the Chapter's network. Its lights blink.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.network_isolated",
+              "value": "The hub's lights are dark. The library is off the Chapter's network."
+            }
+          ],
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "condition": "!globalVars.network_isolated",
+              "text": "Pull the hub's plug? The library's laptops and the backup console drop off the Chapter's network.",
+              "confirmLabel": "Unplug it",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                {
+                  "type": "set_global",
+                  "key": "network_isolated",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "type": "hint",
+              "condition": "globalVars.network_isolated",
+              "title": "The Vigil",
+              "message": "The hub is unplugged."
+            }
+          ]
+        },
+        {
+          "type": "backup_recovery",
+          "id": "sc4_backup_console",
+          "name": "Backup console",
+          "takeable": false,
+          "position": {
+            "x": 8,
+            "y": 2
+          },
+          "observations": "The Chapter's backup console. It can bring the treasurer's ledger back.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.backup_restore_initiated",
+              "value": "The console has done its one restore tonight."
+            }
+          ],
+          "minigameData": {
+            "consoleTitle": "GREY BELL // LEDGER BACKUP",
+            "keySlots": [
+              {
+                "id": "stick",
+                "label": "Offsite stick",
+                "item": "sc4_offsite_stick",
+                "loadedText": "OFFSITE STICK: LEDGER, LAST MONTH",
+                "missingText": "NOT INSERTED",
+                "blockedText": "The offsite stick is in the vestry safe."
+              }
+            ],
+            "backupRecoverySources": [
+              {
+                "id": "sc4_share",
+                "name": "Network share",
+                "compromised": true,
+                "etaHours": 0,
+                "status": "ONLINE",
+                "statusTone": "warning",
+                "marker": "!",
+                "icon": "[NET]",
+                "bannerTone": "warning",
+                "bannerText": "ON THE CHAPTER'S NETWORK",
+                "bullets": [
+                  "The ledger, backed up each night to the Chapter's shared drive.",
+                  "Anyone with a Chapter login can read the share, and see what is read from it."
+                ],
+                "outcomeTone": "warning",
+                "outcomeHeader": "RESTORED FROM THE NETWORK SHARE",
+                "outcomeStatus": "LEDGER BACK. THE SHARE IS ON THE CHAPTER'S NETWORK.",
+                "outcomeBullets": [
+                  "Restored. The share is on the chapter's network: someone saw you do it.",
+                  "A backup they can reach is a backup they can watch."
+                ]
+              },
+              {
+                "id": "sc4_stick",
+                "name": "Offsite stick",
+                "compromised": false,
+                "etaHours": 0,
+                "needs": [
+                  "stick"
+                ],
+                "status": "OFFLINE COPY",
+                "statusTone": "success",
+                "marker": "+",
+                "icon": "[USB]",
+                "bannerTone": "success",
+                "bannerText": "KEPT OFF THE NETWORK",
+                "bullets": [
+                  "Last month's ledger, copied to a stick and locked in the vestry safe.",
+                  "Restore onto a network they can see, and they will see it."
+                ],
+                "outcomeHeader": "RESTORED FROM THE OFFSITE STICK",
+                "outcomeStatus": "LEDGER BACK",
+                "outcomeBullets": [
+                  "The ledger is back as it stood when the stick went into the safe.",
+                  "A restore is only as private as the network you restore onto."
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "sc4_choir",
+        "name": "Hester Crane",
+        "role": "Choir mistress"
+      },
+      {
+        "id": "sc4_verger",
+        "name": "Bertram Oakes",
+        "role": "Verger, keeps the minutes"
+      },
+      {
+        "id": "sc4_scholar",
+        "name": "Dr Linnet Vale",
+        "role": "Visiting scholar"
+      },
+      {
+        "id": "sc4_treasurer",
+        "name": "Gideon Hale",
+        "role": "Treasurer"
+      },
+      {
+        "id": "sc4_ringer",
+        "name": "Pip Arden",
+        "role": "Bell-ringer"
+      },
+      {
+        "id": "sc4_hax",
+        "name": "HaX",
+        "role": "Your handler"
+      }
+    ],
+    "characters": {
+      "sc4_ringer": {
+        "influence": {
+          "global": "sc4_ringer_influence",
+          "min": -100,
+          "max": 100,
+          "start": 0
+        },
+        "thresholds": [
+          {
+            "id": "wary",
+            "at": -30,
+            "effects": [
+              {
+                "type": "setGlobal",
+                "global": "sc4_ringer_wary",
+                "value": true,
+                "clearOnRearm": true
+              }
+            ]
+          },
+          {
+            "id": "refuses",
+            "at": -60,
+            "effects": [
+              {
+                "type": "endConversation"
+              }
+            ]
+          },
+          {
+            "id": "reports",
+            "at": -60,
+            "effects": [
+              {
+                "type": "setGlobal",
+                "global": "sc4_ringer_reported",
+                "value": true
+              }
+            ]
+          }
+        ],
+        "channels": {
+          "person": "sc4_ringer"
+        },
+        "syncedVars": [
+          "sc4_ringer_wary",
+          "sc4_ringer_reported",
+          "sc4_ringer_questions",
+          "sc4_ringer_kind_given",
+          "sc4_ringer_thanked"
+        ]
+      }
+    },
+    "intelFacts": {
+      "sc4_choir_meeting": {
+        "text": "Hester Crane sat in the closed meeting before the vigil.",
+        "label": "Crane: at the closed meeting",
+        "subject": "sc4_choir",
+        "source": "sc4_chalice",
+        "timeline": "21:00 H. Crane at the closed meeting",
+        "deduction": {
+          "suspect": "sc4_choir",
+          "clue": "closed_meeting",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc4_chalice",
+              "place": "the chalice on the altar rail",
+              "closedBy": "deduction_faded_sc4_choir_meeting"
+            },
+            {
+              "via": "npc",
+              "id": "sc4_ringer",
+              "closedBy": "deduction_faded_sc4_choir_meeting"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc4_minutes_choir",
+              "room": "sc4_vestry",
+              "place": "the minutes on the vestry desk",
+              "closedBy": "deduction_faded_sc4_choir_meeting"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc4_shred",
+              "room": "sc4_vestry",
+              "place": "the draft in the vestry shredder"
+            }
+          ]
+        }
+      },
+      "sc4_verger_meeting": {
+        "text": "Bertram Oakes sat in the closed meeting and took the minutes.",
+        "label": "Oakes: at the closed meeting",
+        "subject": "sc4_verger",
+        "source": "sc4_minutes",
+        "timeline": "21:00 B. Oakes took the minutes at the closed meeting",
+        "deduction": {
+          "suspect": "sc4_verger",
+          "clue": "closed_meeting",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "sc4_ringer",
+              "closedBy": "deduction_faded_sc4_verger_meeting"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc4_minutes_verger",
+              "room": "sc4_vestry",
+              "place": "the minutes on the vestry desk",
+              "closedBy": "deduction_faded_sc4_verger_meeting"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc4_shred",
+              "room": "sc4_vestry",
+              "place": "the draft in the vestry shredder"
+            }
+          ]
+        }
+      },
+      "sc4_scholar_meeting": {
+        "text": "Dr Linnet Vale was not at the closed meeting.",
+        "label": "Vale: absent from the meeting",
+        "subject": "sc4_scholar",
+        "source": "sc4_minutes",
+        "timeline": "21:00 Dr L. Vale not at the closed meeting",
+        "deduction": {
+          "suspect": "sc4_scholar",
+          "clue": "absent",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc4_minutes_scholar",
+              "room": "sc4_vestry",
+              "place": "the minutes on the vestry desk",
+              "closedBy": "deduction_faded_sc4_scholar_meeting"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc4_shred",
+              "room": "sc4_vestry",
+              "place": "the draft in the vestry shredder"
+            }
+          ]
+        }
+      },
+      "sc4_treasurer_meeting": {
+        "text": "Gideon Hale sat in the closed meeting before the vigil.",
+        "label": "Hale: at the closed meeting",
+        "subject": "sc4_treasurer",
+        "source": "sc4_minutes",
+        "timeline": "21:00 G. Hale at the closed meeting",
+        "deduction": {
+          "suspect": "sc4_treasurer",
+          "clue": "closed_meeting",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc4_minutes_treasurer",
+              "room": "sc4_vestry",
+              "place": "the minutes on the vestry desk",
+              "closedBy": "deduction_faded_sc4_treasurer_meeting"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc4_shred",
+              "room": "sc4_vestry",
+              "place": "the draft in the vestry shredder"
+            }
+          ]
+        }
+      },
+      "sc4_choir_fund": {
+        "text": "The vigil fund pays Hester Crane a choir stipend.",
+        "label": "Crane: paid from the fund",
+        "subject": "sc4_choir",
+        "source": "sc4_ledger",
+        "timeline": "Quarter day: H. Crane's choir stipend paid",
+        "deduction": {
+          "suspect": "sc4_choir",
+          "clue": "fund_paid",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc4_ledger_choir",
+              "room": "sc4_library",
+              "place": "the fund ledger on the treasurer's laptop",
+              "closedBy": "deduction_faded_sc4_choir_fund"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc4_backup",
+              "room": "sc4_library",
+              "place": "the ledger restored from backup"
+            }
+          ]
+        }
+      },
+      "sc4_verger_fund": {
+        "text": "The vigil fund has never paid Bertram Oakes: the verger serves unpaid.",
+        "label": "Oakes: never paid from the fund",
+        "subject": "sc4_verger",
+        "source": "sc4_ledger",
+        "timeline": "Quarter day: nothing paid to B. Oakes",
+        "deduction": {
+          "suspect": "sc4_verger",
+          "clue": "not_paid",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc4_ledger_verger",
+              "room": "sc4_library",
+              "place": "the fund ledger on the treasurer's laptop",
+              "closedBy": "deduction_faded_sc4_verger_fund"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc4_backup",
+              "room": "sc4_library",
+              "place": "the ledger restored from backup"
+            }
+          ]
+        }
+      },
+      "sc4_scholar_fund": {
+        "text": "The vigil fund pays Dr Linnet Vale a research grant.",
+        "label": "Vale: paid a research grant",
+        "subject": "sc4_scholar",
+        "source": "sc4_grant_letter",
+        "timeline": "Quarter day: Dr L. Vale's research grant paid",
+        "deduction": {
+          "suspect": "sc4_scholar",
+          "clue": "fund_paid",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "sc4_ringer",
+              "closedBy": "deduction_faded_sc4_scholar_fund"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc4_letter",
+              "room": "sc4_library",
+              "place": "the grant letter on the scholar's laptop",
+              "closedBy": "deduction_faded_sc4_scholar_fund"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc4_ledger_scholar",
+              "room": "sc4_library",
+              "place": "the fund ledger on the treasurer's laptop",
+              "closedBy": "deduction_faded_sc4_scholar_fund"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc4_backup",
+              "room": "sc4_library",
+              "place": "the ledger restored from backup"
+            }
+          ]
+        }
+      },
+      "sc4_treasurer_fund": {
+        "text": "The vigil fund pays Gideon Hale a treasurer's honorarium.",
+        "label": "Hale: paid an honorarium",
+        "subject": "sc4_treasurer",
+        "source": "sc4_ledger",
+        "timeline": "Quarter day: G. Hale's honorarium paid",
+        "deduction": {
+          "suspect": "sc4_treasurer",
+          "clue": "fund_paid",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc4_ledger_treasurer",
+              "room": "sc4_library",
+              "place": "the fund ledger on the treasurer's laptop",
+              "closedBy": "deduction_faded_sc4_treasurer_fund"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc4_backup",
+              "room": "sc4_library",
+              "place": "the ledger restored from backup"
+            }
+          ]
+        }
+      },
+      "sc4_choir_key": {
+        "text": "Hester Crane signed out the crypt key tonight.",
+        "label": "Crane: signed out the crypt key",
+        "subject": "sc4_choir",
+        "source": "sc4_key_register",
+        "timeline": "22:15 H. Crane signed out the crypt key",
+        "deduction": {
+          "suspect": "sc4_choir",
+          "clue": "crypt_key",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc4_register",
+              "place": "the crypt-key register in the vestry"
+            }
+          ]
+        }
+      },
+      "sc4_verger_key": {
+        "text": "Bertram Oakes has never signed for the crypt key this year.",
+        "label": "Oakes: never signed for the key",
+        "subject": "sc4_verger",
+        "source": "sc4_key_register",
+        "timeline": "This year: B. Oakes never signed for the crypt key",
+        "deduction": {
+          "suspect": "sc4_verger",
+          "clue": "no_key",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc4_register",
+              "place": "the crypt-key register in the vestry"
+            }
+          ]
+        }
+      },
+      "sc4_scholar_key": {
+        "text": "Dr Linnet Vale has never signed for the crypt key.",
+        "label": "Vale: never signed for the key",
+        "subject": "sc4_scholar",
+        "source": "sc4_key_register",
+        "timeline": "This year: Dr L. Vale never signed for the crypt key",
+        "deduction": {
+          "suspect": "sc4_scholar",
+          "clue": "no_key",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc4_register",
+              "place": "the crypt-key register in the vestry"
+            }
+          ]
+        }
+      },
+      "sc4_treasurer_key": {
+        "text": "Gideon Hale signed out the crypt key tonight.",
+        "label": "Hale: signed out the crypt key",
+        "subject": "sc4_treasurer",
+        "source": "sc4_key_register",
+        "timeline": "22:40 G. Hale signed out the crypt key",
+        "deduction": {
+          "suspect": "sc4_treasurer",
+          "clue": "crypt_key",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "sc4_ringer"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc4_register",
+              "place": "the crypt-key register in the vestry"
+            }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "The Vigil",
+      "verdictNoun": {
+        "guilty": "Cultist",
+        "clear": "Not a cultist"
+      },
+      "suspects": [
+        "sc4_choir",
+        "sc4_verger",
+        "sc4_scholar",
+        "sc4_treasurer"
+      ],
+      "slots": [
+        {
+          "id": "meeting",
+          "label": "The closed meeting",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "fund",
+          "label": "The vigil fund",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "key",
+          "label": "The crypt key",
+          "perSuspect": "exactlyOne"
+        }
+      ],
+      "clues": {
+        "closed_meeting": {
+          "slot": "meeting",
+          "label": "at the closed meeting",
+          "count": 3,
+          "clause": "at the closed meeting"
+        },
+        "absent": {
+          "slot": "meeting",
+          "label": "absent from the meeting",
+          "count": 1
+        },
+        "fund_paid": {
+          "slot": "fund",
+          "label": "paid from the vigil fund",
+          "count": 3,
+          "clause": "paid from the vigil fund"
+        },
+        "not_paid": {
+          "slot": "fund",
+          "label": "never paid from the fund",
+          "count": 1
+        },
+        "crypt_key": {
+          "slot": "key",
+          "label": "signed out the crypt key",
+          "count": 2,
+          "clause": "signed out the crypt key"
+        },
+        "no_key": {
+          "slot": "key",
+          "label": "never signed for the key",
+          "count": 2
+        }
+      },
+      "profiles": [
+        {
+          "id": "bellwarden",
+          "label": "Bellwarden",
+          "text": "Was at the closed meeting, was paid from the vigil fund, and signed out the crypt key.",
+          "parts": {
+            "join": "all",
+            "items": [
+              "Was at the closed meeting",
+              "was paid from the vigil fund",
+              "signed out the crypt key"
+            ]
+          },
+          "rule": {
+            "all": [
+              {
+                "has": "closed_meeting"
+              },
+              {
+                "has": "fund_paid"
+              },
+              {
+                "has": "crypt_key"
+              }
+            ]
+          }
+        }
+      ],
+      "solution": {
+        "sc4_choir": "bellwarden",
+        "sc4_verger": null,
+        "sc4_scholar": null,
+        "sc4_treasurer": "bellwarden"
+      },
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "accuse",
+          "act"
+        ],
+        "when": "anytime",
+        "reveal": "end"
+      },
+      "closeHint": "Every member has a verdict. When the last bell has rung, call HaX and go down to the crypt.",
+      "closeRoute": "How this case closes: after the last bell, call HaX and go down to the crypt. Anyone you haven't named is cleared.",
+      "stakes": {
+        "rigidity": "costly",
+        "disclosure": "brief",
+        "briefText": "Name a member, by word or by bell, and the others will know you're looking.",
+        "onRightGuilty": [
+          {
+            "type": "deduction_tamper",
+            "facts": [
+              "sc4_verger_meeting",
+              "sc4_choir_fund",
+              "sc4_scholar_meeting",
+              "sc4_treasurer_fund"
+            ],
+            "text": "They know who you suspect.",
+            "emptyText": "They know who you suspect. There is nothing left for them to burn.",
+            "at": "verdict",
+            "_why": "fires on every guilty call so the toast tells the player nothing about the truth (outcome parity)"
+          }
+        ],
+        "onWrongGuilty": [
+          {
+            "type": "deduction_tamper",
+            "facts": [
+              "sc4_verger_meeting",
+              "sc4_choir_fund",
+              "sc4_scholar_meeting",
+              "sc4_treasurer_fund"
+            ],
+            "text": "They know who you suspect.",
+            "emptyText": "They know who you suspect. There is nothing left for them to burn.",
+            "at": "verdict",
+            "_why": "fires on every guilty call so the toast tells the player nothing about the truth (outcome parity)"
+          }
+        ],
+        "onMissedGuilty": [],
+        "onRightClear": [],
+        "solvedTask": "sc4_case_solved",
+        "scoreLine": true,
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "sc4_case_closed"
+          },
+          {
+            "type": "set_global",
+            "key": "sc4_bells_live",
+            "value": false
+          },
+          {
+            "type": "set_global",
+            "key": "sc4_ending",
+            "value": true
+          }
+        ]
+      },
+      "tamperText": "Ash in the vestry grate. A record is gone. The case file shows what was lost.",
+      "nudge": "summary",
+      "strings": {
+        "stakesCostly": "Stakes: a wrong call will change what you can do next. Right or wrong, every name you give tells the Chapter you're looking.",
+        "verdictRecorded": "Verdict recorded: <name>, <kind word>. Whether you were right, you'll learn in the crypt.",
+        "noBlameMissedClue": "A record that burnt before you reached it is not a failure of judgement. The debrief shows where its copy was.",
+        "noBlameAllRight": "Every call matched the evidence. The wardens have the right people."
+      },
+      "debrief": {
+        "closingLine": "Burning a page does not destroy what was on it while a copy survives: a draft in a shredder, a ledger in a backup. But a backup they can reach is a backup they can watch, so unplug first and restore from something they never touched. And every name you gave warned them, right or wrong.",
+        "notes": [
+          {
+            "suspect": "sc4_verger",
+            "condition": "globalVars.deduction_outcome_sc4_verger === 'wrong_guilty'",
+            "text": "Bertram Oakes sat in the closed meeting to take the minutes, but the fund never paid him and he never signed for the crypt key."
+          },
+          {
+            "suspect": "sc4_scholar",
+            "condition": "globalVars.deduction_outcome_sc4_scholar === 'wrong_guilty'",
+            "text": "Dr Vale is paid a research grant, but she was not at the closed meeting and never signed for the crypt key."
+          },
+          {
+            "suspect": "sc4_treasurer",
+            "condition": "globalVars.deduction_outcome_sc4_treasurer === 'missed_guilty'",
+            "text": "Gideon Hale fitted every line of the profile. The bells burnt the lines that showed it; the shredder and the backup had them all along."
+          }
+        ]
+      }
+    }
+  }
+}

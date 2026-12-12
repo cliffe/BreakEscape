@@ -1,0 +1,57 @@
+{
+  "scenario_brief": "TEST: toast replay\n\nOne lobby. Take the cabinet key from the desk, unlock the filing cabinet with it, take a document out and close the panel within about 15 seconds. 'Unlock Successful' must show once. After a longer visit the toast is dropped as already seen (feedback toasts expire after 15 s held), so showing zero times then is expected, never twice.",
+  "endGoal": "Test only: unlock the cabinet and count the toasts.",
+  "startRoom": "lobby",
+  "startPosition": { "x": 5, "y": 7 },
+  "needsDebugOverlay": true,
+
+  "rooms": {
+    "lobby": {
+      "type": "room_office",
+      "door_sign": "Lobby",
+      "connections": {},
+      "locked": false,
+      "objects": [
+        {
+          "type": "key",
+          "id": "cabinet_key",
+          "name": "Cabinet Key",
+          "opens_lock": "cabinet_key",
+          "keyPins": [45, 25, 55, 35],
+          "takeable": true,
+          "observations": "A small key tagged FILING."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "keyed_cabinet",
+          "name": "Filing Cabinet",
+          "position": { "x": 8, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "cabinet_key",
+          "keyPins": [45, 25, 55, 35],
+          "observations": "A cabinet with a key lock.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "cabinet_doc_a",
+              "name": "Cabinet Document A",
+              "takeable": true,
+              "readable": true,
+              "text": "Document A. Test only."
+            },
+            {
+              "type": "notes1",
+              "id": "cabinet_doc_b",
+              "name": "Cabinet Document B",
+              "takeable": true,
+              "readable": true,
+              "text": "Document B. Test only."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

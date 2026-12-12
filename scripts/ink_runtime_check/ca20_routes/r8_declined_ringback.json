@@ -1,0 +1,41 @@
+{
+ "globals": {
+  "ca20_call_pick": "call_back"
+ },
+ "steps": [
+  {
+   "note": "declined: L3 sets owed; porch Call back dials incoming, which diverts"
+  },
+  {
+   "set": {
+    "ca20_call_owed": true
+   }
+  },
+  {
+   "talk": "lorna",
+   "knot": "incoming",
+   "picks": [
+    "Go on then"
+   ]
+  },
+  {
+   "said": [
+    "Thanks for ringing back",
+    "nobody heard it but me"
+   ],
+   "notSaid": [
+    "Have you got a minute"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_call_pick": "call_back",
+    "ca20_call_ended": true,
+    "ca20_call_overheard": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

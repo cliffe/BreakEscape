@@ -1,0 +1,14 @@
+{
+  "globals": { "kp_creds_captured": true, "kp_signed_in": true, "kp_usb_foothold": true, "kp_badge_tailgated": true },
+  "steps": [
+    { "note": "Cupboard still shut: no wrap-up choice, no findings hub, nothing closes" },
+    { "talk": "debrief", "picks": ["Are we ready to wrap up"] },
+    { "said": ["stationery cupboard's still shut"], "notSaid": ["Pick what you want to go through", "File it"] },
+    { "tasks": { "closing_debrief": false } },
+    { "expect": { "engagement_closed": false } },
+    { "talk": "debrief", "picks": [] },
+    { "choices": { "lacks": ["Walk me through it", "File it"], "has": ["Are we ready to wrap up", "Give me a minute"] } },
+    { "tasks": { "closing_debrief": false } },
+    { "maxRun": 9 }
+  ]
+}

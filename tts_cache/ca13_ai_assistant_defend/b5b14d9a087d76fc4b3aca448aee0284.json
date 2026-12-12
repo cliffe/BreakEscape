@@ -1,0 +1,13 @@
+{
+  "key": "b5b14d9a087d76fc4b3aca448aee0284",
+  "npc": "kit_graham_whitfield",
+  "text": "Year-end's creeping up fast.",
+  "voice": "Umbriel",
+  "style": "Brightwell's finance training lead, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca13_ai_assistant_defend",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T11:17:57Z"
+}

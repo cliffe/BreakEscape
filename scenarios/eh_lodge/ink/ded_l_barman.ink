@@ -1,0 +1,225 @@
+// Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.3, §5.1, §6.2, §9 T1, §10.1).
+// Kwame Mensah, barman. A witness (koImmune) and the one pressable witness. MCI F3: he keeps his own model (wary -20,
+// refuses -40, reports -60), no Cool/Cold stages. Two witness topics, both free and gated only on their own se_intel
+// global: hearsay H1 (Quayle has a wave tattoo, true, first-hand) and H2 (Tomasz was on the terrace, true). The press now
+// pays in hearsay: the first push grants H14 (Delphine signs in as DeepOne), the second H15 (the professor
+// went down the vestry corridor twice, which is true), and the third
+// reports him as before. A wary Kwame still answers the witness topics (a fumbled approach never shuts a route, M5). The dusting tip
+// names three glasses alike and grants nothing (§6.2, condition 7). Lost property: one lever item per
+// member and Siobhan, given once each (L5's itemsHeld, lodge_lv_<owner>_3).
+// The press beat (L2_R1 M2; d16, truth only): the hub choice only asks; Kwame says what pressing costs,
+// then "Not yet" first. Each push costs 20 influence (se_influence) and, for the first two, gives hearsay
+// (H14, H15), never a confirmed clue. Bands (social.characters, scenario data): wary at -20, refuses at -40, reports at
+// -60 (the third push), whose trigger runs the T1 tamper (and, from L6, doom_add word_out). Before that
+// push he warns plainly (influence <= -40); after it his greeting owns the report. The kind word
+// gives +20 once (the recovery). Once he has reported, the press choice leaves the hub (dialog R1 E2). Resting point: hub.topics.
+EXTERNAL se_influence(delta, reason)
+VAR ded_l_barman_influence = 0
+VAR ded_l_barman_questions = 0
+VAR kwame_stirs_noted = false
+VAR kwame_robes_noted = false
+VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
+VAR doom_threshold_robes = false // Synced scenario global (c3r1 J1)
+VAR ded_l_barman_wary = false
+VAR ded_l_barman_reported = false
+VAR ded_l_barman_kind_given = false
+VAR se_intel_lodge_hs_kwame_quayle_tattoo = false // Synced scenario global (hearsay H1)
+VAR se_intel_lodge_hs_kwame_wrona_terrace = false // Synced scenario global (hearsay H2)
+VAR se_intel_lodge_hs_kwame_oduya_deepone = false // Synced scenario global (hearsay H14)
+VAR se_intel_lodge_hs_kwame_quayle_vestry = false // Synced scenario global (hearsay H15)
+VAR lodge_nar_hs_heard = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
+VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
+VAR kwame_lp_quayle = false
+VAR kwame_lp_menon = false
+VAR kwame_lp_oduya = false
+VAR kwame_lp_wrona = false
+VAR kwame_lp_hargreaves = false
+VAR kwame_lp_siobhan = false
+VAR kwame_met = false
+
+=== function se_influence(delta, reason) ===
+// Fallback only: the real binding does the work.
+~ return 0
+
+=== start ===
+// A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
+{ kwame_met: -> hub }
+~ kwame_met = true
+Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. The rum has opinions.
+-> hub.topics
+
+=== hub ===
+{ ded_hs_struck and not lodge_nar_hs_struck:
+    ~ lodge_nar_hs_struck = true
+    Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
+}
+{
+- ded_l_barman_reported:
+    Kwame Mensah: I told them. You pushed. #delivery: flat, not sorry
+- ded_l_barman_wary:
+    Kwame Mensah: Back? I've glasses to polish, and they don't ask questions. #delivery: flat, cooler than before
+- doom_threshold_robes and not kwame_robes_noted:
+    ~ kwame_robes_noted = true
+    Kwame Mensah: They've had the undercroft open all evening. I don't go down there. Nobody asks me to.
+- doom_threshold_stirs and not doom_threshold_robes and not kwame_stirs_noted:
+    ~ kwame_stirs_noted = true
+    Kwame Mensah: Glasses keep creeping along the bar on their own. Tide's in the foundations. Drink up.
+- else:
+    Kwame Mensah: {&Back again. What can I get you?|Another tea? The pot's still warm.|You again. Tea's still the safe bet.}
+}
+-> topics
+
+= topics
++ {not kwame_talk_bar} [Busy night?] -> kwame_talk_bar
++ {not se_intel_lodge_hs_kwame_quayle_tattoo} [Seen any tattoos tonight?] -> kwame_tattoo
++ {not se_intel_lodge_hs_kwame_wrona_terrace} [Who stepped out when the tide bell went?] -> kwame_terrace
++ [Anything here worth a closer look?] -> kwame_glasses
++ [Has anything been handed in?] -> kwame_lost_property
++ {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
++ {not ded_l_barman_reported} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
++ [I'll leave you to it.] -> kwame_leave
+
+=== kwame_talk_bar ===
+Kwame Mensah: They're drinking like the sea is coming for them. The way the speaker talks, it might be.
+Kwame Mensah: The fridge is full, too. Gwen's orders.
+-> hub.topics
+
+=== kwame_tattoo ===
+Kwame Mensah: Tomasz's arms you can see for yourself. The professor's is the surprise: a little blue wave, on her wrist. #grant_fact:lodge_hs_kwame_quayle_tattoo
+~ se_intel_lodge_hs_kwame_quayle_tattoo = true
+Kwame Mensah: Saw it when she reached for her sherry.
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+}
+-> hub.topics
+
+=== kwame_terrace ===
+Kwame Mensah: Tomasz was out on the terrace with his pipe when the bell rang, just after ten past. #grant_fact:lodge_hs_kwame_wrona_terrace
+~ se_intel_lodge_hs_kwame_wrona_terrace = true
+Kwame Mensah: I could see his smoke from here. He came back in smelling like a bonfire, same as always.
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+}
+-> hub.topics
+
+=== kwame_glasses ===
+Kwame Mensah: Glasses. Nobody's cleared the professor's sherry glass, Ravi's cup or Siobhan's mug all night.
+Kwame Mensah: Whatever's on them is from tonight. I polish the lot at closing, not before.
+-> hub.topics
+
+=== kwame_kind ===
+~ ded_l_barman_kind_given = true
+~ se_influence(20, "kind_word")
+{ ded_l_barman_reported:
+    Kwame Mensah: Bit late for thanks. Still. Tea's on the house.
+- else:
+    Kwame Mensah: Kind of you. Nobody thanks the barman. Have this one on the house. It's only tea.
+}
+-> hub.topics
+
+=== kwame_press_ask ===
+{
+- ded_l_barman_influence <= -40:
+    Kwame Mensah: One more and I tell the committee who's asking questions. Then everyone knows, and things go missing. #delivery: low, deadly serious
+- ded_l_barman_wary:
+    Kwame Mensah: You're asking again. Keep on, and people will start asking about you. #delivery: low, warning
+- else:
+    Kwame Mensah: I pour drinks. I don't tell tales. Lean on me and I'll stop being friendly.
+}
++ [Not yet. Forget I asked.] -> kwame_press_off
++ [Someone here isn't what they seem. Help me.] -> kwame_press
+
+=== kwame_press_off ===
+Kwame Mensah: Forgotten already.
+-> hub.topics
+
+=== kwame_press ===
+~ ded_l_barman_questions += 1
+~ temp band = se_influence(-20, "pressed")
+// Band 3 is the report (the third push, T1): say so on the push itself. Otherwise the plain line.
+{ band >= 3:
+    Kwame Mensah: That's it. The committee hears who's asking, tonight. #delivery: cold, final
+    -> hub.topics
+}
+{
+- ded_l_barman_questions == 1:
+    Kwame Mensah: Fine. Delphine signs in on the bar tablet as DeepOne. #grant_fact:lodge_hs_kwame_oduya_deepone #delivery: low, reluctant
+    ~ se_intel_lodge_hs_kwame_oduya_deepone = true
+- ded_l_barman_questions == 2:
+    Kwame Mensah: The professor's been down the vestry corridor twice tonight. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
+    ~ se_intel_lodge_hs_kwame_quayle_vestry = true
+- else:
+    Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it
+}
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+}
+-> hub.topics
+
+=== kwame_lost_property ===
+// Re-askable: the topic stays on the menu; each item goes once, and once all six are out he says so.
+{ kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan:
+    Kwame Mensah: That's everything from under the bar. You've cleaned me out.
+    -> hub.topics
+}
+Kwame Mensah: Lost property lives under the bar. Whose?
+-> kwame_lp_menu
+
+=== kwame_lp_menu ===
++ [Never mind.] -> hub.topics
++ {not kwame_lp_quayle} [Anything of Professor Quayle's?] -> kwame_lp_quayle_give
++ {not kwame_lp_menon} [Anything of Ravi Menon's?] -> kwame_lp_menon_give
++ {not kwame_lp_oduya} [Anything of Delphine Oduya's?] -> kwame_lp_oduya_give
++ {not kwame_lp_wrona} [Anything of Tomasz Wrona's?] -> kwame_lp_wrona_give
++ {not kwame_lp_hargreaves} [Anything of Mei Lin Hargreaves's?] -> kwame_lp_hargreaves_give
++ {not kwame_lp_siobhan} [Anything of Siobhan Doyle's?] -> kwame_lp_siobhan_give
+
+=== kwame_lp_quayle_give ===
+~ kwame_lp_quayle = true
+#give_item:clipboard:lodge_lv_quayle_3
+Kwame Mensah: The vote of thanks card, hers.
+Kwame Mensah: Take it through to her in the library, would you? She'll want it.
+-> kwame_lp_menu
+
+=== kwame_lp_menon_give ===
+~ kwame_lp_menon = true
+#give_item:pnw_batteries:lodge_lv_menon_3
+Kwame Mensah: Microphone batteries, Ravi's.
+Kwame Mensah: Run it back to him in the hall, would you? He'll want it.
+-> kwame_lp_menu
+
+=== kwame_lp_oduya_give ===
+~ kwame_lp_oduya = true
+#give_item:gloves_box:lodge_lv_oduya_3
+Kwame Mensah: The display case gloves, Delphine's.
+Kwame Mensah: Take it over to her, would you? She'll want it.
+-> kwame_lp_menu
+
+=== kwame_lp_wrona_give ===
+~ kwame_lp_wrona = true
+#give_item:checklist:lodge_lv_wrona_3
+Kwame Mensah: The pilots' night rota, Tomasz's.
+Kwame Mensah: Take it over to him, would you? He'll want it.
+-> kwame_lp_menu
+
+=== kwame_lp_hargreaves_give ===
+~ kwame_lp_hargreaves = true
+#give_item:office-misc-pens:lodge_lv_hargreaves_3
+Kwame Mensah: The signing pen, Mei Lin had it last.
+Kwame Mensah: Take it through to her in the library, would you? She'll want it.
+-> kwame_lp_menu
+
+=== kwame_lp_siobhan_give ===
+~ kwame_lp_siobhan = true
+#give_item:book:lodge_lv_siobhan_3
+Kwame Mensah: The raffle book, Siobhan's.
+Kwame Mensah: Leave it out by her office, would you? She'll want it.
+-> kwame_lp_menu
+
+=== kwame_leave ===
+Kwame Mensah: Go easy. #exit_conversation
+-> hub.topics

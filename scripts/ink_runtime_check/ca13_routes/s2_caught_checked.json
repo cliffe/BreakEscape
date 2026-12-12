@@ -1,0 +1,10 @@
+{
+  "mission": "ca13_ai_assistant",
+  "globals": { "phish_assist_reader_attempts": 1, "kit_defend_done": true, "kit_key_caught": true, "e13_draft_outcome": "caught" },
+  "steps": [
+    { "note": "Caught the key email and checked the draft: the checked line, not the missed one" },
+    { "talk": "gwen", "knot": "start" },
+    { "said": ["You checked that report before it went"], "notSaid": ["went out with a figure nobody checked"] },
+    { "maxRun": 9 }
+  ]
+}

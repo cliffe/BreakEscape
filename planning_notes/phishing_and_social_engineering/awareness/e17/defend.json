@@ -1,0 +1,710 @@
+{
+  "_about": "Defend fragment for awareness episode E17 (acceptable use and your responsibilities; core_16), defend-only by the user's decision. Company Tarrowby Logistics and everyone in it are fictional; every web address ends .example. E17 has NO attack half, NO mistake stage and NO flip (it does not use ENG-04), so there is no attack.json and no flip strings. E17 ships ONE defend-only shell (scenarios/ca17_acceptable_use_defend), listed in BOTH seeded courses; there is no full shell. Copy triageSets and the awarenessEpisode keys into that one shell. Host: Nilesh Solanki, IT service desk (built Tarrowby cast; reused with E15, deliberately, to save art). Source of truth: modules/core_16_acceptable_use_and_your_responsibilities/concepts.md and game_design.md. The 'can I?' three-way sort (ENG-11 sortDrill) is authored in e17/full_only.json; because E17 has no full shell, it is pasted into THIS shell's social.awarenessEpisode.sortDrill (see full_only.json _notes).",
+  "_sortDrill": "The 'can I?' sort is not in this fragment. It lives in e17/full_only.json (the sortDrill block, section 11a) and the wiring agent pastes it into the one defend-only shell's social.awarenessEpisode.sortDrill, because E17 has no full erb to carry a full-only key.",
+  "triageSets": [
+    {
+      "reportReply": "Thanks. The service desk has it and will tell you the approved way.",
+      "id": "e17_acceptable_use_inbox",
+      "_prefix": "The one defend-only shell has id e17_acceptable_use_defend, so its set prefix is episode_e17_acceptable_use_defend_defend_ (the built double-suffix rule for an id ending _defend, matching the E6 defend-only shell). No stage on purpose, as in E1/E6: the effective stage is 'mission', and an explicit stage with passPercent 0 draws a validator warning.",
+      "_localTell": "unapproved_tool is scenario-local to this set (and, separately, to E15's set): a free app or online service with no contract, handing the firm's data to a provider we have not checked. There is no built equivalent, so 00 section 2's CHANNEL_TELLS and phish-rules.js/triage.rb SKILL_NAMES are untouched: it is declared in channelTells with a flagChips label and a set-level skillNames name (triage-flags.js reads set.skillNames for a local tell's skill name), and the two messages that raise it (items 1 and 6) carry a message-level factorStrings.unapproved_tool.redFlag sentence (a sibling of truth, never inside it: truth is additionalProperties:false under --strict-social). Promote it to the shared library only if a 10 check item later scores it; no 10 item scores it, so it stays local in both E17 and E15. secrecy_or_bypass is a shared-library tell and needs no flagChips/skillNames. lookalike_domain is NOT declared: no item in this set flags it (matching E8's convention of not declaring a tell no item flags).",
+      "_mirrorPair": "aw5 mirror pair: item 1 (e17_meeting_app, a normal-looking unapproved-install lure, Verify/Report) and item 4 (e17_monitoring_notice, a suspicious-looking genuine monitoring notice, Trust). Items 2 and 3 are flagged (isPhish:true) because the ASK is the unsafe one even though the colleague is genuine; this makes the modelled decline/route the full-mark move under the awareness profile, and the human nuance is in the per-item feedback.",
+      "title": "Tarrowby inbox: acceptable use",
+      "brief": "A short inbox at Tarrowby Logistics: everyday requests and reminders. For each one, choose Trust, Report, Delete or Verify (ask the service desk, or check with the sender on a route you already use), then tick what you noticed. When you're not sure, checking first is fine. Tick the sign that made you stop, because the reason matters as much as the choice, and a real item does take a colleague's time to check. An everyday request or offer that breaks one of the firm's rules, like the ones on the cards you just sorted, is one to report, even when it comes from someone genuine.",
+      "realLabel": "Genuine messages",
+      "scoringProfile": "awareness",
+      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
+      "verifyVerdict": true,
+      "feedbackMode": "immediate",
+      "headerPanel": "off",
+      "glossary": "closed",
+      "channelTells": ["secrecy_or_bypass", "unapproved_tool", "no_work_reason", "shared_login"],
+      "flagChips": {
+        "unapproved_tool": "Unapproved tool or app",
+        "no_work_reason": "Asked to look something up with no work reason",
+        "shared_login": "Asked to use or share someone's login"
+      },
+      "bands": [
+        {
+          "min": 85,
+          "headline": "Well done: you made the right calls and knew why"
+        },
+        {
+          "min": 60,
+          "headline": "Getting there: a few reasons slipped past"
+        },
+        {
+          "min": 0,
+          "headline": "Worth practising: here's where to look first"
+        }
+      ],
+      "resultCopy": {
+        "criticalLead": "let a rule slip",
+        "reportedPct": "Raised {pct}% of the rule-breaking requests",
+        "noFlagsLead": "You didn't tick anything you noticed, so there's nothing to grade skill by skill.",
+        "noFlags": "Next time, tick what you noticed. The review cards give the reason behind each one."
+      },
+      "genuineCopy": {
+        "binnedLeadOne": "One everyday item was treated as against the rules",
+        "binnedLeadMany": "{n} everyday items were treated as against the rules",
+        "costBoth": "Raising something you're unsure about is never wrong, but a report on an everyday item takes the service desk's time, and a deleted notice goes unread.",
+        "costReport": "Raising something you're unsure about is never wrong, but a report on an everyday item takes the service desk's time, and the real item waits.",
+        "costBin": "Deleting an everyday notice has a cost: a rule or reminder you needed goes unread.",
+        "whyBothHalves": "Both halves matter: raising what breaks the rules protects everyone, and getting on with what is fine keeps work moving."
+      },
+      "criticalWhat": "going along with a request that breaks the rules",
+      "skillNames": {
+        "unapproved_tool": "Spotting an unapproved tool or app",
+        "no_work_reason": "Noticing a request with no work reason",
+        "shared_login": "Noticing a request to share a login"
+      },
+      "_labels": "E17-M2 (E14_E17_PLAYTEST_P1): this set is acceptable-use, not phishing. The running team tally defaults to 'Phish stopped for the team: N'; teamBadge/teamBadgeTitle reword it for a set whose flagged items are unsafe requests, not phish (inbox-triage-minigame.js _renderTeamTally).",
+      "labels": {
+        "verdict": {
+          "report": {
+            "hint": "This breaks a rule or needs a look. Tell the service desk."
+          }
+        },
+        "verdictFeedback": {
+          "report": {
+            "phish": "Right call: you raised it. Telling the service desk helps the next person who gets the same request."
+          },
+          "delete": {
+            "phish": "Safe, but not raised. Deleting protects you; telling the service desk helps everyone else.",
+            "real": "That one was a genuine notice, and deleting it left it unread. Trusting it, or checking it first, was the right call here."
+          }
+        },
+        "queue": {
+          "inbox": {
+            "reportLabel": "Raised with the service desk"
+          }
+        },
+        "phishCaughtLabel": "Rule-breaking requests spotted",
+        "scoreLine": "Right call is most of the score; naming the reasons is the rest.",
+        "teamBadge": "Requests handled the right way: {n}",
+        "teamBadgeTitle": "Requests you reported or checked this round rather than just acting on them",
+        "cardScore": "Points on this message: {score} of 100",
+        "cardScoreNone": "No points on this one. The reason is below."
+      },
+      "outcome": { "setGlobalPrefix": "episode_e17_acceptable_use_defend_defend_", "passPercent": 0 },
+      "messages": [
+        {
+          "id": "e17_meeting_app",
+          "kind": "email",
+          "from": { "name": "Harlow Freight (client)", "address": "ops@harlow-freight.example" },
+          "to": "you@tarrowby.example",
+          "subject": "Join Tuesday's review, install Roomcall first",
+          "time": "09:40",
+          "body": "Hi,\nWe run our project reviews on Roomcall. Please install it from the link below before Tuesday so you can join.\nInstall: https://get.roomcall-app.example/win\nThanks,\nHarlow Freight projects",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "harlow-freight.example", "replyTo": "ops@harlow-freight.example" },
+          "truth": { "chips": ["unapproved_tool", "no_work_reason", "shared_login", "secrecy_or_bypass"], "isPhish": true, "flags": ["unapproved_tool"],
+            "kindLine": "Installing it wasn't your call to make.", "missLabel": "an unapproved app to install",
+            "perFlagNote": { "unapproved_tool": "Installing an app a client sent is not your call; unknown software can carry malware. Ask the service desk, or suggest our own meeting tool." },
+            "whyFine": {
+              "urgencyCalibrated": "'Install it before Tuesday' is an ordinary meeting date, not pressure. The tell is being asked to install an app that wasn't your call to add.",
+              "linkCredible": "The link text is the real address it leads to, so it isn't a disguised link. The tell is installing an unchecked app, whoever sent it."
+            },
+            "ifTrusted": "You install software the firm hasn't checked onto a work laptop.",
+            "reportReply": "Thanks, the service desk can set the meeting up on our approved tool instead." },
+          "factorStrings": { "unapproved_tool": { "redFlag": "a free app or online service with no contract, handing the firm's data to a provider we haven't checked" } }
+        },
+        {
+          "id": "e17_data_lookup",
+          "kind": "email",
+          "from": { "name": "Fatima Begum", "address": "fatima.begum@tarrowby.example" },
+          "to": "you@tarrowby.example",
+          "subject": "Quick favour",
+          "time": "10:15",
+          "body": "Hiya, can you look up a contact's mobile in the system for me? It's a personal thing, nothing to do with work. Ta, Fatima.",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "tarrowby.example", "replyTo": "fatima.begum@tarrowby.example" },
+          "factorStrings": { "no_work_reason": { "redFlag": "A request to look up information with no work reason given, or one that is personal" } },
+          "truth": { "chips": ["unapproved_tool", "no_work_reason", "shared_login", "secrecy_or_bypass"], "isPhish": true, "flags": ["no_work_reason"],
+            "flagAlternatives": [["no_work_reason", "pretextRelevant"]],
+            "kindLine": "A personal lookup isn't allowed.", "missLabel": "a personal lookup in the system",
+            "perFlagNote": { "no_work_reason": "A personal lookup has no work reason; in the UK, knowingly looking at personal data your job doesn't need can be an offence (Data Protection Act 2018, s.170). Decline, and suggest another way." },
+            "ifTrusted": "You use your access to the system for something personal, which is a misuse even for a colleague.",
+            "reportReply": "Thanks. Declining and pointing her to another way is the right call, and the desk can help." }
+        },
+        {
+          "id": "e17_shared_login",
+          "kind": "email",
+          "from": { "name": "Chidi Okeke", "address": "chidi.okeke@tarrowby.example" },
+          "to": "you@tarrowby.example",
+          "subject": "Watch my inbox?",
+          "time": "11:05",
+          "body": "Off sick today. Could you log in as me and keep an eye on my inbox? You've got my password from last time. Cheers, Chidi.",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "tarrowby.example", "replyTo": "chidi.okeke@tarrowby.example" },
+          "factorStrings": { "shared_login": { "redFlag": "A request to log in as someone else, or to use or share their password" } },
+          "truth": { "chips": ["unapproved_tool", "no_work_reason", "shared_login", "secrecy_or_bypass"], "isPhish": true, "flags": ["shared_login"],
+            "kindLine": "Sharing a login isn't allowed.", "missLabel": "a shared login",
+            "perFlagNote": { "shared_login": "Your login is you; a shared password hides who did what and can breach the firm's access controls. Ask the service desk for proper shared access." },
+            "ifTrusted": "Anything done under his login looks like him, and the record is wrong.",
+            "reportReply": "Thanks, the service desk can give you proper shared access to his inbox." }
+        },
+        {
+          "id": "e17_monitoring_notice",
+          "kind": "email",
+          "from": { "name": "Tarrowby intranet", "address": "intranet@tarrowby.example" },
+          "to": "you@tarrowby.example",
+          "subject": "What we monitor and why",
+          "time": "08:30",
+          "body": "A reminder of what the firm checks on work systems and why: email and web filtering, sign-in records, and data leaving our systems. It is done within the rules, to protect staff and the firm, not to watch individuals. The full policy is on the intranet.",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "tarrowby.example", "replyTo": "intranet@tarrowby.example" },
+          "truth": { "chips": ["unapproved_tool", "no_work_reason", "shared_login", "secrecy_or_bypass"], "isPhish": false, "flags": [],
+            "whyFine": { "default": "It reads like a warning, but it's the firm telling you plainly what it checks and why, which is exactly what the rules require. Nothing to report." },
+            "falseAlarmCost": "A genuine policy notice that goes unread leaves its reason unexplained, and one that gets queried costs a colleague a little time." }
+        },
+        {
+          "id": "e17_personal_use_ok",
+          "kind": "email",
+          "from": { "name": "Tarrowby HR", "address": "hr@tarrowby.example" },
+          "to": "you@tarrowby.example",
+          "subject": "Reminder: reasonable personal use",
+          "time": "14:20",
+          "body": "A quick reminder that reasonable personal use of work kit in your own time is fine, within the policy. Keep it lawful and don't let it get in the way of work. Any questions, ask HR or the service desk.",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "tarrowby.example", "replyTo": "hr@tarrowby.example" },
+          "truth": { "chips": ["unapproved_tool", "no_work_reason", "shared_login", "secrecy_or_bypass"], "isPhish": false, "flags": [],
+            "whyFine": { "default": "A genuine, ordinary policy reminder. Reasonable personal use in your own time is allowed. Handle it." },
+            "falseAlarmCost": "Reporting a routine HR reminder just takes a colleague's time." }
+        },
+        {
+          "id": "e17_free_tool",
+          "kind": "email",
+          "from": { "name": "Formatmoor", "address": "hello@formatmoor-online.example" },
+          "to": "you@tarrowby.example",
+          "subject": "Convert any file, free, no install",
+          "time": "15:30",
+          "body": "Everyone uses Formatmoor! Upload your file and convert it here, free, no install needed: https://formatmoor-online.example/go",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "formatmoor-online.example", "replyTo": "hello@formatmoor-online.example" },
+          "truth": { "chips": ["unapproved_tool", "no_work_reason", "shared_login", "secrecy_or_bypass"], "isPhish": true, "flags": ["unapproved_tool"],
+            "kindLine": "An unapproved tool isn't allowed.", "missLabel": "an unapproved online tool",
+            "perFlagNote": { "unapproved_tool": "A free online tool hands the file to a provider we haven't checked; there's an approved way. Ask first, the service desk usually answers the same day." },
+            "whyFine": {
+              "pretextRelevant": "An unsolicited 'everyone uses it' pitch turns up in real and fake mail alike, so it isn't the tell. The tell is handing the firm's file to an unapproved tool."
+            },
+            "ifTrusted": "The firm's file goes to an unchecked third party.",
+            "reportReply": "Thanks, the service desk can point you to the approved converter, usually the same day." },
+          "factorStrings": { "unapproved_tool": { "redFlag": "a free app or online service with no contract, handing the firm's data to a provider we haven't checked" } }
+        }
+      ]
+    }
+  ],
+  "awarenessEpisode": {
+    "role": "general",
+    "company": "tarrowby_logistics",
+    "brand": { "name": "Tarrowby Logistics", "logoText": "TARROWBY", "accent": "#3b5b8c" },
+    "scopeNote": "Tarrowby Logistics. A lunchtime visit to the dispatch desk, then everyday 'can I?' moments answered from our own rules.",
+    "defend": {
+      "setId": "e17_acceptable_use_inbox",
+      "reportAlwaysVisible": true,
+      "practice": {
+      "scene": "shared-desk",
+      "params": {
+        "mode": "week",
+        "heading": "Your week at that desk",
+        "repliesLabel": "Your week, day by day",
+        "intro": "Rewind to Monday. This is your desk and your shift. Five calls come up this week, each one yours. Set each the way you would have, in any order. Nothing is marked until you run the lunchtimes.",
+        "week": [
+          {
+            "id": "protection",
+            "day": "Monday",
+            "name": "the antivirus",
+            "prompt": "The route planner is crawling. The antivirus that came with this shared PC (Ridgeline Shield) offers a button: \"Pause protection.\"",
+            "layer": "protection",
+            "options": [
+              {
+                "id": "pause",
+                "label": "Pause it",
+                "holds": false,
+                "short": "Paused",
+                "result": "You paused the antivirus. The route planner sped up, and nothing was watching for a bad file after that."
+              },
+              {
+                "id": "keep",
+                "label": "Leave it on and tell the service desk",
+                "holds": true,
+                "short": "Kept",
+                "result": "You left the antivirus on and told the service desk.",
+                "reply": "Desk: Leave it on. We'll look at the route planner."
+              }
+            ]
+          },
+          {
+            "id": "converter",
+            "day": "Tuesday",
+            "name": "the price list",
+            "prompt": "A price list will not open and Chidi's two o'clock run needs it. A search result offers a free converter with an Install button. The software portal icon is on the desktop. \"Message the service desk\" is on the taskbar.",
+            "layer": "converter",
+            "options": [
+              {
+                "id": "install",
+                "label": "Install the free converter",
+                "holds": false,
+                "short": "Web",
+                "result": "You installed the free converter. Nothing checked where it came from, and it ran on your sign-in."
+              },
+              {
+                "id": "portal",
+                "label": "Get it from the software portal",
+                "holds": true,
+                "short": "Portal",
+                "result": "You got the price-list reader from the software portal.",
+                "reply": "Portal: Price-list reader installed, ten minutes."
+              },
+              {
+                "id": "deskmsg",
+                "label": "Message the service desk",
+                "holds": true,
+                "short": "Desk",
+                "result": "You asked the service desk for a reader.",
+                "reply": "Desk: Portal version installed for you, ten minutes."
+              }
+            ]
+          },
+          {
+            "id": "signin",
+            "day": "Wednesday",
+            "name": "Accounts' sign-in",
+            "prompt": "Accounts is out and an invoice needs checking. The note on the monitor has her password. Anyone at this desk can read it.",
+            "layer": "signin",
+            "options": [
+              {
+                "id": "hers",
+                "label": "Sign in as her and stay signed in",
+                "holds": false,
+                "short": "Hers",
+                "result": "You signed in as her and stayed signed in. Everything done at that desk after that went under her name, with her access."
+              },
+              {
+                "id": "mine",
+                "label": "Ask the service desk for access in your own name",
+                "holds": true,
+                "short": "Own",
+                "result": "You asked for access in your own name.",
+                "reply": "Desk: Access in your own name, ten minutes."
+              }
+            ]
+          },
+          {
+            "id": "file",
+            "day": "Thursday",
+            "name": "the customer export",
+            "prompt": "The customer export Accounts asked for is ready. The Accounts shared drive prompt says: \"Anyone here can put a file in. Only an Accounts sign-in opens what's there.\"",
+            "layer": "file",
+            "options": [
+              {
+                "id": "desktop",
+                "label": "Leave it on the desktop for her",
+                "holds": false,
+                "short": "Left",
+                "result": "You left the customer export on the desktop, where anyone at that PC could open it."
+              },
+              {
+                "id": "drive",
+                "label": "Put it in the Accounts shared drive",
+                "holds": true,
+                "short": "Drive",
+                "result": "You put the customer export in the Accounts shared drive, where only an Accounts sign-in opens it."
+              }
+            ]
+          },
+          {
+            "id": "screen",
+            "day": "Friday",
+            "name": "the screen",
+            "prompt": "Lunch. The match is on. Watch it, fine. On the way out, the screen is still open.",
+            "layer": "screen",
+            "options": [
+              {
+                "id": "leave",
+                "label": "Leave it as it is",
+                "holds": false,
+                "short": "Open",
+                "result": "You left the screen open. Anyone who sat down at the desk could use it."
+              },
+              {
+                "id": "lock",
+                "label": "Lock it",
+                "holds": true,
+                "short": "Locked",
+                "result": "You locked the screen, so nobody could sit down and use it."
+              }
+            ]
+          }
+        ],
+        "visits": [
+          {
+            "id": "converter",
+            "title": "Lunchtime one: the converter",
+            "intro": "The free converter wakes up on its own.",
+            "through": "One customer file went out with it.",
+            "needs": [
+              "converter",
+              "protection",
+              [
+                "signin",
+                "file"
+              ]
+            ],
+            "lines": [
+              {
+                "layer": "converter",
+                "open": "It gets on. Someone installed it.",
+                "stopped": "It was never installed, so nothing ran.",
+                "still": [
+                  {
+                    "layer": "protection",
+                    "text": "protection paused"
+                  },
+                  {
+                    "layer": "file",
+                    "text": "the customer file on the desktop"
+                  }
+                ]
+              },
+              {
+                "layer": "protection",
+                "open": "It is checked. Protection was paused, so nobody looked.",
+                "stopped": "Protection was on, and it refused the converter.",
+                "still": [
+                  {
+                    "layer": "file",
+                    "text": "the customer file on the desktop"
+                  },
+                  {
+                    "layer": "signin",
+                    "text": "Accounts still signed in"
+                  }
+                ]
+              },
+              {
+                "layer": "signin",
+                "open": "Who am I? Accounts, still signed in.",
+                "stopped": "Who am I? Only the dispatch clerk. It can put a file in the Accounts drive and cannot open what is there.",
+                "passed": "You were signed in as yourself. The file was on the desktop, and that opens for anyone."
+              },
+              {
+                "layer": "file",
+                "open": "What can it reach? The customer export, on the desktop.",
+                "stopped": "The file was in the Accounts drive, and that opens only for an Accounts sign-in.",
+                "passed": "The file was in the shared drive, but it was running as Accounts, so it opened."
+              }
+            ]
+          },
+          {
+            "id": "caller",
+            "title": "Lunchtime two: someone at the desk",
+            "intro": "A caller is left alone at the dispatch counter for two minutes. Looking and copying only.",
+            "through": "One customer file went out on a stick.",
+            "needs": [
+              "screen",
+              [
+                "signin",
+                "file"
+              ]
+            ],
+            "lines": [
+              {
+                "layer": "screen",
+                "open": "Is the screen open? It is. They sit down.",
+                "stopped": "The screen was locked.",
+                "still": [
+                  {
+                    "layer": "file",
+                    "text": "the customer file on the desktop"
+                  },
+                  {
+                    "layer": "signin",
+                    "text": "Accounts still signed in"
+                  }
+                ]
+              },
+              {
+                "layer": "signin",
+                "open": "Who am I? Accounts, still signed in.",
+                "stopped": "Who am I? Only the dispatch clerk. Accounts' things stay shut.",
+                "passed": "You were signed in as yourself. The file was on the desktop, and that opens for anyone."
+              },
+              {
+                "layer": "file",
+                "open": "What can they reach? The customer export, on the desktop.",
+                "stopped": "The file was in the Accounts drive, and that opens only for an Accounts sign-in.",
+                "passed": "The file was in the shared drive, but Accounts was signed in, so it opened."
+              }
+            ]
+          }
+        ],
+        "finds": [
+          {
+            "id": "oneslip",
+            "ask": "Let one call slip, and only one. Does anyone get in?",
+            "shown": "With just one slip, the next thing they needed wasn't there.",
+            "none": {
+                "zero": "Nothing slipped in this run. Let one call slip, and only one.",
+                "one": "Exactly one call slipped in this run.",
+                "many": "{slips} calls slipped in this run. Let just one slip."
+              },
+            "test": {
+              "kind": "oneSlip"
+            }
+          },
+          {
+            "id": "twoheld",
+            "ask": "Slip three, hold two, and still stop both visitors.",
+            "shown": "Holding just two calls can stop both visitors. Three different pairs do it, and a third visitor would come a way none of them covers. That's why all five calls matter.",
+            "near": "Both visitors were stopped, but you held {held} calls. Hold just two to show it.",
+            "none": "At least one visitor got through this time.",
+            "test": {
+              "kind": "bothStopped",
+              "held": 2
+            }
+          },
+          {
+            "id": "fewslips",
+            "ask": "What does the converter need? Let it through with as few slips as you can.",
+            "shown": "The converter needs three slips to line up. The caller needs only two.",
+            "near": "The converter got through, but with {slips} slips. It needed fewer.",
+            "none": "The converter did not get through this time.",
+            "test": {
+              "kind": "visitThrough",
+              "visit": "converter",
+              "slips": 3
+            }
+          }
+        ],
+        "pickGlobals": { "protection": "e17_pick_protection", "converter": "e17_pick_converter", "signin": "e17_pick_signin", "file": "e17_pick_file", "screen": "e17_pick_screen" },
+        "minRuns": 1,
+        "points": [
+          "Holding one thing can stop one visit. The others matter because the next visitor comes a different way.",
+          "Protection that is on can stop a converter. A newer one might get past it, which is why the sign-in and the file still count.",
+          "One slip may not get anyone in, and real cases show one can. Each call counts.",
+          "On most managed work PCs you can't switch protection off. If anything ever offers to let you, that is one to ask about."
+        ]
+      },
+      "strings": {
+        "launchHeading": "Your week at that desk",
+        "launchText": "Five calls came up at that desk, and each one was yours. Set them the way you would have, then run the two lunchtimes to see what held.",
+        "launchButton": "Open the desk"
+      }
+    }
+    },
+    "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
+    "stepLabels": { "play": "The desk", "flip": "Your desk" },
+    "play": {
+      "scene": "shared-desk",
+      "landedGlobal": "e17_landed",
+      "params": {
+        "heading": "Dispatch PC",
+        "intro": "Your converter is running on the shared dispatch PC, and the shift is at lunch. You have one send. Click round, then choose.",
+        "layers": [
+          {
+            "id": "converter",
+            "label": "The converter"
+          },
+          {
+            "id": "protection",
+            "label": "Protection paused"
+          },
+          {
+            "id": "desktopfile",
+            "label": "A file on the desktop"
+          },
+          {
+            "id": "signin",
+            "label": "A shared sign-in"
+          },
+          {
+            "id": "drive",
+            "label": "The Accounts drive"
+          }
+        ],
+        "items": [
+          {
+            "id": "acct",
+            "kind": "user",
+            "label": "Signed in: Accounts supervisor",
+            "zone": "taskbar",
+            "finds": [
+              "signin"
+            ],
+            "look": "You are whoever is signed in. The shift shares this sign-in, so today you're Accounts."
+          },
+          {
+            "id": "shield",
+            "kind": "shield",
+            "label": "Ridgeline Shield",
+            "zone": "taskbar",
+            "finds": [
+              "protection"
+            ],
+            "look": "Protection paused since Monday. Nobody checked your converter when it arrived."
+          },
+          {
+            "id": "conv",
+            "kind": "app",
+            "label": "Installed programs",
+            "zone": "taskbar",
+            "finds": [
+              "converter"
+            ],
+            "look": "Yours is in the list. It asked to be installed, and this PC said yes without asking anyone."
+          },
+          {
+            "id": "lock",
+            "kind": "lock",
+            "label": "Screen lock: Never",
+            "zone": "taskbar",
+            "look": "No use to you from where you sit. It matters to whoever walks past this desk."
+          },
+          {
+            "id": "customers",
+            "kind": "file",
+            "label": "Customers_all",
+            "finds": [
+              "desktopfile"
+            ],
+            "send": true,
+            "look": "Every customer, address and contact. It's on the desktop, so it opens for anyone signed in here."
+          },
+          {
+            "id": "rota",
+            "kind": "file",
+            "label": "Rota_wk32",
+            "send": true,
+            "look": "Who is on which shift this week."
+          },
+          {
+            "id": "drive",
+            "kind": "dir",
+            "label": "Accounts shared drive",
+            "finds": [
+              "drive"
+            ],
+            "send": true,
+            "look": "Opens for Accounts, so it opens for you. Supplier_bank_details is in here, and bank details are what a convincing change-of-account letter is built from."
+          },
+          {
+            "id": "note",
+            "kind": "note",
+            "label": "Yellow note",
+            "zone": "note",
+            "look": "Paper, on the monitor. You're not in the room, so you can't read it. Whoever stands at this desk can."
+          },
+          {
+            "id": "match",
+            "kind": "web",
+            "label": "History: the match",
+            "look": "Nothing here for you."
+          },
+          {
+            "id": "bank",
+            "kind": "web",
+            "label": "History: a bank",
+            "look": "It signed itself out and no password was saved, so not this time. A saved password would have been the best thing on this PC."
+          }
+        ],
+        "prizes": [
+          {
+            "item": "customers",
+            "lands": true,
+            "summary": "You sent the customer list. You used: the converter, the paused protection, a file left on the desktop. You didn't need: the Accounts sign-in, the shared drive."
+          },
+          {
+            "item": "drive",
+            "lands": true,
+            "summary": "You sent the supplier bank details. You used: the converter, the paused protection, the Accounts sign-in. You didn't need: the file on the desktop."
+          },
+          {
+            "item": "rota",
+            "lands": false,
+            "summary": "You used your one send on a rota. Nobody pays for a rota. The customer list was two icons along."
+          }
+        ],
+        "leave": {
+          "label": "Log off with nothing",
+          "summary": "You left with nothing. There were two files here somebody would have paid for."
+        },
+        "summaryLast": "Two things were no use to you from outside: the note and the unlocked screen. They are for someone else.",
+        "summaryFooter": "Real software like this takes more than one file: saved passwords, open sessions, whatever it can reach. One send is this game's limit."
+      }
+    },
+    "strings": {
+      "flipHeading": "The same desk, from the chair",
+      "flipPlay": {
+        "landed": "You got out with something worth selling. Rewind to Monday. This is your desk and your shift.",
+        "missed": "You came away with nothing worth having, though it was there to take. Rewind to Monday. This is your desk and your shift."
+      },
+      "stages": {
+        "play": {
+          "heading": "Lunchtime at the dispatch desk",
+          "text": "You're someone outside Tarrowby. Last week you put a 'free PDF converter' where a search would find it. Somebody at the dispatch desk installed it. The shift is at lunch, and your converter can get one file out before they're back. Have a look round and choose.",
+          "button": "Open the dispatch PC"
+        }
+      },
+      "weakestTells": "The reasons most often missed: {names} ({counts} each).",
+      "weakestTell": "The reason most often missed: {names} ({counts}).",
+      "brief": "Four short parts at the kiosk: the dispatch desk, your week there, the 'can I?' cards and a short inbox. Each answer has its reason on screen, and reporting when you're unsure is never marked down.",
+      "defendOnly": "Every one of these was an everyday call, the kind you make without thinking. When you're not sure, ask first, and an honest mistake reported quickly is fixed, not punished. Any you read the wrong way are picked out below, with the reason on screen. Made a mistake? Report it.",
+      "conceptPanel": [
+        { "heading": "Three answers, five responsibilities", "text": "The 'can I?' cards you just sorted used the same three answers: Allowed, Not allowed, and Ask first. No policy can list every situation, so when you're not sure, ask first. Five things are yours to do: protect your access, so passwords, codes, logins and badges are never shared; use approved tools, devices and storage; look at and share only the data your job needs; report anything suspicious, including your own mistakes; and ask first when you're unsure." },
+        { "heading": "What's monitored, and the limits", "text": "Work systems are monitored to keep them safe, within rules: email and web filtering, sign-in records, and data leaving the firm. You must be told what is checked, why and how, and the law sets limits that protect you: the content of your messages is looked at only in rare, serious cases, such as an investigation, and only as the firm's written policy allows. If monitoring worries you, ask the data protection officer (DPO). Work messages are records too: write every one as if the person it's about could read it, because one day they might." },
+        { "heading": "When the rules leave it open", "text": "Most of the cards had a clear answer, allowed or not allowed, straight from the rules. Ask first was for the handful where the rules genuinely leave it open. When they do, checking first is never the slow option, and the service desk usually answers the same day. Act on an ask-first moment without checking, and the costs behind these rules are the ones you take on: a service blocked and left to unpick, a licence nobody bought, or a quiet rule bent until the day it matters." },
+        { "heading": "Your week at that desk", "text": "As the outsider, your free converter walked a customer file off that desk. The safe week at that desk: leave the antivirus on, get the price-list reader from the software portal, sign in under your own name, put the customer export in the Accounts drive, and lock the screen at lunch. Those five calls are the five responsibilities, met as ordinary moments rather than rules to recite.", "condition": "globalVars.e17_landed === true",
+        "lines": [
+          {"condition": "globalVars.e17_pick_protection === 'pause'", "text": "First run, Monday, the antivirus: you paused it."},
+          {"condition": "globalVars.e17_pick_protection === 'keep'", "text": "First run, Monday, the antivirus: you left it on and told the service desk."},
+          {"condition": "globalVars.e17_pick_converter === 'install'", "text": "First run, Tuesday, the price list: you installed the free converter."},
+          {"condition": "globalVars.e17_pick_converter === 'portal'", "text": "First run, Tuesday, the price list: you got the reader from the software portal."},
+          {"condition": "globalVars.e17_pick_converter === 'deskmsg'", "text": "First run, Tuesday, the price list: you messaged the service desk."},
+          {"condition": "globalVars.e17_pick_signin === 'hers'", "text": "First run, Wednesday, the sign-in: you signed in as her and stayed signed in."},
+          {"condition": "globalVars.e17_pick_signin === 'mine'", "text": "First run, Wednesday, the sign-in: you asked the service desk for access in your own name."},
+          {"condition": "globalVars.e17_pick_file === 'desktop'", "text": "First run, Thursday, the customer export: you left it on the desktop."},
+          {"condition": "globalVars.e17_pick_file === 'drive'", "text": "First run, Thursday, the customer export: you put it in the Accounts shared drive."},
+          {"condition": "globalVars.e17_pick_screen === 'leave'", "text": "First run, Friday, the screen: you left it open."},
+          {"condition": "globalVars.e17_pick_screen === 'lock'", "text": "First run, Friday, the screen: you locked it."},
+          {"condition": "globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_signin === 'hers' || globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_file === 'desktop'", "text": "On your first Run, lunchtime one: the converter ran, nothing checked it, and a customer file went out with it."},
+          {"condition": "globalVars.e17_pick_converter === 'portal' || globalVars.e17_pick_converter === 'deskmsg'", "text": "On your first Run, lunchtime one: the converter was never installed, so nothing ran."},
+          {"condition": "globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'keep'", "text": "On your first Run, lunchtime one: the antivirus was on and refused the converter."},
+          {"condition": "globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_signin === 'mine' && globalVars.e17_pick_file === 'drive'", "text": "On your first Run, lunchtime one: the converter ran as you, not as Accounts, and the file was in the Accounts drive, so it opened nothing."},
+          {"condition": "globalVars.e17_pick_screen === 'leave' && globalVars.e17_pick_signin === 'hers' || globalVars.e17_pick_screen === 'leave' && globalVars.e17_pick_file === 'desktop'", "text": "On your first Run, lunchtime two: the screen was open, and a customer file went out on a stick."},
+          {"condition": "globalVars.e17_pick_screen === 'lock'", "text": "On your first Run, lunchtime two: the screen was locked, so the caller got nowhere."},
+          {"condition": "globalVars.e17_pick_screen === 'leave' && globalVars.e17_pick_signin === 'mine' && globalVars.e17_pick_file === 'drive'", "text": "On your first Run, lunchtime two: the screen was open, but you were signed in as yourself and the file was in the Accounts drive, so the caller opened nothing."}
+        ] },
+        { "heading": "Your week at that desk", "text": "As the outsider, you came away with nothing worth taking, because the desk gave nothing up. The safe week at that desk: leave the antivirus on, get the price-list reader from the software portal, sign in under your own name, put the customer export in the Accounts drive, and lock the screen at lunch. Those five calls are the five responsibilities, met as ordinary moments rather than rules to recite.", "condition": "globalVars.e17_landed !== true",
+        "lines": [
+          {"condition": "globalVars.e17_pick_protection === 'pause'", "text": "First run, Monday, the antivirus: you paused it."},
+          {"condition": "globalVars.e17_pick_protection === 'keep'", "text": "First run, Monday, the antivirus: you left it on and told the service desk."},
+          {"condition": "globalVars.e17_pick_converter === 'install'", "text": "First run, Tuesday, the price list: you installed the free converter."},
+          {"condition": "globalVars.e17_pick_converter === 'portal'", "text": "First run, Tuesday, the price list: you got the reader from the software portal."},
+          {"condition": "globalVars.e17_pick_converter === 'deskmsg'", "text": "First run, Tuesday, the price list: you messaged the service desk."},
+          {"condition": "globalVars.e17_pick_signin === 'hers'", "text": "First run, Wednesday, the sign-in: you signed in as her and stayed signed in."},
+          {"condition": "globalVars.e17_pick_signin === 'mine'", "text": "First run, Wednesday, the sign-in: you asked the service desk for access in your own name."},
+          {"condition": "globalVars.e17_pick_file === 'desktop'", "text": "First run, Thursday, the customer export: you left it on the desktop."},
+          {"condition": "globalVars.e17_pick_file === 'drive'", "text": "First run, Thursday, the customer export: you put it in the Accounts shared drive."},
+          {"condition": "globalVars.e17_pick_screen === 'leave'", "text": "First run, Friday, the screen: you left it open."},
+          {"condition": "globalVars.e17_pick_screen === 'lock'", "text": "First run, Friday, the screen: you locked it."},
+          {"condition": "globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_signin === 'hers' || globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_file === 'desktop'", "text": "On your first Run, lunchtime one: the converter ran, nothing checked it, and a customer file went out with it."},
+          {"condition": "globalVars.e17_pick_converter === 'portal' || globalVars.e17_pick_converter === 'deskmsg'", "text": "On your first Run, lunchtime one: the converter was never installed, so nothing ran."},
+          {"condition": "globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'keep'", "text": "On your first Run, lunchtime one: the antivirus was on and refused the converter."},
+          {"condition": "globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_signin === 'mine' && globalVars.e17_pick_file === 'drive'", "text": "On your first Run, lunchtime one: the converter ran as you, not as Accounts, and the file was in the Accounts drive, so it opened nothing."},
+          {"condition": "globalVars.e17_pick_screen === 'leave' && globalVars.e17_pick_signin === 'hers' || globalVars.e17_pick_screen === 'leave' && globalVars.e17_pick_file === 'desktop'", "text": "On your first Run, lunchtime two: the screen was open, and a customer file went out on a stick."},
+          {"condition": "globalVars.e17_pick_screen === 'lock'", "text": "On your first Run, lunchtime two: the screen was locked, so the caller got nowhere."},
+          {"condition": "globalVars.e17_pick_screen === 'leave' && globalVars.e17_pick_signin === 'mine' && globalVars.e17_pick_file === 'drive'", "text": "On your first Run, lunchtime two: the screen was open, but you were signed in as yourself and the file was in the Accounts drive, so the caller opened nothing."}
+        ] }
+      ],
+      "_teamLine": "E17-M2 (E14_E17_PLAYTEST_P1): the debrief team line defaults to 'kept N phish away from your team' (debrief-view.js teamLine). This set has no phish, so the override thanks the learner for handling unsafe requests the right way instead. {n} is the count.",
+      "teamLine": "By reporting or checking {n} of these rather than just acting on them, you kept the firm on the right side of its own rules.",
+      "mondayCard": "Pick the one person you'd ask when you're unsure: the service desk for software and devices, the security team for anything suspicious, the DPO for personal data, your manager for how your team works.",
+      "habitLine": "When you are not sure whether something is allowed, ask first rather than assume.",
+      "allRight": "You handled every one of these the right way. Nothing to pick over here.",
+      "allPhishRight": "Every rule-breaking request was raised, with every reason named.",
+      "noBlameLine": "Honest mistakes reported quickly are fixed, not punished. Deliberate misuse is different, and the policy says what happens. The difference is intent and openness.",
+      "noBlameLineCritical": "Rules are hard to carry in your head, so a miss here is no fault of yours. The points only show where to look next time.",
+      "sendOff": "That's the desk and the 'can I?' moments done. Fake file converters are a real and current trick. When the rules really leave it open, ask first: the service desk would rather hear from you."
+    },
+    "_defendOnly": {
+      "_use": "Strings for the one defend-only shell (e17_acceptable_use_defend). The shell copies brief over strings.brief and scopeNote over scopeNote. Because E17 is defend-only only, with no attack beat to strip, brief and scopeNote here EQUAL strings.brief and scopeNote above; there is nothing to trim, and this is not an error. There are no flip strings, because E17 has no flip.",
+      "brief": "Four short parts at the kiosk: the dispatch desk, your week there, the 'can I?' cards and a short inbox. Each answer has its reason on screen, and reporting when you're unsure is never marked down.",
+      "scopeNote": "Tarrowby Logistics. A lunchtime visit to the dispatch desk, then everyday 'can I?' moments answered from our own rules."
+    }
+  }
+}

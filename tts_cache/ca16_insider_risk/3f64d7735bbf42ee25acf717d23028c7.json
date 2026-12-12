@@ -1,0 +1,14 @@
+{
+  "key": "3f64d7735bbf42ee25acf717d23028c7",
+  "npc": "samira_nawaz",
+  "text": "Hi.",
+  "delivery": "tired, polite",
+  "voice": "Autonoe",
+  "style": "Samira Nawaz, a Quayholt colleague in her 30s, quick, practical and observant. Speak with a consistent southern English accent throughout, do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:47:53Z"
+}

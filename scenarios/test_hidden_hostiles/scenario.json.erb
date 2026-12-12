@@ -1,0 +1,373 @@
+{
+  "scenario_id": "test_hidden_hostiles",
+  "scenario_name": "Test: hidden hostiles and fight music",
+  "scenario_brief": "Engine check (hidden hostiles and music).\n\nMusic: game_loaded plays noir, any hostile turning plays threat, all_hostiles_ko plays noir.\n1. Enter the annex: the day guard (hostile) turns up and the fight music (threat) plays.\n2. Try the vault door (night): the day guard is hidden (setVisible false). Knock out the lobby guard: the fight music ends, though the hidden guard is still hostile and conscious. Or knock out the lobby guard first and then try the vault door: hiding the last conscious hostile ends the fight too.\n3. Reload: the hidden guard does not bring the fight music back when the annex loads.\n4. Try the closet door (dawn): the day guard is shown again and the fight music returns.\n5. The reserve guard (startHostile, initiallyHidden) is in the lobby but unseen. While it is hidden it is not hostile, plays no fight music and does not stop all_hostiles_ko (knock out the lobby guard: noir music). Reload while it is hidden: still no cue. Try the cellar door: the reserve guard appears, turns hostile and the fight music plays once.\n6. Ending stand-down (the standdown guard is hidden until the Closer calls it in; fight_guard is unaffected): talk to the Closer, pick \"Call the standdown guard in\", then \"Start the debrief\" with the optional annex task open asks End now or Keep going (End now: the guards stop attacking through the debrief and credits; Keep going: they stay active). Pick \"Mark the annex look as done\" first and the debrief starts with no question, and the guards stand down at once.",
+  "endGoal": "Check that anyHostilesAlive skips an NPC hidden by a setVisible mapping.",
+  "startRoom": "lobby",
+  "globalVariables": {
+    "night": false,
+    "dawn": false,
+    "reserve": false,
+    "proof_voice_off": false,
+    "proof_forced_off": false,
+    "wrapped": false,
+    "guard_up": false
+  },
+  "objectives": [
+    {
+      "_comment": "Ending stand-down probe: the mission's conclusion. Without a missionConclusion aim the server refuses /conclude, and the engine clears the commit (the stand-down) again when the credits are refused. The debrief sets wrapped before the credits ask.",
+      "aimId": "wrap_up",
+      "title": "Wrap up",
+      "description": "Talk to the Closer.",
+      "status": "active",
+      "order": 1,
+      "missionConclusion": true,
+      "concludeRequires": { "globals": ["wrapped"] },
+      "conclusionScreen": { "type": "success", "title": "Probe done", "body": "The guards stood down." },
+      "tasks": []
+    },
+    {
+      "_comment": "Ending stand-down probe: one optional objective stays open so the closer's ending_check choice raises the warning (End the mission now / Keep going).",
+      "aimId": "extras",
+      "title": "Extras",
+      "description": "Nothing to solve.",
+      "status": "active",
+      "order": 0,
+      "optional": true,
+      "tasks": [
+        { "taskId": "look_annex", "title": "Optional: look in the annex", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+  "music": {
+    "events": [
+      {
+        "trigger": "game_loaded",
+        "playlist": "noir",
+        "fade": false
+      },
+      {
+        "trigger": "npc_hostile_state_changed",
+        "condition": "isHostile === true",
+        "playlist": "threat",
+        "fade": false
+      },
+      {
+        "trigger": "all_hostiles_ko",
+        "playlist": "noir",
+        "fade": true
+      },
+      {
+        "_comment": "Ending stand-down probe: the closer's debrief closes, the credits roll over live gameplay with the standdown guard hostile. Hostiles must be stood down by then (the ending was committed at the ending_check choice).",
+        "trigger": "conversation_closed:closer",
+        "condition": "globalVars.wrapped === true",
+        "playlist": "victory",
+        "autoStop": true,
+        "fade": true,
+        "credits": [
+          { "text": "MISSION COMPLETE", "style": "title" },
+          { "text": "ENDING STAND-DOWN PROBE", "style": "subtitle" },
+          { "text": "THE GUARDS: STOOD DOWN", "style": "entry" }
+        ]
+      }
+    ]
+  },
+  "rooms": {
+    "lobby": {
+      "type": "room_office",
+      "door_sign": "Lobby",
+      "connections": {
+        "north": "vault",
+        "east": "annex",
+        "west": "closet",
+        "south": "cellar"
+      },
+      "npcs": [
+        {
+          "id": "fight_guard",
+          "displayName": "Guard",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 6
+          },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": {
+              "startHostile": true,
+              "chaseSpeed": 60,
+              "attackDamage": 1
+            }
+          }
+        },
+        {
+          "id": "standdown_guard",
+          "displayName": "Standdown Guard",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 6
+          },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "initiallyHidden": true,
+            "hostile": {
+              "startHostile": true,
+              "chaseSpeed": 60,
+              "attackDamage": 1
+            }
+          },
+          "eventMappings": [
+            {
+              "_comment": "Ending stand-down probe: this guard is not around until the Closer calls it in (a choice in his chat sets guard_up). Turns hostile on this reveal, mid-chat, so the player reaches the Closer unhit and the chat closes with a hostile beside them. A separate NPC so fight_guard stays hostile from load for the music proof and the combat stats golden.",
+              "eventPattern": "global_variable_changed:guard_up",
+              "condition": "value === true",
+              "setVisible": true
+            }
+          ]
+        },
+        {
+          "id": "reserve_guard",
+          "displayName": "Reserve Guard",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "initiallyHidden": true,
+            "hostile": {
+              "startHostile": true,
+              "chaseSpeed": 60,
+              "attackDamage": 1
+            }
+          },
+          "eventMappings": [
+            {
+              "_comment": "Revealed by the cellar door attempt (m10's reinforcements): hostile only from this moment.",
+              "eventPattern": "global_variable_changed:reserve",
+              "condition": "value === true",
+              "setVisible": true
+            }
+          ]
+        },
+        {
+          "id": "closer",
+          "displayName": "Closer",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/test_hidden_hostiles/ink/closer.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "clerk",
+          "displayName": "Clerk",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 4
+          },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "_comment": "Trying the vault door turns night on (the mission's night turn).",
+              "eventPattern": "door_unlock_attempt",
+              "condition": "data.connectedRoom === 'vault'",
+              "onceOnly": true,
+              "setGlobal": {
+                "night": true
+              }
+            },
+            {
+              "_comment": "Trying the cellar door reveals the reserve guard.",
+              "eventPattern": "door_unlock_attempt",
+              "condition": "data.connectedRoom === 'cellar'",
+              "onceOnly": true,
+              "setGlobal": {
+                "reserve": true
+              }
+            },
+            {
+              "_comment": "Trying the closet door turns dawn on (the day guard comes back).",
+              "eventPattern": "door_unlock_attempt",
+              "condition": "data.connectedRoom === 'closet'",
+              "onceOnly": true,
+              "setGlobal": {
+                "dawn": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "proof_text",
+          "displayName": "Text Contact",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "_comment": "Combat-hold check: a scripted text thread opens on this event, held while a fight is on.",
+              "eventPattern": "proof_text",
+              "conversationMode": "phone-chat",
+              "targetKnot": "start",
+              "cooldown": 0,
+              "onceOnly": true
+            }
+          ]
+        },
+        {
+          "id": "proof_voice",
+          "displayName": "Voice Contact",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "_comment": "Combat-hold check: a voiced call goes to the ringer, held while a fight is on; its condition is re-checked all the while it is queued (set proof_voice_off during the fight and it never rings).",
+              "eventPattern": "proof_voice",
+              "condition": "!globalVars.proof_voice_off",
+              "conversationMode": "phone-chat",
+              "targetKnot": "start",
+              "voiced": true,
+              "cooldown": 0,
+              "onceOnly": true
+            }
+          ]
+        },
+        {
+          "id": "proof_forced",
+          "displayName": "Forced Contact",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "_comment": "Combat-hold check: a forced voiced call is held while a fight is on and rings again after a reload (an ordinary call would count as missed); its condition is read once as it leaves the hold (set proof_forced_off during the fight and it never rings).",
+              "eventPattern": "proof_forced",
+              "condition": "!globalVars.proof_forced_off",
+              "conversationMode": "phone-chat",
+              "targetKnot": "start",
+              "voiced": true,
+              "disableClose": true,
+              "cooldown": 0,
+              "onceOnly": true
+            }
+          ]
+        }
+      ],
+      "objects": []
+    },
+    "vault": {
+      "type": "room_office",
+      "door_sign": "Vault",
+      "locked": true,
+      "lockType": "pin",
+      "requires": "1234",
+      "connections": {
+        "south": "lobby"
+      },
+      "objects": []
+    },
+    "annex": {
+      "type": "room_office",
+      "door_sign": "Annex",
+      "connections": {
+        "west": "lobby"
+      },
+      "npcs": [
+        {
+          "id": "post_guard",
+          "displayName": "Post Guard",
+          "_comment": "Combat-hold check: a hostile that never leaves its annex post (chaseSpeed 1, a crawl) while the player works in the lobby. It is chasing but in another room, so it must not hold a call.",
+          "npcType": "person",
+          "position": {
+            "x": 1.5,
+            "y": 3
+          },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": {
+              "startHostile": true,
+              "chaseSpeed": 1,
+              "attackDamage": 1
+            }
+          }
+        },
+        {
+          "id": "day_guard",
+          "displayName": "Day Guard",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 5
+          },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": {
+              "startHostile": true,
+              "chaseSpeed": 60,
+              "attackDamage": 1
+            }
+          },
+          "eventMappings": [
+            {
+              "_comment": "Night: the day guard is hidden, still hostile and conscious.",
+              "eventPattern": "global_variable_changed:night",
+              "condition": "value === true",
+              "setVisible": false
+            },
+            {
+              "_comment": "Dawn: shown again, so the fight is back on.",
+              "eventPattern": "global_variable_changed:dawn",
+              "condition": "value === true",
+              "setVisible": true
+            }
+          ]
+        }
+      ],
+      "objects": []
+    },
+    "cellar": {
+      "type": "room_office",
+      "door_sign": "Cellar",
+      "locked": true,
+      "lockType": "pin",
+      "requires": "9999",
+      "connections": {
+        "north": "lobby"
+      },
+      "objects": []
+    },
+    "closet": {
+      "type": "room_office",
+      "door_sign": "Closet",
+      "locked": true,
+      "lockType": "pin",
+      "requires": "5678",
+      "connections": {
+        "east": "lobby"
+      },
+      "objects": []
+    }
+  }
+}

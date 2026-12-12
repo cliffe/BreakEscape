@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: mistakes cost info, hearsay",
+  "description": "Hearsay engine fixture: two suspects, five cells, two hearsay items (one false) and the confirmed cell that contradicts it. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

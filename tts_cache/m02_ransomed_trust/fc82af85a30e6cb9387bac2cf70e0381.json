@@ -1,0 +1,13 @@
+{
+  "key": "fc82af85a30e6cb9387bac2cf70e0381",
+  "npc": "narrator",
+  "text": "He nods at the password list by the monitor.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:59:45Z"
+}

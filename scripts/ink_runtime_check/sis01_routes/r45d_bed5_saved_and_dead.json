@@ -1,0 +1,50 @@
+{
+ "steps": [
+  {
+   "note": "Mrs Kowalski: saved branch and death branch"
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "How are you feeling",
+    "I'll let you rest"
+   ]
+  },
+  {
+   "set": {
+    "pump_dose_error": true,
+    "bed2_alarm_raised": true
+   }
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "I'll let you rest"
+   ]
+  },
+  {
+   "said": [
+    "breathing again"
+   ]
+  },
+  {
+   "set": {
+    "patient_bed2_deceased": true
+   }
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "I'll let you rest"
+   ]
+  },
+  {
+   "said": [
+    "I kept pressing it"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,313 @@
+{
+ "gid": "13876",
+ "steps": [
+  {
+   "n": "mistake",
+   "scene": "episode-runner",
+   "epStage": "mistake",
+   "playHeld": false,
+   "rb": null,
+   "counter": null,
+   "pipsUsed": 0,
+   "submit": null,
+   "log": null,
+   "heading": "Everyday choices"
+  },
+  {
+   "n": "flip",
+   "scene": "episode-runner",
+   "epStage": "flip",
+   "playHeld": false,
+   "rb": null,
+   "counter": null,
+   "pipsUsed": 0,
+   "submit": null,
+   "log": null,
+   "heading": null
+  },
+  {
+   "n": "reload-flip",
+   "scene": "episode-runner",
+   "epStage": "flip",
+   "playHeld": false,
+   "rb": null,
+   "counter": null,
+   "pipsUsed": 0,
+   "submit": null,
+   "log": null,
+   "heading": null
+  },
+  {
+   "n": "play-panel",
+   "scene": "episode-runner",
+   "epStage": "play",
+   "playHeld": false,
+   "rb": null,
+   "counter": null,
+   "pipsUsed": 0,
+   "submit": null,
+   "log": null,
+   "heading": "Now you try it"
+  },
+  {
+   "n": "scene-send",
+   "scene": "reply-board",
+   "epStage": null,
+   "playHeld": null,
+   "rb": {
+    "stage": "send",
+    "left": 2,
+    "onList": [],
+    "ending": "unsafe",
+    "picked": {
+     "row": null,
+     "ask": null
+    },
+    "log": []
+   },
+   "counter": null,
+   "pipsUsed": 0,
+   "submit": null,
+   "log": null,
+   "heading": "Your offer"
+  },
+  {
+   "n": "board",
+   "scene": "reply-board",
+   "epStage": null,
+   "playHeld": null,
+   "rb": {
+    "stage": "board",
+    "left": 2,
+    "onList": [
+     3,
+     4
+    ],
+    "ending": "unsafe",
+    "picked": {
+     "row": null,
+     "ask": null
+    },
+    "log": []
+   },
+   "counter": "On your list: 2 of 8",
+   "pipsUsed": 0,
+   "submit": "Send message 1 of 2",
+   "log": null,
+   "heading": "The replies"
+  },
+  {
+   "n": "after-x",
+   "scene": "episode-runner",
+   "epStage": "play",
+   "playHeld": false,
+   "rb": null,
+   "counter": null,
+   "pipsUsed": 0,
+   "submit": null,
+   "log": null,
+   "heading": "Now you try it"
+  },
+  {
+   "n": "reload-after-x",
+   "scene": "episode-runner",
+   "epStage": "play",
+   "playHeld": false,
+   "rb": null,
+   "counter": null,
+   "pipsUsed": 0,
+   "submit": null,
+   "log": null,
+   "heading": "Now you try it"
+  },
+  {
+   "n": "scene-reopened",
+   "scene": "reply-board",
+   "epStage": null,
+   "playHeld": null,
+   "rb": {
+    "stage": "send",
+    "left": 2,
+    "onList": [],
+    "ending": "unsafe",
+    "picked": {
+     "row": null,
+     "ask": null
+    },
+    "log": []
+   },
+   "counter": null,
+   "pipsUsed": 0,
+   "submit": null,
+   "log": null,
+   "heading": "Your offer"
+  },
+  {
+   "n": "follow-up-1-refused",
+   "scene": "reply-board",
+   "epStage": null,
+   "playHeld": null,
+   "rb": {
+    "stage": "board",
+    "left": 1,
+    "onList": [
+     3,
+     4
+    ],
+    "ending": "unsafe",
+    "picked": {
+     "row": null,
+     "ask": null
+    },
+    "log": [
+     {
+      "slot": 3,
+      "askId": "name",
+      "replied": true
+     }
+    ]
+   },
+   "counter": "On your list: 2 of 8",
+   "pipsUsed": 1,
+   "submit": "Send message 2 of 2",
+   "log": "Ask for their full nameI am reporting this to IT.A refusal still tells you the number is live.A full name lets an attacker pick the next message.",
+   "heading": "The replies"
+  },
+  {
+   "n": "follow-up-2-curious",
+   "scene": "reply-board",
+   "epStage": null,
+   "playHeld": null,
+   "rb": {
+    "stage": "quiet",
+    "left": 0,
+    "onList": [
+     3,
+     4
+    ],
+    "ending": "unsafe",
+    "picked": {
+     "row": null,
+     "ask": null
+    },
+    "log": [
+     {
+      "slot": 3,
+      "askId": "name",
+      "replied": true
+     },
+     {
+      "slot": 4,
+      "askId": "team",
+      "replied": true
+     }
+    ]
+   },
+   "counter": "On your list: 2 of 8",
+   "pipsUsed": 0,
+   "submit": null,
+   "log": "Ask which team they are inIt is for everyone, then? Who runs it?A team shows what a person can open.",
+   "heading": "The board goes quiet"
+  },
+  {
+   "n": "reveal",
+   "scene": "reply-board",
+   "epStage": null,
+   "playHeld": null,
+   "rb": {
+    "stage": "reveal",
+    "left": 0,
+    "onList": [
+     3,
+     4
+    ],
+    "ending": "unsafe",
+    "picked": {
+     "row": null,
+     "ask": null
+    },
+    "log": [
+     {
+      "slot": 3,
+      "askId": "name",
+      "replied": true
+     },
+     {
+      "slot": 4,
+      "askId": "team",
+      "replied": true
+     }
+    ]
+   },
+   "counter": null,
+   "pipsUsed": 0,
+   "submit": null,
+   "log": null,
+   "heading": "The firm's side"
+  },
+  {
+   "n": "last",
+   "scene": "reply-board",
+   "epStage": null,
+   "playHeld": null,
+   "rb": {
+    "stage": "last",
+    "left": 0,
+    "onList": [
+     3,
+     4
+    ],
+    "ending": "unsafe",
+    "picked": {
+     "row": null,
+     "ask": null
+    },
+    "log": [
+     {
+      "slot": 3,
+      "askId": "name",
+      "replied": true
+     },
+     {
+      "slot": 4,
+      "askId": "team",
+      "replied": true
+     }
+    ]
+   },
+   "counter": null,
+   "pipsUsed": 0,
+   "submit": null,
+   "log": null,
+   "heading": "What you got"
+  },
+  {
+   "n": "after-finish",
+   "scene": "episode-runner",
+   "epStage": "defend",
+   "playHeld": true,
+   "rb": null,
+   "counter": null,
+   "pipsUsed": 0,
+   "submit": null,
+   "log": null,
+   "heading": "Defend"
+  },
+  {
+   "n": "reload-after-finish",
+   "scene": "episode-runner",
+   "epStage": "defend",
+   "playHeld": true,
+   "rb": null,
+   "counter": null,
+   "pipsUsed": 0,
+   "submit": null,
+   "log": null,
+   "heading": "Defend"
+  }
+ ],
+ "errs": [],
+ "posts": [
+  "/break_escape/games/13876/inventory"
+ ]
+}

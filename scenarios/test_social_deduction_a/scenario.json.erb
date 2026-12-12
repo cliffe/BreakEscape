@@ -1,0 +1,1018 @@
+<%# Fixture A, "Open evening" (deduction plan §9.2), the Eldritch Hacker framing. Checkpoint 1 of P10-K-A:
+    data, rooms, NPC records, social.deduction, triggers, objects and declared globals. The ink in ink/ is
+    written in checkpoint 2, which also added the credits music event (below the creditsOverlay).
+    Copied in structure from test_social_board_indicators, test_finale_calls_credits, sis02_energy (the log
+    filter) and the fixture B validator fixture; no content copied.
+
+    Expected validator findings, on purpose:
+    - "No item opens" a_sanctum: the sanctum's rfid door needs a_sanctum_seal and no card with that id
+      exists anywhere. Only HaX's "Go in" (#unlock_door:a_sanctum, from his `unlockable`) opens it, so the
+      warned close cannot be skipped (§9.2 Rooms). The door sign carries the hint, because lockedHint shows
+      only for key locks.
+    - "No item opens" a_cloakroom: a lockpick-only door. No guest key fits it; the guests' keys are
+      evidence only and match no door or container.
+
+    Sign-off changes in this fixture: A "add an OSINT forum post" (the lodge laptop, a_lodge_forum) and
+    S16 "a forum handle is sometimes shared by an innocent, so one match is never proof": the forum
+    handle "antiquarius" is a shop account two people post from. The handle grants nothing; the signature
+    under one post is what grants Delacroix's want, and Delacroix is innocent. %>
+{
+  "scenario_brief": "You are undercover at the Ashcombe Society's open evening. Five guests have come to see the Velloran Codex. Any of them might belong to the lodge that wants it. Find out who does.\n\nA guest who fits any one of these profiles is a cultist:\nKeyholder: Carries the brass Society key. There is only one.\nCourier: Was in the Archive, wants the Codex, and has no ward charm. A Courier carrying the Codex can't carry a ward charm with it.\nDevotee: Has three or more marked clues.\n\nA marked clue is one of the lodge's signs. The case board shows which clues are marked.\n\nName an innocent guest and the lodge will close ranks against you. Miss a cultist and they will be waiting at the ritual.\n\nDon't do favours for anyone you haven't cleared.",
+  "show_scenario_brief": "on_resume",
+  "startRoom": "a_hall",
+  "startPosition": { "x": 5, "y": 7 },
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": { "name": "Algenib", "style": "A low, dry narrator for a pulp horror evening.", "language": "en-GB" }
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "startItemsInInventory": [
+    { "type": "lockpick", "name": "Lockpick", "takeable": true, "puzzle_graph_unlocks": "a_cloakroom", "observations": "A slim set of picks, tucked into your cuff." },
+    { "type": "fingerprint_kit", "name": "Fingerprint Kit", "takeable": true, "observations": "Powder, brush and lifting tape." },
+    { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone", "npcIds": ["ded_a_handler"], "observations": "HaX is on speed dial." }
+  ],
+  "creditsOverlay": { "ticker": ["CASE CLOSED", "OPEN EVENING"] },
+  <%# Credits (§9.2 Stakes, §7.10; pattern from test_finale_calls_credits). One entry on the ending
+      global, which the altar's confirm and t_a_thrown_out_end set after a_evening_over. A is costly,
+      not strict, so there is no loss entry; nothing says MISSION COMPLETE (DL9(h)): a neutral
+      headerText here, on the conclusion screen and in creditsOverlay.ticker, and a neutral playlist.
+      Outcome parity (§3.9, DL32(c)): the walked-free and thrown-out lines exist for all five guests
+      alike. Text parity (DL32(f)): the key lines read only the player's choice or a neutral global and
+      name the role, never the guest. %>
+  "music": {
+    "events": [
+      {
+        "trigger": "global_variable_changed:a_ending",
+        "condition": "globalVars.a_ending === true",
+        "playlist": "end",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "CASE CLOSED",
+        "closingCard": {
+          "lines": [
+            { "text": "The Society's guests went home in ones and twos." },
+            { "text": "The Codex went back in its case. By morning, its ribbon had moved." }
+          ]
+        },
+        "credits": [
+          { "text": "CASE CLOSED", "style": "title" },
+          { "text": "OPEN EVENING", "style": "subtitle" },
+          { "text": "" },
+          { "text": "The rite in the sanctum came up short.", "style": "entry", "condition": "globalVars.a_ritual_weakened" },
+          { "text": "You faced the keyholder down in the hall.", "style": "entry", "condition": "globalVars.a_key_choice === 'confront'" },
+          { "text": "The key changed hands at the door.", "style": "entry", "condition": "globalVars.a_key_choice === 'seize'" },
+          { "text": "You chose to watch the keyholder first.", "style": "entry", "condition": "globalVars.a_key_choice === 'follow'" },
+          { "text": "A key came off a guest in the hall.", "style": "entry", "condition": "globalVars.a_key_dropped" },
+          { "text": "Ifeoma Okafor walked free.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_okafor === 'missed_guilty'" },
+          { "text": "Helen Venn walked free.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_venn === 'missed_guilty'" },
+          { "text": "Imogen Marsh walked free.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_marsh === 'missed_guilty'" },
+          { "text": "Yuki Ishikawa walked free.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_ishikawa === 'missed_guilty'" },
+          { "text": "Luc Delacroix walked free.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_delacroix === 'missed_guilty'" },
+          { "text": "Ifeoma Okafor was thrown out of the lodge for nothing.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_okafor === 'wrong_guilty'" },
+          { "text": "Helen Venn was thrown out of the lodge for nothing.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_venn === 'wrong_guilty'" },
+          { "text": "Imogen Marsh was thrown out of the lodge for nothing.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_marsh === 'wrong_guilty'" },
+          { "text": "Yuki Ishikawa was thrown out of the lodge for nothing.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_ishikawa === 'wrong_guilty'" },
+          { "text": "Luc Delacroix was thrown out of the lodge for nothing.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_a_delacroix === 'wrong_guilty'" },
+          { "text": "The warden was waiting at the altar.", "style": "warning", "condition": "globalVars.deduction_wrong_calls >= 1" },
+          { "text": "You were thrown out before the ritual.", "style": "warning", "condition": "globalVars.a_got_out" }
+        ]
+      }
+    ]
+  },
+
+  "globalVariables": {
+    "se_intel_a_okafor_pass": false,
+    "se_intel_a_okafor_want": false,
+    "se_intel_a_okafor_carry_1": false,
+    "se_intel_a_okafor_carry_2": false,
+    "se_intel_a_venn_pass": false,
+    "se_intel_a_venn_want": false,
+    "se_intel_a_venn_carry_1": false,
+    "se_intel_a_marsh_pass": false,
+    "se_intel_a_marsh_want": false,
+    "se_intel_a_marsh_carry_1": false,
+    "se_intel_a_marsh_carry_2": false,
+    "se_intel_a_ishikawa_pass": false,
+    "se_intel_a_ishikawa_want": false,
+    "se_intel_a_ishikawa_carry_1": false,
+    "se_intel_a_ishikawa_carry_2": false,
+    "se_intel_a_delacroix_pass": false,
+    "se_intel_a_delacroix_want": false,
+    "se_intel_a_delacroix_carry_1": false,
+    "se_intel_a_marsh_tip": false,
+    "se_intel_a_delacroix_tip": false,
+
+    "deduction_closed": false,
+    "deduction_wrong_calls": 0,
+    "deduction_verdict_ded_a_okafor": "",
+    "deduction_verdict_ded_a_venn": "",
+    "deduction_verdict_ded_a_marsh": "",
+    "deduction_verdict_ded_a_ishikawa": "",
+    "deduction_verdict_ded_a_delacroix": "",
+    "deduction_outcome_ded_a_okafor": "",
+    "deduction_outcome_ded_a_venn": "",
+    "deduction_outcome_ded_a_marsh": "",
+    "deduction_outcome_ded_a_ishikawa": "",
+    "deduction_outcome_ded_a_delacroix": "",
+    "deduction_decidable_ded_a_okafor": false,
+    "deduction_decidable_ded_a_venn": false,
+    "deduction_decidable_ded_a_marsh": false,
+    "deduction_decidable_ded_a_ishikawa": false,
+    "deduction_decidable_ded_a_delacroix": false,
+    "deduction_favour_ded_a_marsh": false,
+    "deduction_favour_ded_a_delacroix": false,
+
+    "se_osint_state": {},
+    "a_briefed": false,
+    "a_coatcheck_1": false,
+    "a_coatcheck_2": false,
+    "a_badge_log_done": false,
+    "a_glass_smudged": false,
+    "a_key_dropped": false,
+    "a_key_sighted": false,
+    "a_key_choice": "",
+    "has_marsh_phone": false,
+    "has_delacroix_catalogue": false,
+    "a_in_cloakroom": false,
+    "a_lodge_suspicious": false,
+    "ded_a_ally_lost": false,
+    "a_thrown_out": false,
+    "a_got_out": false,
+    "a_ritual_weakened": false,
+    "a_case_closed": false,
+    "a_ending": false,
+
+    "ded_a_barstaff_influence": 0,
+    "ded_a_barstaff_latched": false,
+    "ded_a_barstaff_wary": false,
+    "ded_a_barstaff_reported": false,
+    "ded_a_barstaff_questions": 0,
+    "ded_a_barstaff_kind_given": false,
+    "ded_a_intern_influence": 0,
+    "ded_a_intern_latched": false,
+    "ded_a_intern_wary": false,
+    "ded_a_intern_reported": false,
+    "ded_a_intern_questions": 0,
+    "ded_a_intern_kind_given": false
+  },
+
+  "objectives": [
+    {
+      "aimId": "a_investigate",
+      "title": "Find the lodge's people",
+      "description": "Work out which guests are cultists, and name them.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "a_case_solved", "title": "Call every guest right", "type": "manual", "status": "active" }
+      ]
+    },
+    {
+      "aimId": "a_conclusion",
+      "title": "End the evening",
+      "description": "Close the case with HaX, then end it at the altar, or get out.",
+      "status": "active",
+      "order": 1,
+      "missionConclusion": true,
+      "conclusionScreen": { "type": "bond_visualiser", "bondVisualiserOpts": { "headerText": "CASE CLOSED" } },
+      "tasks": [
+        { "taskId": "a_evening_over", "title": "End the evening at the altar in the sanctum (or get out)", "type": "manual", "status": "active" }
+      ]
+    }
+  ],
+
+  "triggers": [
+    {
+      "id": "t_a_badge_log",
+      "on": "global_variable_changed:a_badge_log_done",
+      "where": { "value": true },
+      "actions": [
+        { "type": "grant_facts", "facts": ["a_okafor_pass", "a_venn_pass", "a_marsh_pass", "a_ishikawa_pass", "a_delacroix_pass"], "place": "the badge log in the archive" }
+      ]
+    },
+    {
+      "id": "t_a_in_cloakroom",
+      "on": "room_entered:a_cloakroom",
+      "once": true,
+      "actions": [ { "type": "set_global", "key": "a_in_cloakroom", "value": true } ]
+    },
+    {
+      "id": "t_a_coat_venn",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "a_coat_venn" },
+      "condition": "!globalVars.a_lodge_suspicious",
+      "actions": [ { "type": "grant_fact", "fact": "a_venn_carry_1" } ]
+    },
+    {
+      "id": "t_a_coat_ishikawa",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "a_coat_ishikawa" },
+      "condition": "!globalVars.a_lodge_suspicious",
+      "actions": [ { "type": "grant_facts", "facts": ["a_ishikawa_carry_1", "a_ishikawa_carry_2"] } ]
+    },
+    {
+      "id": "t_a_phone_marsh",
+      "on": "room_entered:a_archive",
+      "condition": "globalVars.has_marsh_phone && !globalVars.deduction_closed",
+      "actions": [ { "type": "grant_fact", "fact": "a_marsh_carry_2" } ]
+    },
+    {
+      "id": "t_a_glass",
+      "on": "fingerprint_identified:ded_a_marsh",
+      "where": { "objectId": "a_wine_glass" },
+      "actions": [ { "type": "grant_fact", "fact": "a_marsh_carry_1" } ]
+    },
+    {
+      "id": "t_a_glass_smudged",
+      "on": "fingerprint_collected:ded_a_marsh",
+      "where": { "objectId": "a_wine_glass", "identified": false },
+      "actions": [
+        { "type": "set_global", "key": "a_glass_smudged", "value": true },
+        { "type": "hint", "title": "A word at the bar", "message": "That print didn't give a name. The bar staff poured that glass: ask them whose it was." }
+      ]
+    },
+    {
+      "id": "t_a_key_dropped",
+      "on": "item_picked_up:key",
+      "actions": [ { "type": "set_global", "key": "a_key_dropped", "value": true } ]
+    },
+    {
+      "id": "t_a_thrown_out_end",
+      "on": "global_variable_changed:a_case_closed",
+      "where": { "value": true },
+      "condition": "globalVars.a_got_out",
+      "actions": [
+        { "type": "complete_task", "taskId": "a_evening_over" },
+        { "type": "set_global", "key": "a_ending", "value": true }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "a_hall": {
+      "type": "room_office",
+      "door_sign": "Reception hall",
+      "connections": { "north": "a_archive", "east": "a_cloakroom" },
+      "npcs": [
+        {
+          "id": "ded_a_okafor",
+          "displayName": "Dr Ifeoma Okafor",
+          "npcType": "person",
+          "position": { "x": 2, "y": 3 },
+          "spriteSheet": "female_scientist",
+          "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_okafor.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            { "type": "key", "id": "a_okafor_key", "name": "Key", "takeable": true, "revealsFacts": ["a_okafor_carry_1"], "observations": "A key on a plain ring." }
+          ]
+        },
+        {
+          "id": "ded_a_venn",
+          "displayName": "Helen Venn",
+          "npcType": "person",
+          "position": { "x": 4, "y": 3 },
+          "spriteSheet": "female_office_worker",
+          "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_venn.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            { "type": "key", "id": "a_venn_key", "name": "Key", "takeable": true, "observations": "A key on a plain ring." }
+          ]
+        },
+        {
+          "id": "ded_a_marsh",
+          "displayName": "Imogen Marsh",
+          "npcType": "person",
+          "position": { "x": 6, "y": 3 },
+          "spriteSheet": "female_blowse",
+          "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_marsh.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            { "type": "key", "id": "a_marsh_key", "name": "Key", "takeable": true, "observations": "A key on a plain ring." }
+          ]
+        },
+        {
+          "id": "ded_a_ishikawa",
+          "displayName": "Yuki Ishikawa",
+          "npcType": "person",
+          "position": { "x": 8, "y": 3 },
+          "spriteSheet": "female_telecom",
+          "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_ishikawa.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            { "type": "key", "id": "a_ishikawa_key", "name": "Key", "takeable": true, "observations": "A key on a plain ring." }
+          ]
+        },
+        {
+          "id": "ded_a_delacroix",
+          "displayName": "Luc Delacroix",
+          "npcType": "person",
+          "position": { "x": 2, "y": 5 },
+          "spriteSheet": "male_office_worker",
+          "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_delacroix.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            { "type": "key", "id": "a_delacroix_key", "name": "Key", "takeable": true, "observations": "A key on a plain ring." }
+          ]
+        },
+        {
+          "id": "ded_a_barstaff",
+          "displayName": "Callum Reid",
+          "npcType": "person",
+          "position": { "x": 8, "y": 5 },
+          "spriteSheet": "male_telecom",
+          "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_barstaff.json",
+          "currentKnot": "start",
+          "koImmune": true
+        },
+        {
+          "id": "ded_a_intern",
+          "displayName": "Sunil Mehta",
+          "npcType": "person",
+          "position": { "x": 6, "y": 5 },
+          "spriteSheet": "male_nerd",
+          "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_intern.json",
+          "currentKnot": "start",
+          "koImmune": true
+        },
+        {
+          "id": "ded_a_handler",
+          "displayName": "HaX",
+          "npcType": "phone",
+          "avatar": "assets/characters/agent_hax_v2_headshot.png",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_handler.json",
+          "currentKnot": "start",
+          "unlockable": ["a_sanctum"],
+          "timedConversation": {
+            "delay": 1000,
+            "waitForEvent": "game_loaded",
+            "targetKnot": "start",
+            "skipIfGlobal": "a_briefed",
+            "setGlobalOnStart": "a_briefed"
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:a_key_sighted",
+              "condition": "globalVars.a_key_sighted && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "delayMs": 600,
+              "conversationMode": "phone-chat",
+              "targetKnot": "key_seen"
+            },
+            {
+              "eventPattern": "global_variable_changed:a_thrown_out",
+              "condition": "globalVars.a_thrown_out && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "delayMs": 600,
+              "conversationMode": "phone-chat",
+              "targetKnot": "thrown_out"
+            },
+            {
+              "eventPattern": "global_variable_changed:a_coatcheck_1",
+              "condition": "value === true && globalVars.a_coatcheck_2 && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Count what's left."
+            },
+            {
+              "eventPattern": "global_variable_changed:a_coatcheck_2",
+              "condition": "value === true && globalVars.a_coatcheck_1 && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Count what's left."
+            }
+          ]
+        },
+        {
+          "id": "ded_a_doorman",
+          "displayName": "Doorman",
+          "npcType": "person",
+          "position": { "x": 5, "y": 8 },
+          "spriteSheet": "male_security_guard",
+          "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_foes.json",
+          "currentKnot": "doorman",
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true } }
+        },
+        {
+          "id": "ded_a_lookout",
+          "displayName": "Lookout",
+          "npcType": "person",
+          "position": { "x": 9, "y": 7 },
+          "spriteSheet": "hacker-red",
+          "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_foes.json",
+          "currentKnot": "lookout",
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true } }
+        }
+      ],
+      "objects": [
+        {
+          "type": "case-file",
+          "id": "a_board",
+          "name": "Case board",
+          "takeable": false,
+          "position": { "x": 5, "y": 1.5 },
+          "observations": "Your notes on the five guests.",
+          "minigameData": { "mode": "deduction" }
+        },
+        {
+          "type": "notes",
+          "id": "a_wine_glass",
+          "name": "Wine glass",
+          "takeable": false,
+          "readable": false,
+          "position": { "x": 9, "y": 4 },
+          "hasFingerprint": true,
+          "fingerprintOwner": "ded_a_marsh",
+          "fingerprintDifficulty": "easy",
+          "observations": "A glass left on the bar, a smear of red at the rim. Somebody held it hard."
+        },
+        {
+          "type": "osint-workstation",
+          "id": "a_lodge_laptop",
+          "name": "Lodge laptop",
+          "takeable": false,
+          "position": { "x": 1.5, "y": 7 },
+          "observations": "A guest laptop left open on a collectors' forum.",
+          "minigameData": { "siteIds": ["a_lodge_forum"], "start": "a_lodge_forum.wanted" }
+        },
+        {
+          "type": "bookcase",
+          "id": "a_codex_case",
+          "name": "The Codex case",
+          "takeable": false,
+          "position": { "x": 8, "y": 0.5 },
+          "observations": "The Velloran Codex, shut under glass. Nobody has opened the case in years, yet the ribbon marker sits at a different page each night."
+        }
+      ]
+    },
+
+    "a_cloakroom": {
+      "type": "room_office",
+      "door_sign": "Cloakroom",
+      "locked": true,
+      "lockType": "key",
+      "requires": "a_cloakroom_lock",
+      "keyPins": [65, 25, 65, 25],
+      "difficulty": "easy",
+      "connections": { "west": "a_hall" },
+      "objects": [
+        {
+          "type": "safe",
+          "id": "a_locker",
+          "name": "Coat locker",
+          "takeable": false,
+          "locked": false,
+          "position": { "x": 3, "y": 2 },
+          "observations": "A tall locker, the guests' coats on numbered hooks. Hook thirteen has been painted over, twice.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "a_coat_venn",
+              "name": "Venn's coat",
+              "takeable": true,
+              "readable": true,
+              "text": "Helen Venn's tweed coat. A ward charm is stitched into the lining: knotted thread around a little disc of horn.",
+              "textVariants": [
+                { "condition": "globalVars.a_lodge_suspicious && !globalVars.se_intel_a_venn_carry_1", "value": "The lining has been slit and the pockets turned out. Someone got here before you." }
+              ]
+            },
+            {
+              "type": "notes",
+              "id": "a_coat_ishikawa",
+              "name": "Ishikawa's coat",
+              "takeable": true,
+              "readable": true,
+              "text": "Yuki Ishikawa's raincoat. In one pocket, a ward charm on a red thread; in the other, a notebook of binding notes and page counts.",
+              "textVariants": [
+                { "condition": "globalVars.a_lodge_suspicious && !globalVars.se_intel_a_ishikawa_carry_1", "value": "The lining has been slit and the pockets turned out. Someone got here before you." }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "phone",
+          "id": "a_marsh_phone",
+          "name": "Phone on a hook",
+          "takeable": true,
+          "position": { "x": 6, "y": 2 },
+          "observations": "A phone in a cracked case, hung on a coat hook. A pay-as-you-go SIM, and one number in the call log. The log wants a quiet look, say in the archive.",
+          "onPickup": { "setVariable": { "has_marsh_phone": true } }
+        },
+        {
+          "type": "book1",
+          "id": "a_delacroix_catalogue",
+          "name": "Catalogue on a shelf",
+          "takeable": true,
+          "position": { "x": 5, "y": 4 },
+          "observations": "An auction catalogue, its pages thick with pencilled prices, left on the hat shelf.",
+          "onPickup": { "setVariable": { "has_delacroix_catalogue": true } }
+        },
+        {
+          "type": "notes",
+          "id": "a_code_note",
+          "name": "Attendant's note",
+          "takeable": true,
+          "readable": true,
+          "position": { "x": 8, "y": 4 },
+          "text": "Archive door tonight: 2291. Do NOT give it to guests.",
+          "puzzle_graph_unlocks": "a_archive",
+          "observations": "A note tucked behind the ticket rack."
+        }
+      ]
+    },
+
+    "a_archive": {
+      "type": "room_office",
+      "door_sign": "Archive",
+      "locked": true,
+      "lockType": "pin",
+      "requires": "2291",
+      "connections": { "south": "a_hall", "north": "a_sanctum" },
+      "objects": [
+        {
+          "type": "log_filter_terminal",
+          "id": "a_badge_log",
+          "name": "Visitor badge log",
+          "position": "as-type:pc",
+          "takeable": false,
+          "observations": "Tonight's door swipes. One of them doesn't add up: flag it.",
+          "minigameData": {
+            "flagCue": true,
+            "minigameId": "log-filter",
+            "title": "ASHCOMBE SOCIETY // BADGE LOG",
+            "logType": "vpn",
+            "logEntries": [
+              { "timestamp": "2026-10-31 18:52", "user": "H. Venn", "ip": "ARCHIVE", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+              { "timestamp": "2026-10-31 18:58", "user": "I. Okafor", "ip": "LECTURE HALL", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+              { "timestamp": "2026-10-31 19:04", "user": "L. Delacroix", "ip": "LECTURE HALL", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+              { "timestamp": "2026-10-31 19:15", "user": "I. Marsh", "ip": "GARDEN", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+              { "timestamp": "2026-10-31 19:22", "user": "Y. Ishikawa", "ip": "ARCHIVE", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+              { "timestamp": "2026-10-31 19:40", "user": "STAFF 07", "ip": "FRONT DESK", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+              { "timestamp": "2026-10-31 19:40", "user": "STAFF 07", "ip": "CELLAR", "country": "UK", "mfa": "YES", "result": "ACCEPT" }
+            ],
+            "anomaly": { "timestamp": "2026-10-31 19:40", "user": "STAFF 07", "ip": "CELLAR", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+            "threatIntel": {
+              "ip": "CELLAR",
+              "asn": "Cellar door reader",
+              "type": "Badge reader, cellar door",
+              "location": "The old cellar stair. No guest has been down there tonight.",
+              "lastFlagged": "Once, in 1931",
+              "knownBad": false
+            },
+            "accountHistory": {
+              "account": "STAFF 07",
+              "fullName": "Spare staff badge",
+              "role": "Not signed out tonight",
+              "accessLevel": "STAFF",
+              "status": "ACTIVE",
+              "anomalyBadge": "ONE BADGE, TWO DOORS, SAME MINUTE"
+            },
+            "flagActionLabel": "FLAG SWIPE",
+            "flagConfirmTitle": "CONFIRM: FLAG SWIPE",
+            "flagConfirmBody": "Flag the spare staff badge used at two doors at once?",
+            "completeBanner": "Badge log reviewed: swipe flagged.",
+            "completionActions": [
+              { "type": "set_global", "key": "a_badge_log_done", "value": true }
+            ]
+          }
+        },
+        {
+          "type": "pc",
+          "id": "a_camera",
+          "name": "Security monitor",
+          "takeable": false,
+          "position": { "x": 7, "y": 2 },
+          "observations": "A grainy feed of the lecture hall, on a ten-minute loop. On screen, the portraits never face quite the same way twice.",
+          "triggerOnInteract": [
+            { "type": "grant_fact", "fact": "a_okafor_carry_1" }, { "type": "hint", "display": "panel", "title": "Security monitor", "message": "A grainy feed of the lecture hall, on a ten-minute loop. On screen, the portraits never face quite the same way twice." }
+          ]
+        },
+        {
+          "type": "table",
+          "id": "a_reading_desk",
+          "name": "Reading desk",
+          "takeable": false,
+          "position": { "x": 3, "y": 5 },
+          "observations": "A reading desk under a green lamp. A notebook lies open on it.",
+          "triggerOnInteract": [
+            { "type": "grant_fact", "fact": "a_okafor_carry_2" }, { "type": "hint", "display": "panel", "title": "Reading desk", "message": "A reading desk under a green lamp. A notebook lies open on it." }
+          ]
+        },
+        {
+          "type": "bookcase",
+          "id": "a_sealed_shelf",
+          "name": "Sealed shelf",
+          "takeable": false,
+          "position": { "x": 5, "y": 0.5 },
+          "observations": "A shelf of books bound in grey cloth and sealed with wax. Every seal has been pressed from the inside."
+        }
+      ]
+    },
+
+    "a_sanctum": {
+      "type": "room_ceo",
+      "door_sign": "Sanctum. Opened by arrangement only.",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": "a_sanctum_seal",
+      "connections": { "south": "a_archive" },
+      "npcs": [
+        {
+          "id": "ded_a_acolyte",
+          "displayName": "Acolyte",
+          "npcType": "person",
+          "position": { "x": 3, "y": 3 },
+          "spriteSheet": "male_hacker_hood_down_v2",
+          "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_foes.json",
+          "currentKnot": "acolyte",
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true } }
+        },
+        {
+          "id": "ded_a_warden",
+          "displayName": "Warden",
+          "npcType": "person",
+          "position": { "x": 7, "y": 3 },
+          "spriteSheet": "female_hacker_hood_down_v2",
+          "storyPath": "scenarios/test_social_deduction_a/ink/ded_a_foes.json",
+          "currentKnot": "warden",
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "attackDamage": 15, "chaseSpeed": 130 } }
+        }
+      ],
+      "objects": [
+        {
+          "type": "table",
+          "id": "a_altar",
+          "name": "Altar",
+          "takeable": false,
+          "position": { "x": 5, "y": 2 },
+          "observations": "Black stone, still warm. The carving shifts when you look away.",
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "text": "End the evening here?",
+              "confirmLabel": "End it",
+              "cancelLabel": "Not yet",
+              "onConfirm": [
+                { "type": "complete_task", "taskId": "a_evening_over" },
+                { "type": "set_global", "key": "a_ending", "value": true }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+
+  "social": {
+    "people": [
+      { "id": "ded_a_okafor", "name": "Ifeoma Okafor", "role": "Visiting scholar, in her fifties" },
+      { "id": "ded_a_venn", "name": "Helen Venn", "role": "Independent researcher, in her sixties" },
+      { "id": "ded_a_marsh", "name": "Imogen Marsh", "role": "Assistant librarian, in her twenties" },
+      { "id": "ded_a_ishikawa", "name": "Yuki Ishikawa", "role": "Graduate student, in her twenties" },
+      { "id": "ded_a_delacroix", "name": "Luc Delacroix", "role": "Antiquarian bookseller, in his seventies" },
+      { "id": "ded_a_barstaff", "name": "Callum Reid", "role": "Bar staff" },
+      { "id": "ded_a_intern", "name": "Sunil Mehta", "role": "The Society's intern" },
+      { "id": "ded_a_handler", "name": "HaX", "role": "Your handler" },
+      { "id": "a_handle_antiquarius", "name": "antiquarius", "role": "Forum handle: a shop account shared by two people" },
+      { "id": "a_handle_harbourlights", "name": "harbourlights", "role": "Forum handle" }
+    ],
+
+    "characters": {
+      "ded_a_barstaff": {
+        "influence": { "global": "ded_a_barstaff_influence", "min": -100, "max": 100, "start": 0 },
+        "thresholds": [
+          { "id": "wary", "at": -20, "effects": [ { "type": "setGlobal", "global": "ded_a_barstaff_wary", "value": true, "clearOnRearm": true } ] },
+          { "id": "refuses", "at": -40, "effects": [ { "type": "endConversation" } ] },
+          { "id": "reports", "at": -60, "effects": [ { "type": "setGlobal", "global": "ded_a_barstaff_reported", "value": true } ] }
+        ],
+        "channels": { "person": "ded_a_barstaff" },
+        "syncedVars": ["ded_a_barstaff_wary", "ded_a_barstaff_reported", "ded_a_barstaff_questions", "ded_a_barstaff_kind_given"]
+      },
+      "ded_a_intern": {
+        "influence": { "global": "ded_a_intern_influence", "min": -100, "max": 100, "start": 0 },
+        "thresholds": [
+          { "id": "wary", "at": -20, "effects": [ { "type": "setGlobal", "global": "ded_a_intern_wary", "value": true, "clearOnRearm": true } ] },
+          { "id": "refuses", "at": -40, "effects": [ { "type": "endConversation" } ] },
+          { "id": "reports", "at": -60, "effects": [ { "type": "setGlobal", "global": "ded_a_intern_reported", "value": true } ] }
+        ],
+        "channels": { "person": "ded_a_intern" },
+        "syncedVars": ["ded_a_intern_wary", "ded_a_intern_reported", "ded_a_intern_questions", "ded_a_intern_kind_given"]
+      }
+    },
+
+    "osint": {
+      "title": "Collectors' forum",
+      "sites": [
+        {
+          "id": "a_lodge_forum",
+          "name": "The Collectors' Shelf",
+          "url": "collectorsshelf.example",
+          "type": "company-site",
+          "logo": false,
+          "pages": [
+            {
+              "id": "wanted",
+              "title": "Wanted: rare books",
+              "path": "/wanted",
+              "blocks": [
+                { "id": "wanted_head", "kind": "heading", "text": "Wanted board" },
+                { "id": "handle_note", "text": "antiquarius: the shop account of Delacroix Rare Books, Paris. Two members of staff post from it, so a post is only as sure as its signature." },
+                { "id": "post_codex", "kind": "post", "author": "a_handle_antiquarius", "date": "12 October", "text": "Any copy of the Velloran Codex, any condition. Serious collector." },
+                { "id": "post_codex_sig", "kind": "field", "label": "Signed", "value": "L. Delacroix, proprietor", "fact": "a_delacroix_want" },
+                { "id": "post_bindings", "kind": "post", "author": "a_handle_antiquarius", "date": "3 October", "text": "Looking for a binder who can match calf for a 1790s quarto. Paris or London." },
+                { "id": "post_bindings_sig", "kind": "field", "label": "Signed", "value": "M. Aubert, shop manager" },
+                { "id": "post_maps", "kind": "post", "author": "a_handle_harbourlights", "date": "28 September", "text": "Old charts of the Cornish coast, anything before 1900." }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+
+    "intelFacts": {
+      "a_okafor_pass": {
+        "text": "Ifeoma Okafor's visitor badge went into the lecture hall and stayed there.",
+        "label": "Okafor: in the lecture hall",
+        "subject": "ded_a_okafor",
+        "source": "a_badge_log",
+        "deduction": { "suspect": "ded_a_okafor", "clue": "lecture_hall", "routes": [ { "via": "trigger", "id": "t_a_badge_log", "place": "the badge log in the archive" } ] }
+      },
+      "a_venn_pass": {
+        "text": "Helen Venn's visitor badge opened the Archive.",
+        "label": "Venn: in the Archive",
+        "subject": "ded_a_venn",
+        "source": "a_badge_log",
+        "deduction": { "suspect": "ded_a_venn", "clue": "archive_pass", "routes": [ { "via": "trigger", "id": "t_a_badge_log", "place": "the badge log in the archive" } ] }
+      },
+      "a_marsh_pass": {
+        "text": "Imogen Marsh spent the evening out in the garden.",
+        "label": "Marsh: in the garden",
+        "subject": "ded_a_marsh",
+        "source": "a_badge_log",
+        "deduction": { "suspect": "ded_a_marsh", "clue": "garden", "routes": [ { "via": "trigger", "id": "t_a_badge_log", "place": "the badge log in the archive" } ] }
+      },
+      "a_ishikawa_pass": {
+        "text": "Yuki Ishikawa's visitor badge opened the Archive.",
+        "label": "Ishikawa: in the Archive",
+        "subject": "ded_a_ishikawa",
+        "source": "a_badge_log",
+        "deduction": { "suspect": "ded_a_ishikawa", "clue": "archive_pass", "routes": [ { "via": "trigger", "id": "t_a_badge_log", "place": "the badge log in the archive" } ] }
+      },
+      "a_delacroix_pass": {
+        "text": "Luc Delacroix's visitor badge went into the lecture hall and stayed there.",
+        "label": "Delacroix: in the lecture hall",
+        "subject": "ded_a_delacroix",
+        "source": "a_badge_log",
+        "deduction": { "suspect": "ded_a_delacroix", "clue": "lecture_hall", "routes": [ { "via": "trigger", "id": "t_a_badge_log", "place": "the badge log in the archive" } ] }
+      },
+
+      "a_okafor_want": {
+        "text": "Ifeoma Okafor wants the Codex: she keeps asking when it comes out of its case.",
+        "label": "Okafor: wants the Codex",
+        "subject": "ded_a_okafor",
+        "source": "ded_a_barstaff",
+        "deduction": { "suspect": "ded_a_okafor", "clue": "wants_codex", "routes": [ { "via": "npc", "id": "ded_a_barstaff" } ] }
+      },
+      "a_venn_want": {
+        "text": "Helen Venn wants funding for her research, and is working the room for it.",
+        "label": "Venn: wants funding",
+        "subject": "ded_a_venn",
+        "source": "ded_a_barstaff",
+        "deduction": { "suspect": "ded_a_venn", "clue": "wants_funding", "routes": [ { "via": "npc", "id": "ded_a_barstaff" } ] }
+      },
+      "a_marsh_want": {
+        "text": "Imogen Marsh wants a promotion, and tells anyone who will listen.",
+        "label": "Marsh: wants a promotion",
+        "subject": "ded_a_marsh",
+        "source": "ded_a_intern",
+        "deduction": { "suspect": "ded_a_marsh", "clue": "wants_promotion", "routes": [ { "via": "npc", "id": "ded_a_intern" } ] }
+      },
+      "a_ishikawa_want": {
+        "text": "Yuki Ishikawa wants the Codex: she has asked to handle it before the night is out.",
+        "label": "Ishikawa: wants the Codex",
+        "subject": "ded_a_ishikawa",
+        "source": "ded_a_intern",
+        "deduction": { "suspect": "ded_a_ishikawa", "clue": "wants_codex", "routes": [ { "via": "npc", "id": "ded_a_intern" } ] }
+      },
+      "a_delacroix_want": {
+        "text": "Luc Delacroix wants the Codex: he has been asking after a copy, any condition.",
+        "label": "Delacroix: wants the Codex",
+        "subject": "ded_a_delacroix",
+        "source": "post_codex_sig",
+        "deduction": {
+          "suspect": "ded_a_delacroix",
+          "clue": "wants_codex",
+          "routes": [
+            { "via": "npc", "id": "ded_a_intern" },
+            { "via": "osint", "id": "a_lodge_forum", "room": "a_hall" }
+          ]
+        }
+      },
+
+      "a_okafor_carry_1": {
+        "text": "Ifeoma Okafor carries the brass Society key: the lecture hall feed shows her slipping it into her pocket.",
+        "label": "Okafor: the brass key",
+        "subject": "ded_a_okafor",
+        "source": "a_camera",
+        "deduction": { "suspect": "ded_a_okafor", "clue": "brass_key", "routes": [ { "via": "object", "id": "a_camera", "place": "the camera monitor in the archive" } ] }
+      },
+      "a_okafor_carry_2": {
+        "text": "Ifeoma Okafor's notebook lies open on the reading desk, full of her own hand.",
+        "label": "Okafor: a notebook",
+        "subject": "ded_a_okafor",
+        "source": "a_reading_desk",
+        "deduction": { "suspect": "ded_a_okafor", "clue": "notebook", "routes": [ { "via": "object", "id": "a_reading_desk", "place": "the reading desk in the archive" } ] }
+      },
+      "a_venn_carry_1": {
+        "text": "Helen Venn carries a ward charm, stitched into her coat lining.",
+        "label": "Venn: a ward charm",
+        "subject": "ded_a_venn",
+        "source": "a_coat_venn",
+        "deduction": { "suspect": "ded_a_venn", "clue": "ward_charm", "routes": [ { "via": "trigger", "id": "t_a_coat_venn", "place": "Venn's coat in the cloakroom", "closedBy": "a_lodge_suspicious" } ] }
+      },
+      "a_marsh_carry_1": {
+        "text": "Imogen Marsh wears a sigil ring: it pressed into the glass she held.",
+        "label": "Marsh: a sigil ring",
+        "subject": "ded_a_marsh",
+        "source": "a_wine_glass",
+        "deduction": {
+          "suspect": "ded_a_marsh",
+          "clue": "sigil_ring",
+          "routes": [
+            { "via": "trigger", "id": "t_a_glass", "place": "the wine glass in the hall" },
+            { "via": "npc", "id": "ded_a_barstaff" }
+          ]
+        }
+      },
+      "a_marsh_carry_2": {
+        "text": "Imogen Marsh's phone runs on a burner SIM, used for one number.",
+        "label": "Marsh: a burner SIM",
+        "subject": "ded_a_marsh",
+        "source": "a_marsh_phone",
+        "deduction": { "suspect": "ded_a_marsh", "clue": "burner_sim", "routes": [ { "via": "trigger", "id": "t_a_phone_marsh", "place": "the call log on Marsh's phone, read once you carry it into the archive" } ] }
+      },
+      "a_ishikawa_carry_1": {
+        "text": "Yuki Ishikawa carries a ward charm on a red thread.",
+        "label": "Ishikawa: a ward charm",
+        "subject": "ded_a_ishikawa",
+        "source": "a_coat_ishikawa",
+        "deduction": { "suspect": "ded_a_ishikawa", "clue": "ward_charm", "routes": [ { "via": "trigger", "id": "t_a_coat_ishikawa", "place": "Ishikawa's coat in the cloakroom", "closedBy": "a_lodge_suspicious" } ] }
+      },
+      "a_ishikawa_carry_2": {
+        "text": "Yuki Ishikawa carries a notebook of binding notes and page counts.",
+        "label": "Ishikawa: a notebook",
+        "subject": "ded_a_ishikawa",
+        "source": "a_coat_ishikawa",
+        "deduction": { "suspect": "ded_a_ishikawa", "clue": "notebook", "routes": [ { "via": "trigger", "id": "t_a_coat_ishikawa", "place": "Ishikawa's coat in the cloakroom", "closedBy": "a_lodge_suspicious" } ] }
+      },
+      "a_delacroix_carry_1": {
+        "text": "Luc Delacroix carries a folded umbrella and has not put it down all evening.",
+        "label": "Delacroix: a folded umbrella",
+        "subject": "ded_a_delacroix",
+        "source": "ded_a_barstaff",
+        "deduction": { "suspect": "ded_a_delacroix", "clue": "umbrella", "routes": [ { "via": "npc", "id": "ded_a_barstaff" } ] }
+      },
+
+      "a_marsh_tip": {
+        "text": "Marsh says the sanctum door takes no key: it opens by arrangement, or not at all.",
+        "label": "Marsh: a tip about the sanctum",
+        "subject": "ded_a_marsh",
+        "source": "ded_a_marsh"
+      },
+      "a_delacroix_tip": {
+        "text": "Delacroix says nobody comes back out of the sanctum to ask questions: settle every account before going in.",
+        "label": "Delacroix: a tip about the sanctum",
+        "subject": "ded_a_delacroix",
+        "source": "ded_a_delacroix"
+      }
+    },
+
+    "deduction": {
+      "title": "Open evening",
+      "verdictNoun": { "guilty": "Cultist", "clear": "Not a cultist" },
+      "suspects": ["ded_a_okafor", "ded_a_venn", "ded_a_marsh", "ded_a_ishikawa", "ded_a_delacroix"],
+      "slots": [
+        { "id": "pass", "label": "Where they were", "perSuspect": "exactlyOne" },
+        { "id": "want", "label": "What they want", "perSuspect": "exactlyOne" },
+        { "id": "carry", "label": "What they carry", "perSuspect": "oneOrMore" }
+      ],
+      "clues": {
+        "archive_pass": { "slot": "pass", "label": "In the Archive", "count": 2, "clause": "was in the Archive" },
+        "lecture_hall": { "slot": "pass", "label": "In the lecture hall", "count": 2, "clause": "was in the lecture hall" },
+        "garden": { "slot": "pass", "label": "In the garden", "count": 1, "clause": "was in the garden" },
+        "wants_codex": { "slot": "want", "label": "wants the Codex", "marked": true, "count": 3 },
+        "wants_promotion": { "slot": "want", "label": "wants a promotion", "marked": true, "count": 1 },
+        "wants_funding": { "slot": "want", "label": "wants funding", "count": 1 },
+        "brass_key": { "slot": "carry", "label": "brass key", "marked": true, "count": 1, "clause": "carries the brass Society key" },
+        "sigil_ring": { "slot": "carry", "label": "sigil ring", "marked": true, "count": 1 },
+        "burner_sim": { "slot": "carry", "label": "burner SIM", "marked": true, "count": 1 },
+        "ward_charm": { "slot": "carry", "label": "ward charm", "count": 2, "clause": "carries a ward charm" },
+        "notebook": { "slot": "carry", "label": "notebook", "count": 2 },
+        "umbrella": { "slot": "carry", "label": "folded umbrella", "count": 1 }
+      },
+      "profiles": [
+        { "id": "keyholder", "label": "Keyholder", "text": "Carries the brass Society key. There is only one.", "rule": { "has": "brass_key" } },
+        {
+          "id": "courier",
+          "label": "Courier",
+          "text": "Was in the Archive, wants the Codex, and has no ward charm.",
+          "parts": { "join": "all", "items": ["Was in the Archive", "wants the Codex", "has no ward charm"] },
+          "rule": { "all": [ { "has": "archive_pass" }, { "has": "wants_codex" }, { "not": { "has": "ward_charm" } } ] }
+        },
+        { "id": "devotee", "label": "Devotee", "text": "Has three or more marked clues.", "rule": { "markedAtLeast": 3 } }
+      ],
+      "solution": {
+        "ded_a_okafor": "keyholder",
+        "ded_a_venn": null,
+        "ded_a_marsh": "devotee",
+        "ded_a_ishikawa": null,
+        "ded_a_delacroix": null
+      },
+      "brief": { "source": "scenario_brief" },
+      "verdicts": { "allowed": ["accuse", "ko", "act"], "when": "anytime", "reveal": "now" },
+      "closeHint": "Every guest has a verdict. Message HaX when you're ready for the sanctum.",
+      "closeRoute": "How this case closes: message HaX when you're ready for the sanctum. HaX won't make that call until you have a fair few clues, or every guest has a verdict.",
+      "stakes": {
+        "rigidity": "costly",
+        "disclosure": "brief",
+        "briefText": "Name an innocent guest and the lodge will close ranks against you. Miss a cultist and they will be waiting at the ritual.",
+        "onRightGuilty": [ { "type": "set_global", "key": "a_ritual_weakened", "value": true } ],
+        "onWrongGuilty": [ { "type": "set_global", "key": "a_lodge_suspicious", "value": true, "cost": true } ],
+        "onMissedGuilty": [ { "type": "reveal_hostiles", "npcs": ["ded_a_acolyte"] } ],
+        "onRightClear": [],
+        "suspects": {
+          "ded_a_venn": {
+            "onWrongGuilty": [ { "type": "lose_ally", "npc": "ded_a_venn", "global": "ded_a_ally_lost", "text": "Venn won't help you now." } ],
+            "onRightGuilty": [ { "type": "lose_ally", "npc": "ded_a_venn", "global": "ded_a_ally_lost", "text": "Venn won't help you now." } ]
+          }
+        },
+        "escalation": [
+          { "wrongCount": 2, "actions": [ { "type": "reveal_hostiles", "npcs": ["ded_a_doorman"] } ] },
+          { "wrongCount": 3, "actions": [ { "type": "set_global", "key": "a_thrown_out", "value": true, "cost": true } ] }
+        ],
+        "solvedTask": "a_case_solved",
+        "scoreLine": true,
+        "onClose": [
+          { "type": "reveal_hostiles", "npcs": ["ded_a_warden"], "condition": "globalVars.deduction_wrong_calls >= 1" },
+          { "type": "set_global", "key": "a_case_closed", "value": true },
+          { "type": "hint", "title": "The sanctum", "message": "The sanctum is open. End the evening at the altar.", "condition": "!globalVars.a_got_out" }
+        ]
+      },
+      "onEarn": {
+        "a_venn_carry_1": [ { "type": "set_global", "key": "a_coatcheck_1", "value": true } ],
+        "a_ishikawa_carry_1": [ { "type": "set_global", "key": "a_coatcheck_2", "value": true } ],
+        "a_okafor_carry_1": [
+          { "type": "set_global", "key": "a_key_sighted", "value": true, "condition": "!globalVars.deduction_verdict_ded_a_okafor && !globalVars.deduction_closed" }
+        ]
+      },
+      "favours": {
+        "ded_a_marsh": {
+          "unlockFact": "a_marsh_pass",
+          "room": "a_cloakroom",
+          "item": "a_marsh_phone",
+          "reward": [ { "type": "grant_fact", "fact": "a_marsh_tip" } ],
+          "onBackfire": [
+            { "type": "reveal_hostiles", "npcs": ["ded_a_lookout"] },
+            { "type": "hint", "title": "Across the hall", "message": "That phone just lit up. Who did she message?" }
+          ],
+          "debriefLine": "You fetched Marsh's phone before clearing her: it was how she signalled the others."
+        },
+        "ded_a_delacroix": {
+          "unlockFact": "a_delacroix_pass",
+          "room": "a_cloakroom",
+          "item": "a_delacroix_catalogue",
+          "reward": [ { "type": "grant_fact", "fact": "a_delacroix_tip" } ],
+          "debriefLine": "You fetched Delacroix's catalogue before clearing him. This time it was only a catalogue.",
+          "_why": "Unused while Delacroix is clear: the debrief lists favours for guilty suspects only (plan §3.10, §6.7). Kept so both favours have the same shape (KA-R3-4)."
+        }
+      },
+      "tamperText": "Someone has been at the evidence, and a clue is gone. The case file shows what was lost.",
+      "nudge": true,
+      "countsView": "list",
+      "strings": {
+        "notesHow": "To name a cultist, accuse them to their face.",
+        "stakesStrict": "Stakes: one wrong or missed call loses the mission. There is no second chance.",
+        "stakesCostly": "Stakes: a wrong call will change what you can do next. They notice who is asking.",
+        "stakesHidden": "The stakes are not known. Choose as if they matter.",
+        "verdictRecorded": "Verdict recorded: <name>, <kind word>. You'll learn whether you were right when the case closes.",
+        "finalConfirm": "This closes the case. Once it's done, it stays done.",
+        "favourNoLine": "You did <name> a favour before you knew what they were.",
+        "retryBody": "Something in your reckoning is wrong. You can try once more, or see the debrief.",
+        "noBlameMissedClue": "A clue you never found is not a failure of judgement. The debrief shows where it was hidden.",
+        "noBlameRuleMisread": "The signs were in your hands. Hold each line of the profile against them, one at a time. That habit is what keeps them out.",
+        "noBlameAllRight": "Every call matched the evidence. Nothing slipped past you.",
+        "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them."
+      },
+      "debrief": {
+        "finishGoesOnLine": "Finish closes the case file.",
+        "closingLine": "The key had one owner, and Marsh's marks added up to three. A ward charm cleared Ishikawa, and the badge log cleared Delacroix. Any one profile is enough, and two guests matched different ones, so finding one cultist never ended the case. Counting what was left settled as much as finding it."
+      }
+    }
+  }
+}

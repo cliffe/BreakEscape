@@ -1,0 +1,13 @@
+{
+  "key": "d2a45ae30531336b1e9180cb8765bc64",
+  "npc": "kit_lorna_easton",
+  "text": "Right you are. Three fresh words, in the manager. Nothing off the old one.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca18_credential_attacks_at_scale_defend",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T14:23:45Z"
+}

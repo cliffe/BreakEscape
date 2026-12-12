@@ -1,0 +1,13 @@
+{
+  "frameSize": 128,
+  "visemes": [
+    "rest",
+    "teeth",
+    "round",
+    "small_open",
+    "medium_open",
+    "wide_open",
+    "blink"
+  ],
+  "source": "pixellab /animate-with-text-v3 talk frames (4 frames, bust as first and last), lower face pasted on the bust from row 30 down (nose kept): teeth:teeth_t02_f3 + touch-up, round:round_t02_f1 (head -1,+0px) + touch-up, small_open:small_open_t02_f1 (head -1,+0px) + touch-up, medium_open:medium_open_t03_f1 (head +0,-1px) + touch-up, wide_open:wide_open_t01_f1 (head +1,+0px, jaw +3 rows) + touch-up, blink:kept from the game's previous sheet | every cell then mirrored to face right (the bust faced left, so person-chat turned her away from the player; owner, CA pilot trailers, 24 Nov 2026; marker visemes/mirror.txt, the pipeline mirrors before the touch-ups) | hair guard (tools/pixellab_overrides/lorna_easton/visemes/keep_hair.txt, tools/viseme_touchups.py): in every mouth cell only the face run changes, hair pixels are the rest cell's (owner, CA product trailer, 29 Nov 2026)."
+}

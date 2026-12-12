@@ -1,0 +1,47 @@
+{
+ "steps": [
+  {
+   "note": "drug_tamper_missed: wrong rate entered, Ms Okafor sedated, player tells Sarah, owns the misread"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "bed4_escalated": true,
+    "pump_dose_error": true,
+    "bed2_seen_unwell": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "barely breathing"
+   ]
+  },
+  {
+   "said": [
+    "Put out the crash call"
+   ]
+  },
+  {
+   "expect": {
+    "bed2_alarm_raised": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "read her chart as twenty",
+    "It asked me to check it",
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "the pump did its job and we didn"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

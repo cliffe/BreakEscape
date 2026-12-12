@@ -1,0 +1,168 @@
+/* Shared desk (caepfix ca17): the shared dispatch PC's desktop inside the PC monitor frame. Pixel UI:
+   2px borders, no radius, no shadows blur, the pixel font (--se-font-readable), nothing under 16px.
+   The monitor's screen is drawn at a whole-number scale by pc-monitor.css, so sizes here are x1. */
+
+.shd-root {
+    --shd-ink: var(--ui-text, #eef1f8);
+    --shd-dim: var(--ui-text-dim, #a8b2c8);
+    --shd-surface: var(--ui-surface, #10152a);
+    --shd-raised: var(--ui-surface-raised, #26304a);
+    --shd-line: var(--ui-line, #4c5b80);
+    --shd-accent: var(--ui-accent, #ffcc44);
+    --shd-good: var(--ui-success, #6ee08f);
+    --shd-bad: var(--ui-danger, #ff8a8a);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 100%;
+    box-sizing: border-box;
+    padding: 6px;
+    font-family: var(--se-font-readable);
+    font-size: 16px;
+    line-height: 20px;
+    color: var(--shd-ink);
+}
+.shd-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; border: 2px solid var(--shd-line); background: var(--shd-raised); }
+.shd-error { margin: 0; padding: 8px; border: 2px solid var(--shd-bad); background: var(--shd-surface); }
+
+/* The tracker strip: "Ways in found n of N", one pip per layer, a "?" until it is found. */
+.shd-tracker { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 4px 8px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
+.shd-tracker-count { color: var(--shd-accent); }
+.shd-pips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.shd-pip { padding: 0 6px; border: 2px solid var(--shd-line); background: var(--shd-raised); color: var(--shd-dim); }
+.shd-pip.shd-found { border-color: var(--shd-good); color: var(--shd-ink); }
+
+.shd-desk { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; flex: 1 1 auto; }
+.shd-icons { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 200px; }
+.shd-notes { display: flex; flex-direction: column; gap: 6px; }
+
+.shd-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 2px 8px 2px 2px;
+    border: 2px solid var(--shd-line);
+    background: var(--shd-surface);
+    color: var(--shd-ink);
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+.shd-item:hover:not(:disabled), .shd-item:focus-visible { border-color: var(--shd-accent); outline: none; }
+.shd-item:disabled { cursor: default; opacity: 0.7; }
+.shd-glyph { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 28px; border: 2px solid var(--shd-line); background: var(--shd-raised); color: var(--shd-accent); font-size: 16px; }
+.shd-item.shd-looked .shd-glyph { color: var(--shd-dim); }
+.shd-item.shd-selected { border-color: var(--shd-accent); background: var(--shd-raised); }
+.shd-zone-note { background: #f4e27a; color: #2a2410; border-color: #6b5e1c; }
+.shd-zone-note .shd-glyph { background: #e6cf5a; border-color: #6b5e1c; color: #2a2410; }
+.shd-zone-note.shd-selected { border-color: #2a2410; }
+.shd-taskbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 6px; border: 2px solid var(--shd-line); background: var(--shd-raised); }
+.shd-taskbar .shd-item { min-height: 32px; }
+
+.shd-panel { padding: 8px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
+.shd-line { margin: 0 0 6px; max-width: 64ch; overflow-wrap: anywhere; }
+.shd-hint { margin: 0 0 6px; color: var(--shd-dim); }
+.shd-done { margin: 0 0 6px; color: var(--shd-accent); }
+.shd-summary.shd-landed { border-color: var(--shd-bad); }
+.shd-summary.shd-missed { border-color: var(--shd-good); }
+.shd-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.shd-actions button {
+    min-height: 36px;
+    padding: 2px 12px;
+    border: 2px solid var(--shd-accent);
+    background: var(--shd-raised);
+    color: var(--shd-ink);
+    font: inherit;
+    cursor: pointer;
+}
+.shd-actions button:hover, .shd-actions button:focus-visible { background: var(--shd-accent); color: var(--shd-surface); outline: none; }
+.shd-leave { border-color: var(--shd-line) !important; }
+
+/* ---- Week mode ("Your week at that desk"): same frame and tokens ---- */
+.shd-week .shd-intro { margin: 0; padding: 8px; border: 2px solid var(--shd-line); background: var(--shd-surface); color: var(--shd-ink); }
+.shd-callcard { display: flex; flex-direction: column; gap: 4px; }
+.shd-day { margin: 0; color: var(--shd-accent); }
+.shd-options { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.shd-opt {
+    min-height: 36px;
+    padding: 2px 10px;
+    border: 2px solid var(--shd-line);
+    background: var(--shd-raised);
+    color: var(--shd-ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.shd-opt:hover, .shd-opt:focus-visible { border-color: var(--shd-accent); outline: none; }
+.shd-opt.shd-chosen { border-color: var(--shd-accent); background: var(--shd-surface); }
+.shd-stripwrap { display: flex; flex-direction: column; gap: 4px; padding: 4px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
+/* one short row of day chips (R1209 M1): the dock stays low so the call card's answers are not under it */
+.shd-strip { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.shd-tilecell { flex: 1 1 52px; min-width: 52px; max-width: 100%; }
+.shd-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 2px;
+    border: 2px solid var(--shd-line);
+    background: var(--shd-raised);
+    color: var(--shd-ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+/* the day over the pick, so five chips share one row down to a 360px screen; each stays whole, never split mid-word (R1209 m5).
+   The model caps a pick label at MAX_SHORT characters so it fits the narrowest chip. */
+.shd-tileday, .shd-tilecall { white-space: nowrap; overflow-wrap: normal; }
+/* a 360px screen (R1209 follow-up): six-letter picks (Paused, Locked) spilled 1-2px past the chip border. Under 380px a chip sizes to its label
+   (the spare width is shared out evenly) instead of a fixed 52px share, so the frame always wraps the word and the five stay in one row;
+   if five long picks ever need more than the row, the chips wrap whole to a second row. Same pixel font and 2px border, no scaling. */
+@media (max-width: 380px) {
+    .shd-tilecell { flex: 1 0 auto; min-width: 0; }
+}
+.shd-tile:hover, .shd-tile:focus-visible, .shd-tile.shd-selected { border-color: var(--shd-accent); outline: none; }
+.shd-tile:not(.shd-set) .shd-tilecall { color: var(--shd-dim); }
+.shd-tileday { color: var(--shd-accent); }
+.shd-dock { position: sticky; bottom: 0; z-index: 1; display: flex; flex-direction: column; gap: 4px; padding: 2px 0; background: var(--shd-surface); }
+/* the desk look's Send / Log off row stays in reach at the bottom of the frame (R1209 M1) */
+.shd-look .shd-actions, .shd-summary .shd-actions { position: sticky; bottom: 0; z-index: 1; padding: 4px 0; background: var(--shd-surface); }
+.shd-runrow { align-items: center; }
+.shd-week .shd-runhint { margin: 0; padding: 4px 8px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
+.shd-run:disabled { opacity: 0.5; cursor: default; border-color: var(--shd-line); }
+.shd-run:disabled:hover { background: var(--shd-raised); color: var(--shd-ink); }
+.shd-runhint { margin: 0; }
+.shd-results.shd-stale { opacity: 0.6; }
+.shd-sub { margin: 8px 0 4px; color: var(--shd-accent); }
+.shd-reply { margin-bottom: 2px; }
+.shd-replyday { color: var(--shd-dim); }
+/* slip days and held days look different (R1209 m6): a 2px bar and a text tag, colour plus words */
+.shd-reply { padding: 2px 0 2px 6px; border-left: 2px solid var(--shd-line); }
+.shd-replyslip { border-left-color: var(--shd-bad); background: var(--shd-raised); }
+.shd-replyheld { border-left-color: var(--shd-good); }
+.shd-replytag { display: inline-block; margin-right: 4px; padding: 0 4px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
+.shd-replyslip .shd-replytag { border-color: var(--shd-bad); color: var(--shd-bad); }
+.shd-replyheld .shd-replytag { border-color: var(--shd-good); color: var(--shd-good); }
+.shd-visit { margin: 0 0 6px; padding: 4px 8px; border: 2px solid var(--shd-line); background: var(--shd-raised); }
+.shd-visit.shd-got { border-color: var(--shd-bad); }
+.shd-visit.shd-held { border-color: var(--shd-good); }
+.shd-visittitle { margin: 0 0 2px; color: var(--shd-accent); }
+.shd-row { margin: 0 0 2px; overflow-wrap: anywhere; }
+.shd-state { color: var(--shd-dim); }
+.shd-row.shd-stopped .shd-state { color: var(--shd-good); }
+.shd-row.shd-open .shd-state { color: var(--shd-bad); }
+.shd-row.shd-passed .shd-state { color: var(--shd-accent); }
+.shd-still { margin: 0 0 4px 12px; color: var(--shd-dim); overflow-wrap: anywhere; }
+.shd-throughline { color: var(--shd-bad); }
+.shd-finds { margin: 0; padding: 0; list-style: none; }
+.shd-find { margin: 0 0 4px; overflow-wrap: anywhere; }
+.shd-find .shd-line { margin: 2px 0 0 18px; }
+.shd-find.shd-ticked .shd-tick { color: var(--shd-good); }
+.shd-near { color: var(--shd-dim); }
+.shd-point { color: var(--shd-ink); }

@@ -1,0 +1,63 @@
+{
+ "steps": [
+  {
+   "talk": "kofi"
+  },
+  {
+   "said": [
+    "not open yet"
+   ]
+  },
+  {
+   "set": {
+    "ca20_cafe_open": true
+   }
+  },
+  {
+   "talk": "kofi",
+   "reload": true,
+   "picks": [
+    "flat white",
+    "Tap the card",
+    "Which Wi-Fi",
+    "two BeanBarrow",
+    "That's all"
+   ]
+  },
+  {
+   "said": [
+    "Morning!",
+    "coming up",
+    "Mind, it's hot",
+    "never asks for a password",
+    "only got the one"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_ordered": true
+   }
+  },
+  {
+   "talk": "kofi",
+   "picks": [
+    "That's all"
+   ]
+  },
+  {
+   "notSaid": [
+    "Morning!"
+   ]
+  },
+  {
+   "choices": {
+    "lacks": [
+     "flat white"
+    ]
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

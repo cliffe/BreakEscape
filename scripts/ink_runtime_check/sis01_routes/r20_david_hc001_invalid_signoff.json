@@ -1,0 +1,56 @@
+{
+ "steps": [
+  {
+   "note": "David: HC-001 judged invalid with the rules reviewed, sign-off after the SIEM triage"
+  },
+  {
+   "set": {
+    "network_rules_reviewed": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "It doesn't hold",
+    "Does that mean",
+    "dual-homed",
+    "risk register",
+    "pump vendor",
+    "Understood"
+   ]
+  },
+  {
+   "expect": {
+    "hc001_verdict": "invalid"
+   }
+  },
+  {
+   "set": {
+    "siem_escalated": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "I need your clinical sign-off",
+    "other wards lose the EHR"
+   ]
+  },
+  {
+   "expect": {
+    "isolation_risk_accepted": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "How does the dual sign-off work",
+    "I'll come back"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

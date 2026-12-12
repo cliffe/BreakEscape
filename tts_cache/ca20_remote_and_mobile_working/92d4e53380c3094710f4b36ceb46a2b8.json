@@ -1,0 +1,14 @@
+{
+  "key": "92d4e53380c3094710f4b36ceb46a2b8",
+  "npc": "cafe_barista",
+  "text": "Right, what can I get you?",
+  "delivery": "warm, unhurried",
+  "voice": "Sadachbia",
+  "style": "BeanBarrow's owner and barista, in his 50s, warm and unhurried. Speak with a consistent West Yorkshire accent with a light Ghanaian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T21:05:49Z"
+}

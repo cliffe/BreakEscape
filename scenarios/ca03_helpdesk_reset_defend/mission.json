@@ -1,0 +1,27 @@
+{
+  "display_name": "Help desk password resets: spot it",
+  "playtest": "draft",
+  "description": "An awareness episode of about 9 minutes for anyone who answers a phone at work, on the defending side only. Sit in the service desk seat at Quayholt Insurance: three callers want a password reset or remote access, and a sign-in prompt turns up on your own phone. Each answer is explained, and ringing back when you're unsure is always fine and never marked down.",
+  "difficulty_level": 1,
+  "scoring": "completion",
+  "resultGlobal": "episode_e3_helpdesk_reset_defend_defend_percent",
+  "stage": "episode",
+  "secgen_scenario": null,
+  "collection": "training",
+  "ui_theme": "general",
+  "title_art": "title_art/ca03_helpdesk_reset.jpg",
+  "title_style": "ca",
+  "estimated_duration_minutes": 9,
+  "cybok": [
+    {
+      "ka": "HF",
+      "topic": "Human Factors",
+      "keywords": [
+        "Social engineering",
+        "Vishing",
+        "MFA fatigue",
+        "Security awareness"
+      ]
+    }
+  ]
+}

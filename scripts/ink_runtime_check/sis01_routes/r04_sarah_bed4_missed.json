@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "bed4_missed: Mr Ahmed dies, the start knot goes to the hub, Sarah reports it"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "patient_bed4_deceased": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "Who tells Mr Ahmed",
+    "What should I do first",
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "Mr Ahmed arrested",
+    "His consultant"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

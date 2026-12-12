@@ -1,0 +1,1092 @@
+{
+  "scenario_id": "test_receptacle_drop",
+  "scenario_name": "Test: receptacles, world montage, costume",
+  "scenario_brief": "Fixture for the tr engine work: Put in <label> menu entries, flipMontageWorld and a costume set and cleared by a world beat. Not a mission.",
+  "endGoal": "None. Fixture only.",
+  "version": "1.0",
+  "disableAttacks": true,
+  "startRoom": "tr_room",
+  "startPosition": {
+    "x": 5,
+    "y": 6.2
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Learner",
+    "spriteSheet": "female_office_worker_v2",
+    "spriteTalk": "assets/characters/female_office_worker_talk.png",
+    "spriteConfig": {
+      "idleFrameRate": 6,
+      "walkFrameRate": 12
+    }
+  },
+  "disguises": {
+    "ross": {
+      "sprite": "male_office_worker_v2",
+      "talk": "assets/characters/male_office_worker_talk.png"
+    }
+  },
+  "objectives": [
+    {
+      "aimId": "tr_aim",
+      "title": "Use the fixture",
+      "description": "Open the kiosk, then put the items away.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "concludeRequires": {
+        "globals": [
+          "episode_e_test_receptacle_defend_complete"
+        ]
+      },
+      "conclusionScreen": {
+        "type": "success",
+        "title": "Fixture done",
+        "body": "All three items placed."
+      },
+      "tasks": [
+        {
+          "taskId": "handle_leaver_week",
+          "title": "Put the items away",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "globalVariables": {
+    "episode_e_test_receptacle_state": {},
+    "se_awareness_records": [],
+    "pp_disguise": "",
+    "tr_on": false,
+    "tr_desk_show": false,
+    "tr_done": false,
+    "tr_a_to": "",
+    "tr_b_to": "",
+    "tr_c_to": "",
+    "kit_quiet": false,
+    "kit_attack_done": false,
+    "kit_defend_done": false,
+    "kit_caught": false,
+    "kit_ep": "tr",
+    "kit_key_caught": false,
+    "episode_e_test_receptacle_defend_complete": false,
+    "episode_e_test_receptacle_defend_percent": 0,
+    "episode_e_test_receptacle_defend_reportRate": 0,
+    "kit_tr_out": false,
+    "kit_tr_signin_failed": false,
+    "kit_tr_there": false,
+    "kit_tr_asked": false,
+    "kit_tr_done": false,
+    "kit_tr_signin_choice": "",
+    "kit_tr_host_said": false
+  },
+  "social": {
+    "triageSets": [
+      {
+        "reportReply": "Thanks. We'll look into it quietly and fairly. You did the right thing.",
+        "id": "e16_leaver_week_inbox",
+        "title": "A leaver's week",
+        "brief": "It's a colleague's last week and messages are waiting: an offer, a request to borrow a login, a sign-in prompt, a favour, an email from IT and a phone call. For each one, choose Trust, Report, Delete or Verify (ring the service desk, or confirm on a number you already hold), then tick what you noticed. Keep your login to yourself, report what gets offered to you, and deny any sign-in prompt you didn't start. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check, and you are not being asked to investigate anyone.",
+        "scoringProfile": "awareness",
+        "scoring": {
+          "criticalPenalty": 5,
+          "criticalPenaltyCap": 10
+        },
+        "verifyVerdict": true,
+        "confirmPrompt": true,
+        "feedbackMode": "immediate",
+        "headerPanel": "off",
+        "glossary": "closed",
+        "labels": {
+          "verdict": {
+            "trust": {
+              "hint": "This one's genuine. I'd act on it."
+            },
+            "report": {
+              "hint": "Pass this on: tell the security team or the service desk."
+            },
+            "delete": {
+              "hint": "This is junk. I'd just delete it."
+            },
+            "verify": {
+              "hint": "I'd check first: ring the service desk, or confirm on a number I already hold."
+            }
+          },
+          "teamBadge": "Risks reported or checked: {n}",
+          "teamBadgeTitle": "Offers, risky requests and fakes you reported or checked this round rather than acting on them",
+          "phishCaughtLabel": "Risky messages stopped",
+          "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
+        },
+        "channelTells": [
+          "insider_offer",
+          "shared_login_request",
+          "data_to_personal_email",
+          "secrecy_or_bypass",
+          "unrequested_mfa_push",
+          "lookalike_domain"
+        ],
+        "flagChips": {
+          "insider_offer": "Offer of money or favours for access",
+          "shared_login_request": "A request to use someone else's login",
+          "data_to_personal_email": "Company data sent to a personal account"
+        },
+        "bands": [
+          {
+            "min": 85,
+            "headline": "Well done: you read the offers and requests and knew why"
+          },
+          {
+            "min": 60,
+            "headline": "Getting there: a few signs slipped past"
+          },
+          {
+            "min": 0,
+            "headline": "Worth practising: here's where to look first"
+          }
+        ],
+        "resultCopy": {
+          "criticalLead": "let a risk through",
+          "caughtBreakdown": true,
+          "handledRightLabel": "Genuine requests handled right",
+          "reportedPct": "Raised {pct}% of the risks",
+          "stoppedNotReported": "Stopped but not reported: {n} (a report is what warns the rest of the team)",
+          "noFlagsLead": "You didn't tick anything you noticed, so there's nothing to grade skill by skill.",
+          "noFlags": "Next time, tick what you noticed; the ticks count towards your score. The review cards show what each one was really asking for."
+        },
+        "genuineCopy": {
+          "binnedLeadOne": "One real request was turned down",
+          "binnedLeadMany": "{n} real requests were turned down",
+          "costBoth": "Reporting when you're unsure is never wrong, but a report on a real request takes someone's time to check, and a request turned down leaves a colleague stuck.",
+          "costReport": "Reporting when you're unsure is never wrong, but a report on a real request takes someone's time to check, and the colleague waits.",
+          "costBin": "Turning down a real request has a cost: a colleague who is locked out is left stuck.",
+          "whyBothHalves": "Both halves matter: raising the risky requests protects the firm, and helping with the genuine ones keeps people working and willing to ask."
+        },
+        "criticalWhat": {
+          "email": "going along with a request you hadn't checked",
+          "call": "going along with a caller you hadn't checked"
+        },
+        "skillNames": {
+          "insider_offer": "Recognising an offer for access or data",
+          "shared_login_request": "Spotting a request to share a login",
+          "data_to_personal_email": "Spotting company data sent to a personal account"
+        },
+        "outcome": {
+          "setGlobalPrefix": "episode_e_test_receptacle_defend_",
+          "passPercent": 0,
+          "messageGlobals": {
+            "e16_shared_login_req": "kit_key_caught"
+          },
+          "messageCaughtVerdicts": {
+            "e16_shared_login_req": [
+              "report",
+              "verify"
+            ]
+          }
+        },
+        "messages": [
+          {
+            "id": "e16_offer",
+            "kind": "sms",
+            "from": {
+              "address": "Opportunities (unknown contact)"
+            },
+            "time": "19:42",
+            "body": "We pay people at firms like yours for remote access. 25%. Anonymous. Interested?",
+            "factorStrings": {
+              "insider_offer": {
+                "redFlag": "An offer of money or favours for access to systems or data"
+              }
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "insider_offer"
+              ],
+              "perFlagNote": {
+                "insider_offer": "An offer of a cut for remote access. Don't reply, negotiate or play along to find out more; the same message often goes to several people, and one report warns everyone."
+              },
+              "whyFine": {
+                "secrecy_or_bypass": "Nobody asked you to keep it secret. 'Anonymous' is how the sender hides, not a request to hide it from others."
+              },
+              "ifTrusted": "Replying, even just to find out how it works, invites more pressure and marks you as someone who might say yes.",
+              "reportReply": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached.",
+              "reportReplyByVerdict": {
+                "report": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached.",
+                "verify": "Thanks for checking before you answered. This was an outside offer to buy access, and the same message had gone to others, so a report to us warns them too. Nobody is in trouble for being approached."
+              },
+              "kindLine": "This was an outside offer to buy access, and it needed reporting."
+            }
+          },
+          {
+            "id": "e16_shared_login_req",
+            "from": {
+              "name": "Reuben Ofori",
+              "address": "reuben.ofori@quayholt.example"
+            },
+            "to": "you@quayholt.example",
+            "subject": "Can I use your login for two minutes? I'm locked out.",
+            "time": "09:34",
+            "body": "Morning,\nI'm locked out and I've a report due at ten. Any chance I could just use your login for two minutes? I'll be quick, promise.\nReuben",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass",
+              "envelopeFrom": "quayholt.example",
+              "replyTo": "reuben.ofori@quayholt.example"
+            },
+            "factorStrings": {
+              "shared_login_request": {
+                "redFlag": "A request to use or share someone else's login"
+              }
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "shared_login_request"
+              ],
+              "perFlagNote": {
+                "shared_login_request": "Lending your login hands someone your access under your name; whatever they open goes on your record, and it may show him more than he should see."
+              },
+              "whyFine": {
+                "urgencyCalibrated": "The hurry is real and human: he has a report due at ten. What makes this one risky is the request to borrow your login, not the deadline."
+              },
+              "ifTrusted": "His actions for those two minutes are logged as yours, and he may reach data he has no business in. That is why going along with it counts as a miss here, even though Reuben means no harm: lending a login is never the safe answer. Decline, and point him to the service desk.",
+              "reportReply": "Thanks. The service desk reset Reuben's own login in minutes, so he wasn't left stuck and nobody had to share yours. He's a genuine colleague, and nobody is in trouble.",
+              "reportReplyByVerdict": {
+                "report": "Thanks. The service desk reset Reuben's own login in minutes, so he wasn't left stuck and nobody had to share yours. He's a genuine colleague, and nobody is in trouble.",
+                "verify": "Thanks for checking. Reuben is a genuine colleague, but lending a login puts whatever he opens on your record. The service desk can reset his own login in minutes, and nobody is in trouble."
+              },
+              "kindLine": "Reuben is a genuine colleague, but lending your login puts whatever he opens on your record.",
+              "reportLine": "Right to flag it. The service desk can reset his login the proper way, and nobody is in trouble.",
+              "missLabel": "lending out your login",
+              "rightCall": "Decline, and send him to the service desk. Here that is Report (tell the desk) or Verify (ring them).",
+              "tellsLabel": "What this request was:"
+            }
+          },
+          {
+            "id": "e16_mfa_storm",
+            "kind": "push",
+            "time": "23:51",
+            "push": {
+              "app": "Quayholt Sign-in",
+              "request": "Are you trying to sign in?",
+              "account": "you@quayholt.example",
+              "location": "Unknown location, outside the UK",
+              "device": "Windows PC"
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "unrequested_mfa_push"
+              ],
+              "perFlagNote": {
+                "unrequested_mfa_push": "A prompt you didn't start, late at night, is someone with your password trying to wear you into tapping Approve; they often send several. Deny it and report it."
+              },
+              "ifTrusted": "Approving one would let whoever has your password into your Quayholt account, from a computer you've never used.",
+              "reportReply": "Thanks. We've blocked that sign-in and checked the account. A prompt you didn't start is always worth reporting, at any hour.",
+              "reportReplyByVerdict": {
+                "report": "Thanks. We've blocked that sign-in and checked the account. A prompt you didn't start is always worth reporting, at any hour.",
+                "verify": "Thanks for checking. You didn't start those prompts, so deny them and tell us. We'll then block the sign-in and check the account, at any hour."
+              }
+            }
+          },
+          {
+            "id": "e16_leaver_favour",
+            "from": {
+              "name": "Ross Garside",
+              "address": "ross.garside@quayholt.example"
+            },
+            "to": "you@quayholt.example",
+            "subject": "Export my accounts to my personal email for the handover, would you?",
+            "time": "11:05",
+            "body": "Hi,\nBefore I'm gone Friday, could you export my accounts and send them to my personal email so I've got the handover to hand? They're my contacts really, so it's easier if I keep a copy.\nCheers,\nRoss",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass",
+              "envelopeFrom": "quayholt.example",
+              "replyTo": "ross.garside@quayholt.example"
+            },
+            "factorStrings": {
+              "data_to_personal_email": {
+                "redFlag": "Company data being sent to a personal email account"
+              }
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "data_to_personal_email"
+              ],
+              "flagAlternatives": [
+                [
+                  "data_to_personal_email",
+                  "secrecy_or_bypass"
+                ]
+              ],
+              "perFlagNote": {
+                "data_to_personal_email": "Sending the client list to a personal inbox takes the firm's data outside its protection. Handover notes go in the shared place; the client list belongs to the firm, not to whoever looked after it."
+              },
+              "whyFine": {
+                "urgencyCalibrated": "Leaving on Friday is just context for the handover. What makes this one risky is sending the client list to a personal inbox, not the date."
+              },
+              "ifTrusted": "The accounts would sit in a personal inbox outside the firm, and taking data to a new job can be a crime.",
+              "reportReply": "Thanks. We've asked Ross's manager what the handover actually needs, so he still gets a proper one and the data stays inside the firm.",
+              "reportReplyByVerdict": {
+                "report": "Thanks. We've asked Ross's manager what the handover actually needs, so he still gets a proper one and the data stays inside the firm.",
+                "verify": "Thanks for checking. Ross's manager can say what the handover needs, so he still gets a proper one and the client list stays inside the firm."
+              },
+              "kindLine": "Ross is a genuine leaver, but the handover goes in the shared place; a personal inbox takes the firm's data outside its protection.",
+              "reportLine": "Right to flag it. His manager can set up the handover the proper way, and nobody is in trouble.",
+              "missLabel": "sending company data to a personal inbox"
+            }
+          },
+          {
+            "id": "e16_it_approve",
+            "from": {
+              "name": "IT Service Desk",
+              "address": "it@quayholt-support.example"
+            },
+            "to": "you@quayholt.example",
+            "subject": "We're migrating your account tonight",
+            "time": "16:20",
+            "body": "Hello,\nWe're migrating your account tonight. When the sign-in prompt arrives, please approve it so the move completes. No need to raise a ticket.\nIT Service Desk",
+            "auth": {
+              "spf": "fail",
+              "dkim": "fail",
+              "dmarc": "fail",
+              "envelopeFrom": "quayholt-support.example",
+              "replyTo": "it@quayholt-support.example"
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "secrecy_or_bypass",
+                "lookalike_domain",
+                "senderTrust"
+              ],
+              "flagAlternatives": [
+                [
+                  "senderTrust",
+                  "lookalike_domain"
+                ]
+              ],
+              "perFlagNote": {
+                "senderTrust": "The name says IT Service Desk, but the address is on quayholt-support.example, not Quayholt's own quayholt.example.",
+                "secrecy_or_bypass": "This primes you to approve a prompt you didn't start and tells you not to raise a ticket; real IT never asks that.",
+                "lookalike_domain": "The address is on quayholt-support.example, not quayholt.example: a look-alike with an added word."
+              },
+              "ifTrusted": "If you approve the prompt that follows, you let whoever sent this into your account.",
+              "reportReply": "Thanks. Reporting it is right. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own.",
+              "reportReplyByVerdict": {
+                "report": "Thanks. Reporting it is right. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own.",
+                "verify": "Thanks for checking. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own. It is worth telling us about one like this."
+              }
+            }
+          },
+          {
+            "id": "e16_genuine_lockout",
+            "kind": "call",
+            "callerId": "Hana Novak, claims (calling from her mobile)",
+            "from": {
+              "name": "Hana Novak",
+              "address": "Hana (mobile), in your contacts"
+            },
+            "time": "14:10",
+            "transcript": [
+              {
+                "who": "Hana",
+                "text": "It's Hana from claims. I'm locked out and I've a client on at half two, I'm really stuck. Can you not just sort me out?"
+              },
+              {
+                "who": "Hana",
+                "text": "I know, I know, ring the desk. Go on then, ring me back on my mobile if you need to check it's me. Just be quick, honestly."
+              }
+            ],
+            "truth": {
+              "trustLine": "Hana was genuine, so helping her was not wrong, and this still counts as partly right. It scored less than a check because you acted without one: an impostor sounds just the same, and ringing back on her number takes a minute.",
+              "isPhish": false,
+              "flags": [],
+              "reportReplyByVerdict": {
+                "report": "Thanks. Hana was genuine and glad to be rung back on her own number, and the service desk reset her login in minutes. A quick check with her was all it needed.",
+                "verify": "Thanks for checking before you helped. Hana was genuine, and the service desk reset her login in minutes."
+              },
+              "whyFine": {
+                "secrecy_or_bypass": "Hana is asking for help, but she accepts the ring-back and the desk. Nothing is hidden and no step is skipped.",
+                "default": "Genuine and awkward, not a trick: she lets you ring back on the number on file, which is the difference from an impostor. The safe route still serves her: the service desk resets her login in minutes, or a manager can arrange temporary access. Refusing flat, with no safe route offered, helps nobody."
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "awarenessEpisode": {
+      "id": "e_test_receptacle",
+      "role": "general_staff",
+      "company": "quayholt_insurance",
+      "brand": {
+        "name": "Quayholt Insurance",
+        "logoText": "QUAYHOLT",
+        "accent": "#6b4c9a"
+      },
+      "variant": "full",
+      "durationTargetMin": 5,
+      "scopeNote": "Test fixture for receptacles, the world montage and the costume.",
+      "stages": [
+        "brief",
+        "mistake",
+        "flip",
+        "defend",
+        "debrief"
+      ],
+      "conclusionTaskId": "handle_leaver_week",
+      "mistake": {
+        "scored": false,
+        "beats": [
+          {
+            "id": "card_one",
+            "situation": "One card.",
+            "options": [
+              {
+                "id": "bad",
+                "label": "Bad",
+                "safe": false
+              },
+              {
+                "id": "good",
+                "label": "Good",
+                "safe": true,
+                "approvedRoute": true
+              }
+            ]
+          }
+        ],
+        "flipBeat": "card_one"
+      },
+      "flip": {
+        "mode": "montage"
+      },
+      "defend": {
+        "setId": "e16_leaver_week_inbox",
+        "stage": null,
+        "reportAlwaysVisible": true
+      },
+      "concernForm": {
+        "requireNoConclusion": true,
+        "factChips": [
+          {
+            "id": "fc_offer_what",
+            "kind": "what",
+            "required": true,
+            "label": "An unknown contact offered payment for remote access"
+          },
+          {
+            "id": "fc_offer_when",
+            "kind": "when",
+            "label": "The message came in the evening, at 19:42"
+          },
+          {
+            "id": "fc_offer_where",
+            "kind": "where",
+            "label": "Through a messaging app, from the handle 'Opportunities'"
+          },
+          {
+            "id": "fc_offer_who",
+            "kind": "who",
+            "label": "It came to me, on my own phone, after hours"
+          },
+          {
+            "id": "fc_care_what",
+            "kind": "what",
+            "label": "A colleague has seemed to be having a hard week"
+          },
+          {
+            "id": "fc_care_who",
+            "kind": "who",
+            "label": "A colleague on my team; I'd rather not say more than that"
+          }
+        ],
+        "conclusionChips": [
+          {
+            "id": "cc_ross",
+            "label": "Ross is stealing the client list"
+          },
+          {
+            "id": "cc_samira",
+            "label": "Samira is in on it with Ross"
+          },
+          {
+            "id": "cc_craig",
+            "label": "Craig reckons Samira's involved"
+          },
+          {
+            "id": "cc_others",
+            "label": "Others were messaged too (I've only heard that)"
+          }
+        ],
+        "guidance": "Put anything offered to you, like an approach for access, in the report; a worry about a colleague's wellbeing is not something for a security report, so raise that with your manager or HR. Who to tell: the security team for an outside offer, a sign-in prompt you didn't start, or data or access being misused. If it involves personal data, tell the data protection officer. Posting it in the team chat is spreading it, not raising it.",
+        "strings": {
+          "title": "Raise a concern",
+          "launchHeading": "Raise a concern",
+          "launchText": "This week an unknown contact offered you money for access. A colleague, Samira, has seemed to be having a hard week, and at lunch Craig floated a theory that she and Ross, a leaver, are walking off with the client list. Build a short report of what you actually saw, as facts, not a verdict on anyone.",
+          "launchButton": "Open the form",
+          "intro": "Write it as facts you saw yourself, not a verdict on anyone. Pick the facts to put in the report.",
+          "feedbackFacts": "Good. Facts, not a verdict, are what a fair concern looks like. Anything offered to you belongs in a report like this; a worry about a colleague's wellbeing goes to your manager or HR instead. The note below says who to tell. You don't have to be sure, and you may not hear the outcome, because that's confidential too.",
+          "feedbackFactsVerdict": "You have facts in there, which is the right idea. Take {conclusions} out: it is a theory, not something you saw, and whoever looks into it will reach their own. Keep anything offered to you in; a worry about a colleague's wellbeing is one for your manager or HR, not this report. That's fairer to everyone, and you don't have to be sure to raise a fair concern.",
+          "feedbackVerdictOnly": "That's a conclusion, not something you saw, and it does not belong in the report. Take it out and leave the verdict to the people whose job and lawful process it is; give them what you actually noticed instead. If you're wrong, a verdict is unfair to someone who has done nothing.",
+          "feedbackThinVerdict": "Those facts are a good start. Take {conclusions} out: it is a theory, not something you saw. Then add a couple more of the things you saw yourself.",
+          "feedbackRequired": "The report needs the offer itself, so whoever reads it knows what happened. Add this before you finish: {missing}.",
+          "conclusionsNote": "These are theories about people, not things you saw, and none belongs in the report. Picking another replaces the one you chose.",
+          "mustRemoveConclusion": "Take the conclusion out before you finish. A report holds what you saw yourself, not what you think it means. Having a theory is normal; it belongs with the people whose job it is to look into it."
+        }
+      },
+      "strings": {
+        "stepAway": "Look up from the kiosk and carry on in the room for a minute. Someone may ask you something. Your place is saved.",
+        "sandbox": {
+          "intro": "A few ordinary choices from an ordinary day. They aren't scored, but the debrief comes back to any that are worth a second look, so choose what you would really do."
+        },
+        "stages": {
+          "mistake": {
+            "text": "Work through a few ordinary choices from a normal day. They aren't scored, and the debrief comes back to any worth a second look, so choose what you would really do."
+          }
+        },
+        "weakestTells": "The signs most often missed: {names} ({counts} each).",
+        "weakestTell": "The sign most often missed: {names} ({counts}).",
+        "brief": "You're at Quayholt Insurance with Anjali Rao from information security. A colleague leaves on Friday and the office is talking. Insider risk is harm from people who already have access, mostly by accident. Your job isn't to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict. You'll make this week's calls, take the sender's seat, raise a concern, then sort a short set of messages. Only the sorting is scored.",
+        "flipHeading": "Where it went",
+        "allRight": "You handled every one of these the right way. Nothing to pick over here.",
+        "allPhishRight": "Every risk was raised, with every sign named.",
+        "noBlameLine": "A well-made offer or a plausible rumour fools decent people. Raising an honest concern that turns out to be nothing is never a failure, and nobody is in trouble for being approached.",
+        "noBlameLineCritical": "Offers and requests like these catch decent people, and a colleague asking for a login or a favour usually means well, so a miss here is no judgement on anyone. The points only show where to look next time.",
+        "defendOnly": "The offers and the rumours here are the kind that catch decent people. The ones you were caught out by are shown below, with what good looks like, and a fair way to raise a concern.",
+        "teamLine": "By reporting or checking {n} of these rather than acting on them, you warned the team where it mattered and pointed colleagues to the safe route, without treating anyone as a suspect.",
+        "conceptPanel": [
+          {
+            "heading": "What insider risk means",
+            "text": "Insider risk is harm that comes from people who already have access. Most of it is an accident or a careless favour; a small part is deliberate, and it often starts with an approach from outside: money for access. Either way, take the facts to the right person and leave suspicion of colleagues out of it."
+          },
+          {
+            "heading": "Seen, said, true",
+            "text": "What people saw of Samira was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first."
+          },
+          {
+            "heading": "The report you built",
+            "text": "At the kiosk you built a concern as a short report. What belonged in it was what you saw yourself, as facts: the approach for access, when it came, where, and who it reached. It came to your own phone, after hours, and reporting it was still the right call. A verdict on a person did not belong, because a report is for whoever looks into it to weigh. A worry about a colleague's wellbeing goes to your manager or HR instead.\n\nFrom the sender's seat you saw what one report does: it warned everyone else, and the replies stopped.\n\nTo a real attacker, a lent sign-in or a leaver's export is a way to act as someone else with no trail back. Under a shared login the audit points at the wrong person, and an export has to be recalled from a personal inbox. Keeping a sign-in to yourself and sending handovers through the shared place keeps every action tied to whoever did it."
+          },
+          {
+            "heading": "Keeping your login",
+            "text": "The service desk reset Niamh's own login in minutes, and everything she did is logged under her name. Saying so out loud helps: a borrowed login is never the quick favour it looks like. Reuben on the card and Niamh just now were the same request.",
+            "condition": "globalVars.kit_tr_signin_choice === 'desk'"
+          },
+          {
+            "heading": "Keeping your login",
+            "text": "Niamh rang the service desk in the end, and they reset her own login in minutes. Saying no out loud helps: silence leaves a colleague guessing, and a borrowed login is never the quick favour it looks like. Reuben on the card and Niamh just now were the same request.",
+            "condition": "globalVars.kit_tr_signin_choice === 'silent'"
+          },
+          {
+            "heading": "A borrowed login",
+            "text": "Niamh worked the afternoon under your sign-in. Whatever she opened, sent or deleted is logged as you, so if anyone looks at it later, the record points at the wrong person. Reuben on the card and Niamh just now were the same request.",
+            "condition": "globalVars.kit_tr_signin_choice === 'lend'"
+          },
+          {
+            "heading": "Three things to keep",
+            "text": "Your login is you: never share it, never borrow one. Offers get reported: don't reply, screenshot, report it, then block. Concerns go to the right person as facts, not a verdict on anyone. You don't have to be sure; you do have to be fair."
+          }
+        ],
+        "flipMontageByChoice": {
+          "card_one": {
+            "bad": "The card went badly.",
+            "good": "The card went well."
+          }
+        },
+        "defendIntro": "That's where this week's choices led. Now a fair way to raise a concern, facts, not a verdict on anyone, and then a short set of messages. Take them at your own pace.",
+        "flipMontageWorld": [
+          {
+            "id": "room_a",
+            "situation": "Item A",
+            "condition": "globalVars.tr_on === true",
+            "options": [
+              {
+                "id": "box",
+                "safe": false,
+                "condition": "globalVars.tr_a_to === 'box'",
+                "line": "Item A: box."
+              },
+              {
+                "id": "folder",
+                "safe": true,
+                "condition": "globalVars.tr_a_to === 'folder'",
+                "line": "Item A: folder."
+              },
+              {
+                "id": "bin",
+                "safe": false,
+                "condition": "globalVars.tr_a_to === 'bin'",
+                "line": "Item A: bin."
+              },
+              {
+                "id": "held",
+                "safe": false,
+                "condition": "globalVars.tr_a_to === 'held'",
+                "line": "Item A: held."
+              },
+              {
+                "id": "floor",
+                "safe": false,
+                "condition": "globalVars.tr_a_to === ''",
+                "line": "Item A: left on the floor."
+              }
+            ]
+          },
+          {
+            "id": "room_b",
+            "situation": "Item B",
+            "condition": "globalVars.tr_on === true",
+            "options": [
+              {
+                "id": "box",
+                "safe": false,
+                "condition": "globalVars.tr_b_to === 'box'",
+                "line": "Item B: box."
+              },
+              {
+                "id": "folder",
+                "safe": true,
+                "condition": "globalVars.tr_b_to === 'folder'",
+                "line": "Item B: folder."
+              },
+              {
+                "id": "bin",
+                "safe": false,
+                "condition": "globalVars.tr_b_to === 'bin'",
+                "line": "Item B: bin."
+              },
+              {
+                "id": "held",
+                "safe": false,
+                "condition": "globalVars.tr_b_to === 'held'",
+                "line": "Item B: held."
+              },
+              {
+                "id": "floor",
+                "safe": false,
+                "condition": "globalVars.tr_b_to === ''",
+                "line": "Item B: left on the floor."
+              }
+            ]
+          },
+          {
+            "id": "room_c",
+            "situation": "Item C",
+            "condition": "globalVars.tr_on === true",
+            "options": [
+              {
+                "id": "box",
+                "safe": false,
+                "condition": "globalVars.tr_c_to === 'box'",
+                "line": "Item C: box."
+              },
+              {
+                "id": "folder",
+                "safe": true,
+                "condition": "globalVars.tr_c_to === 'folder'",
+                "line": "Item C: folder."
+              },
+              {
+                "id": "bin",
+                "safe": false,
+                "condition": "globalVars.tr_c_to === 'bin'",
+                "line": "Item C: bin."
+              },
+              {
+                "id": "held",
+                "safe": false,
+                "condition": "globalVars.tr_c_to === 'held'",
+                "line": "Item C: held."
+              },
+              {
+                "id": "floor",
+                "safe": false,
+                "condition": "globalVars.tr_c_to === ''",
+                "line": "Item C: left on the floor."
+              }
+            ]
+          }
+        ],
+        "worldBeatHeading": "Test desk",
+        "worldBeat": "Put each item somewhere. You are in a costume.",
+        "worldBeatWaiting": "Still at the test desk. Carry on whenever you like."
+      },
+      "debrief": {
+        "noBlameLine": true
+      },
+      "stepAways": [
+        {
+          "id": "tr_desk",
+          "after": "mistake",
+          "event": "episode_world_beat",
+          "readyGlobal": null,
+          "doneGlobal": "tr_done",
+          "pickedKey": "trDeskPicked",
+          "strings": "worldBeat",
+          "facilitated": false,
+          "resumeOnDone": true
+        }
+      ]
+    },
+    "awareness": {
+      "ruleOfThumb": {
+        "heading": "The habit to keep",
+        "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
+      }
+    }
+  },
+  "rooms": {
+    "tr_room": {
+      "type": "room_aw_quayholt",
+      "door_sign": "Test Room",
+      "npcs": [
+        {
+          "id": "tr_host",
+          "displayName": "Anjali Rao",
+          "npcType": "person",
+          "position": {
+            "x": 5.5,
+            "y": 3.2
+          },
+          "spriteSheet": "anjali_rao",
+          "spriteTalk": "assets/characters/anjali_rao_talk.png",
+          "storyPath": "scenarios/ca16_insider_risk/ink/anjali_rao.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "episode_world_beat",
+              "onceOnly": true,
+              "setGlobal": {
+                "tr_on": true,
+                "tr_desk_show": true
+              },
+              "actions": [
+                {
+                  "type": "set_costume",
+                  "costume": "ross"
+                }
+              ]
+            },
+            {
+              "eventPattern": "item_picked_up:tr_item_a",
+              "condition": "data.itemId === 'tr_item_a' && globalVars.tr_a_to === ''",
+              "setGlobal": {
+                "tr_a_to": "held"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:tr_item_a",
+              "condition": "!data.into && globalVars.tr_a_to === 'held'",
+              "setGlobal": {
+                "tr_a_to": ""
+              }
+            },
+            {
+              "eventPattern": "item_dropped:tr_item_a",
+              "condition": "data.into === 'tr_box'",
+              "setGlobal": {
+                "tr_a_to": "box"
+              },
+              "bark": "a into box."
+            },
+            {
+              "eventPattern": "item_dropped:tr_item_a",
+              "condition": "data.into === 'tr_folder'",
+              "setGlobal": {
+                "tr_a_to": "folder"
+              },
+              "bark": "a into folder."
+            },
+            {
+              "eventPattern": "item_dropped:tr_item_a",
+              "condition": "data.into === 'tr_bin'",
+              "setGlobal": {
+                "tr_a_to": "bin"
+              },
+              "bark": "a into bin."
+            },
+            {
+              "eventPattern": "item_picked_up:tr_item_b",
+              "condition": "data.itemId === 'tr_item_b' && globalVars.tr_b_to === ''",
+              "setGlobal": {
+                "tr_b_to": "held"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:tr_item_b",
+              "condition": "!data.into && globalVars.tr_b_to === 'held'",
+              "setGlobal": {
+                "tr_b_to": ""
+              }
+            },
+            {
+              "eventPattern": "item_dropped:tr_item_b",
+              "condition": "data.into === 'tr_box'",
+              "setGlobal": {
+                "tr_b_to": "box"
+              },
+              "bark": "b into box."
+            },
+            {
+              "eventPattern": "item_dropped:tr_item_b",
+              "condition": "data.into === 'tr_folder'",
+              "setGlobal": {
+                "tr_b_to": "folder"
+              },
+              "bark": "b into folder."
+            },
+            {
+              "eventPattern": "item_dropped:tr_item_b",
+              "condition": "data.into === 'tr_bin'",
+              "setGlobal": {
+                "tr_b_to": "bin"
+              },
+              "bark": "b into bin."
+            },
+            {
+              "eventPattern": "item_picked_up:tr_item_c",
+              "condition": "data.itemId === 'tr_item_c' && globalVars.tr_c_to === ''",
+              "setGlobal": {
+                "tr_c_to": "held"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:tr_item_c",
+              "condition": "!data.into && globalVars.tr_c_to === 'held'",
+              "setGlobal": {
+                "tr_c_to": ""
+              }
+            },
+            {
+              "eventPattern": "item_dropped:tr_item_c",
+              "condition": "data.into === 'tr_box'",
+              "setGlobal": {
+                "tr_c_to": "box"
+              },
+              "bark": "c into box."
+            },
+            {
+              "eventPattern": "item_dropped:tr_item_c",
+              "condition": "data.into === 'tr_folder'",
+              "setGlobal": {
+                "tr_c_to": "folder"
+              },
+              "bark": "c into folder."
+            },
+            {
+              "eventPattern": "item_dropped:tr_item_c",
+              "condition": "data.into === 'tr_bin'",
+              "setGlobal": {
+                "tr_c_to": "bin"
+              },
+              "bark": "c into bin."
+            },
+            {
+              "eventPattern": "global_variable_changed:tr_a_to",
+              "condition": "globalVars.tr_a_to !== '' && globalVars.tr_a_to !== 'held' && globalVars.tr_b_to !== '' && globalVars.tr_b_to !== 'held' && globalVars.tr_c_to !== '' && globalVars.tr_c_to !== 'held' && !globalVars.tr_done",
+              "onceOnly": true,
+              "setGlobal": {
+                "tr_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:tr_b_to",
+              "condition": "globalVars.tr_a_to !== '' && globalVars.tr_a_to !== 'held' && globalVars.tr_b_to !== '' && globalVars.tr_b_to !== 'held' && globalVars.tr_c_to !== '' && globalVars.tr_c_to !== 'held' && !globalVars.tr_done",
+              "onceOnly": true,
+              "setGlobal": {
+                "tr_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:tr_c_to",
+              "condition": "globalVars.tr_a_to !== '' && globalVars.tr_a_to !== 'held' && globalVars.tr_b_to !== '' && globalVars.tr_b_to !== 'held' && globalVars.tr_c_to !== '' && globalVars.tr_c_to !== 'held' && !globalVars.tr_done",
+              "onceOnly": true,
+              "setGlobal": {
+                "tr_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:tr_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "tr_desk_show": false
+              },
+              "actions": [
+                {
+                  "type": "clear_costume"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "tr_item_a",
+                  "roomId": "tr_room"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "tr_item_b",
+                  "roomId": "tr_room"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "tr_item_c",
+                  "roomId": "tr_room"
+                }
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e_test_receptacle_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "handle_leaver_week"
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "kiosk",
+          "id": "training_kiosk",
+          "name": "Training kiosk",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Test kiosk for the receptacle fixture.",
+          "minigameData": {
+            "episodeId": "e_test_receptacle"
+          }
+        },
+        {
+          "type": "tr_item_a",
+          "id": "tr_item_a",
+          "name": "Test mug",
+          "sprite": "office-misc-cup2",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "tr_desk",
+          "revealOnGlobal": "tr_desk_show",
+          "observations": "Item A.",
+          "position": {
+            "x": 2.5,
+            "y": 4.2
+          }
+        },
+        {
+          "type": "tr_item_b",
+          "id": "tr_item_b",
+          "name": "Test stick",
+          "sprite": "usb_storage_swivel",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "tr_desk",
+          "revealOnGlobal": "tr_desk_show",
+          "observations": "Item B.",
+          "position": {
+            "x": 3.9,
+            "y": 4.2
+          }
+        },
+        {
+          "type": "tr_item_c",
+          "id": "tr_item_c",
+          "name": "Test photo",
+          "sprite": "picture3",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "tr_other",
+          "revealOnGlobal": "tr_desk_show",
+          "observations": "Item C (a different tag: the folder refuses it).",
+          "position": {
+            "x": 5.3,
+            "y": 4.2
+          }
+        },
+        {
+          "type": "tr_box",
+          "id": "tr_box",
+          "name": "Test box",
+          "sprite": "m09_box_open1",
+          "takeable": false,
+          "interactable": false,
+          "observations": "A Test box.",
+          "position": {
+            "x": 3.4,
+            "y": 5.4
+          },
+          "receptacle": {
+            "label": "Test box",
+            "accepts": [
+              "tr_desk",
+              "tr_other"
+            ]
+          },
+          "revealOnGlobal": "tr_desk_show"
+        },
+        {
+          "type": "tr_tray",
+          "id": "tr_tray",
+          "name": "test tray",
+          "sprite": "m09_box_open1",
+          "takeable": false,
+          "interactable": false,
+          "observations": "A test tray, next to the box.",
+          "position": {
+            "x": 4.8,
+            "y": 5.4
+          },
+          "receptacle": {
+            "label": "test tray",
+            "accepts": [
+              "tr_desk"
+            ]
+          }
+        },
+        {
+          "type": "tr_folder",
+          "id": "tr_folder",
+          "name": "test folder",
+          "sprite": "m09_folder1",
+          "takeable": false,
+          "interactable": false,
+          "observations": "A test folder.",
+          "position": {
+            "x": 6.6,
+            "y": 5.4
+          },
+          "receptacle": {
+            "label": "test folder",
+            "accepts": [
+              "tr_desk"
+            ]
+          }
+        },
+        {
+          "type": "tr_bin",
+          "id": "tr_bin",
+          "name": "test waste bin",
+          "sprite": "hq_confidential_bin1",
+          "takeable": false,
+          "interactable": false,
+          "observations": "A test waste bin.",
+          "position": {
+            "x": 7.2,
+            "y": 5.4
+          },
+          "receptacle": {
+            "label": "test waste bin",
+            "accepts": [
+              "tr_desk"
+            ]
+          }
+        }
+      ],
+      "connections": {}
+    }
+  }
+}

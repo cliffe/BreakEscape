@@ -1,0 +1,196 @@
+module BreakEscape
+  # Earned facts (S7, feature A21): the intel fact ids the server knows the player has earned, for
+  # the offline cracker. The browser never sends a fact it holds; it sends the ids it wants to try
+  # and the server checks them against this set (docs/agents/ops_core_build/S7_BUILD_BRIEF.md, 4).
+  #
+  # player_state key (in Game::ACCESS_STATE_DEFAULTS):
+  #   earnedFacts [factId, ...] written in two places only: add_inventory_item!(item, fact_source: true)
+  #   and stamp_earned_facts!. Server-written only, at most 64 ids, never in a sync body or any answer.
+  #
+  # earned_fact_ids is the union of that list, the revealsFacts of the scenario's start items, and
+  # the fact of every feed post the server has served.
+  module EarnedFacts
+    extend ActiveSupport::Concern
+
+    EARNED_FACTS_CAP = 64
+    FEED_FACT_PREFIX = 'se_intel_'.freeze
+
+    # Sorted, unique fact ids the player has earned. Reads only; a pre-S7 state with no keys is empty.
+    def earned_fact_ids
+      ids = Array(player_state['earnedFacts']).grep(String)
+      start_ids = start_item_fact_ids
+      feed = served_feed_fact_ids
+      # P10-S1 (deduction plan §5.14): in a case a cell is earned only through the record's `earned`
+      # (fade-checked), so a post served after its cell faded does not count; `earned` joins the union
+      # and stays outside EARNED_FACTS_CAP. Without a case the record never exists and nothing changes.
+      if deduction_case?
+        cells = deduction_cell_ids
+        feed -= cells unless cells.empty?
+        start_ids -= cells # m8: a start item never earns a cell; only the record's `earned` does
+        ids.concat(deduction_earned_cells)
+      end
+      ids.concat(start_ids)
+      ids.concat(feed)
+      ids.reject(&:empty?).uniq.sort
+    end
+
+    # Adds the ids that name a social.intelFacts entry, up to the cap of 64. Called from inside a
+    # caller's own save (a flag reward the server has just accepted), so it does NOT save: the
+    # caller's save! writes the state. Returns the ids newly added.
+    def stamp_earned_facts!(ids)
+      known = known_intel_fact_ids
+      # P10-S1: in a case, cell ids go to earn_cells! (fade check, the record's `earned`, outside the
+      # cap) and never onto earnedFacts
+      earned_cells = []
+      if deduction_case?
+        cells = deduction_cell_ids
+        cell_ids, ids = Array(ids).partition { |id| cells.include?(id.to_s) }
+        earned_cells = earn_cells!(cell_ids.map(&:to_s))
+      end
+      held = player_state['earnedFacts'] = Array(player_state['earnedFacts']).grep(String)
+      added = []
+      Array(ids).each do |id|
+        break if held.length >= EARNED_FACTS_CAP
+
+        id = id.to_s
+        next if id.empty? || held.include?(id) || !known.include?(id)
+
+        held << id
+        added << id
+      end
+      earned_cells + added
+    end
+
+    # S7 review R1-S1: deletes from the bootstrap's social.intelFacts every fact that an item's
+    # revealsFacts or a flag reward's grant_fact can award and that the player has not earned, as
+    # withhold_feed_facts! does for feed facts. An earned fact keeps its entry, so a reload still
+    # has its text. The block itself stays (an object), never deleted.
+    def withhold_unearned_facts!(filtered)
+      social = filtered['social']
+      return unless social.is_a?(Hash) && social['intelFacts'].is_a?(Hash)
+
+      social['intelFacts'].each_value { |e| BreakEscape::DeductionRoutes.strip_debrief_text!(e) }
+      earned = earned_fact_ids
+      (award_source_fact_ids - earned).each { |f| social['intelFacts'].delete(f) }
+      # Personal quests slice 3 (M1): a dealt hearsay card's fact carries the dealt side in its text, label and clue, so it
+      # ships only once earned (ink #grant_fact), like a cell. Without roleSets nothing changes (the lodge's facts stay).
+      (dealt_hearsay_fact_ids - earned).each { |f| social['intelFacts'].delete(f) }
+    end
+
+    # The author-note-free entries (id => entry) of the given fact ids that the player has earned,
+    # for the answer that earns them (an inventory add, a flag submission): the browser reads the
+    # entry's label and text from social.intelFacts, which the bootstrap no longer holds for them.
+    def earned_fact_entries(ids)
+      facts = scenario_data.is_a?(Hash) ? scenario_data.dig('social', 'intelFacts') : nil
+      return {} unless facts.is_a?(Hash)
+
+      held = earned_fact_ids
+      Array(ids).grep(String).uniq.each_with_object({}) do |id, out|
+        next unless held.include?(id) && facts[id].is_a?(Hash)
+
+        entry = facts[id].deep_dup
+        BreakEscape::AuthorNotes.strip_notes!(entry, BreakEscape::ScenarioSchema.at('#/definitions/socialIntelFact'))
+        BreakEscape::DeductionRoutes.strip_debrief_text!(entry)
+        out[id] = entry
+      end
+    end
+
+    private
+
+    # The ids of the hearsay cards of a dealt case (roleSets). Empty for every other scenario.
+    def dealt_hearsay_fact_ids
+      rs = scenario_data.is_a?(Hash) ? BreakEscape::DeductionDealer.role_sets_hash(scenario_data) : nil
+      return [] unless rs && rs['hearsay'].is_a?(Array)
+
+      rs['hearsay'].filter_map { |c| c['id'] if c.is_a?(Hash) && c['id'].is_a?(String) }
+    end
+
+    # Every fact id named by any revealsFacts or by a flagRewards grant_fact (or, in a case, grant_facts), anywhere in the
+    # scenario (rooms, NPC holdings, stations, containers, start items).
+    def award_source_fact_ids
+      ids = Set.new
+      cased = deduction_case?
+      walk = lambda do |node, key|
+        case node
+        when Hash
+          if key == 'flagRewards' # the hash form { "<flag>": { type: grant_fact, ... } }
+            node.each_value { |r| flag_reward_fact_ids(r, cased).each { |f| ids << f } }
+          end
+          node.each { |k, v| walk.call(v, k) }
+        when Array
+          if key == 'revealsFacts'
+            node.each { |f| ids << f if f.is_a?(String) && !f.empty? }
+          elsif key == 'flagRewards'
+            node.each { |r| flag_reward_fact_ids(r, cased).each { |f| ids << f } }
+          end
+          node.each { |v| walk.call(v, key) }
+        end
+      end
+      walk.call(scenario_data.except('social'), nil) if scenario_data.is_a?(Hash)
+      ids.to_a
+    end
+
+    # The fact ids one flagRewards entry awards: a grant_fact's fact, and in a deduction case (EQ13) a
+    # grant_facts' facts too (process_flag_rewards earns those only in a case; §4.10 invariant 6).
+    def flag_reward_fact_ids(reward, cased)
+      return [] unless reward.is_a?(Hash)
+      return [reward['fact']] if reward['type'] == 'grant_fact' && reward['fact'].is_a?(String)
+      return Array(reward['facts']).grep(String) if cased && reward['type'] == 'grant_facts'
+
+      []
+    end
+
+    # The stamp add_inventory_item!(item, fact_source: true) uses. Reads the STORED copy
+    # (item['scenarioData'] || item), never a definition looked up by id. Never for a notepad or a
+    # decor cup (client-built types). Does not save: add_inventory_item! saves right after.
+    def stamp_item_facts!(item)
+      return [] unless item.is_a?(Hash)
+
+      data = item['scenarioData'].is_a?(Hash) ? item['scenarioData'] : item
+      return [] if BreakEscape::DeclaredGrants::ALWAYS_ALLOWED.include?(data['type'].to_s)
+      return [] if BreakEscape::DeclaredGrants::DECOR_CUPS.include?(data['type'].to_s)
+
+      facts = data['revealsFacts']
+      return [] unless facts.is_a?(Array)
+
+      stamp_earned_facts!(facts.grep(String))
+    end
+
+    def known_intel_fact_ids
+      facts = scenario_data.is_a?(Hash) ? scenario_data.dig('social', 'intelFacts') : nil
+      facts.is_a?(Hash) ? facts.keys.map(&:to_s) : []
+    end
+
+    # The revealsFacts of every startItemsInInventory definition, read from scenario_data.
+    def start_item_fact_ids
+      items = scenario_data.is_a?(Hash) ? scenario_data['startItemsInInventory'] : nil
+      return [] unless items.is_a?(Array)
+
+      items.flat_map do |item|
+        next [] unless item.is_a?(Hash)
+
+        data = item['scenarioData'].is_a?(Hash) ? item['scenarioData'] : item
+        Array(data['revealsFacts']).grep(String)
+      end
+    end
+
+    # The fact of each feed post the server has served, one leading "se_intel_" removed.
+    def served_feed_fact_ids
+      store = player_state['feedRevealed']
+      return [] unless store.is_a?(Hash)
+
+      store.flat_map do |npc_id, entry|
+        npc = AccessWork.room_npc(scenario_data, npc_id)
+        next [] unless npc && entry.is_a?(Hash)
+
+        shown = AccessWork.feed_shown_ids(npc, entry)
+        AccessWork.feed_posts(npc).filter_map do |post|
+          fact = post['fact']
+          next unless shown.include?(post['id']) && fact.is_a?(String) && !fact.empty?
+
+          fact.delete_prefix(FEED_FACT_PREFIX)
+        end
+      end
+    end
+  end
+end

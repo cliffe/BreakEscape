@@ -1,0 +1,23 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {
+    "ca12d_v2_verdict": "trust"
+  },
+  "steps": [
+    {
+      "note": "v2 trust then reload: Lorna opens at the hub, not the log"
+    },
+    {
+      "talk": "lorna",
+      "knot": "start"
+    },
+    {
+      "said": [
+        "Carry on, I've got the log"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

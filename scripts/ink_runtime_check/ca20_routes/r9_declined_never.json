@@ -1,0 +1,28 @@
+{
+ "globals": {
+  "ca20_call_pick": "unfinished",
+  "ca20_call_owed": true,
+  "ca20_in_cafe": true
+ },
+ "steps": [
+  {
+   "talk": "lorna",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "No rush"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_call_ended": false,
+    "ca20_call_code_given": false,
+    "ca20_call_pick": "unfinished"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

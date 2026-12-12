@@ -1,0 +1,13 @@
+{
+  "key": "9dc940d2d5b3f27c4fd79ad1ee3507ab",
+  "npc": "narrator",
+  "text": "Gary's radio crackles. Security control: a visitor claiming a booking, no booking on record. Anyone sees them, call it in.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T07:44:13Z"
+}

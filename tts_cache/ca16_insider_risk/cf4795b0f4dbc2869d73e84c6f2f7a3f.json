@@ -1,0 +1,13 @@
+{
+  "key": "cf4795b0f4dbc2869d73e84c6f2f7a3f",
+  "npc": "craig_pickering",
+  "text": "Why is nothing working?",
+  "voice": "Fenrir",
+  "style": "Craig Pickering, a Quayholt colleague in his 30s, easy-going and chatty. Speak with a consistent Bristol accent throughout, do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:48:59Z"
+}

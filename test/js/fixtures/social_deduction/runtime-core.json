@@ -1,0 +1,38 @@
+{
+  "_why": "P10-U1a runtime tests: a two-suspect case in the shape of the bootstrap's public view (skeleton, no unearned cell entry). `cells` is what the route stub holds (the server's withheld entries). Synthetic, not fixture A, B or D.",
+  "social": {
+    "people": [
+      { "id": "ded_x", "name": "Ada Okafor" },
+      { "id": "ded_y", "name": "Ben Venn" }
+    ],
+    "intelFacts": {
+      "x_badge": { "text": "Okafor's badge opened the store at 02:10.", "label": "Badge log", "deduction": { "suspect": "ded_x", "clue": "badge" } }
+    },
+    "deduction": {
+      "suspects": ["ded_x", "ded_y"],
+      "slots": [{ "id": "access" }, { "id": "motive" }],
+      "clues": {
+        "badge": { "slot": "access" },
+        "nobadge": { "slot": "access" },
+        "debt": { "slot": "motive" },
+        "nodebt": { "slot": "motive" }
+      },
+      "profiles": [
+        { "id": "insider", "label": "Insider", "text": "Anyone with a badge entry and a debt.", "rule": { "all": [{ "has": "badge" }, { "has": "debt" }] } }
+      ],
+      "verdicts": { "allowed": ["accuse", "report", "ko", "trust"], "when": "anytime", "reveal": "end" },
+      "skeleton": {
+        "x_badge": { "suspect": "ded_x", "slot": "access" },
+        "x_debt": { "suspect": "ded_x", "slot": "motive" },
+        "y_badge": { "suspect": "ded_y", "slot": "access" },
+        "y_debt": { "suspect": "ded_y", "slot": "motive" }
+      }
+    }
+  },
+  "cells": {
+    "x_badge": { "text": "Okafor's badge opened the store at 02:10.", "label": "Badge log", "deduction": { "suspect": "ded_x", "clue": "badge" } },
+    "x_debt": { "text": "Okafor owes a moneylender.", "label": "Debt letter", "deduction": { "suspect": "ded_x", "clue": "debt" } },
+    "y_badge": { "text": "Venn's badge was not used that night.", "label": "Venn's badge", "deduction": { "suspect": "ded_y", "clue": "nobadge" } },
+    "y_debt": { "text": "Venn has no debts.", "label": "Venn's accounts", "deduction": { "suspect": "ded_y", "clue": "nodebt" } }
+  }
+}

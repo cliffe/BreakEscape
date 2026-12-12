@@ -1,0 +1,10 @@
+{
+  "scenario": "test_receptacle_drop",
+  "start_room": "tr_room",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

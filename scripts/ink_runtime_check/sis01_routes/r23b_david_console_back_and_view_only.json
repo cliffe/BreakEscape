@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "Console advice, the other two answers in turn"
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "doesn't hold",
+    "Understood"
+   ]
+  },
+  {
+   "set": {
+    "drug_library_compromised": true,
+    "helen_tamper_view_heard": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Helen says every hour",
+    "Give Helen the console back",
+    "I'll check the library"
+   ]
+  },
+  {
+   "expect": {
+    "pump_console_advice": "console_back"
+   }
+  },
+  {
+   "notSaid": [
+    "xx"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

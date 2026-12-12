@@ -1,0 +1,93 @@
+{
+ "globals": {
+  "ca20_in_cafe": true,
+  "ca20_call_pick": "call_back"
+ },
+ "steps": [
+  {
+   "talk": "lorna",
+   "knot": "incoming",
+   "picks": [
+    "ring you back"
+   ]
+  },
+  {
+   "said": [
+    "Step out to the porch and ring me back"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_call_owed": true,
+    "ca20_call_ended": false,
+    "ca20_call_pick": "unfinished"
+   }
+  },
+  {
+   "note": "thread opened in the caf\u00e9, then in the porch: never the ring-back"
+  },
+  {
+   "talk": "lorna",
+   "knot": "start"
+  },
+  {
+   "set": {
+    "ca20_in_cafe": false
+   }
+  },
+  {
+   "talk": "lorna",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "No rush"
+   ],
+   "notSaid": [
+    "Thanks for ringing back"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_call_ended": false,
+    "ca20_call_owed": true
+   }
+  },
+  {
+   "note": "porch Call button: call entry, knot callback"
+  },
+  {
+   "talk": "lorna",
+   "knot": "callback",
+   "picks": [
+    "Go on then"
+   ]
+  },
+  {
+   "said": [
+    "Thanks for ringing back",
+    "nobody heard it but me"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_call_pick": "call_back",
+    "ca20_call_owed": false,
+    "ca20_call_ended": true,
+    "ca20_call_code_given": true
+   }
+  },
+  {
+   "talk": "lorna",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "The cleaners are in now"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

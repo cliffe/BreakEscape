@@ -1,0 +1,14 @@
+{
+  "key": "22d30bf504ec81d0386730c2ca28e9af",
+  "npc": "lorna_easton",
+  "text": "Course. Step out to the porch and ring me there.",
+  "delivery": "easy, patient",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T03:19:28Z"
+}

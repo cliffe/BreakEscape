@@ -1,0 +1,12 @@
+{
+  "mission": "ca03_helpdesk_reset",
+  "globals": { "kit_ep": "ca03", "kit_ca03_there": false, "kit_ca03_out": true, "kit_ca03_choice": "" },
+  "steps": [
+    { "note": "she has not reached the spare desk yet: she says where to find her, no question" },
+    { "talk": "anjali", "picks": ["See you later"] },
+    { "said": ["spare desk", "find me there"] },
+    { "notSaid": ["caller saying he's from IT"] },
+    { "expect": { "kit_ca03_choice": "" } },
+    { "maxRun": 9 }
+  ]
+}

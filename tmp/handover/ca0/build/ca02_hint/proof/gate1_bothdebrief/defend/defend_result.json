@@ -1,0 +1,66 @@
+{
+ "part": "defend",
+ "gid": "14916",
+ "steps": [
+  {
+   "n": "kiosk",
+   "text": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | The first hour | (done) | 3 | Ayaan | 4 | Defend | 5 | Debrief | Back to three o'clock | You had the whole hour in Hana's account. The same page had caught Ayaan Warsame too, and he told no one. Go back to three o'clock: this is his account. | Now you are Ayaan, and it is just gone three | Ayaan got the same email, read between two claims, in the week his team was clearing a backlog. The service desk's own address was on it, and it only asked him to sign in again, which IT had said would happen while single sign-on moved. So he did, on the same page. That was not carelessness: it was built to pass for the notice he acts on. Here is his account a few minutes later. | Folder | Sent | To | claims-client@marsden-holloway.example | Subject | Your settlement payment | Time | 15:08 | Ayaan did not write this; it is in h",
+   "btns": [
+    "×",
+    "Continue"
+   ]
+  },
+  {
+   "n": "press ^carry on",
+   "ok": false
+  },
+  {
+   "n": "now",
+   "text": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | The first hour | (done) | 3 | Ayaan | 4 | Defend | 5 | Debrief | Back to three o'clock | You had the whole hour in Hana's account. The same page had caught Ayaan Warsame too, and he told no one. Go back to three o'clock: thi",
+   "btns": [
+    "×",
+    "Continue"
+   ]
+  },
+  {
+   "n": "press ^continue",
+   "ok": true
+  },
+  {
+   "n": "now",
+   "text": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | The first hour | (done) | 3 | Ayaan | (done) | 4 | Defend | 5 | Debrief | Defend | Go through the signs in the colleague's inbox and decide what to do with each one. Some mean someone else is in the account, and some are ord",
+   "btns": [
+    "×",
+    "Open the inbox"
+   ]
+  },
+  {
+   "n": "press ^start",
+   "ok": false
+  },
+  {
+   "n": "now",
+   "text": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | The first hour | (done) | 3 | Ayaan | (done) | 4 | Defend | 5 | Debrief | Defend | Go through the signs in the colleague's inbox and decide what to do with each one. Some mean someone else is in the account, and some are ord",
+   "btns": [
+    "×",
+    "Open the inbox"
+   ]
+  },
+  {
+   "n": "press ^go on|^begin|^open",
+   "ok": true
+  },
+  {
+   "n": "now",
+   "text": "Ayaan's inbox after the click | 1 Brief | 2 Sort | 3 Review | 4 Result | × | Inbox check: 6 messages | You're covering Ayaan's inbox after the click. Six things have turned up. For each one, choose Trust, Report, Delete or Verify (ring the service desk or Anjali on a number you already hold), then t",
+   "btns": [
+    "×",
+    "Start"
+   ]
+  }
+ ],
+ "errs": [],
+ "posts": [
+  "/break_escape/games/14916/inventory"
+ ]
+}

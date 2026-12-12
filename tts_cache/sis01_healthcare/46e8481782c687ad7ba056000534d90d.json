@@ -1,0 +1,13 @@
+{
+  "key": "46e8481782c687ad7ba056000534d90d",
+  "npc": "dr_sharma",
+  "text": "Cloud restore, started before the isolation, while the attacker could still reach it. If they do, the eighteen hours start again.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:33:04Z"
+}

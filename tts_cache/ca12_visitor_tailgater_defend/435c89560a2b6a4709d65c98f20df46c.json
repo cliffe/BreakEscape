@@ -1,0 +1,13 @@
+{
+  "key": "435c89560a2b6a4709d65c98f20df46c",
+  "npc": "lorna_easton",
+  "text": "That was our ten o'clock. Checking the list first was the right call.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:58:27Z"
+}

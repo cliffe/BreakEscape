@@ -1,0 +1,36 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {
+    "ca12d_v1_verdict": "report"
+  },
+  "steps": [
+    {
+      "note": "v1 reload soft-lock: verdict set, flags empty, a plain talk at start reaches the log"
+    },
+    {
+      "talk": "lorna",
+      "knot": "start",
+      "picks": [
+        "nobody would walk",
+        "That's it"
+      ]
+    },
+    {
+      "expect": {
+        "ca12d_v1_flags": "no_escort"
+      }
+    },
+    {
+      "talk": "lorna",
+      "knot": "start"
+    },
+    {
+      "said": [
+        "Carry on, I've got the log"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

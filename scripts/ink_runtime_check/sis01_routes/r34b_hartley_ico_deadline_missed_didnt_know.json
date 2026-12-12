@@ -1,0 +1,27 @@
+{
+ "steps": [
+  {
+   "note": "ico_deadline_missed, the other answer"
+  },
+  {
+   "set": {
+    "ico_deadline_missed": true
+   }
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "I didn't know about the deadline",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "said": [
+    "look at it"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

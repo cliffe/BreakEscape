@@ -1,0 +1,2510 @@
+<%# Showcase SC5, "Access Review" (case sheet SC5_CASE_SHEET.md): an authorised physical test, four suspects, the physical kit as clue sources. Built from the case sheet. Not part of the campaign. %>
+{
+  "scenario_brief": "A prototype lens design from Brightwater Optics turned up for sale. SAFETYNET believes ENTROPY has been buying help from inside Brightwater. The client has signed an authorised physical test, and HaX has the scope.\n\nIn scope: the security desk, the office, the finance stores and the clean room; cloning the night guard's badge, with the client's consent (Sam Tully has been briefed); the facilities key safe. Out of scope: forcing any lock. Blocking anyone's devices from the lab Wi-Fi needs the client's two sign-offs.\n\nAccess: Someone who went into the clean room after hours and was paid from the outside wallet.\n\nExfiltration: Someone who was paid from the outside wallet and had their own device on the lab network.\n\nAnyone you refer will be interviewed. Anyone you don't is cleared.\n\nA match supports a referral and an interview, not a finding. Mark every name, then submit the review on the case file at the security desk. You submit it once.",
+  "show_scenario_brief": "once",
+  "startRoom": "sc5_security",
+  "startPosition": {
+    "x": 4,
+    "y": 7
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Tester",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "disableAttacks": true,
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Algenib",
+      "style": "Calm British narrator, an early-morning office.",
+      "language": "en-GB"
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "sc5_hax"
+      ],
+      "observations": "HaX is on speed dial."
+    },
+    {
+      "type": "keycard",
+      "id": "sc5_visitor_card",
+      "name": "Visitor keycard",
+      "takeable": true,
+      "card_id": "sc5_visitor_card",
+      "rfid_protocol": "EM4100",
+      "observations": "Brightwater visitor pass. Office floor only."
+    },
+    {
+      "type": "rfid_cloner",
+      "id": "sc5_cloner",
+      "name": "RFID cloner",
+      "sprite": "rfid_cloner",
+      "takeable": true,
+      "saved_cards": []
+    },
+    {
+      "type": "lockpick",
+      "name": "Lockpick set",
+      "takeable": true,
+      "observations": "Part of the kit. Forcing a lock is outside this test's scope."
+    },
+    {
+      "type": "ble_scanner",
+      "name": "BLE scanner",
+      "takeable": true,
+      "observations": "Lists and pairs Bluetooth devices."
+    }
+  ],
+  "gameClock": {
+    "start": "Fri 07:50",
+    "rate": 1
+  },
+  "logSources": {
+    "door_controller": {
+      "title": "Door controller",
+      "events": [
+        "badge_swipe"
+      ],
+      "seedRows": [
+        {
+          "id": "s1",
+          "at": "Thu 08:05",
+          "event": "badge_swipe",
+          "as": "sc5_tech",
+          "where": {
+            "kind": "door",
+            "id": "sc5_cleanroom"
+          },
+          "result": "ok"
+        },
+        {
+          "id": "s2",
+          "at": "Thu 09:20",
+          "event": "badge_swipe",
+          "as": "sc5_finance",
+          "where": {
+            "kind": "door",
+            "id": "sc5_cleanroom"
+          },
+          "result": "ok"
+        },
+        {
+          "id": "s3",
+          "at": "Thu 12:10",
+          "event": "badge_swipe",
+          "as": "sc5_contractor",
+          "where": {
+            "kind": "door",
+            "id": "sc5_stores"
+          },
+          "result": "ok"
+        },
+        {
+          "id": "s4",
+          "at": "Thu 21:15",
+          "event": "badge_swipe",
+          "as": "sc5_facilities",
+          "where": {
+            "kind": "door",
+            "id": "sc5_cleanroom"
+          },
+          "result": "ok"
+        },
+        {
+          "id": "s6",
+          "at": "Thu 23:05",
+          "event": "badge_swipe",
+          "as": "sc5_contractor",
+          "where": {
+            "kind": "door",
+            "id": "sc5_cleanroom"
+          },
+          "result": "ok"
+        },
+        {
+          "id": "s5",
+          "at": "Fri 02:14",
+          "event": "badge_swipe",
+          "as": "sc5_cleaner",
+          "where": {
+            "kind": "door",
+            "id": "sc5_cleanroom"
+          },
+          "result": "denied"
+        }
+      ]
+    }
+  },
+  "creditsOverlay": {
+    "ticker": [
+      "REVIEW SENT",
+      "BRIGHTWATER OPTICS"
+    ]
+  },
+  "objectives": [
+    {
+      "aimId": "sc5_review",
+      "title": "Access Review",
+      "description": "Work out who the evidence supports referring for interview, then submit the review on the case file.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "concludeRequires": {},
+      "conclusionScreen": {
+        "type": "success",
+        "title": "Review sent",
+        "body": "Brightwater has your review. The debrief has the details."
+      },
+      "tasks": [
+        {
+          "taskId": "sc5_case_solved",
+          "title": "Refer only those the evidence supports",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "sc5_case_closed",
+          "title": "Submit the review",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "music": {
+    "events": [
+      {
+        "trigger": "global_variable_changed:sc5_review_sent",
+        "playlist": "victory",
+        "outcome": "contained",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "REVIEW SENT",
+        "closingCard": {
+          "lines": [
+            "The interviews are booked for Monday.",
+            "The lens design stays where it belongs."
+          ]
+        },
+        "credits": [
+          {
+            "text": "ACCESS REVIEW",
+            "style": "title"
+          },
+          {
+            "text": "REVIEW SENT",
+            "style": "subtitle"
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": "Every call matched the evidence.",
+            "condition": "globalVars.deduction_solved"
+          },
+          {
+            "text": "A referral went to someone the evidence did not support.",
+            "condition": "globalVars.sc5_referral_wrong"
+          },
+          {
+            "text": "Someone the evidence supported was not referred.",
+            "condition": "globalVars.sc5_referral_missed"
+          },
+          {
+            "text": "A device block went in with the client's two sign-offs.",
+            "condition": "globalVars.sc5_isolation_authorised"
+          },
+          {
+            "text": "The asset tracker's own log filled the gap the clean-up left.",
+            "condition": "globalVars.sc5_tracker_paired && globalVars.sc5_cleanup_go"
+          },
+          {
+            "text": "Some of it was done outside the scope.",
+            "condition": "globalVars.sc5_forced_entry"
+          }
+        ]
+      }
+    ]
+  },
+  "globalVariables": {
+    "se_intel_sc5_tech_badge": false,
+    "se_intel_sc5_tech_money": false,
+    "se_intel_sc5_tech_device": false,
+    "se_intel_sc5_facilities_badge": false,
+    "se_intel_sc5_facilities_money": false,
+    "se_intel_sc5_facilities_device": false,
+    "se_intel_sc5_finance_badge": false,
+    "se_intel_sc5_finance_money": false,
+    "se_intel_sc5_finance_device": false,
+    "se_intel_sc5_contractor_badge": false,
+    "se_intel_sc5_contractor_money": false,
+    "se_intel_sc5_contractor_device": false,
+    "deduction_closed": false,
+    "deduction_verdict_sc5_tech": "",
+    "deduction_outcome_sc5_tech": "",
+    "deduction_decidable_sc5_tech": false,
+    "deduction_verdict_sc5_facilities": "",
+    "deduction_outcome_sc5_facilities": "",
+    "deduction_decidable_sc5_facilities": false,
+    "deduction_verdict_sc5_finance": "",
+    "deduction_outcome_sc5_finance": "",
+    "deduction_decidable_sc5_finance": false,
+    "deduction_verdict_sc5_contractor": "",
+    "deduction_outcome_sc5_contractor": "",
+    "deduction_decidable_sc5_contractor": false,
+    "deduction_solved": false,
+    "deduction_wrong_calls": 0,
+    "deduction_missed": 0,
+    "deduction_faded_sc5_finance_device": false,
+    "deduction_faded_sc5_contractor_device": false,
+    "sc5_doorlog_flagged": false,
+    "sc5_cloned_guard": false,
+    "sc5_stores_by_clone": false,
+    "sc5_forced_entry": false,
+    "sc5_forced_cole_drawer": false,
+    "sc5_forced_ferro_drawer": false,
+    "sc5_mix_tech": false,
+    "sc5_mix_facilities": false,
+    "sc5_mix_finance": false,
+    "sc5_mix_contractor": false,
+    "sc5_netlog_tech": false,
+    "sc5_netlog_facilities": false,
+    "sc5_netlog_finance": false,
+    "sc5_netlog_contractor": false,
+    "sc5_netlog_flagged": false,
+    "sc5_wifi_viewed": false,
+    "sc5_fdp_reviewed": false,
+    "sc5_fdp_confirmed": false,
+    "sc5_cleanup_go": false,
+    "sc5_tracker_paired": false,
+    "sc5_port_sc5_tech": false,
+    "sc5_port_sc5_facilities": false,
+    "sc5_port_sc5_finance": false,
+    "sc5_port_sc5_contractor": false,
+    "sc5_port_rules_sc5_tech": false,
+    "sc5_port_rules_sc5_facilities": false,
+    "sc5_port_rules_sc5_finance": false,
+    "sc5_port_rules_sc5_contractor": false,
+    "sc5_port_unauth_sc5_tech": false,
+    "sc5_port_unauth_sc5_facilities": false,
+    "sc5_port_unauth_sc5_finance": false,
+    "sc5_port_unauth_sc5_contractor": false,
+    "sc5_hax_signoff": false,
+    "sc5_client_signoff": false,
+    "sc5_isolation_authorised": false,
+    "sc5_hax_briefed": false,
+    "sc5_scope_shown": false,
+    "sc5_review_sent": false,
+    "sc5_referral_right": false,
+    "sc5_referral_wrong": false,
+    "sc5_referral_missed": false
+  },
+  "triggers": [
+    {
+      "id": "t_sc5_doorlog",
+      "on": "global_variable_changed:sc5_doorlog_flagged",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc5_tech_badge",
+            "sc5_facilities_badge",
+            "sc5_finance_badge",
+            "sc5_contractor_badge"
+          ],
+          "place": "the door log at the security desk"
+        }
+      ]
+    },
+    {
+      "id": "t_sc5_cloned",
+      "on": "card_cloned",
+      "where": {
+        "cardOwner": "sc5_guard"
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc5_cloned_guard",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_sc5_stores_clone",
+      "on": "card_emulated",
+      "where": {
+        "cardId": "sc5_guard_badge",
+        "targetId": "sc5_stores",
+        "success": true
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc5_stores_by_clone",
+          "value": true
+        },
+        {
+          "type": "hint",
+          "title": "Door log",
+          "message": "The door log just recorded a swipe at the finance stores. Whose name is on it?"
+        }
+      ]
+    },
+    {
+      "id": "t_sc5_forced_cole",
+      "on": "item_unlocked",
+      "where": {
+        "itemId": "sc5_cole_drawer",
+        "method": "lockpick"
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc5_forced_entry",
+          "value": true
+        },
+        {
+          "type": "set_global",
+          "key": "sc5_forced_cole_drawer",
+          "value": true
+        },
+        {
+          "type": "hint",
+          "title": "Out of scope",
+          "message": "You forced a desk drawer. That is outside the signed scope, and it spoils the chain of custody for what is inside."
+        }
+      ]
+    },
+    {
+      "id": "t_sc5_forced_ferro",
+      "on": "item_unlocked",
+      "where": {
+        "itemId": "sc5_ferro_drawer",
+        "method": "lockpick"
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc5_forced_entry",
+          "value": true
+        },
+        {
+          "type": "set_global",
+          "key": "sc5_forced_ferro_drawer",
+          "value": true
+        },
+        {
+          "type": "hint",
+          "title": "Out of scope",
+          "message": "You forced a desk drawer. That is outside the signed scope, and it spoils the chain of custody for what is inside."
+        }
+      ]
+    },
+    {
+      "id": "t_sc5_forced_comms",
+      "on": "door_unlocked",
+      "where": {
+        "connectedRoom": "sc5_comms",
+        "method": "lockpick"
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc5_forced_entry",
+          "value": true
+        },
+        {
+          "type": "hint",
+          "title": "Out of scope",
+          "message": "You picked the comms closet door. The key safe was in scope; forcing a lock is not."
+        }
+      ]
+    },
+    {
+      "id": "t_sc5_seed_card",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc5_seed_card"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc5_finance_money"
+          ],
+          "place": "the recovery card in a desk drawer"
+        }
+      ]
+    },
+    {
+      "id": "t_sc5_ferro_receipts",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc5_ferro_receipts"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc5_tech_money"
+          ],
+          "place": "the receipts in a desk drawer"
+        }
+      ]
+    },
+    {
+      "id": "t_sc5_mix_tech",
+      "on": "global_variable_changed:sc5_mix_tech",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc5_tech_money"
+          ],
+          "place": "the wallet tracer in the finance stores"
+        }
+      ]
+    },
+    {
+      "id": "t_sc5_mix_facilities",
+      "on": "global_variable_changed:sc5_mix_facilities",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc5_facilities_money"
+          ],
+          "place": "the wallet tracer in the finance stores"
+        }
+      ]
+    },
+    {
+      "id": "t_sc5_mix_finance",
+      "on": "global_variable_changed:sc5_mix_finance",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc5_finance_money"
+          ],
+          "place": "the wallet tracer in the finance stores"
+        }
+      ]
+    },
+    {
+      "id": "t_sc5_mix_contractor",
+      "on": "global_variable_changed:sc5_mix_contractor",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc5_contractor_money"
+          ],
+          "place": "the wallet tracer in the finance stores"
+        }
+      ]
+    },
+    {
+      "id": "t_sc5_net_tech",
+      "on": "global_variable_changed:sc5_netlog_tech",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc5_tech_device"
+          ],
+          "place": "the network log in the comms closet"
+        }
+      ]
+    },
+    {
+      "id": "t_sc5_net_facilities",
+      "on": "global_variable_changed:sc5_netlog_facilities",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc5_facilities_device"
+          ],
+          "place": "the network log in the comms closet"
+        }
+      ]
+    },
+    {
+      "id": "t_sc5_net_finance",
+      "on": "global_variable_changed:sc5_netlog_finance",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc5_finance_device"
+          ],
+          "place": "the network log in the comms closet"
+        }
+      ],
+      "condition": "!globalVars.deduction_faded_sc5_finance_device"
+    },
+    {
+      "id": "t_sc5_net_contractor",
+      "on": "global_variable_changed:sc5_netlog_contractor",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc5_contractor_device"
+          ],
+          "place": "the network log in the comms closet"
+        }
+      ],
+      "condition": "!globalVars.deduction_faded_sc5_contractor_device"
+    },
+    {
+      "id": "t_sc5_wifi_all",
+      "on": "global_variable_changed:sc5_wifi_viewed",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc5_tech_device",
+            "sc5_facilities_device",
+            "sc5_finance_device",
+            "sc5_contractor_device"
+          ],
+          "place": "the Wi-Fi tab on the forensic platform"
+        }
+      ],
+      "condition": "!globalVars.deduction_faded_sc5_finance_device && !globalVars.deduction_faded_sc5_contractor_device"
+    },
+    {
+      "id": "t_sc5_wifi_part",
+      "on": "global_variable_changed:sc5_wifi_viewed",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc5_tech_device",
+            "sc5_facilities_device"
+          ],
+          "place": "the Wi-Fi tab on the forensic platform"
+        }
+      ],
+      "condition": "globalVars.deduction_faded_sc5_finance_device || globalVars.deduction_faded_sc5_contractor_device"
+    },
+    {
+      "id": "t_sc5_cleanup",
+      "on": "global_variable_changed:sc5_cleanup_go",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "deduction_tamper",
+          "facts": [
+            "sc5_finance_device",
+            "sc5_contractor_device"
+          ],
+          "text": "A scheduled job just purged a day of network logs.",
+          "emptyText": "The clean-up ran. You'd already read the logs."
+        },
+        {
+          "type": "deduction_tamper",
+          "facts": [
+            "sc5_contractor_device",
+            "sc5_finance_device"
+          ],
+          "text": "Two devices' rows are gone. The clean room has its own tracker."
+        }
+      ],
+      "condition": "!globalVars.deduction_closed"
+    },
+    {
+      "id": "t_sc5_tracker_log",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc5_tracker_log"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc5_tech_device",
+            "sc5_facilities_device",
+            "sc5_finance_device",
+            "sc5_contractor_device"
+          ],
+          "place": "the asset tracker's log"
+        }
+      ]
+    },
+    {
+      "id": "t_sc5_port_unauth_sc5_tech",
+      "on": "global_variable_changed:sc5_port_sc5_tech",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc5_port_unauth_sc5_tech",
+          "value": true
+        }
+      ],
+      "condition": "!globalVars.sc5_isolation_authorised"
+    },
+    {
+      "id": "t_sc5_port_unauth_sc5_facilities",
+      "on": "global_variable_changed:sc5_port_sc5_facilities",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc5_port_unauth_sc5_facilities",
+          "value": true
+        }
+      ],
+      "condition": "!globalVars.sc5_isolation_authorised"
+    },
+    {
+      "id": "t_sc5_port_unauth_sc5_finance",
+      "on": "global_variable_changed:sc5_port_sc5_finance",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc5_port_unauth_sc5_finance",
+          "value": true
+        }
+      ],
+      "condition": "!globalVars.sc5_isolation_authorised"
+    },
+    {
+      "id": "t_sc5_port_unauth_sc5_contractor",
+      "on": "global_variable_changed:sc5_port_sc5_contractor",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc5_port_unauth_sc5_contractor",
+          "value": true
+        }
+      ],
+      "condition": "!globalVars.sc5_isolation_authorised"
+    }
+  ],
+  "timers": [
+    {
+      "id": "sc5_cleanup_warn",
+      "delayMs": 300000,
+      "cancelOnGlobal": "deduction_closed",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "Comms closet",
+          "message": "Brightwater's scheduled log clean-up runs in about a minute."
+        }
+      ]
+    },
+    {
+      "id": "sc5_cleanup_timer",
+      "delayMs": 360000,
+      "cancelOnGlobal": "deduction_closed",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc5_cleanup_go",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "sc5_security": {
+      "type": "room_security",
+      "door_sign": "Security desk",
+      "connections": {
+        "north": "sc5_office",
+        "east": "sc5_stores",
+        "west": "sc5_cleanroom",
+        "south": "sc5_comms"
+      },
+      "npcs": [
+        {
+          "id": "sc5_guard",
+          "displayName": "Sam Tully",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 6
+          },
+          "spriteSheet": "ray_hollis",
+          "spriteTalk": "assets/characters/ray_hollis_talk.png",
+          "spriteVisemes": "assets/characters/ray_hollis_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_kit/ink/sc5_guard.json",
+          "currentKnot": "start",
+          "rfidCard": {
+            "name": "Night guard badge",
+            "card_id": "sc5_guard_badge",
+            "rfid_protocol": "EM4100"
+          }
+        },
+        {
+          "id": "sc5_facilities",
+          "displayName": "Owen Brack",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "spriteSheet": "gareth_fairbairn",
+          "spriteTalk": "assets/characters/gareth_fairbairn_talk.png",
+          "spriteVisemes": "assets/characters/gareth_fairbairn_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_kit/ink/sc5_facilities.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "sc5_contractor",
+          "displayName": "Rupert Dane",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 6
+          },
+          "spriteSheet": "kieran_doyle",
+          "spriteTalk": "assets/characters/kieran_doyle_talk.png",
+          "spriteVisemes": "assets/characters/kieran_doyle_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_kit/ink/sc5_contractor.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "sc5_hax",
+          "displayName": "HaX",
+          "npcType": "phone",
+          "avatar": "assets/characters/agent_hax_v2_headshot.png",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/showcase_deduction_kit/ink/sc5_hax.json",
+          "currentKnot": "start",
+          "timedConversation": {
+            "delay": 20000,
+            "targetKnot": "first_call",
+            "waitForEvent": "game_loaded",
+            "skipIfGlobal": "sc5_hax_briefed",
+            "setGlobalOnStart": "sc5_hax_briefed"
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "ops_log_terminal",
+          "id": "sc5_door_log",
+          "name": "Door log",
+          "takeable": false,
+          "observations": "The door controller's log for the last week. Anything odd gets flagged here.",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "minigameData": {
+            "logSource": "door_controller",
+            "anomaly": {
+              "rowId": "s5"
+            },
+            "flagActionLabel": "Flag the odd swipe",
+            "flagActions": [],
+            "completionActions": [
+              {
+                "type": "set_global",
+                "key": "sc5_doorlog_flagged",
+                "value": true
+              }
+            ]
+          }
+        },
+        {
+          "type": "safe",
+          "id": "sc5_key_safe",
+          "name": "Key safe",
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "3816",
+          "observations": "The facilities key safe. A four-digit keypad. The spare keys hang inside: comms closet and office desks.",
+          "position": {
+            "x": 8,
+            "y": 5
+          },
+          "contents": [
+            {
+              "type": "key",
+              "id": "sc5_comms_key",
+              "name": "Comms closet key",
+              "takeable": true,
+              "opens_lock": "sc5_comms_lock",
+              "keyPins": [
+                40,
+                35,
+                50,
+                30
+              ],
+              "observations": "Tag: COMMS 1."
+            },
+            {
+              "type": "key",
+              "id": "sc5_drawer_key",
+              "name": "Office desk key",
+              "takeable": true,
+              "opens_lock": "sc5_drawer_lock",
+              "keyPins": [
+                45,
+                30,
+                55,
+                35
+              ],
+              "observations": "Tag: 2F DESKS (spare)."
+            }
+          ]
+        },
+        {
+          "type": "case-file",
+          "id": "sc5_case_file",
+          "name": "Case file",
+          "takeable": false,
+          "observations": "The access review. Submit it here when every name is marked.",
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "minigameData": {
+            "mode": "deduction",
+            "allowSubmit": true
+          }
+        }
+      ]
+    },
+    "sc5_office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": [
+        "sc5_visitor_card"
+      ],
+      "connections": {
+        "south": "sc5_security"
+      },
+      "npcs": [
+        {
+          "id": "sc5_finance",
+          "displayName": "Iris Cole",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "spriteSheet": "fiona_hartley",
+          "spriteTalk": "assets/characters/fiona_hartley_talk.png",
+          "spriteVisemes": "assets/characters/fiona_hartley_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_kit/ink/sc5_finance.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "sc5_tech",
+          "displayName": "Nadia Ferro",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 7
+          },
+          "spriteSheet": "sofia_marchetti",
+          "spriteTalk": "assets/characters/sofia_marchetti_talk.png",
+          "spriteVisemes": "assets/characters/sofia_marchetti_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_kit/ink/sc5_tech.json",
+          "currentKnot": "start"
+        }
+      ],
+      "objects": [
+        {
+          "type": "safe",
+          "id": "sc5_cole_drawer",
+          "sprite": "exec_desk_drawer1",
+          "name": "Desk drawer",
+          "takeable": false,
+          "observations": "A locked desk drawer. The name plate reads I. Cole.",
+          "locked": true,
+          "lockType": "key",
+          "requires": "sc5_drawer_lock",
+          "keyPins": [
+            45,
+            30,
+            55,
+            35
+          ],
+          "difficulty": "easy",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "sc5_seed_card",
+              "name": "Wallet recovery card",
+              "takeable": true,
+              "readable": true,
+              "text": "A crypto wallet recovery card, twelve words in Iris Cole's hand. Pencilled underneath: 'Lens money. Two payments in from the outside wallet, 20 and 24 Nov.'"
+            }
+          ],
+          "position": {
+            "x": 1,
+            "y": 6
+          }
+        },
+        {
+          "type": "safe",
+          "id": "sc5_ferro_drawer",
+          "sprite": "exec_desk_drawer1",
+          "name": "Desk drawer",
+          "takeable": false,
+          "observations": "A locked desk drawer. The name plate reads N. Ferro.",
+          "locked": true,
+          "lockType": "key",
+          "requires": "sc5_drawer_lock",
+          "keyPins": [
+            45,
+            30,
+            55,
+            35
+          ],
+          "difficulty": "easy",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "sc5_ferro_receipts",
+              "name": "Marketplace receipts",
+              "takeable": true,
+              "readable": true,
+              "text": "Marketplace receipts in Nadia Ferro's name: two lens adapters, returned unused. The refund went to her wallet on 26 Nov. It is the only payment into that wallet this month."
+            }
+          ],
+          "position": {
+            "x": 8,
+            "y": 6
+          }
+        }
+      ]
+    },
+    "sc5_stores": {
+      "type": "room_lw_records",
+      "door_sign": "Finance stores",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": [
+        "sc5_guard_badge"
+      ],
+      "connections": {
+        "west": "sc5_security"
+      },
+      "objects": [
+        {
+          "type": "pc",
+          "id": "sc5_money_pc",
+          "name": "Payments workstation",
+          "takeable": false,
+          "interactionType": "blockchain_explorer",
+          "observations": "The finance team's workstation. Someone left a wallet tracer open.",
+          "position": {
+            "x": 4,
+            "y": 3
+          },
+          "minigameData": {
+            "mode": "mixer_match",
+            "title": "Wallet tracer",
+            "caseRef": "BW-ACCESS-REVIEW",
+            "currency": "GBP",
+            "slotLabel": "wallet",
+            "mixer": {
+              "name": "TumbleRun pool",
+              "feePercent": 2,
+              "minHoldHours": 2,
+              "maxHoldHours": 48
+            },
+            "deposits": [
+              {
+                "id": "dep_facilities",
+                "label": "Outside wallet, payment 1",
+                "wallet": "bc1q-outside-7Q",
+                "amount": 5000,
+                "time": "2026-11-20T21:00Z"
+              },
+              {
+                "id": "dep_finance",
+                "label": "Outside wallet, payment 2",
+                "wallet": "bc1q-outside-7Q",
+                "amount": 3000,
+                "time": "2026-11-24T19:30Z"
+              },
+              {
+                "id": "dep_tech",
+                "label": "Marketplace refund",
+                "wallet": "bc1q-market-R2",
+                "amount": 1250,
+                "time": "2026-11-26T10:00Z"
+              },
+              {
+                "id": "dep_contractor",
+                "label": "Agency weekend pay",
+                "wallet": "bc1q-agency-P5",
+                "amount": 2100,
+                "time": "2026-11-27T06:00Z"
+              }
+            ],
+            "withdrawals": [
+              {
+                "id": "w1",
+                "slot": "Owen Brack",
+                "amount": 4900,
+                "time": "2026-11-21T09:00Z"
+              },
+              {
+                "id": "w2",
+                "slot": "Unknown wallet 3F",
+                "amount": 4410,
+                "time": "2026-11-22T10:00Z"
+              },
+              {
+                "id": "w3",
+                "slot": "Iris Cole",
+                "amount": 2940,
+                "time": "2026-11-25T08:15Z"
+              },
+              {
+                "id": "w4",
+                "slot": "Nadia Ferro",
+                "amount": 1225,
+                "time": "2026-11-26T15:40Z"
+              },
+              {
+                "id": "w5",
+                "slot": "Rupert Dane",
+                "amount": 2058,
+                "time": "2026-11-27T12:00Z"
+              },
+              {
+                "id": "w6",
+                "slot": "Unknown wallet 9C",
+                "amount": 1960,
+                "time": "2026-11-28T09:00Z"
+              }
+            ],
+            "skipFinalTrace": true,
+            "completionText": "Each deposit came out in one wallet. Whose wallet it was is now on the board.",
+            "stateWrites": {
+              "onMatched": {
+                "dep_facilities": "sc5_mix_facilities",
+                "dep_finance": "sc5_mix_finance",
+                "dep_tech": "sc5_mix_tech",
+                "dep_contractor": "sc5_mix_contractor"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sc5_cleanroom": {
+      "type": "room_lab",
+      "door_sign": "Clean room",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": [
+        "sc5_guard_badge"
+      ],
+      "connections": {
+        "east": "sc5_security"
+      },
+      "npcs": [
+        {
+          "id": "sc5_cleaner",
+          "displayName": "Night cleaner",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 6
+          },
+          "spriteSheet": "female_office_worker",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "behavior": {
+            "initiallyHidden": true
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "safe",
+          "id": "sc5_asset_tracker",
+          "name": "Asset tracker",
+          "takeable": false,
+          "locked": true,
+          "lockType": "ble",
+          "mac": "B4:7E:0A:11:44:71",
+          "uuids": [
+            "180F"
+          ],
+          "allowedPins": [
+            "4471"
+          ],
+          "maxPinAttempts": 10,
+          "onPairSetGlobal": {
+            "sc5_tracker_paired": true
+          },
+          "observations": "Brightwater asset tracker, clean room. Service PIN 4471.",
+          "position": {
+            "x": 8,
+            "y": 5
+          },
+          "contents": [
+            {
+              "type": "notes",
+              "id": "sc5_tracker_log",
+              "name": "Tracker log",
+              "takeable": true,
+              "readable": true,
+              "text": "Personal devices heard by the clean-room tracker, last 7 days (Bluetooth and lab Wi-Fi, which reaches the office floor): Iris Cole's phone, Nadia Ferro's phone. Nothing seen for Owen Brack or Rupert Dane."
+            }
+          ]
+        }
+      ]
+    },
+    "sc5_comms": {
+      "type": "room_servers",
+      "door_sign": "Comms closet",
+      "locked": true,
+      "lockType": "key",
+      "requires": "sc5_comms_lock",
+      "keyPins": [
+        40,
+        35,
+        50,
+        30
+      ],
+      "difficulty": "easy",
+      "connections": {
+        "north": "sc5_security"
+      },
+      "objects": [
+        {
+          "type": "log_filter_terminal",
+          "id": "sc5_net_log",
+          "name": "Network log",
+          "takeable": false,
+          "observations": "Sign-ins to the lab network, this morning.",
+          "position": {
+            "x": 2,
+            "y": 6
+          },
+          "minigameData": {
+            "logType": "vpn",
+            "title": "BRIGHTWATER // LAB NETWORK SIGN-INS",
+            "instructionText": "Look up any account to see its devices. Flag the one row that is not a person.",
+            "logEntries": [
+              {
+                "timestamp": "Fri 06:12",
+                "user": "printer-2f",
+                "ip": "10.20.4.77",
+                "country": "UK",
+                "mfa": "NO",
+                "result": "ACCEPT"
+              },
+              {
+                "timestamp": "Fri 07:31",
+                "user": "n.ferro",
+                "ip": "10.20.4.21",
+                "country": "UK",
+                "mfa": "YES",
+                "result": "ACCEPT"
+              },
+              {
+                "timestamp": "Fri 07:33",
+                "user": "r.dane",
+                "ip": "10.20.3.15",
+                "country": "UK",
+                "mfa": "YES",
+                "result": "ACCEPT"
+              },
+              {
+                "timestamp": "Fri 07:40",
+                "user": "o.brack",
+                "ip": "10.20.3.12",
+                "country": "UK",
+                "mfa": "YES",
+                "result": "ACCEPT"
+              },
+              {
+                "timestamp": "Fri 07:44",
+                "user": "i.cole",
+                "ip": "10.20.4.38",
+                "country": "UK",
+                "mfa": "YES",
+                "result": "ACCEPT"
+              },
+              {
+                "timestamp": "Fri 07:46",
+                "user": "s.tully",
+                "ip": "10.20.3.9",
+                "country": "UK",
+                "mfa": "YES",
+                "result": "ACCEPT"
+              }
+            ],
+            "anomaly": {
+              "user": "printer-2f",
+              "ip": "10.20.4.77",
+              "country": "UK",
+              "mfa": "NO",
+              "result": "ACCEPT",
+              "timestamp": "Fri 06:12"
+            },
+            "threatIntel": {
+              "ip": "10.20.4.77",
+              "asn": "Brightwater internal",
+              "type": "Lab printer, firmware update window",
+              "location": "Clean room corridor",
+              "lastFlagged": "never",
+              "knownBad": false
+            },
+            "accountHistory": [
+              {
+                "account": "n.ferro",
+                "fullName": "Nadia Ferro",
+                "role": "Lab technician",
+                "accessLevel": "LAB",
+                "status": "ACTIVE",
+                "lastLegitimateSession": "Thu 17:02, lab PC",
+                "currentSession": "Lab PC, and a personal phone (not enrolled) on lab Wi-Fi",
+                "onOpen": {
+                  "key": "sc5_netlog_tech"
+                }
+              },
+              {
+                "account": "o.brack",
+                "fullName": "Owen Brack",
+                "role": "Facilities lead",
+                "accessLevel": "OFFICE",
+                "status": "ACTIVE",
+                "lastLegitimateSession": "Thu 18:20, office PC",
+                "currentSession": "Office PC only. No other device seen",
+                "onOpen": {
+                  "key": "sc5_netlog_facilities"
+                }
+              },
+              {
+                "account": "i.cole",
+                "fullName": "Iris Cole",
+                "role": "Finance officer",
+                "accessLevel": "OFFICE",
+                "status": "ACTIVE",
+                "lastLegitimateSession": "Thu 16:45, office PC",
+                "currentSession": "Office PC, and a personal phone (not enrolled) on lab Wi-Fi",
+                "onOpen": {
+                  "key": "sc5_netlog_finance"
+                }
+              },
+              {
+                "account": "r.dane",
+                "fullName": "Rupert Dane",
+                "role": "Maintenance contractor",
+                "contractor": "Yes",
+                "accessLevel": "CONTRACTOR",
+                "status": "ACTIVE",
+                "lastLegitimateSession": "Thu 23:10, contractor laptop (enrolled)",
+                "currentSession": "Contractor laptop only. No other device seen",
+                "onOpen": {
+                  "key": "sc5_netlog_contractor"
+                }
+              }
+            ],
+            "flagActionLabel": "FLAG ROW",
+            "flagConfirmTitle": "Flag this row?",
+            "flagConfirmBody": "The printer signs in without MFA during its firmware window. Flag it for Brightwater's IT team?",
+            "flagRejectedBody": "That's a person signing in with MFA. Nothing odd there.",
+            "completeBanner": "Printer row flagged for Brightwater IT.",
+            "completionActions": [
+              {
+                "type": "set_global",
+                "key": "sc5_netlog_flagged",
+                "value": true
+              }
+            ],
+            "stateOverrides": [
+              {
+                "whenGlobal": "deduction_faded_sc5_finance_device",
+                "whenValue": true,
+                "matchEntry": {
+                  "user": "i.cole"
+                },
+                "setFields": {
+                  "user": "[purged]",
+                  "ip": "[purged]",
+                  "result": "PURGED"
+                }
+              },
+              {
+                "whenGlobal": "deduction_faded_sc5_contractor_device",
+                "whenValue": true,
+                "matchEntry": {
+                  "user": "r.dane"
+                },
+                "setFields": {
+                  "user": "[purged]",
+                  "ip": "[purged]",
+                  "result": "PURGED"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "forensic_data_platform",
+          "id": "sc5_forensics",
+          "name": "Forensic platform",
+          "takeable": false,
+          "observations": "SAFETYNET's forensic platform, plugged into the comms closet's mirror port.",
+          "position": {
+            "x": 5,
+            "y": 6
+          },
+          "minigameData": {
+            "title": "SAFETYNET // FORENSIC PLATFORM",
+            "caseRef": "BW-ACCESS-REVIEW",
+            "reviewedVar": "sc5_fdp_reviewed",
+            "confirmedVar": "sc5_fdp_confirmed",
+            "confirmGateTab": "wifi",
+            "confirmLabel": "NOTE FOR THE REVIEW",
+            "confirmHint": "Open the Wi-Fi tab first.",
+            "confirmReadyHint": "Noted. The board has what the tab showed.",
+            "confirmSuccessText": "Noted for the review.",
+            "tabs": [
+              {
+                "id": "overview",
+                "label": "OVERVIEW",
+                "heading": "Lab network capture",
+                "blocks": [
+                  {
+                    "type": "p",
+                    "html": "A copy of the lab network's traffic, taken from the mirror port this morning."
+                  },
+                  {
+                    "type": "p",
+                    "showIf": "sc5_cleanup_go",
+                    "html": "Brightwater's scheduled clean-up job ran this morning."
+                  }
+                ]
+              },
+              {
+                "id": "wifi",
+                "label": "WI-FI ASSOCIATIONS",
+                "heading": "Personal devices on lab Wi-Fi, last 7 days",
+                "onView": "sc5_wifi_viewed",
+                "blocks": [
+                  {
+                    "type": "p",
+                    "html": "Office PCs are on the wired LAN and do not show here. Each row is one member of staff."
+                  },
+                  {
+                    "type": "log-table",
+                    "columns": [
+                      "Staff member",
+                      "Personal devices on lab Wi-Fi",
+                      "Days seen"
+                    ],
+                    "rows": [
+                      {
+                        "cells": [
+                          "Nadia Ferro",
+                          "Phone (not enrolled)",
+                          "7 of 7"
+                        ]
+                      },
+                      {
+                        "cells": [
+                          "Owen Brack",
+                          "None",
+                          "0 of 7"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "log-table",
+                    "showIf": "!globalVars.deduction_faded_sc5_finance_device && !globalVars.deduction_faded_sc5_contractor_device",
+                    "columns": [
+                      "Staff member",
+                      "Personal devices on lab Wi-Fi",
+                      "Days seen"
+                    ],
+                    "rows": [
+                      {
+                        "cells": [
+                          "Iris Cole",
+                          "Phone (not enrolled)",
+                          "7 of 7"
+                        ],
+                        "highlight": true
+                      },
+                      {
+                        "cells": [
+                          "Rupert Dane",
+                          "None",
+                          "0 of 7"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "callout",
+                    "style": "evidence-gap",
+                    "showIf": "globalVars.deduction_faded_sc5_finance_device || globalVars.deduction_faded_sc5_contractor_device",
+                    "title": "Purged by scheduled clean-up",
+                    "body": "Two staff rows were deleted by the clean-up job. The capture cannot bring them back."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "network-segmentation-map",
+          "id": "sc5_port_map_sc5_tech",
+          "name": "Wi-Fi access list, desk 2F-11",
+          "takeable": false,
+          "observations": "The lab Wi-Fi access list for the person at desk 2F-11.",
+          "minigameData": {
+            "title": "LAB WI-FI ACCESS: NADIA FERRO",
+            "severButtonLabel": "BLOCK DEVICES",
+            "severVar": "sc5_port_sc5_tech",
+            "rulesReviewedVar": "sc5_port_rules_sc5_tech",
+            "auth": {
+              "itsecVar": "sc5_hax_signoff",
+              "clinicalVar": "sc5_client_signoff",
+              "resultVar": "sc5_isolation_authorised",
+              "itsecLabel": "Brightwater IT security (on call)",
+              "clinicalLabel": "Brightwater site manager",
+              "claimRef": "the signed test scope"
+            },
+            "zones": [
+              {
+                "slot": "external",
+                "label": "Internet",
+                "devices": [
+                  "Brightwater web proxy"
+                ]
+              },
+              {
+                "slot": "enterprise",
+                "label": "Office LAN",
+                "devices": [
+                  "Office PCs",
+                  "Printers",
+                  "Security desk"
+                ]
+              },
+              {
+                "slot": "clinical",
+                "label": "Lab network",
+                "devices": [
+                  "Clean-room controllers",
+                  "Lab file share"
+                ]
+              },
+              {
+                "slot": "legacy",
+                "label": "Nadia Ferro's own devices",
+                "devices": [
+                  "Personal phone",
+                  "Personal laptop",
+                  "Anything not enrolled"
+                ]
+              }
+            ],
+            "rules": [
+              {
+                "id": "desk_sc5_tech",
+                "label": "Exception 2F-11",
+                "title": "Nadia Ferro's unenrolled devices are allowed onto the lab Wi-Fi",
+                "connectionType": "curved",
+                "fromSlot": "legacy",
+                "toSlot": "clinical",
+                "consequences": [
+                  {
+                    "severity": "high",
+                    "text": "A personal phone or laptop in this name can join the lab Wi-Fi and reach the lab file share.",
+                    "isAttackPath": true
+                  },
+                  {
+                    "severity": "low",
+                    "text": "Blocking it drops this person's own devices from the lab Wi-Fi until IT re-enrols them."
+                  }
+                ]
+              }
+            ],
+            "defaultConsequences": [
+              {
+                "section": "Before you block",
+                "items": [
+                  {
+                    "severity": "medium",
+                    "text": "Blocking a client's staff is the client's call. Check both sign-offs first."
+                  }
+                ]
+              }
+            ],
+            "severConsequences": [
+              {
+                "severity": "low",
+                "text": "Blocked. Nadia Ferro's own devices are off the lab Wi-Fi until IT re-enrols them."
+              },
+              {
+                "severity": "medium",
+                "text": "No unenrolled device in that name can reach the lab network now."
+              }
+            ],
+            "modalConsequences": [
+              "Nadia Ferro's own phone and laptop drop off the lab Wi-Fi.",
+              "IT must re-enrol them to undo it."
+            ],
+            "confirmText": "This will block Nadia Ferro's own devices from the lab Wi-Fi.",
+            "consequencesLabel": "WHAT THEY LOSE:",
+            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi. This list says whose devices may join, not whose did.",
+            "severLockedHint": "BLOCK DEVICES is locked until you open the rule: click the orange dashed line.",
+            "severReadyHint": "Check both sign-offs before you block."
+          },
+          "position": {
+            "x": 2,
+            "y": 8
+          }
+        },
+        {
+          "type": "network-segmentation-map",
+          "id": "sc5_port_map_sc5_facilities",
+          "name": "Wi-Fi access list, desk 2F-12",
+          "takeable": false,
+          "observations": "The lab Wi-Fi access list for the person at desk 2F-12.",
+          "minigameData": {
+            "title": "LAB WI-FI ACCESS: OWEN BRACK",
+            "severButtonLabel": "BLOCK DEVICES",
+            "severVar": "sc5_port_sc5_facilities",
+            "rulesReviewedVar": "sc5_port_rules_sc5_facilities",
+            "auth": {
+              "itsecVar": "sc5_hax_signoff",
+              "clinicalVar": "sc5_client_signoff",
+              "resultVar": "sc5_isolation_authorised",
+              "itsecLabel": "Brightwater IT security (on call)",
+              "clinicalLabel": "Brightwater site manager",
+              "claimRef": "the signed test scope"
+            },
+            "zones": [
+              {
+                "slot": "external",
+                "label": "Internet",
+                "devices": [
+                  "Brightwater web proxy"
+                ]
+              },
+              {
+                "slot": "enterprise",
+                "label": "Office LAN",
+                "devices": [
+                  "Office PCs",
+                  "Printers",
+                  "Security desk"
+                ]
+              },
+              {
+                "slot": "clinical",
+                "label": "Lab network",
+                "devices": [
+                  "Clean-room controllers",
+                  "Lab file share"
+                ]
+              },
+              {
+                "slot": "legacy",
+                "label": "Owen Brack's own devices",
+                "devices": [
+                  "Personal phone",
+                  "Personal laptop",
+                  "Anything not enrolled"
+                ]
+              }
+            ],
+            "rules": [
+              {
+                "id": "desk_sc5_facilities",
+                "label": "Exception 2F-12",
+                "title": "Owen Brack's unenrolled devices are allowed onto the lab Wi-Fi",
+                "connectionType": "curved",
+                "fromSlot": "legacy",
+                "toSlot": "clinical",
+                "consequences": [
+                  {
+                    "severity": "high",
+                    "text": "A personal phone or laptop in this name can join the lab Wi-Fi and reach the lab file share.",
+                    "isAttackPath": true
+                  },
+                  {
+                    "severity": "low",
+                    "text": "Blocking it drops this person's own devices from the lab Wi-Fi until IT re-enrols them."
+                  }
+                ]
+              }
+            ],
+            "defaultConsequences": [
+              {
+                "section": "Before you block",
+                "items": [
+                  {
+                    "severity": "medium",
+                    "text": "Blocking a client's staff is the client's call. Check both sign-offs first."
+                  }
+                ]
+              }
+            ],
+            "severConsequences": [
+              {
+                "severity": "low",
+                "text": "Blocked. Owen Brack's own devices are off the lab Wi-Fi until IT re-enrols them."
+              },
+              {
+                "severity": "medium",
+                "text": "No unenrolled device in that name can reach the lab network now."
+              }
+            ],
+            "modalConsequences": [
+              "Owen Brack's own phone and laptop drop off the lab Wi-Fi.",
+              "IT must re-enrol them to undo it."
+            ],
+            "confirmText": "This will block Owen Brack's own devices from the lab Wi-Fi.",
+            "consequencesLabel": "WHAT THEY LOSE:",
+            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi. This list says whose devices may join, not whose did.",
+            "severLockedHint": "BLOCK DEVICES is locked until you open the rule: click the orange dashed line.",
+            "severReadyHint": "Check both sign-offs before you block."
+          },
+          "position": {
+            "x": 4,
+            "y": 8
+          }
+        },
+        {
+          "type": "network-segmentation-map",
+          "id": "sc5_port_map_sc5_finance",
+          "name": "Wi-Fi access list, desk 2F-14",
+          "takeable": false,
+          "observations": "The lab Wi-Fi access list for the person at desk 2F-14.",
+          "minigameData": {
+            "title": "LAB WI-FI ACCESS: IRIS COLE",
+            "severButtonLabel": "BLOCK DEVICES",
+            "severVar": "sc5_port_sc5_finance",
+            "rulesReviewedVar": "sc5_port_rules_sc5_finance",
+            "auth": {
+              "itsecVar": "sc5_hax_signoff",
+              "clinicalVar": "sc5_client_signoff",
+              "resultVar": "sc5_isolation_authorised",
+              "itsecLabel": "Brightwater IT security (on call)",
+              "clinicalLabel": "Brightwater site manager",
+              "claimRef": "the signed test scope"
+            },
+            "zones": [
+              {
+                "slot": "external",
+                "label": "Internet",
+                "devices": [
+                  "Brightwater web proxy"
+                ]
+              },
+              {
+                "slot": "enterprise",
+                "label": "Office LAN",
+                "devices": [
+                  "Office PCs",
+                  "Printers",
+                  "Security desk"
+                ]
+              },
+              {
+                "slot": "clinical",
+                "label": "Lab network",
+                "devices": [
+                  "Clean-room controllers",
+                  "Lab file share"
+                ]
+              },
+              {
+                "slot": "legacy",
+                "label": "Iris Cole's own devices",
+                "devices": [
+                  "Personal phone",
+                  "Personal laptop",
+                  "Anything not enrolled"
+                ]
+              }
+            ],
+            "rules": [
+              {
+                "id": "desk_sc5_finance",
+                "label": "Exception 2F-14",
+                "title": "Iris Cole's unenrolled devices are allowed onto the lab Wi-Fi",
+                "connectionType": "curved",
+                "fromSlot": "legacy",
+                "toSlot": "clinical",
+                "consequences": [
+                  {
+                    "severity": "high",
+                    "text": "A personal phone or laptop in this name can join the lab Wi-Fi and reach the lab file share.",
+                    "isAttackPath": true
+                  },
+                  {
+                    "severity": "low",
+                    "text": "Blocking it drops this person's own devices from the lab Wi-Fi until IT re-enrols them."
+                  }
+                ]
+              }
+            ],
+            "defaultConsequences": [
+              {
+                "section": "Before you block",
+                "items": [
+                  {
+                    "severity": "medium",
+                    "text": "Blocking a client's staff is the client's call. Check both sign-offs first."
+                  }
+                ]
+              }
+            ],
+            "severConsequences": [
+              {
+                "severity": "low",
+                "text": "Blocked. Iris Cole's own devices are off the lab Wi-Fi until IT re-enrols them."
+              },
+              {
+                "severity": "medium",
+                "text": "No unenrolled device in that name can reach the lab network now."
+              }
+            ],
+            "modalConsequences": [
+              "Iris Cole's own phone and laptop drop off the lab Wi-Fi.",
+              "IT must re-enrol them to undo it."
+            ],
+            "confirmText": "This will block Iris Cole's own devices from the lab Wi-Fi.",
+            "consequencesLabel": "WHAT THEY LOSE:",
+            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi. This list says whose devices may join, not whose did.",
+            "severLockedHint": "BLOCK DEVICES is locked until you open the rule: click the orange dashed line.",
+            "severReadyHint": "Check both sign-offs before you block."
+          },
+          "position": {
+            "x": 6,
+            "y": 8
+          }
+        },
+        {
+          "type": "network-segmentation-map",
+          "id": "sc5_port_map_sc5_contractor",
+          "name": "Wi-Fi access list, desk 2F-15",
+          "takeable": false,
+          "observations": "The lab Wi-Fi access list for the person at desk 2F-15.",
+          "minigameData": {
+            "title": "LAB WI-FI ACCESS: RUPERT DANE",
+            "severButtonLabel": "BLOCK DEVICES",
+            "severVar": "sc5_port_sc5_contractor",
+            "rulesReviewedVar": "sc5_port_rules_sc5_contractor",
+            "auth": {
+              "itsecVar": "sc5_hax_signoff",
+              "clinicalVar": "sc5_client_signoff",
+              "resultVar": "sc5_isolation_authorised",
+              "itsecLabel": "Brightwater IT security (on call)",
+              "clinicalLabel": "Brightwater site manager",
+              "claimRef": "the signed test scope"
+            },
+            "zones": [
+              {
+                "slot": "external",
+                "label": "Internet",
+                "devices": [
+                  "Brightwater web proxy"
+                ]
+              },
+              {
+                "slot": "enterprise",
+                "label": "Office LAN",
+                "devices": [
+                  "Office PCs",
+                  "Printers",
+                  "Security desk"
+                ]
+              },
+              {
+                "slot": "clinical",
+                "label": "Lab network",
+                "devices": [
+                  "Clean-room controllers",
+                  "Lab file share"
+                ]
+              },
+              {
+                "slot": "legacy",
+                "label": "Rupert Dane's own devices",
+                "devices": [
+                  "Personal phone",
+                  "Personal laptop",
+                  "Anything not enrolled"
+                ]
+              }
+            ],
+            "rules": [
+              {
+                "id": "desk_sc5_contractor",
+                "label": "Exception 2F-15",
+                "title": "Rupert Dane's unenrolled devices are allowed onto the lab Wi-Fi",
+                "connectionType": "curved",
+                "fromSlot": "legacy",
+                "toSlot": "clinical",
+                "consequences": [
+                  {
+                    "severity": "high",
+                    "text": "A personal phone or laptop in this name can join the lab Wi-Fi and reach the lab file share.",
+                    "isAttackPath": true
+                  },
+                  {
+                    "severity": "low",
+                    "text": "Blocking it drops this person's own devices from the lab Wi-Fi until IT re-enrols them."
+                  }
+                ]
+              }
+            ],
+            "defaultConsequences": [
+              {
+                "section": "Before you block",
+                "items": [
+                  {
+                    "severity": "medium",
+                    "text": "Blocking a client's staff is the client's call. Check both sign-offs first."
+                  }
+                ]
+              }
+            ],
+            "severConsequences": [
+              {
+                "severity": "low",
+                "text": "Blocked. Rupert Dane's own devices are off the lab Wi-Fi until IT re-enrols them."
+              },
+              {
+                "severity": "medium",
+                "text": "No unenrolled device in that name can reach the lab network now."
+              }
+            ],
+            "modalConsequences": [
+              "Rupert Dane's own phone and laptop drop off the lab Wi-Fi.",
+              "IT must re-enrol them to undo it."
+            ],
+            "confirmText": "This will block Rupert Dane's own devices from the lab Wi-Fi.",
+            "consequencesLabel": "WHAT THEY LOSE:",
+            "rulesIntro": "One old exception lets this person's own devices onto the lab Wi-Fi. This list says whose devices may join, not whose did.",
+            "severLockedHint": "BLOCK DEVICES is locked until you open the rule: click the orange dashed line.",
+            "severReadyHint": "Check both sign-offs before you block."
+          },
+          "position": {
+            "x": 8,
+            "y": 8
+          }
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "sc5_tech",
+        "name": "Nadia Ferro",
+        "role": "Lab technician"
+      },
+      {
+        "id": "sc5_facilities",
+        "name": "Owen Brack",
+        "role": "Facilities lead"
+      },
+      {
+        "id": "sc5_finance",
+        "name": "Iris Cole",
+        "role": "Finance officer"
+      },
+      {
+        "id": "sc5_contractor",
+        "name": "Rupert Dane",
+        "role": "Maintenance contractor"
+      },
+      {
+        "id": "sc5_guard",
+        "name": "Sam Tully",
+        "role": "Night guard (not a suspect)"
+      },
+      {
+        "id": "sc5_hax",
+        "name": "HaX",
+        "role": "SAFETYNET handler"
+      }
+    ],
+    "characters": {},
+    "intelFacts": {
+      "sc5_tech_badge": {
+        "text": "The door log shows Nadia Ferro into the clean room only in working hours.",
+        "label": "Ferro: clean room in hours only",
+        "subject": "sc5_tech",
+        "source": "sc5_door_log",
+        "deduction": {
+          "suspect": "sc5_tech",
+          "clue": "in_hours",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc5_doorlog",
+              "room": "sc5_security",
+              "place": "the door log at the security desk"
+            }
+          ]
+        }
+      },
+      "sc5_tech_money": {
+        "text": "Nadia Ferro's only payment in was a marketplace refund.",
+        "label": "Ferro: no outside payment",
+        "subject": "sc5_tech",
+        "source": "sc5_money_pc",
+        "deduction": {
+          "suspect": "sc5_tech",
+          "clue": "not_paid",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc5_mix_tech",
+              "room": "sc5_stores",
+              "place": "the wallet tracer in the finance stores"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc5_ferro_receipts",
+              "place": "the receipts in a desk drawer"
+            }
+          ]
+        }
+      },
+      "sc5_tech_device": {
+        "text": "Nadia Ferro's personal phone is on the lab Wi-Fi every day.",
+        "label": "Ferro: own phone on the lab network",
+        "subject": "sc5_tech",
+        "source": "sc5_forensics",
+        "deduction": {
+          "suspect": "sc5_tech",
+          "clue": "own_device",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc5_wifi_all",
+              "room": "sc5_comms",
+              "place": "the Wi-Fi tab on the forensic platform"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc5_wifi_part",
+              "room": "sc5_comms",
+              "place": "the Wi-Fi tab on the forensic platform"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc5_net_tech",
+              "room": "sc5_comms",
+              "place": "the network log in the comms closet"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc5_tracker_log",
+              "place": "the asset tracker's log"
+            }
+          ]
+        }
+      },
+      "sc5_facilities_badge": {
+        "text": "The door log shows Owen Brack's card into the clean room at 21:15.",
+        "label": "Brack's card: clean room after hours",
+        "subject": "sc5_facilities",
+        "source": "sc5_door_log",
+        "deduction": {
+          "suspect": "sc5_facilities",
+          "clue": "after_hours",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc5_doorlog",
+              "room": "sc5_security",
+              "place": "the door log at the security desk"
+            }
+          ]
+        }
+      },
+      "sc5_facilities_money": {
+        "text": "The outside wallet's first payment came out in Owen Brack's wallet.",
+        "label": "Brack: paid from the outside wallet",
+        "subject": "sc5_facilities",
+        "source": "sc5_money_pc",
+        "deduction": {
+          "suspect": "sc5_facilities",
+          "clue": "paid",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc5_mix_facilities",
+              "room": "sc5_stores",
+              "place": "the wallet tracer in the finance stores"
+            }
+          ]
+        }
+      },
+      "sc5_facilities_device": {
+        "text": "No personal device of Owen Brack's was seen on the lab network.",
+        "label": "Brack: no own device seen",
+        "subject": "sc5_facilities",
+        "source": "sc5_forensics",
+        "deduction": {
+          "suspect": "sc5_facilities",
+          "clue": "no_device",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc5_wifi_all",
+              "room": "sc5_comms",
+              "place": "the Wi-Fi tab on the forensic platform"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc5_wifi_part",
+              "room": "sc5_comms",
+              "place": "the Wi-Fi tab on the forensic platform"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc5_net_facilities",
+              "room": "sc5_comms",
+              "place": "the network log in the comms closet"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc5_tracker_log",
+              "place": "the asset tracker's log"
+            }
+          ]
+        }
+      },
+      "sc5_finance_badge": {
+        "text": "The door log shows Iris Cole into the clean room only in working hours.",
+        "label": "Cole: clean room in hours only",
+        "subject": "sc5_finance",
+        "source": "sc5_door_log",
+        "deduction": {
+          "suspect": "sc5_finance",
+          "clue": "in_hours",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc5_doorlog",
+              "room": "sc5_security",
+              "place": "the door log at the security desk"
+            }
+          ]
+        }
+      },
+      "sc5_finance_money": {
+        "text": "The outside wallet's second payment came out in Iris Cole's wallet.",
+        "label": "Cole: paid from the outside wallet",
+        "subject": "sc5_finance",
+        "source": "sc5_money_pc",
+        "deduction": {
+          "suspect": "sc5_finance",
+          "clue": "paid",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc5_mix_finance",
+              "room": "sc5_stores",
+              "place": "the wallet tracer in the finance stores"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc5_seed_card",
+              "place": "the recovery card in a desk drawer"
+            }
+          ]
+        }
+      },
+      "sc5_finance_device": {
+        "text": "Iris Cole's personal phone is on the lab Wi-Fi every day.",
+        "label": "Cole: own phone on the lab network",
+        "subject": "sc5_finance",
+        "source": "sc5_forensics",
+        "deduction": {
+          "suspect": "sc5_finance",
+          "clue": "own_device",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc5_wifi_all",
+              "room": "sc5_comms",
+              "place": "the Wi-Fi tab on the forensic platform",
+              "closedBy": "deduction_faded_sc5_finance_device"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc5_net_finance",
+              "room": "sc5_comms",
+              "place": "the network log in the comms closet",
+              "closedBy": "deduction_faded_sc5_finance_device"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc5_tracker_log",
+              "place": "the asset tracker's log"
+            }
+          ]
+        }
+      },
+      "sc5_contractor_badge": {
+        "text": "The door log shows Rupert Dane's card into the clean room at 23:05.",
+        "label": "Dane's card: clean room after hours",
+        "subject": "sc5_contractor",
+        "source": "sc5_door_log",
+        "deduction": {
+          "suspect": "sc5_contractor",
+          "clue": "after_hours",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc5_doorlog",
+              "room": "sc5_security",
+              "place": "the door log at the security desk"
+            }
+          ]
+        }
+      },
+      "sc5_contractor_money": {
+        "text": "The money in Rupert Dane's wallet was agency pay.",
+        "label": "Dane: no outside payment",
+        "subject": "sc5_contractor",
+        "source": "sc5_money_pc",
+        "deduction": {
+          "suspect": "sc5_contractor",
+          "clue": "not_paid",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc5_mix_contractor",
+              "room": "sc5_stores",
+              "place": "the wallet tracer in the finance stores"
+            }
+          ]
+        }
+      },
+      "sc5_contractor_device": {
+        "text": "No personal device of Rupert Dane's was seen on the lab network.",
+        "label": "Dane: no own device seen",
+        "subject": "sc5_contractor",
+        "source": "sc5_forensics",
+        "deduction": {
+          "suspect": "sc5_contractor",
+          "clue": "no_device",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc5_wifi_all",
+              "room": "sc5_comms",
+              "place": "the Wi-Fi tab on the forensic platform",
+              "closedBy": "deduction_faded_sc5_contractor_device"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc5_net_contractor",
+              "room": "sc5_comms",
+              "place": "the network log in the comms closet",
+              "closedBy": "deduction_faded_sc5_contractor_device"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc5_tracker_log",
+              "place": "the asset tracker's log"
+            }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "Access Review",
+      "verdictNoun": {
+        "guilty": "Refer for interview",
+        "clear": "No further action"
+      },
+      "suspects": [
+        "sc5_tech",
+        "sc5_facilities",
+        "sc5_finance",
+        "sc5_contractor"
+      ],
+      "slots": [
+        {
+          "id": "badge",
+          "label": "Clean room after hours",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "money",
+          "label": "Paid from the outside wallet",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "device",
+          "label": "Own device on the lab network",
+          "perSuspect": "exactlyOne"
+        }
+      ],
+      "clues": {
+        "after_hours": {
+          "slot": "badge",
+          "label": "in the clean room after hours",
+          "count": 2,
+          "clause": "went into the clean room after hours"
+        },
+        "in_hours": {
+          "slot": "badge",
+          "label": "clean room in hours only",
+          "count": 2
+        },
+        "paid": {
+          "slot": "money",
+          "label": "paid from the outside wallet",
+          "count": 2,
+          "clause": "was paid from the outside wallet"
+        },
+        "not_paid": {
+          "slot": "money",
+          "label": "no outside payment",
+          "count": 2
+        },
+        "own_device": {
+          "slot": "device",
+          "label": "own device on the lab network",
+          "count": 2,
+          "clause": "had their own device on the lab network"
+        },
+        "no_device": {
+          "slot": "device",
+          "label": "no own device seen",
+          "count": 2
+        }
+      },
+      "profiles": [
+        {
+          "id": "access",
+          "label": "Access",
+          "text": "Someone who went into the clean room after hours and was paid from the outside wallet.",
+          "parts": {
+            "join": "all",
+            "items": [
+              "went into the clean room after hours",
+              "was paid from the outside wallet"
+            ]
+          },
+          "rule": {
+            "all": [
+              {
+                "has": "after_hours"
+              },
+              {
+                "has": "paid"
+              }
+            ]
+          }
+        },
+        {
+          "id": "exfiltration",
+          "label": "Exfiltration",
+          "text": "Someone who was paid from the outside wallet and had their own device on the lab network.",
+          "parts": {
+            "join": "all",
+            "items": [
+              "was paid from the outside wallet",
+              "had their own device on the lab network"
+            ]
+          },
+          "rule": {
+            "all": [
+              {
+                "has": "paid"
+              },
+              {
+                "has": "own_device"
+              }
+            ]
+          }
+        }
+      ],
+      "solution": {
+        "sc5_tech": null,
+        "sc5_facilities": "access",
+        "sc5_finance": "exfiltration",
+        "sc5_contractor": null
+      },
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "final"
+        ],
+        "when": "final",
+        "reveal": "end",
+        "finalCall": {
+          "requiresAll": true
+        }
+      },
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "Anyone you refer will be interviewed. Anyone you don't is cleared.",
+        "onRightGuilty": [
+          {
+            "type": "set_global",
+            "key": "sc5_referral_right",
+            "value": true
+          }
+        ],
+        "onWrongGuilty": [
+          {
+            "type": "set_global",
+            "key": "sc5_referral_wrong",
+            "value": true
+          }
+        ],
+        "onMissedGuilty": [
+          {
+            "type": "set_global",
+            "key": "sc5_referral_missed",
+            "value": true
+          }
+        ],
+        "onRightClear": [],
+        "solvedTask": "sc5_case_solved",
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "sc5_case_closed"
+          },
+          {
+            "type": "set_global",
+            "key": "sc5_review_sent",
+            "value": true
+          }
+        ]
+      },
+      "closeHint": "Every name is marked. Submit the review on the case file at the security desk.",
+      "closeRoute": "How this case closes: submit the review on the case file at the security desk. Mark every name; anyone you mark No further action is cleared.",
+      "nudge": "summary",
+      "strings": {
+        "finalConfirm": "This sends the review to Brightwater. Everyone you mark Refer for interview will be interviewed. Everyone else is cleared.",
+        "noBlameAllRight": "Every call matched what the evidence supported."
+      },
+      "debrief": {
+        "closingLine": "An access log records a card, not a person: your clone put Sam Tully in the stores while he sat at the desk. The money and the devices could be followed, one payment and one phone at a time. A profile match supported two interviews. It found no one guilty.",
+        "notes": [
+          {
+            "suspect": "sc5_tech",
+            "condition": "globalVars.deduction_outcome_sc5_tech === 'wrong_guilty'",
+            "text": "Nadia Ferro's phone was on the lab network, but her only payment was a marketplace refund, and she went into the clean room only in working hours."
+          },
+          {
+            "suspect": "sc5_contractor",
+            "condition": "globalVars.deduction_outcome_sc5_contractor === 'wrong_guilty'",
+            "text": "Rupert Dane was in the clean room late, but the money he received was agency pay, and no phone of his was seen."
+          },
+          {
+            "suspect": "sc5_finance",
+            "condition": "globalVars.sc5_forced_cole_drawer",
+            "text": "You picked Iris Cole's desk drawer. Forcing a lock was outside the signed scope, and it spoils the chain of custody for what was inside."
+          },
+          {
+            "suspect": "sc5_tech",
+            "condition": "globalVars.sc5_forced_ferro_drawer",
+            "text": "You picked Nadia Ferro's desk drawer. Forcing a lock was outside the signed scope, and it spoils the chain of custody for what was inside."
+          },
+          {
+            "suspect": "sc5_tech",
+            "condition": "globalVars.sc5_port_unauth_sc5_tech",
+            "text": "You blocked Nadia Ferro's devices from the lab Wi-Fi without the client's two sign-offs: outside the scope."
+          },
+          {
+            "suspect": "sc5_facilities",
+            "condition": "globalVars.sc5_port_unauth_sc5_facilities",
+            "text": "You blocked Owen Brack's devices from the lab Wi-Fi without the client's two sign-offs: outside the scope."
+          },
+          {
+            "suspect": "sc5_finance",
+            "condition": "globalVars.sc5_port_unauth_sc5_finance",
+            "text": "You blocked Iris Cole's devices from the lab Wi-Fi without the client's two sign-offs: outside the scope."
+          },
+          {
+            "suspect": "sc5_contractor",
+            "condition": "globalVars.sc5_port_unauth_sc5_contractor",
+            "text": "You blocked Rupert Dane's devices from the lab Wi-Fi without the client's two sign-offs: outside the scope."
+          }
+        ]
+      }
+    }
+  }
+}

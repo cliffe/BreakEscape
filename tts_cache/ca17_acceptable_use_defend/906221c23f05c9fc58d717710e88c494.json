@@ -1,0 +1,13 @@
+{
+  "key": "906221c23f05c9fc58d717710e88c494",
+  "npc": "kit_fatima_begum",
+  "text": "Dispatch's antivirus is paused again.",
+  "voice": "Vindemiatrix",
+  "style": "Tarrowby's recruitment lead and owner of the recruitment inbox, in her 30s, friendly and organised. Speak with a consistent Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca17_acceptable_use_defend",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:44:44Z"
+}

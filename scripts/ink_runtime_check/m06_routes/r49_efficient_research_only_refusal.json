@@ -1,0 +1,12 @@
+{"steps":[
+{"note": "Blind-playtest minor m3 (review R1 #1): an efficient opener who has asked about the research is at trust 5. The wordlist refusal must name only the topic still in the hub (procedures), never the research that has left it."},
+{"set": {"briefing_played": true}},
+{"room": "security_checkpoint"},
+{"talk": "guard", "picks": ["Financial Conduct Authority", "Dr Volkova"]},
+{"room": "trading_floor"},
+{"talk": "irina", "picks": ["Let's be quick", "post-quantum", "password strength", "That's all for now"]},
+{"expect": {"irina_suspicious": true, "found_password_lists": false}},
+{"said": ["Ask about our procedures, then ask again"], "notSaid": ["Ask about my research"]},
+{"talk": "irina", "picks": ["Let's start again", "password strength", "That's all for now"]},
+{"expect": {"found_password_lists": true}}
+]}

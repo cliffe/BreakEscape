@@ -1,0 +1,13 @@
+{
+  "key": "a9b67e0150442f033e8890acf1c16d91",
+  "npc": "security_guard_patrol",
+  "text": "Your people rang the desk about Mr Reeves. I'll keep this corridor shut till they get here.",
+  "voice": "Leda",
+  "style": "Hospital security officer on nights. Consistent Liverpool / Scouse accent throughout. Warm and quick with a joke until the moment she isn't -- then completely immovable. Not stupid, not a jobsworth, genuinely believes the corridor is her responsibility.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T06:24:17Z"
+}

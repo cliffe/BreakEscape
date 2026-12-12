@@ -1,0 +1,378 @@
+{
+  "gid": "14790",
+  "room": "P2",
+  "cap": 5,
+  "dropOrder": [
+    "dispensed_food__drop_mx5anwygw8",
+    "dispensed_food__drop_mx5ao3mntq",
+    "dispensed_food__drop_mx5aoabck6",
+    "dispensed_food__drop_mx5aoh09zm",
+    "dispensed_food__drop_mx5aonpq3z",
+    "dispensed_food__drop_mx5aoufeoo"
+  ],
+  "oldestCopy": "dispensed_food__drop_mx5anwygw8",
+  "firstCopyServingsGlobalBeforeSixth": false,
+  "screenshots": {
+    "afterDrop6": "tmp/handover/eviction/after-drop6.png",
+    "afterReload": "tmp/handover/eviction/after-reload.png"
+  },
+  "pageErrors": [],
+  "snapshots": {
+    "clientAfterSix": [
+      "dispensed_food__drop_mx5ao3mntq",
+      "dispensed_food__drop_mx5aoabck6",
+      "dispensed_food__drop_mx5aoh09zm",
+      "dispensed_food__drop_mx5aonpq3z",
+      "dispensed_food__drop_mx5aoufeoo"
+    ],
+    "serverRoomAfterSix": [
+      "dispensed_food__drop_mx5ao3mntq",
+      "dispensed_food__drop_mx5aoabck6",
+      "dispensed_food__drop_mx5aoh09zm",
+      "dispensed_food__drop_mx5aonpq3z",
+      "dispensed_food__drop_mx5aoufeoo"
+    ],
+    "serverGlobalsAfterSix": [],
+    "serverStateAfterSix": {
+      "droppedItems": [
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z",
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "p2_objects_added": [
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z",
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "servings_globals": []
+    },
+    "serverStateAfterReload": {
+      "droppedItems": [
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z",
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "p2_objects_added": [
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z",
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "servings_globals": []
+    }
+  },
+  "passed": 23,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "take 1: fridge food in the tray",
+      "pass": true,
+      "tray": [
+        "dispensed_food"
+      ],
+      "shot": null
+    },
+    {
+      "name": "drop 1: one new copy in P2, client holds 1",
+      "pass": true,
+      "added": [
+        "dispensed_food__drop_mx5anwygw8"
+      ],
+      "clientDrops": [
+        "dispensed_food__drop_mx5anwygw8"
+      ],
+      "menu": [
+        "1.Drop here",
+        "2.Eat",
+        "3.Examine"
+      ],
+      "trayAfter": [],
+      "shot": null
+    },
+    {
+      "name": "take 2: fridge food in the tray",
+      "pass": true,
+      "tray": [
+        "dispensed_food"
+      ],
+      "shot": null
+    },
+    {
+      "name": "drop 2: one new copy in P2, client holds 2",
+      "pass": true,
+      "added": [
+        "dispensed_food__drop_mx5ao3mntq"
+      ],
+      "clientDrops": [
+        "dispensed_food__drop_mx5anwygw8",
+        "dispensed_food__drop_mx5ao3mntq"
+      ],
+      "menu": [
+        "1.Drop here",
+        "2.Eat",
+        "3.Examine"
+      ],
+      "trayAfter": [],
+      "shot": null
+    },
+    {
+      "name": "take 3: fridge food in the tray",
+      "pass": true,
+      "tray": [
+        "dispensed_food"
+      ],
+      "shot": null
+    },
+    {
+      "name": "drop 3: one new copy in P2, client holds 3",
+      "pass": true,
+      "added": [
+        "dispensed_food__drop_mx5aoabck6"
+      ],
+      "clientDrops": [
+        "dispensed_food__drop_mx5anwygw8",
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6"
+      ],
+      "menu": [
+        "1.Drop here",
+        "2.Eat",
+        "3.Examine"
+      ],
+      "trayAfter": [],
+      "shot": null
+    },
+    {
+      "name": "take 4: fridge food in the tray",
+      "pass": true,
+      "tray": [
+        "dispensed_food"
+      ],
+      "shot": null
+    },
+    {
+      "name": "drop 4: one new copy in P2, client holds 4",
+      "pass": true,
+      "added": [
+        "dispensed_food__drop_mx5aoh09zm"
+      ],
+      "clientDrops": [
+        "dispensed_food__drop_mx5anwygw8",
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm"
+      ],
+      "menu": [
+        "1.Drop here",
+        "2.Eat",
+        "3.Examine"
+      ],
+      "trayAfter": [],
+      "shot": null
+    },
+    {
+      "name": "take 5: fridge food in the tray",
+      "pass": true,
+      "tray": [
+        "dispensed_food"
+      ],
+      "shot": null
+    },
+    {
+      "name": "drop 5: one new copy in P2, client holds 5",
+      "pass": true,
+      "added": [
+        "dispensed_food__drop_mx5aonpq3z"
+      ],
+      "clientDrops": [
+        "dispensed_food__drop_mx5anwygw8",
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z"
+      ],
+      "menu": [
+        "1.Drop here",
+        "2.Eat",
+        "3.Examine"
+      ],
+      "trayAfter": [],
+      "shot": null
+    },
+    {
+      "name": "take 6: fridge food in the tray",
+      "pass": true,
+      "tray": [
+        "dispensed_food"
+      ],
+      "shot": null
+    },
+    {
+      "name": "drop 6: one new copy in P2, client holds 5",
+      "pass": true,
+      "added": [
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "clientDrops": [
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z",
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "menu": [
+        "1.Drop here",
+        "2.Eat",
+        "3.Examine"
+      ],
+      "trayAfter": [],
+      "shot": null
+    },
+    {
+      "name": "after drop 6: client shows exactly 5 dropped copies, the oldest removed",
+      "pass": true,
+      "clientDrops": [
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z",
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "expectFive": [
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z",
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "oldest": "dispensed_food__drop_mx5anwygw8",
+      "shot": null
+    },
+    {
+      "name": "after drop 6: the oldest copy sprite is destroyed and off the room map",
+      "pass": true,
+      "sprite": {
+        "destroyed": true,
+        "active": false,
+        "hasScene": false
+      },
+      "dropEntryGone": true,
+      "shot": null
+    },
+    {
+      "name": "after drop 6: the oldest copy has no <id>_servings global in the client",
+      "pass": true,
+      "servingsGlobalPresentBefore": false,
+      "servingsGlobalPresentAfter": false,
+      "note": "no servings global existed before the sixth drop (no NPC had eaten it), so the deletion path is not exercised live",
+      "shot": null
+    },
+    {
+      "name": "after drop 6: server room objects_added has the 5 newest drops, in order",
+      "pass": true,
+      "serverRoom": [
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z",
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "expect": [
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z",
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "shot": null
+    },
+    {
+      "name": "after drop 6: server droppedItems has the 5 newest drops, oldest absent",
+      "pass": true,
+      "droppedItems": [
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z",
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "shot": null
+    },
+    {
+      "name": "after drop 6: server has no servings global for the oldest copy",
+      "pass": true,
+      "servings_globals": [],
+      "scenarioGlobals": [],
+      "shot": null
+    },
+    {
+      "name": "after drop 6 : server room endpoint agrees with the client",
+      "pass": true,
+      "serverRoomEndpoint": [
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z",
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "shot": null
+    },
+    {
+      "name": "after reload: oldest copy does not come back, the 5 newest are still there in order",
+      "pass": true,
+      "reloadDrops": [
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z",
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "expect": [
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z",
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "shot": null
+    },
+    {
+      "name": "after reload: no servings global for the oldest copy",
+      "pass": true,
+      "reloadServingsPresent": false,
+      "shot": null
+    },
+    {
+      "name": "after reload: server still holds the 5 newest and not the oldest",
+      "pass": true,
+      "serverRoom": [
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z",
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "droppedItems": [
+        "dispensed_food__drop_mx5ao3mntq",
+        "dispensed_food__drop_mx5aoabck6",
+        "dispensed_food__drop_mx5aoh09zm",
+        "dispensed_food__drop_mx5aonpq3z",
+        "dispensed_food__drop_mx5aoufeoo"
+      ],
+      "shot": null
+    },
+    {
+      "name": "page errors 0",
+      "pass": true,
+      "errs": [],
+      "shot": null
+    }
+  ]
+}

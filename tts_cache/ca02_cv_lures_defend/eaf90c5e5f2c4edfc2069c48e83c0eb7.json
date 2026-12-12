@@ -1,0 +1,13 @@
+{
+  "key": "eaf90c5e5f2c4edfc2069c48e83c0eb7",
+  "npc": "kit_zainab_hussain",
+  "text": "Signal was dreadful on the train in.",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca02_cv_lures_defend",
+  "source": "copy",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T23:57:16Z"
+}

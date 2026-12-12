@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Icon size study</title>
+<style>
+body{margin:0;background:#1b1b2b;color:#eee;font:14px/1.3 monospace}
+h2{font-size:15px;margin:14px 12px 4px;color:#fc6}
+.wrap{padding:0 12px 12px}
+img{image-rendering:pixelated;display:block}
+.board{background:#2a2a40;border:2px solid #556;padding:8px;margin:8px 0}
+.key{border-bottom:1px solid #556;padding-bottom:6px;margin-bottom:6px}
+.line{display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:3px;background:#111;padding:2px;border:1px solid #445}
+.eq{color:#fc6}
+.heads{display:flex;gap:4px;margin:4px 0}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.who{display:flex;align-items:center;gap:6px;min-width:140px}
+.face{width:32px;height:32px;background:#789;border:2px solid #aab}
+.tiles{display:flex;gap:4px}
+.tile{position:relative;background:#e8e8d8;border:2px solid #4a5462;display:flex;align-items:center;justify-content:center}
+.tile.unk{background:#8c8fae}
+.tile .ov{position:absolute;left:0;top:0}
+.t24 .tile{width:36px;height:36px}.t24 .tile{padding:0}
+.t32 .tile{width:44px;height:44px}
+.t48 .tile{width:60px;height:60px}
+.mk{display:flex;gap:3px}.mk b{background:#334;border:2px solid #667;padding:2px 6px;color:#fff;font-weight:normal}
+.cap{font-size:10px;color:#aab}
+.phone{width:360px;border:1px dashed #777;margin:6px 0;box-sizing:border-box}
+.phone .row{flex-direction:column;align-items:flex-start;gap:4px}
+.phone .who{min-width:0}
+@media(min-width:900px){.cols{display:flex;gap:16px;flex-wrap:wrap}}
+</style></head><body>
+<div class="wrap">
+<h2>Icon size study: one board row and key. 24 px (1x of 24 art), 32 px (1x of 32 art), 48 px (2x of 24 art).</h2>
+<div id="out"></div></div>
+<script>
+const names={a:['corridor','slot-where'],b:['keypad','slot-access'],c:['coin','slot-money'],d:['sigil','slot-sign'],e:['sun','slot-when'],f:['keyring','slot-device']};
+const found=[['corridor','slot-where',1],['keypad','slot-access',1],['coin','slot-money',0],['sigil','slot-sign',1],['sun','slot-when',0],['keyring','slot-device',1]];
+function src(sz,n){return (sz==24||sz==48?'i24/':'i32/')+n+'.png'}
+function px(sz){return sz==24?24:sz==32?32:48}
+function ic(sz,n){const p=px(sz);return `<img src="${src(sz,n)}" width="${p}" height="${p}" alt="${n}">`}
+function tile(sz,i){const [c,s,f]=i; if(!f) return `<div class="tile unk"><span style="font-size:${px(sz)*0.6}px;color:#334">?</span></div>`; return `<div class="tile">${ic(sz,c)}</div>`}
+function board(sz,phone){
+ const key=`<div class="key"><b>Key</b>
+  <div class="line"><span class="pill">${ic(sz,'suspect-guilty')}</span><span>Sworn</span><span class="eq">=</span><span class="pill">${ic(sz,'sigil')}${ic(sz,'hall')}</span></div>
+  <div class="line"><span class="pill">${ic(sz,'suspect-guilty')}</span><span>Thief</span><span class="eq">=</span><span class="pill">${ic(sz,'key')}<span class="eq">+</span>${ic(sz,'moon')}<span class="eq">+</span><span class="pill" style="position:relative">${ic(sz,'keyring')}<img src="i32/overlay-none.png" style="position:absolute;left:0;top:0" width="${px(sz)}" height="${px(sz)}" alt=""></span></span></div></div>`;
+ const heads=`<div class="heads">${['slot-where','slot-access','slot-money','slot-sign','slot-when','slot-device'].map(n=>`<div style="width:${sz==24?36:sz==32?44:60}px">${ic(sz,n)}</div>`).join('')}</div>`;
+ const row=(nm,fs)=>`<div class="row"><div class="who"><div class="face"></div><span>${nm}</span></div><div class="tiles">${fs.map(i=>tile(sz,i)).join('')}</div><div class="mk"><b>?</b><b>H</b><b>T</b></div></div>`;
+ return `<div class="board t${sz}${phone?' phone':''}">${key}${heads}${row('Quayle',found)}${row('Wrona',found.map((x,i)=>[x[0],x[1],i%2]))}</div>`}
+let h='';
+for(const sz of [24,32,48]){h+=`<h2>${sz} px icons</h2><div class="cols"><div><div class="cap">desktop</div>${board(sz,false)}</div><div><div class="cap">phone, 360 px</div>${board(sz,true)}</div></div>`}
+document.getElementById('out').innerHTML=h;
+</script></body></html>

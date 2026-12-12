@@ -1,0 +1,13 @@
+{
+  "key": "9b1561d7ffad0d157af7f4a6d01a5cfd",
+  "npc": "dr_sharma",
+  "text": "Right. The control was there on paper, and the audit log had the change in it, but nobody read it.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:31:58Z"
+}

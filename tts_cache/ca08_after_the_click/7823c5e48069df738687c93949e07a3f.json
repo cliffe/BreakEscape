@@ -1,0 +1,13 @@
+{
+  "key": "7823c5e48069df738687c93949e07a3f",
+  "npc": "anjali_rao",
+  "text": "Leave it on and leave the email where it is. We use both to find everyone else that page caught.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca08_after_the_click",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:44:25Z"
+}

@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "Debrief regulatory: b_ico_early"
+  },
+  {
+   "set": {
+    "ico_notified": true,
+    "ico_notified_early": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "before the isolation"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

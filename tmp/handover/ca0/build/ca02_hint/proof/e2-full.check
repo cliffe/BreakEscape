@@ -1,0 +1,4 @@
+check-bridge: tmp/handover/ca0/build/ca02_hint/proof/e2-full.log
+note: the log holds 2 sessions (appended runs); scoring only the last, from line 83 (--all-sessions scores all)
+eval assertions: 15, passed: 15, failed: 0, expected: 15
+RESULT: PASS

@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: social deduction icons, lodge ledger",
+  "description": "Icon board fixture C9: five lodge members, four profiles covering every key rule shape, a oneOrMore slot, a /none tile, a tamper, a small tide strip, and one object per find route for the find and link moments. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

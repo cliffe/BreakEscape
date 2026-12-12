@@ -1,0 +1,13 @@
+{
+  "key": "5d39c16b0c1c45d963fb5b4913ef1625",
+  "npc": "narrator",
+  "text": "SAFETYNET headquarters. Two weeks after St. Catherine's.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:18:44Z"
+}

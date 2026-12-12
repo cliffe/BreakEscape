@@ -1,0 +1,13 @@
+{
+  "key": "e8fb0981fa2de7913c3613620fe9ce93",
+  "npc": "helen_carver",
+  "text": "I see the fallback argument, but it funds the next attack. A working key still takes days to decrypt everything.",
+  "voice": "Pulcherrima",
+  "style": "NHS chief information officer in her mid-fifties, decisive and under pressure, clipped and authoritative. Speak with a consistent well-spoken North Yorkshire (Harrogate) accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T04:51:06Z"
+}

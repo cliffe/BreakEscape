@@ -1,0 +1,16 @@
+{
+ "scenario": "ca00_first_play",
+ "lists": {
+  "host": [
+   {"k": null, "h": "4621911d"},
+   {"k": null, "h": "7a4ae291"},
+   {"k": null, "h": "0f8ba76d"},
+   {"k": null, "h": "2a92ba08"},
+   {"k": null, "h": "8a835bc1"},
+   {"k": null, "h": "90a10bfb"},
+   {"k": null, "h": "57e30219"},
+   {"k": null, "h": "45273cb1"},
+   {"k": null, "h": "168cc149"}
+  ]
+ }
+}

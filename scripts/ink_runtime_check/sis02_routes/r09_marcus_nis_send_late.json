@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "send after the clock ran out"
+  },
+  {
+   "set": {
+    "nis_deadline_missed": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "nis_send",
+   "picks": []
+  },
+  {
+   "said": [
+    "We sat on that longer than we should have",
+    "Ofgem will ask why"
+   ]
+  },
+  {
+   "notSaid": [
+    "well inside the seventy-two hours",
+    "haven't checked ENG-02",
+    "we do. They can't act on that"
+   ]
+  },
+  {
+   "expect": {
+    "nis_notified": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

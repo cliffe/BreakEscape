@@ -1,0 +1,13 @@
+{
+  "key": "ac5fb26ed73a3f1b73394dd5598160b4",
+  "npc": "sarah_mitchell",
+  "text": "I'd not be surprised if it's hit more than just Ward 7.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T01:21:05Z"
+}

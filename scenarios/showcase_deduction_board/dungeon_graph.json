@@ -1,0 +1,113 @@
+{
+  "scenario": "showcase_deduction_board",
+  "start_room": "sc1_dining",
+  "nodes": [
+    {
+      "id": "door_sc1_study",
+      "label": "Sir Aubrey's study<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc1_study",
+      "label": "Sir Aubrey's study",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "sc1_dining",
+      "label": "Dining room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "your_phone",
+      "label": "Your phone",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "lock_sc1_library_desk",
+      "label": "Library desk<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_sc1_photo_tablet",
+      "label": "Photo tablet<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_sc1_briefcase",
+      "label": "Leather briefcase<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_sc1_vanity_case",
+      "label": "Vanity case<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc1_kitchen",
+      "label": "Kitchen",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "sc1_library",
+      "label": "Library",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_sc1_study",
+      "to": "sc1_study",
+      "soft": false
+    },
+    {
+      "from": "sc1_dining",
+      "to": "your_phone",
+      "soft": false
+    },
+    {
+      "from": "your_phone",
+      "to": "door_sc1_study",
+      "soft": false
+    },
+    {
+      "from": "sc1_library",
+      "to": "lock_sc1_library_desk",
+      "soft": false
+    },
+    {
+      "from": "sc1_library",
+      "to": "lock_sc1_photo_tablet",
+      "soft": false
+    },
+    {
+      "from": "sc1_library",
+      "to": "lock_sc1_briefcase",
+      "soft": false
+    },
+    {
+      "from": "sc1_library",
+      "to": "lock_sc1_vanity_case",
+      "soft": false
+    },
+    {
+      "from": "sc1_kitchen",
+      "to": "sc1_dining",
+      "soft": false
+    },
+    {
+      "from": "sc1_dining",
+      "to": "sc1_library",
+      "soft": false
+    }
+  ]
+}

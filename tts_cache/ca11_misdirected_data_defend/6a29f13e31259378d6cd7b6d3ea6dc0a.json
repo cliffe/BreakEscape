@@ -1,0 +1,13 @@
+{
+  "key": "6a29f13e31259378d6cd7b6d3ea6dc0a",
+  "npc": "kit_yusuf_demir",
+  "text": "Give me a second at the copier. There's a note in the tray I want to check with you. Come over.",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data_defend",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T10:50:13Z"
+}

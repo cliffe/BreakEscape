@@ -1,0 +1,52 @@
+# ca20 trailer script r5: review R4 (delta), timing and silent viewing
+
+27 Nov 2026. Script reviewed: `docs/video/scripts/ca20_trailer_script_r5.md` (177a084b4). Compared with `ca20_trailer_script_r4_review_R3_timing.md`. Rules: `docs/video/recipes/ca-trailer-rules.md`. The script was not edited.
+
+Method: arithmetic by script on the beat table, the VO table, the reserves and the close alternatives; `ffprobe` on the two batch clips; character counts on every caption, chip and card line; M14 window arithmetic on every framing value. No render, no capture, no still, no probe edit. The R3 round 1 frame figures were taken from the R3 review, not re-measured.
+
+**Result: 0 Blocker, 0 Major, 9 minor.** Both R3 Majors are closed in the text. What remains is unproven until the new takes exist, and the layout C spec needs two decisions before CA0 codes it.
+
+## R3 timing findings: are they closed?
+
+| R3 finding | State in r5 |
+|---|---|
+| Major 1, `t08n` does not narrow the choices panel | Closed on paper. `t08n` sets the panel to 520 px or less; pass marks read from `panel-box` (width 520 or less, height 960 or less at 9:16, 540 or less at 1:1, text above the caption footprint). Fallback: narrow the text column to 520 px or less and inset it at scale 2 (M15); if neither works the take goes back to CA0. Residuals in minor 2 and 3 |
+| Major 2, batch clips not cited | Closed. Both paths cited, measured lengths, ceilings (6.36 s, 3.59 s), one-beat fallbacks, ten lines to voice, "Not checked" line gone |
+| minor 1, 2.2 s with no voice before `cta` | Closed by CA0's ruling. Named as an M17 reading hold; beats 102 and 103 tabulated. Figures reproduce (2.21 s; 5.55, 6.20, 6.86 s; ends 71.15, 71.80) |
+| minor 2, v1 lead 0.05 s, tail 0.73 s | Closed as an M17 re-time rule (`open` gets the first freed beat, else stays at 9). Hook clearance still holds: clause ends at 2.95 s at the worst, v1 starts at 3.325, 0.38 s apart |
+| minor 3, game furniture | Closed. Counter, duplicate label and button hidden; button by `opacity: 0` so it stays clickable |
+| minor 4 to 9 | Closed or carried as notes as the disposition table says. Row 7 and 8 rounding note present |
+
+## What passes (recomputed)
+
+- **Grid and length.** 92 x 0.6549 = 60.2508 s, plus 12.749 = 72.9998 s. All eleven boundaries are within 0.0005 s of the table. Beat 104 = 68.1096 s; `split` 7.859 is right (7.8588). Beat 105 = 68.7645 s. The close ends at beat 111.47, so no `snap` on it is right. Snap on shots 1 to 10 sits inside half a frame.
+- **VO gates.** All thirteen rows recomputed from the two reads. Every rate read, stops read, gate end, slack (next cut or line minus gate end), min clip and max clip reproduces to 0.01 s. Smallest slack 0.33 s (v21, v20a); no row is under 0.3 s. Word and stop counts are right for each line. v1 on its measured 5.112 s ends 8.437.
+- **Reserves.** All seven recounted (words 4 to 10); each governing read is shorter than its line's, so each fits the same window.
+- **Batch clips.** `ffprobe`: `only.mp3` 4.752 s, `cta.mp3` 3.048 s, as stated. `only` ends 66.202, 1.908 s before the split; ceiling 6.36 s (68.110 - 0.3 - 61.45) is right; the gate (11 words, 67.72) also clears the split by 0.39 s. `cta` ends 71.458, 1.54 s before the end; ceiling 3.59 s (73.0 - 1.0 - 68.41) is right. Fallbacks: beat 105 gives `only` 7.01 s (68.7645 - 0.3 - 61.45) and `cta` from 69.065; end 73.65 with the 1.54 s tail; M10 holds. Pace 2.31 and 0.98 words a second.
+- **Beat grid.** Boundaries, 22.27 s first half, 20.96 s second half, hook 3.275 s all reproduce. Pick: beat 33 = 21.612 s, 2.62 s into the pick shot, 1.96 s after; take holds (10.8, 3.0 + 2.5, 8.6, 9.3, 6.6, 7.3 s) each exceed their shot.
+- **Captions.** Every caption line, chip, card line, reserve caption and the three `only` lines counted. Longest: 28, "Working away from the office" (open card), then 27 in eight places. None over 28.
+- **M14 arithmetic.** 16:9 zoom 2 = 960 x 540 (centre y 270 to 810, matches). 9:16 1.125 = 540 x 960 and 1:1 zoom 2 = 540 x 540, 2 output px per source px. `t05` fallback windows: cx 1120/1920 = 0.583333, cy 280/1080 = 0.259259 (800 to 1440, 100 to 460); cx 1096/1920 = 0.570833, cy 580/1080 = 0.537037 (826 to 1366, 100 to 1060); cy 370/1080 = 0.342593 (100 to 640). All three hold the card (836 to 1358, 120 to 397). Hook values: cx 0.695833 = 1336, cy 0.444444 = 480, window y 0 to 960 (inside the 1080 frame, on the top edge).
+- **M18 caption footprint.** 960 x 0.74 = 710 source px (9:16 three-line footprint) and 861 / 2 = 430 (1:1 two-line plate) both reproduce. Every voiced shot on a panel has two lines or fewer except the `open` plate, handled by `voPos`.
+
+## minor
+
+1. **Layout C leaves two decisions to the coder.** Clear: order (mark, `only`, name, "Also inside:", chips), size rule, arrival time, `only_pos` absent means option A, single layout for the whole edit, probe and fallback trigger. Not clear: (a) "Either the name keeps its stage 1 position in stage 2, or the `only` block's space stays reserved". These give different pictures: stage 2 would show a gap of about three text lines between mark and name (reserved) or a name low on the card with empty space above it (kept position). Pick one before commissioning, and say what the gap above the plate looks like. (b) No spacing rule for the grouping the layout is for ("the line attaches to the mark, 'Also inside:' attaches to the name"): gap between mark and line less than line and name, and likewise for "Also inside:", is not stated. (c) No size hierarchy between the `only` lines and the name (the lines take the biggest VT323 multiple of 8 that fits; the name's size is not said, and in layout C the name must not look like a footnote). (d) The pass test says "nothing touches or clips" with no clearance in pixels; R3 listed gaps of 8, 15 and 20 px as passes, so give a minimum (say 16 px). (e) Not stated whether the lint accepts an unknown `ca.only_pos` until the code lands; say the probes omit it.
+2. **"The printed line is up 0.45 s before the voice" is wrong.** The close starts at 60.2508; `tag` 1.0 gives 61.251; `only` starts at 61.45. The lead is 0.20 s (the script's own "on by 1.0 s into the shot" agrees). M13 is still met. Correct the figure, and note it is the same 0.2 s as option A.
+3. **Narrow-take pass marks leave collisions unchecked.** At 1:1 a panel of up to 540 px fills the whole window, so the `YOUR CHOICES` tab (pick_wifi, led) and the corner chip sit on the panel's frame and title row. Add a mark: tab and chip clear of the panel's title and text, or the centre moves down. Also at 9:16 the panel (about 520 x 400 to 525) in a 960 px window leaves empty background above and below, as R3 minor 5 found for the cards; the script handles that for `t09` cards only. Last, `text-box` at exactly 520 px leaves 20 px each side at scale 2 (the stated minimum) with no margin; say the inset is placed centred and its bottom edge limit in output px (9:16 about 1420, 1:1 861).
+4. **The 16:9 topic figures were measured on a different layout.** The 352 to 488 situation text and 861 plate clearance come from the round 1 frame with the counter, label and both options showing. With those hidden (display or opacity unstated for the counter and label) the text moves, and with an auto-height panel the centre may too. Say the 16:9 centre also comes from `panel-box`, and put "does the panel keep its height when the option list is hidden" back in "Not checked" (R3 had it; r5 dropped it).
+5. **Cue starts inside the topic shot are worst-case, not set for the clips.** v20a starts at 11.98 and v20b at 15.73 whatever v21 and v20a measure. A 1.4 s v21 leaves 1.2 s of quiet, and a 2.5 s v20a another 1.2 s. M17 re-times shot cuts only. Add: in-shot cue starts move to the previous measured end plus 0.3 to 0.5 s, caption dwell to match.
+6. **v22 shows "You sign in." 2.4 s before the pick.** One cue, two lines from 19.19; the pick is at 21.612. v23, v25, v26 and v27 split into two cues at the stop; v22 does not. Split it too ("The stronger signal wins." then "You sign in." from the stop, about 21.5 s), so the muted viewer sees the words as the border lands. The second cue would be on screen about 1.9 s. This also needs the pick to stay under the second sentence after voicing: check at the M17 step.
+7. **Reading load on the topic shot for a muted viewer.** 28 words of card text plus 15 words of caption in 9.82 s is about 4.4 words a second, with the first caption up 0.2 s after the card. The card's long second sentence is also the one that carries the trap. At 9:16 and 1:1 it re-wraps to four or five lines. No change asked (text is fixed and the shot is already the longest), but if the owner's cold viewing finds it dense, the v21 caption can start later or the card can come in 0.5 s before it.
+8. **Small slips.** The `list` quiet is stated as "1.5 s or more"; 43.223 - 41.75 is 1.47 s. The 522 px card fits the 826 to 1366 window with 10 px on the left and 8 on the right (the text says 8 each side). Option A's 1:1 lowest chip is quoted as y 998; the R3 probe read 997. None changes a decision.
+9. **Probe and stills must be kept this time.** R3 minor 8 is taken as a path under `tmp/handover/ca0/ca20_close_probe/`; the text asks for it for layout C only. Ask for the option A stills too, since option A is the fallback and its stills were lost.
+
+## Silent viewing, in order
+
+Hook caption over Zainab; the three-line v1 plate on the title card; situation card with "Here's the scammer's trick." and two imperatives; one option, then the pick (the "You sign in." caption arrives early, minor 6); the outcome card; "Same trick, new place" with "Next, spot the fake."; hotel list, sign-in page, café page, each with a two-part caption; the lesson card; stage 1 (line, name, "Also inside:", three chips, held 6.86 s with 1.9 s of voice-free reading at the end); the plate. Every voiced line is on screen as caption or card text. Weak points for a muted viewer: minor 3 (collisions in the 540 px windows) and minor 7.
+
+## Not checked
+
+- No gameplay frame, still or render this round. All `t08`, `t09`, `t10` selectors, the panel width response, panel height with hidden furniture and the address bar remain unverified, as the script says.
+- Layout C does not exist; its fit is unknown at every aspect.
+- The wording of `only.mp3` and `cta.mp3` was not listened to. Lengths only.
+- Colour, contrast, music duck, loudness.

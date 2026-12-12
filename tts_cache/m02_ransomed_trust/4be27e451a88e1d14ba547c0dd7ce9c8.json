@@ -1,0 +1,13 @@
+{
+  "key": "4be27e451a88e1d14ba547c0dd7ce9c8",
+  "npc": "narrator",
+  "text": "He says nothing for a long moment.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T06:00:35Z"
+}

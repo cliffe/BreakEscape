@@ -1,0 +1,13 @@
+{
+  "key": "08a34e96aa23385da6da6a252bf7dcf1",
+  "npc": "roaming_ward_nurse",
+  "text": "Mr Pryce has died, and Mrs Hargreaves after him. I can't talk about it and do my round.",
+  "voice": "Erinome",
+  "style": "Staff nurse, late twenties, four hours into doing the work of a monitoring system by hand. Consistent West Yorkshire accent -- Bradford, flat and quick. Brisk to the point of curt, not unkind, genuinely has no time for you. Talks while walking.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T08:59:10Z"
+}

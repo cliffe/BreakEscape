@@ -1,0 +1,15 @@
+{
+  "globals": { "cloner_held": true },
+  "steps": [
+    { "note": "Cloner held, first chat: the close-up chat is offered, the chat-again option is not yet" },
+    { "talk": "len", "picks": ["Chat with Len"] },
+    { "said": ["Len Okafor"], "maxRun": 9 },
+    { "note": "Back on the hub after the first read: the chat-again option shows (card not yet saved)" },
+    { "choices": { "has": ["Stand close and chat again"] } },
+    { "note": "The Save lands: records_clone_held is set by the card_cloned mapping, so the loop option goes" },
+    { "set": { "records_clone_held": true } },
+    { "talk": "len" },
+    { "choices": { "lacks": ["Stand close and chat again", "Chat with Len"], "has": ["Busy shift"] } },
+    { "maxRun": 9 }
+  ]
+}

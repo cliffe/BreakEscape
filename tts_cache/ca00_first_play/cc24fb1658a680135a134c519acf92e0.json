@@ -1,0 +1,13 @@
+{
+  "key": "cc24fb1658a680135a134c519acf92e0",
+  "npc": "anjali_rao",
+  "text": "One last thing. Have a look at the training terminal on the table. I've pulled up a colleague's posts, so you can see what a stranger could piece together.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca00_first_play",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T15:43:18Z"
+}

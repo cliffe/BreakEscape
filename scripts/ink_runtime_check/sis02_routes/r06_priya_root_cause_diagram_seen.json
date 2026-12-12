@@ -1,0 +1,27 @@
+{
+ "steps": [
+  {
+   "note": "diagram opened"
+  },
+  {
+   "set": {
+    "network_architecture_reviewed": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "root_cause",
+   "picks": []
+  },
+  {
+   "said": [
+    "Forensics confirmed how they got in",
+    "marked on your network diagram",
+    "Tampered printer firmware"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

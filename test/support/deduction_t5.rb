@@ -1,0 +1,125 @@
+# Provenance: the two sis01_healthcare goldens were re-recorded (DEDUCTION_T5_WRITE=1) at 3792eed43 after main
+# commits 042f077cb, 7612444d3 (verdictToast), 296ec6138, fc1a2d7a1 (task split, lockedClickMessage) and
+# 4771290ba (timeline note) changed sis01's own scenario; differences traced to main only (no deduction commit
+# touched scenarios/sis01_healthcare).
+# Re-recorded again (DEDUCTION_T5_WRITE=1) on sis01-predeploy-fixes, 3 Dec 2026, after 686e6e117 (NAS toast,
+# incident_timeline_read, commandBoard preseed, weekday dates, ICO note, Ward 7 row, pump text); sis01 only.
+# Re-recorded again (DEDUCTION_T5_WRITE=1, DEDUCTION_W2_WRITE=1), 7 Dec 2026, after Game#mark_referenced_objects! began adding
+# `referenced: true` to room objects named elsewhere in the scenario (card 20b); that key is the only change.
+# Re-recorded (DEDUCTION_T5_WRITE=1), 10 Dec 2026, after combat Step 0 Slice 1 added `combat: {fightDifficulty: "story"}` to m01; m01 opening golden only (3 lines added).
+# m01 rooms golden hand-edited (4 numbers, not re-recorded), 11 Dec 2026, on fix/predeploy-m01: maya_chen position and needsHome (2,4) -> (1.4,3) in maya_office.
+# T5 / §11.9 goldens (P10-S1): what a scenario without `social.deduction` gets from the server, saved
+# before the deduction public view existed, so the change is proved byte-identical for it (§4.10
+# invariant 6). One game per scenario: the bootstrap and the new game's `player_state`, then, with every
+# room and object unlocked, every `GET /room/:id` and every `GET /container/:id` answer.
+#
+# Volatile fields, masked before saving and comparing: the game id (in URLs and `gameId`-style values)
+# and the wall-clock stamps the game row and its state carry (`startedAt`/`started_at` style keys, any
+# ISO-8601 time string). Write mode: DEDUCTION_T5_WRITE=1.
+module DeductionT5
+  SCENARIOS = %w[test_simple_success m01_first_contact sis01_healthcare].freeze
+  DIR = File.expand_path('../fixtures/deduction_t5', __dir__)
+  TIME_RE = /\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})\z/.freeze
+  VOLATILE_KEYS = /\A(started_?at|created_?at|updated_?at|startTime|serverTime|now)\z/i.freeze
+
+  module_function
+
+  def mission(name)
+    BreakEscape::Mission.find_or_create_by!(name: name) do |m|
+      m.display_name = name
+      m.published = true
+      m.difficulty_level = 1
+    end
+  end
+
+  def new_game(name, player)
+    srand(1)
+    BreakEscape::Game.create!(mission: mission(name), player: player)
+  end
+
+  def mask(value, game_id)
+    case value
+    when Hash then value.each_with_object({}) { |(k, v), h| h[k] = VOLATILE_KEYS.match?(k.to_s) ? '{time}' : mask(v, game_id) }
+    when Array then value.map { |v| mask(v, game_id) }
+    when String
+      return '{time}' if TIME_RE.match?(value)
+
+      value.gsub(%r{/games/#{game_id}(?=\b)}, '/games/{game}')
+    else value
+    end
+  end
+
+  def every_object(scenario)
+    out = []
+    walk = lambda do |node|
+      case node
+      when Hash
+        out << node['id'] if node['id'].is_a?(String) && (node.key?('contents') || node['type'].to_s.match?(/pc|computer|desktop/))
+        node.each_value { |v| walk.call(v) }
+      when Array then node.each { |v| walk.call(v) }
+      end
+    end
+    walk.call(scenario['rooms'])
+    out.uniq
+  end
+
+  # The opening answers: the bootstrap and player_state of a fresh game.
+  def opening(test, name, player)
+    game = new_game(name, player)
+    test.get test.scenario_game_url(game)
+    { 'status' => test.response.status, 'bootstrap' => mask(test.response.parsed_body, game.id),
+      'playerState' => mask(game.reload.player_state, game.id) }
+  end
+
+  # Every room and container answer with every room and object unlocked.
+  def room_answers(test, name, player)
+    game = new_game(name, player)
+    rooms = game.scenario_data['rooms'].keys
+    objects = every_object(game.scenario_data)
+    state = game.player_state.merge('unlockedRooms' => rooms, 'unlockedObjects' => objects)
+    game.update_columns(player_state: state)
+    out = { 'rooms' => {}, 'containers' => {} }
+    rooms.sort.each do |rid|
+      test.get test.room_game_url(game, room_id: rid)
+      out['rooms'][rid] = { 'status' => test.response.status, 'body' => mask(test.response.parsed_body, game.id) }
+    end
+    objects.sort.each do |oid|
+      test.get "/break_escape/games/#{game.id}/container/#{oid}"
+      out['containers'][oid] = { 'status' => test.response.status, 'body' => mask(test.response.parsed_body, game.id) }
+    end
+    out
+  end
+
+  def path(name, kind)
+    File.join(DIR, "#{name}.#{kind}.json")
+  end
+
+  def write?
+    ENV['DEDUCTION_T5_WRITE'] == '1'
+  end
+
+  # Saves in write mode, else loads the golden; the caller compares the two as JSON text.
+  def golden(name, kind, live)
+    text = JSON.pretty_generate(live)
+    if write?
+      FileUtils.mkdir_p(DIR)
+      File.write(path(name, kind), "#{text}\n")
+    end
+    File.read(path(name, kind)).chomp
+  end
+
+  # W2 server review R1 m2: goldens for the no-case sync_state answer, the unlock and npc_workaround room
+  # data and the inventory echo, recorded at 1853ca55c (before P10-S1's first app edit) from a
+  # `git archive` extract. Write mode: DEDUCTION_W2_WRITE=1.
+  W2_DIR = File.expand_path('../fixtures/deduction_w2', __dir__)
+
+  def w2_golden(name, body, game)
+    live = JSON.pretty_generate(mask(body, game.id))
+    path = File.join(W2_DIR, "#{name}.json")
+    if ENV['DEDUCTION_W2_WRITE'] == '1'
+      FileUtils.mkdir_p(W2_DIR)
+      File.write(path, "#{live}\n")
+    end
+    [File.read(path).chomp, live]
+  end
+end

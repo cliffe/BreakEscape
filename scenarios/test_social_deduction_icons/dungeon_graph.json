@@ -1,0 +1,25 @@
+{
+  "scenario": "test_social_deduction_icons",
+  "start_room": "c9_hall",
+  "nodes": [
+    {
+      "id": "c9_hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "c9_study",
+      "label": "Study",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "c9_hall",
+      "to": "c9_study",
+      "soft": false
+    }
+  ]
+}

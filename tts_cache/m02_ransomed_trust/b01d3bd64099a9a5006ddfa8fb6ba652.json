@@ -1,0 +1,13 @@
+{
+  "key": "b01d3bd64099a9a5006ddfa8fb6ba652",
+  "npc": "night_security_supervisor",
+  "text": "Anything going out on that relay, I log it first. Just process.",
+  "voice": "Enceladus",
+  "style": "Night security supervisor, fifties, eleven years on the same post. Consistent Estuary English -- flat Home Counties, quiet, unhurried. Courteous to the point of being soothing. When cornered the warmth switches off completely and what is underneath is calm, articulate and entirely unrepentant.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T06:02:42Z"
+}

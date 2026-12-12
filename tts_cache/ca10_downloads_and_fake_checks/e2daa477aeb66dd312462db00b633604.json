@@ -1,0 +1,14 @@
+{
+  "key": "e2daa477aeb66dd312462db00b633604",
+  "npc": "kit_darren_price",
+  "text": "The first odd sign after a click is the one to shout about. Sooner it's reported, the less they reach.",
+  "delivery": "dry, matter-of-fact",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca10_downloads_and_fake_checks",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:01:14Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "486b6359ccf4aef64ae237e90f967d1b",
+  "npc": "ca12d_v2",
+  "text": "Oh. All right.",
+  "voice": "Vindemiatrix",
+  "style": "A visitor in her 40s, British Ghanaian, warm and unhurried, arriving for a ten o'clock meeting. Speak with a consistent London accent with a light Ghanaian inflection throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:56:19Z"
+}

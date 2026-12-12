@@ -1,0 +1,13 @@
+{
+  "key": "69922dea859d51d25bd16dbf91b43789",
+  "npc": "roaming_ward_nurse",
+  "text": "Screens are coming back a bed at a time. I'm checking each one by hand till they all are.",
+  "voice": "Erinome",
+  "style": "Staff nurse, late twenties, four hours into doing the work of a monitoring system by hand. Consistent West Yorkshire accent -- Bradford, flat and quick. Brisk to the point of curt, not unkind, genuinely has no time for you. Talks while walking.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T08:59:18Z"
+}

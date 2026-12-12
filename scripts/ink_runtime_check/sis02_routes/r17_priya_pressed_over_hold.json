@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "pressed over the hold: one verdict, not two"
+  },
+  {
+   "set": {
+    "anomaly_detected": true,
+    "esd_held_by_helen": true,
+    "early_esd_activation": true,
+    "esd_activated": true,
+    "gauge_verdict": "screen"
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "the_hall",
+   "picks": []
+  },
+  {
+   "said": [
+    "held off on your word, and you pressed anyway",
+    "That's the rule working"
+   ]
+  },
+  {
+   "notSaid": [
+    "margin you spent",
+    "so Helen waited"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

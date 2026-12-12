@@ -1,0 +1,36 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {
+    "ca12d_v2_verdict": "verify"
+  },
+  "steps": [
+    {
+      "note": "reload soft-lock: verdict verify, flags empty, talk opens at start (no knot kept) and reaches the log"
+    },
+    {
+      "talk": "lorna",
+      "knot": "start",
+      "picks": [
+        "nobody would ask",
+        "That's it"
+      ]
+    },
+    {
+      "expect": {
+        "ca12d_v2_flags": "secrecy_or_bypass"
+      }
+    },
+    {
+      "talk": "lorna",
+      "knot": "start"
+    },
+    {
+      "said": [
+        "Carry on, I've got the log"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

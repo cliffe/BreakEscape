@@ -1,0 +1,39 @@
+{
+ "scenario": "ca03_helpdesk_reset",
+ "lists": {
+  "host": [
+   {"k": null, "h": "55349e8f"},
+   {"k": null, "h": "a5c826aa"},
+   {"k": "quiet_on", "h": "623f4363"},
+   {"k": "attack_done", "h": "b7aac925"},
+   {"k": "defend_done", "h": "4a8a3e73"},
+   {"k": "caught", "h": "4377e867"},
+   {"k": "quiet_off_debrief", "h": "e2e4af55"},
+   {"k": "quiet_off_debrief_seen", "h": "39047eee"},
+   {"k": "step_away", "h": "49932740"},
+   {"k": "chg_ca03_there_sets_ca03_done", "h": "f51f9cfe"},
+   {"k": null, "h": "0a4f5338"},
+   {"k": "chg_ca03_choice_stop_sets_ca03_done", "h": "0c03674d"},
+   {"k": "chg_ca03_choice_cost_sets_ca03_done", "h": "561a0a86"},
+   {"k": "chg_ca03_done_sets_ca03_choice", "h": "f4617912"},
+   {"k": "chg_ca03_choice_asked_sets_asked", "h": "bfa5237c"}
+  ],
+  "npc:kit_anjali_rao": [
+   {"k": "chg_ca03_out", "h": "6fe4d521"},
+   {"k": "chg_ca03_out_2", "h": "f5cf5dae"},
+   {"k": "npc_arrived_anjali_rao_sets_ca03_there", "h": "13eabe55"},
+   {"k": "chg_ca03_there", "h": "51ea6f24"},
+   {"k": "chg_ca03_done", "h": "390ed806"},
+   {"k": "chg_ca03_there_sets_asked", "h": "2f8e5970"},
+   {"k": "conversation_closed_anjali_rao_sets_ca03_choice", "h": "6280697a"},
+   {"k": "chg_ca03_there~rearm", "h": "5ced4d6a"},
+   {"k": "chg_ca03_there_sets_asked~rearm", "h": "454b2f1d"},
+   {"k": "chg_ca03_there_sets_asked~rearm_cue", "h": "6f20b684"},
+   {"k": "chg_ca03_there_sets_asked~reminder", "h": "68779877"}
+  ],
+  "npc:kit_niamh_doherty": [
+   {"k": "chg_ca03_out", "h": "6fe4d521"},
+   {"k": "chg_ca03_done", "h": "390ed806"}
+  ]
+ }
+}

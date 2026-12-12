@@ -1,0 +1,13 @@
+{
+  "key": "88c8b7a59a4f00bf762750780e6654b6",
+  "npc": "kit_yusuf_demir",
+  "text": "While you're here. Gwen's left a note asking me to resend Monday's figures to a new payroll address. I was about to do it. Do we send them?",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T10:49:40Z"
+}

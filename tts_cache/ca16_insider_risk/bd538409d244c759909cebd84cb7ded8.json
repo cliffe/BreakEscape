@@ -1,0 +1,13 @@
+{
+  "key": "bd538409d244c759909cebd84cb7ded8",
+  "npc": "sofia_marchetti",
+  "text": "And don't go reading anything into that.",
+  "voice": "Despina",
+  "style": "Quayholt's HR adviser, in her 30s, warm and approachable; second-generation Italian-British. Speak with a consistent southern English accent with a light Italian-British lilt throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:47:46Z"
+}

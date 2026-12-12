@@ -1,0 +1,38 @@
+{
+ "globals": {
+  "ca20_cafe_open": true
+ },
+ "steps": [
+  {
+   "talk": "kofi",
+   "knot": "laptop_open",
+   "picks": [
+    "Lock the screen",
+    "flat white",
+    "Tap the card",
+    "That's all"
+   ]
+  },
+  {
+   "said": [
+    "screen's still lit",
+    "Sensible",
+    "what can I get you",
+    "There you go"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_laptop_pick": "take_it"
+   }
+  },
+  {
+   "expect": {
+    "ca20_ordered": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

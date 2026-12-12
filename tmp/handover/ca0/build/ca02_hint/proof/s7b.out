@@ -1,0 +1,8 @@
+STEP 7 enterRoom blue_team_room INFO "{\"ok\":true,\"from\":\"engagement_office\",\"to\":\"blue_team_room\",\"wanted\":\"blue_team_room\",\"doorway\":{\"id\":\"door:engagement_office->blue_team_room\",\"direction\":\"north\",\"x\":48,\"y\":32,\"gap\":{\"axis\":\"x\",\"min\""
+STEP 7 open lab_inbox PASS {"which":{"id":"inbox-triage","type":"InboxTriageMinigame","title":"Triage Workstation","isActive":true}}
+STEP 7 mode PASS {"vh":{"mode":"always","afterMs":20000,"afterWrong":true,"shown":true,"pending":false}}
+STEP 7 lines on lookalike_payroll PASS {"vis":3,"all":3}
+STEP 7 lines on supplier_bank_change PASS {"vis":3,"all":3}
+STEP 7 lines on cv_portfolio PASS {"vis":3,"all":3}
+STEP 7 lines on fwd_balance_sheet PASS {"vis":3,"all":3}
+ERRS []

@@ -1,0 +1,13 @@
+{
+  "key": "b0f16722134e8df47a37b8c7eb6ad4d2",
+  "npc": "patient_bed5",
+  "text": "But Mrs Hargreaves in bed two is on that machine, and the screen above her has been off since quarter to three.",
+  "voice": "Autonoe",
+  "style": "Retired schoolteacher, seventy-one, post-operative and fully alert. British-Chinese, raised in Edinburgh -- a clear, precise Scottish accent. Calm, observant, quietly furious on behalf of the sicker patients around her. Speaks in complete sentences because she has always spoken in complete sentences.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:24:24Z"
+}

@@ -1,0 +1,124 @@
+{
+  "result": {
+    "label": "ca08A",
+    "url": "http://127.0.0.1:3467/break_escape/games/15898",
+    "ok": true
+  },
+  "log": [
+    {
+      "t": 18.5,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca08A_spawn.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nSee the first hour\n○\nSee the first hour at the training kiosk\n○\nSay it to Anjali Rao\n◆\nSort the signs that follow"
+        }
+      }
+    },
+    {
+      "t": 20.9,
+      "k": "kiosk",
+      "d": [
+        "×",
+        "Go to Anjali",
+        "Skip this part"
+      ]
+    },
+    {
+      "t": 22.1,
+      "k": "eval:card",
+      "d": {
+        "tag": "Try it in the room",
+        "time": "About 1 minute",
+        "heading": null,
+        "go": "Go to Anjali",
+        "skip": "Skip this part",
+        "buttons": [
+          "",
+          "×",
+          "Go to Anjali",
+          "Skip this part"
+        ]
+      }
+    },
+    {
+      "t": 22.2,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca08A_card.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nSee the first hour\n○\nSee the first hour at the training kiosk\n○\nSay it to Anjali Rao\n◆\nSort the signs that follow"
+        }
+      }
+    },
+    {
+      "t": 22.2,
+      "k": "click",
+      "d": {
+        "re": "^Skip this part",
+        "hit": "Skip this part",
+        "buttons": [
+          "×",
+          "Continue"
+        ]
+      }
+    },
+    {
+      "t": 24.8,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca08A_after_skip.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nSee the first hour\n○\nSee the first hour at the training kiosk\n–\nSay it to Anjali Rao\nSKIPPED\n◆\nSort the signs that follow"
+        }
+      }
+    },
+    {
+      "t": 24.8,
+      "k": "log:after_skip",
+      "d": {
+        "buttons": [
+          "×",
+          "Continue"
+        ],
+        "body": "Objectives\n◆\nSee the first hour\n○\nSee the first hour at the training kiosk\n–\nSay it to Anjali Rao\nSKIPPED\n◆\nSort the signs that follow\nSecurity Awareness\nClose with X\n×\nQUAYHOLT\n1\nBrief\n(done)\n2\nThe first hour\n(done)\n3\nAyaan\n4\nDefend\n5\nDebrief\nBack to three o'clock\n\nYou did not send a message this time, so there is nothing to flip. On to the next step.\n\nContinue"
+      }
+    },
+    {
+      "t": 24.8,
+      "k": "eval:globals",
+      "d": {
+        "ca08_said": false,
+        "kit_ca08_reported": true
+      }
+    },
+    {
+      "t": 24.8,
+      "k": "click",
+      "d": {
+        "re": "^×$",
+        "hit": "×",
+        "buttons": []
+      }
+    },
+    {
+      "t": 26.8,
+      "k": "eval:expand_aim",
+      "d": true
+    },
+    {
+      "t": 27.7,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca08A_objectives_skipped.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nSee the first hour\n○\nSee the first hour at the training kiosk\n–\nSay it to Anjali Rao\nSKIPPED\n◆\nSort the signs that follow"
+        }
+      }
+    }
+  ]
+}

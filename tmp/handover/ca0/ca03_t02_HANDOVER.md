@@ -1,0 +1,5 @@
+# ca03 t02_call capture handover (28 Nov 2026)
+
+Done: script tools/video/takes/ca03/t02_call.mjs (committed), dry run ok, real capture on display 191 (:3456), check pass (88.64 s, drop 0.11 %). Output ~/video-takes-local/ca03/takes/t02_call.trimmed.mkv (+ .trimmed.markers.json). Row added to docs/video/takes_ca03.md (section "t02_call").
+Result: hold gap 1.457 s (pass), L 1.276 s (pass, near 1.3), hold in 51.823, out 55.233, PO 55.306.
+Open: (1) frames at the accept, dodge in-point, payoff in-point and after-payoff were extracted (scratchpad cap03b/fr) but not read; only hold in-point, click, PO-1 frame and PO were viewed. (2) check take CSS hides (.pretext-tell, .ib-infl-change, .se-chat-header) on frames of the accept/lands; check no player portrait/"playtest" label. (3) The dodge menu comes 3.25 s after the offer VS (script assumed 4.45): edit decides the dodge in-point (see row). (4) .take.json sidecar still draft. (5) Driver: scratchpad/cap03b/real.sh and dry.sh (flock on ca0_browser.lock; displays 191 env-down already done).

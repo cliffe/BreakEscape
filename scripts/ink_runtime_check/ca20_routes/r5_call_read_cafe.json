@@ -1,0 +1,42 @@
+{
+ "globals": {
+  "ca20_in_cafe": true,
+  "ca20_call_pick": "call_back"
+ },
+ "steps": [
+  {
+   "talk": "lorna",
+   "knot": "incoming",
+   "picks": [
+    "Go on then"
+   ]
+  },
+  {
+   "said": [
+    "Hello, it's Lorna",
+    "cleaners are locked out",
+    "alarm code",
+    "That's them sorted"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_call_pick": "read_it_out",
+    "ca20_call_overheard": true,
+    "ca20_call_ended": true
+   }
+  },
+  {
+   "talk": "lorna",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "The cleaners are in now"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

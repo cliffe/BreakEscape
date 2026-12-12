@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: reply board scene on the play stage",
+  "description": "Fixture for the reply-board play scene (caepfix, ca16). Stub content. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

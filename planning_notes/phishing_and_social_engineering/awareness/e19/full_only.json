@@ -1,0 +1,235 @@
+{
+  "_about": "Full-episode-only keys for scenarios/ca19_malware_and_updates/scenario.json.erb (the E19 consequence-flip episode). The Sonnet wiring agent pastes each value into the full erb at the path its _notes line gives. None of these is in the fragment-erb parity comparison (episode-level, or allow-listed erb-only), and the generated defend-only shell never carries them. Authored by opus48. ENG-04 (the mistake stage, flip.mode montage and the flipMontageByChoice allow-list entry) and ENG-09b (conceptPanel array) and ENG-08 (schema) must have landed first. E19 is a consequence flip, so there is NO attack block, NO phish target, NO osint/write/mfa stage, NO flipAftermath, NO stepLabels, NO playerSentAuth: the mistake sandbox is the one 'attack artefact'.",
+  "_notes": {
+    "mistake": "Paste at social.awarenessEpisode.mistake (ENG-04). The four everyday choices across the afternoon, unscored, one safe option per beat (the awareness.rb lint requires exactly one safe:true per beat, and approvedRoute must be the safe one). flipBeat is restart_prompt (aw2's one consequential choice, quoted back as the montage headline; the montage still shows every beat). A defendOnly shell must NOT carry this block (mistake_checks errors), which is why it lives here, not in defend.json.",
+    "flip": "Paste at social.awarenessEpisode.flip (ENG-04). mode is 'montage', the only mode; with a mistake block present the flip replays the sandbox as a calm montage. A defendOnly shell must NOT carry this block either.",
+    "flipMontageByChoice": "Paste at social.awarenessEpisode.strings.flipMontageByChoice in the FULL erb only. Erb-only (STRINGS_ERB_ONLY_OK, added by ENG-04); on the parity allow-list (ENG-09d). Keyed beat then option; a line is authored for BOTH options of every beat, so ENG-04's unsafe-option fallback never fires for E19. The montage shows the line for the option the learner actually took, and the engine renders its own 'Your call' / 'Your call: the safe route' tag (flip-view.js), so the authored lines are plain sentences with no 'Your choice.' prefix (dropped 2026-10-29 to stop duplicating the engine tag, as E11 and E15 did). flipHeading ('Later that afternoon') is NOT here: it stays in defend.json strings (E19 spec section 10), shared by both shells.",
+    "conceptPanel": "Paste at social.awarenessEpisode.strings.conceptPanel (ENG-09b array form) in the full erb. IDENTICAL to the value in e19/defend.json awarenessEpisode.strings.conceptPanel: the generator carries that into the defend-only shell too, so all four cards show in both variants (E19 spec section 12). Reproduced here only so the full erb's strings block carries the array. conceptPanel is value-exempt and erb-only-OK in the parity allow-list, so no allow-list change is needed."
+  },
+  "mistake": {
+    "scored": false,
+    "reveal": "perBeat",
+    "beats": [
+      {
+        "id": "restart_prompt",
+        "situation": "Mid-afternoon, your Quayholt laptop: \"Updates are ready. Restart to finish installing them.\" It first asked yesterday. You're halfway through a claim.",
+        "options": [
+          {
+            "id": "postpone_again",
+            "label": "Remind me tomorrow",
+            "safe": false,
+            "mark": "open",
+            "why": "The update has downloaded, but it doesn't finish installing until the laptop restarts. Put it off and the hole it closes stays open another day, and tomorrow's prompt is just as easy to put off."
+          },
+          {
+            "id": "restart_now",
+            "label": "Save the claim and restart now",
+            "safe": true,
+            "mark": "shut",
+            "why": "The restart installs the update, and the hole it closes is shut from now on.",
+            "approvedRoute": true
+          },
+          {
+            "id": "restart_tonight",
+            "label": "Set it to restart tonight and leave the laptop on",
+            "safe": true,
+            "mark": "shut",
+            "why": "Tonight is still today, so the update goes in on time. Now shuts the hole a few hours sooner, so restart now when you can stop, and tonight when you can't."
+          }
+        ]
+      },
+      {
+        "id": "fake_update",
+        "situation": "Checking a delivery on a courier's tracking page, a banner appears: \"Your browser is out of date. Download the update now.\"",
+        "options": [
+          {
+            "id": "close_check",
+            "label": "Close the banner and check the browser's own settings",
+            "safe": true,
+            "mark": "shut",
+            "why": "Your browser updates itself, or IT updates it, and its own settings say whether it's current. Don't take updates from a web page.",
+            "approvedRoute": true
+          },
+          {
+            "id": "download_ask",
+            "label": "Download it, then ask the service desk to check the file first",
+            "safe": false,
+            "mark": "partly",
+            "why": "Asking was right, and you didn't run it. But the file is now on your laptop, where one slip runs it. Better not to download it at all."
+          },
+          {
+            "id": "download_run",
+            "label": "Download it and run it",
+            "safe": false,
+            "mark": "open",
+            "why": "Updates don't come from a banner on someone's page. That file could be anything, and it runs as you."
+          }
+        ]
+      },
+      {
+        "id": "enable_content",
+        "situation": "A credit note from Fernside Catering, a supplier you do deal with, opens blurred behind a yellow bar: \"Enable content to view.\"",
+        "options": [
+          {
+            "id": "enable_it",
+            "label": "Click Enable content; Fernside is a supplier you know",
+            "safe": false,
+            "mark": "open",
+            "why": "Enable content lets a program inside the file run as you. A real supplier's name is the easiest thing to borrow."
+          },
+          {
+            "id": "reply_ask",
+            "label": "Reply to the email and ask Fernside whether it's genuine",
+            "safe": false,
+            "mark": "partly",
+            "why": "You didn't enable it, which is good. But a reply goes to whoever sent it, and if that isn't Fernside, they'll say yes."
+          },
+          {
+            "id": "report_dont_enable",
+            "label": "Close it without enabling, and report it",
+            "safe": true,
+            "mark": "shut",
+            "why": "Nothing ran, and IT can block the same file for everyone. If you need the credit note, ring Fernside on the number you already hold.",
+            "approvedRoute": true
+          }
+        ]
+      },
+      {
+        "id": "security_alert",
+        "situation": "Quayholt Protect pops up: \"Threat blocked: viewer_helper tried to run. Action needed.\" Third time this hour, and the laptop feels slow.",
+        "options": [
+          {
+            "id": "keep_on_report",
+            "label": "Leave it blocked and tell the service desk now",
+            "safe": true,
+            "mark": "shut",
+            "why": "Protect keeps the block, and IT can find where the file came from and stop it on other laptops.",
+            "approvedRoute": true
+          },
+          {
+            "id": "allow_it",
+            "label": "Click Allow so it stops interrupting you",
+            "safe": false,
+            "mark": "open",
+            "why": "Allow tells Protect to leave that file alone. Whatever it is now runs unchecked."
+          },
+          {
+            "id": "scan_report",
+            "label": "Run a full scan, and tell the service desk if it finds anything",
+            "safe": false,
+            "mark": "partly",
+            "why": "Three blocks in an hour means something keeps trying to start that file. A scan that finds nothing doesn't prove the block worked, or show where the file came from, and only IT can block it for everyone. Tell the service desk whatever the scan says."
+          }
+        ]
+      },
+      {
+        "id": "save_location",
+        "situation": "The claims spreadsheet you've worked on all week is on your desktop. It's needed on Monday.",
+        "options": [
+          {
+            "id": "usb_copy",
+            "label": "Keep it on the desktop and copy it to a USB stick too",
+            "safe": false,
+            "mark": "partly",
+            "why": "A copy, but a weak one: a stick left plugged in can be locked along with the laptop, one in a bag can be lost, and IT can't restore either. Claims data shouldn't go on a stick at all."
+          },
+          {
+            "id": "leave_on_desktop",
+            "label": "Leave it on the desktop",
+            "safe": false,
+            "mark": "open",
+            "why": "The desktop isn't backed up. If the laptop is locked or lost, so is the file."
+          },
+          {
+            "id": "move_to_drive",
+            "label": "Move it to the team drive; it's backed up there",
+            "safe": true,
+            "mark": "shut",
+            "why": "The team drive is copied every night to a store kept out of reach, so it comes back as it was the night before.",
+            "approvedRoute": true
+          }
+        ]
+      }
+    ],
+    "flipBeat": "restart_prompt"
+  },
+  "flip": {
+    "mode": "montage"
+  },
+  "flipMontageByChoice": {
+    "restart_prompt": {
+      "postpone_again": "Friday morning came before your restart did. A program came looking for the hole last month's update closes, and locked the laptops that still hadn't restarted. Yours was one of them.",
+      "restart_tonight": "Your laptop restarted that evening and the update went in. When a program came looking for that hole on Friday morning, yours didn't have it.",
+      "restart_now": "On Friday morning a program came looking for the hole last month's update closes, and locked the laptops that hadn't restarted. Yours had restarted, so that hole was shut."
+    },
+    "fake_update": {
+      "download_run": "The \"update\" was a program that let someone outside in. It sat quietly on your laptop until they used it.",
+      "download_ask": "The service desk looked at the file the next morning: a program that lets someone outside in. It hadn't run. They removed it and blocked the page.",
+      "close_check": "The version where you ran it: a program would have let someone outside in. You closed the banner and checked the browser's own settings instead, so it got nothing; updates never come from a web page."
+    },
+    "enable_content": {
+      "enable_it": "The credit note had nothing to show. The moment you enabled it, a hidden program ran with your access and reached the shared drive you reach before Quayholt Protect caught it. It doesn't catch every one.",
+      "reply_ask": "The reply came back within a minute: \"Yes, it's ours, please enable to view.\" It wasn't Fernside who answered.",
+      "report_dont_enable": "The version where you enabled it: a hidden program would have run as you, reaching whatever you can reach. Reporting it and leaving it shut left nothing to clean up."
+    },
+    "security_alert": {
+      "allow_it": "Allowing it let a hidden program run, quietly, one built to copy your saved passwords. Nothing looked wrong that afternoon; days later your saved password was used to sign in from a place you have never been.",
+      "scan_report": "The scan found nothing, and nobody else heard about it. Whatever kept trying to start the file was still there, and by Friday the same file had reached two more desks.",
+      "keep_on_report": "The version where you clicked Allow: a hidden program would have run unseen and copied your saved passwords. Leaving it blocked and telling the service desk got the file blocked for everyone."
+    },
+    "save_location": {
+      "leave_on_desktop": "The claims laptops locked that week each had a sheet like yours on the desktop, and the desktop isn't backed up. The team spent the weekend rebuilding them by hand.",
+      "usb_copy": "On one locked claims laptop, the only other copy of a sheet like yours was on a stick left plugged in, so that was locked too. IT can't restore a stick, and the team rebuilt that sheet over the weekend.",
+      "move_to_drive": "The version where you left it on the desktop: a sheet kept only there was locked with its laptop and had to be rebuilt by hand. Yours was on the team drive, which is copied every night, so whatever happened to a laptop, the sheet could be restored as it was the night before."
+    }
+  },
+  "conceptPanel": [
+    {
+      "heading": "It runs with your access",
+      "text": "A program, a macro inside a document, or an app you connect, runs with your access. It can read what you can read, send as you, and reach the shared drives you reach. That's why a file or an app you weren't expecting is worth stopping for, even a familiar-looking one."
+    },
+    {
+      "heading": "Updates close known holes",
+      "text": "Most updates fix a hole attackers already know about. When your device or IT asks, install it and restart the same day; many only finish after a restart. A web page offering you an update is a different thing, and never genuine (E10)."
+    },
+    {
+      "heading": "Ransomware, and what you do",
+      "text": "You might see files that won't open or have strange names, or a message that your files are locked with a demand to pay. Report it straight away. Don't pay, don't contact the attackers, don't try to fix it; if the team asks, disconnect from the network and leave the device switched on."
+    },
+    {
+      "heading": "Allow this app?",
+      "text": "A link or an app asking to read your mail or your files is asking for your access without a password. Only approve something you, or IT, set up and trust. If you didn't start it, deny it and report it.\n\nTo a real attacker, a click on Allow or Enable content is the way in."
+    },
+    {
+      "heading": "Darren's restart",
+      "text": "Darren's laptop still said \"Restart pending\" when you left it. Saving the work and restarting takes a few minutes, so do it the same day.",
+      "condition": "globalVars.kit_ca19_restart_choice === 'monday' || globalVars.kit_ca19_restart_choice === 'silent'"
+    },
+    {
+      "heading": "Darren's restart",
+      "text": "Darren saved his claims and restarted, and his laptop came back with the updates installed. It cost him a few minutes.",
+      "condition": "globalVars.kit_ca19_restart_choice === 'now'"
+    },
+    {
+      "heading": "Darren's restart",
+      "text": "Darren set his restart for tonight and left the laptop on, so the update goes in tonight. A few hours of waiting beats a weekend of it, though restarting at once shuts the hole sooner.",
+      "condition": "globalVars.kit_ca19_restart_choice === 'tonight'"
+    },
+    {
+      "heading": "Leo's laptop",
+      "text": "You flagged the locked screen instead of trying to handle it yourself. That is what let IT catch Leo's laptop and pull it off the network before whatever was on it could spread to other desks.",
+      "condition": "globalVars.kit_key_caught === true"
+    }
+  ],
+  "sandbox": {
+    "intro": "Five ordinary calls from Thursday afternoon. After each one you'll see what it does. Choose what you would really do.",
+    "check": "Check",
+    "better": "Better: {label}",
+    "next": "Next choice",
+    "finish": "See where they led",
+    "markShut": "Door shut",
+    "markPartly": "Half shut",
+    "markOpen": "Left open",
+    "tally": "Your afternoon: {shut} shut, {partly} half shut, {open} left open."
+  }
+}

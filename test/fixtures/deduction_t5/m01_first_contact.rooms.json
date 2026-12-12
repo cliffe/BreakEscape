@@ -1,0 +1,3016 @@
+{
+  "rooms": {
+    "break_room": {
+      "status": 200,
+      "body": {
+        "room_id": "break_room",
+        "room": {
+          "npcs": [
+            {
+              "id": "derek_lawson",
+              "voice": {
+                "name": "Algieba",
+                "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
+                "language": "en-GB"
+              },
+              "gender": "male",
+              "npcType": "person",
+              "behavior": {
+                "hostile": {
+                  "maxHP": 150,
+                  "chaseSpeed": 145,
+                  "fightStyle": "guarded",
+                  "attackDamage": 30,
+                  "pauseToAttack": true,
+                  "attackCooldown": 3200
+                }
+              },
+              "position": {
+                "x": 5,
+                "y": 4
+              },
+              "taskOnKO": "confront_derek",
+              "itemsHeld": [
+                {
+                  "id": "entropy_launch_device",
+                  "mode": "launch-abort",
+                  "name": "ENTROPY Launch Device",
+                  "type": "launch-device",
+                  "onAbort": {
+                    "emitEvent": "attack_aborted",
+                    "setGlobal": {
+                      "ready_for_debrief": true,
+                      "player_aborted_attack": true
+                    }
+                  },
+                  "onLaunch": {
+                    "emitEvent": "attack_launched",
+                    "setGlobal": {
+                      "ready_for_debrief": true,
+                      "player_launched_attack": true
+                    }
+                  },
+                  "takeable": true,
+                  "acceptsVms": [
+                    "shatter_server"
+                  ],
+                  "abortedText": "Abort confirmed. No fake emergency messages will be sent.",
+                  "flagRewards": [
+                    {
+                      "key": "launch_code_submitted",
+                      "type": "set_global",
+                      "label": "Launch authorisation accepted. Operation Shatter is yours to abort.",
+                      "value": true
+                    }
+                  ],
+                  "launchedText": "Launch confirmed. The fake emergency messages are going out.",
+                  "observations": "A ruggedised tactical device. Screen: OPERATION SHATTER: ARMED. T-72 HOURS TO LAUNCH WINDOW.",
+                  "operationName": "OPERATION SHATTER",
+                  "acceptsVmLabels": {
+                    "shatter_server": "ENTROPY attack server (172.16.0.2)"
+                  },
+                  "abortConfirmText": "ABORT OPERATION SHATTER?\n\nThis will terminate all active attack vectors. The attack will not proceed.",
+                  "launchConfirmText": "EXECUTE OPERATION SHATTER?\n\n2,347,832 people will receive simultaneous coordinated emergency disinformation.\n\nProjected casualties among vulnerable populations.\n\nThis cannot be undone.",
+                  "flagCount": 1,
+                  "flagsAllSubmitted": false,
+                  "submittedFlags": []
+                }
+              ],
+              "storyPath": "scenarios/m01_first_contact/ink/m01_derek_confrontation.json",
+              "spriteTalk": "assets/characters/derek_lawson_talk.png",
+              "currentKnot": "start",
+              "displayName": "Derek Lawson",
+              "spriteSheet": "derek_lawson",
+              "spriteConfig": {
+                "idleFrameRate": 6,
+                "walkFrameRate": 10
+              },
+              "eventMappings": [
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.derek_fight_triggered === true",
+                  "targetKnot": "fight_outcome",
+                  "eventPattern": "npc_ko:derek_lawson",
+                  "conversationMode": "person-chat"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "completeTask": "confront_derek",
+                  "eventPattern": "global_variable_changed:derek_confronted"
+                }
+              ],
+              "globalVarOnKO": "derek_confronted",
+              "spriteVisemes": "assets/characters/derek_lawson_visemes.png",
+              "restartOnRetalk": false
+            }
+          ],
+          "type": "room_break",
+          "locked": false,
+          "objects": [
+            {
+              "id": "break_room_notes_0",
+              "name": "Office Gossip",
+              "text": "Overheard at the coffee machine:\n\n'Did you hear Patricia got fired?'\n'The old manager? Yeah, weird timing.'\n'She was asking too many questions about Derek's projects.'\n'And now her office is just... empty.'\n'Creepy if you ask me.'",
+              "type": "notes",
+              "readable": true,
+              "takeable": true,
+              "observations": "Someone has noted some overheard gossip about the former manager's sudden departure"
+            },
+            {
+              "id": "break_room_notes_1",
+              "name": "Break Room Calendar",
+              "text": "MARCH: VIRAL DYNAMICS\n\nFri 14 ✓  |  Sat 15 ✓  |  Sun 16\nMon 17 ✓  |  Tue 18 ✓  |  Wed 19 ✓\nThu 20 ✓  |  Fri 21 ✓  |  Sat 22\n\n► SUNDAY: 'LAUNCH'",
+              "type": "notes",
+              "readable": true,
+              "takeable": false,
+              "observations": "Calendar with this coming Sunday marked 'LAUNCH' in Derek's handwriting"
+            },
+            {
+              "id": "break_room_bin_2",
+              "name": "Recycling Bin",
+              "type": "bin",
+              "locked": false,
+              "contents": [
+                {
+                  "id": "break_room_bin_2_content_0",
+                  "name": "Anniversary Card",
+                  "text": "🎂 HAPPY ANNIVERSARY! 🎂\n\nTo Derek & Lisa,\nCongratulations on 10 years!\nApril 19th - a day to remember!\n(Derek keys dates month first, then day.)\n\nFrom your Viral Dynamics family\n\n(Note: Several signatures, including Maya, Kevin, Sarah)",
+                  "type": "notes",
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "An anniversary card someone tossed out. April 19th circled inside",
+                  "puzzle_graph_unlocks": [
+                    "derek_computer",
+                    "derek_cabinet"
+                  ]
+                },
+                {
+                  "id": "break_room_bin_2_content_1",
+                  "name": "Coffee Shop Receipt",
+                  "text": "THE DAILY GRIND - RECEIPT\nDate: Last Tuesday, 11:47 PM\n\nNote on back (handwriting):\n'Derek meeting with unknown contact AGAIN.\nDiscussing \"Phase 3 timeline\" and \"The Architect.\"\nThis is the 5th late-night meeting this month.\nSomething is very wrong here.'\n\n- Anonymous concerned employee",
+                  "type": "notes",
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "Receipt with handwritten note about Derek's suspicious meetings"
+                },
+                {
+                  "id": "break_room_bin_2_content_2",
+                  "name": "Sticky Note on Fridge",
+                  "text": "Derek,\n\nYou've been in here a lot this week. Everything okay?\nYou seem stressed.\n\n- Maya\n\n(Handwritten reply below, different ink:)\n'Big project. Wraps up Sunday. After that, I'll be gone for a while.'",
+                  "type": "notes",
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "Exchange between Maya and Derek: he's planning to disappear after Sunday"
+                }
+              ],
+              "takeable": false,
+              "observations": "A recycling bin tucked in a corner of the break room"
+            }
+          ],
+          "door_sign": "Break Room",
+          "connections": {
+            "east": "main_office_area",
+            "south": "conference_room"
+          },
+          "chatBackground": [
+            {
+              "x": [
+                0,
+                0.6
+              ],
+              "image": "assets/backgrounds/rooms/m01_break_room_left_blended.png"
+            },
+            {
+              "x": [
+                0.6,
+                1
+              ],
+              "image": "assets/backgrounds/rooms/m01_break_room_blended.png"
+            }
+          ]
+        }
+      }
+    },
+    "conference_room": {
+      "status": 200,
+      "body": {
+        "room_id": "conference_room",
+        "room": {
+          "type": "room_meeting",
+          "locked": false,
+          "objects": [
+            {
+              "id": "conference_room_notes_0",
+              "name": "Meeting Calendar",
+              "text": "CONFERENCE ROOM CALENDAR\n\nMonday: Derek - 'External Partner Sync' (recurring)\nTuesday: All Hands (cancelled)\nWednesday: Derek - 'ZDS Infrastructure Review'\nThursday: Derek - 'Campaign Coordination'\nFriday: Derek - 'Phase 3 Planning'\n\nNote: Derek has booked this room for 'external calls' almost every day this month.",
+              "type": "notes",
+              "readable": true,
+              "takeable": false,
+              "observations": "Meeting calendar showing Derek's suspicious scheduling patterns"
+            },
+            {
+              "id": "conference_room_bin_1",
+              "name": "Paper Bin",
+              "type": "bin",
+              "locked": false,
+              "contents": [
+                {
+                  "id": "conference_room_bin_1_content_0",
+                  "name": "ZDS Meeting Notes",
+                  "text": "MEETING NOTES - ZDS Infrastructure Review\nDate: Last Wednesday\nAttendees: Derek Lawson, [REDACTED]\n\nAgenda:\n1. Technical infrastructure status - CONFIRMED\n2. Message deployment timeline - ON SCHEDULE\n3. Target list finalisation - 2.3M profiles ready\n4. Casualty projections review - ACCEPTABLE\n\nAction Items:\n- Derek to confirm Phase 3 launch window\n- ZDS to provide backup exfiltration routes",
+                  "type": "notes",
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "Meeting notes revealing coordination with Zero Day Syndicate"
+                },
+                {
+                  "id": "conference_room_bin_1_content_1",
+                  "name": "Campaign Timeline",
+                  "text": "OPERATION SHATTER - CAMPAIGN TIMELINE\n\nWeek 1-2: Content creation ✓\nWeek 3-4: Narrative seeding ✓\nWeek 5: Coordinated release - PENDING\n\nTarget Planning:\n- Vulnerable demographic cohorts (tailored misinformation / panic leverage)\n- Immediate responders (act on first alert)\n- Forward-first amplifiers (share without verification)\n- High-density cascade corridors (metro clusters)\n\nProjected Impact: SIGNIFICANT\n\nNote: 'The Architect' has approved final timeline.",
+                  "type": "notes",
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "Campaign timeline for Operation Shatter"
+                }
+              ],
+              "takeable": false,
+              "observations": "A paper recycling bin beside the conference table"
+            }
+          ],
+          "lighting": {
+            "mode": "motion",
+            "emitters": {
+              "office-misc-lamp": [
+                {
+                  "intensity": 0.6
+                }
+              ]
+            }
+          },
+          "door_sign": "Conference Room",
+          "connections": {
+            "north": "break_room"
+          },
+          "chatBackground": "assets/backgrounds/rooms/m01_conference_room_blended.png"
+        }
+      }
+    },
+    "derek_office": {
+      "status": 200,
+      "body": {
+        "room_id": "derek_office",
+        "room": {
+          "npcs": [],
+          "type": "small_office_room1_1x1gu",
+          "locked": true,
+          "keyPins": [
+            35,
+            55,
+            45,
+            25
+          ],
+          "objects": [
+            {
+              "id": "derek_computer",
+              "host": "DEREK-PC",
+              "name": "Derek's Computer",
+              "type": "pc",
+              "locked": false,
+              "contents": [
+                {
+                  "id": "derek_computer_content_0",
+                  "name": "IT Security Anomaly Report",
+                  "text": "════════════\nVIRAL DYNAMICS MEDIA - IT SECURITY ANOMALY REPORT\nReference: ITSA-2024-047  |  Auto-generated: AutoSec v2.1\n════════════\n\nFLAGGED ACCOUNT: K.PARK (kevin_park@viraldynamics.com)\nPriority: HIGH\n\nANOMALOUS ACCESS EVENTS:\n\n  11:47 PM  SERVER_ROOM  [Keycard: KP-0094]\n  12:03 AM  SERVER_ROOM  [Keycard: KP-0094]\n  02:15 AM  BACKUP_SYSTEM via server terminal  [Session: KPARK_2]\n\nDATA TRANSFER DETECTED:\n  847 MB exported to external IP: 185.220.101.x (Tor exit node)\n  Transfer initiated from session KPARK_2\n\nSECURITY NOTE:\n  Primary K.PARK workstation session was simultaneously active\n  during events at 11:47 PM and 12:03 AM.\n  Possible credential delegation or shared access.\n\n[Filed for compliance review]\n[SUBMITTED BY: D. Lawson (Senior Marketing Manager): IT Manager sign-off bypassed]",
+                  "type": "text_file",
+                  "onRead": {
+                    "setVariable": {
+                      "framing_evidence_seen": true
+                    }
+                  },
+                  "readable": true,
+                  "takeable": false,
+                  "observations": "Auto-generated security report flagging Kevin Park's credentials for suspicious server access",
+                  "collection_group": "dereks_computer_files"
+                },
+                {
+                  "id": "derek_computer_content_1",
+                  "name": "Recovered Email - K.Park",
+                  "text": "════════════\nFORENSIC EMAIL RECOVERY - VIRAL DYNAMICS MAIL SERVER\nRecovered from: Deleted Items / Overwritten Drafts\n════════════\n\nFROM:    kevin_park@viraldynamics.com\n         [HEADER MISMATCH DETECTED - See forensic notes]\nTO:      secure-relay@zds-partners.net\nDATE:    [TIMESTAMP INCONSISTENT WITH MAIL SERVER LOGS]\nSUBJECT: access confirmed - phase 3\n\n> Access window arranged as discussed.\n> Server credentials attached (encrypted).\n> Logs will be clean by morning.\n> Keep this channel dark.\n>\n> - K.P.\n\n════════════\nFORENSIC NOTES:\n  Header origin IP does not match K.Park's workstation.\n  Timestamp predates account session by 4 minutes.\n  Draft metadata shows author: D.LAWSON\n════════════",
+                  "type": "text_file",
+                  "onRead": {
+                    "setVariable": {
+                      "framing_evidence_seen": true
+                    }
+                  },
+                  "readable": true,
+                  "takeable": false,
+                  "observations": "Recovered email purportedly from Kevin Park to an external contact, forensic metadata flags inconsistencies",
+                  "collection_group": "dereks_computer_files"
+                },
+                {
+                  "id": "derek_computer_content_2",
+                  "name": "Personal Notes - Safe",
+                  "text": "Safe combo, my birthday (19th March). Keyed month first, then day (MMDD).",
+                  "type": "text_file",
+                  "readable": true,
+                  "takeable": false,
+                  "observations": "A brief personal note tucked in a desktop folder",
+                  "puzzle_graph_unlocks": "derek_personal_safe"
+                },
+                {
+                  "id": "contingency_files",
+                  "name": "CONTINGENCY - IT Audit Response",
+                  "text": "════════════\nCONTINGENCY PLAN: IT AUDIT RESPONSE\n[ACTIVATE IF COMPROMISED]\n════════════\n\nIf audit discovers anomalies, activate CONTINGENCY.\n\nIT Manager Kevin Park becomes the fall guy.\nHis access patterns can be retroactively modified.\nHis termination provides closure for the company and\nends investigation.\n\nPREPARED EVIDENCE:\n- Fake security logs showing Kevin accessing servers at odd hours\n- Forged email from Kevin to 'unknown external party'\n- Timeline framing Kevin as source of data breach\n\nKevin helped you. Gave you access. Trusted you.\nAnd Derek is going to destroy his career, maybe his life,\nto cover ENTROPY's tracks.",
+                  "type": "text_file",
+                  "onRead": {
+                    "setVariable": {
+                      "contingency_file_read": true
+                    }
+                  },
+                  "readable": true,
+                  "takeable": false,
+                  "observations": "Derek's plan to frame Kevin for everything"
+                }
+              ],
+              "lockType": "password",
+              "takeable": false,
+              "postitNote": "Anniversary",
+              "showPostit": true,
+              "desktopUser": {
+                "name": "Derek Lawson",
+                "character": "derek_lawson"
+              },
+              "maxAttempts": 3,
+              "observations": "Derek's personal workstation, password locked",
+              "lockoutSeconds": 30,
+              "referenced": true
+            },
+            {
+              "id": "derek_office_notes_1",
+              "name": "Encoded Note (1)",
+              "text": "U3RvcmFnZSByb29tIHNhZmUsIDEzMzcKc3NoIHVzZXJuYW1lOiBkZXJlaw==",
+              "type": "notes",
+              "onRead": {
+                "setVariable": {
+                  "whiteboard_cipher_seen": true
+                }
+              },
+              "readable": true,
+              "takeable": true,
+              "observations": "A printed note left on the desk: the text looks like encoded gibberish. Base64, maybe?",
+              "puzzle_graph_unlocks": "derek_storage_safe"
+            },
+            {
+              "id": "derek_office_notes_2",
+              "name": "Encoded Note (2)",
+              "text": "Cnffjbeq erzvaqre: naavirefnel. Lbh xabj gur qngr.",
+              "type": "notes",
+              "onRead": {
+                "setVariable": {
+                  "whiteboard_cipher_seen": true
+                }
+              },
+              "readable": true,
+              "takeable": true,
+              "observations": "A handwritten note with scrambled-looking text, letters are wrong but word lengths look normal. ROT13?",
+              "puzzle_graph_unlocks": [
+                "derek_computer",
+                "derek_cabinet"
+              ]
+            },
+            {
+              "id": "derek_personal_safe",
+              "name": "Derek's Personal Safe",
+              "type": "safe",
+              "locked": false,
+              "contents": [
+                {
+                  "id": "derek_personal_safe_content_0",
+                  "name": "The Architect's Letter",
+                  "text": "FROM: The Architect\nTO: CELL_SOCIAL_FABRIC [All Members]\n\nI write to you because your work represents the purest expression of our philosophy. While others dismantle systems through code and infrastructure, you reshape the very foundation of belief.\n\nTrust is the ultimate vulnerability. Every system, every institution, every relationship depends on it. And trust, unlike encryption, cannot be patched.\n\nYour upcoming operation will demonstrate this truth on a scale never before attempted. When it succeeds, the world will finally understand: in the digital age, truth is merely consensus, and consensus can be manufactured.\n\nThe weak will perish in confusion. The strong will learn to verify.\n\nEntropy is inevitable. We merely accelerate the lesson.\n\n- The Architect",
+                  "type": "notes",
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "Encrypted correspondence revealing ENTROPY leadership structure"
+                }
+              ],
+              "lockType": "pin",
+              "takeable": false,
+              "observations": "A small personal safe tucked under the desk, 4-digit PIN",
+              "pinLength": 4,
+              "referenced": true
+            },
+            {
+              "id": "derek_cabinet",
+              "name": "Derek's Filing Cabinet",
+              "type": "safe",
+              "locked": false,
+              "contents": [
+                {
+                  "id": "derek_cabinet_content_0",
+                  "name": "Operation Shatter Casualty Projections",
+                  "text": "════════════\nOPERATION SHATTER - IMPACT ASSESSMENT\n[INTERNAL PLANNING DOCUMENT]\n════════════\n\nPROJECTED CASUALTY ANALYSIS:\n\nNOTE: Model weights demographic vulnerability, tailored payloads seed panic unevenly; systemic overload amplifies outcomes.\n\nDirect Casualties (First 24 Hours):\n- Cardiac events from panic: 12-24 fatalities\n- Critical care delayed or diverted due to false facility alerts: 8-14 fatalities\n- Emergency lines saturated, real callers unable to reach services in time: 8-14 fatalities\n- Violence from incitement: 5-15 fatalities\n- Traffic accidents from panic: 10-20 fatalities\n\nESTIMATED DIRECT DEATHS: 42-85 people\n\nSTRATEGIC JUSTIFICATION:\nThese deaths are not the goal: they are the demonstration.\nWhen truth emerges that fake messages caused real deaths,\ntrust in ALL digital communications collapses permanently.\n\nThis is not terrorism. This is education at scale.\n\nAPPROVED: The Architect",
+                  "type": "notes4",
+                  "onPickup": {
+                    "setVariable": {
+                      "found_casualty_projections": true
+                    }
+                  },
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "Derek's calculated death projections - critical evidence"
+                },
+                {
+                  "id": "derek_cabinet_content_1",
+                  "name": "Social Fabric Manifesto",
+                  "text": "════════════\nENTROPY CELL: SOCIAL FABRIC\nOPERATIONAL PHILOSOPHY DOCUMENT\n[RECOVERED INTELLIGENCE]\n════════════\n\nPHILOSOPHY:\n\nSecurity professionals focus on technical defences:\nfirewalls, encryption, access controls. They miss the\nmost vulnerable attack surface: human belief systems.\n\nPeople don't believe what's true. They believe what\naligns with their existing narratives.\n\nWe don't hack systems. We hack perception.\n\nOPERATIONAL METHODS:\n- Fabricate content that confirms existing fears\n- Segment demographic cohorts for panic leverage, tune fiction accordingly\n- Profile who trusts which channels, and how fast they act\n- Exploit trust in institutional communications\n- Create panic through coordinated false information\n\nACCEPTABLE LOSSES:\nSome will die so others learn the lesson:\nVerify everything. Trust nothing.\nUnverified trust kills at scale. Only the adaptable survive.",
+                  "type": "notes4",
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "ENTROPY operational philosophy - critical intelligence"
+                },
+                {
+                  "id": "derek_cabinet_content_2",
+                  "name": "Campaign Materials",
+                  "text": "CONFIDENTIAL - OPERATION SHATTER ASSETS\n\nTarget: 2.3 million profiled individuals\n\nDemographic & behavioural targeting:\n- High-leverage cohorts (composite stress/isolation indices, aggregated scoring only)\n- Tailored message variants per segment (hospital / bank / gov vectors)\n- Zero-verification responders; institutional-channel subscribers\n- Forward-first amplifiers; high-density metro cascade corridors\n\nDeployment Assets:\n- Fabricated hospital closure notices\n- Fake bank failure announcements\n- Forged government emergency alerts\n- Coordinated social media panic accounts\n\nLaunch Window: This Sunday, 6:00 AM",
+                  "type": "notes4",
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "Evidence of coordinated disinformation campaign"
+                }
+              ],
+              "lockType": "pin",
+              "position": "as-type:filing_cabinet_locked",
+              "takeable": false,
+              "observations": "Metal filing cabinet with a digital keypad lock - requires 4-digit PIN",
+              "pinLength": 4,
+              "referenced": true
+            },
+            {
+              "id": "derek_office_notes_5",
+              "name": "Derek's Calendar",
+              "text": "DEREK LAWSON - PERSONAL CALENDAR\n\nToday: Client meeting (cover for this operation)\nTomorrow: Final coordination call with ZDS\nSunday: LAUNCH DAY - Operation Shatter goes live\n\nNote to self: Remember to activate Kevin contingency if audit finds anything. His fingerprints are already on the fake logs.",
+              "type": "notes",
+              "readable": true,
+              "takeable": true,
+              "observations": "Derek's calendar showing Operation Shatter launches Sunday"
+            }
+          ],
+          "lighting": {
+            "mode": "on"
+          },
+          "lockType": "key",
+          "door_sign": "Derek Lawson, Operations",
+          "difficulty": "medium",
+          "connections": {
+            "south": "hallway_east"
+          },
+          "chatBackground": "assets/backgrounds/rooms/m01_derek_office_blended.png"
+        }
+      }
+    },
+    "hallway_east": {
+      "status": 200,
+      "body": {
+        "room_id": "hallway_east",
+        "room": {
+          "type": "hall_1x2gu",
+          "locked": false,
+          "objects": [],
+          "lighting": {
+            "mode": "motion",
+            "offAfter": 75,
+            "darkAmbient": "#3c4458"
+          },
+          "connections": {
+            "east": "storage_closet",
+            "west": "hallway_west",
+            "north": [
+              "maya_office",
+              "derek_office"
+            ],
+            "south": "main_office_area"
+          },
+          "chatBackground": "assets/backgrounds/rooms/m01_hallway_east_blended.png"
+        }
+      }
+    },
+    "hallway_west": {
+      "status": 200,
+      "body": {
+        "room_id": "hallway_west",
+        "room": {
+          "type": "hall_1x2gu",
+          "locked": false,
+          "objects": [],
+          "lighting": {
+            "mode": "motion",
+            "flicker": true,
+            "offAfter": 75,
+            "darkAmbient": "#3c4458"
+          },
+          "connections": {
+            "east": "hallway_east",
+            "north": [
+              "manager_office",
+              "kevin_office"
+            ],
+            "south": "main_office_area"
+          },
+          "chatBackground": "assets/backgrounds/rooms/m01_hallway_west_blended.png"
+        }
+      }
+    },
+    "it_room": {
+      "status": 200,
+      "body": {
+        "room_id": "it_room",
+        "room": {
+          "npcs": [
+            {
+              "id": "kevin_park",
+              "voice": {
+                "name": "Charon",
+                "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+                "language": "en-GB"
+              },
+              "gender": "male",
+              "npcType": "person",
+              "behavior": {
+                "hostile": {
+                  "chaseSpeed": 145,
+                  "fightStyle": "slugger",
+                  "attackDamage": 30,
+                  "pauseToAttack": true,
+                  "attackCooldown": 2600
+                }
+              },
+              "position": {
+                "x": 5.2,
+                "y": 5.1
+              },
+              "itemsHeld": [
+                {
+                  "id": "kevin_park_held_0",
+                  "name": "Lock Pick Kit",
+                  "type": "lockpick",
+                  "takeable": true,
+                  "observations": "Professional lock picking kit - for security testing",
+                  "puzzle_graph_unlocks": [
+                    "patricia_briefcase",
+                    "derek_office"
+                  ]
+                },
+                {
+                  "id": "kevin_park_held_1",
+                  "name": "Server Room Keycard",
+                  "type": "keycard",
+                  "takeable": true,
+                  "opens_lock": "server_keycard",
+                  "observations": "Kevin's keycard for server room access",
+                  "puzzle_graph_unlocks": "server_room"
+                },
+                {
+                  "id": "kevin_park_held_2",
+                  "name": "Lock Pick Instructions",
+                  "text": "LOCK PICK KIT: QUICK REFERENCE\n\nThis kit is for authorised security testing only.\n\nHOW TO USE (pin tumbler locks):\n\n1. INSERT the tension wrench into the bottom of the keyhole.\n   Apply light rotational pressure in the direction the key turns.\n   Too much pressure and the pins won't move. Keep it light.\n\n2. INSERT the pick above the wrench and feel for the pins.\n   There are usually 4–6 pins stacked vertically inside the barrel.\n\n3. LIFT each pin gently until you feel it set.\n   A set pin produces a faint click and the barrel rotates slightly.\n   Work from the back of the lock towards the front.\n\n4. Once ALL pins are set, the barrel turns and the lock opens.\n\nTIPS:\n- Light tension is everything. If you're forcing it, ease off.\n- Go slow. Rushing resets the pins.\n- Practice on unlocked locks to get a feel for pin feedback.\n- Harder locks have more pins or security pins, same method, more patience.",
+                  "type": "notes",
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "A laminated reference card tucked inside the lock pick kit"
+                }
+              ],
+              "storyPath": "scenarios/m01_first_contact/ink/m01_npc_kevin.json",
+              "spriteTalk": "assets/characters/kevin_park_talk.png",
+              "currentKnot": "start",
+              "displayName": "Kevin Park",
+              "spriteSheet": "kevin_park",
+              "spriteConfig": {
+                "idleFrameRate": 6,
+                "walkFrameRate": 10
+              },
+              "globalVarOnKO": "kevin_ko",
+              "spriteVisemes": "assets/characters/kevin_park_visemes.png"
+            }
+          ],
+          "type": "room_it",
+          "locked": true,
+          "objects": [
+            {
+              "id": "it_room_pc_0",
+              "host": "IT-MON-01",
+              "name": "IT Monitoring Station",
+              "type": "pc",
+              "locked": false,
+              "contents": [
+                {
+                  "id": "it_room_pc_0_content_0",
+                  "name": "Server Access Log",
+                  "text": "UNAUTHORISED ACCESS LOG\n\nFlagged Entries:\n- Derek Lawson accessed SERVER_ROOM at 11:52 PM (no ticket)\n- Derek Lawson accessed SERVER_ROOM at 12:03 AM (no ticket)\n- Derek Lawson accessed BACKUP_SYSTEM at 2:15 AM (no ticket)\n\nNote: I've flagged these to management 3 times. No response.\nSomething's not right.\n- Kevin",
+                  "type": "text_file",
+                  "readable": true,
+                  "takeable": false,
+                  "observations": "Kevin's log of Derek's unauthorised server access"
+                }
+              ],
+              "takeable": false,
+              "desktopUser": {
+                "name": "Kevin Park",
+                "character": "kevin_park"
+              },
+              "observations": "Network monitoring displays showing server activity"
+            },
+            {
+              "id": "it_room_notes2_1",
+              "name": "IT Security Concerns",
+              "text": "MEMO TO MANAGEMENT (UNSENT)\n\nRE: Security Concerns - Derek Lawson\n\nI've documented multiple instances of Derek accessing the server room without authorisation. When I asked him about it, he said he was 'checking campaign servers.'\n\nWe don't have campaign servers in that room.\n\nI think he's doing something he shouldn't be, but I don't know who to trust. The last person who raised concerns about Derek was Patricia, and she got fired.\n\nI'm keeping this memo in case something happens to me too.\n\n- Kevin Park, IT Manager",
+              "type": "notes2",
+              "onPickup": {
+                "setVariable": {
+                  "doc_it_security_concerns": true
+                }
+              },
+              "readable": true,
+              "takeable": true,
+              "observations": "Kevin's unsent memo expressing concerns about Derek"
+            }
+          ],
+          "lockType": "pin",
+          "door_sign": "IT Department",
+          "connections": {
+            "west": "main_office_area",
+            "south": "server_room"
+          },
+          "chatBackground": [
+            {
+              "x": [
+                0,
+                0.6
+              ],
+              "image": "assets/backgrounds/rooms/m01_it_room_left_blended.png"
+            },
+            {
+              "x": [
+                0.6,
+                1
+              ],
+              "image": "assets/backgrounds/rooms/m01_it_room_blended.png"
+            }
+          ],
+          "pinLength": 4
+        }
+      }
+    },
+    "kevin_office": {
+      "status": 200,
+      "body": {
+        "room_id": "kevin_office",
+        "room": {
+          "type": "small_office_room1_1x1gu",
+          "locked": false,
+          "objects": [
+            {
+              "id": "kevin_office_pc_0",
+              "host": "KEVIN-WS",
+              "name": "Kevin's Workstation",
+              "type": "pc",
+              "locked": false,
+              "contents": [
+                {
+                  "id": "kevin_office_pc_0_content_0",
+                  "name": "Server Access Log",
+                  "text": "AUTOMATED SERVER ACCESS LOG\n\nAccount: kevin_park@viraldynamics.com\nPeriod: Last 30 days\n\nFlagged Events:\n  11:47 PM  SERVER_ROOM  [Keycard: KP-0094]\n  11:52 PM  SERVER_ROOM  [Keycard: KP-0094]\n  12:03 AM  SERVER_ROOM  [Keycard: KP-0094]\n  02:15 AM  BACKUP_SYSTEM  [Session: KPARK_2]\n\nData Transfer Summary:\n  External transfer detected: 847 MB → 185.220.101.x\n\nNote: Log generated and filed by D. Lawson.\n",
+                  "type": "text_file",
+                  "onRead": {
+                    "setVariable": {
+                      "framing_evidence_seen": true
+                    }
+                  },
+                  "readable": true,
+                  "takeable": false,
+                  "observations": "Server access logs on Kevin's workstation that appear to show him exfiltrating data, suspiciously convenient. This file appears to implicate Kevin, but compare with the files in Derek's office"
+                },
+                {
+                  "id": "kevin_office_pc_0_content_1",
+                  "name": "Draft Email (Unsent)",
+                  "text": "════════════\nVIRAL DYNAMICS MAIL - DRAFT (RECOVERED)\nNOTE: Draft found in Kevin's account, never sent\n════════════\n\nFROM:    kevin_park@viraldynamics.com\nTO:      secure-relay@zds-partners.net\nSUBJECT: access confirmed - phase 3\n\n> Access window arranged as discussed.\n> Server credentials attached.\n> Keep this channel dark.\n\n[HEADER ANOMALIES DETECTED:\n  Origin IP: 10.0.1.47, matches D. Lawson's workstation\n  Session metadata: author=D.LAWSON\n  Timestamp: 4 minutes before Kevin's session began]",
+                  "type": "text_file",
+                  "onRead": {
+                    "setVariable": {
+                      "framing_evidence_seen": true
+                    }
+                  },
+                  "readable": true,
+                  "takeable": false,
+                  "observations": "A draft email in Kevin's account that would frame him, but the metadata points to Derek"
+                }
+              ],
+              "lockType": "password",
+              "takeable": false,
+              "postitNote": "tiaspbiqe2r - this is a secure password but is quite easy 2 remember",
+              "showPostit": true,
+              "desktopUser": {
+                "name": "Kevin Park",
+                "character": "kevin_park"
+              },
+              "maxAttempts": 3,
+              "observations": "Kevin's personal workstation. He's been in the IT room all day.",
+              "showKeyboard": true
+            },
+            {
+              "id": "kevin_office_notes_1",
+              "name": "Out of Office Note",
+              "text": "Gone to check the servers again.\nIf you need me, I'm in the IT Room (east of main office, PIN: 2468).\nServer room is through the IT room, back door, RFID reader.\n- Kevin\n\nP.S. Yes I finally memorised the code. Please stop writing it on the whiteboard.\nP.P.S. If my name is showing up somewhere it shouldn't be, talk to me before you assume anything. Someone has been filing things in my name and I've been trying to figure out who.",
+              "type": "notes",
+              "readable": true,
+              "takeable": true,
+              "observations": "Note from Kevin, he's in the IT room, not here",
+              "puzzle_graph_unlocks": "it_room"
+            },
+            {
+              "id": "kevin_office_notes2_2",
+              "name": "IT Incident Log",
+              "text": "IT INCIDENT LOG - K. Park\n\nWeek of incident:\n- Multiple unauthorised server room accesses flagged (D. Lawson)\n- Raised with management x3, no response\n- Logs show data exfiltration attempts to external IP\n- I've started keeping my own records in case something happens\n\nNote to self: Talk to Patricia. She was asking the same questions.",
+              "type": "notes2",
+              "onPickup": {
+                "setVariable": {
+                  "doc_it_incident_log": true
+                }
+              },
+              "readable": true,
+              "takeable": true,
+              "observations": "Kevin's personal incident log: he's been tracking Derek's behaviour"
+            }
+          ],
+          "lighting": {
+            "mode": "motion"
+          },
+          "door_sign": "Kevin Park, IT",
+          "connections": {
+            "south": "hallway_west"
+          },
+          "chatBackground": "assets/backgrounds/rooms/m01_kevin_office_blended.png"
+        }
+      }
+    },
+    "main_office_area": {
+      "status": 200,
+      "body": {
+        "room_id": "main_office_area",
+        "room": {
+          "npcs": [
+            {
+              "id": "fatima_begum",
+              "needs": {
+                "work": {
+                  "initial": 60,
+                  "urgentAt": 70,
+                  "decayPerMin": 30
+                },
+                "thirst": {
+                  "initial": 70,
+                  "urgentAt": 30,
+                  "decayPerMin": 3
+                }
+              },
+              "voice": {
+                "name": "Vindemiatrix",
+                "style": "Recruitment lead in her thirties, British Bangladeshi, Yorkshire accent. Brisk, friendly, a little rushed.",
+                "language": "en-GB"
+              },
+              "chatter": {
+                "cooler": [
+                  "Three interviews today. Three!",
+                  "Every CV says 'passionate' now.",
+                  "Locked my screen before I came over.",
+                  "Is it me, or is the heating on full?"
+                ]
+              },
+              "npcType": "person",
+              "behavior": {
+                "hostile": {
+                  "leash": true,
+                  "fleeSpeed": 120,
+                  "chaseRange": 160,
+                  "fightStyle": "cower",
+                  "attackDamage": 5,
+                  "pauseToAttack": true,
+                  "attackCooldown": 1200
+                },
+                "facePlayer": true,
+                "facePlayerDistance": 48
+              },
+              "position": {
+                "x": 1.37,
+                "y": 4.91
+              },
+              "exchanges": [
+                {
+                  "knot": "ex_interns",
+                  "with": "graham_whitfield",
+                  "requireGlobal": {
+                    "fatima_ko": false,
+                    "graham_ko": false
+                  }
+                },
+                {
+                  "knot": "ex_biscuits",
+                  "with": "graham_whitfield",
+                  "requireGlobal": {
+                    "fatima_ko": false,
+                    "graham_ko": false
+                  }
+                }
+              ],
+              "needsHome": "fatima_pc",
+              "storyPath": "scenarios/m01_first_contact/ink/m01_npc_fatima_begum.json",
+              "needsRooms": [
+                "main_office_area"
+              ],
+              "needsSpeed": 70,
+              "spriteTalk": "assets/characters/fatima_begum_talk.png",
+              "currentKnot": "start",
+              "displayName": "Fatima Begum",
+              "spriteSheet": "fatima_begum",
+              "needsCompany": {
+                "groups": [
+                  "vd_office_staff"
+                ]
+              },
+              "eventMappings": [
+                {
+                  "bark": "Morning. Busy week.",
+                  "delayMs": 2000,
+                  "onceOnly": true,
+                  "condition": "!globalVars.fatima_ko && !globalVars.entropy_reveal_read",
+                  "eventPattern": "room_entered:main_office_area"
+                },
+                {
+                  "condition": "value === true",
+                  "setVisible": false,
+                  "eventPattern": "global_variable_changed:entropy_reveal_read"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.entropy_reveal_read === true",
+                  "setVisible": false,
+                  "eventPattern": "room_entered:server_room"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.entropy_reveal_read === true",
+                  "setVisible": false,
+                  "eventPattern": "room_entered:it_room"
+                },
+                {
+                  "needs": {
+                    "set": {
+                      "thirst": 20
+                    }
+                  },
+                  "delayMs": 2000,
+                  "cooldown": 150000,
+                  "condition": "data.previousRoom !== 'reception_area' && !globalVars.fatima_ko && !globalVars.entropy_reveal_read && !globalVars.m01_staff_alarmed",
+                  "eventPattern": "room_entered:main_office_area"
+                }
+              ],
+              "globalVarOnKO": "fatima_ko",
+              "spriteVisemes": "assets/characters/fatima_begum_visemes.png"
+            },
+            {
+              "id": "graham_whitfield",
+              "needs": {
+                "work": {
+                  "initial": 60,
+                  "urgentAt": 70,
+                  "decayPerMin": 30
+                },
+                "thirst": {
+                  "initial": 60,
+                  "urgentAt": 30,
+                  "decayPerMin": 3
+                }
+              },
+              "voice": {
+                "name": "Umbriel",
+                "style": "Finance training lead in his early sixties, Halifax accent, dry and unhurried.",
+                "language": "en-GB"
+              },
+              "chatter": {
+                "cooler": [
+                  "Quarter close. Nobody speak to me.",
+                  "Nobody reads the expenses policy.",
+                  "Thirty years and still no decent mug.",
+                  "My grandson set up my phone again."
+                ]
+              },
+              "npcType": "person",
+              "behavior": {
+                "hostile": {
+                  "leash": true,
+                  "fleeSpeed": 120,
+                  "chaseRange": 160,
+                  "fightStyle": "cower",
+                  "attackDamage": 5,
+                  "pauseToAttack": true,
+                  "attackCooldown": 1200
+                },
+                "facePlayer": true,
+                "facePlayerDistance": 48
+              },
+              "position": {
+                "x": 7.31,
+                "y": 4.89
+              },
+              "needsHome": "graham_pc",
+              "storyPath": "scenarios/m01_first_contact/ink/m01_npc_graham_whitfield.json",
+              "needsRooms": [
+                "main_office_area"
+              ],
+              "needsSpeed": 70,
+              "spriteTalk": "assets/characters/graham_whitfield_talk.png",
+              "currentKnot": "start",
+              "displayName": "Graham Whitfield",
+              "spriteSheet": "graham_whitfield",
+              "needsCompany": {
+                "groups": [
+                  "vd_office_staff"
+                ]
+              },
+              "eventMappings": [
+                {
+                  "bark": "Lost? This floor took me a month.",
+                  "delayMs": 2000,
+                  "onceOnly": true,
+                  "condition": "data.previousRoom !== 'reception_area' && !globalVars.graham_ko && !globalVars.entropy_reveal_read",
+                  "eventPattern": "room_entered:main_office_area"
+                },
+                {
+                  "condition": "value === true",
+                  "setVisible": false,
+                  "eventPattern": "global_variable_changed:entropy_reveal_read"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.entropy_reveal_read === true",
+                  "setVisible": false,
+                  "eventPattern": "room_entered:server_room"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.entropy_reveal_read === true",
+                  "setVisible": false,
+                  "eventPattern": "room_entered:it_room"
+                },
+                {
+                  "needs": {
+                    "set": {
+                      "thirst": 20
+                    }
+                  },
+                  "cooldown": 120000,
+                  "condition": "data.npcId === 'fatima_begum' && !globalVars.graham_ko && !globalVars.entropy_reveal_read && !globalVars.m01_staff_alarmed",
+                  "eventPattern": "npc_use_started:office_cooler"
+                }
+              ],
+              "globalVarOnKO": "graham_ko",
+              "spriteVisemes": "assets/characters/graham_whitfield_visemes.png"
+            }
+          ],
+          "type": "room_office",
+          "locked": true,
+          "keyPins": [
+            45,
+            25,
+            55,
+            35
+          ],
+          "objects": [
+            {
+              "id": "office_cooler",
+              "name": "Water Cooler",
+              "type": "water_cooler1",
+              "offWhen": "m01_staff_alarmed",
+              "position": {
+                "x": 5.4,
+                "y": 8.2
+              },
+              "takeable": false,
+              "affordance": {
+                "seat": "stand",
+                "chatter": "cooler",
+                "useFrom": {
+                  "dx": 0,
+                  "dy": -1
+                },
+                "capacity": 2,
+                "restores": 70,
+                "useSound": "drink_gulp",
+                "satisfies": [
+                  "thirst",
+                  "social"
+                ],
+                "useSeconds": 15
+              },
+              "observations": "A water cooler with a stack of paper cups beside it.",
+              "referenced": true
+            },
+            {
+              "id": "graham_pc",
+              "name": "Finance PC",
+              "type": "pc",
+              "takeable": false,
+              "affordance": {
+                "useFrom": {
+                  "dx": 0.16,
+                  "dy": 1.15
+                },
+                "restores": 40,
+                "satisfies": "work",
+                "useSeconds": 40
+              },
+              "observations": "A spreadsheet with more tabs than anyone could need.",
+              "locked": false,
+              "referenced": true
+            },
+            {
+              "id": "fatima_pc",
+              "name": "Recruitment PC",
+              "type": "pc",
+              "takeable": false,
+              "affordance": {
+                "useFrom": {
+                  "dx": -1.38,
+                  "dy": -0.24
+                },
+                "restores": 40,
+                "satisfies": "work",
+                "useSeconds": 40
+              },
+              "observations": "A recruitment tracker, half full of candidate names.",
+              "locked": false,
+              "referenced": true
+            },
+            {
+              "id": "main_office_area_safe_3",
+              "name": "Main Filing Cabinet",
+              "type": "safe",
+              "locked": false,
+              "sprite": "filing_cabinet_locked2",
+              "contents": [
+                {
+                  "id": "main_office_area_safe_3_content_0",
+                  "name": "Pencil Cup",
+                  "type": "office-misc-pencils",
+                  "takeable": true,
+                  "observations": "A cup stuffed with pencils and a red marker. Normal office clutter."
+                },
+                {
+                  "id": "main_office_area_safe_3_content_1",
+                  "name": "Stapler",
+                  "type": "office-misc-stapler",
+                  "takeable": true,
+                  "observations": "A heavy-duty stapler. Someone kept this locked away?"
+                },
+                {
+                  "id": "main_office_area_safe_3_content_2",
+                  "name": "Pen Set",
+                  "type": "office-misc-pens",
+                  "takeable": true,
+                  "observations": "A set of matching branded pens. 'Viral Dynamics' embossed in silver."
+                },
+                {
+                  "id": "main_office_area_safe_3_content_3",
+                  "name": "Viral Dynamics Business Outline",
+                  "text": "VIRAL DYNAMICS MEDIA: STRATEGIC OVERVIEW\nCLASSIFICATION: INTERNAL / EXECUTIVE EYES ONLY\n\nMISSION STATEMENT\nViral Dynamics empowers clients to achieve large-scale, measurable shifts in public sentiment through precision-targeted social media engagement. All operations comply with applicable advertising and communications law.\n\nSERVICE TIERS\n\n[TIER 1: INSIGHT]\nProprietary psychographic profiling. We segment populations by personality, political tendency, and emotional trigger patterns using aggregated social data. OCEAN model scoring applied across >200M profiles.\n\n[TIER 2: AMPLIFY]\nCoordinated organic-style content distribution. Micro-targeted messaging delivered via networks of managed social accounts. Authenticated users only, no bot farms. Content is legally truthful; framing is our expertise.\n\n[TIER 3: INFLUENCE]\nLong-tail narrative seeding. Sustained 6–18 month campaigns to shift baseline attitudes on target topics (e.g., electoral candidates, public health policy, corporate reputation). Clients include political campaigns, foreign governments (UK restriction applies), and corporate PR.\n\nCLIENT CONFIDENTIALITY\nAll client engagements are conducted under strict NDA. No public attribution. Engagement outcomes are deniable by design.",
+                  "type": "notes",
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "A glossy internal document outlining Viral Dynamics's core business, psychographic profiling and influence campaigns at scale. Legal. Meticulous. Chilling."
+                }
+              ],
+              "lockType": "pin",
+              "position": {
+                "x": 5.49,
+                "y": 0.72
+              },
+              "takeable": false,
+              "observations": "Digital filing cabinet with keypad lock - requires 4-digit PIN",
+              "pinLength": 4
+            },
+            {
+              "id": "main_office_area_chalkboard_4",
+              "name": "Office Chalkboard",
+              "type": "chalkboard",
+              "position": {
+                "x": 6.49,
+                "y": 0.4
+              },
+              "takeable": false,
+              "observations": "A shared chalkboard covered in campaign schedules and meeting reminders."
+            },
+            {
+              "id": "main_office_area_chalkboard_5",
+              "name": "Office Chalkboard",
+              "type": "chalkboard",
+              "position": {
+                "x": 2.29,
+                "y": 0.4
+              },
+              "takeable": false,
+              "observations": "A shared chalkboard covered in campaign schedules and meeting reminders. At the bottom in faded marker: 'Office safe, think election year. (2024 if you've already forgotten, Karen.)'"
+            },
+            {
+              "id": "main_office_area_bookcase_6",
+              "name": "Office Bookshelf",
+              "type": "bookcase",
+              "position": {
+                "x": 3.99,
+                "y": 0.5
+              },
+              "takeable": false
+            },
+            {
+              "id": "main_office_area_bin_7",
+              "name": "Office Recycling Bin",
+              "type": "bin",
+              "locked": false,
+              "contents": [
+                {
+                  "id": "main_office_area_bin_7_content_0",
+                  "name": "Maintenance Checklist",
+                  "text": "VIRAL DYNAMICS - MAINTENANCE LOG\n\nIT Room Access:\nKevin keeps forgetting the code. He said he'd leave\na voicemail for Sarah with the updated PIN after the\naudit, check the reception desk phone if you need it.\n\nLast updated: 2 weeks ago",
+                  "type": "notes",
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "Discarded maintenance checklist with access codes scrawled on it",
+                  "puzzle_graph_unlocks": "it_room"
+                }
+              ],
+              "takeable": false,
+              "observations": "A recycling bin tucked under a desk"
+            }
+          ],
+          "lighting": {
+            "mode": "motion",
+            "ambient": "#e4e8ee",
+            "emitters": {
+              "office-misc-lamp": [
+                {
+                  "intensity": 0.6
+                }
+              ],
+              "main_office_area_office-misc-lamp3_90": [
+                {
+                  "radius": 48,
+                  "intensity": 0.6
+                }
+              ]
+            }
+          },
+          "lockType": "key",
+          "door_sign": "Main Office",
+          "connections": {
+            "east": "it_room",
+            "west": "break_room",
+            "north": [
+              "hallway_west",
+              "hallway_east"
+            ],
+            "south": "reception_area"
+          },
+          "chatBackground": "assets/backgrounds/rooms/m01_main_office_area_blended.png"
+        }
+      }
+    },
+    "manager_office": {
+      "status": 200,
+      "body": {
+        "room_id": "manager_office",
+        "room": {
+          "type": "small_office_room2_1x1gu",
+          "locked": false,
+          "objects": [
+            {
+              "id": "patricia_briefcase",
+              "name": "Patricia's Briefcase",
+              "type": "suitcase",
+              "locked": false,
+              "keyPins": [
+                40,
+                60,
+                30,
+                50
+              ],
+              "contents": [
+                {
+                  "id": "patricia_briefcase_content_0",
+                  "name": "Derek's Office Key",
+                  "type": "key",
+                  "keyPins": [
+                    35,
+                    55,
+                    45,
+                    25
+                  ],
+                  "takeable": true,
+                  "opens_lock": "derek_office_key",
+                  "observations": "Spare key to Derek Lawson's office - Patricia must have kept a copy",
+                  "puzzle_graph_unlocks": "derek_office"
+                },
+                {
+                  "id": "patricia_briefcase_content_1",
+                  "name": "Patricia's Investigation Notes",
+                  "text": "MY INVESTIGATION NOTES - PATRICIA WELLS\n\nDerek Lawson is hiding something. I've documented:\n- Late night server access (no business justification)\n- Encrypted communications with external parties\n- Large data transfers to unknown destinations\n- References to someone called 'The Architect'\n\nI'm going to confront him tomorrow.\n\nUpdate: HR called me in. I'm being 'let go' for 'performance issues.' This is retaliation. If you're reading this, I was right about Derek.\n\nOne thing: he's sentimental about dates. People like him always reuse things they care about.",
+                  "type": "notes2",
+                  "onPickup": {
+                    "setVariable": {
+                      "doc_patricia_notes": true
+                    }
+                  },
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "Former manager's investigation notes - reveals she was fired for getting too close"
+                },
+                {
+                  "id": "cyberchef_workstation",
+                  "host": "PATRICIA-LT",
+                  "name": "CyberChef Workstation",
+                  "type": "workstation",
+                  "takeable": true,
+                  "observations": "A laptop preloaded with CyberChef. Patricia's personal crypto analysis tool. Take it.",
+                  "puzzle_graph_role": "tool",
+                  "referenced": true
+                },
+                {
+                  "id": "patricia_briefcase_content_3",
+                  "name": "Patricia's Note: CyberChef",
+                  "text": "PATRICIA'S NOTES: ENCODING METHODS\n\nI found evidence Derek is obfuscating messages using two very basic schemes: Base64 and ROT13. He leaves encoded notes around, probably thinking no one will notice.\n\n────────────\nBASE64\n────────────\nBase64 converts text to a string of letters, numbers, + and /.\nIt almost always ends in = or ==.\n\nExample:\n  Plain:   Meet at the server room\n  Base64:  TWVldCBhdCB0aGUgc2VydmVyIHJvb20=\n\nAnother:\n  Plain:   2048\n  Base64:  MjA0OA==\n\nTo decode: open CyberChef, drag in 'From Base64', paste the text.\nOr on Kali terminal:\n  echo \"MjA0OA==\" | base64 -d\n\n────────────\nROT13\n────────────\nROT13 shifts every letter 13 places. A→N, B→O, etc.\nSpaces and punctuation stay the same, so word lengths are preserved.\n\nExample:\n  Plain:   Derek is the leak\n  ROT13:   Qrerx vf gur yrnx\n\nAnother:\n  Plain:   The meeting is at noon\n  ROT13:   Gur zrrgvat vf ng abba\n\nTo decode: open CyberChef, drag in 'ROT13', paste the text.\nOr on Kali terminal:\n  echo \"Gur zrrgvat vf ng abba\" | tr 'A-Za-z' 'N-ZA-Mn-za-m'\n\n────────────\nTIP: If it ends in =. Try Base64 first.\nIf the words look scrambled but the lengths match. Try ROT13.\n────────────",
+                  "type": "notes",
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "Patricia's handwritten notes on the encoding methods Derek uses"
+                },
+                {
+                  "id": "patricia_briefcase_content_4",
+                  "name": "ENTROPY Infiltration Timeline",
+                  "text": "════════════\nHOW ENTROPY INFILTRATED VIRAL DYNAMICS\n[PATRICIA'S RECONSTRUCTION]\n════════════\n\n18 MONTHS AGO:\nDerek Lawson hired as 'Senior Marketing Manager'\nBackground check clean - too clean?\n\n12 MONTHS AGO:\nDerek requests 'enhanced privacy' for his systems\nStarts working late nights regularly\n\n9 MONTHS AGO:\nFirst references to 'external partners' in meeting notes\nDerek begins booking conference room for 'private calls'\n\n6 MONTHS AGO:\nI notice unusual server access patterns\nStart documenting Derek's activities\n\n3 MONTHS AGO:\nConfront Derek - he deflects, becomes hostile\nStart finding evidence of coordination with 'ZDS'\n\n1 MONTH AGO:\nDiscovered references to 'The Architect' and 'Operation Shatter'\nProjected casualties document - 42-85 deaths\nThis is bigger than corporate espionage\n\nTODAY:\nFired for 'performance issues'\nThey're protecting him\nSomeone needs to stop this\n\n════════════\nIf you found this, you're the someone.\n════════════",
+                  "type": "notes2",
+                  "onPickup": {
+                    "setVariable": {
+                      "doc_infiltration_timeline": true
+                    }
+                  },
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "Patricia's reconstruction of how ENTROPY infiltrated the company - LOCKPICK ONLY"
+                }
+              ],
+              "lockType": "key",
+              "takeable": false,
+              "difficulty": "medium",
+              "observations": "Former manager's briefcase - she left it behind when she was escorted out. No key available - would need to pick the lock.",
+              "referenced": true
+            },
+            {
+              "id": "patricia_desk_phone",
+              "name": "Patricia's Desk Phone",
+              "type": "phone",
+              "voice": "Patricia... it's Maya. I know you probably won't hear this. They cleared out your desk so fast. I just... I needed to say it somewhere. You were right about Derek. I'm sorry we didn't back you up when it mattered. Be safe.",
+              "avatar": "assets/characters/female_scientist_headshot.png",
+              "sender": "Maya Chen",
+              "phoneId": "patricia_desk_phone",
+              "readable": true,
+              "takeable": false,
+              "ttsVoice": {
+                "name": "Leda",
+                "style": "Content analyst in her late twenties. Speak with a consistent Chinese-American (California) accent throughout — do not shift to any other accent. Soft, mid-to-high pitch; quiet, hesitant pace. Nervous and concerned. Speaking quietly, like she doesn't want to be overheard.",
+                "language": "en-US"
+              },
+              "timestamp": "3 days ago, 8:02 AM",
+              "observations": "Patricia's desk phone, message light still blinking. Someone called after she was fired.",
+              "referenced": true
+            },
+            {
+              "id": "manager_office_notes_2",
+              "name": "Termination Letter",
+              "text": "VIRAL DYNAMICS MEDIA\nHUMAN RESOURCES\n\nTO: Patricia Wells\nRE: Termination of Employment\n\nEffective immediately, your employment with Viral Dynamics Media is terminated due to performance concerns.\n\nPlease collect your personal belongings and return your access badge to security.\n\nWe wish you well in your future endeavors.\n",
+              "type": "notes",
+              "readable": true,
+              "takeable": true,
+              "observations": "Patricia's termination letter - suspiciously vague. This is clearly a form letter. No specific performance issues cited."
+            }
+          ],
+          "lighting": {
+            "mode": "motion",
+            "emitters": {
+              "patricia_desk_phone": [
+                {
+                  "above": true,
+                  "color": "#ff2414",
+                  "effect": "blink",
+                  "radius": 5,
+                  "offsetX": 3,
+                  "offsetY": 2,
+                  "intensity": 1.0
+                }
+              ]
+            }
+          },
+          "door_sign": "Patricia Wells, Manager",
+          "connections": {
+            "south": "hallway_west"
+          },
+          "chatBackground": "assets/backgrounds/rooms/m01_manager_office_blended.png"
+        }
+      }
+    },
+    "maya_office": {
+      "status": 200,
+      "body": {
+        "room_id": "maya_office",
+        "room": {
+          "npcs": [
+            {
+              "id": "maya_chen",
+              "needs": {
+                "thirst": {
+                  "initial": 100,
+                  "urgentAt": 30,
+                  "decayPerMin": 0.1
+                }
+              },
+              "voice": {
+                "name": "Leda",
+                "style": "Content analyst in her late twenties. Speak with a consistent Chinese-American (California) accent throughout — do not shift to any other accent. Soft, mid-to-high pitch; quiet, hesitant pace. Nervous and concerned.",
+                "language": "en-US"
+              },
+              "npcType": "person",
+              "behavior": {
+                "hostile": {
+                  "fleeSpeed": 120,
+                  "fightStyle": "cower",
+                  "attackDamage": 5,
+                  "pauseToAttack": true,
+                  "attackCooldown": 1200
+                }
+              },
+              "position": {
+                "x": 1.4,
+                "y": 3
+              },
+              "needsHome": {
+                "x": 1.4,
+                "y": 3,
+                "room": "maya_office"
+              },
+              "storyPath": "scenarios/m01_first_contact/ink/m01_npc_maya.json",
+              "needsRooms": [
+                "maya_office",
+                "hallway_east",
+                "main_office_area"
+              ],
+              "needsSpeed": 70,
+              "spriteTalk": "assets/characters/female_scientist_talk.png",
+              "currentKnot": "start",
+              "displayName": "Maya Chen",
+              "spriteSheet": "female_scientist_v2",
+              "needsCompany": {
+                "avoids": [
+                  "fatima_begum",
+                  "graham_whitfield"
+                ]
+              },
+              "spriteConfig": {
+                "idleFrameRate": 6,
+                "walkFrameRate": 10
+              },
+              "eventMappings": [
+                {
+                  "needs": {
+                    "set": {
+                      "thirst": 20
+                    }
+                  },
+                  "delayMs": 2000,
+                  "onceOnly": true,
+                  "condition": "globalVars.discussed_operation === true && globalVars.maya_settled === true && !globalVars.entropy_reveal_read && !globalVars.m01_staff_alarmed && !globalVars.maya_ko",
+                  "eventPattern": "conversation_closed:maya_chen"
+                }
+              ],
+              "globalVarOnKO": "maya_ko",
+              "spriteVisemes": "assets/characters/female_scientist_visemes.png"
+            }
+          ],
+          "type": "small_office_room3_1x1gu",
+          "locked": false,
+          "objects": [
+            {
+              "id": "maya_office_notes2_0",
+              "name": "Disinformation Research",
+              "text": "RESEARCH NOTES - MAYA CHEN\n\nI was hired to analyse content effectiveness.\nWhat I found was something else entirely.\n\nThe 'campaigns' we're running aren't marketing.\nThey're psychological operations.\n\nTarget demographics aren't customers.\nThey're victims.\n\nI tried to raise concerns internally.\nPatricia listened. Then Patricia got fired.\n\nI'm documenting everything now.\nSomeone needs to know the truth.\n\n(If you're reading this and you're not Derek, we should talk.)",
+              "type": "notes2",
+              "onPickup": {
+                "setVariable": {
+                  "doc_maya_research": true
+                }
+              },
+              "readable": true,
+              "takeable": true,
+              "observations": "Maya's research notes revealing her concerns"
+            },
+            {
+              "id": "maya_office_notes2_1",
+              "name": "SAFETYNET Contact",
+              "text": "SECURE COMMUNICATION\n\nTo: SAFETYNET Tip Line\nFrom: Anonymous\n\nI work at Viral Dynamics Media.\nSomething terrible is being planned.\nThey call it 'Operation Shatter.'\nPeople will die.\n\nPlease send someone.\n\n- An ally",
+              "type": "notes2",
+              "onPickup": {
+                "setVariable": {
+                  "doc_maya_tip": true
+                }
+              },
+              "readable": true,
+              "takeable": true,
+              "observations": "Maya's tip to SAFETYNET - she's the informant who triggered this mission"
+            }
+          ],
+          "door_sign": "Maya Chen, Research",
+          "connections": {
+            "south": "hallway_east"
+          },
+          "chatBackground": [
+            {
+              "x": [
+                0,
+                0.6
+              ],
+              "image": "assets/backgrounds/rooms/m01_maya_office_left_blended.png"
+            },
+            {
+              "x": [
+                0.6,
+                1
+              ],
+              "image": "assets/backgrounds/rooms/m01_maya_office_blended.png"
+            }
+          ]
+        }
+      }
+    },
+    "reception_area": {
+      "status": 200,
+      "body": {
+        "room_id": "reception_area",
+        "room": {
+          "npcs": [
+            {
+              "id": "briefing_cutscene",
+              "voice": {
+                "name": "Aoede",
+                "style": "Professional intelligence handler giving a mission briefing. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. A seasoned professional who has done this a hundred times. Quick, clipped and businesslike because time is short, yet completely unflustered; the urgency is in the pace, never in the voice.",
+                "language": "en-GB"
+              },
+              "npcType": "person",
+              "position": {
+                "x": 500,
+                "y": 500
+              },
+              "storyPath": "scenarios/m01_first_contact/ink/m01_opening_briefing.json",
+              "spriteTalk": "assets/characters/agent_hax_talk.png",
+              "currentKnot": "start",
+              "displayName": "Agent HaX",
+              "spriteSheet": "agent_hax",
+              "spriteConfig": {
+                "idleFrameRate": 6,
+                "walkFrameRate": 10
+              },
+              "spriteVisemes": "assets/characters/agent_hax_visemes.png",
+              "timedConversation": {
+                "delay": 0,
+                "background": "assets/backgrounds/hq1.png",
+                "targetKnot": "start",
+                "skipIfGlobal": "briefing_played",
+                "waitForEvent": "game_loaded",
+                "setGlobalOnStart": "briefing_played"
+              }
+            },
+            {
+              "id": "sarah_martinez",
+              "voice": {
+                "name": "Kore",
+                "style": "Friendly, warm receptionist in her early thirties. Speak with a consistent Irish (Dublin) accent throughout — do not shift to any other accent. Use a warm, mid-range pitch. Speak naturally and helpfully.",
+                "language": "en-GB"
+              },
+              "npcType": "person",
+              "behavior": {
+                "hostile": {
+                  "leash": true,
+                  "chaseSpeed": 100,
+                  "attackDamage": 10,
+                  "pauseToAttack": true
+                }
+              },
+              "position": {
+                "x": 4,
+                "y": 2.25
+              },
+              "taskOnKO": "check_in_reception",
+              "itemsHeld": [
+                {
+                  "id": "sarah_martinez_held_0",
+                  "name": "Visitor Badge",
+                  "type": "id_badge",
+                  "takeable": true,
+                  "observations": "Temporary visitor badge for office access"
+                },
+                {
+                  "id": "sarah_martinez_held_1",
+                  "name": "Main Office Key",
+                  "type": "key",
+                  "keyPins": [
+                    45,
+                    25,
+                    55,
+                    35
+                  ],
+                  "takeable": true,
+                  "opens_lock": "main_office_key",
+                  "observations": "Key to the main office area",
+                  "puzzle_graph_unlocks": "main_office_area"
+                }
+              ],
+              "storyPath": "scenarios/m01_first_contact/ink/m01_npc_sarah.json",
+              "spriteTalk": "assets/characters/female_office_worker_talk.png",
+              "currentKnot": "start",
+              "displayName": "Sarah O'Brien",
+              "spriteSheet": "female_office_worker_v2",
+              "spriteConfig": {
+                "idleFrameRate": 2,
+                "walkFrameRate": 10
+              },
+              "globalVarOnKO": "sarah_ko",
+              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+            },
+            {
+              "id": "agent_0x99",
+              "call": [
+                {
+                  "knot": "closing_debrief",
+                  "button": false
+                }
+              ],
+              "voice": {
+                "name": "Aoede",
+                "style": "Intelligence handler speaking over a secure phone line. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. A seasoned professional who has done this a hundred times. Quick, clipped and businesslike because time is short, yet completely unflustered; the urgency is in the pace, never in the voice.",
+                "language": "en-GB"
+              },
+              "avatar": "assets/characters/agent_hax_v2_headshot.png",
+              "npcType": "phone",
+              "phoneId": "player_phone",
+              "callLabel": "SAFETYNET secure line",
+              "itemsHeld": [
+                {
+                  "id": "safetynet_field_guide_ssh_basics",
+                  "name": "SAFETYNET Field Guide: SSH Access and Linux Basics",
+                  "type": "lab-workstation",
+                  "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/ssh-access-and-linux-basics/",
+                  "takeable": true,
+                  "observations": "Field guide to Linux commands, SSH bruteforce, and filesystem navigation"
+                },
+                {
+                  "id": "safetynet_field_guide_priv_escalation",
+                  "name": "SAFETYNET Field Guide: Privilege Escalation via Sudo",
+                  "type": "lab-workstation",
+                  "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/privilege-escalation/",
+                  "takeable": true,
+                  "observations": "Field guide to sudo permissions, privilege escalation tactics, and moving laterally within Linux systems"
+                },
+                {
+                  "id": "safetynet_field_guide_encoding_decoding_cyberchef",
+                  "name": "SAFETYNET Field Guide: Encoding and Decoding with CyberChef",
+                  "type": "lab-workstation",
+                  "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/encoding-and-decoding-with-cyberchef/",
+                  "takeable": true,
+                  "observations": "Field guide to identifying Base64 and ROT13 encoded notes and decoding them with CyberChef"
+                },
+                {
+                  "id": "safetynet_field_guide_lockpicking",
+                  "name": "SAFETYNET Field Guide: Lockpicking",
+                  "type": "lab-workstation",
+                  "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/lockpicking/",
+                  "takeable": true,
+                  "observations": "Field guide to pin tumbler lock picking, tension application, pin setting, and technique for security testing"
+                }
+              ],
+              "storyPath": "scenarios/m01_first_contact/ink/m01_phone_agent0x99.json",
+              "currentKnot": "first_call",
+              "displayName": "Agent HaX",
+              "eventMappings": [
+                {
+                  "onceOnly": true,
+                  "eventPattern": "npc_attacked:sarah_martinez",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "Unorthodox check-in. Her items will be on the floor when she goes down."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "eventPattern": "npc_ko:sarah_martinez",
+                  "sendTimedMessage": {
+                    "delay": 2000,
+                    "message": "Check-in resolved. Sarah's key and badge are on the floor: she's got nothing to do with any of this."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "eventPattern": "npc_attacked:maya_chen",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "That's the informant, Agent. She came to us."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "eventPattern": "npc_ko:maya_chen",
+                  "sendTimedMessage": {
+                    "delay": 2000,
+                    "message": "We may never know what Maya had to tell us. She wasn't ENTROPY: she was trying to help."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "eventPattern": "npc_attacked:kevin_park",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "That's one way to get the lockpick. Remember to minimise casualties where you can."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "eventPattern": "npc_ko:kevin_park",
+                  "sendTimedMessage": {
+                    "delay": 2000,
+                    "message": "Kevin's down. His items are on the floor. For the record: he's got nothing to do with ENTROPY."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:kevin_accused",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "Hold on, those logs pointing at Kevin were filed by Derek. Check his office before you do anything you can't take back."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "data.connectedRoom === 'derek_office'",
+                  "setGlobal": {
+                    "derek_office_locked_seen": true
+                  },
+                  "eventPattern": "door_unlock_attempt",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "That door's locked. A lockpick or a spare key would get you in."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "setGlobal": {
+                    "has_lockpick": true,
+                    "lockpicking_guide_offered": true
+                  },
+                  "eventPattern": "item_picked_up:lockpick",
+                  "sendTimedMessage": {
+                    "delay": 1000,
+                    "message": "Lockpick acquired. 🦎 Any locked doors or containers you couldn't open yet? That key won't fit everything. Message me if you want the lockpicking field guide."
+                  }
+                },
+                {
+                  "ring": {
+                    "onMissed": "callback"
+                  },
+                  "delayMs": 6000,
+                  "onceOnly": true,
+                  "callLabel": "SAFETYNET secure line",
+                  "targetKnot": "first_ring",
+                  "eventPattern": "room_entered:main_office_area",
+                  "conversationMode": "phone-chat"
+                },
+                {
+                  "onceOnly": true,
+                  "setGlobal": {
+                    "m01_tour_sent": true
+                  },
+                  "eventPattern": "phone_call_declined:agent_0x99",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "Texting from here, then. Now get a feel for the place. 🦎 Check the desks, filing cabinets, notice boards. The IT room is east, break room is west. Start broad."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "setGlobal": {
+                    "m01_tour_sent": true
+                  },
+                  "eventPattern": "phone_call_missed:agent_0x99",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "You missed my call. Call me back when you can, using the button on this thread. 🦎 Meanwhile, check desks, cabinets and notice boards. IT room is east, break room west."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.m01_first_ring_done === true && globalVars.m01_tour_sent !== true",
+                  "setGlobal": {
+                    "m01_tour_sent": true
+                  },
+                  "eventPattern": "conversation_closed:agent_0x99",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "Now get a feel for the place. 🦎 Check the desks, filing cabinets, notice boards. The IT room is east, break room is west. Start broad before you go deep."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "setGlobal": {
+                    "server_room_entered": true
+                  },
+                  "unlockTask": "access_vm",
+                  "completeTask": "access_server_room",
+                  "eventPattern": "room_entered:server_room",
+                  "sendTimedMessage": {
+                    "delay": 1000,
+                    "message": "You're in the server room. 🦎 That Kali terminal is connected to ENTROPY's Operation Shatter infrastructure, a live attack server. Use what you've learned about Derek's username/passwords, and servers."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "data.objectType === 'vm-launcher'",
+                  "completeTask": "access_vm",
+                  "eventPattern": "object_interacted",
+                  "sendTimedMessage": {
+                    "delay": 800,
+                    "message": "That's your Kali terminal. 🦎 You need to get in remotely. Check what you've found on Derek for the target details and credentials. Message me for the field guide."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "data.itemName === 'My Passwords'",
+                  "setGlobal": {
+                    "password_list_found": true
+                  },
+                  "eventPattern": "item_picked_up:notes",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "Derek's password list. 🦎 Save it to a file on the Kali, one password per line, and give it to Hydra with `-P passwords.txt`. Want the Linux and SSH field guide?"
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "setGlobal": {
+                    "field_guide_offered": true
+                  },
+                  "eventPattern": "global_variable_changed:password_list_found",
+                  "sendTimedMessage": {
+                    "delay": 3000,
+                    "message": "This list could help in the server room. I've a field guide on Linux commands, SSH brute force and moving round the filesystem. Let me know if you want it."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "setGlobal": {
+                    "priv_esc_guide_offered": true
+                  },
+                  "eventPattern": "global_variable_changed:ssh_flag_submitted",
+                  "sendTimedMessage": {
+                    "delay": 2000,
+                    "message": "You have SSH access. 🦎 Ask me for the privilege escalation guide. Check sudo permissions and move into the target account from there."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "setGlobal": {
+                    "derek_office_entered": true
+                  },
+                  "eventPattern": "room_entered:derek_office",
+                  "sendTimedMessage": {
+                    "delay": 1000,
+                    "message": "You're in Derek's office. Computer's locked. Try something he'd remember. Filing cabinets, encoded notes. Be thorough."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:derek_pc_unlocked",
+                  "sendTimedMessage": {
+                    "delay": 1000,
+                    "message": "You're in. Check his files carefully, framing evidence, operational plans, anything about a safe combination."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "setGlobal": {
+                    "cyberchef_guide_offered": true
+                  },
+                  "eventPattern": "item_picked_up:workstation",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "Patricia's CyberChef workstation, good find. I can upload a field guide for Base64 and ROT13 decoding if you want it. Message me when you're ready."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && !globalVars.cyberchef_guide_offered",
+                  "setGlobal": {
+                    "cyberchef_guide_offered": true
+                  },
+                  "eventPattern": "global_variable_changed:whiteboard_cipher_seen",
+                  "sendTimedMessage": {
+                    "delay": 500,
+                    "message": "Those notes are encoded, and now you've got a proper lead. I can upload a CyberChef field guide for Base64 and ROT13 if you want a faster decode workflow."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "setGlobal": {
+                    "derek_notes_read": true
+                  },
+                  "eventPattern": "global_variable_changed:whiteboard_cipher_seen"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "completeTask": "open_derek_personal_safe",
+                  "eventPattern": "global_variable_changed:derek_personal_safe_opened",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "The Architect's Letter. Physical correspondence: this is rare. Derek was trusted enough to receive direct contact. That letter is critical evidence. Secure it."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "completeTask": "open_derek_storage_safe",
+                  "eventPattern": "global_variable_changed:derek_storage_safe_opened",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "Derek decoded that note and used the combination. He wasn't just hiding things: he was actively running the operation out of this building."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "completeTask": "open_derek_cabinet",
+                  "eventPattern": "global_variable_changed:derek_cabinet_opened",
+                  "sendTimedMessage": {
+                    "delay": 1000,
+                    "message": "Filing cabinet open. Secure everything inside, casualty projections, manifesto, deployment assets. All of it is evidence."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:contingency_file_read",
+                  "sendTimedMessage": {
+                    "delay": 2000,
+                    "message": "You found a contingency plan in Derek's files. Read it carefully: this looks significant."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:whiteboard_cipher_seen",
+                  "sendTimedMessage": {
+                    "delay": 4500,
+                    "message": "That text is encoded. Ends in `=` or `==`, only letters, numbers, `+` and `/`? Base64. Readable word lengths but scrambled letters? Probably ROT13. Try the CyberChef workstation."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:framing_evidence_seen",
+                  "sendTimedMessage": {
+                    "delay": 2000,
+                    "message": "You found something on the PC. Read it carefully, not just the content. Check who filed what, whether the headers add up. Details matter."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && !globalVars.derek_confronted",
+                  "eventPattern": "global_variable_changed:entropy_reveal_read",
+                  "sendTimedMessage": {
+                    "delay": 2500,
+                    "message": "That's the full picture. 🦎 The Architect is real. Derek is one node in ENTROPY's network. Stopping Operation Shatter buys time; finding The Architect ends the war. Go and confront Derek."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.derek_confronted === true",
+                  "eventPattern": "global_variable_changed:entropy_reveal_read",
+                  "sendTimedMessage": {
+                    "delay": 2500,
+                    "message": "That's the full picture, and Derek's already contained. 🦎 Use the launch device to end Operation Shatter, then call me for debrief."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.found_casualty_projections && !globalVars.entropy_reveal_read && !globalVars.derek_confronted",
+                  "eventPattern": "conversation_closed:derek_lawson",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "Derek won't engage until you have the ENTROPY Network Architecture file. It's in the encrypted archive in the server room; the key is on the attack server. 🦎"
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "eventPattern": "objective_aim_completed:decrypt_entropy_intel",
+                  "sendTimedMessage": {
+                    "delay": 3000,
+                    "message": "All intelligence secured. You have everything you need and the window to act is open. 🦎 Don't let it close."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "eventPattern": "room_entered:testing",
+                  "sendTimedMessage": {
+                    "delay": 1000,
+                    "message": "Mission complete. Return to HQ for debrief."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "unlockAim": "decrypt_entropy_intel",
+                  "completeTask": "submit_ssh_flag",
+                  "eventPattern": "global_variable_changed:ssh_flag_submitted",
+                  "sendTimedMessage": {
+                    "delay": 6000,
+                    "message": "ENTROPY archive decryption key confirmed. 🦎 The archive is unlocked. Open it in the server room and pull the intelligence inside."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "completeTask": "submit_linux_flag",
+                  "eventPattern": "global_variable_changed:linux_flag_submitted",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "Directory traversal evidence secured. 🦎 The rest is in the shatter account's home. Check what derek can do with sudo."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && !globalVars.ssh_flag_submitted && !globalVars.launch_code_submitted",
+                  "completeTask": "submit_sudo_flag",
+                  "eventPattern": "global_variable_changed:sudo_flag_submitted",
+                  "sendTimedMessage": {
+                    "delay": 2000,
+                    "message": "Deployment intel secured. 🦎 Two things left: ~/launch_code/launch_flag in the shatter account goes into Derek's device, and the DECRYPTION_KEY from derek's account opens the ENTROPY archive."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.ssh_flag_submitted && !globalVars.launch_code_submitted",
+                  "completeTask": "submit_sudo_flag",
+                  "eventPattern": "global_variable_changed:sudo_flag_submitted",
+                  "sendTimedMessage": {
+                    "delay": 2000,
+                    "message": "Encoded deployment intel secured: the shatter_configuration confirms full operation scope. 🦎 One thing left: ~/launch_code/launch_flag in the shatter account goes into Derek's device."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && !globalVars.ssh_flag_submitted && globalVars.launch_code_submitted",
+                  "completeTask": "submit_sudo_flag",
+                  "eventPattern": "global_variable_changed:sudo_flag_submitted",
+                  "sendTimedMessage": {
+                    "delay": 2000,
+                    "message": "Encoded deployment intel secured: the shatter_configuration confirms full operation scope. 🦎 One thing left: open the ENTROPY archive with the DECRYPTION_KEY from derek's account."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.ssh_flag_submitted && globalVars.launch_code_submitted",
+                  "completeTask": "submit_sudo_flag",
+                  "eventPattern": "global_variable_changed:sudo_flag_submitted",
+                  "sendTimedMessage": {
+                    "delay": 2000,
+                    "message": "Encoded deployment intel secured: the shatter_configuration confirms full operation scope. 🦎 All flags in."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "eventPattern": "item_picked_up:launch-device",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "You have the launch device. 🦎 Abort the launch: the authorisation code is in the shatter account at `~/launch_code/launch_flag`. Enter it on the device to end this."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "completeTask": "deactivate_launch",
+                  "eventPattern": "attack_aborted",
+                  "sendTimedMessage": {
+                    "delay": 2000,
+                    "message": "Abort confirmed. Operation Shatter is dead. 🦎 Both codes secured. Call me when you're ready to debrief."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "completeTask": "deactivate_launch",
+                  "eventPattern": "attack_launched",
+                  "sendTimedMessage": {
+                    "delay": 4000,
+                    "message": "...I'm seeing reports. 🦎 Hospital switchboards. Emergency lines flooded. The attack went through. Call me."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.linux_flag_submitted && globalVars.sudo_flag_submitted && !globalVars.derek_confronted",
+                  "eventPattern": "global_variable_changed:ssh_flag_submitted",
+                  "sendTimedMessage": {
+                    "delay": 10000,
+                    "message": "All technical flags secured. 🦎 The ENTROPY archive is unlocked, so read it if you haven't. Then find Derek in the break room, west of the main office."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.ssh_flag_submitted && globalVars.sudo_flag_submitted && !globalVars.derek_confronted",
+                  "eventPattern": "global_variable_changed:linux_flag_submitted",
+                  "sendTimedMessage": {
+                    "delay": 5500,
+                    "message": "All technical flags secured. 🦎 The ENTROPY archive is unlocked, so read it if you haven't. Then find Derek in the break room, west of the main office."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.ssh_flag_submitted && globalVars.linux_flag_submitted && !globalVars.derek_confronted",
+                  "eventPattern": "global_variable_changed:sudo_flag_submitted",
+                  "sendTimedMessage": {
+                    "delay": 6000,
+                    "message": "All technical flags secured. 🦎 The ENTROPY archive is unlocked, so read it if you haven't. Then find Derek in the break room, west of the main office."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.linux_flag_submitted && globalVars.sudo_flag_submitted && globalVars.derek_confronted === true",
+                  "eventPattern": "global_variable_changed:ssh_flag_submitted",
+                  "sendTimedMessage": {
+                    "delay": 10000,
+                    "message": "All technical evidence secured. Derek is already contained. 🦎 Call me when you're ready for debrief."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.ssh_flag_submitted && globalVars.sudo_flag_submitted && globalVars.derek_confronted === true",
+                  "eventPattern": "global_variable_changed:linux_flag_submitted",
+                  "sendTimedMessage": {
+                    "delay": 5500,
+                    "message": "All technical evidence secured. Derek is already contained. 🦎 Call me when you're ready for debrief."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.ssh_flag_submitted && globalVars.linux_flag_submitted && globalVars.derek_confronted === true",
+                  "eventPattern": "global_variable_changed:sudo_flag_submitted",
+                  "sendTimedMessage": {
+                    "delay": 6000,
+                    "message": "All technical evidence secured. Derek is already contained. 🦎 Call me when you're ready for debrief."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.entropy_reveal_read === true",
+                  "eventPattern": "global_variable_changed:derek_confronted",
+                  "sendTimedMessage": {
+                    "delay": 1000,
+                    "message": "Derek is contained and ENTROPY's full picture is in your hands. 🦎 Use the launch device, then call me for debrief."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && !globalVars.entropy_reveal_read",
+                  "eventPattern": "global_variable_changed:derek_confronted",
+                  "sendTimedMessage": {
+                    "delay": 1000,
+                    "message": "Derek is contained. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there. Finish that, then call me."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "setGlobal": {
+                    "m01_staff_alarmed": true
+                  },
+                  "eventPattern": "npc_attacked:fatima_begum",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "Stand down, Agent. She runs recruitment. She's not part of this."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "setGlobal": {
+                    "m01_staff_alarmed": true
+                  },
+                  "eventPattern": "npc_attacked:graham_whitfield",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "He's in finance, Agent. Nothing to do with this. Stand down."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "setGlobal": {
+                    "m01_staff_alarmed": true
+                  },
+                  "eventPattern": "global_variable_changed:derek_fight_triggered"
+                },
+                {
+                  "cooldown": 0,
+                  "condition": "!globalVars.maya_away",
+                  "setGlobal": {
+                    "maya_away": true
+                  },
+                  "eventPattern": "room_entered:main_office_area"
+                },
+                {
+                  "cooldown": 0,
+                  "condition": "!globalVars.maya_away",
+                  "setGlobal": {
+                    "maya_away": true
+                  },
+                  "eventPattern": "room_entered:hallway_east"
+                },
+                {
+                  "cooldown": 0,
+                  "condition": "globalVars.maya_away === true",
+                  "setGlobal": {
+                    "maya_away": false
+                  },
+                  "eventPattern": "room_entered:maya_office"
+                },
+                {
+                  "ring": {
+                    "onMissed": "callback",
+                    "ringWhile": "globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true",
+                    "callbackWhen": "globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true",
+                    "untilAnswered": true
+                  },
+                  "delayMs": 8000,
+                  "onceOnly": true,
+                  "callLabel": "SAFETYNET secure line",
+                  "condition": "globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true",
+                  "setGlobal": {
+                    "m01_abort_call_rung": true
+                  },
+                  "targetKnot": "after_abort",
+                  "eventPattern": "attack_aborted",
+                  "conversationMode": "phone-chat"
+                },
+                {
+                  "ring": {
+                    "onMissed": "callback",
+                    "ringWhile": "globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true",
+                    "callbackWhen": "globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true",
+                    "untilAnswered": true
+                  },
+                  "delayMs": 8000,
+                  "onceOnly": true,
+                  "callLabel": "SAFETYNET secure line",
+                  "condition": "globalVars.player_aborted_attack === true && globalVars.m01_abort_call_rung !== true && globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true",
+                  "setGlobal": {
+                    "m01_abort_call_rung": true
+                  },
+                  "targetKnot": "after_abort",
+                  "eventPattern": "game_loaded",
+                  "conversationMode": "phone-chat"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "completeTask": "decode_derek_notes",
+                  "eventPattern": "global_variable_changed:derek_storage_safe_opened"
+                },
+                {
+                  "onceOnly": true,
+                  "setGlobal": {
+                    "manager_office_seen": true
+                  },
+                  "eventPattern": "room_entered:manager_office"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "data.connectedRoom === 'derek_office' && globalVars.manager_office_seen !== true",
+                  "eventPattern": "door_unlock_attempt",
+                  "sendTimedMessage": {
+                    "delay": 6000,
+                    "message": "Patricia kept her things in the manager's office, so start there."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.m01_abort_call_done === true && globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true",
+                  "eventPattern": "conversation_closed:agent_0x99",
+                  "sendTimedMessage": {
+                    "delay": 2500,
+                    "message": "Call me when you're ready for the debrief. 🦎 Take your time in there first."
+                  }
+                }
+              ],
+              "timedMessages": [
+                {
+                  "type": "text",
+                  "delay": 3000,
+                  "message": "Agent, I'm your handler for this op. Message me if you need any guidance.",
+                  "waitForEvent": "conversation_closed:briefing_cutscene"
+                }
+              ]
+            },
+            {
+              "id": "closing_debrief_person",
+              "voice": {
+                "name": "Aoede",
+                "style": "Professional intelligence handler in debrief. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. A seasoned professional who has done this a hundred times. Quick, clipped and businesslike because time is short, yet completely unflustered; the urgency is in the pace, never in the voice.",
+                "language": "en-GB"
+              },
+              "avatar": "assets/characters/agent_hax_v2_headshot.png",
+              "npcType": "person",
+              "behavior": {
+                "initiallyHidden": true
+              },
+              "position": {
+                "x": 500,
+                "y": 500
+              },
+              "storyPath": "scenarios/m01_first_contact/ink/m01_closing_debrief.json",
+              "spriteTalk": "assets/characters/agent_hax_talk.png",
+              "currentKnot": "start",
+              "displayName": "Agent HaX",
+              "spriteSheet": "agent_hax",
+              "spriteConfig": {
+                "idleFrameRate": 6,
+                "walkFrameRate": 10
+              },
+              "eventMappings": [
+                {
+                  "onceOnly": true,
+                  "completeTask": "use_launch_device",
+                  "eventPattern": "conversation_closed:closing_debrief_person"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "background": "assets/backgrounds/hq1.png",
+                  "targetKnot": "start",
+                  "disableClose": true,
+                  "eventPattern": "global_variable_changed:start_debrief_cutscene",
+                  "conversationMode": "person-chat"
+                }
+              ],
+              "spriteVisemes": "assets/characters/agent_hax_visemes.png"
+            }
+          ],
+          "type": "room_reception",
+          "objects": [
+            {
+              "id": "reception_desk_phone",
+              "name": "Reception Desk Phone",
+              "type": "phone",
+              "voice": "Hi Sarah, it's Kevin from IT. Just leaving this message to confirm the door code update I mentioned in the meeting. The IT room PIN has been changed to 2468, please shred the old one from the maintenance folder. Also, uh... heads up. I've been noticing some unusual access patterns on the server logs, and I really think we need to talk offline before I escalate. I'm not sure who to trust at management level right now. Call me when you're back. Cheers.",
+              "avatar": "assets/characters/kevin_park_headshot.png",
+              "sender": "Kevin Park (IT)",
+              "phoneId": "reception_desk_phone",
+              "readable": true,
+              "takeable": false,
+              "ttsVoice": {
+                "name": "Charon",
+                "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+                "language": "en-GB"
+              },
+              "timestamp": "Yesterday, 6:47 PM",
+              "observations": "The message light is blinking, one unheard voicemail",
+              "puzzle_graph_unlocks": "it_room",
+              "referenced": true
+            },
+            {
+              "id": "reception_area_notes_1",
+              "name": "Building Directory",
+              "text": "Viral Dynamics Media - Staff Directory\n\nRECEPTION:\nSarah O'Brien - Receptionist\n\nIT ROOM (East Wing, PIN required):\nKevin Park - IT Manager\n  └─ SERVER ROOM accessible via IT Room (RFID card required)\n\nPRIVATE OFFICES (North Wing, via Hallways):\nDerek Lawson - Senior Marketing Manager\nMaya Chen - Content Analyst\nKevin Park - IT Manager (usually in IT Room)\nManager's Office - VACANT (fmr. Patricia Wells)",
+              "type": "notes",
+              "readable": true,
+              "takeable": true,
+              "observations": "Posted directory of office staff"
+            },
+            {
+              "id": "reception_area_notes_2",
+              "name": "Visitor Sign-In Log",
+              "text": "VISITOR SIGN-IN LOG\n\nRecent Entries:\n- 11:47 PM - D. Lawson (employee late access)\n- 11:52 PM - D. Lawson (employee late access)\n- 12:03 AM - D. Lawson (employee late access)\n\nNote: Multiple late-night entries for Derek Lawson this month.",
+              "type": "notes",
+              "readable": true,
+              "takeable": false,
+              "observations": "Sign-in log showing suspicious after-hours access patterns"
+            }
+          ],
+          "lighting": {
+            "emitters": {
+              "reception_desk_phone": [
+                {
+                  "above": true,
+                  "color": "#ff2414",
+                  "effect": "blink",
+                  "radius": 10,
+                  "offsetX": 7,
+                  "offsetY": 3,
+                  "intensity": 1.0
+                }
+              ]
+            }
+          },
+          "connections": {
+            "north": "main_office_area"
+          },
+          "chatBackground": [
+            {
+              "x": [
+                0,
+                0.6
+              ],
+              "image": "assets/backgrounds/rooms/m01_reception_area_left_blended.png"
+            },
+            {
+              "x": [
+                0.6,
+                1
+              ],
+              "image": "assets/backgrounds/rooms/m01_reception_area_blended.png"
+            }
+          ]
+        }
+      }
+    },
+    "server_room": {
+      "status": 200,
+      "body": {
+        "room_id": "server_room",
+        "room": {
+          "npcs": [],
+          "type": "room_servers",
+          "locked": true,
+          "objects": [
+            {
+              "id": "vm_launcher_intro_linux",
+              "vm": {
+                "id": 1,
+                "ip": "172.16.0.3",
+                "title": "kali",
+                "enable_console": true
+              },
+              "name": "IT Audit Station (Kali)",
+              "type": "vm-launcher",
+              "sprite": "vm-launcher-kali",
+              "takeable": false,
+              "postitNote": "user: kali\npassword: kali",
+              "showPostit": true,
+              "observations": "A Kali Linux system IT have prepared for your security audit. Use it to attack the ENTROPY attack server (172.16.0.2); flags you capture are submitted at the SAFETYNET Drop-Site Terminal.",
+              "hacktivityMode": false,
+              "referenced": true
+            },
+            {
+              "id": "flag_station_dropsite",
+              "name": "SAFETYNET Drop-Site Terminal",
+              "type": "flag-station",
+              "sprite": "safetynet_flag_terminal1",
+              "takeable": false,
+              "acceptsVms": [
+                "shatter_server"
+              ],
+              "flagRewards": [
+                {
+                  "key": "linux_flag_submitted",
+                  "type": "set_global",
+                  "label": "Directory-traversal evidence secured, logged with SAFETYNET.",
+                  "value": true,
+                  "description": "Directory traversal intel submitted (deployment_notes in operation_shatter/)"
+                },
+                {
+                  "key": "sudo_flag_submitted",
+                  "type": "set_global",
+                  "label": "Encoded deployment configuration secured, logged with SAFETYNET.",
+                  "value": true,
+                  "description": "Encoded deployment intel submitted (shatter_configuration, base64), requires sudo to shatter account"
+                }
+              ],
+              "observations": "Secure SAFETYNET terminal for submitting intercepted intelligence and VM flags captured from the ENTROPY attack server (172.16.0.2) with the IT Audit Station (Kali). Submit the directory-traversal and deployment flags here. It recognises the archive key and launch code, but those go into the archive and the launch device.",
+              "acceptsVmLabels": {
+                "shatter_server": "ENTROPY attack server (172.16.0.2)"
+              },
+              "flagCount": 2,
+              "referenced": true,
+              "flagsAllSubmitted": false,
+              "submittedFlags": []
+            },
+            {
+              "id": "entropy_encrypted_archive",
+              "name": "ENTROPY Encrypted Archive",
+              "type": "safe",
+              "locked": false,
+              "sprite": "entropy_drive_case1",
+              "contents": [
+                {
+                  "id": "entropy_encrypted_archive_content_0",
+                  "name": "Operation Shatter: Architect's Authorisation",
+                  "text": "════════════\nOPERATION SHATTER: FINAL AUTHORISATION\n[RECOVERED FROM ENCRYPTED ARCHIVE]\n════════════\n\nTO:   Cell Social Fabric, Field Command\nFROM: The Architect\nRE:   Final Authorisation, Operation Shatter\n\nYou have my full authorisation to proceed.\n\nThe infrastructure is in place. The profiles are compiled.\nThe message vectors are loaded and ready for deployment.\n\nThis Sunday at 06:00, you will demonstrate to the world\nthat digital trust is not a foundation: it is a fiction.\n\nWhen 2.3 million people receive simultaneous, credible\nemergency alerts telling them their bank has collapsed,\ntheir hospital is closed, the emergency grid is locking up,\nthe panic that follows will be measurable.\nProfiling concentrates the opening shock; congestion and contagion do the rest.\nHistoric.\n\nThe casualties are regrettable. They are also necessary.\nThe world must learn: nothing digital can be trusted.\nNot banks. Not hospitals. Not governments. Not each other.\n\nWe will force the lesson.\n\nDo not fail me.\n\n  The Architect\n\n[TOP SECRET: ENTROPY COMMAND INTELLIGENCE]",
+                  "type": "notes5",
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "Direct authorisation from The Architect for Operation Shatter, signed command ordering the attack"
+                },
+                {
+                  "id": "entropy_encrypted_archive_content_1",
+                  "name": "ENTROPY Network Architecture",
+                  "text": "════════════\nENTROPY: COMMAND ARCHITECTURE\n[RECOVERED FROM ENCRYPTED ARCHIVE]\n════════════\n\nCOMMAND HIERARCHY (recovered from root partition)\n\nLEVEL 0: THE ARCHITECT\n  [Identity: CLASSIFIED, Omega clearance required]\n  Role: Strategic vision, final authorisation\n  Method: Encrypted dead-drop only. No direct contact.\n\nLEVEL 1: OPERATIONAL CELLS (independent, compartmentalised)\n  │\n  ├── CELL: SOCIAL FABRIC\n  │     Operative: Derek Lawson (Viral Dynamics Media)\n  │     Specialty: Disinformation at scale\n  │     Operation: SHATTER [ACTIVE]\n  │\n  ├── CELL: ZERO DAY SYNDICATE\n  │     Specialty: Infrastructure compromise\n  │     Role: Technical support for SHATTER\n  │\n  ├── CELL: [REDACTED]\n  │     Status: Active, details above current clearance\n  │\n  └── CELL: [REDACTED]\n        Status: Active, details above current clearance\n\nOPERATIONAL PRINCIPLE:\n  No cell knows another. No cell can burn another.\n  Only The Architect holds the full picture.\n\n[TOP SECRET: ENTROPY COMMAND INTELLIGENCE]",
+                  "type": "notes5",
+                  "onPickup": {
+                    "setVariable": {
+                      "entropy_reveal_read": true
+                    }
+                  },
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "ENTROPY's full command structure, reveals the network is far larger than one operative. \n\nThis file confirms what you already suspect: Derek Lawson is one node. ENTROPY is the network. Stopping Operation Shatter is not enough."
+                },
+                {
+                  "id": "entropy_encrypted_archive_content_2",
+                  "name": "Operation Shatter Target Database",
+                  "text": "════════════\nOPERATION SHATTER - TARGET DEMOGRAPHICS\n[PSYCHOLOGICAL WARFARE DATABASE]\n════════════\n\nTOTAL PROFILES: 2,347,832\nCOLLECTION PERIOD: 90 days\n\nSEGMENT 1: HIGH-LEVERAGE STRESS COHORTS\nPopulation: 47,832 individuals\n- Composite indices from fused datasets (financial strain, care-load proxies, isolation markers, aggregated only)\n- Sub-cluster message variants tuned for fastest initial uptake\n- Simulations show steeper panic-response curves vs population baseline\nVulnerability Score: 9.2/10\n\nSEGMENT 2: CASCADE AMPLIFIERS\nPopulation: 156,432 individuals\n- High re-share velocity during breaking-news spikes\n- Large local follower networks / neighbourhood mesh apps\n- Pattern: amplify before authenticate\nVulnerability Score: 8.7/10\n\nSEGMENT 3: CROSS-CHANNEL SUPER-USERS\nPopulation: 89,247 individuals\n- Active simultaneously across social, messaging, and carrier alerts\n- Maximises coordinated-blast reach when payloads align\nVulnerability Score: 9.5/10\n\nSEGMENT 4: ISOLATION × INSTITUTIONAL TRUST\nPopulation: 34,891 individuals\n- Limited corroboration networks, fewer peers to sanity-check an alert\n- High trust in SMS/email presenting as hospital, bank, or government channels\n- Geographic concentration in dense metro corridors, minutes-level propagation\nVulnerability Score: 9.8/10",
+                  "type": "notes",
+                  "onPickup": {
+                    "setVariable": {
+                      "found_target_database": true
+                    }
+                  },
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "Database of 2.3 million people profiled for demographic and behavioural vulnerability to coordinated panic"
+                }
+              ],
+              "lockType": "flag",
+              "takeable": false,
+              "flagRewards": [
+                {
+                  "key": "ssh_flag_submitted",
+                  "type": "set_global",
+                  "label": "Decryption key accepted, the ENTROPY archive unlocks.",
+                  "value": true,
+                  "description": "ENTROPY archive decryption key confirmed. SSH brute force into derek's account complete"
+                }
+              ],
+              "observations": "A ruggedised encrypted drive in a reinforced case. Stamped: ENTROPY, EYES ONLY. The decryption key is stored on shatter_server (172.16.0.2) in derek's account. Submit it here to unlock.",
+              "completesTask": "submit_ssh_flag",
+              "referenced": true
+            }
+          ],
+          "lighting": {
+            "mode": "motion",
+            "ambient": "#a0b0c0",
+            "emitters": {
+              "server": {
+                "radius": 56,
+                "floorTint": 0.6,
+                "intensity": 0.7
+              }
+            },
+            "darkAmbient": "#0a0f1c"
+          },
+          "lockType": "rfid",
+          "requires": "server_keycard",
+          "door_sign": "Server Room: Authorised Access Only",
+          "connections": {
+            "north": "it_room"
+          },
+          "ambientSound": "server_room_ventilation",
+          "ambientVolume": 0.4,
+          "chatBackground": "assets/backgrounds/rooms/m01_server_room_blended.png"
+        }
+      }
+    },
+    "storage_closet": {
+      "status": 200,
+      "body": {
+        "room_id": "storage_closet",
+        "room": {
+          "type": "small_room_storage_1x1gu",
+          "locked": false,
+          "objects": [
+            {
+              "id": "derek_storage_safe",
+              "name": "Derek's Safe",
+              "type": "safe",
+              "locked": false,
+              "contents": [
+                {
+                  "id": "derek_storage_safe_content_0",
+                  "name": "Server Access Details",
+                  "text": "shatter_server\nIP: 172.16.0.2\nUser: derek\n\nUse with password list for SSH access.",
+                  "type": "notes",
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "A printed reference note stored alongside the password list, server address and username for the ENTROPY attack infrastructure"
+                },
+                {
+                  "id": "derek_storage_safe_content_1",
+                  "name": "My Passwords",
+                  "text": "Derek0419\nDerek_0419\n0419Derek\nApril19Derek\nViralDynamics\nViralMedia2024\nMarketing2024\nCampaign2024\nSocialFabric2024\nViral_Dynamics_Admin\nViralAdmin0419\nOperationShatter\nOpShatter2024\nEntropy2024\nZDS_Partner\nTrustIsLie\nVerifyEverything\nFilingCabinet0419\nInevitable\nTheArchitect\nPatriciaKnew\nMisinformation\nNetworkSegment\nSafetyNet\nDerek_Marketing\n0419Marketing\nArchitect0419\n\n(Server list. Most of these are guesses at what he might use.)",
+                  "type": "notes",
+                  "readable": true,
+                  "takeable": true,
+                  "observations": "A printed list of Derek's passwords for the shatter_server (172.16.0.2). Username: derek. Connect via SSH to test credentials.",
+                  "puzzle_graph_unlocks": "vm_launcher_intro_linux"
+                }
+              ],
+              "lockType": "pin",
+              "takeable": false,
+              "observations": "A personal safe, 4-digit PIN. Someone's been storing things in here privately.",
+              "pinLength": 4,
+              "referenced": true
+            },
+            {
+              "id": "storage_closet_notes_1",
+              "name": "Maintenance Log (Backup)",
+              "text": "MAINTENANCE ACCESS CODES (BACKUP COPY)\n\nIT Room: 2468",
+              "type": "notes",
+              "readable": true,
+              "takeable": true,
+              "observations": "Backup copy of maintenance codes",
+              "puzzle_graph_unlocks": "it_room"
+            }
+          ],
+          "lighting": {
+            "mode": "motion",
+            "darkAmbient": "#1c2234"
+          },
+          "door_sign": "Storage",
+          "connections": {
+            "west": "hallway_east"
+          },
+          "chatBackground": "assets/backgrounds/rooms/m01_storage_closet_blended.png"
+        }
+      }
+    }
+  },
+  "containers": {
+    "break_room_bin_2": {
+      "status": 200,
+      "body": {
+        "container_id": "break_room_bin_2",
+        "contents": [
+          {
+            "id": "break_room_bin_2_content_0",
+            "name": "Anniversary Card",
+            "text": "🎂 HAPPY ANNIVERSARY! 🎂\n\nTo Derek & Lisa,\nCongratulations on 10 years!\nApril 19th - a day to remember!\n(Derek keys dates month first, then day.)\n\nFrom your Viral Dynamics family\n\n(Note: Several signatures, including Maya, Kevin, Sarah)",
+            "type": "notes",
+            "readable": true,
+            "takeable": true,
+            "observations": "An anniversary card someone tossed out. April 19th circled inside",
+            "puzzle_graph_unlocks": [
+              "derek_computer",
+              "derek_cabinet"
+            ]
+          },
+          {
+            "id": "break_room_bin_2_content_1",
+            "name": "Coffee Shop Receipt",
+            "text": "THE DAILY GRIND - RECEIPT\nDate: Last Tuesday, 11:47 PM\n\nNote on back (handwriting):\n'Derek meeting with unknown contact AGAIN.\nDiscussing \"Phase 3 timeline\" and \"The Architect.\"\nThis is the 5th late-night meeting this month.\nSomething is very wrong here.'\n\n- Anonymous concerned employee",
+            "type": "notes",
+            "readable": true,
+            "takeable": true,
+            "observations": "Receipt with handwritten note about Derek's suspicious meetings"
+          },
+          {
+            "id": "break_room_bin_2_content_2",
+            "name": "Sticky Note on Fridge",
+            "text": "Derek,\n\nYou've been in here a lot this week. Everything okay?\nYou seem stressed.\n\n- Maya\n\n(Handwritten reply below, different ink:)\n'Big project. Wraps up Sunday. After that, I'll be gone for a while.'",
+            "type": "notes",
+            "readable": true,
+            "takeable": true,
+            "observations": "Exchange between Maya and Derek: he's planning to disappear after Sunday"
+          }
+        ]
+      }
+    },
+    "conference_room_bin_1": {
+      "status": 200,
+      "body": {
+        "container_id": "conference_room_bin_1",
+        "contents": [
+          {
+            "id": "conference_room_bin_1_content_0",
+            "name": "ZDS Meeting Notes",
+            "text": "MEETING NOTES - ZDS Infrastructure Review\nDate: Last Wednesday\nAttendees: Derek Lawson, [REDACTED]\n\nAgenda:\n1. Technical infrastructure status - CONFIRMED\n2. Message deployment timeline - ON SCHEDULE\n3. Target list finalisation - 2.3M profiles ready\n4. Casualty projections review - ACCEPTABLE\n\nAction Items:\n- Derek to confirm Phase 3 launch window\n- ZDS to provide backup exfiltration routes",
+            "type": "notes",
+            "readable": true,
+            "takeable": true,
+            "observations": "Meeting notes revealing coordination with Zero Day Syndicate"
+          },
+          {
+            "id": "conference_room_bin_1_content_1",
+            "name": "Campaign Timeline",
+            "text": "OPERATION SHATTER - CAMPAIGN TIMELINE\n\nWeek 1-2: Content creation ✓\nWeek 3-4: Narrative seeding ✓\nWeek 5: Coordinated release - PENDING\n\nTarget Planning:\n- Vulnerable demographic cohorts (tailored misinformation / panic leverage)\n- Immediate responders (act on first alert)\n- Forward-first amplifiers (share without verification)\n- High-density cascade corridors (metro clusters)\n\nProjected Impact: SIGNIFICANT\n\nNote: 'The Architect' has approved final timeline.",
+            "type": "notes",
+            "readable": true,
+            "takeable": true,
+            "observations": "Campaign timeline for Operation Shatter"
+          }
+        ]
+      }
+    },
+    "derek_cabinet": {
+      "status": 200,
+      "body": {
+        "container_id": "derek_cabinet",
+        "contents": [
+          {
+            "id": "derek_cabinet_content_0",
+            "name": "Operation Shatter Casualty Projections",
+            "text": "════════════\nOPERATION SHATTER - IMPACT ASSESSMENT\n[INTERNAL PLANNING DOCUMENT]\n════════════\n\nPROJECTED CASUALTY ANALYSIS:\n\nNOTE: Model weights demographic vulnerability, tailored payloads seed panic unevenly; systemic overload amplifies outcomes.\n\nDirect Casualties (First 24 Hours):\n- Cardiac events from panic: 12-24 fatalities\n- Critical care delayed or diverted due to false facility alerts: 8-14 fatalities\n- Emergency lines saturated, real callers unable to reach services in time: 8-14 fatalities\n- Violence from incitement: 5-15 fatalities\n- Traffic accidents from panic: 10-20 fatalities\n\nESTIMATED DIRECT DEATHS: 42-85 people\n\nSTRATEGIC JUSTIFICATION:\nThese deaths are not the goal: they are the demonstration.\nWhen truth emerges that fake messages caused real deaths,\ntrust in ALL digital communications collapses permanently.\n\nThis is not terrorism. This is education at scale.\n\nAPPROVED: The Architect",
+            "type": "notes4",
+            "onPickup": {
+              "setVariable": {
+                "found_casualty_projections": true
+              }
+            },
+            "readable": true,
+            "takeable": true,
+            "observations": "Derek's calculated death projections - critical evidence"
+          },
+          {
+            "id": "derek_cabinet_content_1",
+            "name": "Social Fabric Manifesto",
+            "text": "════════════\nENTROPY CELL: SOCIAL FABRIC\nOPERATIONAL PHILOSOPHY DOCUMENT\n[RECOVERED INTELLIGENCE]\n════════════\n\nPHILOSOPHY:\n\nSecurity professionals focus on technical defences:\nfirewalls, encryption, access controls. They miss the\nmost vulnerable attack surface: human belief systems.\n\nPeople don't believe what's true. They believe what\naligns with their existing narratives.\n\nWe don't hack systems. We hack perception.\n\nOPERATIONAL METHODS:\n- Fabricate content that confirms existing fears\n- Segment demographic cohorts for panic leverage, tune fiction accordingly\n- Profile who trusts which channels, and how fast they act\n- Exploit trust in institutional communications\n- Create panic through coordinated false information\n\nACCEPTABLE LOSSES:\nSome will die so others learn the lesson:\nVerify everything. Trust nothing.\nUnverified trust kills at scale. Only the adaptable survive.",
+            "type": "notes4",
+            "readable": true,
+            "takeable": true,
+            "observations": "ENTROPY operational philosophy - critical intelligence"
+          },
+          {
+            "id": "derek_cabinet_content_2",
+            "name": "Campaign Materials",
+            "text": "CONFIDENTIAL - OPERATION SHATTER ASSETS\n\nTarget: 2.3 million profiled individuals\n\nDemographic & behavioural targeting:\n- High-leverage cohorts (composite stress/isolation indices, aggregated scoring only)\n- Tailored message variants per segment (hospital / bank / gov vectors)\n- Zero-verification responders; institutional-channel subscribers\n- Forward-first amplifiers; high-density metro cascade corridors\n\nDeployment Assets:\n- Fabricated hospital closure notices\n- Fake bank failure announcements\n- Forged government emergency alerts\n- Coordinated social media panic accounts\n\nLaunch Window: This Sunday, 6:00 AM",
+            "type": "notes4",
+            "readable": true,
+            "takeable": true,
+            "observations": "Evidence of coordinated disinformation campaign"
+          }
+        ]
+      }
+    },
+    "derek_computer": {
+      "status": 200,
+      "body": {
+        "container_id": "derek_computer",
+        "contents": [
+          {
+            "id": "derek_computer_content_0",
+            "name": "IT Security Anomaly Report",
+            "text": "════════════\nVIRAL DYNAMICS MEDIA - IT SECURITY ANOMALY REPORT\nReference: ITSA-2024-047  |  Auto-generated: AutoSec v2.1\n════════════\n\nFLAGGED ACCOUNT: K.PARK (kevin_park@viraldynamics.com)\nPriority: HIGH\n\nANOMALOUS ACCESS EVENTS:\n\n  11:47 PM  SERVER_ROOM  [Keycard: KP-0094]\n  12:03 AM  SERVER_ROOM  [Keycard: KP-0094]\n  02:15 AM  BACKUP_SYSTEM via server terminal  [Session: KPARK_2]\n\nDATA TRANSFER DETECTED:\n  847 MB exported to external IP: 185.220.101.x (Tor exit node)\n  Transfer initiated from session KPARK_2\n\nSECURITY NOTE:\n  Primary K.PARK workstation session was simultaneously active\n  during events at 11:47 PM and 12:03 AM.\n  Possible credential delegation or shared access.\n\n[Filed for compliance review]\n[SUBMITTED BY: D. Lawson (Senior Marketing Manager): IT Manager sign-off bypassed]",
+            "type": "text_file",
+            "onRead": {
+              "setVariable": {
+                "framing_evidence_seen": true
+              }
+            },
+            "readable": true,
+            "takeable": false,
+            "observations": "Auto-generated security report flagging Kevin Park's credentials for suspicious server access",
+            "collection_group": "dereks_computer_files"
+          },
+          {
+            "id": "derek_computer_content_1",
+            "name": "Recovered Email - K.Park",
+            "text": "════════════\nFORENSIC EMAIL RECOVERY - VIRAL DYNAMICS MAIL SERVER\nRecovered from: Deleted Items / Overwritten Drafts\n════════════\n\nFROM:    kevin_park@viraldynamics.com\n         [HEADER MISMATCH DETECTED - See forensic notes]\nTO:      secure-relay@zds-partners.net\nDATE:    [TIMESTAMP INCONSISTENT WITH MAIL SERVER LOGS]\nSUBJECT: access confirmed - phase 3\n\n> Access window arranged as discussed.\n> Server credentials attached (encrypted).\n> Logs will be clean by morning.\n> Keep this channel dark.\n>\n> - K.P.\n\n════════════\nFORENSIC NOTES:\n  Header origin IP does not match K.Park's workstation.\n  Timestamp predates account session by 4 minutes.\n  Draft metadata shows author: D.LAWSON\n════════════",
+            "type": "text_file",
+            "onRead": {
+              "setVariable": {
+                "framing_evidence_seen": true
+              }
+            },
+            "readable": true,
+            "takeable": false,
+            "observations": "Recovered email purportedly from Kevin Park to an external contact, forensic metadata flags inconsistencies",
+            "collection_group": "dereks_computer_files"
+          },
+          {
+            "id": "derek_computer_content_2",
+            "name": "Personal Notes - Safe",
+            "text": "Safe combo, my birthday (19th March). Keyed month first, then day (MMDD).",
+            "type": "text_file",
+            "readable": true,
+            "takeable": false,
+            "observations": "A brief personal note tucked in a desktop folder",
+            "puzzle_graph_unlocks": "derek_personal_safe"
+          },
+          {
+            "id": "contingency_files",
+            "name": "CONTINGENCY - IT Audit Response",
+            "text": "════════════\nCONTINGENCY PLAN: IT AUDIT RESPONSE\n[ACTIVATE IF COMPROMISED]\n════════════\n\nIf audit discovers anomalies, activate CONTINGENCY.\n\nIT Manager Kevin Park becomes the fall guy.\nHis access patterns can be retroactively modified.\nHis termination provides closure for the company and\nends investigation.\n\nPREPARED EVIDENCE:\n- Fake security logs showing Kevin accessing servers at odd hours\n- Forged email from Kevin to 'unknown external party'\n- Timeline framing Kevin as source of data breach\n\nKevin helped you. Gave you access. Trusted you.\nAnd Derek is going to destroy his career, maybe his life,\nto cover ENTROPY's tracks.",
+            "type": "text_file",
+            "onRead": {
+              "setVariable": {
+                "contingency_file_read": true
+              }
+            },
+            "readable": true,
+            "takeable": false,
+            "observations": "Derek's plan to frame Kevin for everything"
+          }
+        ]
+      }
+    },
+    "derek_personal_safe": {
+      "status": 200,
+      "body": {
+        "container_id": "derek_personal_safe",
+        "contents": [
+          {
+            "id": "derek_personal_safe_content_0",
+            "name": "The Architect's Letter",
+            "text": "FROM: The Architect\nTO: CELL_SOCIAL_FABRIC [All Members]\n\nI write to you because your work represents the purest expression of our philosophy. While others dismantle systems through code and infrastructure, you reshape the very foundation of belief.\n\nTrust is the ultimate vulnerability. Every system, every institution, every relationship depends on it. And trust, unlike encryption, cannot be patched.\n\nYour upcoming operation will demonstrate this truth on a scale never before attempted. When it succeeds, the world will finally understand: in the digital age, truth is merely consensus, and consensus can be manufactured.\n\nThe weak will perish in confusion. The strong will learn to verify.\n\nEntropy is inevitable. We merely accelerate the lesson.\n\n- The Architect",
+            "type": "notes",
+            "readable": true,
+            "takeable": true,
+            "observations": "Encrypted correspondence revealing ENTROPY leadership structure"
+          }
+        ]
+      }
+    },
+    "derek_storage_safe": {
+      "status": 200,
+      "body": {
+        "container_id": "derek_storage_safe",
+        "contents": [
+          {
+            "id": "derek_storage_safe_content_0",
+            "name": "Server Access Details",
+            "text": "shatter_server\nIP: 172.16.0.2\nUser: derek\n\nUse with password list for SSH access.",
+            "type": "notes",
+            "readable": true,
+            "takeable": true,
+            "observations": "A printed reference note stored alongside the password list, server address and username for the ENTROPY attack infrastructure"
+          },
+          {
+            "id": "derek_storage_safe_content_1",
+            "name": "My Passwords",
+            "text": "Derek0419\nDerek_0419\n0419Derek\nApril19Derek\nViralDynamics\nViralMedia2024\nMarketing2024\nCampaign2024\nSocialFabric2024\nViral_Dynamics_Admin\nViralAdmin0419\nOperationShatter\nOpShatter2024\nEntropy2024\nZDS_Partner\nTrustIsLie\nVerifyEverything\nFilingCabinet0419\nInevitable\nTheArchitect\nPatriciaKnew\nMisinformation\nNetworkSegment\nSafetyNet\nDerek_Marketing\n0419Marketing\nArchitect0419\n\n(Server list. Most of these are guesses at what he might use.)",
+            "type": "notes",
+            "readable": true,
+            "takeable": true,
+            "observations": "A printed list of Derek's passwords for the shatter_server (172.16.0.2). Username: derek. Connect via SSH to test credentials.",
+            "puzzle_graph_unlocks": "vm_launcher_intro_linux"
+          }
+        ]
+      }
+    },
+    "entropy_encrypted_archive": {
+      "status": 200,
+      "body": {
+        "container_id": "entropy_encrypted_archive",
+        "contents": [
+          {
+            "id": "entropy_encrypted_archive_content_0",
+            "name": "Operation Shatter: Architect's Authorisation",
+            "text": "════════════\nOPERATION SHATTER: FINAL AUTHORISATION\n[RECOVERED FROM ENCRYPTED ARCHIVE]\n════════════\n\nTO:   Cell Social Fabric, Field Command\nFROM: The Architect\nRE:   Final Authorisation, Operation Shatter\n\nYou have my full authorisation to proceed.\n\nThe infrastructure is in place. The profiles are compiled.\nThe message vectors are loaded and ready for deployment.\n\nThis Sunday at 06:00, you will demonstrate to the world\nthat digital trust is not a foundation: it is a fiction.\n\nWhen 2.3 million people receive simultaneous, credible\nemergency alerts telling them their bank has collapsed,\ntheir hospital is closed, the emergency grid is locking up,\nthe panic that follows will be measurable.\nProfiling concentrates the opening shock; congestion and contagion do the rest.\nHistoric.\n\nThe casualties are regrettable. They are also necessary.\nThe world must learn: nothing digital can be trusted.\nNot banks. Not hospitals. Not governments. Not each other.\n\nWe will force the lesson.\n\nDo not fail me.\n\n  The Architect\n\n[TOP SECRET: ENTROPY COMMAND INTELLIGENCE]",
+            "type": "notes5",
+            "readable": true,
+            "takeable": true,
+            "observations": "Direct authorisation from The Architect for Operation Shatter, signed command ordering the attack"
+          },
+          {
+            "id": "entropy_encrypted_archive_content_1",
+            "name": "ENTROPY Network Architecture",
+            "text": "════════════\nENTROPY: COMMAND ARCHITECTURE\n[RECOVERED FROM ENCRYPTED ARCHIVE]\n════════════\n\nCOMMAND HIERARCHY (recovered from root partition)\n\nLEVEL 0: THE ARCHITECT\n  [Identity: CLASSIFIED, Omega clearance required]\n  Role: Strategic vision, final authorisation\n  Method: Encrypted dead-drop only. No direct contact.\n\nLEVEL 1: OPERATIONAL CELLS (independent, compartmentalised)\n  │\n  ├── CELL: SOCIAL FABRIC\n  │     Operative: Derek Lawson (Viral Dynamics Media)\n  │     Specialty: Disinformation at scale\n  │     Operation: SHATTER [ACTIVE]\n  │\n  ├── CELL: ZERO DAY SYNDICATE\n  │     Specialty: Infrastructure compromise\n  │     Role: Technical support for SHATTER\n  │\n  ├── CELL: [REDACTED]\n  │     Status: Active, details above current clearance\n  │\n  └── CELL: [REDACTED]\n        Status: Active, details above current clearance\n\nOPERATIONAL PRINCIPLE:\n  No cell knows another. No cell can burn another.\n  Only The Architect holds the full picture.\n\n[TOP SECRET: ENTROPY COMMAND INTELLIGENCE]",
+            "type": "notes5",
+            "onPickup": {
+              "setVariable": {
+                "entropy_reveal_read": true
+              }
+            },
+            "readable": true,
+            "takeable": true,
+            "observations": "ENTROPY's full command structure, reveals the network is far larger than one operative. \n\nThis file confirms what you already suspect: Derek Lawson is one node. ENTROPY is the network. Stopping Operation Shatter is not enough."
+          },
+          {
+            "id": "entropy_encrypted_archive_content_2",
+            "name": "Operation Shatter Target Database",
+            "text": "════════════\nOPERATION SHATTER - TARGET DEMOGRAPHICS\n[PSYCHOLOGICAL WARFARE DATABASE]\n════════════\n\nTOTAL PROFILES: 2,347,832\nCOLLECTION PERIOD: 90 days\n\nSEGMENT 1: HIGH-LEVERAGE STRESS COHORTS\nPopulation: 47,832 individuals\n- Composite indices from fused datasets (financial strain, care-load proxies, isolation markers, aggregated only)\n- Sub-cluster message variants tuned for fastest initial uptake\n- Simulations show steeper panic-response curves vs population baseline\nVulnerability Score: 9.2/10\n\nSEGMENT 2: CASCADE AMPLIFIERS\nPopulation: 156,432 individuals\n- High re-share velocity during breaking-news spikes\n- Large local follower networks / neighbourhood mesh apps\n- Pattern: amplify before authenticate\nVulnerability Score: 8.7/10\n\nSEGMENT 3: CROSS-CHANNEL SUPER-USERS\nPopulation: 89,247 individuals\n- Active simultaneously across social, messaging, and carrier alerts\n- Maximises coordinated-blast reach when payloads align\nVulnerability Score: 9.5/10\n\nSEGMENT 4: ISOLATION × INSTITUTIONAL TRUST\nPopulation: 34,891 individuals\n- Limited corroboration networks, fewer peers to sanity-check an alert\n- High trust in SMS/email presenting as hospital, bank, or government channels\n- Geographic concentration in dense metro corridors, minutes-level propagation\nVulnerability Score: 9.8/10",
+            "type": "notes",
+            "onPickup": {
+              "setVariable": {
+                "found_target_database": true
+              }
+            },
+            "readable": true,
+            "takeable": true,
+            "observations": "Database of 2.3 million people profiled for demographic and behavioural vulnerability to coordinated panic"
+          }
+        ]
+      }
+    },
+    "fatima_pc": {
+      "status": 404,
+      "body": {
+        "error": "Container not found: fatima_pc"
+      }
+    },
+    "graham_pc": {
+      "status": 404,
+      "body": {
+        "error": "Container not found: graham_pc"
+      }
+    },
+    "it_room_pc_0": {
+      "status": 200,
+      "body": {
+        "container_id": "it_room_pc_0",
+        "contents": [
+          {
+            "id": "it_room_pc_0_content_0",
+            "name": "Server Access Log",
+            "text": "UNAUTHORISED ACCESS LOG\n\nFlagged Entries:\n- Derek Lawson accessed SERVER_ROOM at 11:52 PM (no ticket)\n- Derek Lawson accessed SERVER_ROOM at 12:03 AM (no ticket)\n- Derek Lawson accessed BACKUP_SYSTEM at 2:15 AM (no ticket)\n\nNote: I've flagged these to management 3 times. No response.\nSomething's not right.\n- Kevin",
+            "type": "text_file",
+            "readable": true,
+            "takeable": false,
+            "observations": "Kevin's log of Derek's unauthorised server access"
+          }
+        ]
+      }
+    },
+    "kevin_office_pc_0": {
+      "status": 200,
+      "body": {
+        "container_id": "kevin_office_pc_0",
+        "contents": [
+          {
+            "id": "kevin_office_pc_0_content_0",
+            "name": "Server Access Log",
+            "text": "AUTOMATED SERVER ACCESS LOG\n\nAccount: kevin_park@viraldynamics.com\nPeriod: Last 30 days\n\nFlagged Events:\n  11:47 PM  SERVER_ROOM  [Keycard: KP-0094]\n  11:52 PM  SERVER_ROOM  [Keycard: KP-0094]\n  12:03 AM  SERVER_ROOM  [Keycard: KP-0094]\n  02:15 AM  BACKUP_SYSTEM  [Session: KPARK_2]\n\nData Transfer Summary:\n  External transfer detected: 847 MB → 185.220.101.x\n\nNote: Log generated and filed by D. Lawson.\n",
+            "type": "text_file",
+            "onRead": {
+              "setVariable": {
+                "framing_evidence_seen": true
+              }
+            },
+            "readable": true,
+            "takeable": false,
+            "observations": "Server access logs on Kevin's workstation that appear to show him exfiltrating data, suspiciously convenient. This file appears to implicate Kevin, but compare with the files in Derek's office"
+          },
+          {
+            "id": "kevin_office_pc_0_content_1",
+            "name": "Draft Email (Unsent)",
+            "text": "════════════\nVIRAL DYNAMICS MAIL - DRAFT (RECOVERED)\nNOTE: Draft found in Kevin's account, never sent\n════════════\n\nFROM:    kevin_park@viraldynamics.com\nTO:      secure-relay@zds-partners.net\nSUBJECT: access confirmed - phase 3\n\n> Access window arranged as discussed.\n> Server credentials attached.\n> Keep this channel dark.\n\n[HEADER ANOMALIES DETECTED:\n  Origin IP: 10.0.1.47, matches D. Lawson's workstation\n  Session metadata: author=D.LAWSON\n  Timestamp: 4 minutes before Kevin's session began]",
+            "type": "text_file",
+            "onRead": {
+              "setVariable": {
+                "framing_evidence_seen": true
+              }
+            },
+            "readable": true,
+            "takeable": false,
+            "observations": "A draft email in Kevin's account that would frame him, but the metadata points to Derek"
+          }
+        ]
+      }
+    },
+    "main_office_area_bin_7": {
+      "status": 200,
+      "body": {
+        "container_id": "main_office_area_bin_7",
+        "contents": [
+          {
+            "id": "main_office_area_bin_7_content_0",
+            "name": "Maintenance Checklist",
+            "text": "VIRAL DYNAMICS - MAINTENANCE LOG\n\nIT Room Access:\nKevin keeps forgetting the code. He said he'd leave\na voicemail for Sarah with the updated PIN after the\naudit, check the reception desk phone if you need it.\n\nLast updated: 2 weeks ago",
+            "type": "notes",
+            "readable": true,
+            "takeable": true,
+            "observations": "Discarded maintenance checklist with access codes scrawled on it",
+            "puzzle_graph_unlocks": "it_room"
+          }
+        ]
+      }
+    },
+    "main_office_area_safe_3": {
+      "status": 200,
+      "body": {
+        "container_id": "main_office_area_safe_3",
+        "contents": [
+          {
+            "id": "main_office_area_safe_3_content_0",
+            "name": "Pencil Cup",
+            "type": "office-misc-pencils",
+            "takeable": true,
+            "observations": "A cup stuffed with pencils and a red marker. Normal office clutter."
+          },
+          {
+            "id": "main_office_area_safe_3_content_1",
+            "name": "Stapler",
+            "type": "office-misc-stapler",
+            "takeable": true,
+            "observations": "A heavy-duty stapler. Someone kept this locked away?"
+          },
+          {
+            "id": "main_office_area_safe_3_content_2",
+            "name": "Pen Set",
+            "type": "office-misc-pens",
+            "takeable": true,
+            "observations": "A set of matching branded pens. 'Viral Dynamics' embossed in silver."
+          },
+          {
+            "id": "main_office_area_safe_3_content_3",
+            "name": "Viral Dynamics Business Outline",
+            "text": "VIRAL DYNAMICS MEDIA: STRATEGIC OVERVIEW\nCLASSIFICATION: INTERNAL / EXECUTIVE EYES ONLY\n\nMISSION STATEMENT\nViral Dynamics empowers clients to achieve large-scale, measurable shifts in public sentiment through precision-targeted social media engagement. All operations comply with applicable advertising and communications law.\n\nSERVICE TIERS\n\n[TIER 1: INSIGHT]\nProprietary psychographic profiling. We segment populations by personality, political tendency, and emotional trigger patterns using aggregated social data. OCEAN model scoring applied across >200M profiles.\n\n[TIER 2: AMPLIFY]\nCoordinated organic-style content distribution. Micro-targeted messaging delivered via networks of managed social accounts. Authenticated users only, no bot farms. Content is legally truthful; framing is our expertise.\n\n[TIER 3: INFLUENCE]\nLong-tail narrative seeding. Sustained 6–18 month campaigns to shift baseline attitudes on target topics (e.g., electoral candidates, public health policy, corporate reputation). Clients include political campaigns, foreign governments (UK restriction applies), and corporate PR.\n\nCLIENT CONFIDENTIALITY\nAll client engagements are conducted under strict NDA. No public attribution. Engagement outcomes are deniable by design.",
+            "type": "notes",
+            "readable": true,
+            "takeable": true,
+            "observations": "A glossy internal document outlining Viral Dynamics's core business, psychographic profiling and influence campaigns at scale. Legal. Meticulous. Chilling."
+          }
+        ]
+      }
+    },
+    "patricia_briefcase": {
+      "status": 200,
+      "body": {
+        "container_id": "patricia_briefcase",
+        "contents": [
+          {
+            "id": "patricia_briefcase_content_0",
+            "name": "Derek's Office Key",
+            "type": "key",
+            "keyPins": [
+              35,
+              55,
+              45,
+              25
+            ],
+            "takeable": true,
+            "opens_lock": "derek_office_key",
+            "observations": "Spare key to Derek Lawson's office - Patricia must have kept a copy",
+            "puzzle_graph_unlocks": "derek_office"
+          },
+          {
+            "id": "patricia_briefcase_content_1",
+            "name": "Patricia's Investigation Notes",
+            "text": "MY INVESTIGATION NOTES - PATRICIA WELLS\n\nDerek Lawson is hiding something. I've documented:\n- Late night server access (no business justification)\n- Encrypted communications with external parties\n- Large data transfers to unknown destinations\n- References to someone called 'The Architect'\n\nI'm going to confront him tomorrow.\n\nUpdate: HR called me in. I'm being 'let go' for 'performance issues.' This is retaliation. If you're reading this, I was right about Derek.\n\nOne thing: he's sentimental about dates. People like him always reuse things they care about.",
+            "type": "notes2",
+            "onPickup": {
+              "setVariable": {
+                "doc_patricia_notes": true
+              }
+            },
+            "readable": true,
+            "takeable": true,
+            "observations": "Former manager's investigation notes - reveals she was fired for getting too close"
+          },
+          {
+            "id": "cyberchef_workstation",
+            "host": "PATRICIA-LT",
+            "name": "CyberChef Workstation",
+            "type": "workstation",
+            "takeable": true,
+            "observations": "A laptop preloaded with CyberChef. Patricia's personal crypto analysis tool. Take it.",
+            "puzzle_graph_role": "tool"
+          },
+          {
+            "id": "patricia_briefcase_content_3",
+            "name": "Patricia's Note: CyberChef",
+            "text": "PATRICIA'S NOTES: ENCODING METHODS\n\nI found evidence Derek is obfuscating messages using two very basic schemes: Base64 and ROT13. He leaves encoded notes around, probably thinking no one will notice.\n\n────────────\nBASE64\n────────────\nBase64 converts text to a string of letters, numbers, + and /.\nIt almost always ends in = or ==.\n\nExample:\n  Plain:   Meet at the server room\n  Base64:  TWVldCBhdCB0aGUgc2VydmVyIHJvb20=\n\nAnother:\n  Plain:   2048\n  Base64:  MjA0OA==\n\nTo decode: open CyberChef, drag in 'From Base64', paste the text.\nOr on Kali terminal:\n  echo \"MjA0OA==\" | base64 -d\n\n────────────\nROT13\n────────────\nROT13 shifts every letter 13 places. A→N, B→O, etc.\nSpaces and punctuation stay the same, so word lengths are preserved.\n\nExample:\n  Plain:   Derek is the leak\n  ROT13:   Qrerx vf gur yrnx\n\nAnother:\n  Plain:   The meeting is at noon\n  ROT13:   Gur zrrgvat vf ng abba\n\nTo decode: open CyberChef, drag in 'ROT13', paste the text.\nOr on Kali terminal:\n  echo \"Gur zrrgvat vf ng abba\" | tr 'A-Za-z' 'N-ZA-Mn-za-m'\n\n────────────\nTIP: If it ends in =. Try Base64 first.\nIf the words look scrambled but the lengths match. Try ROT13.\n────────────",
+            "type": "notes",
+            "readable": true,
+            "takeable": true,
+            "observations": "Patricia's handwritten notes on the encoding methods Derek uses"
+          },
+          {
+            "id": "patricia_briefcase_content_4",
+            "name": "ENTROPY Infiltration Timeline",
+            "text": "════════════\nHOW ENTROPY INFILTRATED VIRAL DYNAMICS\n[PATRICIA'S RECONSTRUCTION]\n════════════\n\n18 MONTHS AGO:\nDerek Lawson hired as 'Senior Marketing Manager'\nBackground check clean - too clean?\n\n12 MONTHS AGO:\nDerek requests 'enhanced privacy' for his systems\nStarts working late nights regularly\n\n9 MONTHS AGO:\nFirst references to 'external partners' in meeting notes\nDerek begins booking conference room for 'private calls'\n\n6 MONTHS AGO:\nI notice unusual server access patterns\nStart documenting Derek's activities\n\n3 MONTHS AGO:\nConfront Derek - he deflects, becomes hostile\nStart finding evidence of coordination with 'ZDS'\n\n1 MONTH AGO:\nDiscovered references to 'The Architect' and 'Operation Shatter'\nProjected casualties document - 42-85 deaths\nThis is bigger than corporate espionage\n\nTODAY:\nFired for 'performance issues'\nThey're protecting him\nSomeone needs to stop this\n\n════════════\nIf you found this, you're the someone.\n════════════",
+            "type": "notes2",
+            "onPickup": {
+              "setVariable": {
+                "doc_infiltration_timeline": true
+              }
+            },
+            "readable": true,
+            "takeable": true,
+            "observations": "Patricia's reconstruction of how ENTROPY infiltrated the company - LOCKPICK ONLY"
+          }
+        ]
+      }
+    }
+  }
+}

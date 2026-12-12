@@ -1,0 +1,92 @@
+{
+  "scenario": "showcase_deduction_tamper",
+  "start_room": "sc4_nave",
+  "nodes": [
+    {
+      "id": "door_sc4_vestry",
+      "label": "Vestry<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc4_vestry",
+      "label": "Vestry",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_sc4_library",
+      "label": "Library<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc4_library",
+      "label": "Library",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_sc4_vestry_safe",
+      "label": "Vestry safe<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_sc4_hale_laptop",
+      "label": "Treasurer's laptop<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_sc4_vale_laptop",
+      "label": "Scholar's laptop<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc4_tower",
+      "label": "Bell tower",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "sc4_nave",
+      "label": "Nave",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_sc4_vestry",
+      "to": "sc4_vestry",
+      "soft": false
+    },
+    {
+      "from": "door_sc4_library",
+      "to": "sc4_library",
+      "soft": false
+    },
+    {
+      "from": "sc4_vestry",
+      "to": "lock_sc4_vestry_safe",
+      "soft": false
+    },
+    {
+      "from": "sc4_library",
+      "to": "lock_sc4_hale_laptop",
+      "soft": false
+    },
+    {
+      "from": "sc4_library",
+      "to": "lock_sc4_vale_laptop",
+      "soft": false
+    },
+    {
+      "from": "sc4_tower",
+      "to": "sc4_nave",
+      "soft": false
+    }
+  ]
+}

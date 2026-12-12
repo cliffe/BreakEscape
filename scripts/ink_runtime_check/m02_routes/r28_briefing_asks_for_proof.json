@@ -1,0 +1,11 @@
+{
+ "steps": [
+  { "note": "R28 (ZDVM R1 M2): the_job asks for proof, never 'who', whether or not the player asked who did this first." },
+  { "talk": "briefing", "knot": "the_job", "picks": [] },
+  { "said": ["Somebody sold Ghost this hospital. Find me the proof."], "notSaid": ["Find out who", "Zero Day sold Ghost this hospital"] },
+  { "set": { "asked_ransomware": true } },
+  { "talk": "briefing", "knot": "the_job", "picks": [] },
+  { "said": ["Zero Day sold Ghost this hospital, I'd bet on it. Find me the proof."], "notSaid": ["Find out who"] },
+  { "maxRun": 9 }
+ ]
+}
