@@ -19,18 +19,18 @@
 { "said": ["So you've named him, and you still came back"] },
 { "talk": "confront", "picks": ["Face him", "Tell me why", "Enough talk", "No cell", "Then tell me"] },
 { "expect": { "nightshade_triple_agent": true, "fate_decided": true, "tomb_gamma_location_known": true } },
-{ "said": ["who will not see you tonight", "from an office that won't open its door to you", "ghost inside their machine", "Let it hurt afterwards, not during"], "notSaid": ["expecting you upstairs", "A long pause"] },
+{ "said": ["who will not see you tonight", "from an office that won't open its door to you", "ghost inside their machine", "A court keeps him honest", "Let it hurt afterwards, not during"], "notSaid": ["expecting you upstairs", "A long pause"] },
 { "maxRun": 9 },
 { "talk": "confront", "picks": ["Leave him"] },
-{ "said": ["They'll be expecting you upstairs"] },
+{ "said": ["The Director's waiting"] },
 { "talk": "hax", "picks": ["It's done", "I'll come back"] },
 { "said": ["You kept him. Then I'll be the one reading every word he sends us."] },
 { "talk": "hax", "picks": ["I'll come back"] },
 { "notSaid": ["[choice] It's done"] },
 { "talk": "phone", "picks": ["Nothing right now"] },
 { "notSaid": ["[choice] How do I get into the interrogation suite", "[choice] It's really Nightshade"] },
-{ "talk": "debrief", "picks": ["He's the crime", "code server", "Nothing more"] },
-{ "said": ["Same classroom, 0x00", "You struck me in my own office", "Tonight you turned it round"], "notSaid": ["Tonight you took it off them"] },
+{ "talk": "debrief", "picks": ["He's the crime", "Nothing more"] },
+{ "said": ["Someone taught us both", "You struck me in my own office", "Tonight you turned it round"], "notSaid": ["Tonight you took it off them"] },
 { "maxRun": 9 }
 ]
 }

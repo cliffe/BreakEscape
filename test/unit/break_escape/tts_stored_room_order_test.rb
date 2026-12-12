@@ -11,7 +11,7 @@ module BreakEscape
     # [mission, npc id the client asks for, a line it voices as that id]
     CASES = [
       ['m10_full_disclosure', 'quintero_post', 'Your clock, then.'],
-      ['m08_the_mole', 'agent_0x99', "Same classroom, 0x00. Don't ask me whose yet."]
+      ['m08_the_mole', 'agent_0x99', "Someone taught us both."]
     ].freeze
 
     def render(name)

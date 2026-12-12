@@ -81,7 +81,7 @@ Pronouns and voices come from the voice style blocks and comments in `sc`, and f
 | Off-Duty Agent (0x3C) | | witness | he (voice style) | break_room | in person | Geordie, forties (Puck) |
 | Junior Analyst | | ambient | she (voice style, KO credit "at her desk") | operations_floor | bark, in person | British-Indian, Leicester, mid-twenties (Vindemiatrix) |
 | Julian Sallow | "Julian" in the exchanges | senior night-duty officer, relief watch | he (voice style) | operations_floor, hidden until the audit | chatter, exchanges | southern English, mid-sixties (Rasalgethi) |
-| Agnieszka Duda | "Agnieszka" in the exchanges; "Duda" is not used in the game | night-watch log-keeper, relief watch | she (voice style) | operations_floor, hidden until the audit | chatter, exchanges | lightly Polish-accented, thirties (Callirrhoe) |
+| Agnieszka Duda | "Agnieszka" in the exchanges; "Duda" is used at `relief:94` ("Duda, watch log...") | night-watch log-keeper, relief watch | she (voice style) | operations_floor, hidden until the audit | chatter, exchanges | lightly Polish-accented, thirties (Callirrhoe) |
 | Dr S. Okafor | "Dr Okafor" | psychology division evaluator; document only | she (`neth:audit_right` "Read hers") | safe document | | |
 | The Architect | | ENTROPY leader | he | Tomb Gamma, Montana | named only | |
 
@@ -285,19 +285,19 @@ Suspect lines per accusation, apology, KO or hostile; recovered items; debrief s
 
 9.4 Nightshade KO credits key. Not an inconsistency. The mapping sets nightshade_ko_before_fate and credits read it. "Knocked down in his lab" reads nightshade_ko from the interview NPC. Both wired.
 
-9.5 Held route and credits. Not an inconsistency: "Not yet" sets no fate, and the debrief (and its backstop, which needs debrief_played) needs fate_decided. Pacing note (transcript part 5): the debrief starts straight after a real choice, so the narrator's "Anything else in the building, finish it first" helps only a player who picks "Not yet". The HaX voice note was skipped. Owner call.
+9.5 Held route and credits. Not an inconsistency: "Not yet" sets no fate, and the debrief (and its backstop, which needs debrief_played) needs fate_decided. Pacing note (transcript part 5): the debrief starts straight after a real choice, so the narrator's "Anything else in the building, finish it first" helps only a player who picks "Not yet". The HaX voice note does play (debrief start, inline); keep the pacing point. Reworded 12 Dec: "I heard the room, 0x00. He used my line, afterwards, not during." / "Someone taught us both." (m09 `phone_agent0x99` "somebody taught me that line. I didn't say who" agrees.)
 
-9.6 Julian Sallow and Agnieszka Duda never seen in the transcript. Designed: both are initiallyHidden and become visible on found_badge_audit. The transcript took no ops-floor listing after reading the audit. Open check.
+9.6 Julian Sallow and Agnieszka Duda never seen in the transcript. Designed: both are initiallyHidden and become visible on found_badge_audit. The transcript took no ops-floor listing after reading the audit. CLOSED by live check 22165: Julian and Agnieszka appear after found_badge_audit.
 
 9.7 Safe overlay showing its code. Not so. The observations read "The keypad is the way in tonight: biometrics are logged, ..." with no code; the transcript's "[code]" there was the recorder's mask catching text after a colon.
 
 9.8 Leak Timeline giving the door answer. Partly. No name, but it ends "a terminal in the Cryptography Lab. Find out who could get through the lab door. Get the door logs." With Netherton's brief placing Nightshade in the Crypto Lab, a player can guess before the audit. The method is also told by Phantom's notes, the access-log pencil note and HaX after flag 4. Owner call (clues-leave-deduction). The timeline's author ("someone's working notes") is never named.
 
-9.9 Netherton "Whatever you are carrying" repeat (transcript part 3). Source has it once; a reopen replays it by design. Live check.
+9.9 Netherton "Whatever you are carrying" repeat (transcript part 3). Source has it once; the repeat is a reopen replay. CLOSED by live check 22165.
 
 9.10 "I can name the leak" loop (transcript part 4). Corrected: the stopping lines do point the player at the two men. Line 1 "take it to the men who went through that lab door", line 2 "Put the log in front of Vector or Nightshade", line 3 "Vector or Nightshade, Agent", line 4 names both and where they are (`neth:audit_case`, `stopping` block). HaX's hub also says "Ask the men who badge through the lab door". The transcript player chose the option three times with the same two lines on screen, so the pointer is there and the loop is the harness guard plus the hub keeping the option. Low severity. Line 1 does not name the men; reorder if the stopping block is touched.
 
-9.11 Flag reward wording "Root: the access logs name the account" sits beside the later point that a login names no person. Probably consistent (account, not person); check the wording reads that way.
+9.11 Flag reward wording "Root: the access logs name the account" sits beside the later point that a login names no person. Probably consistent (account, not person). Reword the flag-4 reward to "the account and terminal" (scenario text, slice A1). Flag-1 reward against HaX's flag-1 text may disagree about the credential (VM-side, unchecked).
 
 ## Open checks
 
@@ -314,3 +314,15 @@ Suspect lines per accusation, apology, KO or hostile; recovered items; debrief s
 - 9.3 ATHENA's "Vector has a hardware token out tonight" (`brief:start`) against the slip "Out: D-2 10:26 UTC". Suggested wording "still out since before Portland".
 - 9.1 The stub's "Usual place. Bring the list." is never explained in any ink.
 - 9.8 The timeline's author ("someone's working notes") is never named.
+
+## Build batch 1 notes (12 Dec, slice B)
+
+- Quiz Q4 (`neth:audit_c4`) now asks why Phantom's own row (he pulled the audit; he is on the Zurich flight) is safe to believe. Right answer: the row quotes a manifest on file. The old right answer ("the people on it confirm their own rows") was the gate's own instruction and is gone.
+- The Director's safe: `neth:clone_debrief` no longer hints at the code ("work out from what people here leave written down"). ATHENA (opt-in) gives the method; the personnel print gives the number.
+- "[I can name the leak, sir.]" shows only once a lab-door row is confirmed or both men are down or hostile; before that the same knot is offered as "[About the door audit, sir.]".
+- Tomb Gamma name on the KO route comes from the m07 dossier ("the dossier from the vault", `m07_closing_debrief`), so `debrief:the_next` says "the dossier we recovered". "Cable vault" is an m07 room; m08 says "the Portland intercept" (m07: the intercept was recovered in the cable vault, name stripped).
+- Fate choice: a narrator line states both prices before the choice (`conf:the_choice`); the arrest branch has a mirror line (the Tomb Gamma defences, built from our own database, go into the cell with him; m09 `phone_agent0x99` 652 agrees).
+- New tip-off source "breach" (slice A1): `conf:opening` has a matching tidy line.
+- ATHENA (slice A2) gives orientation only and names no kit. Her replacement for the "calmest person" line (`receptionist_ai` ~:39) is "Nobody on the Director's list has left the building tonight. All three are still inside." This stays true on the "breach" route: Nightshade tidies but never leaves the building.
+- "Travel pack" no longer appears anywhere in the game (the briefing line was cut). My three ink files never mention it.
+- Open for A2: `neth:176` and `conf:187` cite the PIN device as ATHENA's sign-out record ("ATHENA's log has his PIN device still out" / "ATHENA still has it signed out to you"). Confirm the log or evidence the player can reach shows that entry, since ATHENA no longer names it.
