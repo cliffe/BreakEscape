@@ -435,7 +435,7 @@ def build(bare=False):
     sc['rooms']['training_room']['objects'].append({
         'type': 'osint-workstation', 'id': 'ff_lookup_desk', 'name': 'Training terminal',
         'takeable': False, 'interactable': True, 'active': True,
-        'position': {'x': 4.2, 'y': 7.1},   # top-left, on the meeting table's right end
+        'position': {'x': 4.2, 'y': 7.1, 'elevation': 26},   # top-left, on the meeting table's right end; elevation draws it over the table (table depth 270.5)
         'observations': "A training terminal with a colleague's public posts open in the browser. "
                         "Anjali set it up to show what a stranger could piece together.",
         'minigameData': {'siteIds': ['niamh_friendface'], 'start': 'niamh_friendface.niamh_doherty'},

@@ -135,5 +135,5 @@ test('ending waits for Anjali: wrap_heard gates the conclusion and completes the
 
 test('the terminal sits on the meeting table, not in mid-air', () => {
     const t = (scenario.rooms.training_room.objects || []).find((o) => o.id === 'ff_lookup_desk');
-    assert.deepEqual(t.position, { x: 4.2, y: 7.1 });
+    assert.deepEqual(t.position, { x: 4.2, y: 7.1, elevation: 26 });
 });
