@@ -369,8 +369,15 @@ export class ConcernFormMinigame extends SocialOverlayScene {
         return this.buildResult();
     }
 
+    // Dirty means the picks differ from the ones the form opened with (same set), so a form with
+    // prefilled chips closed untouched leaves without a prompt.
+    _dirty() {
+        const start = new Set(initialPicks(this.config));
+        return this.picks.size !== start.size || [...this.picks].some((id) => !start.has(id));
+    }
+
     requestClose() {
-        if (this.picks.size > 0) {
+        if (this._dirty()) {
             if (this._closeAsk) { this._dropCloseAsk(); this.abort(); return; }
             this._askClose();
             return;

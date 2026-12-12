@@ -767,3 +767,31 @@ test('prefilled: buildResult lists the facts left in and the prefilled chips tak
         assert.deepEqual(rec.removedPrefilledIds, ['c_one']);
     });
 });
+
+test('prefilled: closing untouched gives no confirm; removing one gives it; removing and re-adding gives none', () => {
+    withGlobals({ g_flag: false }, () => {
+        const askShown = (s) => !!$(s, '.cf-close-ask');
+        let s = open(prefilledCfg());
+        begin(s);
+        let closed = 0;
+        s.abort = () => { closed++; };
+        s.requestClose();
+        assert.equal(askShown(s), false, 'untouched: no prompt');
+        s = open(prefilledCfg());
+        begin(s);
+        pick(s, 'f_a');
+        s.requestClose();
+        assert.equal(askShown(s), true, 'a removed prefilled chip asks');
+        s = open(prefilledCfg());
+        begin(s);
+        pick(s, 'f_a');
+        pick(s, 'f_a');
+        s.requestClose();
+        assert.equal(askShown(s), false, 'removed and put back: same set, no prompt');
+        s = open(prefilledCfg());
+        begin(s);
+        pick(s, 'f_c');
+        s.requestClose();
+        assert.equal(askShown(s), true, 'an added chip asks');
+    });
+});
