@@ -2430,6 +2430,7 @@
         "person": {"type": ["string", "null"]},
         "spoofsFrom": {"type": "boolean"},
         "unlockedBy": {"type": "string", "description": "Global that unlocks the account"},
+        "unlockedByReset": {"type": "string", "description": "NPC id: a helpdesk password reset for this NPC writes the unlockedBy global on the server (the desk mails the reset to this found mailbox)"},
         "createMenu": {
           "type": "array",
           "items": {

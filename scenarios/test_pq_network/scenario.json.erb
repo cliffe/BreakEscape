@@ -14,6 +14,8 @@
       "observations": "A small grey box with a network port and a status light. It plugs into a wall port." },
     { "type": "technique_card", "id": "card_forum", "name": "Field note: old forum builds", "technique_card": "forum_module", "takeable": true,
       "observations": "A folded note about an admin-reset fault in old forum builds." },
+    { "type": "usb", "id": "kit_logger", "name": "Hardware keylogger", "sprite": "keylogger_flat", "takeable": true,
+      "observations": "An inline hardware keylogger. Clip it into the AV dock's cable." },
     { "type": "capture_log", "id": "capture_log", "name": "Capture log", "sprite": "laptop1", "takeable": true, "holds": { "captures": true },
       "observations": "Your engagement device: it lists every hash and sign-in you collect, and opens the cracker." },
     { "type": "rfid_cloner", "id": "kit_cloner", "name": "RFID cloner", "sprite": "rfid_cloner", "saved_cards": [], "observations": "A handheld card copier." }
@@ -117,10 +119,32 @@
   },
 
   "social": {
+    "mailClient": {
+      "accounts": [
+        { "id": "lodge_guest", "address": "guest@rlyeh-society.example", "displayName": "Guest account", "kind": "given",
+          "person": null, "mailbox": "lodge_guest", "spoofsFrom": false },
+        { "id": "hquayle_mail", "address": "h.quayle@rlyeh-society.example", "displayName": "H. Quayle", "kind": "found",
+          "person": "quayle", "unlockedBy": "acct_hquayle_mail", "unlockedByReset": "quayle", "mailbox": "hquayle", "spoofsFrom": false }
+      ],
+      "mailboxes": [ { "id": "lodge_guest" }, { "id": "hquayle", "owner": "quayle" } ],
+      "contacts": [],
+      "seededMessages": [
+        { "id": "g_welcome", "mailbox": "lodge_guest", "from": { "name": "The Committee", "address": "news@rlyeh-society.example" },
+          "to": "guest@rlyeh-society.example", "subject": "Welcome to Members' Night",
+          "body": "Welcome. Refreshments are at the bar.\n\nThe Committee", "time": "19:05", "unread": true, "folder": "inbox" },
+        { "id": "q_reset", "mailbox": "hquayle", "from": { "name": "Lodge IT desk", "address": "it@rlyeh-society.example" },
+          "to": "h.quayle@rlyeh-society.example", "subject": "Your password has been reset",
+          "body": "Your lectern laptop password was reset at your request. Sign in with the new password the desk gave you, then change it.\n\nLodge IT desk",
+          "time": "20:10", "unread": true, "folder": "inbox" },
+        { "id": "q_talk", "mailbox": "hquayle", "from": { "name": "Ms Hart", "address": "s.hart@rlyeh-society.example" },
+          "to": "h.quayle@rlyeh-society.example", "subject": "Thursday's lectern talk",
+          "body": "The talk is booked for Thursday evening. Your slides are on the lectern laptop.\n\nSiobhan", "time": "18:40", "unread": false, "folder": "inbox" }
+      ]
+    },
     "intelFacts": {
       "siobhan_build": { "label": "Siobhan's forum build", "subject": "siobhan", "source": "siobhan_post_1", "text": "Siobhan runs the forum on an old build." }
     },
-    "people": [ { "id": "siobhan", "forms": { "first": "Siobhan", "full": "Siobhan Hart" } } ],
+    "people": [ { "id": "siobhan", "forms": { "first": "Siobhan", "full": "Siobhan Hart" } }, { "id": "quayle", "forms": { "first": "Quayle", "full": "Sec. Quayle" } } ],
     "osint": {
       "sites": [
         { "id": "friendface", "type": "social", "name": "Friendface", "url": "friendface.example",
@@ -147,6 +171,7 @@
 
   "globalVariables": {
     "met_quayle": false,
+    "acct_hquayle_mail": false,
     "se_intel_siobhan_build": false,
     "se_osint_state": {}
   },
@@ -188,14 +213,10 @@
           "observations": "A small wireless access point on the wall. Its label reads Lodge-Guest."
         },
         {
-          "type": "pc", "id": "guest_pc", "name": "Guest PC", "sprite": "pc_desktop", "position": { "x": 7, "y": 3 },
-          "takeable": false, "network": "members_lan", "locked": false,
-          "observations": "The visitors' PC. A mail window is open on Quayle's mailbox.",
-          "contents": [
-            { "type": "text_file", "id": "quayle_mailbox", "name": "Quayle mailbox", "takeable": false, "readable": true,
-              "text": "Inbox (Quayle): password reset from the IT desk.",
-              "observations": "Quayle's mailbox, left open." }
-          ]
+          "type": "mail_terminal", "id": "guest_pc", "name": "Guest PC", "position": { "x": 7, "y": 3 },
+          "takeable": false,
+          "observations": "The visitors' PC, signed out. Mail can be read here once you have a way in.",
+          "minigameData": { "accountIds": ["lodge_guest", "hquayle_mail"] }
         }
       ],
       "npcs": [
@@ -235,6 +256,14 @@
               "minigameData": { "logSource": "door_controller" }
             }
           ]
+        },
+        {
+          "type": "pc", "id": "av_dock", "name": "AV dock", "position": { "x": 3, "y": 3 },
+          "takeable": false, "interactable": true, "active": true,
+          "observations": "The AV dock, with Menon's laptop cable. A keylogger would clip in behind the keyboard port.",
+          "requiresItem": "kit_logger",
+          "requiresItemHint": "You need the keylogger in hand.",
+          "consumesItem": true
         },
         {
           "type": "safe", "id": "av_case", "name": "AV equipment case", "position": { "x": 2, "y": 4 },

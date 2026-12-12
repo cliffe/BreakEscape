@@ -504,12 +504,12 @@ A test floor for the personal-quest evidence reads (PERSONAL_QUESTS_PLAN.md, sli
   rc_sign_foyer_1{"Sign: Start here"}
   rc_wifi_note_2{"Guest Wi-Fi card"}
   rc_guest_ap_3{"Guest access point"}
-  rc_guest_pc_4[["Guest PC"]]
-  rc_quayle_mailbox_5{"Quayle mailbox"}
-  rc_npc_ria_vance_6("Ria Vance")
-  rc_hall_port_7{"Spare wall port"}
-  rc_doorctl01_8[["Door controller"]]
-  rc_door_log_9{"Reader log"}
+  rc_guest_pc_4{"Guest PC"}
+  rc_npc_ria_vance_5("Ria Vance")
+  rc_hall_port_6{"Spare wall port"}
+  rc_doorctl01_7[["Door controller"]]
+  rc_door_log_8{"Reader log"}
+  rc_av_dock_9{"AV dock"}
   rc_av_case_10[["AV equipment case"]]
   rc_av_dock_note_11{"Dock note"}
   rc_npc_dev_rao_12("Dev Rao")
@@ -534,11 +534,11 @@ A test floor for the personal-quest evidence reads (PERSONAL_QUESTS_PLAN.md, sli
   foyer --> rc_wifi_note_2
   foyer --> rc_guest_ap_3
   foyer --> rc_guest_pc_4
-  rc_guest_pc_4 --> rc_quayle_mailbox_5
-  foyer --> rc_npc_ria_vance_6
-  hall --> rc_hall_port_7
-  hall --> rc_doorctl01_8
-  rc_doorctl01_8 --> rc_door_log_9
+  foyer --> rc_npc_ria_vance_5
+  hall --> rc_hall_port_6
+  hall --> rc_doorctl01_7
+  rc_doorctl01_7 --> rc_door_log_8
+  hall --> rc_av_dock_9
   hall --> rc_av_case_10
   rc_av_case_10 --> rc_av_dock_note_11
   hall --> rc_npc_dev_rao_12
@@ -556,9 +556,9 @@ A test floor for the personal-quest evidence reads (PERSONAL_QUESTS_PLAN.md, sli
   bar --> rc_npc_mr_oduya_24
 
   class foyer,hall,office,library,bar room
-  class rc_sign_foyer_1,rc_wifi_note_2,rc_guest_ap_3,rc_quayle_mailbox_5,rc_hall_port_7,rc_door_log_9,rc_av_dock_note_11,rc_forum_log_14,rc_siobhan_phone_16,rc_portal_note_18,rc_lectern_laptop_19,rc_wrona_tablet_21 item
-  class rc_guest_pc_4,rc_doorctl01_8,rc_av_case_10,rc_forum_pc_13,rc_portal_pc_17,rc_wrona_case_20 container
-  class rc_npc_ria_vance_6,rc_npc_dev_rao_12,rc_npc_siobhan_hart_15,rc_npc_portal_admin_22,rc_npc_sec_quayle_23,rc_npc_mr_oduya_24 npc
+  class rc_sign_foyer_1,rc_wifi_note_2,rc_guest_ap_3,rc_guest_pc_4,rc_hall_port_6,rc_door_log_8,rc_av_dock_9,rc_av_dock_note_11,rc_forum_log_14,rc_siobhan_phone_16,rc_portal_note_18,rc_lectern_laptop_19,rc_wrona_tablet_21 item
+  class rc_npc_ria_vance_5,rc_npc_dev_rao_12,rc_npc_siobhan_hart_15,rc_npc_portal_admin_22,rc_npc_sec_quayle_23,rc_npc_mr_oduya_24 npc
+  class rc_doorctl01_7,rc_av_case_10,rc_forum_pc_13,rc_portal_pc_17,rc_wrona_case_20 container
   class node_start start`
     };
     const rendered = {};

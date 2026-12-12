@@ -12,6 +12,8 @@ module BreakEscape
 
     SCENARIO_PATH = File.expand_path('../../../scenarios/test_pq_network/scenario.json.erb', __dir__)
     DROP_BOX = NetworkModelScenario::DROP_BOX
+    LOGGER = { 'id' => 'kit_logger', 'type' => 'usb', 'sprite' => 'keylogger_flat', 'name' => 'Hardware keylogger',
+               'takeable' => true }.freeze
     OPEN = %w[foyer hall office library bar].freeze
 
     def scenario
@@ -23,7 +25,7 @@ module BreakEscape
         mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user), scenario: scenario,
         player_state: { 'currentRoom' => 'hall', 'unlockedRooms' => OPEN.dup,
                         'encounteredNPCs' => %w[quayle siobhan facilities ria member],
-                        'inventory' => [DROP_BOX.dup] }.merge(player_state)
+                        'inventory' => [DROP_BOX.dup, LOGGER.dup] }.merge(player_state)
       )
     end
 
@@ -60,6 +62,7 @@ module BreakEscape
       assert_equal %w[guest_wifi members_lan office_lan], data['networks'].keys.sort
       assert_equal [], fresh.logs_read
       assert_includes data['startItemsInInventory'].map { |i| i['id'] }, 'kit_dropbox'
+      assert_includes data['startItemsInInventory'].map { |i| i['id'] }, 'kit_logger'
     end
 
     # ---- the hall jack ----
@@ -91,6 +94,51 @@ module BreakEscape
       status, body = rows_for('door_log', foothold: 'hall_port')
       assert_equal 200, status, body.inspect
       assert body['rows'].is_a?(Array) || body.key?('rows')
+    end
+
+    # ---- the AV dock keylogger plant ----
+
+    test 'planting the keylogger on the AV dock records a capture; a client-forged device records nothing' do
+      build
+      refute fresh.quest_evidence_met?('capture', 'av_dock')
+      post game_path('inventory'), params: { action_type: 'remove', item: { id: 'kit_logger' }, used_on: 'av_case' }, as: :json
+      refute fresh.quest_evidence_met?('capture', 'av_dock'), 'a plant on an object that does not take it records nothing'
+      post game_path('inventory'), params: { action_type: 'remove', item: { id: 'kit_logger' }, used_on: 'av_dock' }, as: :json
+      assert_response :success, response.body
+      assert_equal [{ 'item' => 'kit_logger', 'on' => 'av_dock' }], fresh.player_state['plantedItems']
+      assert fresh.quest_evidence_met?('capture', 'av_dock')
+    end
+
+    # ---- the guest PC mailbox ----
+
+    test 'the guest PC is a mail terminal and Quayle mailbox stays out of the bootstrap until the desk resets his password' do
+      build
+      assert_equal 'mail_terminal', fresh.scenario_data.dig('rooms', 'foyer', 'objects').find { |o| o['id'] == 'guest_pc' }['type']
+      get game_path('scenario'), as: :json
+      assert_equal %w[g_welcome], response.parsed_body.dig('social', 'mailClient', 'seededMessages').map { |m| m['id'] }
+      refute_includes response.body, 'Your password has been reset'
+      get game_path('found_mail'), as: :json
+      assert_equal [], response.parsed_body['messages']
+      post game_path('helpdesk/request'), params: { desk_id: 'lodge_desk', username: 'quayle', what: 'password',
+                                                  answers: { staff_no: '1', manager: 'Nobody' } }, as: :json
+      get game_path('found_mail'), as: :json
+      assert_equal [], response.parsed_body['messages'], 'a refused request opens nothing'
+      post game_path('helpdesk/request'), params: { desk_id: 'lodge_desk', username: 'quayle', what: 'password',
+                                                  answers: { staff_no: '40733', manager: 'Ms Hart' } }, as: :json
+      assert_equal({ 'acct_hquayle_mail' => true }, response.parsed_body['globals'])
+      assert_equal true, fresh.global_variable_value('acct_hquayle_mail')
+      get game_path('found_mail'), as: :json
+      assert_equal %w[q_reset q_talk], response.parsed_body['messages'].map { |m| m['id'] }.sort
+    end
+
+    test 'a reset for another account opens no mailbox and adds no globals key to its answer' do
+      build
+      post game_path('helpdesk/request'), params: { desk_id: 'lodge_desk', username: 'siobhan', what: 'password',
+                                                  answers: { staff_no: '40111', manager: 'Ms Wrona' } }, as: :json
+      assert_equal true, response.parsed_body['granted'], response.body
+      refute response.parsed_body.key?('globals')
+      get game_path('found_mail'), as: :json
+      assert_equal [], response.parsed_body['messages']
     end
 
     # ---- logsRead ----
@@ -147,7 +195,7 @@ module BreakEscape
     test 'logsRead is server-only: never in the bootstrap, a sync body or an answer' do
       build
       fresh.record_log_read!('door_controller')
-      get game_path('bootstrap'), as: :json
+      get game_path('scenario'), as: :json
       refute_includes response.body, 'logsRead'
       put game_path('sync_state'), params: { logsRead: %w[forum_signins] }, as: :json
       assert_equal ['door_controller'], fresh.logs_read, 'a client body cannot write it'

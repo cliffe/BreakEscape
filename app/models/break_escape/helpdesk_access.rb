@@ -278,6 +278,7 @@ module BreakEscape
           login_failures.delete(k)
           login_lockouts.delete(k)
         end
+        write_reset_mail_globals!(npc_id)
         body = helpdesk_grant_body(npc, what, desk_id)
         drop_pending_second_steps!(npc_id)
       else
@@ -308,10 +309,37 @@ module BreakEscape
     def helpdesk_grant_body(npc, what, desk_id)
       ids = { npcId: npc['id'].to_s, deskId: desk_id.to_s }
       if what == 'password'
-        { granted: true, what: 'password', password: npc['creds']['resetPassword'], lockoutPcIds: lockout_pcs_for_client }.merge(ids)
+        body = { granted: true, what: 'password', password: npc['creds']['resetPassword'], lockoutPcIds: lockout_pcs_for_client }.merge(ids)
+        mail = reset_mail_globals(npc['id'])
+        body[:globals] = mail unless mail.empty?
+        body
       else
         { granted: true, what: 'mfa' }.merge(ids)
       end
+    end
+
+    # Found mailboxes a password reset opens (personal quests slice 2): a mailClient account with
+    # `unlockedByReset: <npc id>` and an `unlockedBy` global is the mailbox the desk mails the reset to.
+    # { global name => true } for the NPC, from the authored scenario only.
+    def reset_mail_globals(npc_id)
+      accounts = scenario_data.dig('social', 'mailClient', 'accounts')
+      Array(accounts).each_with_object({}) do |acct, out|
+        next unless acct.is_a?(Hash) && acct['unlockedByReset'] == npc_id.to_s
+        next unless acct['unlockedBy'].is_a?(String) && !acct['unlockedBy'].empty?
+
+        out[acct['unlockedBy']] = true
+      end
+    end
+
+    # Writes those globals on the server's own copy, so the found mailbox is served by GET /found_mail.
+    # The caller saves.
+    def write_reset_mail_globals!(npc_id)
+      mail = reset_mail_globals(npc_id)
+      return if mail.empty?
+
+      globals = (player_state['globalVariables'] ||= {})
+      mail.each_key { |name| globals[name] = true }
+      record_server_global_writes(mail.keys)
     end
 
     def log_helpdesk_request(desk_id, typed, what, result)
