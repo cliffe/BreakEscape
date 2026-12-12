@@ -59,7 +59,7 @@ module BreakEscape
     # The scenario's roleSets read once: everything the rules need, no per-deal work.
     # `extra_open` is the set of cell ids the validator's own opening walk (DL8's opening_facts) can reach, fed into R4.
     Model = Struct.new(:ded, :rs, :rules, :members, :slots, :cells, :quest_only, :general, :range, :proven, :gate, :gates,
-                       :extra_open, keyword_init: true)
+                       :extra_open, :pool, keyword_init: true)
 
     module_function
 
@@ -85,7 +85,9 @@ module BreakEscape
       slots = Array(rs['slotOrder']) if rs['slotOrder'].is_a?(Array)
       quest_only = members.to_h { |m| [m, Array((rs['questOnly'] || {})[m]).map(&:to_s)] }
       general = members.to_h { |m| [m, slots - quest_only[m]] }
-      Model.new(ded: ded, rs: rs, rules: rules, members: members, slots: slots, cells: cells, quest_only: quest_only,
+      # Who may be dealt guilty: `roleSets.rules.cultistPool` (ids that are suspects), else every suspect.
+      pool = rules['cultistPool'].is_a?(Array) ? members & rules['cultistPool'] : members
+      Model.new(ded: ded, rs: rs, rules: rules, members: members, pool: pool, slots: slots, cells: cells, quest_only: quest_only,
                 general: general, range: range_of(ded['cultists']), proven: range_of(rules['maxRangeProven']),
                 gate: ded['gate'], gates: ded['gates'].is_a?(Hash) ? ded['gates'] : {})
     end
@@ -110,8 +112,8 @@ module BreakEscape
       unless want[0] >= proven[0] && want[1] <= proven[1]
         raise RangeRefused, "range #{want.join('..')} is outside maxRangeProven #{proven.join('..')}"
       end
-      if want[1] > model.members.size
-        raise RangeRefused, "range #{want.join('..')} exceeds the #{model.members.size} suspects"
+      if want[1] > model.pool.size
+        raise RangeRefused, "range #{want.join('..')} exceeds the #{model.pool.size} suspects who can be dealt guilty"
       end
 
       want
@@ -139,7 +141,7 @@ module BreakEscape
       r = resolve_range(m, range)
       rng = Random.new(seed)
       k = r[0] + rng.rand(r[1] - r[0] + 1)
-      guilty = sample_n(rng, m.members, k).sort_by { |g| m.members.index(g) }
+      guilty = sample_n(rng, m.pool, k).sort_by { |g| m.members.index(g) }
       marks = {}
       guilty.each { |g| marks[g] = pick(rng, mark_options(m, g)) }
       counts = herring_counts(m, k)
@@ -234,7 +236,7 @@ module BreakEscape
       r = resolve_range(m, range)
       count = 0
       (r[0]..r[1]).each do |k|
-        m.members.combination(k).each do |guilty|
+        m.pool.combination(k).each do |guilty|
           per_cultist = guilty.map { |g| mark_options(m, g) }
           product(per_cultist).each do |cultist_marks|
             innocents = m.members - guilty
@@ -482,8 +484,11 @@ module BreakEscape
       end
       f << fail_('range', 'gate must be a whole number from 0') unless m.gate.is_a?(Integer) && m.gate >= 0
       f << fail_('range', 'roleSets.cells is empty or the suspect pool is empty') if m.members.empty? || m.slots.empty?
-      if m.proven && m.proven[1] > m.members.size
-        f << fail_('range', "maxRangeProven #{m.proven.join('..')} exceeds the #{m.members.size} suspects")
+      if m.proven && m.proven[1] > m.pool.size
+        f << fail_('range', "maxRangeProven #{m.proven.join('..')} exceeds the #{m.pool.size} suspects who can be dealt guilty")
+      end
+      if m.rules['cultistPool'].is_a?(Array) && (m.rules['cultistPool'] - m.members).any?
+        f << fail_('range', "cultistPool names #{(m.rules['cultistPool'] - m.members).join(', ')}, who are not suspects")
       end
       %w[marksPerCultist maxGeneralMarks herringMarks stepsPerMember].each do |k|
         v = m.rules[k]

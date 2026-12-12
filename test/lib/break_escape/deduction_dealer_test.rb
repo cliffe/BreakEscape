@@ -230,6 +230,17 @@ module BreakEscape
       assert_equal 2, D.clear_at(D.model(five))
     end
 
+    test 'rules.cultistPool narrows who can be dealt guilty; absent means every suspect' do
+      s = mutated { |rs, _d, _s| (rs['rules'] ||= {})['cultistPool'] = %w[ded_pq_nkem] }
+      guilty = (1..20).map { |seed| D.deal(s, seed: seed, range: { 'min' => 1, 'max' => 1 })['guilty'] }.uniq
+      assert_equal [%w[ded_pq_nkem]], guilty
+      assert_raises(D::RangeRefused) { D.deal(s, seed: 1, range: { 'min' => 2, 'max' => 2 }) }
+      open = (1..40).map { |seed| D.deal(base, seed: seed, range: { 'min' => 1, 'max' => 1 })['guilty'] }.flatten.uniq
+      assert_operator open.size, :>, 1
+      bad = mutated { |rs, _d, _s| (rs['rules'] ||= {})['cultistPool'] = %w[ded_pq_handler] }
+      assert_includes rules_failing(bad), 'range'
+    end
+
     test 'a range outside maxRangeProven is refused, never clamped' do
       s = base
       assert_raises(D::RangeRefused) { D.deal(s, seed: 1, range: { 'min' => 1, 'max' => 2 }) }

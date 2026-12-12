@@ -15,7 +15,7 @@ module BreakEscape
     # Both steps of each member quest, as server state
     READY = {
       VALE => { 'signedInPcs' => ['pq_laptop'], 'unlockedObjects' => ['pq_case'] },
-      ROSS => { 'globalVariables' => { 'pq_ross_talked' => true } },
+      ROSS => { 'globalVariables' => { 'pq_ross_talked' => true }, 'inventory' => [ITEM.call('pq_ross_key')] },
       NKEM => { 'logsRead' => ['pq_door_log'], 'unlockedObjects' => ['pq_tablet'] }
     }.freeze
 
@@ -176,10 +176,10 @@ module BreakEscape
     test 'handInCap: nil is no cap, 2 refuses the third member hand-in with the same body for both roles' do
       cap = ->(d, _s) { d['roleSets']['rules']['handInCap'] = 2 }
       states = READY.values.reduce({}) { |m, h| m.merge(h) { |_, a, b| a.is_a?(Array) ? a + b : a.merge(b) } }
-      items = %w[pq_slides pq_stick pq_trace].map { |i| ITEM.call(i) }
+      items = %w[pq_slides pq_stick pq_trace].map { |i| ITEM.call(i) } + states['inventory']
       game = game_for(extra: states.merge('inventory' => items), mutate: cap)
-      assert_response :ok if quest(game, ROSS)
-      quest(game, NKEM)
+      assert_nil quest(game, ROSS)['error']
+      assert_nil quest(game, NKEM)['error']
       body = quest(game, VALE)
       assert_equal 'cap', body['error']
       assert_equal 2, game.reload.player_state['deduction']['quests'].size
@@ -189,7 +189,7 @@ module BreakEscape
 
     test 'the seal needs the second innocent when the gate is 2' do
       states = READY.values.reduce({}) { |m, h| m.merge(h) { |_, a, b| a.is_a?(Array) ? a + b : a.merge(b) } }
-      items = %w[pq_slides pq_stick pq_trace].map { |i| ITEM.call(i) }
+      items = %w[pq_slides pq_stick pq_trace].map { |i| ITEM.call(i) } + states['inventory']
       game = game_for(extra: states.merge('inventory' => items), mutate: ->(d, _s) { d['gate'] = 2 })
       quest(game, ROSS)
       assert_equal 1, globals(game)['pq_gate_count']

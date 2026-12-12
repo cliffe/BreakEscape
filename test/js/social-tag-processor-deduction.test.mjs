@@ -46,7 +46,7 @@ copy('minigames/helpers/chat-helpers.js', 'chat-helpers.mjs',
 copy('minigames/person-chat/person-chat-pending-reply.js', 'pending-reply.mjs');
 
 const url = (n) => pathToFileURL(join(dir, n)).href;
-const { processGameActionTags } = await import(url('chat-helpers.mjs'));
+const { processGameActionTags, isVerdictTag } = await import(url('chat-helpers.mjs'));
 const { splitReplyTags, partitionSlowTags, tagAction } = await import(url('pending-reply.mjs'));
 
 const SCENARIO = { social: { intelFacts: { x: { label: 'The x fact' } } } };
@@ -66,7 +66,9 @@ function setup({ runtime = true, npcId = 'npc_a' } = {}) {
         grantFact: (...a) => { calls.push(['grantFact', ...a]); },
         recordVerdict: async (...a) => { calls.push(['recordVerdict:start', ...a]); await Promise.resolve(); calls.push(['recordVerdict:end']); },
         close: async (...a) => { calls.push(['close', ...a]); },
-        doFavour: (...a) => { calls.push(['doFavour', ...a]); }
+        doFavour: (...a) => { calls.push(['doFavour', ...a]); },
+        doQuest: async (...a) => { calls.push(['doQuest:start', ...a]); await Promise.resolve(); calls.push(['doQuest:end']); return rt.questAnswer; },
+        questAnswer: { ok: true }
     };
     globalThis.window = {
         gameScenario: SCENARIO,
@@ -262,4 +264,49 @@ test('bare #deduction_favour names options.npcId before the conversation NPC', a
     const { calls } = setup();
     await run(['deduction_favour'], { npcId: 'npc_b' });
     assert.deepEqual(calls, [['doFavour', 'npc_b']]);
+});
+
+// Personal quests (S4): #quest:<suspect> is awaited so the next ink line sees pq_<s>_handed / pq_<s>_revealed.
+test('#quest:<s> is awaited and calls doQuest with that suspect; a bare #quest names options.npcId', async () => {
+    const { calls } = setup();
+    const results = await run(['quest:s3']);
+    assert.deepEqual(calls.map(c => c[0]), ['doQuest:start', 'doQuest:end'], 'finished before run() resolved');
+    assert.deepEqual(calls[0], ['doQuest:start', 's3']);
+    assert.equal(results[0].success, true);
+    calls.length = 0;
+    await run(['quest'], { npcId: 'npc_b' });
+    assert.deepEqual(calls[0], ['doQuest:start', 'npc_b']);
+});
+
+test('a refused #quest reports failure without throwing; without the runtime it warns and does nothing', async () => {
+    const refused = setup();
+    window.deductionRuntime.questAnswer = { ok: false, error: 'steps' };
+    const results = await run(['quest:s3']);
+    assert.equal(results[0].success, false);
+    assert.match(results[0].message, /steps/);
+    assert.equal(refused.alerts.length, 0);
+    setup({ runtime: false });
+    const none = await run(['quest:s3']);
+    assert.notEqual(none[0].success, true);
+});
+
+test('isVerdictTag matches #quest: so the ink waits for the answer like a verdict', () => {
+    assert.equal(isVerdictTag('quest:ded_pq_ross'), true);
+    assert.equal(isVerdictTag('verdict:accuse:s'), true);
+    assert.equal(isVerdictTag('portrait:wary'), false);
+});
+
+test('quest_reveal emits quest_reveal:<npc> on a reload, and nothing while that NPC\'s chat is open', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    setup();
+    const seen = [];
+    window.eventDispatcher = { emit: (name, data) => seen.push([name, data.npc]) };
+    await applyActions([{ type: 'quest_reveal', npc: 'ded_pq_ross' }]);
+    await drain();
+    assert.deepEqual(seen, [['quest_reveal:ded_pq_ross', 'ded_pq_ross'], ['quest_reveal', 'ded_pq_ross']]);
+    seen.length = 0;
+    window.MinigameFramework = { currentMinigame: { npcId: 'ded_pq_ross' } };
+    await applyActions([{ type: 'quest_reveal', npc: 'ded_pq_ross' }]);
+    await drain();
+    assert.deepEqual(seen, [], 'the open chat is already on the reveal lines');
 });

@@ -895,13 +895,18 @@ export function applyActions(actions, options = {}) {
                 break;
             }
 
-            // Personal quests (S4): the server sends this only to the guilty hand-in. The reveal lines are
-            // the ink's own (it branches on pq_<npc>_revealed); this marks the moment so a later slice can
-            // force a chat on reload. action: { type: 'quest_reveal', npc }
-            case 'quest_reveal':
+            // Personal quests (S4): the server sends this only to the guilty hand-in. While the player's chat with
+            // that NPC is open the ink is already on its reveal lines, so nothing more is needed. Otherwise (a
+            // reload with the effect still pending) emit quest_reveal:<npc>, which the NPC's eventMappings point at
+            // its reveal knot, so the walk-out is never silent. action: { type: 'quest_reveal', npc }
+            case 'quest_reveal': {
                 if (typeof action.npc !== 'string' || !action.npc) { console.warn('[applyActions] quest_reveal: no npc'); break; }
+                const open = window.MinigameFramework?.currentMinigame;
+                if (open && open.npcId === action.npc) break;
+                window.eventDispatcher?.emit?.(`quest_reveal:${action.npc}`, { npc: action.npc });
                 window.eventDispatcher?.emit?.('quest_reveal', { npc: action.npc });
                 break;
+            }
 
             case 'doom_add':
                 // A client-run rise: the doom bar counts it, queues `POST doom/add` and the bar moves when the
