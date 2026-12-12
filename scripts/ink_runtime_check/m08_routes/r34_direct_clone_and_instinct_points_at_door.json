@@ -1,0 +1,24 @@
+{
+"steps": [
+{ "note": "R34 (blind m08 M1, m1): after the three interviews the clone is offered at once, without 'I'll need access', and its first reply still gives the access lines. An instinct accusation of Nightshade points at the door audit once it is held (and at the door's records before)." },
+{ "talk": "briefing" },
+{ "set": { "briefing_played": true } },
+{ "talk": "netherton", "picks": ["I'm ready"] },
+{ "talk": "vector", "picks": ["Where were you", "That's all"] },
+{ "talk": "phantom", "picks": ["Where were you", "We'll talk"] },
+{ "talk": "nightshade", "picks": ["Where were you", "We're done"] },
+{ "talk": "netherton", "picks": ["I have a name forming", "Too calm", "I'm ready"] },
+{ "said": ["The doors keep their own records"], "notSaid": ["already carrying the door audit"] },
+{ "talk": "phone", "picks": ["How do I get into the server room", "Nothing right now"] },
+{ "said": ["Pick the option about stepping up beside him"] },
+{ "talk": "netherton", "picks": ["Step up beside him", "Understood"] },
+{ "said": ["I am not handing my card to anyone tonight"] },
+{ "expect": { "netherton_card_cloned": true, "netherton_card_taken": true } },
+{ "read": "password_sticky_note" },
+{ "enter": "security_archives" },
+{ "read": "badge_audit_printout" },
+{ "set": { "suspect_theory": "" } },
+{ "talk": "netherton", "picks": ["I have a name forming", "Too calm", "I'm ready"] },
+{ "said": ["You are already carrying the door audit"] }
+]
+}
