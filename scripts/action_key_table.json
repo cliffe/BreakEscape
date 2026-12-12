@@ -22,7 +22,7 @@
     "lighting_dip":      { "required": [], "optional": ["level", "ms"] },
     "confirm_action":    { "required": ["text"], "optional": ["onConfirm", "confirmLabel", "cancelLabel", "closeX"] },
     "show_end_screen":   { "required": [], "optional": ["title", "outcome", "body", "buttonText"] },
-    "hint":              { "required": ["message"], "optional": ["title", "display"] },
+    "hint":              { "required": ["message"], "optional": ["title", "display", "tone"] },
     "grant_foothold":    { "required": ["pc"], "optional": ["needsSession", "path", "needsDropped", "needsHeld", "name"] },
     "start_patrol":      { "required": ["npc"], "optional": ["speed"] },
     "resume_patrol":     { "required": ["npc"], "optional": ["speed"] },

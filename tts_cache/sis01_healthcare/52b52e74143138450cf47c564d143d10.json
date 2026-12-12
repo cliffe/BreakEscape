@@ -1,13 +1,13 @@
 {
-  "key": "c5a755ebb079210941574920ebccf2dd",
+  "key": "52b52e74143138450cf47c564d143d10",
   "npc": "sarah_mitchell",
-  "text": "Same as I said. Ravi's in the IT office. Come back the moment anything changes.",
+  "text": "The VPN logs are on a terminal in the IT office. Start there.",
   "voice": "Kore",
   "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "sis01_healthcare",
   "source": "generate",
-  "generated": "2026-12-03",
-  "recorded_at": "2026-12-03T01:21:09Z"
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T14:59:54Z"
 }
