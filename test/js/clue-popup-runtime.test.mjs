@@ -67,7 +67,7 @@ test('a case without cluePopup has no card and covers nothing (its Noted toast s
 
 test('a cell card carries the suspect name and the cells of that suspect held now', () => {
     const { rt, g } = install(true, ['a1']);
-    assert.deepEqual(rt.clueCard('a1'), { kind: 'cell', fact: 'a1', suspect: 's1', name: 'Ngozi Okoro', npcId: 's1', total: 1 });
+    assert.deepEqual(rt.clueCard('a1'), { kind: 'cell', fact: 'a1', suspect: 's1', name: 'Ngozi Okoro', npcId: 's1', total: 1, of: 2 });
     g.se_intel_a2 = true;
     assert.equal(rt.clueCard('se_intel_a2').total, 2, 'prefixed id accepted; the count follows what is held');
     g.se_intel_b1 = true;
@@ -120,4 +120,19 @@ test('the board grantFact path shows no Noted toast for a covered clue, and stil
 test('lodge unchanged: eh_lodge does not opt in, so its "Noted" toast stays as it is', () => {
     const lodge = readFileSync(join(here, '../../scenarios/eh_lodge/scenario.json.erb'), 'utf8');
     assert.ok(!/cluePopup/.test(lodge));
+});
+
+test('the real grant path: social-intel grantFact writes the global, then emits intel_collected, so clueCard counts the clue just earned', async () => {
+    const { default: Dispatcher } = await import(dataUrl(read('systems/npc-events.js')));
+    const { rt } = install(true);
+    window.eventDispatcher = new Dispatcher();
+    const seen = [];
+    window.eventDispatcher.on('intel_collected', (ev) => { const d = ev?.data || ev; seen.push({ fact: d.fact, source: d.source, card: rt.clueCard(d.fact) }); });
+    rt.grantFact('a1');
+    rt.grantFact('a2');
+    rt.grantFact('hs');
+    assert.deepEqual(seen.map((x) => [x.fact, x.card?.kind, x.card?.total, x.card?.of]),
+        [['a1', 'cell', 1, 2], ['a2', 'cell', 2, 2], ['hs', 'hearsay', undefined, undefined]]);
+    rt.uninstall();
+    delete window.eventDispatcher;
 });

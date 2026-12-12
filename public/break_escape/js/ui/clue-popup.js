@@ -3,7 +3,8 @@
  *
  * When the player earns a clue in a deduction case that opts in (`social.deduction.cluePopup: true`), a card slides in
  * under the HUD: the NPC's headshot, the clue's short title and "N clues from <NPC>" (the clues of that NPC the player
- * holds now, from the runtime's `clueCard`). After a short hold it shrinks and flies into the casebook button, which
+ * holds now, from the runtime's `clueCard`), with a "total/of" count and one 2px pip per slot, filled up to the total. Several
+ * clues for one person that arrive while that person's card is still held merge into it and fill its pips. After a short hold it shrinks and flies into the casebook button, which
  * pulses; with no casebook button it flies to the inventory. Under reduced motion it fades in place and the button
  * still pulses. Several clues at once queue; each card waits for the one before. X sends the card away early.
  *
@@ -22,18 +23,26 @@ export const STEP_PX = 2;
 const CASEBOOK_ID = 'hud-casebook-button';
 const FALLBACK_ID = 'inventory-container';
 
-/** "1 clue from Ngozi Okoro", "3 clues from Ngozi Okoro". */
-export function countLine(total, name) {
-    return `${total} ${total === 1 ? 'clue' : 'clues'} from ${name}`;
+/** "1 clue from Ngozi Okoro", "3 clues from Ngozi Okoro"; with the public slot count: "2/4 clues from Ngozi Okoro". */
+export function countLine(total, name, of = null) {
+    const n = Number(of) > 0 ? `${total}/${of}` : `${total}`;
+    return `${n} ${total === 1 && !(Number(of) > 0) ? 'clue' : 'clues'} from ${name}`;
 }
+
+/** The pip count (the public slot count, at most 8) and how many are filled. */
+export function pipState(total, of) {
+    const n = Math.min(8, Math.max(0, Math.floor(Number(of) || 0)));
+    return { n, filled: Math.min(n, Math.max(0, Math.floor(Number(total) || 0))) };
+}
+
+const even = (n) => Math.round(n / STEP_PX) * STEP_PX;
 
 /** The whole-pixel flight: from a card rect to a target rect, even offsets so the path moves in steps of 2px. */
 export function flightPlan(card, target) {
-    const even = (n) => Math.round(n / STEP_PX) * STEP_PX;
     const dx = even((target.left + target.width / 2) - (card.left + card.width / 2));
     const dy = even((target.top + target.height / 2) - (card.top + card.height / 2));
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / STEP_PX));
-    return { dx, dy, steps, scale: 0.25 };
+    return { dx, dy, steps, scale: 0.25, w: card.width };
 }
 
 export function startCluePopup(doc = document, w = window, opts = {}) {
@@ -70,6 +79,18 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         return box;
     }
 
+    /** Write the count line and the pips; with `step`, a newly filled pip takes a short delay of its own so they fill one by one. */
+    function paint(el, info, step, count = el.querySelector('.clue-popup-count'), pips = el.querySelector('.clue-popup-pips')) {
+        count.textContent = countLine(Number(info.total), info.name, info.of);
+        const { n, filled } = pipState(info.total, info.of);
+        while (pips.children.length < n) { const p = doc.createElement('span'); p.className = 'clue-popup-pip'; pips.appendChild(p); }
+        let fresh = 0;
+        Array.from(pips.children).forEach((p, i) => {
+            const on = i < filled;
+            if (on && !p.classList.contains('on')) { p.style.transitionDelay = step ? `${(fresh++) * 100}ms` : '0ms'; p.classList.add('on'); }
+        });
+    }
+
     function build(info) {
         const el = doc.createElement('div');
         el.className = 'clue-popup-card';
@@ -90,8 +111,12 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         if (info.kind === 'cell' && Number(info.total) > 0) {
             const count = doc.createElement('div');
             count.className = 'clue-popup-count';
-            count.textContent = countLine(Number(info.total), info.name);
             text.appendChild(count);
+            const pips = doc.createElement('div');
+            pips.className = 'clue-popup-pips';
+            pips.setAttribute('aria-hidden', 'true');
+            text.appendChild(pips);
+            paint(el, info, false, count, pips);
         } else if (info.name) {
             const who = doc.createElement('div');
             who.className = 'clue-popup-count';
@@ -100,9 +125,10 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         }
         const x = doc.createElement('button');
         x.type = 'button';
-        x.className = 'clue-popup-x';
+        x.className = 'minigame-close-button clue-popup-x';
         x.setAttribute('aria-label', 'Close');
         x.textContent = 'X';
+        x.dataset.pixelX = 'shared';
         x.addEventListener('click', (e) => { e.stopPropagation(); depart(); });
         el.appendChild(frame);
         el.appendChild(text);
@@ -128,10 +154,14 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         timers.set(() => t.classList.remove('clue-pulse'), PULSE_MS);
     }
 
+    /** The HUD lanes place the layer (the notify lane's first member): ask for a pass when a card comes or goes. */
+    const relayout = () => { try { w.__hudLanesStarted?.relayout?.(); } catch (e) { /* no lanes */ } };
+
     function finish() {
         const c = current;
         current = null;
         if (c?.el?.parentNode) c.el.parentNode.removeChild(c.el);
+        relayout();
         next();
     }
 
@@ -147,12 +177,25 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
             timers.set(() => { pulse(target); finish(); }, opts.fadeMs ?? FADE_MS);
             return;
         }
-        const plan = flightPlan(c.el.getBoundingClientRect(), target.getBoundingClientRect());
-        c.plan = plan;
+        // Drop the slide-in before measuring, so pressing X mid-slide does not read a moving rect
         c.el.classList.add('clue-popup-fly');
-        c.el.style.transition = `transform ${flight}ms steps(${plan.steps}, end), opacity ${flight}ms steps(4, end)`;
-        c.el.style.transform = `translate(${plan.dx}px, ${plan.dy}px) scale(${plan.scale})`;
-        c.el.style.opacity = '0.2';
+        const from = c.el.getBoundingClientRect();
+        const plan = flightPlan(from, target.getBoundingClientRect());
+        c.plan = plan;
+        // Whole-pixel flight: a few stepped frames on the timers, x, y and the card's width all on even pixels
+        const frames = Math.max(1, Math.min(plan.steps, Math.round(flight / 50)));
+        const wpx = Number(plan.w) > 0 ? plan.w : 0;
+        for (let i = 1; i <= frames; i++) {
+            timers.set(() => {
+                const p = i / frames;
+                const x = i === frames ? plan.dx : even(plan.dx * p);
+                const y = i === frames ? plan.dy : even(plan.dy * p);
+                let sc = 1 - (1 - plan.scale) * p;
+                if (i < frames && wpx > 0) sc = Math.max(plan.scale, even(wpx * sc) / wpx);
+                c.el.style.transform = `translate(${x}px, ${y}px) scale(${i === frames ? plan.scale : sc})`;
+                c.el.style.opacity = i >= frames - 1 ? '0.2' : '1';
+            }, Math.round((flight * i) / frames));
+        }
         timers.set(() => { pulse(target); finish(); }, flight);
     }
 
@@ -161,13 +204,30 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         const info = queue.shift();
         const el = build(info);
         layer().appendChild(el);
-        current = { el, leaving: false, holdTimer: null };
+        relayout();
+        current = { el, info, leaving: false, holdTimer: null };
         current.holdTimer = timers.set(depart, hold);
     }
 
     /** Queue one card. */
     function show(info) {
         if (!info) return false;
+        // The same person's cards merge: into the card on screen while it is held, else into one waiting
+        const same = (a, b) => a && b && a.kind === 'cell' && b.kind === 'cell' && a.suspect === b.suspect;
+        if (current && !current.leaving && same(current.info, info)) {
+            current.info = { ...current.info, ...info, total: Math.max(Number(current.info.total) || 0, Number(info.total) || 0) };
+            current.el.querySelector('.clue-popup-title').textContent = info.title || '';
+            paint(current.el, current.info, true);
+            if (current.holdTimer) timers.clear(current.holdTimer);
+            current.holdTimer = timers.set(depart, hold);
+            return true;
+        }
+        const waiting = queue.find((q) => same(q, info));
+        if (waiting) {
+            waiting.total = Math.max(Number(waiting.total) || 0, Number(info.total) || 0);
+            waiting.title = info.title;
+            return true;
+        }
         queue.push(info);
         next();
         return true;

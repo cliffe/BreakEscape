@@ -796,7 +796,7 @@ export function installDeductionRuntime({
 
     /**
      * The clue popup's card for a fact (ui/clue-popup.js), or null. Only a case with `cluePopup: true` has one. A cell gives
-     * { kind: 'cell', suspect, name, npcId, total }, `total` being the cells of that suspect the player holds now (never a
+     * { kind: 'cell', suspect, name, npcId, total, of }, `total` being the cells of that suspect the player holds now (never a
      * count of unseen ones). A hearsay item gives { kind: 'hearsay', suspect, name, npcId } with no total. Reads held state only.
      */
     function clueCard(factId) {
@@ -805,7 +805,9 @@ export function installDeductionRuntime({
         const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.clue && c.fact === bare);
         if (cell) {
             const total = heldCells().filter((c) => c.suspect === cell.suspect).length;
-            return { kind: 'cell', fact: bare, suspect: cell.suspect, name: nameOf(cell.suspect), npcId: personNpcId(cell.suspect), total };
+            // `of`: the public slot count (the same for every suspect and every role), never a count of unseen cells
+            const of = Array.isArray(deduction.slots) && deduction.slots.length > 0 ? deduction.slots.length : null;
+            return { kind: 'cell', fact: bare, suspect: cell.suspect, name: nameOf(cell.suspect), npcId: personNpcId(cell.suspect), total, of };
         }
         const hs = D.hearsayOf(deduction, intelFacts()).find((h) => h.fact === bare);
         if (hs) return { kind: 'hearsay', fact: bare, suspect: hs.suspect, name: nameOf(hs.suspect), npcId: personNpcId(hs.suspect) };

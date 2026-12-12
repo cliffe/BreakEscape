@@ -428,3 +428,12 @@ test('6a: a runtime with no cluePopupCovers (every case that has not opted in) t
     applyActions([{ type: 'grant_fact', fact: 'solo' }]);
     assert.deepEqual(toasts.map(t => [t.title, t.msg]), [['Noted', 'L:solo']]);
 });
+
+test('6a: the facts a claim answer grants (source deduction_claim) toast nothing when the popup covers them', () => {
+    reset();
+    window.deductionRuntime.cluePopupCovers = () => true;
+    applyActions([{ type: 'grant_fact', fact: 'x1' }], { source: 'deduction_claim' });
+    applyActions([{ type: 'grant_fact', fact: 'x2' }], { source: 'deduction_claim' });
+    assert.equal(window.__grants.length, 2, 'both facts are granted');
+    assert.deepEqual(toasts, []);
+});

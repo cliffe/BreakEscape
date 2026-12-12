@@ -39,9 +39,12 @@ function clock() {
 }
 
 const CARDS = {
-    a1: { kind: 'cell', suspect: 's1', name: 'Ngozi Okoro', npcId: 'n1', total: 1 },
-    a2: { kind: 'cell', suspect: 's1', name: 'Ngozi Okoro', npcId: 'n1', total: 2 },
-    b1: { kind: 'cell', suspect: 's2', name: 'Erik Lindqvist', npcId: 'n2', total: 1 },
+    a1: { kind: 'cell', suspect: 's1', name: 'Ngozi Okoro', npcId: 'n1', total: 1, of: 4 },
+    a2: { kind: 'cell', suspect: 's1', name: 'Ngozi Okoro', npcId: 'n1', total: 2, of: 4 },
+    a3: { kind: 'cell', suspect: 's1', name: 'Ngozi Okoro', npcId: 'n1', total: 3, of: 4 },
+    a4: { kind: 'cell', suspect: 's1', name: 'Ngozi Okoro', npcId: 'n1', total: 4, of: 4 },
+    b1: { kind: 'cell', suspect: 's2', name: 'Erik Lindqvist', npcId: 'n2', total: 1, of: 4 },
+    c1: { kind: 'cell', suspect: 's3', name: 'Tomas Reyes', npcId: 'n3', total: 1, of: 4 },
     h1: { kind: 'hearsay', suspect: 's2', name: 'Erik Lindqvist', npcId: 'n2' }
 };
 
@@ -71,6 +74,7 @@ function setup({ reduced = false, casebook = true, optedIn = true, cards = CARDS
 test('the count line is singular for one clue and plural after', () => {
     assert.equal(countLine(1, 'Ngozi Okoro'), '1 clue from Ngozi Okoro');
     assert.equal(countLine(3, 'Ngozi Okoro'), '3 clues from Ngozi Okoro');
+    assert.equal(countLine(2, 'Ngozi Okoro', 4), '2/4 clues from Ngozi Okoro');
 });
 
 test('one clue: a card with the headshot box, the clue title and "N clues from <NPC>"', () => {
@@ -81,16 +85,59 @@ test('one clue: a card with the headshot box, the clue title and "N clues from <
     assert.ok(card.querySelector('.clue-popup-head'));
     assert.equal(card.querySelector('.clue-popup-kind').textContent, 'NEW CLUE');
     assert.equal(card.querySelector('.clue-popup-title').textContent, 'Okoro: personal phone');
-    assert.equal(card.querySelector('.clue-popup-count').textContent, '2 clues from Ngozi Okoro');
+    assert.equal(card.querySelector('.clue-popup-count').textContent, '2/4 clues from Ngozi Okoro');
+    const pips = [...card.querySelectorAll('.clue-popup-pip')];
+    assert.equal(pips.length, 4);
+    assert.deepEqual(pips.map((p) => p.classList.contains('on')), [true, true, false, false]);
     assert.equal(card.querySelector('.clue-popup-x').textContent, 'X');
 });
 
-test('the total is what the runtime reports at the time; the popup shows no total of unseen clues', () => {
+test('the denominator is the public slot count, the same for every suspect; no unseen-clue wording', () => {
     const s = setup();
     s.emit('a1');
-    const text = s.cardsNow()[0].textContent;
-    assert.ok(!/\d\s*\/\s*\d/.test(text), 'no "n/m" denominator');
-    assert.ok(!/unseen|more|left|remaining/i.test(text));
+    const first = s.cardsNow()[0].querySelector('.clue-popup-count').textContent;
+    s.clk.advance(HOLD_MS + FLIGHT_MS + 1);
+    assert.match(first, /^1\/4 clues from Ngozi Okoro$/);
+    s.emit('b1');
+    assert.match(s.cardsNow()[0].querySelector('.clue-popup-count').textContent, /^1\/4 clues from Erik Lindqvist$/);
+    assert.ok(!/unseen|more|left|remaining/i.test(s.cardsNow()[0].textContent));
+});
+
+test('a hand-in of four cells for one suspect is one card whose pips fill, then one flight', () => {
+    const s = setup();
+    s.emit('a1', 'One'); s.emit('a2', 'Two'); s.emit('a3', 'Three'); s.emit('a4', 'Four');
+    assert.equal(s.api.pending(), 1);
+    const [card] = s.cardsNow();
+    assert.equal(card.querySelector('.clue-popup-count').textContent, '4/4 clues from Ngozi Okoro');
+    assert.equal(card.querySelectorAll('.clue-popup-pip.on').length, 4);
+    assert.equal(card.querySelector('.clue-popup-title').textContent, 'Four');
+    // a later pip takes a later step of its own
+    const delays = [...card.querySelectorAll('.clue-popup-pip')].map((p) => p.style.transitionDelay);
+    assert.deepEqual(delays, ['0ms', '0ms', '0ms', '0ms']);
+    s.clk.advance(HOLD_MS + 1);
+    assert.ok(card.classList.contains('clue-popup-fly'));
+    s.clk.advance(FLIGHT_MS);
+    assert.equal(s.cardsNow().length, 0);
+});
+
+test('a merge restarts the hold, and a merged card fills its new pips one by one', () => {
+    const s = setup();
+    s.emit('a1');
+    s.clk.advance(HOLD_MS - 100);
+    s.emit('a3');
+    const card = s.cardsNow()[0];
+    const delays = [...card.querySelectorAll('.clue-popup-pip.on')].map((p) => p.style.transitionDelay);
+    assert.deepEqual(delays, ['0ms', '0ms', '100ms']);
+    s.clk.advance(200);
+    assert.ok(!card.classList.contains('clue-popup-fly'), 'the hold started again');
+    s.clk.advance(HOLD_MS);
+    assert.ok(card.classList.contains('clue-popup-fly'));
+});
+
+test('a clue for someone else queues, and a clue for a person already waiting merges into that card', () => {
+    const s = setup();
+    s.emit('a1'); s.emit('b1'); s.emit('b1');
+    assert.equal(s.api.pending(), 2);
 });
 
 test('a hearsay card says HEARD, adds no count line and no "clues from"', () => {
@@ -114,7 +161,7 @@ test('no card for a case that has not opted in (the runtime returns no card), fo
 
 test('three clues at once queue: one card at a time, in order, each after the previous flight', () => {
     const s = setup();
-    s.emit('a1', 'First'); s.emit('b1', 'Second'); s.emit('a2', 'Third');
+    s.emit('a1', 'First'); s.emit('b1', 'Second'); s.emit('c1', 'Third');
     assert.equal(s.api.pending(), 3);
     const titles = [];
     for (let i = 0; i < 3; i++) {
@@ -135,13 +182,17 @@ test('a card holds, then flies into the casebook button on whole even pixels, sh
     assert.ok(!card.classList.contains('clue-popup-fly'), 'still holding');
     s.clk.advance(2);
     assert.ok(card.classList.contains('clue-popup-fly'));
+    // mid-flight frames are on whole even pixels in both axes
+    s.clk.advance(FLIGHT_MS / 2);
+    const mid = card.style.transform.match(/translate\((-?\d+)px, (-?\d+)px\)/);
+    assert.ok(mid, card.style.transform);
+    assert.ok(Number(mid[1]) % 2 === 0 && Number(mid[2]) % 2 === 0);
+    s.clk.advance(FLIGHT_MS / 2 - 1);
     const m = card.style.transform.match(/translate\((-?\d+)px, (-?\d+)px\) scale\(0.25\)/);
     assert.ok(m, card.style.transform);
     // card centre (770,120), button centre (920,30)
     assert.equal(Number(m[1]), 150); assert.equal(Number(m[2]), -90);
     assert.ok(Number(m[1]) % 2 === 0 && Number(m[2]) % 2 === 0);
-    assert.match(card.style.transition, /steps\(\d+, end\)/);
-    s.clk.advance(FLIGHT_MS);
     assert.ok(s.d.getElementById('hud-casebook-button').classList.contains('clue-pulse'));
     assert.equal(s.cardsNow().length, 0);
 });
@@ -183,6 +234,27 @@ test('X sends the card away early, and it still flies; the next card follows', (
     assert.ok(card.classList.contains('clue-popup-fly'));
     s.clk.advance(FLIGHT_MS);
     assert.equal(s.cardsNow()[0].querySelector('.clue-popup-title').textContent, 'Two');
+});
+
+test('X pressed during the slide-in drops the slide first, then measures the card', () => {
+    const s = setup();
+    s.emit('a1');
+    const card = s.cardsNow()[0];
+    let classAtMeasure = null;
+    const rect = card.getBoundingClientRect;
+    card.getBoundingClientRect = () => { classAtMeasure = card.classList.contains('clue-popup-fly'); return rect(); };
+    card.querySelector('.clue-popup-x').click();
+    assert.equal(classAtMeasure, true);
+});
+
+test('the X is the shared pixel X and the layer is placed by the HUD lanes (zoom list, card body not clickable)', () => {
+    const s = setup();
+    s.emit('a1');
+    assert.ok(s.cardsNow()[0].querySelector('.clue-popup-x').classList.contains('minigame-close-button'));
+    const css = readFileSync(join(js, '../css/hud.css'), 'utf8');
+    assert.match(css.slice(0, css.indexOf('{')), /#clue-popup-layer/);
+    const block = css.slice(css.indexOf('The clue achievement popup'));
+    assert.match(block.slice(block.indexOf('.clue-popup-card {'), block.indexOf('}', block.indexOf('.clue-popup-card {'))), /pointer-events: none/);
 });
 
 test('text is set with textContent only: markup in a title or a name stays text', () => {

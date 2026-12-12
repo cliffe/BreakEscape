@@ -54,6 +54,7 @@
     "se_intel_b_morgan_device": false,
     "se_intel_b_okoro_grievance": false,
     "se_intel_b_lindqvist_grievance": false,
+    "se_intel_b_hs_tomas_morgan": false,
     "se_intel_b_haddad_grievance": false,
     "se_intel_b_morgan_grievance": false,
     "deduction_closed": false,
@@ -144,7 +145,7 @@
       "id": "t_cb_clue_kitchen",
       "on": "item_picked_up:notes",
       "where": { "itemId": "cb_clue_kitchen" },
-      "actions": [ { "type": "grant_fact", "fact": "b_lindqvist_grievance" } ]
+      "actions": [ { "type": "grant_fact", "fact": "b_lindqvist_grievance" }, { "type": "grant_fact", "fact": "b_hs_tomas_morgan" } ]
     },
     {
       "id": "t_b_badge_log",
@@ -739,6 +740,18 @@
               "place": "the HR summary in the cabinet"
             }
           ]
+        }
+      },
+      "b_hs_tomas_morgan": {
+        "text": "Tomás says Gwen Morgan has a phone on the staff network.",
+        "label": "Tomás says: Morgan has a phone on the network",
+        "subject": "ded_b_morgan",
+        "source": "ded_b_tomas",
+        "hearsay": {
+          "suspect": "ded_b_morgan",
+          "clue": "personal_device",
+          "slot": "device",
+          "source": "ded_b_tomas"
         }
       },
       "b_lindqvist_grievance": {
