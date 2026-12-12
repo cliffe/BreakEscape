@@ -303,7 +303,7 @@
             "flags": [],
             "whyFine": {
               "enable_content_prompt": "It's a Word file, which is normal for a CV, and it asks you to switch nothing on.",
-              "senderTrust": "Candidates apply from personal email, so a mailgrove.example address is normal here, but anyone can set one up in a minute, so the domain tells you nothing either way; what matters is what the message asks you to do.",
+              "senderTrust": "Candidates apply from personal email, so a mailgrove.example address is normal here.",
               "default": "A named job, your name, a CV that's really attached, and nothing to switch on."
             }
           }
@@ -432,7 +432,7 @@
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "senderTrust": "Candidates write from personal email, so a mailgrove.example address is normal here, but anyone can set one up in a minute, so the domain tells you nothing either way; what matters is what the message asks you to do.",
+              "senderTrust": "Candidates write from personal email, so a mailgrove.example address is normal here.",
               "default": "A candidate, by name, about a job they applied for, asking for nothing."
             }
           }
@@ -630,7 +630,7 @@
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "senderTrust": "Candidates write from personal email, so a hastypost.example address is normal here, but anyone can set one up in a minute, so the domain tells you nothing either way; what matters is what the message asks you to do.",
+              "senderTrust": "Candidates write from personal email, so a hastypost.example address is normal here.",
               "default": "A candidate, by name, about an interview you held, asking for nothing."
             }
           }
