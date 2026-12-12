@@ -292,10 +292,17 @@ module BreakEscape
       (deal['marks'][member] || []).include?(slot) ? :mark : :clean
     end
 
+    # Clean cells that clear a member: the data's `clearAt`, else the count at which no profile can still be met (every
+    # mark pair needs marksPerCultist marks, so slots - marksPerCultist + 1 clean cells close it). `check_thresholds`
+    # proves whatever is in use against the real evaluator.
+    def clear_at(model)
+      model.rules['clearAt'] || (model.slots.size - model.rules['marksPerCultist'].to_i + 1)
+    end
+
     # { member => [circle?, cleared?, marks, clean] } over the revealed slots per member.
     def rows(model, deal, revealed)
       circle_at = model.rules['circleAt'] || model.rules['marksPerCultist']
-      clear_at = model.rules['clearAt'] || 3
+      clear_at = clear_at(model)
       model.members.to_h do |mem|
         shown = revealed.fetch(mem, [])
         marks = shown.count { |s| cell_state(deal, mem, s) == :mark }
@@ -422,6 +429,7 @@ module BreakEscape
       f.concat(r3(m))
       f.concat(required_lists(m))
       f.concat(r6(m))
+      f.concat(check_thresholds(scenario, m))
       f.concat(r7(m, scenario))
       f.concat(r8_static(scenario, m))
       f.concat(r9_static(m))
@@ -467,9 +475,35 @@ module BreakEscape
         v = m.rules[k]
         f << fail_('range', "roleSets.rules.#{k} must be a whole number from 0") unless v.is_a?(Integer) && v >= 0
       end
+      %w[marksPerCultist herringMarks].each do |k|
+        v = m.rules[k]
+        f << fail_('range', "roleSets.rules.#{k} must be at least 1") if v.is_a?(Integer) && v < 1
+      end
+      if m.rs['tide'].is_a?(Hash)
+        m.rs['tide'].each { |k, v| f << fail_('range', "roleSets.tide.#{k} must be a whole number") unless v.is_a?(Integer) }
+      elsif m.rs.key?('tide')
+        f << fail_('range', 'roleSets.tide must be an object of whole numbers')
+      end
+      f.concat(never_dealt_failures(m))
       h = m.rules['herrings']
       f << fail_('range', 'roleSets.rules.herrings must be [low, high] whole numbers') unless h.is_a?(Array) && h.size == 2 && h.all? { |x| x.is_a?(Integer) && x >= 0 } && h[0] <= h[1]
       f << fail_('range', 'roleSets.rules.hearsayTrue must be a number from 0 to 1') unless m.rules['hearsayTrue'].is_a?(Numeric) && m.rules['hearsayTrue'].between?(0, 1)
+      f
+    end
+
+    # A member with no mark options could never be dealt as a cultist (the draw would have no set to pick), and a herring
+    # needs herringMarks distinct slots to put them in.
+    def never_dealt_failures(m)
+      mp = m.rules['marksPerCultist']
+      mg = m.rules['maxGeneralMarks']
+      hm = m.rules['herringMarks']
+      f = []
+      if [mp, mg].all?(Integer) && mp >= 1 && m.slots.any?
+        m.members.each do |mem|
+          f << fail_('range', "#{mem} can never be dealt as a cultist: no #{mp} slots with at most #{mg} general (quest-only slots #{m.quest_only[mem].inspect})") if mark_options(m, mem).empty?
+        end
+      end
+      f << fail_('range', "herringMarks #{hm} is more than the #{m.slots.size} slots") if hm.is_a?(Integer) && hm > m.slots.size
       f
     end
 
@@ -512,10 +546,10 @@ module BreakEscape
       end
     end
 
-    # R2 (graded): the dealt clue of every cell, graded by the real evaluator with every cell held.
-    def r2_graded(scenario, m, deal)
+    # The scenario's intel facts with every cell's clue and member set from the notes of `deal`.
+    def dealt_facts(scenario, m, deal)
       facts = scenario.dig('social', 'intelFacts')
-      return [] unless facts.is_a?(Hash)
+      return nil unless facts.is_a?(Hash)
 
       facts = Marshal.load(Marshal.dump(facts))
       notes = render_notes(scenario, deal, model: m)
@@ -527,6 +561,12 @@ module BreakEscape
           facts[cell]['deduction'] = (facts[cell]['deduction'].is_a?(Hash) ? facts[cell]['deduction'] : {}).merge('suspect' => mem, 'clue' => note['clue'])
         end
       end
+      facts
+    end
+
+    # R2 (graded): the dealt clue of every cell, graded by the real evaluator with every cell held.
+    def r2_graded(scenario, m, deal)
+      facts = dealt_facts(scenario, m, deal) or return []
       ev = DeductionEval.truth(m.ded, facts)
       return [fail_('R2', 'the evaluator rejects the case, so no dealt clue can be graded')] unless ev
 
@@ -535,6 +575,42 @@ module BreakEscape
         got = (ev[mem] || {})['status']
         fail_('R2', "#{mem} grades as #{got.inspect} from the dealt clues, want #{want.inspect}") if got != want
       end
+    end
+
+    # R2/R4/R5 thresholds (static): the abstract rows (`circleAt`, `clearAt`) must say what the evaluator says. For the
+    # first member, every split of marked and clean cells over the slots is held in turn, and "circle" must equal GUILTY and
+    # "cleared" must equal CLEAR, read without the count steps (a dealt case authors no clue count, and the rows are what a
+    # player can read off the cells alone). Needs the scenario's intel facts and templates; silent without them.
+    def check_thresholds(scenario, m)
+      return [] unless m.members.any? && m.slots.any? && dealt_facts(scenario, m, { 'marks' => {}, 'clean' => {}, 'wording' => {} })
+
+      mem = m.members.first
+      circle_at = m.rules['circleAt'] || m.rules['marksPerCultist']
+      clear_at = clear_at(m)
+      bad = []
+      (0..m.slots.size).each do |a|
+        m.slots.combination(a).each do |marked|
+          deal = finish(m, { 'seed' => nil, 'guilty' => [], 'marks' => { mem => marked } }, nil)
+          facts = dealt_facts(scenario, m, deal)
+          (0..(m.slots.size - a)).each do |c|
+            (m.slots - marked).combination(c).each do |clean|
+              held = (marked + clean).filter_map { |sl| (m.cells[mem] || {})[sl] }.to_set
+              status = rows_status(m, mem, held, facts) or return [fail_('R2', 'the evaluator rejects the case, so the thresholds cannot be checked')]
+              bad << "#{a} marks and #{c} clean (#{marked.join}/#{clean.join}) grade #{status.inspect}, rows say circle #{a >= circle_at}, cleared #{c >= clear_at}" if (status == DeductionEval::GUILTY) != (a >= circle_at) || (status == DeductionEval::CLEAR) != (c >= clear_at)
+            end
+          end
+        end
+      end
+      bad.first(3).map { |x| fail_('R2', "circleAt #{circle_at} / clearAt #{clear_at} disagree with the evaluator: #{x}") }
+    end
+
+    # The evaluator's status for one member from the held cells alone (no count steps); nil when it rejects the case.
+    def rows_status(m, member, held, facts)
+      DeductionEval.assert_profiles!(m.ded)
+      ctx = DeductionEval.build_context(held, m.ded, facts)
+      DeductionEval.status_of_values(DeductionEval.profiles_of(m.ded).map { |p| DeductionEval.eval_node(p['rule'], member, ctx, false, nil) })
+    rescue StandardError
+      nil
     end
 
     # R3 Each member's own steps reach exactly their quest-only pair (and there are stepsPerMember of them).
@@ -620,8 +696,13 @@ module BreakEscape
 
       m.members.each do |mem|
         (m.cells[mem] || {}).each do |sl, cell|
-          d = facts[cell].is_a?(Hash) ? facts[cell]['deduction'] : nil
-          next unless d.is_a?(Hash)
+          next unless facts[cell].is_a?(Hash)
+
+          d = facts[cell]['deduction']
+          unless d.is_a?(Hash)
+            f << fail_('R7', "cell #{cell} (#{mem} #{sl}) has no deduction block, so its suspect and clue are unchecked")
+            next
+          end
 
           f << fail_('R7', "cell #{cell} is dealt to #{mem} but its intel fact is about #{d['suspect'].inspect}") if d['suspect'] != mem
           cs = (clues[d['clue']] || {})['slot']
@@ -769,21 +850,42 @@ module BreakEscape
       f
     end
 
-    # R11 (static) A general document lists exactly the members for whom its slot is general, in a fixed list.
+    # R11 (static) A general document lists exactly the members for whom its slot is general, in a fixed list. Every wording
+    # variant of every listed member's mark and clean cell (not only the one a deal draws) names nobody else.
     def r11_static(m)
       docs = m.rs['documents'].is_a?(Hash) ? m.rs['documents'] : {}
       docs.flat_map do |id, d|
         next [fail_('R11', "document #{id} is not an object")] unless d.is_a?(Hash)
 
         if d['member']
-          m.members.include?(d['member']) ? [] : [fail_('R11', "document #{id} names #{d['member']}, who is not a suspect")]
+          next [fail_('R11', "document #{id} names #{d['member']}, who is not a suspect")] unless m.members.include?(d['member'])
         else
           fixed = m.members.select { |mem| m.general[mem].include?(d['slot']) }
           listed = Array(d['members'])
           if listed.sort != fixed.sort
-            [fail_('R11', "document #{id} lists #{listed.sort.inspect} but slot #{d['slot']} is general for #{fixed.sort.inspect}")]
-          else
-            []
+            next [fail_('R11', "document #{id} lists #{listed.sort.inspect} but slot #{d['slot']} is general for #{fixed.sort.inspect}")]
+          end
+        end
+        r11_variants(m, id, d)
+      end
+    end
+
+    # Every variant a document row can show: the mark templates and each clean value the member can be dealt.
+    def r11_variants(m, id, doc)
+      allowed = doc['member'] ? [doc['member']] : Array(doc['members'])
+      names = other_member_values(m, allowed)
+      t = (m.rs['templates'] || {})[doc['slot']]
+      return [] unless t.is_a?(Hash)
+
+      allowed.select { |mem| m.members.include?(mem) }.flat_map do |mem|
+        nodes = [[:mark, t['mark']]] + clean_options(m, mem, doc['slot']).map { |o| [:"clean #{o}", (t['clean'] || {})[o]] }
+        nodes.flat_map do |label, node|
+          (node.is_a?(Array) ? node : [node]).each_with_index.flat_map do |v, i|
+            next [] unless v.is_a?(Hash)
+
+            Array(v['lines']).filter_map { |l| fill(l, vars_for(m, mem)) }.flat_map do |line|
+              names.select { |n| line.include?(n) }.map { |n| fail_('R11', "document #{id} (#{doc['slot']} #{label} wording #{i} for #{mem}) mentions #{n}") }
+            end
           end
         end
       end
@@ -846,19 +948,36 @@ module BreakEscape
       f
     end
 
-    # The lists R6, R10 and R12 read must exist; one left empty on purpose needs a `_why` note in roleSets._why.
+    # The lists R6, R10 and R12 read must exist and have their shape; one left empty on purpose needs a `_why` note in
+    # roleSets._why.
     def required_lists(m)
-      { 'effects' => 'R6', 'requiredLocks' => 'R12', 'hearsay' => 'R10' }.filter_map do |key, rule|
+      { 'effects' => ['R6', Hash], 'requiredLocks' => ['R12', Hash], 'hearsay' => ['R10', Array] }.flat_map do |key, (rule, type)|
         v = m.rs[key]
         why = m.rs['_why'].is_a?(Hash) ? m.rs['_why'][key] : nil
         if v.nil?
-          fail_(rule, "roleSets.#{key} is missing")
-        elsif v.respond_to?(:empty?) && v.empty? && !(why.is_a?(String) && !why.strip.empty?)
-          fail_(rule, "roleSets.#{key} is empty with no roleSets._why.#{key} note")
+          [fail_(rule, "roleSets.#{key} is missing")]
+        elsif !v.is_a?(type)
+          [fail_(rule, "roleSets.#{key} must be #{type == Hash ? 'an object' : 'a list'}")]
+        elsif v.empty? && !(why.is_a?(String) && !why.strip.empty?)
+          [fail_(rule, "roleSets.#{key} is empty with no roleSets._why.#{key} note")]
+        else
+          list_shape_failures(key, rule, v)
         end
       end
     end
 
+    def list_shape_failures(key, rule, value)
+      case key
+      when 'effects'
+        value.filter_map do |mem, e|
+          fail_(rule, "roleSets.effects.#{mem} must be an object with a targets list") unless e.is_a?(Hash) && e['targets'].is_a?(Array)
+        end
+      when 'requiredLocks'
+        value.filter_map { |id, routes| fail_(rule, "roleSets.requiredLocks.#{id} must be a list of routes") unless routes.is_a?(Array) }
+      else
+        []
+      end
+    end
     # ------------------------------------------------------------------ whole-scenario run (validator, tests)
 
     # Result: { deals:, counts:, failures: [Failure], range:, proven: }. The deal counts are closed-form. R1, R2 (graded by the

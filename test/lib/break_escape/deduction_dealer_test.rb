@@ -9,6 +9,14 @@ module BreakEscape
   class DeductionDealerTest < ActiveSupport::TestCase
     D = DeductionDealer
     PATH = Engine.root.join('scenarios/test_pq_deal/scenario.json.erb')
+    PINNED_42 = {
+      'hearsay' => { 'pq_hs_vale_m' => true, 'pq_hs_vale_w' => true, 'pq_hs_ross_o' => true, 'pq_hs_ross_b' => false,
+                     'pq_hs_nkem_b' => true, 'pq_hs_nkem_w' => true },
+      'clean' => { 'ded_pq_vale' => { 'W' => 'in_library', 'O' => 'own_name' },
+                   'ded_pq_ross' => { 'W' => 'hall_door', 'O' => 'not_on_forum', 'B' => 'hip_flask', 'M' => 'deleted' },
+                   'ded_pq_nkem' => { 'W' => 'in_library', 'B' => 'hip_flask', 'M' => 'deleted' } },
+      'wording' => %w[W O B M].product(%w[ded_pq_vale ded_pq_ross ded_pq_nkem]).to_h { |sl, mem| ["#{mem}/#{sl}", 0] }
+    }.freeze
 
     def base
       JSON.parse(File.read(PATH))
@@ -46,15 +54,62 @@ module BreakEscape
       # pinned as a literal: the draw uses rng.rand only, so a Ruby upgrade must not move it
       assert_equal ['ded_pq_vale'], a['guilty']
       assert_equal({ 'ded_pq_vale' => %w[B M], 'ded_pq_nkem' => ['O'] }, a['marks'])
+      # hearsay truth, clean values and wording come from the same rng: pinned too
+      assert_equal PINNED_42['hearsay'], a['hearsay']
+      assert_equal PINNED_42['clean'], a['clean']
+      assert_equal PINNED_42['wording'].sort.to_h, a['wording'].sort.to_h
       assert_operator (1..30).map { |n| D.deal(s, seed: n)['marks'].to_a }.uniq.size, :>, 3
     end
 
-    test 'every enumerated deal of test_pq_deal passes and the run reports no failure' do
+    test 'the run of test_pq_deal reports no failure and counts the deals the walk lists' do
       r = D.run(base)
       assert_empty r[:failures].map(&:to_s)
       assert_equal 360, r[:deals]
       assert_equal D.each_deal(base).count, r[:deals]
       assert_equal 3, D.fixtures(base).size
+    end
+
+    test 'every enumerated deal of test_pq_deal passes the full per-deal rules' do
+      s = base
+      m = D.model(s)
+      n = 0
+      D.each_deal(s, model: m) do |deal|
+        n += 1
+        assert_empty D.deal_failures(m, deal, m.range, scenario: s).map(&:to_s), deal.inspect
+      end
+      assert_equal 360, n
+    end
+
+    # What the full product walk would report: the static rules plus every deal's rules (fixtures left out of both sides).
+    def product_rules(scenario)
+      m = D.model(scenario)
+      rules = D.static_failures(scenario, m).map(&:rule)
+      D.each_deal(scenario, model: m) { |deal| rules.concat(D.deal_failures(m, deal, m.range, scenario: scenario).map(&:rule)) }
+      rules.uniq.sort
+    end
+
+    test 'the per-member run reports the same rules as the full product walk, for a clean case and for broken ones' do
+      {
+        'clean' => ->(_rs, _d, _s) { },
+        'circleAt 3' => ->(rs, _d, _s) { rs['rules']['circleAt'] = 3 },
+        'circleAt 1' => ->(rs, _d, _s) { rs['rules']['circleAt'] = 1 },
+        'clearAt 2' => ->(rs, _d, _s) { rs['rules']['clearAt'] = 2 },
+        'clearAt 5' => ->(rs, _d, _s) { rs['rules']['clearAt'] = 5 },
+        'one quest-only slot' => ->(rs, _d, _s) { rs['questOnly']['ded_pq_vale'] = ['M'] },
+        'two general marks' => ->(rs, _d, _s) { rs['rules']['maxGeneralMarks'] = 2 },
+        'opening gives two cells' => ->(rs, _d, _s) { rs['openingCells'] = %w[pq_vale_w pq_vale_m] },
+        'herrings 2..2' => ->(rs, _d, _s) { rs['rules']['herrings'] = [2, 2] },
+        'herrings 0..2' => ->(rs, _d, _s) { rs['rules']['herrings'] = [0, 2] },
+        'herringMarks 2' => ->(rs, _d, _s) { rs['rules']['herringMarks'] = 2 },
+        'mark on another slot clue' => ->(rs, _d, _s) { Array(rs['templates']['W']['mark']).each { |v| v['clue'] = 'o_mark' } },
+        'three-mark profile' => ->(_rs, d, _s) { d['profiles'][0]['rule'] = { 'all' => %w[w_mark o_mark b_mark].map { |c| { 'has' => c } } } },
+        'document lists another member' => ->(rs, _d, _s) { rs['documents'].values.first['members'] = ['ded_pq_vale'] },
+        'second wording names another member' => ->(rs, _d, _s) { rs['templates']['W']['mark'][1]['lines'] = ['SAM ROSS was here'] }
+      }.each do |label, change|
+        s = mutated(&change)
+        got = D.run(s)[:failures].map(&:rule).uniq.reject { |r| r == 'fixture' }.sort
+        assert_equal product_rules(s), got, label
+      end
     end
 
     test 'a random deal passes every rule' do
@@ -68,7 +123,7 @@ module BreakEscape
         'R2' => ->(rs, _d, _s) { rs['rules']['circleAt'] = 3 },
         'R3' => ->(rs, _d, _s) { rs['steps']['ded_pq_vale'] = [['M']] },
         'R4' => ->(rs, _d, _s) { rs['openingCells'] = %w[pq_vale_w pq_vale_m] },
-        'R5' => ->(rs, _d, _s) { rs['questOnly']['ded_pq_vale'] = [] },
+        'R5' => ->(rs, _d, _s) { rs['questOnly']['ded_pq_vale'] = ['M'] },
         'R6' => ->(rs, _d, _s) { rs['effects']['ded_pq_vale']['targets'] << 'pq_ross_w' },
         'R7' => ->(rs, _d, _s) { rs['cells']['ded_pq_vale'].delete('W') },
         'R8' => ->(rs, _d, _s) { rs['templates'] = {} },
@@ -124,6 +179,57 @@ module BreakEscape
       assert_includes D.check(s, twice, model: m).map(&:rule), 'R1'
     end
 
+    test 'R11 reads every wording variant: a second variant that names another member fails, statically' do
+      s = mutated { |rs, _d, _s| rs['templates']['W']['mark'][1]['lines'] = ['SAM ROSS was here', 'IFE NKEM too'] }
+      r = D.run(s)
+      hits = r[:failures].select { |f| f.rule == 'R11' && f.message.include?('wording 1') }
+      assert_not_empty hits, r[:failures].map(&:to_s).inspect
+      # wording 0 is the one the enumeration renders, so only the static scan can see wording 1
+      assert_empty r[:failures].select { |f| f.rule == 'R11' && f.message.include?('wording 0') }
+      # a clean variant is scanned too, and a variant that names its own member is fine
+      clean = mutated { |rs, _d, _s| rs['templates']['W']['clean']['hall_door'] = [rs['templates']['W']['clean']['hall_door'], { 'clue' => 'w_hall', 'lines' => ['{NAME} {card}', 'ADA VALE'] }] }
+      assert_includes rules_failing(clean), 'R11'
+      own = mutated { |rs, _d, _s| rs['templates']['W']['mark'][1]['lines'] = ['{NAME} was here'] }
+      assert_not_includes rules_failing(own), 'R11'
+    end
+
+    test 'a member who can never be a cultist, and herringMarks 0, are static failures' do
+      stuck = mutated { |rs, _d, _s| rs['questOnly']['ded_pq_vale'] = [] }
+      r = D.run(stuck)
+      assert(r[:failures].any? { |f| f.rule == 'range' && f.message.include?('ded_pq_vale can never be dealt as a cultist') })
+      assert_equal 0, r[:deals]
+      zero = D.run(mutated { |rs, _d, _s| rs['rules']['herringMarks'] = 0 })
+      assert(zero[:failures].any? { |f| f.rule == 'range' && f.message.include?('herringMarks must be at least 1') })
+      too_many = D.run(mutated { |rs, _d, _s| rs['rules']['herringMarks'] = 5 })
+      assert(too_many[:failures].any? { |f| f.message.include?('more than the 4 slots') })
+    end
+
+    test 'wrong-typed effects, locks, hearsay, tide and intel facts are failures, not skipped entries' do
+      {
+        'R6' => [->(rs, _d, _s) { rs['effects']['ded_pq_vale'] = 'x' }, ->(rs, _d, _s) { rs['effects'] = [] },
+                 ->(rs, _d, _s) { rs['effects']['ded_pq_vale']['targets'] = 'pq_vale_w' }],
+        'R12' => [->(rs, _d, _s) { rs['requiredLocks'] = ['a'] }, ->(rs, _d, _s) { rs['requiredLocks']['pq_vestry_cabinet'] = 'two' }],
+        'R10' => [->(rs, _d, _s) { rs['hearsay'] = { 'a' => 1 } }],
+        'range' => [->(rs, _d, _s) { rs['tide'] = 'x' }, ->(rs, _d, _s) { rs['tide']['reveal'] = '20' }, ->(rs, _d, _s) { rs['tide']['help'] = 1.5 }],
+        'R7' => [->(_rs, _d, s) { s['social']['intelFacts']['pq_vale_w'].delete('deduction') },
+                 ->(_rs, _d, s) { s['social']['intelFacts']['pq_vale_w']['deduction'] = 'x' }]
+      }.each do |rule, changes|
+        changes.each_with_index do |change, i|
+          assert_includes rules_failing(mutated(&change)), rule, "#{rule} change #{i}"
+        end
+      end
+    end
+
+    test 'circleAt and clearAt are checked against the evaluator, and clearAt defaults from the slot count' do
+      assert_empty D.check_thresholds(base, D.model(base))
+      bad = mutated { |rs, _d, _s| rs['rules']['clearAt'] = 2 }
+      assert(D.check_thresholds(bad, D.model(bad)).any? { |f| f.message.include?('disagree with the evaluator') })
+      assert_equal 3, D.clear_at(D.model(base))
+      five = lodge_shaped(range: [1, 2], proven: [1, 3])
+      five['social']['deduction']['roleSets']['rules']['marksPerCultist'] = 3
+      assert_equal 2, D.clear_at(D.model(five))
+    end
+
     test 'a range outside maxRangeProven is refused, never clamped' do
       s = base
       assert_raises(D::RangeRefused) { D.deal(s, seed: 1, range: { 'min' => 1, 'max' => 2 }) }
@@ -165,19 +271,54 @@ module BreakEscape
       assert_equal [], D.herring_counts(D.model(s), 1)
     end
 
-    test 'an eight-suspect pool is counted and checked in well under a second' do
-      names = (1..8).map { |i| "ded_#{i}" }
+    # test_pq_deal grown to eight suspects: cells, notes, facts, steps, hearsay and documents for each, so the timed run
+    # takes the graded path (templates, intel facts, the real evaluator).
+    def eight_suspects
+      s = base
+      d = s['social']['deduction']
+      rs = d['roleSets']
+      names = (1..8).map { |i| "ded_pq_x#{i}" }
       slots = %w[W O B M]
       quest = names.each_with_index.to_h { |n, i| [n, [slots[i % 4], slots[(i + 1) % 4]]] }
-      s = { 'social' => { 'deduction' => { 'suspects' => names, 'cultists' => { 'min' => 1, 'max' => 3 }, 'gate' => 2,
-                                           'roleSets' => { 'cells' => names.to_h { |n| [n, slots.to_h { |x| [x, "#{n}_#{x}"] }] },
-                                                           'questOnly' => quest, 'rules' => { 'maxRangeProven' => [1, 3] } } } } }
-      m = D.model(s)
+      facts = {}
+      base_facts = s['social']['intelFacts']
+      names.each_with_index do |n, i|
+        slots.each do |sl|
+          f = Marshal.load(Marshal.dump(base_facts["pq_vale_#{sl.downcase}"]))
+          f['deduction']['suspect'] = n
+          f['subject'] = n
+          facts["#{n}_#{sl}"] = f
+        end
+        d['suspects'][i] = n
+      end
+      s['social']['intelFacts'] = facts
+      d['suspects'] = names
+      d['solution'] = names.to_h { |n| [n, n == names.first ? 'cultist' : nil] }
+      rs['cells'] = names.to_h { |n| [n, slots.to_h { |sl| [sl, "#{n}_#{sl}"] }] }
+      rs['questOnly'] = quest
+      rs['steps'] = quest.transform_values { |q| q.map { |x| [x] } }
+      rs['cleanFor'] = names.to_h { |n| [n, rs['cleanFor']['ded_pq_vale']] }
+      rs['effects'] = names.to_h { |n| [n, { 'targets' => slots.map { |sl| "#{n}_#{sl}" } + [n] }] }
+      rs['dealVars'] = names.each_with_index.to_h { |n, i| [n, { 'NAME' => "PERSON NUMBER #{i}", 'card' => "##{50 + i}" }] }
+      rs['hearsay'] = quest.flat_map do |n, q|
+        q.map { |sl| { 'id' => "hs_#{n}_#{sl}", 'dealFrom' => { 'subject' => n, 'slot' => sl }, 'text' => { 'mark' => "#{n} #{sl} yes", 'clean' => "#{n} #{sl} no" } } }
+      end
+      rs['documents'] = slots.to_h { |sl| ["doc_#{sl}", { 'slot' => sl, 'members' => names.reject { |n| quest[n].include?(sl) } }] }
+      rs['fixtures'] = []
+      rs['rules']['maxRangeProven'] = [1, 3]
+      d['cultists'] = { 'min' => 1, 'max' => 3 }
+      d['gate'] = 2
+      s
+    end
+
+    test 'an eight-suspect case is counted and checked, graded path included, in well under a second' do
+      s = eight_suspects
       t = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      total = D.deal_count(m, [1, 3]).values.sum
-      D.member_deals(m).each { |d| D.deal_failures(m, d, nil, full: false) }
-      assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - t, :<, 1.0
-      assert_operator total, :>, 1_000_000
+      r = D.run(s)
+      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t
+      assert_empty r[:failures].map(&:to_s)
+      assert_operator elapsed, :<, 1.0
+      assert_operator r[:deals], :>, 1_000_000
     end
 
     test 'the herring count does not depend on the cultist count' do
