@@ -60,6 +60,23 @@ module BreakEscape
       Array(deduction_record&.dig('quests')).grep(String)
     end
 
+    # NPC ids a revealed cultist's walk-out has taken out of play for good: the hand-in was a reveal and the browser
+    # has marked its effect run (`ded_ran:q:<s>`), so the reveal was seen. Until then (a reload with the reveal
+    # pending) the member stays and the reveal replays. Read from the server's own record, on every bootstrap, so
+    # a reload before the browser's visibility sync lands cannot bring the member back. {} without quests.
+    def deduction_quest_departed_npcs
+      return {} unless deduction_quests_case?
+
+      globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
+      deduction_quests_handed.each_with_object({}) do |s, out|
+        next unless globals["pq_#{s}_revealed"] == true && globals["ded_ran:q:#{s}"] == true
+
+        Array(deduction_quests.dig(s, 'onReveal')).each do |a|
+          out[a['npc']] = false if a.is_a?(Hash) && a['type'] == 'lose_ally' && a['leave'] != false && a['npc'].is_a?(String)
+        end
+      end
+    end
+
     # POST deduction/quest { suspect }. Refusals carry no role. Success answers { case, facts, effects }.
     def do_deduction_quest!(params)
       return deduction_no_case unless deduction_quests_case?

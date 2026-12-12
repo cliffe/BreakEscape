@@ -456,9 +456,10 @@ module BreakEscape
         end
 
         # NPCs shown or hidden by setVisible, so a reveal survives a reload (N2).
-        if @game.player_state['npcVisibility'].present?
-          filtered['savedNpcVisibility'] = @game.player_state['npcVisibility']
-        end
+        # A cultist whose reveal was seen stays gone (personal quests S4): the server's record wins over the
+        # browser's synced visibility, so a reload never brings the member back to their room.
+        visibility = (@game.player_state['npcVisibility'] || {}).merge(@game.deduction_quest_departed_npcs)
+        filtered['savedNpcVisibility'] = visibility if visibility.present?
 
         # NPCs turned hostile or knocked out, so they stay that way after a reload (E-B).
         if @game.player_state['npcHostility'].present?

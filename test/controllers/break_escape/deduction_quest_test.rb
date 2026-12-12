@@ -152,6 +152,61 @@ module BreakEscape
       assert_equal 1, game.player_state['deduction']['quests'].size
     end
 
+    # B2: a repeated POST answers 200 but adds no tide, grants no reward and removes nothing twice
+    test 'a repeat hand-in adds no tide and grants no reward twice, for both roles' do
+      [[ROSS, 'pq_stick'], [VALE, 'pq_slides']].each do |who, item|
+        game = handed(who, [item])
+        quest(game, who)
+        before = game.reload.player_state.slice('doom', 'deduction', 'inventory', 'globalVariables').deep_dup
+        level = Game.new(scenario_data: game.scenario_data, player_state: game.player_state).doom_level
+        2.times do
+          again = quest(game, who)
+          assert_response :ok
+          assert_equal 4, again['facts'].size
+        end
+        after = game.reload.player_state
+        assert_equal before['doom'], after['doom'], "#{who}: the doom record is untouched"
+        assert_equal level, Game.new(scenario_data: game.scenario_data, player_state: after).doom_level
+        assert_equal before['deduction']['quests'], after['deduction']['quests']
+        assert_equal before['inventory'], after['inventory'], "#{who}: nothing removed or given again"
+        assert_equal before['globalVariables'].except('ded_ran:q:' + who), after['globalVariables'].except('ded_ran:q:' + who)
+      end
+    end
+
+    def bootstrap(game)
+      get scenario_game_url(game), as: :json
+      assert_response :success
+      response.parsed_body
+    end
+
+    # B1: the reveal is pending in the bootstrap until the browser marks it run, then it is gone and the member
+    # is hidden for good by the server's own record (no reliance on the browser's visibility sync).
+    test 'a pending reveal is in the bootstrap until acknowledged, then the cultist stays gone' do
+      game = handed(VALE, ['pq_slides'])
+      quest(game, VALE)
+      b = bootstrap(game)
+      pending = b['deductionEffects'].select { |e| e['token'] == "q:#{VALE}" }
+      assert_equal 1, pending.size, 'the pending reveal replays on a reload'
+      assert_includes pending.first['actions'].map { |a| a['type'] }, 'quest_reveal'
+      assert_not b.fetch('savedNpcVisibility', {}).key?(VALE), 'the member is still in the hall while the reveal is pending'
+
+      game.reload
+      game.player_state['globalVariables']["ded_ran:q:#{VALE}"] = true
+      game.save!
+      b = bootstrap(game)
+      assert_empty b['deductionEffects'].select { |e| e['token'] == "q:#{VALE}" }, 'no replay once the reveal was seen'
+      assert_equal false, b['savedNpcVisibility'][VALE], 'the departure is server-backed'
+    end
+
+    test 'an innocent hand-in never hides the member, whatever the browser marks' do
+      game = handed(ROSS, ['pq_stick'])
+      quest(game, ROSS)
+      game.reload
+      game.player_state['globalVariables']["ded_ran:q:#{ROSS}"] = true
+      game.save!
+      assert_not bootstrap(game).fetch('savedNpcVisibility', {}).key?(ROSS)
+    end
+
     test 'the doom source of each role lands with its own sign' do
       ross = handed(ROSS, ['pq_stick'])
       quest(ross, ROSS)
