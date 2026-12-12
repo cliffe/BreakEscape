@@ -395,7 +395,7 @@
               "isPhish": true,
               "flags": [],
               "correct": "report",
-              "reportReply": "Length and unpredictability beat complexity rules. The company name plus a year plus a symbol is near the top of every guess list, exactly the pattern a guesser tries first. Another random word adds far more than a capital or a symbol does.",
+              "reportReply": "Length and unpredictability beat complexity rules. The company name plus a year plus a symbol is near the top of every guess list, exactly the pattern a guesser tries first. (It missed on the guess list because Colin did not use it; for anyone who does, it opens the account.) Another random word adds far more than a capital or a symbol does.",
               "ifTrusted": "A company-name-plus-year-plus-symbol password is one of the first things a guesser tries; the symbol on the end barely slows it down."
             }
           },
@@ -478,7 +478,7 @@
                   "verdict": "trust"
                 }
               ],
-              "note": "Turn on the strongest the service offers; any of these beats a password on its own."
+              "note": "Turn on the strongest the service offers; all three beat a password on its own, so pick the one that is hardest to trick."
             },
             "truth": {
               "isPhish": true,
@@ -609,7 +609,7 @@
           "landsOn": "work",
           "label": "Needs the site he reused it on. Close this window (X) before you switch the rig off, then go back to research to find it",
           "sourceLabel": "From your note: the hobby forum he has used for years",
-          "note": "One breach of a small site opened the work account. A guesser also tries the variants: the same password with a number or symbol added, or made longer, counts as the same password."
+          "note": "One breach of a small site opened the work account. A guesser also tries the variants next: the same password with a number or symbol added, or made longer, opens the account just as fast. A variant of a reused password is still the reused password."
         },
         "passphraseDemo": {
           "words": [
@@ -620,7 +620,7 @@
           "neverLands": true
         },
         "strings": {
-          "patternsIntro": "Each guess is built from facts you collected about this person.",
+          "patternsIntro": "Each guess is built from facts you collected about this person. These miss on him because his password is not one of them. Anyone whose password is a word plus a number or symbol would be opened here.",
           "passphraseIntro": "Three unrelated words are not on any list, and they are not built from a fact about the person. The rig has nothing to guess from, so this one never opens the account. At this rate it would need years, so the attacker gives up on it.",
           "trying": "still running: years to go, so the attacker gives up"
         },
@@ -658,8 +658,8 @@
         ]
       },
       "strings": {
-        "stepAway": "Go and see Chidi at his desk for a minute. He may ask you something about what is on his screen. Your place on the kiosk is saved.",
-        "stepAwayGo": "Read the screen",
+        "stepAway": "Go and see Chidi at his desk for a minute and read what is on his screen. He may ask you something about it. Your place on the kiosk is saved.",
+        "stepAwayGo": "Go to Chidi's desk",
         "defendIntro": "Go through the sign-in prompts and password choices one at a time. Deny any prompt you didn't start, and pick the stronger option each time.",
         "teamLine": "By reporting or checking {n} of these rather than going along with them, you kept a risk away from the rest of your team.",
         "weakestTells": "The risks most often missed: {names} ({counts} each).",
