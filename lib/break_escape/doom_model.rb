@@ -99,7 +99,7 @@ module BreakEscape
     end
 
     # What the rite screen shows as "why the tide is here" (plan 1.6): one line per source the player has applied, in the
-    # order they were first applied, from `applied` (source id to count) and the memo's amount and reason, plus the
+    # order of the stored `applied` hash (jsonb re-sorts its keys, so this is not the order they happened), from `applied` (source id to count) and the memo's amount and reason, plus the
     # drift as its own figure. No new storage; a source never applied has no line, and no source config is returned
     # beyond the amount and reason of what already happened. Bounded by the number of declared sources.
     def rite_view(config, state)

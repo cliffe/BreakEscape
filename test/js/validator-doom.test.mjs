@@ -733,7 +733,7 @@ test('DB21 gap credit: an empty unlockedBy adds no server-read global', { skip }
 const riteCase = () => {
   const j = clone();
   j.social.deduction.quests = { a: { ask: 'x' } };
-  j.doom.thresholds.push({ id: 'rite', at: 95, label: 'The rite begins', actions: [{ type: 'open_rite' }] });
+  j.doom.thresholds.push({ id: 'rite', at: 100, label: 'The rite begins', actions: [{ type: 'open_rite' }] });
   j.globalVariables.doom_threshold_rite = false;
   return j;
 };
@@ -761,6 +761,14 @@ test('DB22 refuses open_rite on an object, a trigger, or nested inside a confirm
   const nested = riteCase();
   nested.doom.thresholds[2].actions = [{ type: 'confirm_action', message: 'Go?', confirmLabel: 'Go', cancelLabel: 'No', onConfirm: [{ type: 'open_rite' }] }];
   assert.ok(errs(lint(nested), 22).length >= 1);
+});
+test('DB22 refuses a rite threshold with open_rite that is below the doom max (the no-X screen would soft-lock)', { skip }, () => {
+  const j = riteCase();
+  j.doom.max = 100;
+  j.doom.thresholds[2].at = 95;
+  assert.ok(errs(lint(j), 22).some((s) => s.includes('soft-lock') && s.includes('doom max')));
+  j.doom.thresholds[2].at = 100;
+  assert.deepEqual(errs(lint(j), 22), []);
 });
 test('a scenario with no open_rite raises no DB22', { skip }, () => {
   assert.deepEqual(only(lint(good), 22), []);

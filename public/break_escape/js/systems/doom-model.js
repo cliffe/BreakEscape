@@ -89,8 +89,8 @@ export function applySource(config, state, sourceId, n) {
 }
 
 /**
- * What the rite screen lists as "why the tide is here": one line per source already applied, in the order first
- * applied, from `applied` and the sources' amount and reason, plus the drift as its own figure. A source never
+ * What the rite screen lists as "why the tide is here": one line per source already applied (in the stored
+ * hash's order, which jsonb does not keep as the order they happened), from `applied` and the sources' amount and reason, plus the drift as its own figure. A source never
  * applied has no line. Twin of DoomModel.rite_view.
  */
 export function riteView(config, state) {

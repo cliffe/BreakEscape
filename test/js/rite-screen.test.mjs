@@ -124,3 +124,33 @@ test('a missing level draws no tide bar and no tier, and the screen still opens'
   assert.ok(text().includes(RITE_STRINGS.noCauses));
   handle.close();
 });
+
+test('an unreadable tide shows a neutral line, not "Nothing you did pushed it."', () => {
+  const v = riteView({ trigger: 'tide', data: {}, tiers, unavailable: true });
+  const handle = openRiteScreen({ doc, view: v });
+  assert.ok(text().includes(RITE_STRINGS.unreadable));
+  assert.ok(!text().includes(RITE_STRINGS.noCauses));
+  handle.close();
+});
+
+test('Go below shows busy text while it waits, "No signal" on a network error and "Not yet." on a refusal', async () => {
+  let release;
+  const handle = open('seal', { onGoBelow: () => new Promise((r) => { release = r; }) });
+  const goBtn = doc.querySelector('.rite-go');
+  goBtn.click();
+  await tick();
+  assert.equal(doc.querySelector('.rite-note').textContent, RITE_STRINGS.going);
+  assert.ok(goBtn.disabled);
+  release({ ok: false, error: 'request' });
+  await tick(); await tick();
+  assert.equal(doc.querySelector('.rite-note').textContent, RITE_STRINGS.offline);
+  handle.close();
+});
+
+test('a failed restart shows the "No signal" line, not "Not yet."', async () => {
+  const handle = open('seal', { confirm: async () => true, onRestart: async () => { throw new Error('new_session failed'); } });
+  doc.querySelector('.rite-restart').click();
+  await tick(); await tick(); await tick();
+  assert.equal(doc.querySelector('.rite-note').textContent, RITE_STRINGS.offline);
+  handle.close();
+});

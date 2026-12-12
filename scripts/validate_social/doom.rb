@@ -1070,10 +1070,19 @@ module ValidateSocial
       quests = ded.is_a?(Hash) ? ded['quests'] : nil
       has_quests = (quests.is_a?(Array) || quests.is_a?(Hash)) && !quests.empty?
       allowed = []
+      issues_soft = []
       thresholds(f.json).each do |t|
         next unless t['id'] == RITE_THRESHOLD && has_quests
 
-        allowed.concat(Array(t['actions']).grep(Hash).select { |a| a['type'] == RITE_ACTION })
+        opens = Array(t['actions']).grep(Hash).select { |a| a['type'] == RITE_ACTION }
+        allowed.concat(opens)
+        max = f.json.dig('doom', 'max')
+        next if opens.empty? || (t['at'].is_a?(Numeric) && max.is_a?(Numeric) && t['at'] == max)
+
+        # The server's tide trigger is `level >= max`: below it the screen opens with no X and Go below is refused.
+        soft = "DB22: the `#{RITE_THRESHOLD}` threshold has `#{RITE_ACTION}` but sits at #{t['at'].inspect}, not at the doom max (#{max.inspect}); " \
+               'the no-X rite screen would open where Go below is refused, a soft-lock with only Restart'
+        issues_soft << err(soft)
       end
       out = []
       each_hash(f.json) do |h|
@@ -1083,7 +1092,7 @@ module ValidateSocial
         why = has_quests ? "it may only be a top-level action of the `#{RITE_THRESHOLD}` threshold" : 'the case has no `social.deduction.quests`'
         out << err("DB22: `#{RITE_ACTION}` is not allowed here: #{why}")
       end
-      out
+      out + issues_soft
     end
 
     def self.db20(f)

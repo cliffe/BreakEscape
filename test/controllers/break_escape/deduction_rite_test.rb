@@ -44,7 +44,7 @@ module BreakEscape
       assert_equal game.reload.doom_level, body['level']
     end
 
-    test 'it lists only the sources the player has applied, in order, with amount, reason and count' do
+    test 'it lists only the sources the player has applied, with amount, reason and count' do
       game = game_for
       game.apply_doom_source!('wronged_ded_pq_ross', server: true)
       game.apply_doom_source!('revealed_ded_pq_vale', server: true)

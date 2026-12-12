@@ -1690,11 +1690,30 @@ export function installDeductionRuntime({
             credentials: 'same-origin'
         });
         const body = await res.json();
-        if (body && typeof body.redirect_url === 'string') window.location.href = body.redirect_url;
+        if (!res.ok || !body || body.success === false || typeof body.redirect_url !== 'string') throw new Error('new_session failed');
+        window.location.href = body.redirect_url;
     }
 
     /** Open the rite screen (personal quests S6c). `trigger` decides whether it has an X (rite-screen.js). Resolves the handle or null. */
-    async function openRite({ trigger = 'tide', restart = defaultRestart, doc } = {}) {
+    let riteHandle = null;   // the open screen, so a second call returns it instead of stacking another
+    let riteOpening = null;  // the open in flight, same reason
+    function openRite(opts = {}) {
+        if (riteHandle && riteHandle.isOpen()) return Promise.resolve(riteHandle);
+        if (riteOpening) return riteOpening;
+        riteOpening = openRiteOnce(opts).then((h) => { riteHandle = h; return h; }).finally(() => { riteOpening = null; });
+        return riteOpening;
+    }
+    /** The tide standing opened the screen (a no-X trigger) and it did not come up: let a reload offer the effect again. */
+    function unmarkTideEffect(trigger) {
+        if (trigger === 'tide' && readG('doom_ran:doom:rite') === true) writeState('doom_ran:doom:rite', null);
+    }
+    /** On install: a reload with the tide standing and no finale lands back on the no-X screen, never past it. */
+    function reopenRiteIfStanding() {
+        if (!isObj(deduction.quests) || !Object.keys(deduction.quests).length) return;
+        if (readG('doom_threshold_rite') !== true || kase.finale === true) return;
+        openRite({ trigger: 'tide' });
+    }
+    async function openRiteOnce({ trigger = 'tide', restart = defaultRestart, doc } = {}) {
         if (!installed || !isObj(deduction.quests) || !Object.keys(deduction.quests).length) return null;
         try {
             const { openRiteScreen, riteView } = await import('../ui/rite-screen.js');
@@ -1702,7 +1721,7 @@ export function installDeductionRuntime({
             const g = {};
             for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
             const atRite = Object.keys(deduction.quests).filter((s) => g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true).map(nameOf);
-            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, tiers: deduction.tiers, atRite, ...questActCounts(deduction, g) });
+            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, atRite, ...questActCounts(deduction, g) });
             return openRiteScreen({
                 doc: doc || document,
                 view,
@@ -1715,6 +1734,7 @@ export function installDeductionRuntime({
             });
         } catch (e) {
             console.warn('[deduction] rite screen failed:', e);
+            unmarkTideEffect(trigger);
             return null;
         }
     }
@@ -1789,6 +1809,7 @@ export function installDeductionRuntime({
     };
     Object.defineProperty(runtime, 'case', { get: () => clone(kase) });
     window.deductionRuntime = runtime;
+    try { Promise.resolve(loadSettledPromise).then(() => { if (installed) reopenRiteIfStanding(); }); } catch (e) { /* no reopen */ }
     if (isObj(scenario.deductionCase)) clearDeducedSeen(); // the bootstrap adopts a case too (a retry done elsewhere); no case at all adopts nothing, so no mark goes
     syncPoll();
     return runtime;

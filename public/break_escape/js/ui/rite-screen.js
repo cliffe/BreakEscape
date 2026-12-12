@@ -26,6 +26,9 @@ export const RITE_STRINGS = Object.freeze({
     restartAsk: 'Start again with new suspects?',
     restartYes: 'Start again',
     notYet: 'Not yet.',
+    offline: 'No signal. Try again.',
+    unreadable: 'The tide cannot be read right now.',
+    going: 'Going below...',
     close: 'Close'
 });
 
@@ -39,7 +42,7 @@ const fill = (text, vars) => String(text).replace(/<(\w+)>/g, (m, k) => (k in va
  * The screen's content, pure. `data` is the server's answer ({ level, max, drift, causes: [{ amount, reason, count }] });
  * `atRite` is the names of members the player unmasked and handed to; `wronged` and `helped` the player's own settled acts.
  */
-export function riteView({ trigger, data, tiers, atRite = [], wronged = 0, helped = 0 } = {}) {
+export function riteView({ trigger, data, tiers, atRite = [], wronged = 0, helped = 0, unavailable = false } = {}) {
     const R = RITE_STRINGS;
     const d = data && typeof data === 'object' ? data : {};
     const level = Number.isFinite(d.level) ? d.level : null;
@@ -63,6 +66,7 @@ export function riteView({ trigger, data, tiers, atRite = [], wronged = 0, helpe
         belowLine: below ? fill(R.below, { tier: below.tier }) : '',
         because: below ? below.because : '',
         causes,
+        unavailable: unavailable === true,
         driftLine: Number.isFinite(d.drift) && d.drift > 0 ? R.drift : '',
         atRite: (Array.isArray(atRite) ? atRite : []).filter((n) => typeof n === 'string' && n).map((n) => fill(R.atRite, { name: n })),
         sentence: R.unmasked
@@ -124,7 +128,9 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
 
     const why = el('div', 'rite-why');
     why.appendChild(el('div', 'rite-heading', R.why));
-    if (view.causes.length) {
+    if (view.unavailable) {
+        why.appendChild(el('div', 'rite-line rite-unreadable', R.unreadable));
+    } else if (view.causes.length) {
         const list = el('ul', 'rite-causes');
         for (const c of view.causes) {
             const li = el('li', 'rite-cause', c.line);
@@ -168,20 +174,21 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     go.addEventListener('click', async () => {
         if (busy || !open) return;
         setBusy(true);
-        note.textContent = '';
+        note.textContent = R.going;
         let res = null;
         try { res = typeof onGoBelow === 'function' ? await onGoBelow() : null; } catch (e) { res = null; }
         if (res && res.ok === true) { close(); return; }
-        note.textContent = R.notYet;
+        note.textContent = res && res.error === 'request' ? R.offline : R.notYet;
         setBusy(false);
     });
     restart.addEventListener('click', async () => {
         if (busy || !open) return;
         setBusy(true);
+        note.textContent = '';
         let yes = false;
         try { yes = typeof confirm === 'function' ? await confirm(R.restartAsk, R.restartYes, '', { closeX: true }) : false; } catch (e) { yes = false; }
         if (yes && typeof onRestart === 'function') {
-            try { await onRestart(); } catch (e) { note.textContent = R.notYet; }
+            try { await onRestart(); } catch (e) { note.textContent = R.offline; }
         }
         if (open) setBusy(false);
     });
