@@ -282,6 +282,10 @@ function clueToastOptions(factId) {
         return icon ? { icon } : {};
     } catch (e) { return {}; }
 }
+/** True when the clue popup (ui/clue-popup.js, a case that opts in with `cluePopup: true`) shows this clue, so no "Noted" toast does. */
+function popupCovers(factId) {
+    try { return window.deductionRuntime?.cluePopupCovers?.(factId) === true; } catch (e) { return false; }
+}
 const CLUE_ALREADY_HELD = 'Noted: already in your case file.';
 // The same words as conditional-text.js ROUTE_HELD_TEXT (not imported: test stubs of that module carry no such export)
 const ROUTE_HELD_FALLBACK = "Nothing here you don't already have.";
@@ -347,9 +351,11 @@ export function applyActions(actions, options = {}) {
                     if (granted.granted && options?.batch) {
                         options.batch.add(granted); // a claimed cell inside a grant_facts batch (R2-1)
                     } else if (granted.granted) {
+                        if (!popupCovers(granted.id)) {
                         // Title "Noted", body the fact label: the toast reads "Noted: <label>"
                         // once, not doubled (P1-T T5).
                         window.gameAlert?.(granted.label, 'info', 'Noted', 4000, clueToastOptions(granted.id));
+                        }
                         // If this fact just made a target ready, point the player at the
                         // place to act on it (P1-T T8): the target's channel, or the
                         // scenario's intelBoard.readyToast.
@@ -806,12 +812,12 @@ export function applyActions(actions, options = {}) {
                     },
                     add(granted) {
                         if (this.shown) { // a claim that settled after the flush limit: its own toast
-                            if (granted?.label) window.gameAlert?.(granted.label, 'info', 'Noted', 4000, clueToastOptions(granted.id));
+                            if (granted?.label && !popupCovers(granted.id)) window.gameAlert?.(granted.label, 'info', 'Noted', 4000, clueToastOptions(granted.id));
                             const late = granted?.readiness?.newlyReady || [];
                             if (late.length) window.gameAlert?.(readyToastText(late), 'success', readyToastTitle(), 6000);
                             return;
                         }
-                        this.count++;
+                        if (!popupCovers(granted?.id)) this.count++;
                         for (const t of granted?.readiness?.newlyReady || []) if (!this.ready.includes(t)) this.ready.push(t);
                     },
                 };

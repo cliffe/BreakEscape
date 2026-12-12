@@ -619,7 +619,7 @@ export function installDeductionRuntime({
     /** grantFact for the board and `#grant_fact`: a cell goes through claimCell (social-intel's branch). */
     function grantFact(factId, options = {}) {
         const result = grantIntelFact(factId, { ...options, scenario: window.gameScenario || scenario });
-        if (result.granted) window.gameAlert?.(result.label, 'info', 'Noted', 4000, clueToastOptions(factId));
+        if (result.granted && !cluePopupCovers(factId)) window.gameAlert?.(result.label, 'info', 'Noted', 4000, clueToastOptions(factId));
         return result;
     }
 
@@ -792,6 +792,29 @@ export function installDeductionRuntime({
         const c = cell ? (isObj(deduction.clues) ? deduction.clues[cell.clue] : null) : null;
         const icon = isObj(c) && typeof c.icon === 'string' && /^[a-z0-9-]+(\/none)?$/.test(c.icon) ? c.icon.split('/')[0] : null;
         return icon ? { icon: `/break_escape/assets/icons/deduction/${icon}.png` } : {};
+    }
+
+    /**
+     * The clue popup's card for a fact (ui/clue-popup.js), or null. Only a case with `cluePopup: true` has one. A cell gives
+     * { kind: 'cell', suspect, name, npcId, total }, `total` being the cells of that suspect the player holds now (never a
+     * count of unseen ones). A hearsay item gives { kind: 'hearsay', suspect, name, npcId } with no total. Reads held state only.
+     */
+    function clueCard(factId) {
+        if (deduction.cluePopup !== true) return null;
+        const bare = String(factId || '').replace(/^(se_)?intel_/, '');
+        const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.clue && c.fact === bare);
+        if (cell) {
+            const total = heldCells().filter((c) => c.suspect === cell.suspect).length;
+            return { kind: 'cell', fact: bare, suspect: cell.suspect, name: nameOf(cell.suspect), npcId: personNpcId(cell.suspect), total };
+        }
+        const hs = D.hearsayOf(deduction, intelFacts()).find((h) => h.fact === bare);
+        if (hs) return { kind: 'hearsay', fact: bare, suspect: hs.suspect, name: nameOf(hs.suspect), npcId: personNpcId(hs.suspect) };
+        return null;
+    }
+    const cluePopupCovers = (factId) => clueCard(factId) !== null;
+    function personNpcId(s) {
+        const p = (Array.isArray(social.people) ? social.people : []).find((x) => x && x.id === s) || {};
+        return p.npcId || p.npc || s;
     }
 
     /** The one-time count tip (plan 1.9): `ded_tip:count`, not `ded_seen:`, so getState().seen never lists it. */
@@ -1521,6 +1544,8 @@ export function installDeductionRuntime({
         markDeducedSeen,
         markHearsayStruck,
         lastVerdict,
+        clueCard,
+        cluePopupCovers,
         clueIcon: (factId) => clueToastOptions(factId).icon || null,
         getState,
         /** True while a first-punch confirm or its verdict request is unsettled: a doom threshold's confirm waits (doom/CONTRACT.md section 8). */
