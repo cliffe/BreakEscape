@@ -563,18 +563,25 @@ html .game-display-dialog {
     pointer-events: none;
 }
 
-/* The timer is centred, and the objectives panel (folded: up to 20px + 360px wide) sits at the
-   top left, so a long label (sis02's NIS notice line) ran its left end under the panel. Wide
-   screens cap the width so the box stays right of the panel and the label wraps; 900 to 1100px
-   wide has no room left of centre, so the timer drops below the panel's row. Phones have the
-   pill, music and menu buttons across the top, so the timer sits under that row. The lane
-   layout (hud-lanes.js TOP_BAR) measures the timer, so toasts follow it down. */
+/* The timer is centred, and the objectives panel (folded: its right edge is --hud-pill-right,
+   defined with the pill in objectives.css) sits at the top left, so a long label (sis02's NIS
+   notice line) ran its left end under the panel. Wide screens cap the width at what is left
+   between the two pill-wide margins (2 x (pill right + 12px gap)) so the box stays right of the
+   panel and the label wraps. 900 to 1100px wide has no room left of centre, so the timer is
+   pinned to the right of the pill on the same row. Phones have the pill, music and menu buttons
+   across the top, so the timer sits under that row. max-content lets the fixed box grow to its
+   cap (otherwise it shrinks to half the viewport and the clock wraps). The lane layout
+   (hud-lanes.js TOP_BAR) measures the timer, so toasts follow it down. */
 #scenario-timer-display {
     box-sizing: border-box;
-    max-width: max(260px, calc(100vw / var(--hud-zoom, 1) - 784px));
+    width: max-content;
+    max-width: max(260px, calc(100vw / var(--hud-zoom, 1) - 2 * (var(--hud-pill-right, 416px) + 12px)));
 }
 @media (min-width: 900px) and (max-width: 1100px) and (min-height: 501px) {
-    #scenario-timer-display { top: 72px; }
+    #scenario-timer-display {
+        left: calc(var(--hud-pill-right, 416px) + 16px);
+        transform: none;
+    }
 }
 @media (max-width: 899.98px), (max-height: 500px) {
     #scenario-timer-display {

@@ -48,7 +48,7 @@ const COMPACT_QUERIES = [
 // Queries that carry a compact-rule number for another reason. [file, prelude, reason]. Add here, not to
 // COMPACT_QUERIES, unless the query really is the compact layout.
 const OTHER_QUERIES = [
-  ['hud.css', '(min-width: 900px) and (max-width: 1100px) and (min-height: 501px)', 'desktop only, a band of widths where the centred timer has no room beside the folded objectives panel'],
+  ['hud.css', '(min-width: 900px) and (max-width: 1100px) and (min-height: 501px)', 'desktop only, a band of widths where the centred timer is pinned to the right of the folded objectives panel instead'],
 ];
 const SCANNED = ['objectives.css', 'ui-themes.css', 'hud.css'];
 // One place decides what counts as an OTHER_QUERIES entry: it needs a reason and a scanned file. The unpinned check and the shape count both use it.
