@@ -590,6 +590,18 @@ export function renderDebrief(root, dm, handlers) {
  * Drive the deduction views inside the intel board scene. `model` is the deduction-model.js module.
  * The scene forwards requestClose(), showView() and getTestState() here.
  */
+/** Ids and types of the items in the player's inventory (the server matches a quest item by either). */
+function heldItemIds() {
+    const items = typeof window !== 'undefined' && Array.isArray(window.inventory?.items) ? window.inventory.items : [];
+    const out = [];
+    for (const it of items) {
+        const d = it && (it.scenarioData || it);
+        if (d && typeof d.id === 'string') out.push(d.id);
+        if (d && typeof d.type === 'string') out.push(d.type);
+    }
+    return out;
+}
+
 export class DeductionBoard {
     constructor(scene, model) {
         this.scene = scene;
@@ -715,7 +727,7 @@ export class DeductionBoard {
         if (el) el.focus();
     }
 
-    /** Quests page ticks: ask once per board open, redraw when they land. Never loops (only a changed answer redraws). */
+    /** Quests page ticks: ask on a render at most once per 2 s, redraw only when the answer changed (so it never loops). */
     _askQuestSteps() {
         const rt = this.runtime;
         if (!rt || typeof rt.refreshQuestSteps !== 'function' || this._stepsAsked) return;
@@ -742,7 +754,8 @@ export class DeductionBoard {
             Object.assign(opts, {
                 iconSession: { baseline: session.baseline, tipSeen: (this.scene.globals || {})['ded_tip:count'] === true, fullPulsed: session.fullPulsed, readySeen: session.readySeen },
                 lastVerdicts: this.lastVerdicts(), doomView: this.doomView(),
-                questSteps: (typeof this.runtime?.questSteps === 'function' ? this.runtime.questSteps() : null)
+                questSteps: (typeof this.runtime?.questSteps === 'function' ? this.runtime.questSteps() : null),
+                itemsHeld: heldItemIds()
             });
             this._askQuestSteps();
         }

@@ -362,13 +362,20 @@ function liveForResult(name, res, S, outcomeWord) {
 
 
 // ---------------------------------------------------------------- the Quests page (personal quests, plan 4.2)
-function questsSection(q, handlers) {
-    const sec = h('section', { class: 'ded-quests', 'data-view': 'quests', 'aria-label': q.heading });
+function questsSection(q, handlers, st, rerender) {
+    // phone: a header button folds the section, so the clue grid stays near the top; open by default only when a row is ready
+    const open = st && typeof st.questsOpen === 'boolean' ? st.questsOpen : q.readyN > 0;
+    const secWhole = h('section', { class: `ded-quests${open ? ' is-open' : ''}`, 'data-view': 'quests', 'aria-label': q.heading });
+    const toggle = h('button', { type: 'button', class: 'ded-qtoggle', 'data-control': 'quests-toggle', 'aria-expanded': String(open), text: q.summary });
+    toggle.addEventListener('click', () => { if (st) st.questsOpen = !open; rerender(); });
+    secWhole.appendChild(toggle);
+    const sec = h('div', { class: 'ded-qcontent' });
+    secWhole.appendChild(sec);
     sec.appendChild(h('h3', { class: 'ded-h ded-quests-title', text: q.heading }));
     if (!q.rows.length) sec.appendChild(h('p', { class: 'ded-line ded-quests-empty', text: q.empty }));
     const list = h('ul', { class: 'ded-qrows' });
     for (const r of q.rows) {
-        const ticks = !r.ticks ? null : h('span', { class: 'ded-qticks', role: 'img', 'aria-label': r.progress }, (r.ticks || []).map((on, i) => h('span', { class: `ded-qtick${on ? ' is-on' : ''}`, 'data-step': String(i), text: on ? 'X' : '' })));
+        const ticks = !r.ticks ? null : h('span', { class: 'ded-qticks', role: 'img', 'aria-label': r.progress }, (r.ticks || []).map((on, i) => h('span', { class: `ded-qtick${on ? ' is-on' : ''}`, 'data-step': String(i), text: '' })));
         const li = h('li', { class: `ded-qrow ded-qrow-${r.state}`, 'data-quest': r.id, 'data-state': r.state },
             headshot(r.id, handlers.social),
             h('div', { class: 'ded-qbody' },
@@ -385,7 +392,7 @@ function questsSection(q, handlers) {
         sec.appendChild(h('p', { class: 'ded-line ded-qbelow', 'data-control': 'below-now', text: q.below.tierLine }));
         if (q.below.because) sec.appendChild(h('p', { class: 'ded-line ded-qbecause', text: q.below.because }));
     }
-    return sec;
+    return secWhole;
 }
 
 // ---------------------------------------------------------------- the marks and their popover
@@ -559,7 +566,7 @@ export function renderIconBoard(root, model, handlers, st) {
     if (st.infoOpen) wrap.appendChild(infoPanel(model));
     const keySec = keySection(ib, st, handlers, rerender);
     wrap.appendChild(keySec);
-    if (ib.quests) wrap.appendChild(questsSection(ib.quests, handlers));
+    if (ib.quests) wrap.appendChild(questsSection(ib.quests, handlers, st, rerender));
 
     const board = h('div', { class: 'ded-board', style: `--ded-cols: ${gridCols}` });
     const heads = h('div', { class: 'ded-colheads', 'aria-hidden': 'false' }, h('span', { class: 'ded-colhead-gap' }));

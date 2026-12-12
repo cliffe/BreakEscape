@@ -4402,6 +4402,7 @@ module ValidateSocial
       %w[marksPerCultist herrings hearsayTrue].each do |k|
         issues << err("DL50: a dealt case needs roleSets.rules.#{k} written out (never a code default)") unless rs['rules'].is_a?(Hash) && rs['rules'].key?(k)
       end
+      issues.concat(dl50_quest_page(d))
       opening = begin
         opening_facts(d).to_a
       rescue StandardError
@@ -4415,6 +4416,32 @@ module ValidateSocial
       issues
     rescue BreakEscape::DeductionDealer::RangeRefused, BreakEscape::DeductionDealer::BadRoleSets => e
       [err("DL50: #{e.message}")]
+    end
+
+    # The casebook Quests page (PQ S6b): every quest needs a `pq_<id>_taken` global that some story's ink sets (otherwise
+    # its row never shows), and the case needs explicit `tiers` (ascending, first at 0) for the Below now line.
+    def self.dl50_quest_page(d)
+      quests = d.ded['quests']
+      return [] unless quests.is_a?(Hash) && !quests.empty?
+
+      issues = []
+      texts = ink_texts(d).join("\n")
+      globals = d.json['globalVariables'].is_a?(Hash) ? d.json['globalVariables'] : {}
+      quests.each_key do |q|
+        g = "pq_#{q}_taken"
+        issues << err("DL50: quest '#{q}' needs a global #{g} (the casebook row shows only once it is set)") unless globals.key?(g)
+        issues << err("DL50: no ink sets #{g}; the Quests page row for '#{q}' would never show") unless texts.match?(/#set_global:#{Regexp.escape(g)}:true/)
+      end
+      tiers = d.ded['tiers']
+      if !tiers.is_a?(Array) || tiers.empty?
+        issues << err('DL50: a quests case needs social.deduction.tiers ([{at, label}], ascending, first at 0) for the Below now line')
+      else
+        ats = tiers.map { |t| t.is_a?(Hash) ? t['at'] : nil }
+        labels_ok = tiers.all? { |t| t.is_a?(Hash) && t['label'].is_a?(String) && !t['label'].strip.empty? }
+        issues << err('DL50: tiers need an integer `at` and a text `label` each') unless ats.all? { |a| a.is_a?(Integer) } && labels_ok
+        issues << err('DL50: tiers must ascend and the first must be at 0') unless ats.all?(Integer) && ats.first == 0 && ats.each_cons(2).all? { |a, b| a < b }
+      end
+      issues
     end
 
     # ---- DL49: the casebook (mistakes-cost plan 8) -------------------------------------------------------------------

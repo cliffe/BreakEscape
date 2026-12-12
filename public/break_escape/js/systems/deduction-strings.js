@@ -377,6 +377,9 @@ export const QUESTS_STRINGS = Object.freeze({
     stepYes: 'done',
     stepNo: 'to do',
     ready: 'Ready to hand over. You cannot take it back.',
+    bring: 'Both steps done. Bring what was asked for.',
+    closed: 'Closed.',
+    summaryReady: 'Quests (<n> ready)',
     handed: 'Handed over',
     stampCircle: 'In the circle',
     stampHelped: 'Helped',
@@ -385,30 +388,36 @@ export const QUESTS_STRINGS = Object.freeze({
     belowNow: 'Below now: <tier>',
     because: 'Harder because: <parts>',
     becauseNone: 'Nothing makes it harder yet.',
-    tiers: Object.freeze(['Low water', 'Waking', 'Risen', 'Stands']),
     wrongedOne: '1 innocent knocked out',
     wrongedMany: '<n> innocents knocked out',
     helpedOne: '1 cultist helped',
     helpedMany: '<n> cultists helped'
 });
 
-/** The tier index (0 to 3) for a tide level and the three marks' positions, or null unless there are exactly three. */
-export function tierIndex(level, ats) {
-    const marks = (Array.isArray(ats) ? ats : []).filter((n) => typeof n === 'number' && Number.isFinite(n)).sort((a, b) => a - b);
-    if (marks.length !== 3 || typeof level !== 'number' || !Number.isFinite(level)) return null;
-    return marks.filter((at) => level >= at).length;
+/**
+ * The tier for a tide level from the case's own `tiers` ([{at, label}], ascending, the first at 0; social.deduction.tiers,
+ * checked by the validator): the last one whose `at` the level has reached. Null when the case authors none.
+ */
+export function tierFor(level, tiers) {
+    const list = (Array.isArray(tiers) ? tiers : []).filter((t) => t && typeof t.at === 'number' && Number.isFinite(t.at) && typeof t.label === 'string' && t.label);
+    if (!list.length || typeof level !== 'number' || !Number.isFinite(level)) return null;
+    list.sort((a, b) => a.at - b.at);
+    let idx = 0;
+    list.forEach((t, i) => { if (level >= t.at) idx = i; });
+    return { index: idx, label: list[idx].label };
 }
 
 /**
  * The "Below now" lines: { tier, tierLine, because }. `wronged` and `helped` are counts of the player's own settled
  * acts (an innocent knocked out, a cultist helped by hand-in); both are public the moment they happen. Null when the
- * marks do not give four tiers, so a scenario with another gauge shows nothing.
+ * case authors no tiers, so a scenario without them shows nothing.
  */
-export function belowNowView({ level, ats, wronged = 0, helped = 0 } = {}) {
-    const idx = tierIndex(level, ats);
-    if (idx === null) return null;
+export function belowNowView({ level, tiers, wronged = 0, helped = 0 } = {}) {
+    const t = tierFor(level, tiers);
+    if (t === null) return null;
     const Q = QUESTS_STRINGS;
-    const tier = Q.tiers[idx].toUpperCase();
+    const idx = t.index;
+    const tier = t.label.toUpperCase();
     const parts = [];
     const w = Math.max(0, Math.floor(Number(wronged) || 0));
     const hp = Math.max(0, Math.floor(Number(helped) || 0));
@@ -430,11 +439,10 @@ export function questStampIds({ revealed = false, handed = false, beaten = false
 }
 
 /** Counts of the player's own settled acts, for the "Below now" line: wrongs (an innocent knocked out) and cultists helped. */
-export function questActCounts(ded, g, cv) {
-    const settled = cv && typeof cv === 'object' && cv.settled && typeof cv.settled === 'object' ? cv.settled : {};
+export function questActCounts(ded, g) {
     let wronged = 0; let helped = 0;
     for (const s of Object.keys((ded && ded.quests) || {})) {
-        if (g[`pq_${s}_wronged`] === true || settled[s] === 'wronged') wronged++;
+        if (g[`pq_${s}_wronged`] === true) wronged++;
         else if (g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true) helped++;
     }
     return { wronged, helped };

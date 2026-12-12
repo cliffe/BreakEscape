@@ -5,10 +5,11 @@
 VAR pq_ded_pq_ross_handed = false
 VAR pq_ded_pq_ross_revealed = false
 VAR pq_ded_pq_ross_seen = false
+VAR pq_ded_pq_ross_taken = false
 VAR pq_ded_pq_ross_refused = ""
 
 === start ===
-Sam Ross: Evening. Bring me my memory stick from the desk, and keep the AV key on you. #set_global:pq_ross_talked:true
+Sam Ross: Evening. Bring me my memory stick from the desk, and keep the AV key on you. #set_global:pq_ross_talked:true #set_global:pq_ded_pq_ross_taken:true
 -> topics
 
 === topics ===

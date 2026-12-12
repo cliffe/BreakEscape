@@ -135,7 +135,7 @@ export function hearsayView(ded, intel, S, people, held, ctx) {
     return out;
 }
 
-export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false, iconSession = null, lastVerdicts = null, doomView = null, questSteps = null } = {}) {
+export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false, iconSession = null, lastVerdicts = null, doomView = null, questSteps = null, itemsHeld = null } = {}) {
     const g = globals || {};
     const cv = caseView || {};
     const ded = social.deduction;
@@ -342,7 +342,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const notesHow = notesMode ? notesHowLine(ded, S, allowed) : null;
     const anyVerdict = suspects.some((x) => x.verdict);
 
-    const iconBoard = buildIconBoard({ ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, settleN, cardsWithClue, unmarkedN, iconSession, lastVerdicts, doomView, questSteps, social });
+    const iconBoard = buildIconBoard({ ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, settleN, cardsWithClue, unmarkedN, iconSession, lastVerdicts, doomView, questSteps, itemsHeld, social });
     return {
         boardView: iconBoard ? 'icons' : 'text',
         iconBoard,
@@ -953,14 +953,20 @@ export { questActCounts };
 
 /** The stamp ids of one quest id from the player's own acts (see questStampIds). */
 export function questStampsFor(s, g, cv) {
-    const settled = isObj(cv) && isObj(cv.settled) ? cv.settled : {};
     const handedIds = Array.isArray(cv && cv.quests) ? cv.quests : [];
     return questStampIds({
         revealed: g[`pq_${s}_revealed`] === true,
         handed: g[`pq_${s}_handed`] === true || handedIds.includes(s),
-        beaten: g[`pq_${s}_beaten`] === true || settled[s] === 'beaten',
-        wronged: g[`pq_${s}_wronged`] === true || settled[s] === 'wronged'
+        beaten: g[`pq_${s}_beaten`] === true,
+        wronged: g[`pq_${s}_wronged`] === true
     });
+}
+
+/** Whether the player has accused this member (case view `accused`: a list of ids or a map keyed by id; S5 writes it). */
+function isAccused(cv, s) {
+    const a = isObj(cv) ? cv.accused : null;
+    if (Array.isArray(a)) return a.includes(s);
+    return isObj(a) ? !!a[s] : false;
 }
 
 /**
@@ -968,7 +974,7 @@ export function questStampsFor(s, g, cv) {
  * by state, so nothing about a row moves when a member is revealed). Reads only public keys (title, want, room, item),
  * the player's own globals and the server's step ticks, which are the same whoever is in the circle.
  */
-function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, S }) {
+function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, itemsHeld }) {
     const Q = QUESTS_STRINGS;
     const people = peopleOf(social);
     const handedIds = Array.isArray(cv.quests) ? cv.quests : [];
@@ -982,25 +988,29 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, S }) 
         const t = Array.isArray(steps[s]) ? [steps[s][0] === true, steps[s][1] === true] : null;
         const stamps = questStampsFor(s, g, cv);
         const done = t ? t.filter(Boolean).length : null;
+        // a burned or accused member's hand-in is refused by the server, so the row reads closed (plan 4.5)
+        const shut = !handed && !stamps.length && (moodOf(g, s) === 'burned' || isAccused(cv, s));
+        const itemOk = !(typeof q.item === 'string' && q.item) || (Array.isArray(itemsHeld) && itemsHeld.includes(q.item));
         let state = 'open';
-        if (handed || stamps.length) state = 'closed';
-        else if (done === 2) state = 'ready';
+        if (handed || stamps.length || shut) state = 'closed';
+        else if (done === 2 && itemOk) state = 'ready';
         const stampWord = { circle: Q.stampCircle, helped: Q.stampHelped, beaten: Q.stampBeaten, wronged: Q.stampWronged };
         rows.push({
             id: s, name: who.name || s, role: who.role || '', staff: !info[s], title: typeof q.title === 'string' ? q.title : '',
             want: typeof q.want === 'string' ? q.want : '', ticks: t, state,
             progress: handed ? Q.handed : done === null ? '' : done === 2 ? Q.stepsDone : done === 1 ? Q.stepsSome : Q.stepsNone,
-            readyLine: state === 'ready' ? Q.ready : null,
+            readyLine: state === 'ready' ? Q.ready : shut ? Q.closed : (!handed && !stamps.length && done === 2 ? Q.bring : null),
             stamps: stamps.map((id) => ({ id, word: stampWord[id] }))
         });
     }
     const gate = Number.isInteger(ded.gate) && ded.gate > 0 ? ded.gate : null;
     const n = Math.min(gate || 0, Math.max(0, Number(g.pq_gate_count) || 0));
-    const counts = questActCounts(ded, g, cv);
-    const ats = dv => (dv && dv.labels && Array.isArray(dv.labels.marks) ? dv.labels.marks.map((m) => m.at) : []);
-    const below = doomView && doomView.shown === true ? belowNowView({ level: doomView.level, ats: ats(doomView), ...counts }) : null;
+    const counts = questActCounts(ded, g);
+    const below = doomView && doomView.shown === true ? belowNowView({ level: doomView.level, tiers: ded.tiers, ...counts }) : null;
+    const readyN = rows.filter((r) => r.state === 'ready').length;
     return {
-        heading: Q.heading, empty: Q.empty, rows,
+        heading: Q.heading, empty: Q.empty, rows, readyN,
+        summary: readyN ? fillString(Q.summaryReady, { n: readyN }) : Q.heading,
         gateLine: gate ? fillString(Q.gate, { n, k: gate }) : null,
         below,
         keyLines: [Q.keyOne, Q.keyTwo]
@@ -1106,7 +1116,7 @@ function buildIconBoard(a) {
         readyAppears: ready !== null && session.readySeen !== true,
         keyHeading: S.keyHeading,
         keyLines,
-        quests: questsOn ? buildQuestsPage({ ded, g, cv, info, social: a.social, questSteps: a.questSteps, doomView: dv, S }) : null,
+        quests: questsOn ? buildQuestsPage({ ded, g, cv, info, social: a.social, questSteps: a.questSteps, itemsHeld: a.itemsHeld, doomView: dv }) : null,
         heads,
         rows,
         full: fullRows,

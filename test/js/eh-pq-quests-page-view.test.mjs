@@ -117,6 +117,7 @@ const click = (el) => el.dispatchEvent(new window.MouseEvent('click', { bubbles:
 function questsFx(extra) {
     return iconify(FX.A, (d) => {
         d.gate = 2;
+        d.tiers = [{ at: 0, label: 'Low water' }, { at: 50, label: 'Waking' }];
         d.quests = {};
         for (const s of ['venn', 'okafor', 'marsh']) d.quests[`${A}${s}`] = { title: `Job ${s}`, want: `Wants ${s} sorted`, room: 'lobby', item: 'key' };
         if (extra) extra(d);
@@ -139,6 +140,12 @@ test('the Quests page: key as two plain lines, a row per taken quest, no verdict
     assert.equal(scene.container.querySelectorAll('.ded-marks, [data-control^="mark-"]').length, 0);
     assert.equal(scene.container.querySelectorAll('[data-control="guilty-count"], [data-control="ready-chip"]').length, 0);
     assert.equal(q.querySelectorAll('.ded-qstamp').length, 0);
+    // phone fold: a header button; closed by default with nothing ready, and a click opens it
+    const tg = q.querySelector('[data-control="quests-toggle"]');
+    assert.ok(tg);
+    assert.equal(tg.getAttribute('aria-expanded'), 'false');
+    click(tg);
+    assert.equal(scene.container.querySelector('.ded-quests').classList.contains('is-open'), true);
     assert.ok(rt);
 });
 
@@ -148,10 +155,17 @@ test('ticks arrive from the runtime; stamps appear on the row after the player a
     globals[`pq_${V}_taken`] = true;
     const { scene, rt } = await open({ social, globals, caseView: { quests: [] } });
     rt.steps = { [V]: [true, true] };
+    window.inventory = { items: [{ scenarioData: { id: 'key', type: 'key' } }] };
     scene._deduction.render();
     const row = () => scene.container.querySelector(`.ded-qrow[data-quest="${V}"]`);
     assert.equal(row().dataset.state, 'ready');
     assert.equal(row().querySelectorAll('.ded-qtick.is-on').length, 2);
+    assert.equal(row().querySelector('.ded-qtick').textContent, ''); // a tick image, never an X (X means close)
+    window.inventory = { items: [] };
+    scene._deduction.render();
+    assert.equal(row().dataset.state, 'open'); // both steps done but the item is not carried
+    window.inventory = { items: [{ scenarioData: { id: 'key' } }] };
+    scene._deduction.render();
     globals[`pq_${V}_handed`] = true;
     scene._deduction.render();
     assert.deepEqual([...row().querySelectorAll('.ded-qstamp')].map((x) => x.textContent), ['Helped']);

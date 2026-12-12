@@ -33,6 +33,7 @@ function questsCase() {
     for (const [c, def] of Object.entries(d.clues)) def.icon = `ic-${c.replace(/_/g, '-')}`;
     d.slots.forEach((y, i) => { y.icon = `slot-${i}`; y.short = `s${i}`; });
     d.gate = 2;
+    d.tiers = [{ at: 0, label: 'Low water' }, { at: 50, label: 'Waking' }, { at: 70, label: 'Risen' }, { at: 100, label: 'Stands' }];
     d.quests = {};
     for (const s of ['venn', 'okafor', 'marsh']) d.quests[`${A}${s}`] = { title: `Job ${s}`, want: `Wants ${s} sorted`, room: 'lobby', item: 'key' };
     return { social: { deduction: d, people: f.people, intelFacts: {} } };
@@ -59,9 +60,28 @@ test('step ticks come from the server answer and 2 of 2 reads as ready', () => {
     const open = page(g, {}, { questSteps: { [`${A}venn`]: [true, false] } }).rows[0];
     assert.deepEqual(open.ticks, [true, false]);
     assert.equal(open.state, 'open');
-    const ready = page(g, {}, { questSteps: { [`${A}venn`]: [true, true] } }).rows[0];
+    const both = { questSteps: { [`${A}venn`]: [true, true] } };
+    // both ticks but the item is not in the inventory: not ready, and the page says to bring it
+    const noItem = page(g, {}, { ...both, itemsHeld: [] }).rows[0];
+    assert.equal(noItem.state, 'open');
+    assert.equal(noItem.readyLine, Q.bring);
+    const ready = page(g, {}, { ...both, itemsHeld: ['key'] }).rows[0];
     assert.equal(ready.state, 'ready');
     assert.equal(ready.readyLine, Q.ready);
+});
+
+test('a burned or accused member reads Closed, never Ready, even with both steps and the item', () => {
+    const v = `${A}venn`;
+    const opts = { questSteps: { [v]: [true, true] }, itemsHeld: ['key'] };
+    const burned = page({ [`pq_${v}_taken`]: true, [`${v}_burned`]: true, [`${v}_influence`]: -70 }, {}, opts).rows[0];
+    assert.equal(burned.state, 'closed');
+    assert.equal(burned.readyLine, Q.closed);
+    for (const accused of [[v], { [v]: true }]) {
+        const r = page({ [`pq_${v}_taken`]: true }, { accused }, opts).rows[0];
+        assert.equal(r.state, 'closed');
+        assert.equal(r.readyLine, Q.closed);
+    }
+    assert.equal(page({ [`pq_${v}_taken`]: true }, { accused: [`${A}okafor`] }, opts).rows[0].state, 'ready');
 });
 
 test('stamps come only from the player\'s own acts, and a hand-in alone does not say cultist', () => {
@@ -72,7 +92,8 @@ test('stamps come only from the player\'s own acts, and a hand-in alone does not
     assert.deepEqual(stamps({ [`pq_${v}_handed`]: true, [`pq_${v}_revealed`]: true }, { quests: [v] }), [Q.stampCircle]);
     assert.deepEqual(stamps({ [`pq_${v}_beaten`]: true, [`pq_${v}_revealed`]: true }), [Q.stampCircle, Q.stampBeaten]);
     assert.deepEqual(stamps({ [`pq_${v}_wronged`]: true }), [Q.stampWronged]);
-    assert.deepEqual(stamps({}, { settled: { [v]: 'wronged' } }), [Q.stampWronged]);
+    // there is no caseView.settled: S5 writes the globals
+    assert.deepEqual(stamps({}, { settled: { [v]: 'wronged' } }), []);
 });
 
 test('no tell before a reveal: innocent and guilty rows are the same shape, and no count shows', () => {
@@ -90,7 +111,7 @@ test('no tell before a reveal: innocent and guilty rows are the same shape, and 
 });
 
 test('Below now: tier by tide, reasons from settled wrongs and revealed hand-ins only', () => {
-    const t = (level, c) => STR.belowNowView({ level, ats: [50, 70, 100], wronged: 0, helped: 0, ...c });
+    const t = (level, c) => STR.belowNowView({ level, tiers: [{ at: 0, label: 'Low water' }, { at: 50, label: 'Waking' }, { at: 70, label: 'Risen' }, { at: 100, label: 'Stands' }], wronged: 0, helped: 0, ...c });
     assert.equal(t(10).tier, 'LOW WATER');
     assert.equal(t(50).tier, 'WAKING');
     assert.equal(t(70).tier, 'RISEN');
@@ -98,7 +119,9 @@ test('Below now: tier by tide, reasons from settled wrongs and revealed hand-ins
     assert.equal(t(60, { wronged: 1, helped: 1 }).tierLine, 'Below now: WAKING');
     assert.equal(t(60, { wronged: 1, helped: 1 }).because, 'Harder because: 1 innocent knocked out, 1 cultist helped');
     assert.equal(t(60).because, Q.becauseNone);
-    assert.equal(STR.belowNowView({ level: 60, ats: [50, 70], wronged: 0, helped: 0 }), null);
+    assert.equal(STR.belowNowView({ level: 60, wronged: 0, helped: 0 }), null); // no tiers authored, no line
+    // a fifth tier or other marks change nothing: the tiers come from config, not from counting tide marks
+    assert.equal(STR.belowNowView({ level: 90, tiers: [{ at: 0, label: 'Calm' }, { at: 80, label: 'Storm' }] }).tier, 'STORM');
     const p = page({}, {}, { doomView: DV(72) });
     assert.equal(p.below.tierLine, 'Below now: RISEN');
     assert.equal(page({}, {}, { doomView: { ...DV(72), shown: false } }).below, null);

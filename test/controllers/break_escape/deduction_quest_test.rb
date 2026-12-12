@@ -345,13 +345,27 @@ module BreakEscape
       assert_equal before, game.reload.player_state.to_json
     end
 
-    test 'quest_steps is the same shape whoever is dealt the circle' do
-      shapes = %w[A B].map do |fx|
-        game = game_for(fixture: fx, ready: [READY[VALE]])
+    test 'quest_steps answers the same bytes whoever is dealt the circle' do
+      # Vale is the cultist in fixture A and innocent in B; Ross is the other way round. Same progress, same body.
+      bodies = %w[A B].map do |fx|
+        game = game_for(fixture: fx, ready: [READY[VALE], READY[ROSS]])
         post deduction_quest_steps_game_url(game), params: {}, as: :json
-        response.parsed_body.transform_values { |v| v.map { |x| x == true || x == false } }
+        assert_response :ok
+        response.body
       end
-      assert_equal shapes.first, shapes.last
+      assert_equal bodies.first, bodies.last
+      steps = JSON.parse(bodies.first)['steps']
+      assert_equal [true, true], steps[VALE]
+      assert_equal [true, true], steps[ROSS]
+      assert_equal [false, false], steps[NKEM]
+    end
+
+    test 'quest_steps is a 404 for a case without quests' do
+      s = DeductionCaseScenario.scenario
+      assert_nil s.dig('social', 'deduction', 'quests')
+      game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: s)
+      post deduction_quest_steps_game_url(game), params: {}, as: :json
+      assert_response :not_found
     end
   end
 end

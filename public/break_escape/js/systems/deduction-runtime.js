@@ -1580,10 +1580,9 @@ export function installDeductionRuntime({
             if (!bar || typeof bar.getView !== 'function') return null;
             const v = bar.getView();
             if (v.shown !== true) return null;
-            const ats = ((bar.config || {}).thresholds || []).filter((t) => t && typeof t.at === 'number').map((t) => t.at);
             const g = {};
             for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
-            return belowNowView({ level: v.level, ats, ...questActCounts(deduction, g, kase) });
+            return belowNowView({ level: v.level, tiers: deduction.tiers, ...questActCounts(deduction, g) });
         } catch (e) { return null; }
     }
 

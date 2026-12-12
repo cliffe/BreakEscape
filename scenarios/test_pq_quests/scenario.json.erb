@@ -39,17 +39,24 @@
   },
   "globalVariables": {
     "doom_level": 23,
+    "doom_threshold_waking": false,
+    "doom_threshold_risen": false,
+    "doom_threshold_stands": false,
     "pq_ded_pq_vale_handed": false,
     "pq_ded_pq_vale_revealed": false,
     "pq_ded_pq_vale_seen": false,
+    "pq_ded_pq_vale_taken": false,
     "pq_ded_pq_vale_refused": "",
     "pq_ded_pq_ross_handed": false,
     "pq_ded_pq_ross_revealed": false,
     "pq_ded_pq_ross_seen": false,
+    "pq_ded_pq_ross_taken": false,
     "pq_ded_pq_ross_refused": "",
     "pq_ded_pq_nkem_handed": false,
     "pq_ded_pq_nkem_revealed": false,
     "pq_ded_pq_nkem_seen": false,
+    "pq_ded_pq_nkem_taken": false,
+    "pq_ded_pq_handler_taken": false,
     "pq_ded_pq_nkem_refused": "",
     "pq_ross_talked": false,
     "se_intel_pq_vale_w": false,
@@ -994,6 +1001,12 @@
         "max": 1
       },
       "gate": 1,
+      "tiers": [
+        { "at": 0, "label": "Low water" },
+        { "at": 50, "label": "Waking" },
+        { "at": 70, "label": "Risen" },
+        { "at": 100, "label": "Stands" }
+      ],
       "roleSets": {
         "cells": {
           "ded_pq_vale": {
@@ -1625,6 +1638,10 @@
         "reason": "Priya has what she asked for"
       }
     },
-    "thresholds": []
+    "thresholds": [
+      { "id": "waking", "at": 50, "label": "Waking", "actions": [] },
+      { "id": "risen", "at": 70, "label": "Risen", "actions": [] },
+      { "id": "stands", "at": 100, "label": "Stands", "actions": [] }
+    ]
   }
 }
