@@ -37,6 +37,6 @@
 { "said": ["By then you'd been through my locker"], "notSaid": ["So I tidied"] },
 { "talk": "debrief", "picks": ["He's the crime", "Nothing more"] },
 { "credits": true },
-{ "said": ["GO-BAG: Packed nine days ago"], "notSaid": ["Gone from his locker"] }
+{ "said": ["GO-BAG: Packed nine days ago"], "notSaid": ["Emptied the night"] }
 ]
 }

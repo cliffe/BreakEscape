@@ -53,7 +53,7 @@
 { "said": ["Your phone buzzes once", "Someone taught us both", "Netherton finds you", "before the box did", "let you in without a password", "Beyond what he gave freely", "whoever taught her taught him", "Tonight you took it off them"] },
 { "expect": { "debrief_stance": "defended", "mission_complete": true } },
 { "credits": true },
-{ "said": ["THE BOX", "Named from the door audit, before the root logs", "He's the crime, not you"], "notSaid": ["Gone from his locker", "misread", "Tipped off"] },
+{ "said": ["THE BOX", "Named from the door audit, before the root logs", "He's the crime, not you"], "notSaid": ["Emptied the night", "misread", "Tipped off"] },
 { "note": "Phase 4 dialogue C1 (D8-5, D8-8, D8-9, D8-18): every conversation, the opening cutscene included, stays at 9 lines or under without a choice." },
 { "maxRun": 9 }
 ]

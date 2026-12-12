@@ -31,7 +31,7 @@
 { "said": ["asking questions on this floor", "If he did not know we were looking"] },
 { "talk": "phone", "picks": ["The Director's taken the audit off me", "Nothing right now"] },
 { "said": ["He'll put the name to it himself"] },
-{ "look": "nightshade_go_bag", "has": "The top shelf is empty" },
+{ "look": "nightshade_go_bag", "has": "unzipped and empty" },
 { "flag": 4 },
 { "expect": { "mole_identified": true, "named_by_director": true } },
 { "said": ["The Director read the door audit against it himself. It's Nightshade"] },
