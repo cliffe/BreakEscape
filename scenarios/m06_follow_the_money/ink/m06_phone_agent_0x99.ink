@@ -376,7 +376,8 @@ Try the other way first.
 }
 // Puzzle chains D2: the print kit's beat, once the player has seen the case.
 {resolve_aim_open and not signing_record_found:
-    His desk has a signing case on a thumb reader. He'll have left that thumb on something he's proud of and put on display, somewhere visitors walk past. Not the desk.
+    His desk has a signing case on a thumb reader.
+    His thumb will be on something he's proud of, on display where visitors walk past. Not the desk.
 }
 {asset_decision_deferred and not found_architects_fund:
     You can't decide about a wallet you haven't found. It's on the custody console.
