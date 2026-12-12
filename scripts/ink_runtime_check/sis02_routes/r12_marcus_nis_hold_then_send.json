@@ -49,7 +49,12 @@
   },
   {
    "said": [
-    "Sent. Ofgem has it"
+    "Sent. Ofgem has it",
+    "Send it now?"
+   ],
+   "notSaid": [
+    "Before I sign it",
+    "wait till we know more"
    ]
   },
   {

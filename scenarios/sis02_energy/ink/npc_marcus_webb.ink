@@ -349,7 +349,11 @@ Same draft as before. Nothing you changed last time was saved.
 -> hub
 
 === nis_send_or_hold ===
-Before I sign it. Do we send what we've got, or wait till we know more?
+{ nis_initial_choice == "wait":
+    Send it now?
+- else:
+    Before I sign it. Do we send what we've got, or wait till we know more?
+}
 + [Send it now with what we've got. We'll update it as we go.]
     -> nis_send
 + [Hold it until we know how far they got, so the report is accurate.]
