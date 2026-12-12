@@ -400,3 +400,12 @@ test('the E-A1 task, action and conclusionScreen keys are declared in the schema
   assert.ok(text.includes('"deferToMusic"') && /screen\.deferToMusic/.test(clientText), 'deferToMusic is read by handleMissionConcluded');
   assert.ok(Object.keys(schema.properties?.music?.properties?.events?.items?.properties || {}).includes('caseClosedLine'));
 });
+
+// sis01 review R1 m1: an eventMapping's inline action items declare a hint's `tone`, as /definitions/action does,
+// so the validator does not warn that the engine ignores it (apply-actions.js reads it).
+test('eventMapping action items declare tone like the action definition', () => {
+  const schema = schemaJson();
+  const items = schema.definitions.eventMapping.properties.actions.items.properties;
+  assert.deepEqual(items.tone.enum, ['warning', 'error']);
+  assert.deepEqual(items.tone.enum, schema.definitions.action.properties.tone.enum);
+});

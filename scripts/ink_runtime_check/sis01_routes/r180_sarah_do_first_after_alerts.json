@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "note": "Sarah: 'What should I do first' after the alerts are escalated names the next open step in order: VPN log, Ravi's briefing, then the isolation signatures (R1 m2)"
+  },
+  { "set": { "briefing_played": true, "bed4_escalated": true, "siem_escalated": true } },
+  { "talk": "sarah", "picks": ["What should I do first"] },
+  {
+   "said": ["The VPN logs are on a terminal in the IT office"],
+   "notSaid": ["You've seen the alerts", "David Osei signs", "Take what you've found back to Ravi"]
+  },
+  { "set": { "vpn_anomaly_identified": true } },
+  { "talk": "sarah", "picks": ["What should I do first"] },
+  {
+   "said": ["Take what you've found back to Ravi"],
+   "notSaid": ["VPN logs are on a terminal", "David Osei signs"]
+  },
+  { "set": { "itsec_authorised": true } },
+  { "talk": "sarah", "picks": ["What should I do first"] },
+  {
+   "said": ["Ravi's signed for IT", "in the incident room"],
+   "notSaid": ["VPN logs are on a terminal", "Take what you've found back to Ravi", "You've seen the alerts"]
+  },
+  { "maxRun": 9 }
+ ]
+}
