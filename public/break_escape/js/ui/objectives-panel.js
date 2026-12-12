@@ -465,12 +465,19 @@ export class ObjectivesPanel {
 
   _watchTitleGlobals(names) {
     this._titleWatched = this._titleWatched || new Set();
+    this._titleHandlers = this._titleHandlers || [];
+    const dispatcher = window.eventDispatcher;
+    // Without a dispatcher yet, remember nothing: a later render subscribes
+    if (!dispatcher || typeof dispatcher.on !== 'function') return;
     for (const name of names) {
       if (this._titleWatched.has(name)) continue;
-      this._titleWatched.add(name);
-      window.eventDispatcher?.on?.(`global_variable_changed:${name}`, () => {
+      const event = `global_variable_changed:${name}`;
+      const handler = () => {
         try { this.render(this.manager.getActiveAims()); } catch (e) { console.debug('[objectives] title redraw failed', e); }
-      });
+      };
+      dispatcher.on(event, handler);
+      this._titleWatched.add(name);
+      this._titleHandlers.push([event, handler]);
     }
   }
 
@@ -740,6 +747,9 @@ export class ObjectivesPanel {
     this._moreBelowObserver = null;
     this.manager.removeListener(this._onAims);
     if (this._onGameLoaded) window.eventDispatcher?.off?.('game_loaded', this._onGameLoaded);
+    for (const [event, handler] of this._titleHandlers || []) window.eventDispatcher?.off?.(event, handler);
+    this._titleHandlers = [];
+    this._titleWatched = null;
     if (typeof this._beatOff === 'function') this._beatOff();
     this._beatOff = null;
   }

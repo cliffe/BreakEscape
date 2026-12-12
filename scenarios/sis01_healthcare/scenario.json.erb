@@ -2548,6 +2548,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "eventPattern": "global_variable_changed:backup_reinfected",
               "condition": "value === true",
               "onceOnly": true,
+              "fireOnlyWhenLoaded": true,
               "bark": "The restore's been hit. They were still inside. That's five more days on paper.",
               "barkDelay": 500,
               "actions": [

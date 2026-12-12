@@ -73,3 +73,25 @@ test('a malformed map is ignored', () => {
     panel.render(a);
     assert.match(panel.content.innerHTML, /Choose a restore source/);
 });
+
+test('destroy() removes the title listeners', () => {
+    const { panel, handlers } = setup();
+    const off = [];
+    window.eventDispatcher.off = (n, f) => off.push([n, f]);
+    Object.assign(panel, { container: null, manager: { getActiveAims: () => aims(), removeListener: () => {} } });
+    panel.render(aims());
+    const fn = handlers['global_variable_changed:backup_reinfected'][0];
+    panel.destroy();
+    assert.deepEqual(off, [['global_variable_changed:backup_reinfected', fn]]);
+    assert.equal(panel._titleWatched, null);
+});
+
+test('a render before the dispatcher exists subscribes on a later render', () => {
+    const { panel, handlers } = setup();
+    const real = window.eventDispatcher;
+    window.eventDispatcher = undefined;
+    panel.render(aims());
+    window.eventDispatcher = real;
+    panel.render(aims());
+    assert.equal(handlers['global_variable_changed:backup_reinfected']?.length, 1);
+});

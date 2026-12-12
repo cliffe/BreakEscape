@@ -17,6 +17,8 @@ VAR patient_bed4_deceased = false
 VAR patient_bed2_deceased = false
 VAR network_isolated = false
 VAR siem_escalated = false
+VAR vpn_anomaly_identified = false
+VAR itsec_authorised = false
 VAR network_isolation_authorised = false
 VAR isolation_compensating_controls = false
 VAR isolation_risk_accepted = false
@@ -371,8 +373,14 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
         Sarah Mitchell: Ravi's in the IT office. Your pass opens the door. And keep half an eye on Bed 4 for me.
     - not siem_escalated:
         Sarah Mitchell: Ravi's in the IT office, and the incident room's through the back of his. Your pass opens the door.
+    // 12 Dec (R1 m2): once the alerts are escalated, point at the next open step in order:
+    // the VPN log, then Ravi's briefing, then the isolation signatures.
+    - not vpn_anomaly_identified:
+        Sarah Mitchell: Ravi wants to know how they got in. The VPN log terminal's in the IT office, next to his laptop.
+    - not itsec_authorised:
+        Sarah Mitchell: Take what you've found back to Ravi. He's in the IT office.
     - else:
-        Sarah Mitchell: You've seen the alerts. Isolating needs David Osei and Ravi both to sign, and Helen Carver wants a word. They're through the back of the IT office.
+        Sarah Mitchell: Ravi's signed for IT. David Osei signs for the wards, and he and Helen Carver are in the incident room, through the back of the IT office.
     }
     {not told_first and not pump_dose_correct and not pump_dose_error and not patient_bed2_deceased:
         Sarah Mitchell: And Ms Okafor's bag runs out at quarter to eight. Her chart's in my drawer.
