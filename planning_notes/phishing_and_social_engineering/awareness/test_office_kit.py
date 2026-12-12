@@ -1568,7 +1568,8 @@ class StepAwayDefaults(unittest.TestCase):
             late = [t for t in ts if t['id'] == done_t['id'] + '_late'][0]
             # a new timer, merged after the existing ones (the backstop is edited in place)
             self.assertGreater(ids.index(late['id']), ids.index(back['id']), name)
-            self.assertEqual(late['delayMs'], 300000, name)
+            # 300 s, or the backstop plus 60 s for a piece whose reply window is longer (ca05 holds its ask 5 minutes)
+            self.assertEqual(late['delayMs'], 460000 if name == 'ca05_signin_pages' else 300000, name)
             self.assertGreater(late['delayMs'], back['delayMs'], name)
             self.assertEqual(late['startOnGlobal'], back['startOnGlobal'], name)
             self.assertEqual(late['condition'], f'!globalVars.{done}', name)
