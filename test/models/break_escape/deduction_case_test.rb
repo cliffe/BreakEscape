@@ -171,6 +171,7 @@ module BreakEscape
     NESTED_PUBLIC_DEDUCTION_KEYS = {
       'stakes' => 'sent through PUBLIC_STAKES_KEYS (secret outcome actions withheld)',
       'favours' => 'sent through PUBLIC_FAVOUR_KEYS (reward and backfire withheld)',
+      'quests' => 'sent through PUBLIC_QUEST_KEYS (steps, cells, reward, onReveal and countsToGate withheld)',
       'debrief' => 'sent through PUBLIC_DEBRIEF_KEYS (secret debrief lines withheld)'
     }.freeze
 

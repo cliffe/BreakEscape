@@ -1,5 +1,5 @@
 {
-  "_comment": "Slice 1 of the personal-quests plan: three suspects, four slots, dealt roles. The authored case is fixture A; the dealer (lib/break_escape/deduction_dealer.rb) deals the rest. Not a mission. Slice 3: the server deals at creation (app/models/break_escape/deduction_deal.rb); the W rows of pq_door_log are written from the deal.",
+  "_comment": "Slice 1 of the personal-quests plan: three suspects, four slots, dealt roles. The authored case is fixture A; the dealer (lib/break_escape/deduction_dealer.rb) deals the rest. Not a mission. Slice 3: the server deals at creation (app/models/break_escape/deduction_deal.rb); the W rows of pq_door_log are written from the deal. Slice 4: R3 and R6 are derived from social.deduction.quests (minimal quests here; the full ones are in test_pq_quests).",
   "scenario_brief": "A test case: three members of a circle, one of them a cultist. Cultist: Two marks of: vestry reader at the bell, on the hidden board, Codex leaf in the bag, followed the rite-moved link. Anyone you name will be looked into. Anyone you don't is cleared.",
   "show_scenario_brief": "once",
   "startRoom": "pq_hall",
@@ -921,61 +921,6 @@
           "wrongKo": 25,
           "lostFight": 5
         },
-        "steps": {
-          "ded_pq_vale": [
-            [
-              "M"
-            ],
-            [
-              "W"
-            ]
-          ],
-          "ded_pq_ross": [
-            [
-              "O"
-            ],
-            [
-              "B"
-            ]
-          ],
-          "ded_pq_nkem": [
-            [
-              "B"
-            ],
-            [
-              "W"
-            ]
-          ]
-        },
-        "effects": {
-          "ded_pq_vale": {
-            "targets": [
-              "pq_vale_w",
-              "pq_vale_o",
-              "pq_vale_b",
-              "pq_vale_m",
-              "ded_pq_vale"
-            ]
-          },
-          "ded_pq_ross": {
-            "targets": [
-              "pq_ross_w",
-              "pq_ross_o",
-              "pq_ross_b",
-              "pq_ross_m",
-              "ded_pq_ross"
-            ]
-          },
-          "ded_pq_nkem": {
-            "targets": [
-              "pq_nkem_w",
-              "pq_nkem_o",
-              "pq_nkem_b",
-              "pq_nkem_m",
-              "ded_pq_nkem"
-            ]
-          }
-        },
         "fixtures": [
           {
             "id": "A",
@@ -1333,6 +1278,77 @@
             "pq_brass_key",
             "pq_door_controller"
           ]
+        }
+      },
+      "quests": {
+        "ded_pq_vale": {
+          "steps": [
+            {
+              "kind": "talked",
+              "id": "pq_ded_pq_vale_a"
+            },
+            {
+              "kind": "talked",
+              "id": "pq_ded_pq_vale_b"
+            }
+          ],
+          "cells": {
+            "0": [
+              "M"
+            ],
+            "1": [
+              "W"
+            ]
+          },
+          "reward": [],
+          "onReveal": [],
+          "countsToGate": true
+        },
+        "ded_pq_ross": {
+          "steps": [
+            {
+              "kind": "talked",
+              "id": "pq_ded_pq_ross_a"
+            },
+            {
+              "kind": "talked",
+              "id": "pq_ded_pq_ross_b"
+            }
+          ],
+          "cells": {
+            "0": [
+              "O"
+            ],
+            "1": [
+              "B"
+            ]
+          },
+          "reward": [],
+          "onReveal": [],
+          "countsToGate": true
+        },
+        "ded_pq_nkem": {
+          "steps": [
+            {
+              "kind": "talked",
+              "id": "pq_ded_pq_nkem_a"
+            },
+            {
+              "kind": "talked",
+              "id": "pq_ded_pq_nkem_b"
+            }
+          ],
+          "cells": {
+            "0": [
+              "B"
+            ],
+            "1": [
+              "W"
+            ]
+          },
+          "reward": [],
+          "onReveal": [],
+          "countsToGate": true
         }
       }
     }

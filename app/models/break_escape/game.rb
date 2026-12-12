@@ -12,6 +12,7 @@ module BreakEscape
     include EarnedFacts
     include FoundMail # found-account mailboxes: withheld until the account is found
     include DeductionCase # P10-S1: the deduction case's public view, withholding and cells
+    include DeductionQuests # personal quests slice 4: deduction/quest hand-ins (no-op without social.deduction.quests)
     include DeductionDeal # personal quests slice 3: a roleSets case is dealt once at creation (no-op without roleSets)
     include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
     include OpsCracking

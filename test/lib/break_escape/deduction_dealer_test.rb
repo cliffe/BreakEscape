@@ -121,10 +121,10 @@ module BreakEscape
     test 'a broken rule set fails each rule' do
       {
         'R2' => ->(rs, _d, _s) { rs['rules']['circleAt'] = 3 },
-        'R3' => ->(rs, _d, _s) { rs['steps']['ded_pq_vale'] = [['M']] },
+        'R3' => ->(_rs, d, _s) { d['quests']['ded_pq_vale']['cells'] = { '0' => ['M'] } },
         'R4' => ->(rs, _d, _s) { rs['openingCells'] = %w[pq_vale_w pq_vale_m] },
         'R5' => ->(rs, _d, _s) { rs['questOnly']['ded_pq_vale'] = ['M'] },
-        'R6' => ->(rs, _d, _s) { rs['effects']['ded_pq_vale']['targets'] << 'pq_ross_w' },
+        'R6' => ->(_rs, d, _s) { d['quests']['ded_pq_vale']['onReveal'] = [{ 'type' => 'set_global', 'key' => 'pq_ross_w', 'value' => true }] },
         'R7' => ->(rs, _d, _s) { rs['cells']['ded_pq_vale'].delete('W') },
         'R8' => ->(rs, _d, _s) { rs['templates'] = {} },
         'R9' => ->(rs, _d, _s) { rs['rules']['herrings'] = [0, 0] },
@@ -135,7 +135,7 @@ module BreakEscape
         'R8 graded' => ->(rs, _d, _s) { Array(rs['templates']['W']['mark']).each { |v| v['clue'] = 'o_mark' } },
         'R2 graded' => ->(_rs, d, _s) { d['profiles'][0]['rule'] = { 'all' => %w[w_mark o_mark b_mark].map { |c| { 'has' => c } } } },
         # the lists R6, R10 and R12 read must exist; a fact about another member; an unknown effect target; same hearsay text
-        'R6 graded' => ->(rs, _d, _s) { rs.delete('effects') },
+        'R3 graded' => ->(_rs, d, _s) { d['quests'].delete('ded_pq_vale') },
         'R12 graded' => ->(rs, _d, _s) { rs.delete('requiredLocks') },
         'R10 graded' => ->(rs, _d, _s) { rs['hearsay'][0]['text']['clean'] = rs['hearsay'][0]['text']['mark'] },
         'R7 graded' => ->(_rs, _d, s) { s['social']['intelFacts']['pq_vale_w']['deduction']['suspect'] = 'ded_pq_ross' },
@@ -147,17 +147,17 @@ module BreakEscape
     end
 
     test 'each of R6, R10 and R12 fails on its own when its list is missing, and an empty list needs a why note' do
-      %w[effects hearsay requiredLocks].zip(%w[R6 R10 R12]).each do |key, rule|
+      %w[hearsay requiredLocks].zip(%w[R10 R12]).each do |key, rule|
         assert_includes rules_failing(mutated { |rs, _d, _s| rs.delete(key) }), rule
       end
-      empty = mutated { |rs, _d, _s| rs['effects'] = {} }
-      assert(D.run(empty)[:failures].any? { |f| f.rule == 'R6' && f.message.include?('_why') })
-      noted = mutated { |rs, _d, _s| rs['effects'] = {}; rs['_why'] = { 'effects' => 'none yet' } }
+      empty = mutated { |rs, _d, _s| rs['hearsay'] = [] }
+      assert(D.run(empty)[:failures].any? { |f| f.rule == 'R10' && f.message.include?('_why') })
+      noted = mutated { |rs, _d, _s| rs['hearsay'] = []; rs['_why'] = { 'hearsay' => 'none yet' } }
       assert_not(D.run(noted)[:failures].any? { |f| f.message.include?('_why') })
     end
 
     test 'R6 fails a target that no member owns, and R4 reads the validator opening set' do
-      assert_includes rules_failing(mutated { |rs, _d, _s| rs['effects']['ded_pq_vale']['targets'] << 'pq_nothing' }), 'R6'
+      assert_includes rules_failing(mutated { |_rs, d, _s| d['quests']['ded_pq_vale']['reward'] = [{ 'type' => 'set_global', 'key' => 'pq_nothing', 'value' => true }] }), 'R6'
       opened = D.run(base, opening: %w[pq_vale_w pq_vale_m])
       assert_includes opened[:failures].map(&:rule), 'R4'
     end
@@ -206,8 +206,8 @@ module BreakEscape
 
     test 'wrong-typed effects, locks, hearsay, tide and intel facts are failures, not skipped entries' do
       {
-        'R6' => [->(rs, _d, _s) { rs['effects']['ded_pq_vale'] = 'x' }, ->(rs, _d, _s) { rs['effects'] = [] },
-                 ->(rs, _d, _s) { rs['effects']['ded_pq_vale']['targets'] = 'pq_vale_w' }],
+        'R3' => [->(_rs, d, _s) { d['quests']['ded_pq_vale'] = 'x' }, ->(_rs, d, _s) { d['quests'] = [] },
+                 ->(_rs, d, _s) { d['quests']['ded_pq_vale']['cells'] = 'pq_vale_w' }],
         'R12' => [->(rs, _d, _s) { rs['requiredLocks'] = ['a'] }, ->(rs, _d, _s) { rs['requiredLocks']['pq_vestry_cabinet'] = 'two' }],
         'R10' => [->(rs, _d, _s) { rs['hearsay'] = { 'a' => 1 } }],
         'range' => [->(rs, _d, _s) { rs['tide'] = 'x' }, ->(rs, _d, _s) { rs['tide']['reveal'] = '20' }, ->(rs, _d, _s) { rs['tide']['help'] = 1.5 }],
@@ -296,9 +296,11 @@ module BreakEscape
       d['solution'] = names.to_h { |n| [n, n == names.first ? 'cultist' : nil] }
       rs['cells'] = names.to_h { |n| [n, slots.to_h { |sl| [sl, "#{n}_#{sl}"] }] }
       rs['questOnly'] = quest
-      rs['steps'] = quest.transform_values { |q| q.map { |x| [x] } }
+      d['quests'] = quest.to_h do |n, q|
+        [n, { 'steps' => q.map { |sl| { 'kind' => 'talked', 'id' => "#{n}_#{sl}" } }, 'cells' => { '0' => [q[0]], '1' => [q[1]] },
+              'reward' => [], 'onReveal' => [], 'countsToGate' => true }]
+      end
       rs['cleanFor'] = names.to_h { |n| [n, rs['cleanFor']['ded_pq_vale']] }
-      rs['effects'] = names.to_h { |n| [n, { 'targets' => slots.map { |sl| "#{n}_#{sl}" } + [n] }] }
       rs['dealVars'] = names.each_with_index.to_h { |n, i| [n, { 'NAME' => "PERSON NUMBER #{i}", 'card' => "##{50 + i}" }] }
       rs['hearsay'] = quest.flat_map do |n, q|
         q.map { |sl| { 'id' => "hs_#{n}_#{sl}", 'dealFrom' => { 'subject' => n, 'slot' => sl }, 'text' => { 'mark' => "#{n} #{sl} yes", 'clean' => "#{n} #{sl} no" } } }

@@ -2072,6 +2072,42 @@
             "additionalProperties": false
           }
         },
+        "quests": {
+          "type": "object",
+          "x-id-map": true,
+          "description": "Personal quests (personal-quests plan 1.2-1.4, slice 4): member or staff id -> the quest the person asks. Replaces `favours` for a dealt case. Only title, want, unlockFact, room and item reach the browser (PUBLIC_QUEST_KEYS); steps, cells, reward, onReveal and countsToGate stay on the server.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "title": {"type": "string"},
+              "want": {"type": "string"},
+              "unlockFact": {"type": "string"},
+              "room": {"type": "string"},
+              "item": {"type": "string"},
+              "steps": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "Two pieces of server evidence, ticked when the server already holds the record. kind is one of signed_in, helpdesk_reset, capture, cracked, unlocked, held, log_read, feed_fact, talked.",
+                "items": {
+                  "type": "object",
+                  "required": ["kind", "id"],
+                  "properties": {
+                    "kind": {"type": "string", "enum": ["signed_in", "helpdesk_reset", "capture", "cracked", "unlocked", "held", "log_read", "feed_fact", "talked"]},
+                    "id": {"type": "string", "minLength": 1}
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "cells": {"type": "object", "x-free-data": true, "description": "Step index (\"0\", \"1\") -> the slots that step reaches. The dealer derives R3 from it (a member's steps reach exactly their quest-only pair)."},
+              "reward": {"$ref": "#/definitions/socialDeductionActions"},
+              "onReveal": {"$ref": "#/definitions/socialDeductionActions"},
+              "countsToGate": {"type": "boolean", "description": "A member hand-in that counts towards the seal (innocent members only). Staff leave it false."}
+            },
+            "patternProperties": {"^_": {}},
+            "additionalProperties": false
+          }
+        },
         "tamperText": {"type": "string"},
         "nudge": {"oneOf": [{"type": "boolean"}, {"type": "string", "enum": ["summary", "afterTip", "afterFull"]}], "description": "true: a per-card nudge (opt-in, text view only); false: none; \"summary\": one nameless line counting unmarked suspects you could settle. Absent means \"summary\". Icon board: \"summary\" shows the ready chip from the start, \"afterTip\" once the count tip has been shown, \"afterFull\" on the first row-full pulse; the text view treats \"afterTip\" and \"afterFull\" like false"},
         "witnesses": {"type": "array", "maxItems": 4, "items": {"type": "string", "minLength": 1}, "description": "Casebook (mistakes-cost plan 8): people who are not suspects whose mood pip the board shows once they move (wary, refuses, reported). Each is a social.people id with an influence number in the globals"},

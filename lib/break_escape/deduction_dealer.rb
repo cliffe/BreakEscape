@@ -12,9 +12,10 @@ module BreakEscape
   # cultist, herring range, hearsay truth rate, tide amounts, thresholds) is read from the scenario with the plan's value
   # as the default. An owner call (Q1 to Q4) can only change data.
   #
-  # The lists R3 (steps), R6 (effects), R10 (hearsay) and R12 (requiredLocks) read are hand-written mirrors of the quests
-  # and locks. Slice 4 derives R3 and R6 from `quests` (step evidence and onReveal) and slice 7 derives R12 from the real
-  # lock graph; the mirrors are then deleted. Until then a missing list is a failure, never a pass.
+  # R3 (steps) and R6 (effects) are derived from `social.deduction.quests` (slice 4): a member's steps are the slots each
+  # step's `cells` entry reaches, and its effects are the targets of its `reward` and `onReveal` actions. The lists R10
+  # (hearsay) and R12 (requiredLocks) are still hand-written mirrors; slice 7 derives R12 from the real lock graph. A
+  # missing list is a failure, never a pass.
   #
   # A *deal* is a Hash:
   #   'seed'    Integer or nil (a fixture)
@@ -626,12 +627,12 @@ module BreakEscape
       nil
     end
 
-    # R3 Each member's own steps reach exactly their quest-only pair (and there are stepsPerMember of them).
+    # R3 Each member's own steps reach exactly their quest-only pair (and there are stepsPerMember of them). The lists come
+    # from `quests[member].cells` ("0" => slots of step 0, "1" => slots of step 1), never from a hand-written mirror.
     def r3(m)
-      steps = m.rs['steps'].is_a?(Hash) ? m.rs['steps'] : {}
       m.members.flat_map do |mem|
-        list = steps[mem].is_a?(Array) ? steps[mem] : nil
-        next [fail_('R3', "#{mem} has no steps list")] unless list
+        list = quest_step_slots(m, mem)
+        next [fail_('R3', "#{mem} has no quest with a steps list")] unless list
 
         reach = list.flat_map { |s| Array(s) }.map(&:to_s)
         out = []
@@ -640,8 +641,19 @@ module BreakEscape
           out << fail_('R3', "#{mem} steps reach #{reach.sort.inspect}, quest-only is #{m.quest_only[mem].sort.inspect}")
         end
         out << fail_('R3', "#{mem} has a step that reaches nothing") if list.any? { |s| Array(s).empty? }
+        out << fail_('R3', "#{mem} quest has #{Array(m.ded.dig('quests', mem, 'steps')).size} step evidences, not #{list.size}") if
+          Array(m.ded.dig('quests', mem, 'steps')).size != list.size
         out
       end
+    end
+
+    # [[slots of step 0], [slots of step 1], ...] from the quest's `cells`, or nil when the quest or its cells are missing.
+    def quest_step_slots(m, mem)
+      quests = m.ded['quests'].is_a?(Hash) ? m.ded['quests'] : {}
+      cells = quests[mem].is_a?(Hash) ? quests[mem]['cells'] : nil
+      return nil unless cells.is_a?(Hash) && cells.any?
+
+      cells.sort_by { |k, _| k.to_s.to_i }.map { |_, slots| Array(slots) }
     end
 
     # R4 The opening settles nobody: before any step or staff reward no row reads (the opening cells, none by default).
@@ -661,22 +673,39 @@ module BreakEscape
       end
     end
 
-    # R6 No hand-in or settle effect targets another member's cell, global or row. An effect lists `targets`: cell ids and
-    # suspect ids (rows), plus `globals` named for a member by `memberOf` (a global's owner), all checked against the owner.
+    # R6 No hand-in or settle effect targets another member's cell, global or row. The effects are derived from each member's
+    # quest (`reward` and `onReveal`): the cell ids, suspect ids and set_global keys the actions name, all checked against
+    # the quest's owner. A global belongs to the member `roleSets.memberOf` names, or to the member whose id it embeds as
+    # `pq_<member>_...` (the server-owned hand-in globals).
     def r6(m)
-      effects = m.rs['effects'].is_a?(Hash) ? m.rs['effects'] : {}
+      quests = m.ded['quests'].is_a?(Hash) ? m.ded['quests'] : {}
       owner = {}
       m.members.each { |mem| (m.cells[mem] || {}).each_value { |c| owner[c] = mem } }
       member_of = m.rs['memberOf'].is_a?(Hash) ? m.rs['memberOf'] : {}
-      effects.flat_map do |mem, e|
-        Array(e.is_a?(Hash) ? e['targets'] : nil).filter_map do |t|
+      quests.flat_map do |mem, q|
+        next [] unless q.is_a?(Hash) && m.members.include?(mem)
+
+        quest_action_targets(q).filter_map do |t|
           who = owner[t] || (m.members.include?(t) ? t : member_of[t])
+          who ||= mem if t.start_with?("pq_#{mem}_")
           if who.nil?
             fail_('R6', "#{mem} effect targets #{t}, which is no cell, suspect or memberOf global")
           elsif who != mem
             fail_('R6', "#{mem} effect targets #{t}, which belongs to #{who}")
           end
         end
+      end
+    end
+
+    # The ids a quest's reward and onReveal actions name: set_global keys, grant_fact(s) cells, suspect and cell fields.
+    def quest_action_targets(quest)
+      %w[reward onReveal].flat_map { |k| Array(quest[k]) }.grep(Hash).flat_map do |a|
+        ids = []
+        ids << a['key'] if a['type'] == 'set_global'
+        ids << a['fact'] if a['type'] == 'grant_fact'
+        ids.concat(Array(a['facts']).map { |f| f.is_a?(Hash) ? f['id'] : f }) if a['type'] == 'grant_facts'
+        ids.concat(%w[suspect cell].filter_map { |f| a[f] })
+        ids.map(&:to_s).reject(&:empty?)
       end
     end
 
@@ -972,10 +1001,10 @@ module BreakEscape
       f
     end
 
-    # The lists R6, R10 and R12 read must exist and have their shape; one left empty on purpose needs a `_why` note in
+    # The lists R10 and R12 read must exist and have their shape; one left empty on purpose needs a `_why` note in
     # roleSets._why.
     def required_lists(m)
-      { 'effects' => ['R6', Hash], 'requiredLocks' => ['R12', Hash], 'hearsay' => ['R10', Array] }.flat_map do |key, (rule, type)|
+      { 'requiredLocks' => ['R12', Hash], 'hearsay' => ['R10', Array] }.flat_map do |key, (rule, type)|
         v = m.rs[key]
         why = m.rs['_why'].is_a?(Hash) ? m.rs['_why'][key] : nil
         if v.nil?
@@ -992,10 +1021,6 @@ module BreakEscape
 
     def list_shape_failures(key, rule, value)
       case key
-      when 'effects'
-        value.filter_map do |mem, e|
-          fail_(rule, "roleSets.effects.#{mem} must be an object with a targets list") unless e.is_a?(Hash) && e['targets'].is_a?(Array)
-        end
       when 'requiredLocks'
         value.filter_map { |id, routes| fail_(rule, "roleSets.requiredLocks.#{id} must be a list of routes") unless routes.is_a?(Array) }
       else

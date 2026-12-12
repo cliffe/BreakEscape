@@ -1,0 +1,140 @@
+# frozen_string_literal: true
+
+module BreakEscape
+  # Personal quests on the server (personal-quests plan 1.2 to 1.4 and 4.2, slice 4).
+  #
+  # A case with `social.deduction.quests` has one hand-in per member or staff id, `POST deduction/quest { suspect }`.
+  # A step is ticked when the server already holds its evidence, read when asked and stored nowhere. A hand-in needs
+  # both steps and the item, earns all four of a member's cells (both roles), removes the item, and runs one action
+  # list: `reward` for an innocent or staff, `onReveal` for a cultist. The role leaves the server only in that answer.
+  #
+  # Everything here runs only for a case with `quests`; `deduction/favour` is not touched.
+  module DeductionQuests
+    extend ActiveSupport::Concern
+
+    STEP_KINDS = %w[signed_in helpdesk_reset capture cracked unlocked held log_read feed_fact talked].freeze
+
+    # The authored quests, or {} (no case, or none authored).
+    def deduction_quests
+      cfg = deduction_config
+      cfg.is_a?(Hash) && cfg['quests'].is_a?(Hash) ? cfg['quests'] : {}
+    end
+
+    def deduction_quests_case?
+      deduction_case? && deduction_quests.any?
+    end
+
+    # [bool, bool]: whether the server already holds each step's evidence. Computed on every read.
+    def deduction_quest_steps(suspect)
+      steps = Array(deduction_quests.dig(suspect, 'steps'))
+      two = steps.first(2).map { |step| deduction_quest_step_ticked?(step) }
+      two.fill(false, two.size...2)
+    end
+
+    def deduction_quest_step_ticked?(step)
+      return false unless step.is_a?(Hash)
+
+      id = step['id'].to_s
+      return false if id.empty?
+
+      case step['kind']
+      when 'signed_in' then Array(player_state['signedInPcs']).include?(id)
+      when 'helpdesk_reset'
+        entry = account_resets_view[id]
+        entry.is_a?(Hash) && (entry['password'] == true || entry['mfa'] == true)
+      when 'capture'
+        entry = player_state['seCaptures'].is_a?(Hash) ? player_state['seCaptures'][id] : nil
+        entry.is_a?(Hash) && entry['proven'] != false
+      when 'cracked' then Array(player_state['crackedAccounts']).include?(id)
+      when 'unlocked' then Array(player_state['unlockedObjects']).include?(id)
+      when 'held' then deduction_holds_item?(id)
+      when 'log_read' then Array(player_state['logsRead']).include?(id) # written by slice 2; read defensively
+      when 'feed_fact' then served_feed_fact_ids.include?(id.delete_prefix('se_intel_'))
+      when 'talked' then global_true?(id)
+      else false
+      end
+    end
+
+    # The member ids and staff ids that have handed in (the record's own list, at most one entry each).
+    def deduction_quests_handed
+      Array(deduction_record&.dig('quests')).grep(String)
+    end
+
+    # POST deduction/quest { suspect }. Refusals carry no role. Success answers { case, facts, effects }.
+    def do_deduction_quest!(params)
+      return deduction_no_case unless deduction_quests_case?
+
+      prune_deduction_effects!
+      s = params['suspect'].to_s
+      quest = deduction_quests[s]
+      return deduction_quest_refusal('no quest') unless quest.is_a?(Hash)
+
+      rec = deduction_record!
+      token = "q:#{s}"
+      member = deduction_suspects.include?(s)
+      cells = member ? deduction_favour_cells(s) : []
+      if deduction_quests_handed.include?(s)
+        return { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells),
+                                      effects: deduction_effects_for(token) } }
+      end
+      return deduction_quest_refusal('case closed') if rec['closed'] == true
+      return deduction_quest_refusal('not offered') unless deduction_favour_offered?(s, quest)
+      return deduction_quest_refusal('steps') unless deduction_quest_steps(s).all?
+
+      item = quest['item']
+      return deduction_quest_refusal('item not held') if item.is_a?(String) && !item.empty? && !deduction_holds_item?(item)
+      return deduction_quest_refusal('cap') if member && deduction_quest_cap_reached?(quest)
+
+      deduction_complete_quest!(s, quest, cells, member, token)
+    end
+
+    private
+
+    def deduction_quest_refusal(error)
+      { status: :unprocessable_entity, body: { error: error, case: deduction_client_case } }
+    end
+
+    # `roleSets.rules.handInCap`: nil or absent means no cap. Counts every member hand-in that counts to the gate,
+    # whichever role, so the refusal is the same for both.
+    def deduction_quest_cap_reached?(quest)
+      cap = deduction_config.dig('roleSets', 'rules', 'handInCap')
+      return false unless cap.is_a?(Integer) && quest['countsToGate'] == true
+
+      deduction_quests_handed.count { |h| deduction_quests.dig(h, 'countsToGate') == true } >= cap
+    end
+
+    def deduction_complete_quest!(suspect, quest, cells, member, token)
+      rec = deduction_record!
+      guilty = member && deduction_truth.dig(suspect, 'status') == BreakEscape::DeductionEval::GUILTY
+      earn_cells!(cells, fade_check: false) if cells.any?
+      (rec['quests'] ||= []) << suspect
+      globals = { "pq_#{suspect}_handed" => true }
+      globals["pq_#{suspect}_revealed"] = true if guilty
+      write_server_globals!(globals)
+      deduction_mark_ran!(token)
+      item = quest['item']
+      actions = []
+      actions << { 'type' => 'remove_item', 'item' => item } if item.is_a?(String) && !item.empty?
+      actions.concat(Array(guilty ? quest['onReveal'] : quest['reward']))
+      effects = run_deduction_actions!(actions, token)
+      deduction_write_gate_globals!
+      save!
+      { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells), effects: effects } }
+    end
+
+    # The seal count: innocent members handed in that count to the gate. Written after every hand-in, so both roles
+    # write the same keys; the seal is set the first time the count reaches the gate.
+    def deduction_write_gate_globals!
+      gate = deduction_config['gate']
+      return unless gate.is_a?(Integer)
+
+      helped = deduction_quests_handed.count do |h|
+        deduction_suspects.include?(h) && deduction_quests.dig(h, 'countsToGate') == true &&
+          deduction_truth.dig(h, 'status') != BreakEscape::DeductionEval::GUILTY
+      end
+      values = { 'pq_gate_count' => helped }
+      values['pq_seal'] = true if gate.positive? && helped >= gate
+      write_server_globals!(values)
+    end
+  end
+end
