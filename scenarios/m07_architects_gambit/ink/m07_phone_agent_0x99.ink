@@ -147,7 +147,7 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
         No clock now. The abort's in and the grid's holding.
     - else:
         // PASS 5 scenario design r1 (D2): the clock can run out; say what's
-        // left. Root already in means the console is the next step.
+        // left. Root already in means the abort is already through.
         {
         - countdown_expired and flag4_submitted:
             Step one ran. Seattle's dark. Root's in, so the abort's through.
