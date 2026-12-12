@@ -34,7 +34,7 @@
 { "read": "interrogation_suite_code" },
 { "enter": "interrogation_room" },
 { "talk": "confront", "picks": ["Face him", "Tell me why", "What happens to you now", "No deals"] },
-{ "talk": "debrief", "picks": ["He's the crime", "code server", "Nothing more"] },
+{ "talk": "debrief", "picks": ["He's the crime", "Nothing more"] },
 { "said": ["My jaw is fine", "You read the door audit to HaX while I was on my office floor"], "notSaid": ["He knew we were coming"] },
 { "credits": true },
 { "said": ["The door audit read to HaX", "VECTOR: Knocked out", "PHANTOM: Knocked out mid-hunt", "DIRECTOR NETHERTON: Knocked down"], "notSaid": ["Tipped off"] }

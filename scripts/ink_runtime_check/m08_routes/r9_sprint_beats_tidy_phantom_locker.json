@@ -41,7 +41,7 @@
 { "enter": "server_room" },
 { "flag": 1 }, { "flag": 2 }, { "flag": 3 }, { "flag": 4 },
 { "talk": "nightshade", "picks": ["door log has you", "We're done"] },
-{ "talk": "netherton", "picks": ["I can name the leak", "10:38", "Nightshade.", "out of the lab at 10:32", "confirm their own rows", "I'm ready"] },
+{ "talk": "netherton", "picks": ["I can name the leak", "10:38", "Nightshade.", "out of the lab at 10:32", "quotes a manifest on file", "I'm ready"] },
 { "expect": { "mole_identified": true, "go_bag_lining_known": true } },
 { "said": ["The chain is in. He goes down to the suite now", "Passport in the lining"] },
 { "look": "nightshade_go_bag", "has": "Helena, Montana" },
@@ -50,7 +50,7 @@
 { "enter": "interrogation_room" },
 { "talk": "confront", "picks": ["Face him", "Tell me why", "flight to Montana", "What happens to you now", "No deals"] },
 { "said": ["By then you'd been through my locker", "a man who runs has confessed"], "notSaid": ["So I tidied", "in front of the floor"] },
-{ "talk": "debrief", "picks": ["He's the crime", "It was the job", "code server", "Nothing more"] },
+{ "talk": "debrief", "picks": ["He's the crime", "It was the job", "Nothing more"] },
 { "said": ["He knew we were coming"] },
 { "credits": true },
 { "said": ["NIGHTSHADE: Tipped off before he was named", "GO-BAG: Packed nine days ago", "'DEEP STATE' RECRUITMENT BRIEF"], "notSaid": ["Gone from his locker"] }

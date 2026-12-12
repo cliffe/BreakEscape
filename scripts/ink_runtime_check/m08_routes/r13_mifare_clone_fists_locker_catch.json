@@ -20,7 +20,7 @@
 { "read": "timeline_reconstruction" },
 { "talk": "phantom", "picks": ["audit was in the archive printer", "We'll talk"] },
 { "expect": { "phantom_alibi_known": true }, "said": ["Don't take my word for my own printout"] },
-{ "talk": "netherton", "picks": ["I can name the leak", "I'm ready"] },
+{ "talk": "netherton", "picks": ["About the door audit", "I'm ready"] },
 { "said": ["take it to the men who went through that lab door"], "notSaid": ["people on it"] },
 { "event": "npc_hostile_state_changed", "data": { "npcId": "director_netherton", "isHostile": true } },
 { "said": ["The Director's coming for you. F to punch, keep pressing for a harder one. Hold Q to block. Face him squarely.", "He won't talk like this. Bring me the door audit. He's slower and stays in his office: get clear before you read your phone.", "Click open floor to walk"], "notSaid": ["Floor him for his card"] },

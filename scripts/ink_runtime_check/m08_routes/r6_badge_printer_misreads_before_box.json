@@ -49,7 +49,7 @@
 { "said": ["[opens nightshade_confrontation"] },
 { "talk": "confront", "picks": ["Face him", "Tell me why", "What happens to you now", "No deals"] },
 { "said": ["The Director went asking questions on my floor"] },
-{ "talk": "debrief", "picks": ["He's the crime", "code server", "Nothing more"] },
+{ "talk": "debrief", "picks": ["He's the crime", "Nothing more"] },
 { "said": ["In the end I read it myself"] },
 { "credits": true },
 { "said": ["A badge off SAFETYNET's own visitor printer", "The Director read it himself"] },

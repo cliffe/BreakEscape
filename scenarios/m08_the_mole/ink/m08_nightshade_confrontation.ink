@@ -145,6 +145,8 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
     Agent 0x47 'Nightshade': You knocked a junior analyst out at her desk, in front of the whole floor. So I tidied. Not well enough, it seems.
 - nightshade_tidied and tipoff_source == "athena":
     Agent 0x47 'Nightshade': You put ATHENA's avatar on the floor, and ATHENA logs to everyone with planning access. Including me. So I tidied. Not well enough, it seems.
+- nightshade_tidied and tipoff_source == "breach":
+    Agent 0x47 'Nightshade': ATHENA logs every door. You went into the server room, and I read it before you came out. So I tidied. Not well enough.
 - nightshade_tidied and tipoff_source == "director":
     Agent 0x47 'Nightshade': The Director went asking questions on my floor. I can count. So I tidied. Not well enough, it seems.
 - nightshade_tidied:
