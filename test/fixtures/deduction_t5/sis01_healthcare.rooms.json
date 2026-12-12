@@ -914,7 +914,7 @@
                           "Restore started from Sunday night's snapshot, after the integrity scan.",
                           "About 5 hours on paper, if it survives.",
                           "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
-                          "Isolate the network first next time: restoring before the attacker is cut off wastes the restore."
+                          "Isolate the network before you restore: a restore started while the attacker is still inside is wasted."
                         ]
                       }
                     ],
@@ -962,7 +962,7 @@
                           "Restore process initiated with the EHR cloud backup vendor.",
                           "About 18 hours on paper, if it survives.",
                           "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
-                          "Isolate the network first next time: restoring before the attacker is cut off wastes the restore."
+                          "Isolate the network before you restore: a restore started while the attacker is still inside is wasted."
                         ]
                       }
                     ],
@@ -993,7 +993,7 @@
                           "Catalogue rebuild started. Tapes are being read back one at a time.",
                           "Three to five days on paper, if it survives.",
                           "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
-                          "Isolate the network first next time: restoring before the attacker is cut off wastes the restore."
+                          "Isolate the network before you restore: a restore started while the attacker is still inside is wasted."
                         ]
                       }
                     ],
