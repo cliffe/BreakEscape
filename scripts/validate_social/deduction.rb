@@ -2108,6 +2108,12 @@ module ValidateSocial
       Array(config['suspects']).grep(String).each do |s|
         globals.push("deduction_verdict_#{s}", "deduction_outcome_#{s}", "deduction_favour_#{s}")
       end
+      # Personal quests (DeductionCase.deduction_global_names_in): per-quest handed/revealed, then the gate pair.
+      quests = config['quests'].is_a?(Hash) ? config['quests'] : {}
+      if quests.any?
+        quests.each_key { |s| globals.push("pq_#{s}_handed", "pq_#{s}_revealed") }
+        globals.push('pq_gate_count', 'pq_seal')
+      end
       actions.each { |a| globals << a['key'] if a['type'] == 'set_global' && text?(a['key']) }
       tasks = actions.filter_map { |a| a['taskId'] if a['type'] == 'complete_task' && text?(a['taskId']) }
       solved = config['stakes'].is_a?(Hash) ? config['stakes']['solvedTask'] : nil
@@ -2128,6 +2134,9 @@ module ValidateSocial
       (config['onEarn'].is_a?(Hash) ? config['onEarn'] : {}).each_value { |l| lists << l }
       (config['favours'].is_a?(Hash) ? config['favours'] : {}).each_value do |f|
         lists.push(f['reward'], f['onBackfire']) if f.is_a?(Hash)
+      end
+      (config['quests'].is_a?(Hash) ? config['quests'] : {}).each_value do |q|
+        lists.push(q['reward'], q['onReveal']) if q.is_a?(Hash)
       end
       lists.grep(Array)
     end
