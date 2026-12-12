@@ -481,7 +481,7 @@ I've started the draft. Fix what's wrong, and say what we don't know yet.
 -> hub
 
 === nis_draft_again ===
-Same draft as before. Nothing you changed last time was saved.
+Back to my draft. I didn't keep your earlier changes.
 #trigger_minigame:exercise-station exerciseId=nis_initial setGlobalPrefix=nis_report_
 -> hub
 
@@ -515,12 +515,12 @@ Same draft as before. Nothing you changed last time was saved.
 ~ nis_notified = true
 #set_global:nis_notified:true
 #complete_task:complete_nis_form
-Sent. Ofgem has it, NCSC copied. We update it as we learn more.
+Sent. Ofgem have it, NCSC copied. We update it as we learn more.
 { nis_report_picked_what_jump_claim and not jump_server_confirmed:
     It names the jump server as the way in, and we haven't checked ENG-02. That will need correcting.
 }
 { nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale:
-    It says we don't know something we do. Ofgem will ask.
+    It says we don't know something we do. They can't act on that.
 }
 { nis_deadline_missed:
     We sat on that longer than we should have, and Ofgem will ask why.
@@ -532,7 +532,7 @@ Sent. Ofgem has it, NCSC copied. We update it as we learn more.
 - else:
     I'll ring HSE.
 }
-And NESO, for the frequency blip on the local feeder last night.
+And the grid operator, NESO, for the frequency blip on the local feeder last night.
 -> hub
 
 
@@ -584,7 +584,7 @@ A risk accepted with a control that isn't there? That's risk pretence.
 === current_status ===
 {
 - not esd_activated and esd_held_by_helen and shutdown_argument != "hazard" and not historian_flatline_found and not hydrogen_alarm and not facility_evacuated:
-    Helen's holding the ESD on your call. Prove it one way or the other. If the screen's wrong, the hall's still on charge.
+    Helen's holding the ESD on your call. Get the evidence, one way or the other. If the screen's wrong, the hall's still on charge.
 - hydrogen_alarm and not esd_activated and not facility_evacuated:
     Hall 1's in gas alarm. Door station, now. Never mind the dial.
 // P2 (round 1b): whenever Marcus says "cable", that is his go-ahead (cable_pull_agreed), so

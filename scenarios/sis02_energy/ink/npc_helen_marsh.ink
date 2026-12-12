@@ -182,7 +182,7 @@ Helen Marsh: Fifty-one on the dial. Twenty-eight on my screen. {esd_activated: T
         ~ esd_held_by_helen = true
         #set_global:esd_held_by_helen:true
         Helen Marsh: You're the response team. I'll hold the ESD on your word.
-        Helen Marsh: If you're wrong, the gas alarm in Hall 1 tells us, and the margin's gone by then.
+        Helen Marsh: If you're wrong, the first we'll know is the gas alarm in Hall 1, and by then there's almost no margin left.
         Helen Marsh: Look at the historian. If my numbers haven't moved, I want to know.
     - else:
         Helen Marsh: Dials stick. They don't climb twenty-three degrees by themselves, though.
@@ -379,7 +379,7 @@ Helen Marsh: At two per cent we evacuate. Nobody goes into that hall now. Fire s
         Helen Marsh: And that ESD still isn't in. You know where the stations are.
     - else:
         { esd_held_by_helen:
-            Helen Marsh: I'm holding off on your word. Anybody can still press one, mind.
+            Helen Marsh: I'm holding off on your word. Anybody can still press the ESD, mind.
         }
     }
 }
