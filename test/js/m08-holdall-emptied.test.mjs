@@ -30,6 +30,10 @@ test('holdall reads as emptied after the tidy', { skip }, () => {
     const text = bag.textVariants.find((v) => v.condition === 'globalVars.nightshade_tidied').value;
     assert.match(text, /unzipped and empty/);
     assert.doesNotMatch(text, /stood until tonight|somewhere you will not find/);
+    const early = bag.textVariants.find((v) => v.condition === 'globalVars.nightshade_tidied && !globalVars.mole_identified').value;
+    assert.match(early, /unzipped and empty/);
+    assert.doesNotMatch(early, /passport|ticket|clothes/i);
+    assert.ok(bag.textVariants.indexOf(bag.textVariants.find((v) => v.value === early)) < bag.textVariants.findIndex((v) => v.condition === 'globalVars.nightshade_tidied'));
     const obs = bag.observationVariants.find((v) => v.condition === 'globalVars.nightshade_tidied').value;
     assert.match(obs, /empty/);
     assert.deepEqual(bag.onRead, { setVariable: { found_go_bag: true } });

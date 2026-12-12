@@ -193,7 +193,7 @@ Gates for the opening and the case beats are in section 2 (order of play 10 to 1
 
 ### Who learns that the player is looking (tip-off)
 
-Before mole_identified, any one of these sets nightshade_tipped_off once, with `tipoff_source` recording the first cause (`sc` mappings, around the "PASS 4 (fix 10)" comments): accusing Vector, Phantom or Nightshade out loud (accused_*), locker_seen_picked, a KO of the off-duty agent, the analyst, ATHENA or the relief watch, and a third misread without the box (the Director). Values: the accused_* names, "locker", "offduty", "analyst", "athena", "watch", "director". Then nightshade_tidied latches on the next room entry (unless the player already holds the Architect mail, the go-bag or the manual), emptying what was in his locker.
+Before mole_identified, any one of these sets nightshade_tipped_off once, with `tipoff_source` recording the first cause (`sc` mappings, around the "PASS 4 (fix 10)" comments): accusing Vector, Phantom or Nightshade out loud (accused_*), locker_seen_picked, a KO of the off-duty agent, the analyst, ATHENA or the relief watch, and a third misread without the box (the Director). Values: the accused_* names, "locker", "offduty", "analyst", "athena", "watch", "director", "breach" (240 s after the player enters the server room, if nothing else has tipped him off; HaX warns on entry and sets `breach_logged`). Then nightshade_tidied latches on the next room entry (unless the player already holds the Architect mail, the go-bag or the manual), emptying what was in his locker.
 
 ## 5. World facts
 
@@ -273,6 +273,8 @@ Suspect lines per accusation, apology, KO or hostile; recovered items; debrief s
 | held_at_choice | disposition postponed | `conf:the_choice` | `conf:start` |
 | nightshade_tipped_off / tipoff_source | the mole knows we are looking, and the first cause | `sc` mappings; `neth:audit_wrong` | `conf:opening`; credits "Tipped off before he was named" |
 | nightshade_tidied | lab and locker cleared after a tip-off | `sc` room_entered mappings | `haxp:hub`, `conf:opening` |
+| breach_logged | HaX warned on server-room entry; starts the 240 s timer | `sc` server_room_entered mapping | `sc` timer mapping only (no ink VAR) |
+| asked_recruit | player asked how he was recruited | `conf` reply (`#set_global`) | `conf`, `debrief` |
 | ops_watch_upset | relief watch was struck | `sc` npc_attacked, KO mappings | `relief` |
 
 ## 9. Open inconsistencies
@@ -322,7 +324,7 @@ Suspect lines per accusation, apology, KO or hostile; recovered items; debrief s
 - "[I can name the leak, sir.]" shows only once a lab-door row is confirmed or both men are down or hostile; before that the same knot is offered as "[About the door audit, sir.]".
 - Tomb Gamma name on the KO route comes from the m07 dossier ("the dossier from the vault", `m07_closing_debrief`), so `debrief:the_next` says "the dossier we recovered". "Cable vault" is an m07 room; m08 says "the Portland intercept" (m07: the intercept was recovered in the cable vault, name stripped).
 - Fate choice: a narrator line states both prices before the choice (`conf:the_choice`); the arrest branch has a mirror line (the Tomb Gamma defences, built from our own database, go into the cell with him; m09 `phone_agent0x99` 652 agrees).
-- New tip-off source "breach" (slice A1): `conf:opening` has a matching tidy line.
-- ATHENA (slice A2) gives orientation only and names no kit. Her replacement for the "calmest person" line (`receptionist_ai` ~:39) is "Nobody on the Director's list has left the building tonight. All three are still inside." This stays true on the "breach" route: Nightshade tidies but never leaves the building.
+- New tip-off source "breach" (slice A1): `conf:opening` has a matching tidy line. Flow: on `server_room_entered` HaX texts a warning (7 s delay, names no locker, sets `breach_logged`). 240000 ms (240 s) later, if the player has not tipped him off, read the bag, brief or comms, or KO'd him, `nightshade_tipped_off` is set with `tipoff_source` "breach". The tidy then empties the USB stick and the holdall. The holdall stays in the locker but reads as emptied; before `mole_identified` its text names no contents, after it lists what is gone. Live proof measured about 70 s from server-room entry to reading the holdall, so 240 s stays.
+- ATHENA (slice A2) gives orientation only and names no kit. Her replacement for the "calmest person" line (`receptionist_ai` ~:43) is "Nobody has badged out of the building tonight. Everyone here since we went to Level Red is still inside." (the mission's own term is Level Red, from the briefing). This stays true on the "breach" route: Nightshade tidies but never leaves the building.
 - "Travel pack" no longer appears anywhere in the game (the briefing line was cut). My three ink files never mention it.
 - Open for A2: `neth:176` and `conf:187` cite the PIN device as ATHENA's sign-out record ("ATHENA's log has his PIN device still out" / "ATHENA still has it signed out to you"). Confirm the log or evidence the player can reach shows that entry, since ATHENA no longer names it.

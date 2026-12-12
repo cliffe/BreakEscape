@@ -40,7 +40,7 @@ ATHENA: Reception. How may I help you tonight, Agent? Discreetly, of course. Eve
     ATHENA: Someone left one of those in the operations-floor tray this evening.
     -> back
 + [What have you seen tonight, ATHENA?]
-    ATHENA: Nobody has badged out of the building tonight. Everyone here when the lockdown began is still inside.
+    ATHENA: Nobody has badged out of the building tonight. Everyone here since we went to Level Red is still inside.
     -> back
 + [That's all, thank you.]
     ATHENA: Of course. I'll log that you were here. I log everything now.
