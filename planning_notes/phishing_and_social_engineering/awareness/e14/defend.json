@@ -180,6 +180,227 @@
           }
         }
       ]
+    },
+    {
+      "_about": "E14 defend-only TWIN set (persona R1212 M1): fresh messages so the standalone twin tests spotting, not recall of the full episode's set. Same shape as e14_social_dms (3 fake / 3 real, awareness profile, no verifyVerdict), new senders, a new order and one new local tell (offsite_move). Only this set feeds ca14_social_media_defend (generator EPISODES['e14']['defend_set']); the full episode keeps e14_social_dms.",
+      "labels": {
+        "verdict": {
+          "report": {
+            "hint": "This is a fake. Tell security."
+          }
+        },
+        "teamBadgeTitle": "Fake messages you reported this round rather than answering",
+        "teamBadge": "Fakes stopped for the team: {n}",
+        "phishCaughtLabel": "Fakes caught"
+      },
+      "bands": [
+        {
+          "min": 85,
+          "headline": "Well done: you caught the fakes and knew why"
+        },
+        {
+          "min": 60,
+          "headline": "Getting there: a few signs slipped past"
+        },
+        {
+          "min": 0,
+          "headline": "Worth practising: here's where to look first"
+        }
+      ],
+      "reportReply": "Thanks. We've noted the account and will warn the others.",
+      "resultCopy": {
+        "noFlags": "Next time, tick what looks off. The review cards show what gave each fake message away.",
+        "noFlagsLead": "You didn't tick anything you noticed, so there's nothing to grade skill by skill.",
+        "criticalLead": "gave a stranger something to work with",
+        "reportedPct": "Reported {pct}% of the fake messages"
+      },
+      "id": "e14_social_dms_twin",
+      "_kinds": "As e14_social_dms: every item is an `sms` card (the DM surface); from.name is the display name and from.address the handle. verifyVerdict is false (Trust, Report, Delete).",
+      "title": "Messages and requests",
+      "brief": "You're on a training day at Merrin & Sallow Architects. Six messages and connection requests are waiting. For each one, choose Trust, Report or Delete, then tick what you noticed. Look at what each one asks you to do; a friendly tone tells you nothing either way. Reporting or checking when you're unsure is always fine and never marked down.",
+      "scoringProfile": "awareness",
+      "verifyVerdict": false,
+      "feedbackMode": "immediate",
+      "headerPanel": "off",
+      "glossary": "closed",
+      "_localTells": "fake_profile, recon_request and offsite_move are scenario-local social-media tells (no built equivalent): each declared in channelTells, labelled in flagChips, named in skillNames, with a factorStrings.<id>.redFlag on every flagging message. offsite_move is new to the twin (R1212 M1 'at least one new tell'). lookalike_domain and secrecy_or_bypass are shared-library tells offered as chips but scored by no message here.",
+      "channelTells": [
+        "lookalike_domain",
+        "secrecy_or_bypass",
+        "fake_profile",
+        "recon_request",
+        "offsite_move"
+      ],
+      "flagChips": {
+        "fake_profile": "Fake or thin profile",
+        "recon_request": "Fishing for how we work",
+        "offsite_move": "Pushing the chat off the platform"
+      },
+      "genuineCopy": {
+        "binnedLeadOne": "One real message was treated as a fake",
+        "binnedLeadMany": "{n} real messages were treated as fakes",
+        "costBoth": "Reporting when you're unsure is never wrong, but a report on a real message takes someone's time to check, and a deleted one leaves a genuine colleague or recruiter waiting.",
+        "costReport": "Reporting when you're unsure is never wrong, but a report on a real message takes someone's time to check, and the person waits for a reply.",
+        "costBin": "Deleting a real message has a cost: a genuine recruiter or colleague is left waiting for a reply.",
+        "whyBothHalves": "Both halves matter: spotting the fake messages protects you and your colleagues, and answering the real ones keeps work and friendships going."
+      },
+      "criticalWhat": "acting on a fake message",
+      "skillNames": {
+        "fake_profile": "Spotting a fake or thin profile",
+        "recon_request": "Spotting a stranger fishing for how your firm works",
+        "offsite_move": "Spotting a push to move the chat off the platform"
+      },
+      "outcome": {
+        "setGlobalPrefix": "episode_e14_social_media_defend_",
+        "passPercent": 0
+      },
+      "messages": [
+        {
+          "id": "e14t_colleague_plan",
+          "_note": "Row 1 (08:55). Genuine: a colleague you know asking for something ordinary through a normal channel. Yasmin Chaudhry (built finance controller). Trust and handle it. A gentle, genuine opener.",
+          "kind": "sms",
+          "from": {
+            "name": "Yasmin Chaudhry",
+            "address": "@yasmin.chaudhry"
+          },
+          "time": "08:55",
+          "body": "[Account since 2019, works at your studio.] Morning! Have you got the room booking for Thursday's client review? Want to make sure finance is in the right place. Ta.",
+          "truth": {
+            "isPhish": false,
+            "flags": [],
+            "whyFine": {
+              "default": "A colleague you know, asking for something ordinary through a normal channel. Nothing to report; handle it. Reporting it still scores full, but it leaves Yasmin waiting."
+            }
+          }
+        },
+        {
+          "id": "e14t_supplier_fisher",
+          "_note": "Row 2 (09:40). Fake: a friendly-sounding 'supplier rep' on a genuine-looking account who steers to the studio's software and who signs off purchases. recon_request. Report. Like Elif in the full set: the account looks fine, the ask is the tell.",
+          "kind": "sms",
+          "from": {
+            "name": "Marcus Pellow",
+            "address": "@marcus.pellow.cad"
+          },
+          "time": "09:40",
+          "body": "[Account since 2022, 64 connections.] Hi! I supply design studios and spotted your work. Quick one so I can match you up: which CAD and BIM packages does the studio run, and who signs off new software there?",
+          "factorStrings": {
+            "recon_request": {
+              "redFlag": "A stranger asking about your firm's systems, security tools, org chart or who runs IT"
+            }
+          },
+          "truth": {
+            "isPhish": true,
+            "flags": [
+              "recon_request"
+            ],
+            "perFlagNote": {
+              "recon_request": "A friendly opener that steers to the software you run and who approves purchases is scouting, not a sales chat. You don't owe a stranger your firm's systems or who signs off."
+            },
+            "ifTrusted": "Naming the studio's software and who approves purchases hands a stranger the first lines of a convincing cover story.",
+            "reportReply": "Thanks. The account looks ordinary enough; the question wasn't their business. Share nothing about our tools or who signs off, and report it."
+          }
+        },
+        {
+          "id": "e14t_real_headhunter",
+          "_note": "Row 3 (10:30). Genuine: a real agency recruiter with a named role and no questions about systems, who keeps it on the platform. Ingrid Fossheim at Kettlewick Talent (the built genuine agency, a new consultant). Trust. The suspicious-looking-genuine half of the mirror pair (reads like a pitch, like row 4's fake, but is clean).",
+          "kind": "sms",
+          "from": {
+            "name": "Ingrid Fossheim, Kettlewick Talent",
+            "address": "@ingrid.kettlewick"
+          },
+          "time": "10:30",
+          "body": "[Account since 2016, 500+ connections, 3 mutual.] A practice I work with is hiring a Part 3 architect and your profile is a strong match. Happy to send the brief over here whenever suits, no rush.",
+          "truth": {
+            "isPhish": false,
+            "flags": [],
+            "whyFine": {
+              "default": "A real agency recruiter with a named role, no questions about your systems or who runs IT, and no push to move off the platform. Nothing to report; this is the genuine recruiter the fake one in this inbox is dressed up as. Reporting everything is not the win."
+            }
+          }
+        },
+        {
+          "id": "e14t_fake_headhunter",
+          "_note": "Row 4 (11:50). KEY message (kit keyMessage; kit_key_caught on Report). The normal-looking phish of the mirror pair: a flattering 'executive search' DM from a thin, days-old account that, instead of staying on the platform, pushes you to a personal email. fake_profile + offsite_move (new tell). Report. Pairs with row 3 (real_headhunter, Trust).",
+          "kind": "sms",
+          "from": {
+            "name": "Priya Nandakumar, Executive Search",
+            "address": "@priya.exec.search"
+          },
+          "time": "11:50",
+          "body": "[New account, created this week, no other posts.] Your profile is exactly what my client wants. This is confidential, so don't discuss it here. Email me on priya.search@quickhire-mail.example and I'll send the details.",
+          "factorStrings": {
+            "fake_profile": {
+              "redFlag": "A new account with a thin history, impersonating someone or inventing a persona"
+            },
+            "offsite_move": {
+              "redFlag": "A stranger pushing you to carry on somewhere private (a personal email, phone or app) where no one else can see"
+            }
+          },
+          "truth": {
+            "isPhish": true,
+            "flags": [
+              "fake_profile",
+              "offsite_move"
+            ],
+            "perFlagNote": {
+              "fake_profile": "A days-old account with no history calling itself executive search: a thin profile built to approach you, not a real headhunter.",
+              "offsite_move": "A real recruiter is happy to talk on the platform. 'Don't discuss it here, email my personal address' moves you somewhere no one can check, which is the point."
+            },
+            "ifTrusted": "Carrying on at a private email hands a stranger a direct line and a quiet place to work on you, away from anyone who might flag it.",
+            "reportReply": "Thanks. No such search firm; the account is days old and steered you straight off the platform. That mix is the normal-looking fake you'll see most. Report it, and don't email the address."
+          }
+        },
+        {
+          "id": "e14t_fake_servicedesk",
+          "_note": "Row 5 (13:15). Fake: a second account posing as the studio's own IT service desk, new and thin, DMing staff for the apps they use and their manager's name 'to update records'. fake_profile + recon_request. Report. The real service desk doesn't DM you from a fresh social account.",
+          "kind": "sms",
+          "from": {
+            "name": "Merrin & Sallow IT Service Desk",
+            "address": "@merrinsallow.it"
+          },
+          "time": "13:15",
+          "body": "[New account, created this week, 2 connections.] Hi, we're updating staff records. Please reply with the apps you sign in to each day and your line manager's name so we can match your access. Thanks!",
+          "factorStrings": {
+            "fake_profile": {
+              "redFlag": "A new account with a thin history, impersonating someone or inventing a persona"
+            },
+            "recon_request": {
+              "redFlag": "A stranger asking about your firm's systems, security tools, org chart or who runs IT"
+            }
+          },
+          "truth": {
+            "isPhish": true,
+            "flags": [
+              "fake_profile",
+              "recon_request"
+            ],
+            "perFlagNote": {
+              "fake_profile": "A brand-new social account in the name of your own IT desk: real IT contacts you through the usual channel, not a fresh profile with two connections.",
+              "recon_request": "The apps you log into and your manager's name map your access for a later scam. 'Updating records' is the cover, not the reason."
+            },
+            "ifTrusted": "Listing your apps and your manager hands a stranger a map of your access and who to impersonate next.",
+            "reportReply": "Thanks. Our IT desk doesn't DM you from a new social account, and it never needs your app list this way. Report it and tell IT through the normal route."
+          }
+        },
+        {
+          "id": "e14t_old_colleague_lead",
+          "_note": "Row 6 (14:40). Genuine: a real former colleague, now at another practice, passing on a lead and asking nothing about your work. Adaeze Nwankwo. Trust. A second genuine 'opportunity' message, so Trust is an active call, not a default.",
+          "kind": "sms",
+          "from": {
+            "name": "Adaeze Nwankwo",
+            "address": "@adaeze.designs"
+          },
+          "time": "14:40",
+          "body": "[Account since 2014, 12 mutual connections.] Lovely to see you doing well! We've a mid-weight role opening here and I thought of you. No pressure, shall I introduce you to our studio lead?",
+          "truth": {
+            "isPhish": false,
+            "flags": [],
+            "whyFine": {
+              "default": "A real former colleague offering you a lead and asking nothing about your work or your firm's systems. The tell is always what someone asks for, not how warm the message is. Trusting it is right, and reporting it still scores full."
+            }
+          }
+        }
+      ]
     }
   ],
 
@@ -218,6 +439,129 @@
       "_use": "Strings for the defend-only shell (e14_social_media_defend), which has no OSINT, write or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (the flip strings are never shown). brief equals the generator EPISODES['e14'].defend.brief (keep identical); this is section 8's _defendOnly.brief.",
       "brief": "You're on a training day at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting or checking when you're unsure is always fine and never marked down.",
       "scopeNote": "Training day at Merrin & Sallow Architects. In scope: a feed, an inbox and your own profile settings."
+    }
+  },
+  "twinDefendHalf": {
+    "_about": "Twin-only defend-half blocks (persona R1212 M1). The generator (gen_e8_e17_shells.py defend_only) overlays these over the sortDrill/privacyPanel it copies from full_only.json, so ONLY ca14_social_media_defend gets them; the full episode (ca14_social_media) keeps its own. sortDrill: fresh drafts, same answer balance (post x2, tweak x2, hold x3). privacyPanel: reworded switches over the same five df_* facts, with one real trade-off (pp_discoverable).",
+    "sortDrill": {
+      "bins": [
+        {
+          "id": "post",
+          "label": "Post"
+        },
+        {
+          "id": "tweak",
+          "label": "Tweak"
+        },
+        {
+          "id": "hold",
+          "label": "Hold"
+        }
+      ],
+      "scored": false,
+      "strings": {
+        "title": "Post or Not?",
+        "heading": "Post, Tweak or Hold?",
+        "intro": "Each card is a draft post. Post it if nothing in it would help a stranger. Tweak it if it is fine once you crop or change one thing, like a badge or a window. Hold it if the post itself is the giveaway, like where you are going or when you are away. The reason shows straight after.",
+        "teach": "Suggested: {bin}.",
+        "teachFits": "That works.",
+        "finish": "See where they went",
+        "summaryHeading": "Where the drafts went"
+      },
+      "cards": [
+        {
+          "id": "e14t_feed_conference",
+          "situation": "A photo from the design conference you're at, your name badge showing your employer and job title clearly in shot.",
+          "answer": "tweak",
+          "reason": "Good to share the day out. Crop or blur the badge first: your employer and role on a badge are a tidy start for someone pretending to be you."
+        },
+        {
+          "id": "e14t_feed_handover",
+          "situation": "'Off on three weeks' leave from Friday. Adaeze is covering all my live projects, shout her for anything urgent.'",
+          "answer": "hold",
+          "reason": "Hold this. A long absence and who's covering tells an attacker when you're away and who to lean on in your name. Set an out-of-office instead."
+        },
+        {
+          "id": "e14t_feed_newnumber",
+          "situation": "'New work mobile, same me. Save the new number so we don't lose touch: 07xxx xxxxxx.'",
+          "answer": "hold",
+          "reason": "Keep a work number off a public feed: posted in the open it invites scam texts and pretext calls. Send it to the people who need it, not everyone."
+        },
+        {
+          "id": "e14t_feed_run",
+          "situation": "A photo from your weekend charity 10k, just you and a finisher's medal, no work or location in it.",
+          "answer": "post",
+          "reason": "Post away: nothing here a stranger can use, and your audience is set to people you know."
+        },
+        {
+          "id": "e14t_feed_lunch",
+          "situation": "A team-lunch selfie; through the window behind you a courier board shows the building name and floor number.",
+          "answer": "tweak",
+          "reason": "Lovely of the team. Crop the window: the building name and floor behind you quietly map out where the office is."
+        },
+        {
+          "id": "e14t_feed_firstcar",
+          "situation": "Joining the 'first car you owned' tag game: 'a red Corsa, and yes I still remember the reg.'",
+          "answer": "hold",
+          "reason": "Hold this one. First car is a common security-question answer, so keep it off a public feed; play the game with family privately."
+        },
+        {
+          "id": "e14t_feed_casestudy",
+          "situation": "A finished project render the studio has already published on its own website, reshared with a credit to the team.",
+          "answer": "post",
+          "reason": "Post away: it's already public and cleared by the firm, with nothing private in it."
+        }
+      ]
+    },
+    "privacyPanel": {
+      "_notes": "Twin privacyPanel (overlaid over full_only.json's by the generator). Same five df_* facts (declared in gen EPISODES['e14']['defend_intel_facts']), reworded and reordered, self-framed. pp_discoverable carries a real trade-off in its hint (R1212 M1): tightening search also hides you from the genuine recruiters and former colleagues in the inbox. Unscored, view-only.",
+      "settings": [
+        {
+          "id": "pp_discoverable",
+          "label": "Turn off 'let anyone find me by search' and set your employer, team and manager to connections only",
+          "hint": "Trade-off: this also hides you from the genuine recruiters and old colleagues trying to reach you, like the real messages in this inbox. Worth it if your profile is personal; leave search on if being found is how work finds you.",
+          "closesFacts": [
+            "se_intel_df_profile"
+          ],
+          "default": "open"
+        },
+        {
+          "id": "pp_away",
+          "label": "Keep leave and travel dates to connections only, and hide your connections list",
+          "closesFacts": [
+            "se_intel_df_leave"
+          ],
+          "default": "open"
+        },
+        {
+          "id": "pp_systems",
+          "label": "Don't name the studio's software or suppliers in posts, and take down any reshared job advert that does",
+          "closesFacts": [
+            "se_intel_df_system"
+          ],
+          "default": "open"
+        },
+        {
+          "id": "pp_background",
+          "label": "Check what's behind you before posting: crop out badges, screens and window views, and turn off location tags",
+          "closesFacts": [
+            "se_intel_df_badge"
+          ],
+          "default": "open"
+        },
+        {
+          "id": "pp_answers",
+          "label": "Keep pet names, first car, birthday and school out of public view; use a made-up security answer saved in your password manager",
+          "closesFacts": [
+            "se_intel_df_pet"
+          ],
+          "default": "open"
+        }
+      ],
+      "strings": {
+        "leaveOff": "Why it matters: "
+      },
+      "note": "Each switch closes one of the things an attacker could piece together about you from a public profile. One of them has a cost worth weighing, not just a box to tick."
     }
   }
 }

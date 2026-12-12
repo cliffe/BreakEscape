@@ -961,7 +961,7 @@ EPISODES = {
     'e14': {
         'frag': f'{AW}/e14/defend.json',
         'full_id': 'e14_social_media',
-        'defend_set': 'e14_social_dms',
+        'defend_set': 'e14_social_dms_twin',   # R1212 M1: the twin carries its own set (fresh messages, new tell), not the full episode's e14_social_dms
         'defend_host': 'julian',
         # E14: the sortDrill (Post or Not?) and privacyPanel come from e14/full_only.json via
         # defend_half_keys, so the defend-only shell carries both (section 13). The privacyPanel's
@@ -1098,6 +1098,7 @@ def defend_only(ekey):
     cfg = EPISODES[ekey]
     d = cfg['defend']
     sets, EP = load(ekey)
+    frag = json.load(open(cfg['frag']))   # for an optional twinDefendHalf override (E14 R1212 M1)
     ep_id = f"{cfg['full_id']}_defend"
     mission = awareness_deploy.mission_name(ep_id)
     prefix = f'episode_{ep_id}_defend_'          # doubled `_defend_defend_`, as defendPrefix() gives
@@ -1151,6 +1152,12 @@ def defend_only(ekey):
     # They are read from the episode's full_only.json (or an explicit EPISODES 'full_only' path), never
     # from defend.json. mistake, flip, flipMontageByChoice, flipAftermath, guess and world stay out.
     ep.update(defend_half_keys(cfg, EP))
+    # A twin that must differ from the full episode's defend half (E14 persona R1212 M1) overlays its
+    # own sortDrill/privacyPanel from the fragment's twinDefendHalf, over the shared copies above, so
+    # the full episode's erb is untouched. Absent, nothing changes.
+    for _k, _v in (frag.get('twinDefendHalf') or {}).items():
+        if _k in DEFEND_HALF_KEYS:
+            ep[_k] = strip_private(copy.deepcopy(_v))
     for _k in (pl['episode_keys'] if pl else ()):
         ep[_k] = strip_private(copy.deepcopy(EP[_k]))
     globals_ = {

@@ -62,5 +62,140 @@
       "finished": "Close the kiosk to carry on.",
       "alreadySeen": "You have read this already. Head back to your episode list to start your first episode whenever you are ready."
     }
+  },
+  "glimpse": {
+    "_about": "WP-12 glimpse beat (R3 / Option B1, 12 Dec): a 60-90s attacker-side practice. The learner reads three public posts by Niamh Doherty on a mock FriendFace, each tap notes a fact (grantFact writes se_intel_<factId> and the note) and names why it helps an attacker, and once all three are noted the reveal (a faked message tracing each line back to a post) appears in place. No intelBoard, readinessSlots or phishTargets: the glimpse is recon-only, so osint_done is not flipped by evaluateReadiness. Instead gen_core00_shell.py appends one eventMapping per fact (trigger global_variable_changed:se_intel_<factId>, condition all three se_intel true and not osint_done) that setGlobal osint_done true, so any tap order completes it. With no board there is no ready toast; the in-browser cue is the reveal heading (rv_head). gen_core00_shell.py merges these keys into social after awareness; the terminal object, the glimpse globals, the see_attacker_glimpse task, concludeRequires osint_done, the osint_done->task mapping and the three fact->osint_done mappings are added in build(). Mock FriendFace only; the link is inert .example text.",
+    "people": [
+      {
+        "id": "niamh_doherty",
+        "name": "Niamh Doherty",
+        "role": "Internal comms",
+        "forms": {
+          "first": "Niamh",
+          "short": "Niamh",
+          "full": "Niamh Doherty"
+        }
+      }
+    ],
+    "intelFacts": {
+      "ff_niamh_role": {
+        "label": "Niamh Doherty, Comms, 3 years",
+        "subject": "niamh_doherty",
+        "source": "p_role",
+        "text": "Niamh Doherty, in Comms at Quayholt for three years, so a message can use her name and standing."
+      },
+      "ff_niamh_townhall": {
+        "label": "Townhall Thursday, Niamh on the slides",
+        "subject": "niamh_doherty",
+        "source": "p_townhall",
+        "text": "A real townhall on Thursday, a believable reason to send her colleagues a file."
+      },
+      "ff_niamh_away": {
+        "label": "Away in Donegal until Monday",
+        "subject": "niamh_doherty",
+        "source": "p_away",
+        "text": "Until Monday, nobody can ask her whether a message in her name really came from her."
+      }
+    },
+    "conceptCards": [
+      {
+        "id": "osint_what",
+        "title": "Looking people up",
+        "text": "This is open-source research. An attacker reads what a company and its staff put online, team pages, posts, out-of-office notes, and builds a believable story from it. No hacking, just reading. You do not need to stay offline. Check any request that arrives out of the blue, however well it fits."
+      }
+    ],
+    "osint": {
+      "noteToast": true,
+      "sites": [
+        {
+          "id": "niamh_friendface",
+          "name": "Friendface",
+          "url": "friendface.example",
+          "type": "social",
+          "card": "osint_what",
+          "profiles": [
+            {
+              "person": "niamh_doherty",
+              "posts": [
+                {
+                  "id": "p_role",
+                  "fact": "ff_niamh_role",
+                  "text": "Three years at Quayholt this week. Still the best comms team going.",
+                  "note": "An opener: a stranger now has her name and that she is trusted in Comms."
+                },
+                {
+                  "id": "p_townhall",
+                  "fact": "ff_niamh_townhall",
+                  "text": "All-staff townhall this Thursday and I'm on the slides again. Wish me luck.",
+                  "note": "A real event, so a request about it will not look odd."
+                },
+                {
+                  "id": "p_away",
+                  "fact": "ff_niamh_away",
+                  "text": "Off to Donegal for a long weekend. Back Monday, phone's staying in my bag.",
+                  "note": "She is away and hard to reach, so nobody can quickly check with her."
+                }
+              ],
+              "blocks": [
+                {
+                  "id": "rv_head",
+                  "kind": "h",
+                  "showIf": "osint_done",
+                  "text": "All three noted. Here is what a stranger could do with this."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "Three public posts. Here is a message someone could send your team, pretending to be Niamh."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "From: Niamh Doherty"
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "Subject: Townhall slides, quick favour"
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "Hi, it's Niamh from the comms team."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "I'm away in Donegal until Monday with barely any signal."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "The all-staff townhall is Thursday and I still need the final slides put on the staff portal. Could you upload them for me?"
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "Here's the link: quayholt-portal.example/slides. Thanks a million, you're saving me."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "\"It's Niamh from the comms team\" comes straight from her three-years post. The name and the job make it read like her."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "\"The townhall is Thursday\" comes from her townhall post. A real event, so a request about it will not look odd."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "\"Away until Monday, barely any signal\" comes from her Donegal post, so you cannot just ring her to check."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "Nothing here was secret. A stranger needed only three ordinary posts to sound exactly like a colleague. When a message asks you to click, upload, send or pay, even one that sounds right, check it through a route you already trust, not the link or number in the message."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "Close this when you are done and go back to Anjali."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
   }
 }

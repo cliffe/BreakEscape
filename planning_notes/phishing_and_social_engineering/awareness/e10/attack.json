@@ -4,7 +4,7 @@
   "people": [
     { "id": "ops_lead", "kind": "outside", "address": "operations@quayholt.example",
       "forms": { "first": "Operations", "full": "Quayholt Operations" } },
-    { "id": "leo", "kind": "cast", "address": "leo.brennan@quayholt.example",
+    { "id": "leo", "kind": "cast", "character": "leo_brennan", "address": "leo.brennan@quayholt.example",
       "forms": { "first": "Leo", "formal": "Mr Brennan", "full": "Leo Brennan" } }
   ],
 

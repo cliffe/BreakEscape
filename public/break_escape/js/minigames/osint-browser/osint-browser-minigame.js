@@ -960,7 +960,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 }
             } else if (isHeld(this.globals, fact)) {
                 outcome = 'already';
-                text = `Already noted: ${factText}`;
+                // A second block for the same fact (`alsoAwards`, e.g. another staff address that shows the
+                // email pattern) just read the line under the first: say so without repeating it.
+                text = block.alsoAwards === true ? 'Already noted.' : `Already noted: ${factText}`;
             } else {
                 outcome = 'nothing';
                 text = NOTHING;
@@ -977,7 +979,12 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         this._last = { blockId: block.id, fact, outcome };
         this._liveText = text;
         this.live.textContent = text;
+        // A heading that this note newly reveals (a showIf block under the posts) can sit below the fold
+        // of a long page; bring it into view so the payoff is not missed (ca00 glimpse reveal).
+        const headsBefore = this.main?.querySelectorAll?.('.ob-heading').length || 0;
         this._renderMain();
+        const newHead = this.main?.querySelectorAll?.('.ob-heading')?.[headsBefore];
+        if (newHead && outcome !== 'nothing') newHead.scrollIntoView?.({ block: 'start' });
         if (fact && outcome !== 'nothing' && this._answerSpec()) this._checkAnswer(block, fact);
         return this._last;
     }

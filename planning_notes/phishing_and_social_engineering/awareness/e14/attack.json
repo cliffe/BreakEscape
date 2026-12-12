@@ -4,7 +4,7 @@
   "_fromModel_note": "The composer offers ONE fixed From: the exercise account set up in Dani's name (`dani_exercise`, person 'dani', spoofsFrom false), so the only From template is `df_from` (from_own, no slots). With a non-spoofing account the engine forces the header to the account and passes senderTrust when the account's person is in the target's `trusts` (phish-rules.js judgeSender, forced branch); df_cover.trusts is ['dani']. This matches the brief's 'one From (the learner's exercise account)' and 'senderTrust uses df_full' (the trust rests on Dani's identity). The attacker does NOT use a look-alike or spoofed address: the lesson here is that public posts make the CONTENT believable (pretextRelevant), not the sender header, which is E1/E4's lesson. Deviation from the brief: Dani's own public email address is not provided as a sender-address blank (no `df_address`), because the from_own model needs none and it would muddle the lesson into address spoofing.",
 
   "people": [
-    { "id": "dani", "kind": "cast", "address": "dani.fenwick@merrinsallow.example",
+    { "id": "dani", "kind": "cast", "character": "jesse_tran", "address": "dani.fenwick@merrinsallow.example",
       "forms": { "first": "Dani", "full": "Dani Fenwick" } },
     { "id": "moyo", "kind": "cast", "address": "thandiwe.moyo@merrinsallow.example",
       "forms": { "first": "Thandiwe", "full": "Thandiwe Moyo" } },

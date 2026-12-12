@@ -32,7 +32,9 @@
       "missionConclusion": true,
       "concludeRequires": {
         "globals": [
-          "episode_core_00_first_play_done"
+          "episode_core_00_first_play_done",
+          "osint_done",
+          "wrap_heard"
         ]
       },
       "conclusionScreen": {
@@ -53,6 +55,20 @@
           "title": "Read the brief",
           "type": "custom",
           "status": "active"
+        },
+        {
+          "taskId": "see_attacker_glimpse",
+          "title": "See the attacker's side",
+          "description": "Look up a colleague on the training terminal and see what a stranger could do with it.",
+          "type": "custom",
+          "status": "active"
+        },
+        {
+          "taskId": "tell_anjali",
+          "title": "Tell Anjali what you found",
+          "description": "Go back to Anjali at the front of the room.",
+          "type": "custom",
+          "status": "active"
         }
       ]
     }
@@ -61,6 +77,12 @@
     "se_awareness_records": [],
     "episode_core_00_first_play_state": {},
     "episode_core_00_first_play_done": false,
+    "osint_done": false,
+    "wrap_heard": false,
+    "se_intel_ff_niamh_role": false,
+    "se_intel_ff_niamh_townhall": false,
+    "se_intel_ff_niamh_away": false,
+    "se_osint_state": {},
     "kit_ep": "ca00"
   },
   "ttsPregenerateChatter": true,
@@ -125,6 +147,138 @@
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
       }
+    },
+    "people": [
+      {
+        "id": "niamh_doherty",
+        "name": "Niamh Doherty",
+        "role": "Internal comms",
+        "forms": {
+          "first": "Niamh",
+          "short": "Niamh",
+          "full": "Niamh Doherty"
+        }
+      }
+    ],
+    "intelFacts": {
+      "ff_niamh_role": {
+        "label": "Niamh Doherty, Comms, 3 years",
+        "subject": "niamh_doherty",
+        "source": "p_role",
+        "text": "Niamh Doherty, in Comms at Quayholt for three years, so a message can use her name and standing."
+      },
+      "ff_niamh_townhall": {
+        "label": "Townhall Thursday, Niamh on the slides",
+        "subject": "niamh_doherty",
+        "source": "p_townhall",
+        "text": "A real townhall on Thursday, a believable reason to send her colleagues a file."
+      },
+      "ff_niamh_away": {
+        "label": "Away in Donegal until Monday",
+        "subject": "niamh_doherty",
+        "source": "p_away",
+        "text": "Until Monday, nobody can ask her whether a message in her name really came from her."
+      }
+    },
+    "conceptCards": [
+      {
+        "id": "osint_what",
+        "title": "Looking people up",
+        "text": "This is open-source research. An attacker reads what a company and its staff put online, team pages, posts, out-of-office notes, and builds a believable story from it. No hacking, just reading. You do not need to stay offline. Check any request that arrives out of the blue, however well it fits."
+      }
+    ],
+    "osint": {
+      "noteToast": true,
+      "sites": [
+        {
+          "id": "niamh_friendface",
+          "name": "Friendface",
+          "url": "friendface.example",
+          "type": "social",
+          "card": "osint_what",
+          "profiles": [
+            {
+              "person": "niamh_doherty",
+              "posts": [
+                {
+                  "id": "p_role",
+                  "fact": "ff_niamh_role",
+                  "text": "Three years at Quayholt this week. Still the best comms team going.",
+                  "note": "An opener: a stranger now has her name and that she is trusted in Comms."
+                },
+                {
+                  "id": "p_townhall",
+                  "fact": "ff_niamh_townhall",
+                  "text": "All-staff townhall this Thursday and I'm on the slides again. Wish me luck.",
+                  "note": "A real event, so a request about it will not look odd."
+                },
+                {
+                  "id": "p_away",
+                  "fact": "ff_niamh_away",
+                  "text": "Off to Donegal for a long weekend. Back Monday, phone's staying in my bag.",
+                  "note": "She is away and hard to reach, so nobody can quickly check with her."
+                }
+              ],
+              "blocks": [
+                {
+                  "id": "rv_head",
+                  "kind": "h",
+                  "showIf": "osint_done",
+                  "text": "All three noted. Here is what a stranger could do with this."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "Three public posts. Here is a message someone could send your team, pretending to be Niamh."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "From: Niamh Doherty"
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "Subject: Townhall slides, quick favour"
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "Hi, it's Niamh from the comms team."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "I'm away in Donegal until Monday with barely any signal."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "The all-staff townhall is Thursday and I still need the final slides put on the staff portal. Could you upload them for me?"
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "Here's the link: quayholt-portal.example/slides. Thanks a million, you're saving me."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "\"It's Niamh from the comms team\" comes straight from her three-years post. The name and the job make it read like her."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "\"The townhall is Thursday\" comes from her townhall post. A real event, so a request about it will not look odd."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "\"Away until Monday, barely any signal\" comes from her Donegal post, so you cannot just ring her to check."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "Nothing here was secret. A stranger needed only three ordinary posts to sound exactly like a colleague. When a message asks you to click, upload, send or pay, even one that sounds right, check it through a route you already trust, not the link or number in the message."
+                },
+                {
+                  "showIf": "osint_done",
+                  "text": "Close this when you are done and go back to Anjali."
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   },
   "music": {
@@ -225,6 +379,42 @@
               "onceOnly": true,
               "completeTask": "say_hello",
               "toast": false
+            },
+            {
+              "eventPattern": "global_variable_changed:osint_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "see_attacker_glimpse"
+            },
+            {
+              "eventPattern": "global_variable_changed:se_intel_ff_niamh_role",
+              "condition": "value === true && globalVars.se_intel_ff_niamh_role === true && globalVars.se_intel_ff_niamh_townhall === true && globalVars.se_intel_ff_niamh_away === true && !globalVars.osint_done",
+              "onceOnly": true,
+              "setGlobal": {
+                "osint_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:se_intel_ff_niamh_townhall",
+              "condition": "value === true && globalVars.se_intel_ff_niamh_role === true && globalVars.se_intel_ff_niamh_townhall === true && globalVars.se_intel_ff_niamh_away === true && !globalVars.osint_done",
+              "onceOnly": true,
+              "setGlobal": {
+                "osint_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:se_intel_ff_niamh_away",
+              "condition": "value === true && globalVars.se_intel_ff_niamh_role === true && globalVars.se_intel_ff_niamh_townhall === true && globalVars.se_intel_ff_niamh_away === true && !globalVars.osint_done",
+              "onceOnly": true,
+              "setGlobal": {
+                "osint_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:wrap_heard",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "tell_anjali"
             }
           ]
         },
@@ -346,6 +536,26 @@
               "dy": 1.25
             },
             "capacity": 2
+          }
+        },
+        {
+          "type": "osint-workstation",
+          "id": "ff_lookup_desk",
+          "name": "Training terminal",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "position": {
+            "x": 4.2,
+            "y": 7.1,
+            "elevation": 26
+          },
+          "observations": "A training terminal with a colleague's public posts open in the browser. Anjali set it up to show what a stranger could piece together.",
+          "minigameData": {
+            "siteIds": [
+              "niamh_friendface"
+            ],
+            "start": "niamh_friendface.niamh_doherty"
           }
         }
       ]

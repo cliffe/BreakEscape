@@ -4,7 +4,7 @@
   "people": [
     { "id": "adaeze", "kind": "cast", "address": "adaeze.okafor@brightwellfoods.example",
       "forms": { "first": "Adaeze", "formal": "Ms Okafor", "full": "Adaeze Okafor" } },
-    { "id": "tom", "kind": "cast", "address": "tom.reilly@brightwellfoods.example",
+    { "id": "tom", "kind": "cast", "character": "oleg_illiashenko", "address": "tom.reilly@brightwellfoods.example",
       "forms": { "first": "Tom", "full": "Tom Reilly" } },
     { "id": "mason", "kind": "outside", "address": "derek.mason@harlowpackaging.example",
       "forms": { "first": "Derek", "full": "Derek Mason" } }
