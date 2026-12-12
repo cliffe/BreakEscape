@@ -1,0 +1,13 @@
+{
+  "key": "42106d255074d80eee16ddbe5c8f2386",
+  "npc": "priya_s",
+  "text": "You backed the screen, so Helen waited. The screen was the one thing an attacker could reach.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T19:37:02Z"
+}
