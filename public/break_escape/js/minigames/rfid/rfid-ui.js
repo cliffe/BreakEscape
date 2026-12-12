@@ -20,7 +20,7 @@ import { escapeHtml } from '../../utils/escape-html.js';
 // Result messages can name a card from the scenario: escaped once on the way into HTML.
 
 /** Shown under "No keycards in inventory" on the Read screen. */
-export const NO_KEYCARDS_HINT = 'Reads a badge up close: one you hold, one someone carries, or a card left out (tap it).';
+export const NO_KEYCARDS_HINT = 'Stand close to someone wearing a badge to read it, or tap a card left out.';
 
 /** How long the emulation screen (card name, protocol, data) stays up before the result. */
 export const EMULATION_HOLD_MS = 1500;
