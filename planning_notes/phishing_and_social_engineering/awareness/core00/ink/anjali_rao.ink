@@ -25,7 +25,7 @@ VAR osint_done = false
 - else:
     { episode_core_00_first_play_done:
         { osint_done:
-            Anjali Rao: Unsettling, isn't it? None of it was secret, but it's enough to fake a message from her. That's why we check before acting. You're all set. Go on, finish when you're ready. #set_global:wrap_heard:true
+            Anjali Rao: Unsettling, isn't it? None of it was secret, but it's enough to fake a message from her. That's why we check before acting. You're all set. #set_global:wrap_heard:true
         - else:
             Anjali Rao: One last thing. Have a look at the training terminal on the table. I've pulled up a colleague's posts, so you can see what a stranger could piece together.
         }
