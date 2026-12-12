@@ -889,7 +889,7 @@ function openModal(open, done, copy = null) {
         add('ca-end-recap-headline', r.headline);
         if (Number.isFinite(r.percent)) add('ca-end-recap-score', `How much you read right: ${r.percent}%`);
         add('ca-end-recap-habit', r.habit);
-        if (r.research) add('ca-end-recap-research', `Look up: ${r.research}`);
+        if (r.research) add('ca-end-recap-research', `This week: ${r.research}`);
         if (box.childNodes.length) content.appendChild(box);
     }
 

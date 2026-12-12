@@ -135,10 +135,10 @@ test('a non-CA success screen draws as before', async () => {
     assert.equal(document.querySelector('.ca-end-recap'), null);
 });
 
-test('endCardResearch: shown after the habit line under a Look up label, as text', async () => {
+test('endCardResearch: shown after the habit line under a This week label, as text', async () => {
     setup({ ep: episode({ strings: { endCardHabit: 'Check by phone.', endCardResearch: 'your bank\'s callback number <b>x</b>' } }) });
     const o = await endCard();
-    assert.deepEqual(recapText(o), ['Sharp eyes.', 'How much you read right: 87%', 'Check by phone.', 'Look up: your bank\'s callback number <b>x</b>']);
+    assert.deepEqual(recapText(o), ['Sharp eyes.', 'How much you read right: 87%', 'Check by phone.', 'This week: your bank\'s callback number <b>x</b>']);
     const p = o.querySelector('.ca-end-recap p.ca-end-recap-research');
     assert.ok(p);
     assert.equal(p.querySelector('b'), null, 'scenario text is never parsed as markup');
@@ -171,7 +171,7 @@ test('a no-debrief episode with a research cue keeps its body and shows habit + 
     E.showCaEnd({ ...SCREEN }, syncDeps());
     await tick();
     const o = document.getElementById('ending-check-overlay');
-    assert.deepEqual(recapText(o), ['Pause.', 'Look up: Find the policy.']);
+    assert.deepEqual(recapText(o), ['Pause.', 'This week: Find the policy.']);
     assert.equal(o.querySelector('.ending-check-intro').textContent, SCREEN.body);
     assert.equal(o.querySelector('.ca-end-recap-score'), null);
 });
