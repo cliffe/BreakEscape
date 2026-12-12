@@ -1,0 +1,39 @@
+{
+ "globals": {
+  "episode_core_00_first_play_done": true,
+  "osint_done": true
+ },
+ "steps": [
+  {
+   "note": "wrap glimpse done"
+  },
+  {
+   "expect": {
+    "wrap_heard": false
+   }
+  },
+  {
+   "talk": "anjali",
+   "picks": []
+  },
+  {
+   "said": [
+    "Unsettling",
+    "fake a message",
+    "all set"
+   ],
+   "notSaid": [
+    "training terminal",
+    "Start whenever"
+   ]
+  },
+  {
+   "expect": {
+    "wrap_heard": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
