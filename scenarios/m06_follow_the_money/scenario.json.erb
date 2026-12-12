@@ -620,14 +620,16 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             longer opens the debrief. HaX's mappings set ready_to_extract and unlock
             this task; it completes on the phone hub's [Bring me in.] reply, before the
             ending question. extract_go sets start_debrief_cutscene, which opens the debrief. Optional and
-            locked, as in m03/m04, so a missed unlock can never hold the aim. %>
+            locked, as in m03/m04, so a missed unlock can never hold the aim. endingCheck false: the
+            ending question is asked on [Bring me in.] itself, while this task is still open (blind m12). %>
         {
           "taskId": "call_in_after_sweep",
           "title": "Look round if you want, then call HaX to bring you in",
           "description": "Both calls are made and the backend is done. Anything you haven't read stays behind when you leave. When you're ready, call HaX.",
           "type": "custom",
           "status": "locked",
-          "optional": true
+          "optional": true,
+          "endingCheck": false
         },
         <%# Playtest D2: the aim completed on the last decision and raised the
             bond_visualiser over the debrief. This task completes on the debrief's

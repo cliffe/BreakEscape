@@ -555,8 +555,11 @@ That's the vault account, and the recovery keys are in your kit.
 #speaker:agent_0x99
 That reader wants Satoshi's spare badge, not the CTO one.
 {irina_ko or irina_taken:
-    {found_architects_fund:
+    {
+    - found_architects_fund and irina_ko:
         Volkova had the spare on her. Check where she went down, or ask me for a copy.
+    - found_architects_fund:
+        Volkova had the spare on her, and the police have her now. Ask me for a copy.
     - else:
         Volkova had the spare on her. Find the fund first, then you've a reason to chase it.
     }
