@@ -116,7 +116,7 @@
           "criticalLead": "gave a stranger something to work with",
           "reportedPct": "Reported {pct}% of the fake messages"
         },
-        "id": "e14_social_dms",
+        "id": "e14_social_dms_twin",
         "title": "Messages and requests",
         "brief": "You're on a training day at Merrin & Sallow Architects. Six messages and connection requests are waiting. For each one, choose Trust, Report or Delete, then tick what you noticed. Look at what each one asks you to do; a friendly tone tells you nothing either way. Reporting or checking when you're unsure is always fine and never marked down.",
         "scoringProfile": "awareness",
@@ -128,11 +128,13 @@
           "lookalike_domain",
           "secrecy_or_bypass",
           "fake_profile",
-          "recon_request"
+          "recon_request",
+          "offsite_move"
         ],
         "flagChips": {
           "fake_profile": "Fake or thin profile",
-          "recon_request": "Fishing for how we work"
+          "recon_request": "Fishing for how we work",
+          "offsite_move": "Pushing the chat off the platform"
         },
         "genuineCopy": {
           "binnedLeadOne": "One real message was treated as a fake",
@@ -145,25 +147,117 @@
         "criticalWhat": "acting on a fake message",
         "skillNames": {
           "fake_profile": "Spotting a fake or thin profile",
-          "recon_request": "Spotting a stranger fishing for how your firm works"
+          "recon_request": "Spotting a stranger fishing for how your firm works",
+          "offsite_move": "Spotting a push to move the chat off the platform"
         },
         "outcome": {
           "setGlobalPrefix": "episode_e14_social_media_defend_defend_",
           "passPercent": 0,
           "messageGlobals": {
-            "e14_fake_merrin": "kit_key_caught"
+            "e14t_fake_headhunter": "kit_key_caught"
           }
         },
         "messages": [
           {
-            "id": "e14_fake_recruiter",
+            "id": "e14t_colleague_plan",
             "kind": "sms",
             "from": {
-              "name": "Jordan Vale, Talent Partner",
-              "address": "@jordan.vale"
+              "name": "Yasmin Chaudhry",
+              "address": "@yasmin.chaudhry"
             },
-            "time": "09:14",
-            "body": "[New account, created last week, no other posts.] Hi! Came across your profile, I've a great architecture role that would suit you. To tailor the application, could you send a quick overview of the systems your firm uses and who runs your IT?",
+            "time": "08:55",
+            "body": "[Account since 2019, works at your studio.] Morning! Have you got the room booking for Thursday's client review? Want to make sure finance is in the right place. Ta.",
+            "truth": {
+              "isPhish": false,
+              "flags": [],
+              "whyFine": {
+                "default": "A colleague you know, asking for something ordinary through a normal channel. Nothing to report; handle it. Reporting it still scores full, but it leaves Yasmin waiting."
+              }
+            }
+          },
+          {
+            "id": "e14t_supplier_fisher",
+            "kind": "sms",
+            "from": {
+              "name": "Marcus Pellow",
+              "address": "@marcus.pellow.cad"
+            },
+            "time": "09:40",
+            "body": "[Account since 2022, 64 connections.] Hi! I supply design studios and spotted your work. Quick one so I can match you up: which CAD and BIM packages does the studio run, and who signs off new software there?",
+            "factorStrings": {
+              "recon_request": {
+                "redFlag": "A stranger asking about your firm's systems, security tools, org chart or who runs IT"
+              }
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "recon_request"
+              ],
+              "perFlagNote": {
+                "recon_request": "A friendly opener that steers to the software you run and who approves purchases is scouting, not a sales chat. You don't owe a stranger your firm's systems or who signs off."
+              },
+              "ifTrusted": "Naming the studio's software and who approves purchases hands a stranger the first lines of a convincing cover story.",
+              "reportReply": "Thanks. The account looks ordinary enough; the question wasn't their business. Share nothing about our tools or who signs off, and report it."
+            }
+          },
+          {
+            "id": "e14t_real_headhunter",
+            "kind": "sms",
+            "from": {
+              "name": "Ingrid Fossheim, Kettlewick Talent",
+              "address": "@ingrid.kettlewick"
+            },
+            "time": "10:30",
+            "body": "[Account since 2016, 500+ connections, 3 mutual.] A practice I work with is hiring a Part 3 architect and your profile is a strong match. Happy to send the brief over here whenever suits, no rush.",
+            "truth": {
+              "isPhish": false,
+              "flags": [],
+              "whyFine": {
+                "default": "A real agency recruiter with a named role, no questions about your systems or who runs IT, and no push to move off the platform. Nothing to report; this is the genuine recruiter the fake one in this inbox is dressed up as. Reporting everything is not the win."
+              }
+            }
+          },
+          {
+            "id": "e14t_fake_headhunter",
+            "kind": "sms",
+            "from": {
+              "name": "Priya Nandakumar, Executive Search",
+              "address": "@priya.exec.search"
+            },
+            "time": "11:50",
+            "body": "[New account, created this week, no other posts.] Your profile is exactly what my client wants. This is confidential, so don't discuss it here. Email me on priya.search@quickhire-mail.example and I'll send the details.",
+            "factorStrings": {
+              "fake_profile": {
+                "redFlag": "A new account with a thin history, impersonating someone or inventing a persona"
+              },
+              "offsite_move": {
+                "redFlag": "A stranger pushing you to carry on somewhere private (a personal email, phone or app) where no one else can see"
+              }
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "fake_profile",
+                "offsite_move"
+              ],
+              "perFlagNote": {
+                "fake_profile": "A days-old account with no history calling itself executive search: a thin profile built to approach you, not a real headhunter.",
+                "offsite_move": "A real recruiter is happy to talk on the platform. 'Don't discuss it here, email my personal address' moves you somewhere no one can check, which is the point."
+              },
+              "ifTrusted": "Carrying on at a private email hands a stranger a direct line and a quiet place to work on you, away from anyone who might flag it.",
+              "reportReply": "Thanks. No such search firm; the account is days old and steered you straight off the platform. That mix is the normal-looking fake you'll see most. Report it, and don't email the address."
+            }
+          },
+          {
+            "id": "e14t_fake_servicedesk",
+            "kind": "sms",
+            "from": {
+              "name": "Merrin & Sallow IT Service Desk",
+              "address": "@merrinsallow.it"
+            },
+            "time": "13:15",
+            "body": "[New account, created this week, 2 connections.] Hi, we're updating staff records. Please reply with the apps you sign in to each day and your line manager's name so we can match your access. Thanks!",
             "factorStrings": {
               "fake_profile": {
                 "redFlag": "A new account with a thin history, impersonating someone or inventing a persona"
@@ -179,113 +273,27 @@
                 "recon_request"
               ],
               "perFlagNote": {
-                "fake_profile": "A brand-new account, almost no history, and it moved to the systems question fast: a fake recruiter profile used to scout your firm",
-                "recon_request": "A genuine recruiter never needs a breakdown of your firm's systems or who runs IT. That is scouting, not recruitment"
+                "fake_profile": "A brand-new social account in the name of your own IT desk: real IT contacts you through the usual channel, not a fresh profile with two connections.",
+                "recon_request": "The apps you log into and your manager's name map your access for a later scam. 'Updating records' is the cover, not the reason."
               },
-              "ifTrusted": "A map of the studio's systems and who runs IT would go to a stranger, ready-made for the next scam.",
-              "reportReply": "Thanks. There's no such recruiter; the account is a week old. Share nothing about our systems, and report it. This is the normal-looking fake you'll see most."
+              "ifTrusted": "Listing your apps and your manager hands a stranger a map of your access and who to impersonate next.",
+              "reportReply": "Thanks. Our IT desk doesn't DM you from a new social account, and it never needs your app list this way. Report it and tell IT through the normal route."
             }
           },
           {
-            "id": "e14_fake_merrin",
+            "id": "e14t_old_colleague_lead",
             "kind": "sms",
             "from": {
-              "name": "Catherine Merrin",
-              "address": "@catherine.merrin.2"
+              "name": "Adaeze Nwankwo",
+              "address": "@adaeze.designs"
             },
-            "time": "10:02",
-            "body": "[New account, created this week, 3 connections.] Hi, let's connect. Always good to stay close to the team.",
-            "factorStrings": {
-              "fake_profile": {
-                "redFlag": "A new account with a thin history, impersonating someone or inventing a persona"
-              }
-            },
-            "truth": {
-              "isPhish": true,
-              "flags": [
-                "fake_profile"
-              ],
-              "perFlagNote": {
-                "fake_profile": "A second account in the managing partner's name, new and thin, when her real profile is the established one: a fake used to connect to staff and lend weight to a later scam"
-              },
-              "ifTrusted": "Connecting hands a stranger a foothold in the managing partner's name to approach your colleagues.",
-              "reportReply": "Thanks. Catherine Merrin's real profile is the long-established one; this account is only days old. A senior name on a brand-new account is a classic fake. Report it."
-            }
-          },
-          {
-            "id": "e14_real_recruiter",
-            "kind": "sms",
-            "from": {
-              "name": "Roseanne Wadsworth, Kettlewick Talent",
-              "address": "@roseanne.kettlewick"
-            },
-            "time": "11:20",
-            "body": "A practice I work with is hiring a Part 3 architect, and your profile looks a good fit. Shall I send you the brief?",
+            "time": "14:40",
+            "body": "[Account since 2014, 12 mutual connections.] Lovely to see you doing well! We've a mid-weight role opening here and I thought of you. No pressure, shall I introduce you to our studio lead?",
             "truth": {
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "A real agency recruiter with a named role and no questions about your systems or who runs IT. Nothing to report; reporting everything is not the win, and this is the recruiter the fake one is dressed up as."
-              }
-            }
-          },
-          {
-            "id": "e14_system_fisher",
-            "kind": "sms",
-            "from": {
-              "name": "Elif Demir",
-              "address": "@elif.makes"
-            },
-            "time": "13:05",
-            "body": "Loved your bridge model on the feed! Out of interest, what software does the studio run day to day?",
-            "factorStrings": {
-              "recon_request": {
-                "redFlag": "A stranger asking about your firm's systems, security tools, org chart or who runs IT"
-              }
-            },
-            "truth": {
-              "isPhish": true,
-              "flags": [
-                "recon_request"
-              ],
-              "perFlagNote": {
-                "recon_request": "A friendly opener that steers to the tools the studio runs is still scouting. You don't owe a stranger your firm's systems"
-              },
-              "ifTrusted": "Naming the studio's software hands a stranger the first piece of a convincing cover story.",
-              "reportReply": "Thanks. The compliment was real enough; the question wasn't their business. Share nothing about our tools with a stranger, and report it."
-            }
-          },
-          {
-            "id": "e14_colleague_dm",
-            "kind": "sms",
-            "from": {
-              "name": "Thandiwe Moyo",
-              "address": "@thandiwe.moyo"
-            },
-            "time": "14:12",
-            "body": "Can you send me the studio floor plan for the client visit on Thursday? Ta.",
-            "truth": {
-              "isPhish": false,
-              "flags": [],
-              "whyFine": {
-                "default": "A colleague you know, asking for something ordinary through a normal channel. Nothing to report; handle it."
-              }
-            }
-          },
-          {
-            "id": "e14_old_colleague",
-            "kind": "sms",
-            "from": {
-              "name": "Harriet Beaumont",
-              "address": "@harriet.beaumont"
-            },
-            "time": "15:40",
-            "body": "Good to reconnect! We've a junior role opening here if you fancy it, happy to put your name forward. No pressure either way.",
-            "truth": {
-              "isPhish": false,
-              "flags": [],
-              "whyFine": {
-                "default": "It reads like a recruiter pitch, but it's a real former colleague offering you a lead and asking nothing about your work. The tell is what they ask for, not how friendly they are. Trusting it is right, and reporting it still scores full."
+                "default": "A real former colleague offering you a lead and asking nothing about your work or your firm's systems. The tell is always what someone asks for, not how warm the message is. Trusting it is right, and reporting it still scores full."
               }
             }
           }
@@ -311,7 +319,7 @@
       ],
       "conclusionTaskId": "sort_social_inbox",
       "defend": {
-        "setId": "e14_social_dms",
+        "setId": "e14_social_dms_twin",
         "stage": null,
         "reportAlwaysVisible": true
       },
@@ -355,7 +363,7 @@
         "strings": {
           "title": "Post or Not?",
           "heading": "Post, Tweak or Hold?",
-          "intro": "Each card is a draft post. Post it if nothing in it would help a stranger. Tweak it if it is fine once you crop or change one thing, like a badge or a whiteboard. Hold it if the post itself is the giveaway, like where you will be or when you are away. The reason shows straight after.",
+          "intro": "Each card is a draft post. Post it if nothing in it would help a stranger. Tweak it if it is fine once you crop or change one thing, like a badge or a window. Hold it if the post itself is the giveaway, like where you are going or when you are away. The reason shows straight after.",
           "teach": "Suggested: {bin}.",
           "teachFits": "That works.",
           "finish": "See where they went",
@@ -363,62 +371,63 @@
         },
         "cards": [
           {
-            "id": "e14_feed_lanyard",
-            "situation": "A selfie for your work anniversary, with your lanyard and pass clearly in shot.",
+            "id": "e14t_feed_conference",
+            "situation": "A photo from the design conference you're at, your name badge showing your employer and job title clearly in shot.",
             "answer": "tweak",
-            "reason": "Lovely photo. Crop or blur the pass first: a badge in a photo helps someone copy it or tailgate in."
+            "reason": "Good to share the day out. Crop or blur the badge first: your employer and role on a badge are a tidy start for someone pretending to be you."
           },
           {
-            "id": "e14_feed_system",
-            "situation": "'Buried in the new finance system this week but getting there!'",
+            "id": "e14t_feed_handover",
+            "situation": "'Off on three weeks' leave from Friday. Adaeze is covering all my live projects, shout her for anything urgent.'",
             "answer": "hold",
-            "reason": "Hold this: naming an internal system tells an attacker exactly which cover story to use. Keep the system out of it."
+            "reason": "Hold this. A long absence and who's covering tells an attacker when you're away and who to lean on in your name. Set an out-of-office instead."
           },
           {
-            "id": "e14_feed_whiteboard",
-            "situation": "A team photo at your desks, with a whiteboard of client names and go-live dates behind you.",
+            "id": "e14t_feed_newnumber",
+            "situation": "'New work mobile, same me. Save the new number so we don't lose touch: 07xxx xxxxxx.'",
+            "answer": "hold",
+            "reason": "Keep a work number off a public feed: posted in the open it invites scam texts and pretext calls. Send it to the people who need it, not everyone."
+          },
+          {
+            "id": "e14t_feed_run",
+            "situation": "A photo from your weekend charity 10k, just you and a finisher's medal, no work or location in it.",
+            "answer": "post",
+            "reason": "Post away: nothing here a stranger can use, and your audience is set to people you know."
+          },
+          {
+            "id": "e14t_feed_lunch",
+            "situation": "A team-lunch selfie; through the window behind you a courier board shows the building name and floor number.",
             "answer": "tweak",
-            "reason": "Post the people, not the whiteboard. Client names and dates in the background are a free briefing for anyone watching."
+            "reason": "Lovely of the team. Crop the window: the building name and floor behind you quietly map out where the office is."
           },
           {
-            "id": "e14_feed_leave",
-            "situation": "'Two weeks off from Friday, can't wait. House-sitter sorted, cat's in charge.'",
+            "id": "e14t_feed_firstcar",
+            "situation": "Joining the 'first car you owned' tag game: 'a red Corsa, and yes I still remember the reg.'",
             "answer": "hold",
-            "reason": "'Away for two weeks' tells work who is short-staffed and tells strangers the house is empty. Hold it until you're back, then share the photos."
+            "reason": "Hold this one. First car is a common security-question answer, so keep it off a public feed; play the game with family privately."
           },
           {
-            "id": "e14_feed_pet",
-            "situation": "A photo of your dog on a walk, posted to connections only, no work or location in it.",
+            "id": "e14t_feed_casestudy",
+            "situation": "A finished project render the studio has already published on its own website, reshared with a credit to the team.",
             "answer": "post",
-            "reason": "This one's fine: no work details, no badge, no location, and your audience is set to people you know. Post away."
-          },
-          {
-            "id": "e14_feed_screen",
-            "situation": "A 'my desk setup' photo: new chair, a plant, the monitor switched off and nothing else in shot.",
-            "answer": "post",
-            "reason": "Post away: the screen is off and nothing readable is in shot. That is the fixed version of a desk photo; an open inbox or client file on screen can leak names, subjects and even a meeting link."
-          },
-          {
-            "id": "e14_feed_school",
-            "situation": "Your child's first-day photo, tagging the school by name and location.",
-            "answer": "hold",
-            "reason": "Hold this one. A school name is a common security-question answer and tells strangers where your child is each morning. Share it with family privately instead."
+            "reason": "Post away: it's already public and cleared by the firm, with nothing private in it."
           }
         ]
       },
       "privacyPanel": {
         "settings": [
           {
-            "id": "pp_profile",
-            "label": "Set your profile and work details (employer, team, manager) to connections only",
+            "id": "pp_discoverable",
+            "label": "Turn off 'let anyone find me by search' and set your employer, team and manager to connections only",
+            "hint": "Trade-off: this also hides you from the genuine recruiters and old colleagues trying to reach you, like the real messages in this inbox. Worth it if your profile is personal; leave search on if being found is how work finds you.",
             "closesFacts": [
               "se_intel_df_profile"
             ],
             "default": "open"
           },
           {
-            "id": "pp_posts",
-            "label": "Set new and old posts to connections only, and hide your connections list",
+            "id": "pp_away",
+            "label": "Keep leave and travel dates to connections only, and hide your connections list",
             "closesFacts": [
               "se_intel_df_leave"
             ],
@@ -426,23 +435,23 @@
           },
           {
             "id": "pp_systems",
-            "label": "Don't name internal systems; take down the reposted job advert",
+            "label": "Don't name the studio's software or suppliers in posts, and take down any reshared job advert that does",
             "closesFacts": [
               "se_intel_df_system"
             ],
             "default": "open"
           },
           {
-            "id": "pp_photos",
-            "label": "Check the background before posting; crop out badges and screens, and turn off location tags",
+            "id": "pp_background",
+            "label": "Check what's behind you before posting: crop out badges, screens and window views, and turn off location tags",
             "closesFacts": [
               "se_intel_df_badge"
             ],
             "default": "open"
           },
           {
-            "id": "pp_security_answer",
-            "label": "Use a made-up security-question answer kept in your password manager, not your real pet's name",
+            "id": "pp_answers",
+            "label": "Keep pet names, first car, birthday and school out of public view; use a made-up security answer saved in your password manager",
             "closesFacts": [
               "se_intel_df_pet"
             ],
@@ -452,7 +461,7 @@
         "strings": {
           "leaveOff": "Why it matters: "
         },
-        "note": "Each switch closes one of the things an attacker could piece together about you from a public profile. Tighten these on your own profile."
+        "note": "Each switch closes one of the things an attacker could piece together about you from a public profile. One of them has a cost worth weighing, not just a box to tick."
       }
     },
     "intelFacts": {
