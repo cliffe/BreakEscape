@@ -9,7 +9,8 @@
     "esd_held_by_helen": true,
     "hydrogen_alarm": true,
     "esd_activated": true,
-    "gauge_verdict": "screen"
+    "gauge_verdict": "screen",
+    "hold_ended_by_alarm": true
    }
   },
   {
@@ -19,8 +20,11 @@
   },
   {
    "said": [
-    "Helen waited on your word",
+    "You backed the screen, so Helen waited",
     "margin you spent"
+   ],
+   "notSaid": [
+    "That's the rule working"
    ]
   },
   {

@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "first talk after the briefing opens with a first-meeting line, return visits use What else"
+  },
+  {
+   "set": {
+    "helen_briefed": true
+   }
+  },
+  {
+   "talk": "helen",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "said": [
+    "What do you want to know"
+   ],
+   "notSaid": [
+    "What else, duck",
+    "Anything else"
+   ]
+  },
+  {
+   "talk": "helen",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "What do you want to know"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

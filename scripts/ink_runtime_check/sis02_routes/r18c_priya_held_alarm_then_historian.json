@@ -45,7 +45,8 @@
   {
    "set": {
     "historian_flatline_found": true,
-    "esd_activated": true
+    "esd_activated": true,
+    "hold_ended_by_alarm": true
    }
   },
   {
@@ -54,13 +55,13 @@
    "picks": []
   },
   {
-   "said": [
+   "saidInOrder": [
+    "You backed the screen, so Helen waited",
     "margin you spent"
    ]
   },
   {
    "notSaid": [
-    "Helen waited on your word",
     "That's the rule working"
    ]
   },

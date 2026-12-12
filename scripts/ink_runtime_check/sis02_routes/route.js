@@ -11,6 +11,7 @@
 // finished m02 run; every other import starts at its default (never played m02). Imports are
 // read-only: a write to one fails the route. Assertions (they set the exit code):
 //   {"said": [...]} / {"notSaid": [...]}  substrings of lines and choices since the last check
+//   {"saidInOrder": [...]}                each substring appears after the one before it
 //   {"expect": {"global": value}}         assert globals
 //   {"maxRun": 9}                         the longest run without a choice so far is <= 9
 //   {"maxChoices": 4}                     the choice list the last talk stopped at has <= 4 entries
@@ -64,10 +65,16 @@ for (const step of route.steps) {
     Object.assign(G, step.set); out(`   {set ${JSON.stringify(step.set)}}`); continue;
   }
   if (step.note) { out(`\n## ${step.note}`); continue; }
-  if (step.said || step.notSaid) {
+  if (step.said || step.notSaid || step.saidInOrder) {
     const text = heard.join('\n').toLowerCase();
     for (const x of step.said || []) { const ok = text.includes(x.toLowerCase()); if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] said: "${x}"`); }
     for (const x of step.notSaid || []) { const ok = !text.includes(x.toLowerCase()); if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] not said: "${x}"`); }
+    if (step.saidInOrder) {
+      // each phrase must appear after the one before it
+      let at = 0, okAll = true;
+      for (const x of step.saidInOrder) { const i = text.indexOf(x.toLowerCase(), at); const ok = i >= 0; if (!ok) okAll = false; else at = i + x.length; }
+      if (!okAll) fail(); console.log(`   [${okAll ? 'PASS' : 'FAIL'}] said in order: ${step.saidInOrder.map(x => '"' + x + '"').join(' then ')}`);
+    }
     heard = []; continue;
   }
   if (step.expect) {

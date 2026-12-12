@@ -32,7 +32,7 @@ const gvAt = erb.indexOf('{', erb.indexOf('"globalVariables"'));
 const globals = JSON.parse(matched(erb, gvAt, '{', '}'));
 
 const fires = (m, value, g) => !!new Function('value', 'globalVars', `return (${m.condition});`)(value, { ...globals, ...g });
-const radios = (event, g) => maps.filter((m) => m.eventPattern === `global_variable_changed:${event}` && fires(m, true, g)).map((m) => m.sendTimedMessage.message);
+const radios = (event, g) => maps.filter((m) => m.eventPattern === `global_variable_changed:${event}` && m.sendTimedMessage && fires(m, true, g)).map((m) => m.sendTimedMessage.message);
 
 test('hold globals are declared false and the trace timer is wired', () => {
   assert.equal(globals.esd_held_by_helen, false);
@@ -51,7 +51,12 @@ test('hold globals are declared false and the trace timer is wired', () => {
 });
 
 test('new hold mappings are appended last on helen_marsh_phone, in order', () => {
-  const tail = maps.slice(-6).map((m) => `${m.eventPattern}|${m.sendTimedMessage.message.slice(0, 10)}`);
+  // Slice 5 appends a silent setGlobal mapping after the hold radios (hold_ended_by_alarm)
+  const last = maps[maps.length - 1];
+  assert.equal(last.eventPattern, 'global_variable_changed:hydrogen_alarm');
+  assert.deepEqual(last.setGlobal, { hold_ended_by_alarm: true });
+  assert.equal(globals.hold_ended_by_alarm, false);
+  const tail = maps.slice(-7, -1).map((m) => `${m.eventPattern}|${m.sendTimedMessage.message.slice(0, 10)}`);
   assert.deepEqual(tail, [
     'global_variable_changed:h2_trace|Trace of h',
     'global_variable_changed:historian_flatline_found|Dead flat ',
@@ -61,7 +66,7 @@ test('new hold mappings are appended last on helen_marsh_phone, in order', () =>
     "global_variable_changed:esd_activated|ESD's in. ",
   ]);
   const trace = maps.find((m) => m.eventPattern === 'global_variable_changed:h2_trace');
-  assert.equal(maps.indexOf(trace), maps.length - 6);
+  assert.equal(maps.indexOf(trace), maps.length - 7);
 });
 
 test('a hazard shutdown argument silences the trace and "I said wait" radios (stale hold)', () => {

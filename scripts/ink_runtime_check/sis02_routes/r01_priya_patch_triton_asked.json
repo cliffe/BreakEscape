@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "patch, then ask about Triton, then on to notifications"
+   "note": "patch: no Triton line (it follows a defer pick only), straight on to notifications"
   },
   {
    "set": {
@@ -12,16 +12,20 @@
    "talk": "priya",
    "knot": "patch_review",
    "picks": [
-    "Patch.",
-    "Has that gone wrong before"
+    "Patch."
    ]
   },
   {
    "said": [
     "Then those eight weeks are your risk now",
-    "Triton, in 2017",
-    "rewrite the safety logic",
+    "IEC sixty-two four four three",
     "NIS notification hasn't gone yet"
+   ]
+  },
+  {
+   "notSaid": [
+    "Triton, in 2017",
+    "Patching meant eight weeks"
    ]
   },
   {

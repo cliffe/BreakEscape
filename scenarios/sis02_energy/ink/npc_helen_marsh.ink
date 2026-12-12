@@ -51,6 +51,8 @@ VAR topic_patch_discussed = false
 VAR topic_h2_asked = false
 // Re-entry line on reopen, skipped once after an exit (m03 hub_quiet pattern)
 VAR hub_quiet = false
+// The first hub opening after the briefing is a first-meeting line; "What else" is for return visits
+VAR helen_hub_seen = false
 
 // Root divert: a variables-only restore continues from the root.
 -> start
@@ -114,7 +116,12 @@ Helen Marsh: I'm staying on this desk while that screen's telling us fairy stori
 { hub_quiet:
     ~ hub_quiet = false
 - else:
-    Helen Marsh: {&What else, duck?|Anything else?|Right. What else?}
+    { helen_hub_seen:
+        Helen Marsh: {&What else, duck?|Anything else?|Right. What else?}
+    - else:
+        ~ helen_hub_seen = true
+        Helen Marsh: Go on, then. What do you want to know?
+    }
 }
 // N1: never send anyone into the hall once it's in gas alarm.
 + { not anomaly_detected and not topic_dial_asked and not hydrogen_alarm } [What am I looking for in the hall?]

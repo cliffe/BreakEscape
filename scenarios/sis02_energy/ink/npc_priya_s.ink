@@ -19,6 +19,11 @@ VAR esd_activated = false
 VAR early_esd_activation = false
 VAR esd_before_dial = false
 VAR esd_held_by_helen = false
+VAR hold_ended_by_alarm = false  // Synced scenario global: the gas alarm, not the historian, ended Helen's hold
+VAR nis_briefed = false  // Synced scenario global: Marcus explained the notification and Ofgem's role
+VAR nis_report_picked_what_jump_claim = false
+VAR nis_report_picked_unk_entry_stale = false
+VAR nis_report_picked_unk_safety_stale = false
 VAR historian_flatline_found = false
 VAR hydrogen_alarm = false
 VAR facility_evacuated = false
@@ -53,7 +58,6 @@ VAR patch_decision = ""
 // Local state
 VAR priya_met = false
 VAR start_quiet = false
-VAR asked_evidence = false
 VAR debrief_closed = false
 VAR debrief_quiet = false
 
@@ -92,8 +96,7 @@ VAR debrief_quiet = false
 
 
 === main_debrief ===
-Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours first, while it's fresh.
-Priya S.: Nobody's being blamed here. What we learn goes out to other sites like this one.
+Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours first, while it's fresh. Nobody's being blamed.
 -> the_hall
 
 
@@ -115,8 +118,8 @@ Priya S.: Nobody's being blamed here. What we learn goes out to other sites like
         Priya S.: You shut Hall 1 down on a dial reading, before you knew why. That cost a morning's revenue.
         Priya S.: It was the right trade.
     - hydrogen_alarm:
-        { esd_held_by_helen and not historian_flatline_found:
-            Priya S.: Helen waited on your word about the screen.
+        { esd_held_by_helen and hold_ended_by_alarm:
+            Priya S.: You backed the screen, so Helen waited.
         }
         Priya S.: The ESD went in after the gas alarm. The hall survived, but that was the margin you spent.
     - else:
@@ -154,7 +157,7 @@ Priya S.: Nobody's being blamed here. What we learn goes out to other sites like
 - shutdown_argument == "hazard":
     Priya S.: And you argued to shut down on the hazard, before anyone knew the cause. That's the right order.
 - shutdown_argument == "evidence" and hydrogen_alarm:
-    Priya S.: You wanted the logs before shutting down. The gas came up while you were getting them.
+    Priya S.: You wanted the logs before shutting down. The gas came up while you were getting them. The dial was proof enough.
 - shutdown_argument == "evidence":
     Priya S.: You wanted the logs first, then pressed it before the gas came up. Changing your mind was the right call.
 }
@@ -168,22 +171,7 @@ Priya S.: Nobody's being blamed here. What we learn goes out to other sites like
 - evidence_before_esd == "press":
     Priya S.: You pressed it without saving the registers. Its shutdown routine wrote over them. The historian kept the screen values, so forensics will cope.
 }
-Priya S.: When one mistake costs money and the other costs the building, how sure do you need to be?
-* [Sure the hazard is real, whatever the cause. Act on it.]
-    {
-    - not anomaly_detected and hydrogen_alarm:
-        Priya S.: Yes. By the time the gas came up, the alarm was reason enough.
-    - not anomaly_detected:
-        Priya S.: Yes. The cause could wait.
-    - facility_evacuated:
-        Priya S.: Yes. The dial was enough. Nobody acted on it, so the gas made the call instead.
-    - else:
-        Priya S.: Yes. The dial was enough. The cause could wait.
-    }
-* [Sure it isn't a faulty gauge. One more reading would settle it.]
-    Priya S.: A second reading's fair, if it takes two minutes. Wait to be certain and you'll be watching it from the car park.
-    Priya S.: You don't need to be certain. You need to know which mistake you can live with.
-- -> safety_case
+-> safety_case
 
 
 // ===========================================
@@ -196,7 +184,7 @@ Priya S.: When one mistake costs money and the other costs the building, how sur
     Priya S.: They changed it through the engineering port, which had been on the SCADA network since commissioning.
 }
 Priya S.: Albion's safety case made a claim: the safety system trips, whatever happens to SCADA.
-Priya S.: The argument was that it sat on its own network, so nothing on SCADA could reach it. Did that hold this morning?
+Priya S.: The argument was that it sat on its own network, so nothing on SCADA could reach it. Your call: did that hold this morning?
 -> en002_question
 
 === en002_question ===
@@ -210,19 +198,9 @@ Priya S.: The argument was that it sat on its own network, so nothing on SCADA c
     #set_global:en002_verdict:held
     Priya S.: The logic worked. The claim didn't. It promised the trip whatever happened on the network.
     -> claims_more
-+ { not asked_evidence } [What would the evidence have looked like?]
-    ~ asked_evidence = true
-    Priya S.: A test showing the port couldn't be reached from SCADA. There hasn't been one since commissioning.
-    -> en002_question
 
 === claims_more ===
-Priya S.: Two more, briefly. The ESD claim held, and the reason is evidence. Helen's team proved it every year with everything digital switched off.
-Priya S.: The dial claim only half held. The dial was independent, but the claim promised an automatic comparison and an alarm.
-{ anomaly_detected:
-    Priya S.: There wasn't one. It took a person walking into the hall.
-- else:
-    Priya S.: There wasn't one, and this morning nobody got to the dial in time to use it.
-}
+Priya S.: The ESD claim held, because Helen's team tests it every year with the digital side off. The dial claim only half held: nothing compared it with the screen and raised an alarm.
 -> isolation_review
 
 
@@ -260,8 +238,7 @@ Priya S.: The dial claim only half held. The dial was independent, but the claim
 
 // Priya's arguable view (decision 4d), with one push-back for the player.
 === cable_question ===
-Priya S.: One thing I'd push you on. You pulled the jump server cable before Marcus knew about the session. My view is he should have been told first.
-Priya S.: Cut someone mid-write to a safety controller and you can leave it half-configured.
+Priya S.: I'd push you on one thing. You pulled the jump server cable before Marcus knew about the session, and cutting one mid-write to a safety controller can leave it half-configured.
 * [I cut it at once. Every minute that session stayed up made things worse.]
     Priya S.: That's fair, and you may be right. I'd still want ten seconds on the phone first, not after.
 * [Fair. A call to Marcus first would have taken ten seconds.]
@@ -274,12 +251,7 @@ Priya S.: Cut someone mid-write to a safety controller and you can leave it half
 // ===========================================
 
 === patch_review ===
-Priya S.: That SIS patch has been on the shelf since September 2024.
-{ helen_patch_view_heard:
-    Priya S.: Helen told you what patching meant. Eight weeks of rounds at three in the morning, instead of an automatic trip.
-- else:
-    Priya S.: Patching meant eight weeks without the automatic trip. Manual rounds, gas monitors, no fast charging.
-}
+Priya S.: That SIS patch has been on the shelf since September 2024.{ not helen_patch_view_heard: Patching meant eight weeks without the automatic trip: manual rounds, gas monitors, no fast charging.}
 Priya S.: Say you're Albion's risk owner, today. Patch, or defer with controls that really work?
 * [Patch. Eight weeks of manual rounds is a risk we can see and manage.]
     ~ patch_decision = "active_management"
@@ -291,22 +263,11 @@ Priya S.: Say you're Albion's risk owner, today. Patch, or defer with controls t
     Priya S.: Defensible, if the controls are real. Who checks they still are in a year?
 -
 // R4, the appetite beat: the old deferral only fitted the board's appetite on paper.
-Priya S.: On paper, Albion's deferral fitted the board's risk appetite. It only fitted because of a control that never existed.
-{ marcus_airgap_view_heard:
-    Priya S.: Marcus wants the safety system air-gapped. Air gaps get bridged, usually by a laptop or a USB stick.
-}
+Priya S.: On paper, Albion's deferral fitted the board's risk appetite, but only through a control that never existed.
+Priya S.: IEC sixty-two four four three asks for the opposite: zones, every link between them controlled, and a key switch someone on site must turn before anything changes.
 { patch_decision == "deferral":
-    Priya S.: Its own zone, one way in, and someone watching it.
-- else:
-    Priya S.: Patched or not, I'd put it in its own zone, with one way in and someone watching it.
+    Priya S.: Triton, in 2017, is why the key matters. It was left in program mode, so attackers rewrote the safety logic from the network.
 }
-Priya S.: That's what the IEC sixty-two four four three standard asks for: split the network into zones, and control every link between them.
-Priya S.: And the safety controller should have a key switch that someone on site has to turn before anything changes.
-* [Has that gone wrong before?]
-    Priya S.: Yes. Triton, in 2017. The key was left in program mode.
-    Priya S.: So the attackers could rewrite the safety logic from the network, and nobody on site had to turn anything.
-* [Understood. What about the notifications?]
--
 -> notifications
 
 
@@ -320,6 +281,10 @@ Priya S.: And the safety controller should have a key switch that someone on sit
     Priya S.: Your NIS notification went in after your own clock ran out. Ofgem will ask why. Waiting for the full picture won't satisfy them.
 - nis_notified and nis_initial_choice == "wait":
     Priya S.: You held the NIS notification for the full picture, then sent what you knew. Sending it was the right call.
+- nis_notified and nis_report_picked_what_jump_claim:
+    Priya S.: The notice put in a way in that nobody had checked. Ofgem plans around what you tell them.
+- nis_notified and (nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale):
+    Priya S.: You marked something unknown that you had already found out. Ofgem stops asking about it.
 - nis_notified:
     Priya S.: Your initial NIS notification reached Ofgem in good time, unknowns marked as unknown. That's what they want.
 - nis_deadline_missed:
@@ -329,7 +294,9 @@ Priya S.: And the safety controller should have a key switch that someone on sit
 - else:
     Priya S.: The NIS notification hasn't gone yet. Marcus can send it today. Initial, with the unknowns marked.
 }
-Priya S.: Ofgem's the competent authority, with the energy department. We're told alongside, and we help. We don't fine anyone.
+{ not nis_briefed:
+    Priya S.: Ofgem's the competent authority, with the energy department. We're told alongside, and we help. We don't fine anyone.
+}
 { trent_water_raised:
     -> trent_review
 }
@@ -363,9 +330,8 @@ Priya S.: Did Trent Water need telling under NIS?
 // ===========================================
 
 === root_cause ===
-Priya S.: Forensics on the jump server confirmed how they got in.{ network_architecture_reviewed: It's the route marked on your network diagram.}
-Priya S.: Tampered firmware on your printers gave them a foothold. From there they took CastleTech's management account, and then your domain.
-Priya S.: Then an old contractor's account, Ellison's. Locked on the domain when he left, still alive on the jump server, with its default password.
+Priya S.: Forensics confirmed how they got in.{ network_architecture_reviewed: It's the route marked on your network diagram.} Tampered printer firmware gave them a foothold, then CastleTech's management account, then your domain.
+Priya S.: The last step was an old contractor's account, Ellison's: locked on the domain when he left, still alive on the jump server with its default password.
 -> closing_summary
 
 
@@ -374,20 +340,12 @@ Priya S.: Then an old contractor's account, Ellison's. Locked on the domain when
 // ===========================================
 
 === closing_summary ===
-Priya S.: Nothing that failed today was new. A commissioning link nobody closed, a dead account nobody removed, a patch nobody rescheduled.
-Priya S.: Each one was written down, accepted, and never looked at again.
+Priya S.: Nothing that failed today was new: a commissioning link nobody closed, a dead account nobody removed, a patch nobody rescheduled. Each was written down, accepted and never looked at again.
 -> closing_questions
 
 === closing_questions ===
 * [What happens now?]
     Priya S.: Ofgem decide whether to look further. If they do, they'll want a remediation plan. I can help you write one.
-    -> closing_questions
-* [Any advice for the team?]
-    { facility_evacuated:
-        Priya S.: Hall 1's gone, and nobody's hurt. Practise the evacuation as hard as you practise the shutdown.
-    - else:
-        Priya S.: Helen didn't trust a perfect screen. Look after people like that. They're your last line of defence.
-    }
     -> closing_questions
 + [Nothing else from us.]
     -> closing_end
