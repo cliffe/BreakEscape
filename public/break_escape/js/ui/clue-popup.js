@@ -2,11 +2,13 @@
  * The clue achievement popup (personal-quests plan section 7, slice 6a).
  *
  * When the player earns a clue in a deduction case that opts in (`social.deduction.cluePopup: true`), a card slides in
- * under the HUD: the NPC's headshot, the clue's short title and "N clues from <NPC>" (the clues of that NPC the player
- * holds now, from the runtime's `clueCard`), with a "total/of" count and one 2px pip per slot, filled up to the total. Several
+ * under the HUD: the NPC's headshot, the clue's short title and "n/of clues from <NPC>" (the clues of that NPC the player
+ * holds now, from the runtime's `clueCard`, over the public slot count), with 2px pips and one 2px pip per slot, filled up to the total. Several
  * clues for one person that arrive while that person's card is still held merge into it and fill its pips. After a short hold it shrinks and flies into the casebook button, which
  * pulses; with no casebook button it flies to the inventory. Under reduced motion it fades in place and the button
- * still pulses. Several clues at once queue; each card waits for the one before. X sends the card away early.
+ * still pulses. Several clues at once queue; each card waits for the one before, and the queue holds while a minigame or chat is open
+ * (the card starts on `minigame_ended`). A notify lane too short for the card (hud-lanes sets data-yielded) gets the
+ * clue's ordinary "Noted" toast instead. X sends the card away early.
  *
  * It reads nothing but what the player holds: no count of unseen clues, nothing that differs by role. Text is set with
  * `textContent` only. It is started dynamically from hud.js (like casebook-button.js), so no module imports it.
@@ -81,6 +83,11 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
 
     /** Write the count line and the pips; with `step`, a newly filled pip takes a short delay of its own so they fill one by one. */
     function paint(el, info, step, count = el.querySelector('.clue-popup-count'), pips = el.querySelector('.clue-popup-pips')) {
+        if (!(Number(info.total) > 0)) return; // a card built with no total has no count or pips to fill
+        const text = el.querySelector('.clue-popup-text');
+        if (!count && text) { count = doc.createElement('div'); count.className = 'clue-popup-count'; text.appendChild(count); }
+        if (!pips && text) { pips = doc.createElement('div'); pips.className = 'clue-popup-pips'; pips.setAttribute('aria-hidden', 'true'); text.appendChild(pips); }
+        if (!count || !pips) return;
         count.textContent = countLine(Number(info.total), info.name, info.of);
         const { n, filled } = pipState(info.total, info.of);
         while (pips.children.length < n) { const p = doc.createElement('span'); p.className = 'clue-popup-pip'; pips.appendChild(p); }
@@ -182,6 +189,10 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         const from = c.el.getBoundingClientRect();
         const plan = flightPlan(from, target.getBoundingClientRect());
         c.plan = plan;
+        // The layer is zoomed with the HUD: rects are screen px, inline lengths are zoomed px (as hud-lanes setPx)
+        let z = 1;
+        try { z = parseFloat(w.getComputedStyle?.(layer())?.zoom) || 1; } catch (e) { z = 1; }
+        if (!(z > 0)) z = 1;
         // Whole-pixel flight: a few stepped frames on the timers, x, y and the card's width all on even pixels
         const frames = Math.max(1, Math.min(plan.steps, Math.round(flight / 50)));
         const wpx = Number(plan.w) > 0 ? plan.w : 0;
@@ -192,15 +203,35 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
                 const y = i === frames ? plan.dy : even(plan.dy * p);
                 let sc = 1 - (1 - plan.scale) * p;
                 if (i < frames && wpx > 0) sc = Math.max(plan.scale, even(wpx * sc) / wpx);
-                c.el.style.transform = `translate(${x}px, ${y}px) scale(${i === frames ? plan.scale : sc})`;
+                c.el.style.transform = `translate(${x / z}px, ${y / z}px) scale(${i === frames ? plan.scale : sc})`;
                 c.el.style.opacity = i >= frames - 1 ? '0.2' : '1';
             }, Math.round((flight * i) / frames));
         }
         timers.set(() => { pulse(target); finish(); }, flight);
     }
 
+    /** A minigame (a chat too) is open and not ending: the card would sit over its controls, so it waits. */
+    const panelOpen = () => { try { const m = w.MinigameFramework?.currentMinigame; return !!m && !m._ending; } catch (e) { return false; } };
+    let retry = null;
+    const later = (ms) => { if (retry) return; retry = timers.set(() => { retry = null; next(); }, ms); };
+
+    /** The lane was too short for the card (hud-lanes data-yielded): drop it and raise the clue's ordinary toast. */
+    function checkYield(c) {
+        if (!c || c !== current || c.leaving || !root || root.dataset.yielded !== '1') return;
+        c.leaving = true;
+        if (c.holdTimer) timers.clear(c.holdTimer);
+        const i = c.info || {};
+        const text = i.title || i.name || '';
+        let opts2 = {};
+        try { const icon = i.fact ? w.deductionRuntime?.clueIcon?.(i.fact) : null; if (icon) opts2 = { icon }; } catch (e) { opts2 = {}; }
+        if (text) { try { w.gameAlert?.(text, 'info', 'Noted', 4000, opts2); } catch (e) { /* no toast */ } }
+        finish();
+    }
+    const watchYield = (c) => { if (w.__hudLanesStarted?.relayout) timers.set(() => checkYield(c), opts.yieldCheckMs ?? 60); };
+
     function next() {
         if (current || queue.length === 0) return;
+        if (panelOpen()) { later(opts.panelRetryMs ?? 400); return; }
         const info = queue.shift();
         const el = build(info);
         layer().appendChild(el);
@@ -209,6 +240,7 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         relayout();
         current = { el, info, leaving: false, holdTimer: null };
         current.holdTimer = timers.set(depart, hold);
+        watchYield(current);
     }
 
     /** Queue one card. */
@@ -223,6 +255,7 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
             relayout(); // a longer title may rewrap and grow the card: the toasts below move with it
             if (current.holdTimer) timers.clear(current.holdTimer);
             current.holdTimer = timers.set(depart, hold);
+            watchYield(current);
             return true;
         }
         const waiting = queue.find((q) => same(q, info));
@@ -242,10 +275,11 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         if (!fact || d.source === 'deduction_restore') return;
         const card = w.deductionRuntime?.clueCard?.(fact);
         if (!card) return;
-        show({ ...card, title: typeof d.label === 'string' ? d.label : '' });
+        show({ ...card, fact: card.fact || fact, title: typeof d.label === 'string' ? d.label : '' });
     }
 
     w.eventDispatcher?.on?.('intel_collected', onCollected);
+    w.eventDispatcher?.on?.('minigame_ended', () => { if (queue.length && !current) timers.set(next, opts.panelRetryMs ? 0 : 150); });
     const api = {
         show,
         depart,

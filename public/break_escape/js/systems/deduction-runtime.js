@@ -818,7 +818,8 @@ export function installDeductionRuntime({
         if (hs) return { kind: 'hearsay', fact: bare, suspect: hs.suspect, name: nameOf(hs.suspect), npcId: personNpcId(hs.suspect) };
         return null;
     }
-    const cluePopupCovers = (factId) => clueCard(factId) !== null;
+    // Only while the popup is running (hud.js started it): a failed import or __cluePopupDisabled leaves the "Noted" toast
+    const cluePopupCovers = (factId) => !!window.__cluePopupStarted && clueCard(factId) !== null;
     function personNpcId(s) {
         const p = (Array.isArray(social.people) ? social.people : []).find((x) => x && x.id === s) || {};
         return p.npcId || p.npc || s;
@@ -1411,13 +1412,15 @@ export function installDeductionRuntime({
         live.intelFacts = live.intelFacts || {};
         if (live !== social) social.intelFacts = live.intelFacts;
         let n = 0;
+        let uncovered = 0;
         for (const [raw, entry] of Object.entries(map)) {
             const id = bareId(raw);
             if (isObj(entry) && !Object.prototype.hasOwnProperty.call(live.intelFacts, id)) live.intelFacts[id] = clone(entry);
             const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source: 'deduction_favour', npcId: s });
-            if (r && r.granted) n += 1;
+            if (r && r.granted) { n += 1; if (!cluePopupCovers(id)) uncovered += 1; }
         }
-        if (n > 0) toast(grantNotice(S, n, fillString(S.placeFavour, { name: nameOf(s) })), { ms: 4000 });
+        // A case with the clue popup shows each clue as a card: no second batch toast for facts the cards cover
+        if (n > 0 && uncovered > 0) toast(grantNotice(S, n, fillString(S.placeFavour, { name: nameOf(s) })), { ms: 4000 });
         return n;
     }
     /** One deduction/favour; the facts with one batch toast, then the effects (the server puts remove_item first). */

@@ -50,7 +50,7 @@ function install(cluePopup, held = []) {
     const g = {};
     for (const f of held) g[`se_intel_${f}`] = true;
     globalThis.document = undefined; delete globalThis.document;
-    globalThis.window = { gameState: { globalVariables: g }, gameScenario: sc, stateSync: { sync() {}, nextClientTs: () => 1 }, addEventListener() {}, removeEventListener() {} };
+    globalThis.window = { __cluePopupStarted: {}, gameState: { globalVariables: g }, gameScenario: sc, stateSync: { sync() {}, nextClientTs: () => 1 }, addEventListener() {}, removeEventListener() {} };
     const rt = RT.installDeductionRuntime({ scenario: sc, api: { post: async () => ({}) } });
     return { rt, g };
 }
@@ -96,6 +96,25 @@ test('a fact that is neither a cell nor hearsay has no card and is not covered',
     assert.equal(rt.cluePopupCovers('other'), false);
     assert.equal(rt.cluePopupCovers('a1'), true);
     rt.uninstall();
+});
+
+test('review R3 m1: with the popup not running (failed import or disabled) a clue is not covered and keeps its toast', () => {
+    const { rt } = install(true);
+    assert.equal(rt.cluePopupCovers('a1'), true);
+    delete window.__cluePopupStarted;
+    assert.equal(rt.cluePopupCovers('a1'), false);
+    const toasts = [];
+    window.gameAlert = (...a) => toasts.push(a);
+    window.gameScenario.social.intelFacts.a1 = scenario(true).social.intelFacts.a1;
+    rt.grantFact('a1');
+    assert.equal(toasts.length, 1, 'the Noted toast comes back');
+    rt.uninstall();
+});
+
+test('review R3 m2: a favour batch toast is skipped when every granted clue is covered by a card', () => {
+    const src = read('systems/deduction-runtime.js');
+    assert.match(src, /if \(n > 0 && uncovered > 0\) toast\(grantNotice/);
+    assert.match(src, /if \(!cluePopupCovers\(id\)\) uncovered \+= 1/);
 });
 
 test('the board grantFact path shows no Noted toast for a covered clue, and still does for an uncovered one', () => {

@@ -1081,6 +1081,13 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   m.notifyContent = sum([clueH, toastH, phoneSum(0)]);
   m.messageContent = sum([cap.h, speechH]);
   let lanes = computeLanes(m);
+  // A lane too short for the card yields the card, never the toasts (review R3 M2): the card is dropped from every sum
+  let clueShown = clueH;
+  if (clueH > 0 && clueH > lanes.notify.maxHeight) {
+    clueShown = 0;
+    m.notifyContent = sum([0, toastH, phoneSum(0)]);
+    lanes = computeLanes(m);
+  }
   // One at a time when space is short (H1 option A): see laneYields for the order
   const free = Math.max(0, (m.vh - lanes.message.bottom) - lanes.notify.top);
   const budget = Math.floor(free * laneBudgetShare(m));
@@ -1100,7 +1107,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // The container itself no longer steps aside as a whole
   if (phoneEl?.classList.contains('hud-lane-yield')) phoneEl.classList.remove('hud-lane-yield');
   if (y.caption || y.phoneHidden) {
-    m.notifyContent = sum([clueH, toastH, phoneSum(y.phoneHidden)]);
+    m.notifyContent = sum([clueShown, toastH, phoneSum(y.phoneHidden)]);
     m.messageContent = sum([y.caption ? 0 : cap.h, speechH]);
     lanes = computeLanes(m);
   }
@@ -1127,7 +1134,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       if (oh > 0) el._laneH = oh;
       tH = Math.max(0, tH - oh);
       yieldToast(el, true);
-      m.notifyContent = sum([clueH, tH, phoneSum(y.phoneHidden)]);
+      m.notifyContent = sum([clueShown, tH, phoneSum(y.phoneHidden)]);
       lanes = computeLanes(m);
     }
     if (tH > lanes.notify.maxHeight) {
@@ -1148,7 +1155,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       if (!fits && (tH > 0 || others > 0)) break;
       yieldToast(el, false);
       tH += back;
-      m.notifyContent = sum([clueH, tH, phoneSum(y.phoneHidden)]);
+      m.notifyContent = sum([clueShown, tH, phoneSum(y.phoneHidden)]);
       lanes = computeLanes(m);
     }
   }
@@ -1176,7 +1183,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const toasts = doc.getElementById('notification-container');
   const phone = doc.getElementById('npc-bark-container');
   const n = lanes.notify;
-  const nHeights = [clueH, toasts && !prevBlock.away ? toasts.scrollHeight * zoomOf(toasts) : 0, 0];
+  const clueFits = clueShown > 0 && clueShown <= n.maxHeight;
+  const nHeights = [clueFits ? clueShown : 0, toasts && !prevBlock.away ? toasts.scrollHeight * zoomOf(toasts) : 0, 0];
   const nStack = stackMembers(nHeights, n.maxHeight);
   // No overflow clip on the layer: the card flies out of it into the casebook button
   if (clueEl) {
@@ -1188,8 +1196,11 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     setPx(clueEl, 'width', n.width);
     clueEl.style.maxWidth = 'none';
     clueEl.dataset.lane = 'notify';
-    // Placed now, so it may show; but a lane too short for the card yields it (the toasts keep the room)
-    clueEl.style.visibility = clueH > 0 && n.maxHeight < clueH ? 'hidden' : '';
+    // Placed now, so it may show; a lane too short for the card yields it and the toasts keep the room.
+    // The popup reads data-yielded and raises the clue's "Noted" toast instead.
+    const yielded = clueH > 0 && !clueFits;
+    clueEl.style.visibility = yielded ? 'hidden' : '';
+    if (yielded) clueEl.dataset.yielded = '1'; else delete clueEl.dataset.yielded;
   }
   [toasts, phone].forEach((el, i) => {
     if (!el) return;

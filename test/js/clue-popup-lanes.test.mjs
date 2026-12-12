@@ -23,8 +23,8 @@ test('with a card in the lane the toasts start below it, one gap clear; with no 
 
 test('hud-lanes places #clue-popup-layer first in the notify lane and adds its height to the lane sums', () => {
     assert.match(lanes, /getElementById\('clue-popup-layer'\)/);
-    assert.match(lanes, /const nHeights = \[clueH,/);
-    assert.equal((lanes.match(/sum\(\[clueH,/g) || []).length, 4);
+    assert.match(lanes, /const nHeights = \[clueFits \? clueShown : 0,/);
+    assert.equal((lanes.match(/sum\(\[clueShown,/g) || []).length, 3);
     assert.ok(!/clueEl\.style\.overflow/.test(lanes), 'the card flies out of the layer, so it is not clipped');
 });
 
@@ -33,4 +33,17 @@ test('the layer is zoomed with the HUD, sits at the toasts z-index, and its card
     assert.match(zoomList, /#clue-popup-layer/);
     assert.match(css, /#clue-popup-layer \{[^}]*z-index: 2001/);
     assert.match(css, /\.clue-popup-card > \.clue-popup-x \{[^}]*pointer-events: auto/);
+});
+
+test('review R3 M2: a lane shorter than the card gives the toasts the whole lane; the card yields', () => {
+    const [clue, toasts] = stackMembers([120, 80, 0], 100);
+    // the layout drops a card that does not fit (clueFits) before stacking, so the stack sees a 0 member
+    const [c2, t2] = stackMembers([120 <= 100 ? 120 : 0, 80, 0], 100);
+    assert.equal(c2.offset, 0);
+    assert.equal(t2.offset, 0);
+    assert.equal(t2.maxHeight, 100);
+    assert.ok(toasts.maxHeight < 100, 'unguarded, the card would have eaten the lane (what the fix prevents)');
+    assert.equal(clue.offset, 0);
+    assert.match(lanes, /let clueShown = clueH;\s+if \(clueH > 0 && clueH > lanes\.notify\.maxHeight\) \{\s+clueShown = 0;/);
+    assert.match(lanes, /clueEl\.dataset\.yielded = '1'/);
 });

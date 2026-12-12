@@ -302,3 +302,65 @@ test('the card X has no hit-area spill (hud.css)', () => {
     const css = readFileSync(join(here, '../../public/break_escape/css/hud.css'), 'utf8');
     assert.match(css, /\.clue-popup-card > \.clue-popup-x::after \{ inset: 0; \}/);
 });
+
+// ---- review R3 ----
+test('M1: under --hud-zoom 2 the flight is divided by the zoom, so the card still lands on the button', () => {
+    const s = setup();
+    const cs = s.w.getComputedStyle.bind(s.w);
+    s.w.getComputedStyle = (el, ...r) => (el && el.id === 'clue-popup-layer' ? { zoom: '2', display: 'block', visibility: 'visible' } : cs(el, ...r));
+    s.emit('a1');
+    const card = s.cardsNow()[0];
+    s.clk.advance(HOLD_MS + FLIGHT_MS);
+    const m = card.style.transform.match(/translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(0.25\)/);
+    assert.ok(m, card.style.transform);
+    assert.equal(Number(m[1]), 150 / 2); assert.equal(Number(m[2]), -90 / 2);
+});
+
+test('M3: a card waits while a minigame or chat is open, and starts when it ends', () => {
+    const s = setup();
+    s.w.MinigameFramework = { currentMinigame: { _ending: false } };
+    s.emit('a1');
+    assert.equal(s.cardsNow().length, 0, 'nothing drawn over the panel');
+    assert.equal(s.api.pending(), 1, 'the clue is queued, not lost');
+    s.clk.advance(1000);
+    assert.equal(s.cardsNow().length, 0);
+    s.w.MinigameFramework.currentMinigame = null;
+    s.w.eventDispatcher.emit('minigame_ended', {});
+    s.clk.advance(200);
+    assert.equal(s.cardsNow().length, 1, 'the card starts after the panel closes');
+});
+
+test('M3: with no minigame_ended event the retry still starts the card once the panel is gone', () => {
+    const s = setup();
+    s.w.MinigameFramework = { currentMinigame: {} };
+    s.emit('a1');
+    s.w.MinigameFramework = { currentMinigame: { _ending: true } };
+    s.clk.advance(500);
+    assert.equal(s.cardsNow().length, 1);
+});
+
+test('M2: a card the lane could not fit is dropped and the clue gets its ordinary Noted toast', () => {
+    const s = setup();
+    s.w.__hudLanesStarted = { relayout() { s.layer().dataset.yielded = '1'; } };
+    const toasts = [];
+    s.w.gameAlert = (...a) => toasts.push(a);
+    s.w.deductionRuntime.clueIcon = () => '/i/x.png';
+    s.emit('a1', 'Seen at the till');
+    s.clk.advance(100);
+    assert.equal(s.cardsNow().length, 0);
+    assert.equal(toasts.length, 1);
+    assert.equal(toasts[0][0], 'Seen at the till');
+    assert.equal(toasts[0][2], 'Noted');
+    assert.deepEqual(toasts[0][4], { icon: '/i/x.png' });
+    assert.equal(s.api.pending(), 0);
+});
+
+test('m4: a card built with total 0 survives a merge', () => {
+    const s = setup();
+    assert.doesNotThrow(() => {
+        s.api.show({ kind: 'cell', suspect: 's1', name: 'Ngozi Okoro', npcId: 'n1', total: 0, of: 4, title: 'A' });
+        s.api.show({ kind: 'cell', suspect: 's1', name: 'Ngozi Okoro', npcId: 'n1', total: 2, of: 4, title: 'B' });
+    });
+    assert.match(s.cardsNow()[0].querySelector('.clue-popup-count').textContent, /^2\/4 clues from/);
+    assert.equal(s.cardsNow()[0].querySelectorAll('.clue-popup-pip').length, 4);
+});
