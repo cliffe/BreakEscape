@@ -109,6 +109,8 @@ module BreakEscape
       refute fresh.quest_evidence_met?('capture', 'av_dock')
       post game_path('inventory'), params: { action_type: 'remove', item: { id: 'kit_logger' }, used_on: 'av_case' }, as: :json
       refute fresh.quest_evidence_met?('capture', 'av_dock'), 'a plant on an object that does not take it records nothing'
+      # The remove takes the device out of the tray whatever it was used on, so hand it back first.
+      build
       post game_path('inventory'), params: { action_type: 'remove', item: { id: 'kit_logger' }, used_on: 'av_dock' }, as: :json
       assert_response :success, response.body
       assert_equal [{ 'item' => 'kit_logger', 'on' => 'av_dock' }], fresh.player_state['plantedItems']
