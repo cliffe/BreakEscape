@@ -153,7 +153,7 @@ module BreakEscape
     def deduction_pending_effects
       rec = deduction_record || {}
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
-      Array(rec['effects']).select { |e| e.is_a?(Hash) && globals["ded_ran:#{e['token']}"] != true }.map(&:deep_dup)
+      Array(rec['effects']).select { |e| e.is_a?(Hash) && !deduction_effect_ran?(e['token'], globals) }.map(&:deep_dup)
     end
 
     # The reveal (§5.14 "The reveal's key layout"), once disclosed; nil before.
@@ -1213,7 +1213,7 @@ module BreakEscape
       return unless rec.is_a?(Hash) && rec['effects'].is_a?(Array)
 
       g = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
-      kept = rec['effects'].reject { |e| e.is_a?(Hash) && g["ded_ran:#{e['token']}"] == true }
+      kept = rec['effects'].reject { |e| e.is_a?(Hash) && deduction_effect_ran?(e['token'], g) }
       return if kept.length == rec['effects'].length
 
       rec['effects'] = kept

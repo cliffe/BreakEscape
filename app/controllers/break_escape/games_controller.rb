@@ -397,6 +397,9 @@ module BreakEscape
         # `briefing_played` to persist across page reloads.
         if @game.player_state['globalVariables'].present?
           filtered['savedGlobalVariables'] = @game.client_visible_globals(@game.player_state['globalVariables'])
+          # A cultist's reveal that did not finish (reload mid-chat) must replay: the browser skips an effect whose
+          # ded_ran mark it holds, so the mark is not sent back until the chat has finished (personal quests S4).
+          @game.deduction_quest_unseen_reveals.each { |s| filtered['savedGlobalVariables'].delete("ded_ran:q:#{s}") }
         end
 
         # The server-owned capture record (sync deltas R2, 6a): shipped as `captures`. The client

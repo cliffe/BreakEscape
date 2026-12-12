@@ -190,8 +190,19 @@ module BreakEscape
       assert_includes pending.first['actions'].map { |a| a['type'] }, 'quest_reveal'
       assert_not b.fetch('savedNpcVisibility', {}).key?(VALE), 'the member is still in the hall while the reveal is pending'
 
+      # the browser marks the effect run when the forced chat STARTS: a reload mid-chat still replays the monologue
       game.reload
       game.player_state['globalVariables']["ded_ran:q:#{VALE}"] = true
+      game.save!
+      b = bootstrap(game)
+      assert_equal 1, b['deductionEffects'].count { |e| e['token'] == "q:#{VALE}" }, 'mid-chat reload replays the reveal'
+      assert_not b.fetch('savedGlobalVariables', {}).key?("ded_ran:q:#{VALE}"), 'the run mark is withheld so the browser replays'
+      assert_not b.fetch('savedNpcVisibility', {}).key?(VALE), 'the member stays until the chat finished'
+      quest(game, ROSS) # any deduction request prunes run effects: the unfinished reveal must survive it
+      assert_equal 1, game.reload.player_state['deduction']['effects'].count { |e| e['token'] == "q:#{VALE}" }
+
+      # the chat's last line sets pq_<s>_seen: now the reveal is done
+      game.player_state['globalVariables']["pq_#{VALE}_seen"] = true
       game.save!
       b = bootstrap(game)
       assert_empty b['deductionEffects'].select { |e| e['token'] == "q:#{VALE}" }, 'no replay once the reveal was seen'
