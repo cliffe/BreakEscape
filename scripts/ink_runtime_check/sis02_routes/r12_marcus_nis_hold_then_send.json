@@ -1,0 +1,64 @@
+{
+ "steps": [
+  {
+   "note": "draft done, hold, then send"
+  },
+  {
+   "set": {
+    "historian_flatline_found": true,
+    "incident_aware": true,
+    "marcus_webb_contacted": true,
+    "nis_form_read": true,
+    "nis_report_done": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": [
+    "The draft's ready to go.",
+    "Hold it until",
+    "No. We wait.",
+    "That's all for now."
+   ]
+  },
+  {
+   "said": [
+    "Before I sign it",
+    "clock runs from when we knew",
+    "I'll hold it"
+   ],
+   "notSaid": [
+    "Open the draft again"
+   ]
+  },
+  {
+   "expect": {
+    "nis_initial_choice": "wait",
+    "nis_notified": false
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": [
+    "The draft's ready to go.",
+    "Send it now",
+    "That's all for now."
+   ]
+  },
+  {
+   "said": [
+    "Sent. Ofgem has it"
+   ]
+  },
+  {
+   "expect": {
+    "nis_notified": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

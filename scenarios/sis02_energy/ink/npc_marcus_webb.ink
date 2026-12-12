@@ -13,7 +13,8 @@
 //   bms_registers_saved (set by a scenario mapping when the register export was read before the ESD)
 // GLOBALS WRITTEN: marcus_webb_contacted (first message, M2), shutdown_argument,
 //   evidence_before_esd, cable_pull_agreed, network_isolation_authorised, isolation_scope,
-//   nis_initial_choice, nis_notified, en001_claim_assessed, marcus_airgap_view_heard
+//   nis_initial_choice, nis_notified, nis_briefed, en001_claim_assessed, marcus_airgap_view_heard
+// GLOBALS READ (draft form): nis_report_done, nis_report_picked_what_jump_claim, nis_report_picked_unk_entry_stale, nis_report_picked_unk_safety_stale
 // ===========================================
 
 VAR anomaly_detected = false
@@ -39,6 +40,11 @@ VAR nis_form_read = false
 VAR nis_notified = false
 VAR nis_initial_choice = ""
 VAR nis_deadline_missed = false  // Synced scenario global (read only): the notification clock ran out
+VAR nis_briefed = false  // Synced scenario global: Marcus has explained the notification (Priya reads it)
+VAR nis_report_done = false  // Synced scenario global (read only): the draft form was closed with Done
+VAR nis_report_picked_what_jump_claim = false  // Synced (read only): the draft still names the jump server as the way in
+VAR nis_report_picked_unk_entry_stale = false  // Synced (read only): marked the entry route unknown after finding it
+VAR nis_report_picked_unk_safety_stale = false  // Synced (read only): marked the safety change unknown after confirming it
 VAR en001_claim_assessed = false
 VAR marcus_airgap_view_heard = false
 
@@ -50,6 +56,7 @@ VAR topic_shutdown_argued = false
 VAR topic_claim001_discussed = false
 VAR topic_why_not_fixed = false
 VAR topic_patch_view = false
+VAR nis_draft_opened = false  // Local: the draft form has been launched once
 
 -> start
 
@@ -145,8 +152,14 @@ VAR topic_patch_view = false
 // SL3/MF1: open once the team knows of the incident by any route, not only the historian.
 // Same sources as the scenario's incident_aware global (the NIS clock); marcus_rdp_briefed
 // implies jump_server_confirmed.
-+ { (historian_flatline_found or jump_server_confirmed or sis_tamper_confirmed or facility_evacuated or network_isolated or marcus_rdp_briefed) and not nis_notified } [About the NIS notification.]
++ { (historian_flatline_found or jump_server_confirmed or sis_tamper_confirmed or facility_evacuated or network_isolated or marcus_rdp_briefed) and not nis_notified and not nis_form_read } [About the NIS notification.]
     -> nis_scene
++ { (historian_flatline_found or jump_server_confirmed or sis_tamper_confirmed or facility_evacuated or network_isolated or marcus_rdp_briefed) and not nis_notified and nis_form_read and not nis_draft_opened and not nis_report_done } [About the NIS notification.]
+    -> nis_draft
++ { (historian_flatline_found or jump_server_confirmed or sis_tamper_confirmed or facility_evacuated or network_isolated or marcus_rdp_briefed) and not nis_notified and nis_draft_opened and not nis_report_done } [Open the draft again.]
+    -> nis_draft_again
++ { (historian_flatline_found or jump_server_confirmed or sis_tamper_confirmed or facility_evacuated or network_isolated or marcus_rdp_briefed) and not nis_notified and nis_report_done } [The draft's ready to go.]
+    -> nis_send_or_hold
 + { marcus_webb_contacted and not topic_claim001_discussed } [Has anyone ever written up that jump server?]
     -> claim_en001
 + { topic_claim001_discussed and not (topic_why_not_fixed and marcus_airgap_view_heard) } [About that boundary again.]
@@ -308,12 +321,27 @@ Shut SCADA down and Hall 2 runs on local BMS only. Somebody walks it every hour 
 // ===========================================
 
 === nis_scene ===
-{ not nis_form_read:
+{ not nis_briefed:
+    ~ nis_briefed = true
+    #set_global:nis_briefed:true
     We're a designated OES, so it goes to the competent authority. Ofgem, jointly with DESNZ. The NCSC get told alongside.
     Without undue delay, seventy-two hours at the outside, from when we became aware. For us, that's this morning.
-    The form's on the clipboard by the workshop door. Read it, then message me.
-    -> hub
 }
+The form's on the clipboard by the workshop door. Read it, then message me.
+-> hub
+
+=== nis_draft ===
+I've started the draft. Fix what's wrong, and say what we don't know yet.
+~ nis_draft_opened = true
+#trigger_minigame:exercise-station exerciseId=nis_initial setGlobalPrefix=nis_report_
+-> hub
+
+=== nis_draft_again ===
+Same draft as before. Nothing you changed last time was saved.
+#trigger_minigame:exercise-station exerciseId=nis_initial setGlobalPrefix=nis_report_
+-> hub
+
+=== nis_send_or_hold ===
 Before I sign it. Do we send what we've got, or wait till we know more?
 + [Send it now with what we've got. We'll update it as we go.]
     -> nis_send
@@ -336,40 +364,24 @@ Before I sign it. Do we send what we've got, or wait till we know more?
 ~ nis_notified = true
 #set_global:nis_notified:true
 #complete_task:complete_nis_form
-// Each branch claims only what the player has seen or Marcus has said (SL3): "since 23:12"
-// only once the historian was opened.
-{
-- sis_tamper_confirmed:
-    Right. Initial notification: an intrusion, safety setpoints changed at 03:22, the rest unknown.
-- jump_server_confirmed:
-    Right. Initial notification: someone on our control network since 01:47, safety system not yet checked.
-- historian_flatline_found:
-    Right. Initial notification: falsified data on SCADA since 23:12, cause unknown.
-- anomaly_detected:
-    Right. Initial notification: SCADA showing false temperatures for Hall 1, suspected interference, cause unknown.
-- facility_evacuated:
-    Right. Initial notification: Hall 1 lost to fire after a hydrogen release, cause unknown, an attack not ruled out.
-- else:
-    Right. Initial notification: suspected interference with our control systems, cause unknown.
+Sent. Ofgem has it, NCSC copied. We update it as we learn more.
+{ nis_report_picked_what_jump_claim:
+    It names the jump server as the way in, and we haven't checked ENG-02. That will need correcting.
 }
-{
-- facility_evacuated and (sis_tamper_confirmed or jump_server_confirmed or historian_flatline_found or anomaly_detected):
-    And Hall 1 lost to fire, everyone out, nobody hurt.
-- facility_evacuated:
-    Everyone out, nobody hurt.
+{ nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale:
+    It says we don't know something we do. Ofgem will ask.
 }
-It goes to Ofgem, NCSC copied. We update it when we know more.
 { nis_deadline_missed:
-    We sat on that longer than we should have. Ofgem will ask why. It's in now.
+    We sat on that longer than we should have, and Ofgem will ask why.
 - else:
-    That's it in. No undue delay, and well inside the seventy-two hours.
+    No undue delay, and well inside the seventy-two hours.
 }
 { hydrogen_alarm:
-    The fire service already know. HSE get a call from me after.
+    The fire service already know. I'll ring HSE.
 - else:
-    HSE get a call from me after.
+    I'll ring HSE.
 }
-And I'll tell NESO. That overcharge put a blip on the local feeder's frequency last night. They'll have logged it.
+And NESO, for the frequency blip on the local feeder last night.
 -> hub
 
 

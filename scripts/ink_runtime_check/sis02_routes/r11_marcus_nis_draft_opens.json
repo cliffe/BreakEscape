@@ -1,0 +1,82 @@
+{
+ "steps": [
+  {
+   "note": "the draft opens from the hub, then can be opened again"
+  },
+  {
+   "set": {
+    "historian_flatline_found": true,
+    "incident_aware": true,
+    "marcus_webb_contacted": true,
+    "nis_form_read": true,
+    "nis_report_done": false
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": [
+    "About the NIS notification.",
+    "That's all for now."
+   ]
+  },
+  {
+   "said": [
+    "started the draft",
+    "[choice] Open the draft again."
+   ],
+   "notSaid": [
+    "Before I sign it",
+    "The draft's ready to go"
+   ]
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": [
+    "Open the draft again.",
+    "That's all for now."
+   ]
+  },
+  {
+   "said": [
+    "Nothing you changed last time was saved"
+   ],
+   "notSaid": [
+    "Before I sign it"
+   ]
+  },
+  {
+   "note": "a player who has not read the form gets the briefing and the clipboard pointer, once"
+  },
+  {
+   "set": {
+    "nis_form_read": false
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": [
+    "About the NIS notification.",
+    "About the NIS notification.",
+    "That's all for now."
+   ]
+  },
+  {
+   "said": [
+    "designated OES",
+    "clipboard by the workshop door"
+   ]
+  },
+  {
+   "expect": {
+    "nis_briefed": true,
+    "nis_notified": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

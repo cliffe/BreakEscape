@@ -496,6 +496,14 @@ async function scenario(name, expectNote, fn) {
 }
 
 // ===== Marcus Webb (phone)
+// The initial NIS notification is a draft form now (nis_draft knot): open it from the hub, then
+// stand in for the form's Done (nis_report_done) and reopen the phone, as the engine does.
+async function nisDraft(w) {
+  w.setGlobal('nis_form_read', true); closeConv(w); await openPhone(w, 'marcus_webb');
+  await choose(w, /About the NIS notification/);
+  w.setGlobal('nis_report_done', true); closeConv(w); await openPhone(w, 'marcus_webb');
+  await choose(w, /The draft's ready to go/);
+}
 await scenario('marcus/early-call-then-dial', 'regression', async expect => {
   const w = await newGame(); await briefing(w);
   await openPhone(w, 'marcus_webb'); await choose(w, /Nothing solid yet/); closeConv(w);
@@ -514,7 +522,7 @@ await scenario('marcus/early-call-then-historian-then-nis', 'regression', async 
   await choose(w, /About the NIS notification/);
   expect(!w.G.nis_notified, 'sent without reading the form');
   act.readNisForm(w); closeConv(w); await openPhone(w, 'marcus_webb');
-  await choose(w, /About the NIS notification/); await choose(w, /Send it now/);
+  await nisDraft(w); await choose(w, /Send it now/);
   expect(w.G.nis_notified && w.G.nis_initial_choice === 'now', 'nis_notified/now not set');
   expect(w.tasks.complete_nis_form.status === 'completed', 'complete_nis_form not completed');
   return w;
@@ -629,14 +637,14 @@ await scenario('marcus/isolation-scope-think-then-decide-after-tom', 'regression
   return w;
 });
 for (const [label, steps, expectChoice, expectSent] of [
-  ['now', [/About the NIS/, /Send it now/], 'now', true],
-  ['wait-then-send', [/About the NIS/, /Hold it/, /Fine\. Send what we know/], 'wait', true],
-  ['wait-hold-then-send-later', [/About the NIS/, /Hold it/, /No\. We wait/, /About the NIS/, /Send it now/], 'wait', true],
+  ['now', ['DRAFT', /Send it now/], 'now', true],
+  ['wait-then-send', ['DRAFT', /Hold it/, /Fine\. Send what we know/], 'wait', true],
+  ['wait-hold-then-send-later', ['DRAFT', /Hold it/, /No\. We wait/, /ready to go/, /Send it now/], 'wait', true],
 ]) {
   await scenario(`marcus/nis-${label}`, 'regression', async expect => {
     const w = await newGame(); await briefing(w); act.readDial(w); act.historian(w); act.readNisForm(w);
     await marcusFirst(w);
-    for (const re of steps) await choose(w, re);
+    for (const re of steps) { if (re === 'DRAFT') await nisDraft(w); else await choose(w, re); }
     expect(w.G.nis_initial_choice === expectChoice, `nis_initial_choice=${w.G.nis_initial_choice}`);
     expect(!!w.G.nis_notified === expectSent, 'nis_notified wrong');
     expect(!offered(w, /About the NIS/), 'NIS option still offered after sending');
@@ -653,7 +661,7 @@ await scenario('marcus/workshop-first-no-historian-nis-reachable', 'regression (
   const toldToSend = said(w, /Now the notification\. Message me when you're ready to send/);
   expect(!(toldToSend && !offered(w, /About the NIS notification/)), 'Marcus says "message me when you\'re ready to send" but offers no NIS option (historian_flatline_found false)');
   expect(offered(w, /About the NIS notification/), 'NIS notification unreachable without opening the historian');
-  await choose(w, /About the NIS notification/); await choose(w, /Send it now/);
+  await nisDraft(w); await choose(w, /Send it now/);
   expect(w.G.nis_notified && w.tasks.complete_nis_form.status === 'completed', 'NIS not sent / task open');
   expect(w.G.incident_aware, 'incident_aware not set (NIS clock never started)');
   return w;
@@ -963,9 +971,10 @@ for (const [label, setup, sentRe] of [
     expect(w.G.incident_aware, 'incident_aware not set');
     act.readNisForm(w); await openPhone(w, 'marcus_webb');
     expect(offered(w, /About the NIS notification/), 'NIS option missing');
-    await choose(w, /About the NIS notification/); await choose(w, /Send it now/);
+    await nisDraft(w); await choose(w, /Send it now/);
     expect(w.G.nis_notified, 'not sent');
-    expect(said(w, sentRe), `notification text not the ${label} wording`);
+    // The send no longer summarises the facts (the draft form holds them): one line per concern.
+    expect(said(w, /Sent\. Ofgem has it/), `notification not sent in the ${label} case`);
     const marcusSaidFlat = said(w, /I've had a look at the historian/);
     expect(marcusSaidFlat || !said(w, /since 23:12/), 'notification claims "since 23:12" though nobody read the historian');
     return w;
@@ -1317,7 +1326,7 @@ await scenario('marcus/after-evacuation-ncsc-already-there', 'new (N4, round 2)'
 await scenario('marcus/thats-all-once-notified', 'new (round 2 addendum a)', async expect => {
   const w = await newGame(); await briefing(w); act.readDial(w); act.jumpLog(w); act.pressESD(w); act.readNisForm(w);
   await marcusFirst(w); await tomIsolate(w);
-  await openPhone(w, 'marcus_webb'); await choose(w, /About the NIS/); await choose(w, /Send it now/);
+  await openPhone(w, 'marcus_webb'); await nisDraft(w); await choose(w, /Send it now/);
   w.log.length = 0; await choose(w, /That's all for now/);
   expect(!said(w, /Don't be long/), '"Don\'t be long." once contained and notified');
   const w2 = await newGame(); await briefing(w2); await marcusFirst(w2); w2.log.length = 0; await choose(w2, /That's all for now/);
