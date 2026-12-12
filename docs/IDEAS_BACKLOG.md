@@ -359,3 +359,6 @@ An NPC's eventMappings are registered only when its room loads: `npc-lazy-loader
 
 ## Test bridge: move the scenario clock (sis02 Slice 3 proof, 12 Dec)
 Add `window.__test.advanceScenarioClock(ms)` in `systems/test-bridge/`. It would move `ScenarioTimerDispatcher`'s own clock (`ui/scenario-timer-dispatcher.js`) by `ms` and run the timed radios and messages that fall due. Shifting `gameClock` alone does not reach the dispatcher, so a live proof cannot get to a timed radio (sis02's Helen trace and "taking my hold off" texts) without a real wait. Needs a unit test, a line in the test-bridge docs, and a check that timers fire once and in order after a large jump.
+
+## Playtest driver: opt-in flag to skip the tutorial prompt (sis02 Slice 3 proof, 12 Dec)
+`tutorial:"decline"` in the playtest driver answers the tutorial modal but does not stop it appearing (`playtest-session.js:364`, `:557`), so every live proof spends steps on it. Add an opt-in driver flag that presets localStorage `tutorial_declined` before the first page load, as `tools/overlap_survey.mjs:106` already does. Default stays as now, so runs that test the tutorial itself are unchanged. Needs a note in the playtest-scenario skill and one proof run with the flag on.
