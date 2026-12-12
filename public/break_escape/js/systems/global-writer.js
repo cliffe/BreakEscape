@@ -196,6 +196,14 @@ export function writeGlobal(name, value, {
         else emitGlobalEvents([pending]);
     }
 
+    // 5. save it soon. Without this a minigame or world-action write (sis01 SEVER, sis02 cable) waited for
+    // the 30 s timer or a pagehide flush, and a reload or crash in between lost it. requestSoon is the
+    // normal delta sync, debounced, and sends only the changed keys. A deferEmit caller (the triage
+    // starter) syncs and emits on its own schedule, so it is left alone.
+    if (result.changed && !deferEmit && typeof window !== 'undefined') {
+        try { window.stateSync?.requestSoon?.(); } catch (e) { /* the periodic sync saves it */ }
+    }
+
     return result;
 }
 
