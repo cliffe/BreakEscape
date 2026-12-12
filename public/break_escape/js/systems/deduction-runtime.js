@@ -1378,6 +1378,7 @@ export function installDeductionRuntime({
         return (async () => {
             const { answer, error } = await queued('go_below', {});
             if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
+            if (answer.ok === true) kase.finale = true; // the rite is entered: a late openRite must not reopen it (S6c R2 m2)
             return { ok: answer.ok === true, trigger: answer.trigger };
         })();
     }
@@ -1698,6 +1699,7 @@ export function installDeductionRuntime({
     let riteHandle = null;   // the open screen, so a second call returns it instead of stacking another
     let riteOpening = null;  // the open in flight, same reason
     function openRite(opts = {}) {
+        if (kase.finale === true) return Promise.resolve(null);
         if (riteHandle && riteHandle.isOpen()) return Promise.resolve(riteHandle);
         if (riteOpening) return riteOpening;
         riteOpening = openRiteOnce(opts).then((h) => { riteHandle = h; return h; }).finally(() => { riteOpening = null; });

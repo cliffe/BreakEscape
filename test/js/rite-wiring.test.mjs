@@ -155,3 +155,14 @@ test('no reopen when the tide is not standing, or the finale is stamped', async 
     assert.equal(b.rite.opens.length, 0);
     b.rt.uninstall();
 });
+
+test('after a successful Go below, a late openRite (the doom-bar replay) opens no second no-X screen (R2 m2)', async () => {
+    const t = setup();
+    const h = await t.rt.openRite({ trigger: 'tide' });
+    const res = await t.rite.opens[0].onGoBelow();
+    assert.equal(res.ok, true);
+    h.close();
+    assert.equal(await t.rt.openRite({ trigger: 'tide' }), null);
+    assert.equal(t.rite.opens.length, 1);
+    t.rt.uninstall();
+});
