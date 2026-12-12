@@ -330,5 +330,28 @@ module BreakEscape
         assert_equal 'person-chat', map['conversationMode'], "#{m} replay opens a chat, not a bark"
       end
     end
+
+    # PQ S6b: the Quests page's step ticks. Read-only, the same shape for every member in every deal.
+    test 'quest_steps answers the two ticks per quest and stores nothing' do
+      game = game_for(ready: [READY[VALE]])
+      before = game.reload.player_state.to_json
+      post deduction_quest_steps_game_url(game), params: {}, as: :json
+      assert_response :ok
+      steps = response.parsed_body['steps']
+      assert_equal [true, true], steps[VALE]
+      assert_equal [false, false], steps[ROSS]
+      assert_equal [VALE, ROSS, NKEM, 'ded_pq_handler'].sort, steps.keys.sort
+      assert_equal %w[steps], response.parsed_body.keys
+      assert_equal before, game.reload.player_state.to_json
+    end
+
+    test 'quest_steps is the same shape whoever is dealt the circle' do
+      shapes = %w[A B].map do |fx|
+        game = game_for(fixture: fx, ready: [READY[VALE]])
+        post deduction_quest_steps_game_url(game), params: {}, as: :json
+        response.parsed_body.transform_values { |v| v.map { |x| x == true || x == false } }
+      end
+      assert_equal shapes.first, shapes.last
+    end
   end
 end

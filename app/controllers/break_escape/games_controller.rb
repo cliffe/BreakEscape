@@ -38,7 +38,7 @@ module BreakEscape
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send, :se_lure_send,
                                         :helpdesk_request, # S8b unit 13
                                         :deduction_fact, # P10-S1
-                                        :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, # P10-S2; quest: personal quests S4
+                                        :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, :deduction_quest_steps, # P10-S2; quest: personal quests S4; quest_steps: S6b read-only
                                         :deduction_finish, # P10-S3
                                         :doom_add] # doom bar (doom_tick takes the narrow row, below)
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
@@ -2246,6 +2246,12 @@ module BreakEscape
     # POST /games/:id/deduction/quest { suspect } (personal quests S4): the hand-in of a `quests` case
     def deduction_quest
       deduction_answer(:do_deduction_quest!, %w[suspect])
+    end
+
+    # POST /games/:id/deduction/quest_steps (PQ S6b): read-only, the two step ticks of every quest, for the Quests page.
+    # Evidence is role-free, so the answer is the same for a cultist's quest and an innocent's.
+    def deduction_quest_steps
+      deduction_answer(:do_deduction_quest_steps!, [])
     end
 
     # POST /games/:id/deduction/finish { endingConfirmed } (P10-S3, deduction plan §5.14 "Finish"): every
