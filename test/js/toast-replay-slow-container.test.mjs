@@ -89,7 +89,7 @@ test('a container whose contents arrive after the expectation lapsed: the open s
     T.expectPanelWithin(500);    // stands in for the 1500 ms window, scaled down
     T.showNotification(UNLOCK, 'success', 'Unlock Successful', 4000, { kind: 'feedback' });
     await wait(300);
-    // unlockTarget's open step (500 ms after the toast) extends the wait before fetching
+    // unlockTarget extends the wait when it schedules the open
     T.expectPanelWithin(5000);
     await wait(1200);            // the fetch outlasts the original window
     assert.equal(drawn.length, 0, 'still held, nothing shown to be pulled back');
@@ -112,14 +112,9 @@ test('a toast that is really held (never shown) still shows after the panel clos
     assert.equal(count('Door opened'), 1);
 });
 
-test('unlockTarget extends the wait when it schedules the container open, and again just before it opens', () => {
+test('unlockTarget extends the wait when it schedules the container open', () => {
     const src = read('systems/unlock-system.js');
     const sched = src.indexOf('afterContainerUnlock(lockable.scenarioData, {');
     assert.ok(sched > 0);
-    const before = src.slice(sched - 700, sched);
-    assert.match(before, /autoOpen && lockable\.scenarioData\.dispenses !== true\) window\.expectPanelWithin\?\.\(2500\)/);
-    const at = src.indexOf("console.log('Auto-launching container minigame after unlock');");
-    const body = src.slice(at, at + 900);
-    assert.ok(body.indexOf('expectPanelWithin?.(5000)') > 0
-        && body.indexOf('expectPanelWithin?.(5000)') < body.indexOf('handleContainerInteraction(lockable)'));
+    assert.match(src.slice(sched - 700, sched), /autoOpen && lockable\.scenarioData\.dispenses !== true\) window\.expectPanelWithin\?\.\(4000\)/);
 });
