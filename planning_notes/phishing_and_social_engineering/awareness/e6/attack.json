@@ -104,6 +104,7 @@
   },
 
   "osint": {
+    "pinHints": true,
     "profile": "awareness",
     "sites": [
       { "id": "tarrowby_site", "name": "Tarrowby Logistics", "url": "tarrowby.example", "type": "company-site",
