@@ -292,6 +292,13 @@ test('a refused #quest reports failure without throwing; without the runtime it 
     assert.notEqual(none[0].success, true);
 });
 
+test('a #quest with no board to run it writes pq_<s>_refused = ignored, so the ink never plays the success line', async () => {
+    setup({ runtime: false });
+    const results = await run(['quest:s3']);
+    assert.notEqual(results[0].success, true);
+    assert.equal(window.gameState.globalVariables.pq_s3_refused, 'ignored');
+});
+
 test('isVerdictTag matches #quest: so the ink waits for the answer like a verdict', () => {
     assert.equal(isVerdictTag('quest:ded_pq_ross'), true);
     assert.equal(isVerdictTag('verdict:accuse:s'), true);
