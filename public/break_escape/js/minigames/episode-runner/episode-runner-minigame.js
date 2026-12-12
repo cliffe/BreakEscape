@@ -1696,6 +1696,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 ...(isStr(landedGlobal) ? { landedGlobal } : {}),
                 ...spec.params,
                 unsafeBeats: unsafeBeatsOf(this._readState()),
+                // The finished hour is kept from the end card until Continue, so a reload returns to the card.
+                hourProgress: this._readState().hourProgress || null,
+                onProgress: (ids) => this._saveHourProgress(ids),
                 onComplete: (success, result) => {
                     if (isNormal(success, result) && result?.finished === true) {
                         this._completeWhileAway('play', { sent: { kind: 'play' } });
@@ -2046,6 +2049,17 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             this._saveState({ ...this._readState(), defendProgress: Array.isArray(answers) ? answers : [] });
         } catch (e) {
             console.error('[episode] saving triage progress failed:', e);
+        }
+    }
+
+    /** The play stage's finished hour (action ids), or null to drop it (Go again). Does not advance the stage. */
+    _saveHourProgress(ids) {
+        try {
+            const s = { ...this._readState() };
+            if (Array.isArray(ids) && ids.length) s.hourProgress = ids; else delete s.hourProgress;
+            this._saveState(s);
+        } catch (e) {
+            console.error('[episode] saving the kept hour failed:', e);
         }
     }
 
