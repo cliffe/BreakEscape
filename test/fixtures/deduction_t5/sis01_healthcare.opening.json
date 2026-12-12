@@ -34,12 +34,22 @@
             {
               "text": "INCIDENT CONTAINED",
               "style": "title",
-              "condition": "globalVars.network_isolated && !globalVars.patient_bed4_deceased && !globalVars.patient_bed2_deceased"
+              "condition": "globalVars.network_isolated && !globalVars.backup_reinfected && !globalVars.patient_bed4_deceased && !globalVars.patient_bed2_deceased"
             },
             {
               "text": "INCIDENT CONTAINED — WITH LOSSES",
               "style": "title",
-              "condition": "globalVars.network_isolated && (globalVars.patient_bed4_deceased || globalVars.patient_bed2_deceased)"
+              "condition": "globalVars.network_isolated && !globalVars.backup_reinfected && (globalVars.patient_bed4_deceased || globalVars.patient_bed2_deceased)"
+            },
+            {
+              "text": "NETWORK ISOLATED — RESTORE FAILED",
+              "style": "title",
+              "condition": "globalVars.network_isolated && globalVars.backup_reinfected && !globalVars.patient_bed4_deceased && !globalVars.patient_bed2_deceased"
+            },
+            {
+              "text": "NETWORK ISOLATED — RESTORE FAILED, WITH LOSSES",
+              "style": "title",
+              "condition": "globalVars.network_isolated && globalVars.backup_reinfected && (globalVars.patient_bed4_deceased || globalVars.patient_bed2_deceased)"
             },
             {
               "text": "INCIDENT NOT CONTAINED",
@@ -457,7 +467,7 @@
               "condition": "globalVars.backup_restore_initiated && !globalVars.backup_reinfected && globalVars.backup_recovery_source !== 'cloud_vendor' && globalVars.backup_recovery_source !== 'tape_library' && globalVars.backup_recovery_source !== 'nas_snapshot'"
             },
             {
-              "text": "Backup restoration: Reinfected — restore ran while the network was still exposed",
+              "text": "Backup restoration: Reinfected — restore ran while the network was still exposed; the outage ran about five days longer",
               "style": "entry",
               "condition": "globalVars.backup_reinfected"
             },
@@ -776,7 +786,7 @@
           },
           {
             "type": "manual",
-            "title": "Escalate the real attack alerts (security alert log on Ravi's laptop, IT office)",
+            "title": "Escalate all four real attack alerts (security alert log on Ravi's laptop, IT office)",
             "status": "locked",
             "taskId": "access_siem"
           },
@@ -854,7 +864,10 @@
             "type": "manual",
             "title": "Choose a restore source at the backup console (Major Incident Room)",
             "status": "active",
-            "taskId": "initiate_backup"
+            "taskId": "initiate_backup",
+            "titleWhenGlobal": {
+              "backup_reinfected": "Restore failed: reinfected (outage +5 days)"
+            }
           },
           {
             "type": "manual",

@@ -15,9 +15,9 @@
   },
 
   "people": [
-    { "id": "kaylee", "kind": "cast", "address": "kaylee.dunford@tarrowby.example",
+    { "id": "kaylee", "kind": "cast", "character": "kaylee_dunford", "address": "kaylee.dunford@tarrowby.example",
       "forms": { "first": "Kaylee", "formal": "Ms Dunford", "full": "Kaylee Dunford" } },
-    { "id": "dev", "kind": "cast", "address": "dev.acharya@tarrowby.example",
+    { "id": "dev", "kind": "cast", "character": "priya_raghavan", "address": "dev.acharya@tarrowby.example",
       "forms": { "first": "Dev", "formal": "Mr Acharya", "full": "Dev Acharya" } }
   ],
 

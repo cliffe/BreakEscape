@@ -452,13 +452,16 @@ export function applyActions(actions, options = {}) {
                     // was gone before it could be read (lab_physical_pentest playtest N11).
                     // Where the rule is not loaded the toast keeps its default duration.
                     const hintMs = window.hintToastMs?.(action.message);
+                    // action.tone: 'warning' or 'error' for a cost the player must notice (sis01: a failed
+                    // restore); anything else is the usual 'info'
+                    const hintTone = (action.tone === 'warning' || action.tone === 'error') ? action.tone : 'info';
                     // A hint on an object the player just clicked (triggerOnInteract) answers that
                     // click, so it skips the waiting line behind aim and task toasts. Hints from
                     // events and timers keep their place in it.
-                    if (source === 'object_interact') window.gameAlert?.(action.message, 'info', action.title || 'Intelligence Received',
+                    if (source === 'object_interact') window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received',
                         Number.isFinite(hintMs) ? hintMs : 5000, { immediate: true, hint: true });
-                    else if (Number.isFinite(hintMs)) window.gameAlert?.(action.message, 'info', action.title || 'Intelligence Received', hintMs, { hint: true });
-                    else window.gameAlert?.(action.message, 'info', action.title || 'Intelligence Received', undefined, { hint: true });
+                    else if (Number.isFinite(hintMs)) window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received', hintMs, { hint: true });
+                    else window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received', undefined, { hint: true });
                     console.log('[applyActions] hint:', action.message);
                 }
                 break;
@@ -602,9 +605,10 @@ export function applyActions(actions, options = {}) {
             // `roomIds` name them; with neither, every room the scenario declares. Per room: a
             // loaded room's sprite is destroyed, then the server's room state is told (a stick
             // in a room that is not loaded is only in saved state, so the removal always goes).
-            // A room that never held it costs one POST: the server answers `success: false`, or
-            // 403 for a room the learner has not unlocked (games_controller); either is ignored
-            // (a console warning from RoomStateSync, no toast). A no-op when the object was
+            // A loaded room without the sprite is skipped (nothing to take back). A room that is
+            // not loaded cannot be checked, so it costs one POST: the server answers `success:
+            // false`, or 403 for a room the learner has not unlocked (games_controller); either is
+            // ignored (a console warning from RoomStateSync, no toast). A no-op when the object was
             // picked up, consumed or never dropped. An item an NPC carries is out of
             // `room.objects` (npc-needs.js), so it is not taken. A drop still being saved
             // (`sprite._dropSync`: texture loading, add_object in flight) is waited for first,

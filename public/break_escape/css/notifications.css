@@ -441,11 +441,16 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
     line-height: 1.5;
     overflow-y: auto;
     flex: 1;
+    /* A long unbroken string (m10's Base64 margin strip) wraps instead of running off the frame */
+    overflow-wrap: anywhere;
     /* No button row below: the dialog's own padding closes the frame */
     margin-bottom: 0;
     padding-right: 4px;
     padding-bottom: 16px;
     min-height: 0;
+    /* A long unbroken string (a Base64 strip, a hash) wraps inside the frame instead of running
+       off the right edge: it has no spaces to break at (m10 margin strip, blind part 2/3). */
+    overflow-wrap: anywhere;
     /* Scrolls inside the frame; gameDisplay adds the shared .pixel-scroll class for the bar */
 }
 
