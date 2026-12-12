@@ -11,7 +11,7 @@
 { "enter": "server_room" },
 { "flag": 1 }, { "flag": 2 }, { "flag": 3 },
 { "talk": "phone", "picks": ["What does the Director need", "Nothing right now"] },
-{ "said": ["Doors before faces"] },
+{ "said": ["Read the door log, not the faces"] },
 { "enter": "security_archives" },
 { "read": "badge_audit_printout" },
 { "read": "timeline_reconstruction" },

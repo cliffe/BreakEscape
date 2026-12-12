@@ -26,7 +26,7 @@ VAR hub_quiet = false
 === start ===
 { met: -> hub }
 ~ met = true
-Narrator: He doesn't look up from the magazine.
+Narrator: He lowers the magazine before you can ask.
 -> testimony
 
 === testimony ===
