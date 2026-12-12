@@ -62,27 +62,36 @@ module BreakEscape
 
       notes.each do |cell, note|
         entry = facts[cell]
-        next unless entry.is_a?(Hash) && entry['deduction'].is_a?(Hash)
+        raise BreakEscape::DeductionDealer::BadRoleSets, "cell '#{cell}' has no intel fact with a deduction block" unless entry.is_a?(Hash) && entry['deduction'].is_a?(Hash)
+
+        lines = Array(note['lines'])
+        raise BreakEscape::DeductionDealer::BadRoleSets, "cell '#{cell}' has no dealt clue or a note line that did not fill" if !note['clue'].is_a?(String) || lines.empty? || lines.any?(&:nil?)
 
         entry['deduction']['clue'] = note['clue']
-        entry['text'] = Array(note['lines']).compact.join("\n")
+        entry['text'] = lines.join("\n")
         clue_label = clues[note['clue']].is_a?(Hash) ? clues[note['clue']]['label'] : nil
-        next unless clue_label.is_a?(String)
+        raise BreakEscape::DeductionDealer::BadRoleSets, "clue '#{note['clue']}' has no label" unless clue_label.is_a?(String)
 
         prefix = entry['label'].is_a?(String) && entry['label'].include?(': ') ? entry['label'].split(': ', 2).first : nil
         entry['label'] = prefix ? "#{prefix}: #{clue_label}" : clue_label
       end
     end
 
-    # A hearsay card's text where the card is also an intel fact (the lodge's `lodge_hs_*`). A card with no fact is
-    # read from the dealt record by the slices that show it.
+    # A hearsay card's dealt side where the card is also an intel fact (the lodge's `lodge_hs_*`): `text`, `debriefText`,
+    # and the `label` and `hearsay.clue` too, so the board pencils what the card says and the label never carries the
+    # authored side. Fails closed: a card with no text for its dealt side, or no clue, raises rather than ship the
+    # authored side. The facts themselves are withheld until earned (earned_facts.rb `withhold_unearned_facts!`).
     def rewrite_dealt_hearsay!(data, cards)
       facts = data.dig('social', 'intelFacts')
       return unless facts.is_a?(Hash)
 
+      clues = data.dig('social', 'deduction', 'clues')
+      clues = {} unless clues.is_a?(Hash)
       cards.each do |id, card|
         entry = facts[id]
-        next unless entry.is_a?(Hash) && card['text'].is_a?(String)
+        next unless entry.is_a?(Hash)
+        raise BreakEscape::DeductionDealer::BadRoleSets, "hearsay card '#{id}' has no text for its dealt side" unless card['text'].is_a?(String)
+        raise BreakEscape::DeductionDealer::BadRoleSets, "hearsay card '#{id}' has no clue for its dealt side" unless card['clue'].is_a?(String)
 
         entry['text'] = card['text']
         if card['debriefText'].is_a?(String)
@@ -90,6 +99,13 @@ module BreakEscape
         else
           entry.delete('debriefText')
         end
+        entry['hearsay'] = {} unless entry['hearsay'].is_a?(Hash)
+        entry['hearsay']['clue'] = card['clue']
+        clue_label = clues[card['clue']].is_a?(Hash) ? clues[card['clue']]['label'] : nil
+        next unless clue_label.is_a?(String)
+
+        prefix = entry['label'].is_a?(String) && entry['label'].include?(': ') ? entry['label'].split(': ', 2).first : nil
+        entry['label'] = prefix ? "#{prefix}: #{clue_label}" : clue_label
       end
     end
 

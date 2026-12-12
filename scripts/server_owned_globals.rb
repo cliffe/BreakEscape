@@ -60,6 +60,7 @@ def scenario_server_owned_globals(json_data)
   names += ValidateSocial::Deduction.server_owned_names(json_data)[0]
   names += validator_doom_global_names(json_data)
   names += validator_lure_global_names(json_data)
+  names += validator_reset_mail_global_names(json_data)
   names += GATED_SERVER_OWNED_GLOBALS
   names.map(&:to_s).to_set
 end
@@ -96,5 +97,17 @@ def validator_lure_global_names(json_data)
 
     sets = t['outcome'].is_a?(Hash) ? t['outcome']['setGlobal'] : nil
     sets.is_a?(Hash) ? sets.keys.grep(String) : []
+  end.uniq.sort
+end
+
+# HelpdeskAccess#server_reset_mail_global_names: the unlockedBy global of each mailClient account that
+# has unlockedByReset, sorted.
+def validator_reset_mail_global_names(json_data)
+  mail = json_data.is_a?(Hash) && json_data['social'].is_a?(Hash) ? json_data['social']['mailClient'] : nil
+  accounts = mail.is_a?(Hash) ? mail['accounts'] : nil
+  Array(accounts).filter_map do |acct|
+    next unless acct.is_a?(Hash) && acct['unlockedByReset'].is_a?(String) && !acct['unlockedByReset'].empty?
+
+    acct['unlockedBy'] if acct['unlockedBy'].is_a?(String) && !acct['unlockedBy'].empty?
   end.uniq.sort
 end

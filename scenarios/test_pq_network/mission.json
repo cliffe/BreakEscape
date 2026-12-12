@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Personal quests network floor",
+  "description": "Test floor for the personal-quest evidence reads (slice 2): a hall jack with the handler's drop box, a door controller reader log, a members' share, a helpdesk and a forum host. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 10,
+  "test_type": "ops_log",
+  "test_objective": "Prove each personal-quest evidence kind can become true on a real path, the log_read record is server-written and capped, and the hall jack plus drop box reaches the door controller"
+}

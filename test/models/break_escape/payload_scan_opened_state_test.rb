@@ -306,13 +306,21 @@ module BreakEscape
         other_cells = game.scenario_data.dig('social', 'deduction', 'roleSets', 'cells').except('ded_pq_ross').values.flat_map(&:values)
         game.save!
 
-        effects = game.send(:run_deduction_actions!, [{ 'type' => 'grant_facts', 'facts' => ross_cells }], 'test')
-        game.save!
-        entries = effects.first['actions'].first['entries']
         facts = game.scenario_data.dig('social', 'intelFacts')
-        assert_equal ross_cells.sort, entries.keys.sort
-        entries.each { |id, entry| assert_equal facts[id]['text'], entry['text'], "claim answer for #{id} is the dealt note" }
-        assert_no_deal(JSON.generate(effects), game, "#{fixture} claim answer", visible: ['ded_pq_ross'], check_marks: false)
+
+        # S3 review M2: earn the cells through the real claim route a browser uses (POST deduction/fact), cell by cell,
+        # and scan each answer. The internal grant is covered by the model tests.
+        ross_cells.each do |cell|
+          route = facts[cell]['deduction']['routes'].first
+          post deduction_fact_game_url(game), params: { fact: cell, via: route['via'], id: route['id'] }, as: :json
+          assert_equal 200, response.status, "#{fixture} claim #{cell}"
+          claim = JSON.parse(response.body)
+          assert_equal true, claim['granted'], "#{fixture} claim #{cell} is granted"
+          assert_equal [cell], claim['facts'].keys, "#{fixture} claim answer carries only the claimed cell"
+          assert_equal facts[cell]['text'], claim['facts'][cell]['text'], "claim answer for #{cell} is the dealt note"
+          assert_no_deal(response.body, game, "#{fixture} claim #{cell}", visible: ['ded_pq_ross'], check_marks: false)
+        end
+        game.reload
 
         get scenario_game_url(game), as: :json
         assert_equal 200, response.status
@@ -329,6 +337,26 @@ module BreakEscape
         assert_equal 200, response.status
         assert_equal [], JSON.parse(response.body)['rows'].map { |r| r['as'] } - ['-', 'Sam Ross']
         assert_no_deal(response.body, game, "#{fixture} GET log_rows", visible: ['ded_pq_ross'], check_marks: false)
+
+        # The locked archive holds the role-neutral workstations: it is open in this game, so fetch it and scan it too.
+        get room_game_url(game, room_id: 'pq_archive'), as: :json
+        assert_equal 200, response.status
+        assert_no_deal(response.body, game, "#{fixture} GET room pq_archive", visible: ['ded_pq_ross'], check_marks: false)
+        other_cells.each { |c| refute_includes response.body, c }
+
+        # Dealt hearsay stays out of the bootstrap until earned, then ships as dealt (S3 review M1).
+        hearsay = PqDealScan.hearsay_facts(game)
+        assert_equal ['pq_hs_vale_w'], hearsay.keys
+        refute_includes PqDealScan.facts_in(JSON.parse(response.body)).keys, 'pq_hs_vale_w'
+        get scenario_game_url(game), as: :json
+        refute_includes PqDealScan.facts_in(JSON.parse(response.body)).keys, 'pq_hs_vale_w', 'unearned hearsay is withheld'
+        game.player_state['earnedFacts'] = Array(game.player_state['earnedFacts']) + ['pq_hs_vale_w']
+        game.save!
+        get scenario_game_url(game), as: :json
+        shipped_card = PqDealScan.facts_in(JSON.parse(response.body))['pq_hs_vale_w']
+        assert_equal hearsay['pq_hs_vale_w']['text'], shipped_card['text'], 'the earned card ships as dealt'
+        assert_equal hearsay['pq_hs_vale_w']['hearsay']['clue'], shipped_card['hearsay']['clue']
+        refute_includes shipped_card.to_json, 'debriefText'
       end
     end
 

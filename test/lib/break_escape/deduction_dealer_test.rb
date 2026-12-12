@@ -9,12 +9,13 @@ module BreakEscape
   class DeductionDealerTest < ActiveSupport::TestCase
     D = DeductionDealer
     PATH = Engine.root.join('scenarios/test_pq_deal/scenario.json.erb')
+    # Repinned in PQ S3 R1 (m9): Vale's W clean list lost hall_door, which moves the later clean picks.
     PINNED_42 = {
       'hearsay' => { 'pq_hs_vale_m' => true, 'pq_hs_vale_w' => true, 'pq_hs_ross_o' => true, 'pq_hs_ross_b' => false,
                      'pq_hs_nkem_b' => true, 'pq_hs_nkem_w' => true },
       'clean' => { 'ded_pq_vale' => { 'W' => 'in_library', 'O' => 'own_name' },
-                   'ded_pq_ross' => { 'W' => 'hall_door', 'O' => 'not_on_forum', 'B' => 'hip_flask', 'M' => 'deleted' },
-                   'ded_pq_nkem' => { 'W' => 'in_library', 'B' => 'hip_flask', 'M' => 'deleted' } },
+                   'ded_pq_ross' => { 'W' => 'hall_door', 'O' => 'not_on_forum', 'B' => 'reading_glasses', 'M' => 'deleted' },
+                   'ded_pq_nkem' => { 'W' => 'in_library', 'B' => 'hip_flask', 'M' => 'not_opened' } },
       'wording' => %w[W O B M].product(%w[ded_pq_vale ded_pq_ross ded_pq_nkem]).to_h { |sl, mem| ["#{mem}/#{sl}", 0] }
     }.freeze
 

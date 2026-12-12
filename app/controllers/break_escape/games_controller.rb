@@ -34,7 +34,7 @@ module BreakEscape
 
     before_action :set_game, only: [:show, :scenario, :scenario_map, :ink, :room, :container, :update_room, :unlock, :inventory, :objectives, :capture_secrets, :found_mail, :keyring, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :tts, :reset, :new_session, :vm_panel, :vm_set_panel, :unlock_vm_console, :conclude_mission,
                                         :login, :mfa_device, :mfa_verify, :mfa_prompt, :mfa_phone, :mfa_approve, :logout, :lock_session, :login_accounts, :clone_card, :network, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
-                                        :log_rows, :crack, :harvest_credentials,
+                                        :log_rows, :log_read, :crack, :harvest_credentials,
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send, :se_lure_send,
                                         :helpdesk_request, # S8b unit 13
                                         :deduction_fact, # P10-S1
@@ -122,7 +122,7 @@ module BreakEscape
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                           :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :se_lure_send, :dispense,
                                           :deduction_fact, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
-                                          :deduction_finish]
+                                          :deduction_finish, :log_read]
 
     # GET /games/new?mission_id=:id
     # Show VM set selection page for VM-required missions
@@ -2547,9 +2547,43 @@ module BreakEscape
       authorize @game if defined?(Pundit)
 
       response.headers['Cache-Control'] = 'no-store'
-      object_id = params[:object_id]
+      source_id, answer = log_reader_answer(params[:object_id])
+      return render_log_reader_refusal(source_id) unless answer
+
+      if params[:rev].present? && params[:rev].to_s == answer[:rev]
+        render json: { rev: answer[:rev], unchanged: true }
+      else
+        render json: answer
+      end
+    end
+
+    # POST /games/:id/log_read { object_id } (personal quests plan 1.3, slice 2)
+    # Records that the player has been served a declared log source's rows: `logsRead`, the evidence
+    # a `log_read` quest step is ticked from. It repeats every check GET /log_rows makes (valid id,
+    # reader found, reader reached, source declared) and only then adds the source id, so a refused
+    # reader writes nothing and answers exactly as log_rows refuses. A source already held costs no
+    # save. Runs under the game lock (a read-modify-write of player_state). The answer never names
+    # the source or the list.
+    def log_read
+      authorize @game if defined?(Pundit)
+
+      response.headers['Cache-Control'] = 'no-store'
+      # A scenario that does not track log reads (the live lodge until slice 7) writes nothing, takes no lock work.
+      return render json: { success: true } unless @game.quest_log_tracking?
+
+      source_id, answer = log_reader_answer(params[:object_id])
+      return render_log_reader_refusal(source_id) unless answer
+
+      @game.record_log_read!(source_id)
+      render json: { success: true }
+    end
+
+    # The shared reach checks of GET /log_rows and POST /log_read. Returns [source_id, answer] for a
+    # reached, declared reader, [:invalid, nil] for a malformed id, [nil, nil] for any other refusal.
+    # Reads only.
+    def log_reader_answer(object_id)
       unless object_id.is_a?(String) && !object_id.empty? && object_id.length <= 64
-        return render json: { success: false, reason: 'invalid_object' }, status: :bad_request
+        return [:invalid, nil]
       end
 
       located = @game.login_scope_of(object_id)
@@ -2558,13 +2592,17 @@ module BreakEscape
       unless reader.is_a?(Hash) && reader['type'] == 'ops_log_terminal' && reader['id'].to_s == object_id &&
              source_id.is_a?(String) && BreakEscape::OpsLog.sources_for(@game.scenario_data).any? { |id, _s, _cap| id == source_id } &&
              log_reader_reached?(located) && (answer = @game.log_rows_for_client(source_id))
-        return render json: { success: false, reason: 'not_found' }, status: :not_found
+        return [nil, nil]
       end
 
-      if params[:rev].present? && params[:rev].to_s == answer[:rev]
-        render json: { rev: answer[:rev], unchanged: true }
+      [source_id, answer]
+    end
+
+    def render_log_reader_refusal(kind)
+      if kind == :invalid
+        render json: { success: false, reason: 'invalid_object' }, status: :bad_request
       else
-        render json: answer
+        render json: { success: false, reason: 'not_found' }, status: :not_found
       end
     end
 

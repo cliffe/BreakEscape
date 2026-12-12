@@ -412,8 +412,21 @@ module BreakEscape
         real = cell_state(deal, from['subject'], from['slot'])
         says = truth ? real : (real == :mark ? :clean : :mark)
         text = (c['text'] || {})[says.to_s]
-        [c['id'], { 'text' => text, 'truth' => truth, 'debriefText' => truth ? nil : c['debriefText'] }]
+        [c['id'], { 'text' => text, 'truth' => truth, 'says' => says.to_s, 'clue' => says_clue(m, deal, from, says),
+                    'debriefText' => truth ? nil : c['debriefText'] }]
       end
+    end
+
+    # The clue a hearsay card pencils: the cell's own dealt clue when the card states the real value, else the first
+    # variant of the other state (a false card names a clue the member does not have). nil when the template has none.
+    def says_clue(model, deal, from, says)
+      subject = from['subject']
+      slot = from['slot']
+      return variants(model, subject, slot, deal).then { |vs| (vs[deal['wording']["#{subject}/#{slot}"].to_i] || vs.first)&.dig('clue') } if says == cell_state(deal, subject, slot)
+
+      t = (model.rs['templates'] || {})[slot]
+      node = t.is_a?(Hash) ? (says == :mark ? t['mark'] : (t['clean'].is_a?(Hash) ? t['clean'].values.first : nil)) : nil
+      (node.is_a?(Array) ? node.first : node)&.then { |v| v.is_a?(Hash) ? v['clue'] : nil }
     end
 
     def hearsay_cards(model)
