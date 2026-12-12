@@ -1,0 +1,567 @@
+{
+  "scenario": "test_pq_network",
+  "start_room": "foyer",
+  "nodes": [
+    {
+      "id": "lock_doorctl01",
+      "label": "Door controller<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_av_case",
+      "label": "AV equipment case<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_forum_pc",
+      "label": "Forum admin PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_portal_pc",
+      "label": "Members' portal PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lectern_laptop",
+      "label": "Lectern laptop<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_wrona_case",
+      "label": "Wrona's case<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_facilities",
+      "label": "Dev Rao sign-in<br/>(admin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_siobhan",
+      "label": "Siobhan Hart sign-in<br/>(siobhan)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Lodge office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_portaladmin",
+      "label": "Portal admin sign-in<br/>(portaladmin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "library",
+      "label": "Library",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_quayle",
+      "label": "Sec. Quayle sign-in<br/>(quayle)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "bar",
+      "label": "Bar",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "device_kit_dropbox",
+      "label": "Network drop box<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "foyer",
+      "label": "Foyer",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "jack_hall_port",
+      "label": "Spare wall port<br/>Network jack",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_office_lan",
+      "label": "Lodge office LAN<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "net_members_lan",
+      "label": "Members' network<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "resource_lodge_files",
+      "label": "Lodge-Files<br/>(file share)",
+      "kind": "container",
+      "optional": false
+    },
+    {
+      "id": "host_forum01",
+      "label": "Members' forum<br/>(device)",
+      "kind": "container",
+      "optional": false
+    },
+    {
+      "id": "weak_forum01_forum_web_old_build",
+      "label": "Members' forum<br/>Forum :443<br/>unpatched / high<br/>(report only)",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "wifiap_guest_ap",
+      "label": "Guest access point<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_guest_wifi",
+      "label": "Guest Wi-Fi<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "wifikey_guest_wifi",
+      "label": "Wi-Fi key<br/>(Lodge-Guest)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "clue_wifi_note",
+      "label": "Guest Wi-Fi card",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "pivot_lectern_laptop",
+      "label": "+",
+      "kind": "gate",
+      "optional": false
+    },
+    {
+      "id": "pivot_portal_pc",
+      "label": "+",
+      "kind": "gate",
+      "optional": false
+    },
+    {
+      "id": "pivot_doorctl01",
+      "label": "+",
+      "kind": "gate",
+      "optional": false
+    },
+    {
+      "id": "pivot_forum_pc",
+      "label": "+",
+      "kind": "gate",
+      "optional": false
+    },
+    {
+      "id": "log_door_controller",
+      "label": "Door controller<br/>badge_swipe, signin_ok, signin_fail",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "log_forum_signins",
+      "label": "Forum sign-in log<br/>signin_*, session_*",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "log_oduya_mail_relay",
+      "label": "Mail relay log<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_door_log",
+      "label": "Reader log<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "reader_forum_log",
+      "label": "Forum sign-in log<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "cred_portal_hash",
+      "label": "Portal admin hash<br/>(portaladmin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_portal_hash_file",
+      "label": "portal_accounts.dat",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "crackpw_portaladmin",
+      "label": "Portal admin password",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "tech_forum_module",
+      "label": "Forum reset module",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_forum",
+      "label": "Field note: old forum builds",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "desk_lodge_desk_siobhan_password",
+      "label": "Ria Vance<br/>resets password",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "desk_lodge_desk_quayle_password",
+      "label": "Ria Vance<br/>resets password",
+      "kind": "key",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "hall",
+      "to": "lock_av_case",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "lock_forum_pc",
+      "soft": false
+    },
+    {
+      "from": "library",
+      "to": "lock_portal_pc",
+      "soft": false
+    },
+    {
+      "from": "library",
+      "to": "lock_lectern_laptop",
+      "soft": false
+    },
+    {
+      "from": "library",
+      "to": "lock_wrona_case",
+      "soft": false
+    },
+    {
+      "from": "hall",
+      "to": "signin_facilities",
+      "soft": false
+    },
+    {
+      "from": "signin_facilities",
+      "to": "lock_doorctl01",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "signin_siobhan",
+      "soft": false
+    },
+    {
+      "from": "signin_siobhan",
+      "to": "lock_forum_pc",
+      "soft": false
+    },
+    {
+      "from": "library",
+      "to": "signin_portaladmin",
+      "soft": false
+    },
+    {
+      "from": "signin_portaladmin",
+      "to": "lock_portal_pc",
+      "soft": false
+    },
+    {
+      "from": "bar",
+      "to": "signin_quayle",
+      "soft": false
+    },
+    {
+      "from": "signin_quayle",
+      "to": "lock_lectern_laptop",
+      "soft": false
+    },
+    {
+      "from": "foyer",
+      "to": "device_kit_dropbox",
+      "soft": false
+    },
+    {
+      "from": "hall",
+      "to": "jack_hall_port",
+      "soft": false
+    },
+    {
+      "from": "device_kit_dropbox",
+      "to": "jack_hall_port",
+      "soft": false
+    },
+    {
+      "from": "jack_hall_port",
+      "to": "net_office_lan",
+      "soft": false
+    },
+    {
+      "from": "net_members_lan",
+      "to": "lock_lectern_laptop",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_members_lan",
+      "to": "lock_portal_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_members_lan",
+      "to": "resource_lodge_files",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "host_forum01",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "lock_doorctl01",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "lock_forum_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "host_forum01",
+      "to": "weak_forum01_forum_web_old_build",
+      "soft": false
+    },
+    {
+      "from": "net_members_lan",
+      "to": "net_office_lan",
+      "soft": true,
+      "label": "link",
+      "undirected": true
+    },
+    {
+      "from": "foyer",
+      "to": "wifiap_guest_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_guest_ap",
+      "to": "net_guest_wifi",
+      "soft": false
+    },
+    {
+      "from": "foyer",
+      "to": "clue_wifi_note",
+      "soft": false
+    },
+    {
+      "from": "clue_wifi_note",
+      "to": "wifikey_guest_wifi",
+      "soft": false
+    },
+    {
+      "from": "wifikey_guest_wifi",
+      "to": "wifiap_guest_ap",
+      "soft": false
+    },
+    {
+      "from": "net_members_lan",
+      "to": "pivot_lectern_laptop",
+      "soft": false
+    },
+    {
+      "from": "lock_lectern_laptop",
+      "to": "pivot_lectern_laptop",
+      "soft": false
+    },
+    {
+      "from": "pivot_lectern_laptop",
+      "to": "net_office_lan",
+      "soft": false,
+      "label": "pivot"
+    },
+    {
+      "from": "net_members_lan",
+      "to": "pivot_portal_pc",
+      "soft": false
+    },
+    {
+      "from": "lock_portal_pc",
+      "to": "pivot_portal_pc",
+      "soft": false
+    },
+    {
+      "from": "pivot_portal_pc",
+      "to": "net_office_lan",
+      "soft": false,
+      "label": "pivot"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "pivot_doorctl01",
+      "soft": false
+    },
+    {
+      "from": "lock_doorctl01",
+      "to": "pivot_doorctl01",
+      "soft": false
+    },
+    {
+      "from": "pivot_doorctl01",
+      "to": "net_members_lan",
+      "soft": false,
+      "label": "pivot"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "pivot_forum_pc",
+      "soft": false
+    },
+    {
+      "from": "lock_forum_pc",
+      "to": "pivot_forum_pc",
+      "soft": false
+    },
+    {
+      "from": "pivot_forum_pc",
+      "to": "net_members_lan",
+      "soft": false,
+      "label": "pivot"
+    },
+    {
+      "from": "foyer",
+      "to": "hall",
+      "soft": false
+    },
+    {
+      "from": "foyer",
+      "to": "library",
+      "soft": false
+    },
+    {
+      "from": "hall",
+      "to": "office",
+      "soft": false
+    },
+    {
+      "from": "hall",
+      "to": "bar",
+      "soft": false
+    },
+    {
+      "from": "lock_doorctl01",
+      "to": "reader_door_log",
+      "soft": false
+    },
+    {
+      "from": "log_door_controller",
+      "to": "reader_door_log",
+      "soft": true,
+      "undirected": true
+    },
+    {
+      "from": "lock_forum_pc",
+      "to": "reader_forum_log",
+      "soft": false
+    },
+    {
+      "from": "log_forum_signins",
+      "to": "reader_forum_log",
+      "soft": true,
+      "undirected": true
+    },
+    {
+      "from": "cred_src_portal_hash_file",
+      "to": "cred_portal_hash",
+      "soft": false
+    },
+    {
+      "from": "cred_portal_hash",
+      "to": "crackpw_portaladmin",
+      "soft": false,
+      "label": "crack (easy)"
+    },
+    {
+      "from": "cred_src_card_forum",
+      "to": "tech_forum_module",
+      "soft": false
+    },
+    {
+      "from": "tech_forum_module",
+      "to": "weak_forum01_forum_web_old_build",
+      "soft": false
+    },
+    {
+      "from": "foyer",
+      "to": "desk_lodge_desk_siobhan_password",
+      "soft": false
+    },
+    {
+      "from": "desk_lodge_desk_siobhan_password",
+      "to": "lock_forum_pc",
+      "soft": false,
+      "label": "password reset"
+    },
+    {
+      "from": "foyer",
+      "to": "desk_lodge_desk_quayle_password",
+      "soft": false
+    },
+    {
+      "from": "desk_lodge_desk_quayle_password",
+      "to": "lock_lectern_laptop",
+      "soft": false,
+      "label": "password reset"
+    }
+  ]
+}

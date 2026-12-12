@@ -137,6 +137,12 @@ export async function send({ deskId, username, what, answers, pcId } = {}) {
         emit(`helpdesk_answered:${deskId}`, detail);
     }
     if (result === 'granted') {
+        // A reset can open a found mailbox: the server already holds these globals, the browser mirrors them.
+        if (body && body.globals && typeof body.globals === 'object') {
+            for (const [name, value] of Object.entries(body.globals)) {
+                try { setGlobal(name, value); } catch (e) { console.warn('[helpdesk-client] global not written', e); }
+            }
+        }
         try { (cfg.onGranted || defaultOnGranted)(body); } catch (e) { console.warn('[helpdesk-client] onGranted threw', e); }
     }
     return { result, body };

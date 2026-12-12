@@ -6111,6 +6111,18 @@
     "ded_pq_vale"
    ]
   },
+  "test_pq_network": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "facilities",
+    "member",
+    "portaladmin",
+    "quayle",
+    "ria",
+    "siobhan"
+   ]
+  },
   "test_practice_slot": {
    "fightDifficulty": "story",
    "hostile": {},
