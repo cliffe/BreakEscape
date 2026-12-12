@@ -37,9 +37,9 @@ test('exactly one NPC holds the breach tip-off mapping, and it is last in its li
     assert.equal(list.filter((m) => m.setGlobal?.tipoff_source === 'breach').length, 1);
 });
 
-test('the breach mapping fires on the server-room entry, after a delay, and only on the quiet path', { skip }, () => {
+test('the breach mapping fires on the server-room entry latch, after a delay, and only on the quiet path', { skip }, () => {
     const m = owner()[0].eventMappings.at(-1);
-    assert.equal(m.eventPattern, 'room_entered:server_room');
+    assert.equal(m.eventPattern, 'global_variable_changed:server_room_entered');
     assert.ok(m.delayMs >= 60000, 'a visible delay, long enough to reach the locker');
     assert.equal(m.onceOnly, true);
     assert.equal(m.setGlobal.nightshade_tipped_off, true);

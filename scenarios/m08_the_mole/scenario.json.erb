@@ -258,6 +258,7 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "NIGHTSHADE: Tipped off before he was named", "style": "warning", "condition": "globalVars.nightshade_tipped_off" },
           { "text": "YOUR FIRST CALL TO THE DIRECTOR: Vector (wrong, and corrected)", "style": "warning", "condition": "globalVars.suspect_theory === 'vector'" },
           { "text": "YOUR FIRST CALL TO THE DIRECTOR: Phantom (wrong, and corrected)", "style": "warning", "condition": "globalVars.suspect_theory === 'phantom'" },
+          { "text": "THE SUSPECTS: Vector, Phantom and Nightshade.", "style": "entry" },
           { "text": "" },
           { "text": "── RECOVERED ──", "style": "section-header" },
           { "text": "SEALED PSYCH EVALUATION: Read. The warning was in writing a year ago.", "style": "entry", "condition": "globalVars.found_nightshade_profile" },
@@ -270,6 +271,7 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "THE SERVER ROOM: A badge off SAFETYNET's own visitor printer", "style": "entry", "condition": "globalVars.badge_cloned" },
           { "text": "THE SERVER ROOM: The Director's own card, picked up off his office floor", "style": "warning", "condition": "globalVars.netherton_card_taken && !globalVars.netherton_card_cloned" },
           { "text": "GLOBAL THREAT DATABASE: Confirmed stolen during the four-site night", "style": "warning", "condition": "globalVars.database_theft_understood" },
+          { "text": "THE ARCHIVE: In the case file.", "style": "entry" },
           { "text": "" },
           { "text": "── THE BOX ──", "style": "section-header" },
           { "text": "THE REPOSITORY BROWSER: Ours, never patched, open without a password", "style": "entry" },
@@ -1283,7 +1285,7 @@ CREDITS
             },
 <%# M8-1 (owner pick a, 12 Dec): the quiet path is not free. ATHENA logs the
     route into the server room, and anyone with planning access can read it.
-    Two and a half minutes after the player walks in, if nobody has tipped him
+    Two and a half minutes after the player walks in (it follows server_room_entered, which the recon-guide mapping sets, so no two onceOnly handlers share room_entered:server_room), if nobody has tipped him
     off, nothing of his is out of the locker yet and he is not down, he knows
     (tipoff_source "breach"). The existing tidy then latches on the player's
     next room entry, so the visible step is the one PASS 5 already built: the
@@ -1293,8 +1295,8 @@ CREDITS
     no existing mapping index moves. %>
             {
               "_comment": "M8-1: the server-room breach is logged. The player has delayMs to reach his locker first.",
-              "eventPattern": "room_entered:server_room",
-              "condition": "globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true",
+              "eventPattern": "global_variable_changed:server_room_entered",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true",
               "delayMs": 150000,
               "onceOnly": true,
               "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "breach" },
