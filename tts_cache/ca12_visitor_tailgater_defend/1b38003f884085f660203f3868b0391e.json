@@ -1,0 +1,13 @@
+{
+  "key": "1b38003f884085f660203f3868b0391e",
+  "npc": "ca12d_v1",
+  "text": "Deadline on the Harbour job.",
+  "voice": "Zephyr",
+  "style": "A visitor in her 30s, British Lebanese, confident and breezy, slipping in behind a colleague. Speak with a consistent London accent throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T00:54:46Z"
+}
