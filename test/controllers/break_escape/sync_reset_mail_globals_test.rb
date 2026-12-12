@@ -1,4 +1,5 @@
 require 'test_helper'
+require_relative '../../support/network_model_scenario'
 
 module BreakEscape
   # Personal quests slice 2: PUT /sync_state on the narrow row (no scenario_data column) must still
