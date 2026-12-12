@@ -309,20 +309,21 @@ test('a draft with no contactId recovers its recipient from `to` (pre-fix drafts
 // ── Back to research keeps the picks (in memory, by value) ────────────────────
 
 test('a draft round-trips: the picks come back, and a newly noted contact and earned blank are live', () => {
-    const first = makeComposer(grant('hampshire_careers'), { draft: null });
+    const first = makeComposer(grant('hampshire_careers', 'pierce_role'), { draft: null });
+    first.composer.selectContact('pierce');
     first.composer.chooseTemplate('pretext', 'pretext_sheet');
     const kept = first.composer.draft();
     assert.equal(kept.templates.pretext, 'pretext_sheet');
     // Back from research with more noted: pierce is now a contact and a blank has more to offer.
-    const again = makeComposer(grant('hampshire_careers', 'pierce_role'), { draft: JSON.parse(JSON.stringify(kept)) });
+    const again = makeComposer(grant('hampshire_careers', 'pierce_role', 'email_pattern'), { draft: JSON.parse(JSON.stringify(kept)) });
     assert.equal(again.composer.choice.pretext, 'pretext_sheet', 'the pretext pick came back');
     assert.ok(again.composer.contacts.some((c) => c.id === 'pierce'), 'the newly noted contact is in To');
     assert.deepEqual(again.composer.draft().templates, kept.templates);
 });
 
 test('a stale pick in a restored draft is dropped quietly; valid picks stay', () => {
-    const { composer, host } = makeComposer(grant('hampshire_careers'), {
-        draft: { contactId: 'hampshire', to: 'x', templates: { pretext: 'pretext_sheet', ask: 'no_such_ask' },
+    const { composer, host } = makeComposer(grant('hampshire_careers', 'pierce_role'), {
+        draft: { contactId: 'pierce', to: 'm.pierce@ledgerwell.example', templates: { pretext: 'pretext_sheet', ask: 'no_such_ask' },
                  slots: { document: 'no_such_value', ghost_slot: 'x' }, attachment: 'no_such_kit', link: 'no_such_link' }
     });
     assert.equal(composer.choice.pretext, 'pretext_sheet');
@@ -332,7 +333,7 @@ test('a stale pick in a restored draft is dropped quietly; valid picks stay', ()
     assert.equal(composer.attachment, null);
     assert.equal(composer.link, null);
     assert.ok(host.querySelector('.mail-composer'), 'it still renders');
-    const gone = makeComposer(grant('hampshire_careers'), { draft: { contactId: 'nobody_here', to: 'n@x', templates: { pretext: 'pretext_sheet' } } });
+    const gone = makeComposer(grant('hampshire_careers', 'pierce_role'), { draft: { contactId: 'nobody_here', to: 'n@x', templates: { pretext: 'pretext_sheet' } } });
     assert.notEqual(gone.composer.contactId, 'nobody_here', 'an unknown contact is dropped');
 });
 
@@ -340,7 +341,7 @@ test('the mail client hands Back to research the picks, and reopens Compose from
     const host = document.getElementById('host');
     host.textContent = '';
     const fx = fixture();
-    window.gameState = { globalVariables: grant('hampshire_careers') };
+    window.gameState = { globalVariables: grant('hampshire_careers', 'pierce_role') };
     let handed = 'unset';
     const mk = (extra) => {
         const sc = new MailClientMinigame(host, {
@@ -353,6 +354,7 @@ test('the mail client hands Back to research the picks, and reopens Compose from
     };
     const a = mk({ onBackToResearch: (picks) => { handed = picks; } });
     host.querySelector('.mail-compose-btn').click();
+    a.composer.selectContact('pierce');
     a.composer.chooseTemplate('pretext', 'pretext_sheet');
     a._backToResearch();
     assert.equal(handed.templates.pretext, 'pretext_sheet');
