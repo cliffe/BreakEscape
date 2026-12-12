@@ -159,5 +159,48 @@ export function resolveObjectField(data, fieldName, fallbackValue = null, global
 export function routeInfoOf(data) {
     return data && data.routeObject === true ? String(resolveObjectField(data, 'observations', '') || '') : '';
 }
+/** The window event a sync answer raises when it lists newly held or faded route objects (state-sync.js); detail.ids names them. */
+export const ROUTE_INFO_EVENT = 'break-escape:route-info';
+
+/**
+ * Calls onChange(line) with the route object's current line whenever a sync lists it as newly held or faded (MCI J3, J2 R1
+ * m4). A callback that returns false ends the watch. Returns a function that ends it too. With a container, any route event
+ * that arrives after the container left the page ends the watch first, whichever object it names (J3 R1 M2).
+ */
+export function watchRouteInfo(data, onChange, container = null) {
+    if (!data || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return () => {};
+    const off = () => window.removeEventListener(ROUTE_INFO_EVENT, handler);
+    function handler(ev) {
+        if (container && !container.isConnected) { off(); container.__routeInfoOff = null; return; }
+        const ids = ev?.detail?.ids;
+        if (Array.isArray(ids) && !ids.includes(data.id)) return;
+        if (onChange(routeInfoOf(data)) === false) off();
+    }
+    window.addEventListener(ROUTE_INFO_EVENT, handler);
+    return off;
+}
+
+/**
+ * The `routeInfoBind` param of a minigame that shows a route line: the screen calls it once with its container, and the
+ * `[data-route-info]` nodes inside follow the object's line from then on, with no reopen. Null for an ordinary object.
+ */
+export function routeInfoBinderOf(data) {
+    if (!data || data.routeObject !== true) return null;
+    return (container) => {
+        if (!container) return;
+        const paint = (line) => { container.querySelectorAll('[data-route-info]').forEach((n) => { n.textContent = line; }); };
+        // Every call writes the current line (a screen that rebuilds its markup, "Use a different account", would
+        // otherwise show the open-time line again); only the listener is added once (J3 R1 M1)
+        const line = routeInfoOf(data);
+        if (line) paint(line);
+        if (container.__routeInfoOff) return;
+        const stop = watchRouteInfo(data, (l) => {
+            if (!container.isConnected) { container.__routeInfoOff = null; return false; }
+            paint(l);
+            return true;
+        }, container);
+        container.__routeInfoOff = () => { stop(); container.__routeInfoOff = null; };
+    };
+}
 // For the sign-in starters in unlock-system.js, which carry no import of this module (many test harnesses load them as data: URLs)
-if (typeof window !== 'undefined') window.__routeInfoOf = routeInfoOf;
+if (typeof window !== 'undefined') { window.__routeInfoOf = routeInfoOf; window.__routeInfoBinderOf = routeInfoBinderOf; }
