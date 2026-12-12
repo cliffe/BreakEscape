@@ -16,9 +16,9 @@
   },
 
   "people": [
-    { "id": "ravinder", "kind": "cast", "address": "ravinder.sandhu@brightwellfoods.example",
+    { "id": "ravinder", "kind": "cast", "character": "ravinder_sandhu", "address": "ravinder.sandhu@brightwellfoods.example",
       "forms": { "first": "Ravinder", "formal": "Mr Sandhu", "full": "Ravinder Sandhu" } },
-    { "id": "tom", "kind": "cast", "address": "tom.reilly@brightwellfoods.example",
+    { "id": "tom", "kind": "cast", "character": "oleg_illiashenko", "address": "tom.reilly@brightwellfoods.example",
       "forms": { "first": "Tom", "full": "Tom Reilly" } }
   ],
 

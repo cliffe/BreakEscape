@@ -24,7 +24,7 @@
   "people": [
     { "id": "fatima", "kind": "cast", "address": "fatima.begum@tarrowby.example",
       "forms": { "first": "Fatima", "formal": "Ms Begum", "full": "Fatima Begum" } },
-    { "id": "colin", "kind": "cast", "address": "colin.mather@tarrowby.example",
+    { "id": "colin", "kind": "cast", "character": "lyle_dillard", "address": "colin.mather@tarrowby.example",
       "forms": { "first": "Colin", "formal": "Mr Mather", "full": "Colin Mather" } },
     { "id": "jun", "kind": "cast", "address": "jun.watanabe@tarrowby.example",
       "forms": { "first": "Jun", "full": "Jun Watanabe" } }

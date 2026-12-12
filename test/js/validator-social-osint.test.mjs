@@ -300,3 +300,12 @@ test('character: a missing headshot file warns, a junk value is an error, a real
   const profile = lint(mutated((s) => { s.social.osint.sites.find((x) => x.type === 'social').profiles[0].character = 'no_such_person'; }));
   assert.equal(hits(profile, /profiles.*\.character|\.character.*no_such_person/).length, 1, profile.join('\n'));
 });
+
+test('a second block on the same fact is allowed only when marked alsoAwards', { skip }, () => {
+  const add = (extra) => mutated((s) => {
+    const blocks = s.social.osint.sites[0].pages[0].blocks;
+    blocks.push({ id: 'row_second', kind: 'p', text: 'Second mention.', fact: 'pierce_role', ...extra });
+  });
+  assert.equal(hits(lint(add({})), /fact 'pierce_role' is granted by more than one OSINT element/).length, 1);
+  assert.equal(hits(lint(add({ alsoAwards: true })), /pierce_role/).length, 0);
+});

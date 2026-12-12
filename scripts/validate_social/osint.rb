@@ -193,7 +193,7 @@ module ValidateSocial
     def self.elements(osint)
       out = []
       walk(osint, 'social.osint', skip: %w[unlockedBy]) do |h, path|
-        out << { id: h['id'], fact: h['fact'], where: "#{path}#{h['id'] ? "[#{h['id']}]" : ''}" } if h['fact'].is_a?(String)
+        out << { id: h['id'], fact: h['fact'], shared: h['alsoAwards'] == true, where: "#{path}#{h['id'] ? "[#{h['id']}]" : ''}" } if h['fact'].is_a?(String)
       end
       out
     end
@@ -397,7 +397,12 @@ module ValidateSocial
         els = by_fact[fid]
         outside = hl.key?(fid) || calls.key?(fid) || reveals.key?(fid)
         ask_about = (f['source'] == 'ask_about' || f['hearsay'].is_a?(Hash)) && inks.key?(fid) && !f['deduction'] # hearsay: granted by an ink #grant_fact tag; one nothing grants is an error again (MCI F3)
-        if els.length > 1
+        # `alsoAwards: true` marks a block that credits a fact another block already awards (a staff
+        # address pin and the Contact page both state the email pattern). Held state is per fact, so every
+        # block shows Noted together; exactly one element (the fact's source) is the primary award.
+        if els.length > 1 && els.reject { |e| e[:shared] }.length == 1 && els.find { |e| !e[:shared] }[:id] == f['source']
+          nil
+        elsif els.length > 1
           issues << err("fact '#{fid}' is granted by more than one OSINT element (#{els.map { |e| e[:id] }.join(', ')}); each fact has one award path, and the second page shows the same words unmarked")
         elsif els.length == 1
           e = els.first
