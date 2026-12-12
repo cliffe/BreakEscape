@@ -100,7 +100,8 @@ module BreakEscape
       vars = D.role_sets_hash(data)['dealVars']
       docs.each do |doc_id, doc|
         listed = doc['member'] ? [doc['member']] : Array(doc['members'])
-        Array(data['logSources'][doc_id]['seedRows']).each do |row|
+        # Only a document that is a log source carries seed rows; the others (forum, search) have none.
+        Array(data.dig('logSources', doc_id, 'seedRows')).each do |row|
           next unless row['as'].is_a?(String) # an authored neutral row names no one
 
           assert_includes listed, row['as'], "#{label}: #{doc_id} row #{row['id']} names a member not on its list"

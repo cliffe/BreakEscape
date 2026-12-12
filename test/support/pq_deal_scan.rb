@@ -57,7 +57,8 @@ module PqDealScan
     return unless check_marks
 
     mark_lines = game.scenario_data.dig('social', 'deduction', 'roleSets', 'templates').values.flat_map do |slot|
-      Array(slot['mark']).flat_map { |v| Array(v['lines']) }
+      marks = slot['mark'].is_a?(Hash) ? [slot['mark']] : Array(slot['mark'])
+      marks.flat_map { |v| Array(v['lines']) }
     end
     mark_lines.each do |line|
       static = line.gsub(/\{[^}]+\}/, '|').split('|').map(&:strip).max_by(&:length)
