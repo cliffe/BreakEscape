@@ -11,8 +11,10 @@
 // finished m02 run; every other import starts at its default (never played m02). Imports are
 // read-only: a write to one fails the route. Assertions (they set the exit code):
 //   {"said": [...]} / {"notSaid": [...]}  substrings of lines and choices since the last check
+//   {"saidInOrder": [...]}                each substring appears after the one before it
 //   {"expect": {"global": value}}         assert globals
 //   {"maxRun": 9}                         the longest run without a choice so far is <= 9
+//   {"maxChoices": 4}                     the choice list the last talk stopped at has <= 4 entries
 const path = require('path'); const fs = require('fs');
 const REPO = path.resolve(__dirname, '../../..');
 const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'));
@@ -26,6 +28,7 @@ const G = Object.assign({}, gv, route.globals || {});
 const stories = {};
 const stats = { lines: 0, choices: 0, maxRun: 0, run: 0, runs: [], fails: 0 };
 let heard = [];
+let lastStory = null;
 function fail() { stats.fails++; }
 // ---- carry-over imports: the erb's "importGlobals" array (between [ and its matching ]) ----
 const IMPORTED = new Set();
@@ -62,16 +65,23 @@ for (const step of route.steps) {
     Object.assign(G, step.set); out(`   {set ${JSON.stringify(step.set)}}`); continue;
   }
   if (step.note) { out(`\n## ${step.note}`); continue; }
-  if (step.said || step.notSaid) {
+  if (step.said || step.notSaid || step.saidInOrder) {
     const text = heard.join('\n').toLowerCase();
     for (const x of step.said || []) { const ok = text.includes(x.toLowerCase()); if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] said: "${x}"`); }
     for (const x of step.notSaid || []) { const ok = !text.includes(x.toLowerCase()); if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] not said: "${x}"`); }
+    if (step.saidInOrder) {
+      // each phrase must appear after the one before it
+      let at = 0, okAll = true;
+      for (const x of step.saidInOrder) { const i = text.indexOf(x.toLowerCase(), at); const ok = i >= 0; if (!ok) okAll = false; else at = i + x.length; }
+      if (!okAll) fail(); console.log(`   [${okAll ? 'PASS' : 'FAIL'}] said in order: ${step.saidInOrder.map(x => '"' + x + '"').join(' then ')}`);
+    }
     heard = []; continue;
   }
   if (step.expect) {
     for (const [k, v] of Object.entries(step.expect)) { const ok = G[k] === v; if (!ok) fail(); out(`   [${ok ? 'PASS' : 'FAIL'}] ${k} = ${JSON.stringify(G[k])} (expected ${JSON.stringify(v)})`); }
     continue;
   }
+  if (step.maxChoices !== undefined) { const n = lastStory ? lastStory.currentChoices.length : 0; const ok = n <= step.maxChoices; if (!ok) fail(); out(`   [${ok ? 'PASS' : 'FAIL'}] ${n} choices on screen <= ${step.maxChoices}`); continue; }
   if (step.maxRun !== undefined) { const ok = stats.maxRun <= step.maxRun; if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] longest run ${stats.maxRun} (${stats.maxAt}) <= ${step.maxRun}`); continue; }
   const name = step.talk; const f = FILES[name];
   let s = stories[name];
@@ -79,6 +89,7 @@ for (const step of route.steps) {
   if (s && step.reload) { const old = s; s = new inkjs.Story(fs.readFileSync(path.join(DIR, f + '.json'), 'utf8').replace(/^\uFEFF/, '')); s.allowExternalFunctionFallbacks = true; s.onError = (m, t) => { console.log(`   [FAIL: ink error in ${name}: ${m}]`); fail(); }; try { s.BindExternalFunction('player_name', () => 'Agent'); } catch (e) {} if (step.reload !== 'wipe') { for (const k of old.variablesState._globalVariables.keys()) { if (!(k in G)) s.variablesState[k] = old.variablesState[k]; } } stories[name] = s; syncIn(s); s.ChoosePathString(step.knot || 'start'); out(step.reload === 'wipe' ? '   (after a wipe: synced globals only, ink locals lost)' : '   (after a reload: variables kept, visit counts and position reset)'); }
   else if (!s) { s = new inkjs.Story(fs.readFileSync(path.join(DIR, f + '.json'), 'utf8').replace(/^﻿/, '')); s.allowExternalFunctionFallbacks = true; s.onError = (m, t) => { console.log(`   [FAIL: ink error in ${name}: ${m}]`); fail(); }; try { s.BindExternalFunction('player_name', () => 'Agent'); } catch (e) {} stories[name] = s; syncIn(s); s.ChoosePathString(step.knot || 'start'); }
   else { syncIn(s); const k = step.knot || (s.currentChoices.length ? knotOfChoices(s) : 'start'); if (k) s.ChoosePathString(k); }
+  lastStory = s;
   const picks = (step.picks || []).slice(); let exited = false; stats.run = 0;
   while (true) {
     while (s.canContinue) {

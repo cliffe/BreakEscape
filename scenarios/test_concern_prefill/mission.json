@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: concern form prefilled chips",
+  "description": "Fixture for prefilled chips in the concern-form exercise station: chips that start picked, a prefilled conclusion held by requireNoConclusion, and showIf chips (negated and plain).",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

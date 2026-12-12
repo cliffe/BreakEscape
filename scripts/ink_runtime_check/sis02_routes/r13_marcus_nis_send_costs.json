@@ -1,0 +1,51 @@
+{
+ "steps": [
+  {
+   "note": "overclaim and a stale unknown cost something at the send"
+  },
+  {
+   "set": {
+    "nis_report_picked_what_jump_claim": true,
+    "nis_report_picked_unk_entry_stale": true,
+    "nis_deadline_missed": false
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "nis_send",
+   "picks": []
+  },
+  {
+   "said": [
+    "haven't checked ENG-02",
+    "we do. They can't act on that"
+   ]
+  },
+  {
+   "note": "a clean draft draws neither line"
+  },
+  {
+   "set": {
+    "nis_report_picked_what_jump_claim": false,
+    "nis_report_picked_unk_entry_stale": false
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "nis_send",
+   "picks": []
+  },
+  {
+   "said": [
+    "Sent. Ofgem have it"
+   ],
+   "notSaid": [
+    "haven't checked ENG-02",
+    "we do. They can't act on that"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

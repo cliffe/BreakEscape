@@ -308,8 +308,16 @@ module BreakEscape
       config = doom_model_config
       return nil unless rec && config
 
-      { 'level' => DoomModel.level_of(config, rec), 'crossed' => rec['crossed'].dup, 'recent' => rec['recent'].deep_dup,
+      { 'level' => DoomModel.level_of(config, rec), 'crossed' => rec['crossed'].dup, 'recent' => doom_client_recent(rec),
         'rev' => rec['rev'].to_i }
+    end
+
+    # The recent entries for the browser. A server-only source id (one a deduction list names, such as a per-member
+    # `revealed_<s>`) is config the browser must not read, so its entry loses `source`; the browser tells entries
+    # apart by amount and level as well, and reads only amount and reason to draw them.
+    def doom_client_recent(rec)
+      server_only = Array(doom_memo&.dig('serverOnly'))
+      rec['recent'].deep_dup.each { |e| e.delete('source') if e.is_a?(Hash) && server_only.include?(e['source']) }
     end
 
     # Client-run sources' apply counts (a server-run source is never re-sent by the browser).

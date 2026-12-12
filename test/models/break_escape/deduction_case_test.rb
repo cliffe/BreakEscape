@@ -165,11 +165,13 @@ module BreakEscape
       'solution' => 'the answer key; sending it would give the case away',
       'onEarn' => 'set_global actions the server runs when a cell is earned; never read by the client',
       'favourGrants' => 'server-side rule for what a favour pays; the client only sees the favour shape',
-      'allowEarly' => 'validator-only authoring list (needs a _why note); the client reads earlyCollapse instead'
+      'allowEarly' => 'validator-only authoring list (needs a _why note); the client reads earlyCollapse instead',
+      'roleSets' => 'a dealt case: cells, templates, fixtures and the dealt record (roles, marks, seed); the deal itself'
     }.freeze
     NESTED_PUBLIC_DEDUCTION_KEYS = {
       'stakes' => 'sent through PUBLIC_STAKES_KEYS (secret outcome actions withheld)',
       'favours' => 'sent through PUBLIC_FAVOUR_KEYS (reward and backfire withheld)',
+      'quests' => 'sent through PUBLIC_QUEST_KEYS (steps, cells, reward, onReveal and countsToGate withheld)',
       'debrief' => 'sent through PUBLIC_DEBRIEF_KEYS (secret debrief lines withheld)'
     }.freeze
 

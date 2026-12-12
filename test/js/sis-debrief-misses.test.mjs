@@ -34,12 +34,12 @@ function textFrom(json, knot, vars) {
 const SIEM_A = /the clock ran out before anyone escalated them/;
 const SIEM_B = /An alert nobody passes on is no alert at all/;
 const DIAL_A = /never said whether you believed it/;
-const DIAL_B = /That's why the choice mattered/;
+const DIAL_B = /and the screen was the one thing an attacker could reach/;
 
 test('sis01: the SIEM miss lines play when the triage was missed', () => {
     const t = textFrom(SIS01, 'root_cause', { siem_missed_alerts: true, siem_escalated: false });
     assert.ok(SIEM_A.test(t) === true, 'first line');
-    assert.ok(SIEM_B.test(t) === true, 'second line');
+    assert.ok(SIEM_B.test(t) === true, 'second clause');
 });
 
 test('sis01: no SIEM miss lines when the alerts were escalated, or the console never opened', () => {
@@ -54,7 +54,7 @@ test('sis01: no SIEM miss lines when the alerts were escalated, or the console n
 test('sis02: the dial lines play when the dial was read and no verdict given', () => {
     const t = textFrom(SIS02, 'the_hall', { anomaly_detected: true, gauge_verdict: '', esd_before_dial: false });
     assert.ok(DIAL_A.test(t) === true, 'first line');
-    assert.ok(DIAL_B.test(t) === true, 'second line');
+    assert.ok(DIAL_B.test(t) === true, 'second clause');
 });
 
 test('sis02: no dial lines with a verdict, no dial reading, or an ESD before the dial', () => {

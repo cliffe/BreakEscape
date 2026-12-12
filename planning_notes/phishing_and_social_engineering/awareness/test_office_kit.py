@@ -1568,7 +1568,8 @@ class StepAwayDefaults(unittest.TestCase):
             late = [t for t in ts if t['id'] == done_t['id'] + '_late'][0]
             # a new timer, merged after the existing ones (the backstop is edited in place)
             self.assertGreater(ids.index(late['id']), ids.index(back['id']), name)
-            self.assertEqual(late['delayMs'], 300000, name)
+            # 300 s, or the backstop plus 60 s for a piece whose reply window is longer (ca05 holds its ask 5 minutes)
+            self.assertEqual(late['delayMs'], 460000 if name == 'ca05_signin_pages' else 300000, name)
             self.assertGreater(late['delayMs'], back['delayMs'], name)
             self.assertEqual(late['startOnGlobal'], back['startOnGlobal'], name)
             self.assertEqual(late['condition'], f'!globalVars.{done}', name)
@@ -2230,6 +2231,49 @@ class Ca15ReplyWindow(unittest.TestCase):
         self.assertTrue(all(m['askCueMs'] == 90000 for m in cues))
         done = next(t for t in piece['timers'] if t['id'] == 'kit_ca15_t_done')
         self.assertGreater(done['delayMs'], 90000)
+
+
+class Ca05HoldUntilAway(unittest.TestCase):
+    """B2 (a): the sign-in ask's bubble stays until the player answers or walks away; a 5 minute backstop only guards a hang."""
+
+    def piece(self):
+        return ok.step_away_defaults(ok.load_kit('quayholt_insurance')['setPieces']['ca05_signin_prompt'])
+
+    def test_tail_is_a_long_backstop_and_a_walk_away_timer_lapses_the_choice(self):
+        p = self.piece()
+        timers = {t['id']: t for t in p['timers']}
+        self.assertEqual(timers['kit_ca05_t_tail']['delayMs'], 300000)
+        away = timers['kit_ca05_t_away']
+        self.assertEqual((away['startOnGlobal'], away['delayMs']), ('kit_ca05_away', ok.AWAY_LAPSE_MS))
+        self.assertEqual(away['setGlobal'], timers['kit_ca05_t_tail']['setGlobal'])
+        self.assertEqual(away['condition'], timers['kit_ca05_t_tail']['condition'])
+        self.assertIs(p['globals']['kit_ca05_away'], False)
+        self.assertGreater(timers['kit_ca05_t_done']['delayMs'], 300000)   # the beat never ends before the backstop
+
+    def test_every_ask_cue_carries_the_away_global_and_the_long_window(self):
+        p = self.piece()
+        cues = [m for rec in p['staff'].values() for m in rec.get('eventMappings', []) if m.get('askCue')]
+        self.assertGreaterEqual(len(cues), 4)
+        for m in cues:
+            self.assertEqual(m['askCueAwayGlobal'], 'kit_ca05_away')
+            self.assertEqual(m['askCueAwayPx'], 140)
+        plain = [m for m in cues if not str(m.get(ok.KEY, '')).endswith('~reminder')]
+        self.assertTrue(all(m['askCueMs'] == 300000 for m in plain))
+        rem = [m for m in cues if str(m.get(ok.KEY, '')).endswith('~reminder')]
+        self.assertEqual([(m['delayMs'], m['askCueMs']) for m in rem], [(30000, 270000)])
+
+    def test_hold_until_away_true_leaves_the_engine_default_range(self):
+        raw = ok.load_kit('quayholt_insurance')['setPieces']['ca05_signin_prompt']
+        self.assertEqual(raw['holdUntilAway'], {'px': 140})
+        p = ok.step_away_defaults(raw | {'holdUntilAway': True})
+        cues = [m for rec in p['staff'].values() for m in rec.get('eventMappings', []) if m.get('askCueAwayGlobal')]
+        self.assertGreaterEqual(len(cues), 4)
+        self.assertFalse(any('askCueAwayPx' in m for m in cues))
+
+    def test_other_pieces_keep_the_timed_window(self):
+        p = ok.step_away_defaults(ok.load_kit('quayholt_insurance')['setPieces']['ca05_signin_prompt'] | {'holdUntilAway': False, 'replyMs': 45000})
+        self.assertFalse(any('askCueAwayGlobal' in m for rec in p['staff'].values() for m in rec.get('eventMappings', [])))
+        self.assertNotIn('kit_ca05_t_away', {t['id'] for t in p['timers']})
 
 
 if __name__ == '__main__':
