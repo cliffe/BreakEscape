@@ -350,3 +350,6 @@ Opt-in flag in `table_surfaces.json`, not built. Today a person behind a counter
 
 ## Shared engine shoulder-surf watch point (EH office-life D6 b)
 A reusable watch point for m01–m10 and the awareness course, with tests, test scenario and live proof.
+
+## Show an item to a suspect (m08 blind playtest, m3; not built)
+Let the player hold up an inventory item (the badge audit, the access log) in a conversation, so "take it to Vector or Nightshade" has a direct control instead of relying on the talk options that fire once the item is held.

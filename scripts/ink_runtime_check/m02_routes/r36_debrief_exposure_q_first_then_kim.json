@@ -1,0 +1,27 @@
+{
+ "globals": {
+  "exposed_hospital": false
+ },
+ "steps": [
+  {
+   "note": "r36 (m13): the other order still tells Kim and Gary once: 'Should I have exposed them?' runs on into their outcomes."
+  },
+  {
+   "talk": "debrief",
+   "knot": "hospital_quiet_path",
+   "picks": [
+    "Should I have exposed them?"
+   ]
+  },
+  {
+   "said": [
+    "214 hospitals scanned",
+    "Dr. Kim kept her position",
+    "Gary Whitlock was fired quietly"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

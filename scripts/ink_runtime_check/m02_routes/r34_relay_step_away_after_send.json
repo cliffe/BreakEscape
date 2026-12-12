@@ -1,0 +1,60 @@
+{
+ "globals": {
+  "backdoor_fully_exploited": true, "flag_proftpd_submitted": true,
+  "ransom_decision_made": true,
+  "restore_aftermath_shown": true,
+  "slow_path_window_open": true,
+  "paid_ransom": false,
+  "ward_recovering": false
+ },
+ "steps": [
+  {
+   "note": "r34 (m12): after the send, Keep going leaves the relay thread open. It offers a step-away beside the close, and stepping away ends nothing."
+  },
+  {
+   "talk": "press",
+   "picks": [
+    "Send it. The trusts",
+    "Confirmed. Send it all"
+   ]
+  },
+  {
+   "said": [
+    "[choice] Close the relay.",
+    "[choice] Step away. I've more to do first."
+   ]
+  },
+  {
+   "talk": "press",
+   "knot": "start",
+   "picks": [
+    "Step away. I've more"
+   ]
+  },
+  {
+   "expect": {
+    "relay_decision_sent": true,
+    "mission_complete": false,
+    "relay_closed": false,
+    "awaiting_ambush": false
+   }
+  },
+  {
+   "talk": "press",
+   "knot": "start",
+   "reload": "page"
+  },
+  {
+   "said": [
+    "[choice] Close the relay."
+   ],
+   "notSaid": [
+    "SENDING...",
+    "CONFIRM SEND?"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

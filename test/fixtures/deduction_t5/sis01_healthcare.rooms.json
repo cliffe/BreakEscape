@@ -906,6 +906,18 @@
                     ],
                     "etaHours": 5,
                     "etaLabel": "ETA: ABOUT 5 HOURS",
+                    "variants": [
+                      {
+                        "condition": "!globalVars.network_isolated",
+                        "outcomeTone": "danger",
+                        "outcomeBullets": [
+                          "Restore started from Sunday night's snapshot, after the integrity scan.",
+                          "About 5 hours on paper, if it survives.",
+                          "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
+                          "Isolate the network before you restore: a restore started while the attacker is still inside is wasted."
+                        ]
+                      }
+                    ],
                     "bannerText": "FASTEST - BUT ONLY AS CLEAN AS THE SCAN",
                     "bannerTone": "warning",
                     "statusTone": "warning",
@@ -942,6 +954,18 @@
                     ],
                     "etaHours": 18,
                     "etaLabel": "ETA: 18 HOURS",
+                    "variants": [
+                      {
+                        "condition": "!globalVars.network_isolated",
+                        "outcomeTone": "danger",
+                        "outcomeBullets": [
+                          "Restore process initiated with the EHR cloud backup vendor.",
+                          "About 18 hours on paper, if it survives.",
+                          "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
+                          "Isolate the network before you restore: a restore started while the attacker is still inside is wasted."
+                        ]
+                      }
+                    ],
                     "bannerText": "CLEAN COPY - 18-HOUR RESTORATION WINDOW ON PAPER",
                     "bannerTone": "warning",
                     "statusTone": "success",
@@ -961,6 +985,18 @@
                     ],
                     "etaHours": 96,
                     "etaLabel": "ETA: 3-5 DAYS",
+                    "variants": [
+                      {
+                        "condition": "!globalVars.network_isolated",
+                        "outcomeTone": "danger",
+                        "outcomeBullets": [
+                          "Catalogue rebuild started. Tapes are being read back one at a time.",
+                          "Three to five days on paper, if it survives.",
+                          "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
+                          "Isolate the network before you restore: a restore started while the attacker is still inside is wasted."
+                        ]
+                      }
+                    ],
                     "bannerText": "CLEAN BUT SLOW - CATALOGUE WIPED, SO EVERY TAPE IS READ BACK BY HAND",
                     "bannerTone": "warning",
                     "statusTone": "success",
