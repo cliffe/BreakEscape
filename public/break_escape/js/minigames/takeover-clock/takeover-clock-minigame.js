@@ -16,7 +16,10 @@
 //                        (default 'kit_ca08_response'); its value is 'tell' | 'password' | 'let'.
 //   heading, closeLabel, hourHeading
 //   hana { name, initials, avatar (optional: assets/characters/<key>_headshot.png; initials show without it), status{meeting, back, rang}, openingLine, lines{meeting, quiet, back, oneSign, ring} }
-//   words { minutes, done, cutOff, struck, again, locked, tooLong, pips, backLog, hanaSees }
+//   words { minutes, done, cutOff, struck, again, locked, tooLong, pips, backLog, hanaSees,
+//           lockedRead (optional: the reason shown under an action that is locked until "read" is taken),
+//           hiddenByRule (optional: prefix of the log row for an email sign the attacker's rule hid from Hana,
+//           shown at the minute it would have landed; without it hidden signs leave no row) }
 //   actions { read|rule|reply|reset|phone|copy|send: { label, log, sign? } }
 //   end { ranLength, cutShort, realCases, again, take }
 //   count { minutes, messages, systems, records, waysBack, rangAt, never }
@@ -211,6 +214,13 @@ export class TakeoverClockMinigame extends SocialOverlayScene {
             if (x.seenAt === null) continue;
             rows.push({ at: x.seenAt, kind: 'sign', id: x.id, order: 1, text: `${this._w('hanaSees', 'Hana sees')}: ${this._a(x.id, 'sign')}` });
         }
+        const hiddenWord = this.words.hiddenByRule;
+        if (isStr(hiddenWord)) {
+            for (const x of s.signs) {
+                if (!x.hidden) continue;
+                rows.push({ at: x.landed, kind: 'hidden', id: x.id, order: 1, text: `${hiddenWord}: ${this._a(x.id, 'sign')}` });
+            }
+        }
         if (this.backShown) rows.push({ at: BACK, kind: 'back', id: 'back', order: 0, text: this._w('backLog', '') });
         return rows.sort((a, b) => a.at - b.at || a.order - b.order);
     }
@@ -261,7 +271,9 @@ export class TakeoverClockMinigame extends SocialOverlayScene {
                 b.appendChild(el('span', 'epr-tc-action-state', taken.status === 'cutoff' ? this._w('cutOff', 'cut off') : this._w('done', 'done')));
             } else if (!open.has(a.id)) {
                 b.disabled = true;
-                b.appendChild(el('span', 'epr-tc-action-state', locked(a) ? this._w('locked', 'locked') : this._w('tooLong', 'too long')));
+                const isLocked = locked(a);
+                b.appendChild(el('span', 'epr-tc-action-state', isLocked ? this._w('locked', 'locked') : this._w('tooLong', 'too long')));
+                if (isLocked && isStr(this.words.lockedRead)) b.appendChild(el('span', 'epr-tc-action-why', this.words.lockedRead));
             }
             list.appendChild(b);
         }

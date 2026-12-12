@@ -115,6 +115,61 @@ test('an action moves the clock and adds a log row; reading unlocks the reply an
     closeX();
 });
 
+test('locked reason: shown beside LOCKED when words.lockedRead is set, gone once read is taken, old look without it', async () => {
+    const withWord = { ...params().words, lockedRead: 'Read her mail first.' };
+    await open({ words: withWord });
+    for (const id of ['reply', 'copy']) {
+        const b = q(`[data-action="${id}"]`);
+        assert.equal(b.disabled, true);
+        assert.equal(b.querySelector('.epr-tc-action-state').textContent, 'locked');
+        assert.equal(b.querySelector('.epr-tc-action-why').textContent, 'Read her mail first.');
+    }
+    assert.equal(q('[data-action="read"] .epr-tc-action-why'), null, 'an open action has no reason');
+    click('[data-action="read"]');
+    assert.equal(qa('.epr-tc-action-why').length, 0, 'the reason goes once read is taken');
+    closeX();
+    await open({ words: withWord });
+    play(['read', 'reply', 'copy']);
+    assert.equal(qa('.epr-tc-action-why').length, 0, 'taken and too-long actions never show the locked reason');
+    closeX();
+    await open();
+    assert.equal(q('[data-action="reply"] .epr-tc-action-state').textContent, 'locked');
+    assert.equal(qa('.epr-tc-action-why').length, 0, 'no word, no reason');
+    closeX();
+});
+
+test('hidden rows: rule first then the reply shows a hidden row at its landing minute; without the word none', async () => {
+    const words = { ...params().words, hiddenByRule: 'Hidden by your rule' };
+    const sign = params().actions.reply.sign;
+    await open({ words });
+    play(['rule', 'read', 'reply']);
+    const row = q('[data-row="hidden:reply"]');
+    assert.ok(row, 'the hidden sign has a row');
+    assert.equal(row.querySelector('.epr-tc-text').textContent, `Hidden by your rule: ${sign}`);
+    assert.equal(row.querySelector('.epr-tc-at').textContent, '15:12');
+    assert.ok(row.classList.contains('epr-tc-row-hidden'));
+    assert.equal(q('[data-row="sign:reply"]'), null, 'Hana never sees it');
+    closeX();
+
+    await open({ words });
+    play(['read', 'reply', 'copy']);
+    assert.equal(q('[data-row="hidden:reply"]'), null, 'no rule, nothing hidden');
+    assert.equal(q('[data-row="sign:reply"] .epr-tc-text').textContent, `Hana sees: ${sign}`);
+    closeX();
+
+    await open();
+    play(['rule', 'read', 'reply']);
+    assert.equal(qa('.epr-tc-row-hidden').length, 0, 'no word, no hidden row');
+    closeX();
+
+    // the end card and the replay keep their counts: a hidden row is a log row only
+    await open({ words });
+    play(QUIET);
+    assert.equal(q('.epr-tc-end').dataset.ranLength, 'true');
+    assert.equal(qa('.epr-tc-row-hidden').length, 0, 'the end card has no log');
+    closeX();
+});
+
 test('a quiet hour: rule first, six actions, no ring; the end screen says it ran its length', async () => {
     await open();
     play(QUIET);
