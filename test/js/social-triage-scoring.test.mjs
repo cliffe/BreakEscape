@@ -349,7 +349,7 @@ test('wrong ticks: the skill row counts only the message that carries it; the ge
     ];
     const r = scoreTriage({ messages: msgs, answers: ans });
     assert.deepEqual(r.perFactor.shared_login_request, { caught: 0, missed: 1 });
-    assert.deepEqual(S.wrongTickEntries(r.answers), [{ id: 'hana', genuine: true, flags: ['shared_login_request'] }]);
+    assert.deepEqual(S.wrongTickEntries(r.perMessage), [{ id: 'hana', genuine: true, flags: ['shared_login_request'] }]);
     assert.deepEqual(S.wrongTickEntries([]), []);
     assert.deepEqual(S.wrongTickEntries(null), []);
 });
