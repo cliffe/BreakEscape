@@ -1158,6 +1158,8 @@
     },
     "ca05_signin_prompt": {
       "heldAskAware": true,
+      "replyMs": 300000,
+      "holdUntilAway": true,
       "_note": "ca05 colleague request (WAVE5_BUILD.md s6). Darren, the service desk lead, has typed his password into a lookalike voicemail page, which now shows a number to enter in the approval prompt on his phone. The prompt is genuine and the number matches, so the address is the only tell. Wrong or no answer: Anjali says a sign-in link has gone from Darren's account to the whole claims team (row 8), and the PC shows his inbox as normal (moved). Right answer (stop): done after 4 s. Darren is frozen on needs and never suspended; Anjali is suspended and walked to her post (7.4, 8.3), her kit needsHome. No mapping reads her arrival. The three see_darren_desk host mappings (CA0 R5 C3): the step-away names Darren as the colleague to visit (unlockTask), kit_ca05_done ticks it, and a debrief reached without the beat skips it so it never dangles.",
       "mappings": [
         {
