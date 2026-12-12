@@ -99,3 +99,15 @@ test('stale twins share a label with the true unknowns but never appear together
     assert.equal(new Set(labels).size, labels.length, JSON.stringify(g));
   }
 });
+
+test('unknowns form their own "Not yet known" group, last, with no suffix and no "Facts" prefix', () => {
+  const chips = ex.config.factChips;
+  const unk = ['unk_entry', 'unk_entry_stale', 'unk_safety', 'unk_safety_stale', 'unk_data'];
+  for (const id of unk) assert.equal(chips.find((x) => x.id === id).kind, 'unknown', id);
+  assert.ok(ex.config.kinds.some((k) => k.id === 'unknown' && k.label === 'Not yet known'));
+  for (const ch of chips) assert.ok(!/not yet known/i.test(ch.label), ch.id);
+  const lastOther = Math.max(...chips.map((x, i) => (x.kind === 'unknown' ? -1 : i)));
+  const firstUnk = Math.min(...chips.map((x, i) => (x.kind === 'unknown' ? i : Infinity)));
+  assert.ok(firstUnk > lastOther, 'unknown chips come after every other chip');
+  assert.ok(ex.config.strings.reportFacts && ex.config.strings.reportFacts !== 'Facts');
+});

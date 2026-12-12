@@ -309,12 +309,12 @@
               "condition": "!globalVars.network_isolated"
             },
             {
-              "text": "SIEM investigation: Critical alerts escalated; traced back to the contractor VPN account m.blake, logged in from a Tor exit node",
+              "text": "SIEM investigation: All four attack alerts escalated; traced back to the contractor VPN account m.blake, logged in from a Tor exit node",
               "style": "entry",
               "condition": "globalVars.siem_escalated && globalVars.vpn_anomaly_identified"
             },
             {
-              "text": "SIEM investigation: Critical alerts escalated; the spread was seen, but not how they got in",
+              "text": "SIEM investigation: All four attack alerts escalated; the spread was seen, but not how they got in",
               "style": "entry",
               "condition": "globalVars.siem_escalated && !globalVars.vpn_anomaly_identified"
             },
