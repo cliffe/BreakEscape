@@ -3280,7 +3280,8 @@ These three blocks are the shared vocabulary. The player never types anything: t
 | `id` | Required. Board cards, fact `subject`, OSINT profiles, contacts |
 | `forms` `{ first, short, formal, full }` | Board card and report row name (`full`, else `first`), the evidence note title (`full`), `{firstName}` on a landing page (`first`) |
 | `name`, `role`, `address` | Board card (the address shows once the player holds the address pattern or a fact that gives it) |
-| `avatar` | A headshot key under `assets/characters/` for OSINT profiles; a missing one falls back to a default icon |
+| `avatar` | A headshot file stem under `assets/characters/` for OSINT profiles (e.g. `pierce_headshot`); a missing one falls back to the neutral placeholder |
+| `character` | A sprite key (e.g. `adaeze_okafor`): OSINT profiles and posts show `assets/characters/<key>_headshot.png`. Use this for any person who is a character with art. Without `avatar` or `character`, a room NPC whose id equals this person's id lends its sprite; with none, the profile shows a neutral pixel-art silhouette (`assets/social/friendface_placeholder.png`). The validator warns when the file is missing |
 | `kind` | Nothing reads it (see [Reserved keys](#reserved-keys-authored-but-not-read)) |
 
 **`social.intelFacts`** is a map of fact id to fact. Holding fact `<id>` is the boolean global `se_intel_<id>`, which must be declared with default `false`.
@@ -3411,7 +3412,7 @@ An in-world browser for researching the target company (design `02`). The player
 | `logo`, `logoAlt` | `logo` is an image under `assets/logos/`; `logoAlt` is its alt text, and a logo with alt text stands in for the site's title. Any site whose name, title, url or id matches "friend face" gets the shared FriendFace wordmark by default; set `"logo": false` to switch that off and show no logo (the title is shown instead) |
 | `pages[]` | `{ id, title, path?, url?, showIf?, blocks[] }`. `path` is appended to the site's url in the address bar (e.g. `path: "/careers"` shows `ledgerwell.example/careers`), so it is a plain URL path and may start with `/`; `url` replaces the whole address instead |
 | page id `archive` | Special: a page with the id `archive` is left out of the page navigation and shown as a small "Archive" link in the footer of the other pages of that site. Use the id on purpose (an old-pages footer), and don't use it for an ordinary page or it will vanish from the nav |
-| `profiles[]` | `{ person, name?, avatar?, handle?, bio?, showIf?, posts[], blocks[] }`; `person` is a `people` id |
+| `profiles[]` | `{ person, name?, avatar?, character?, handle?, bio?, showIf?, posts[], blocks[] }`; `person` is a `people` id. The profile header and every post on the page show the person's headshot (the profile's own `avatar` or `character`, else the person's) |
 | `fields[]` | `{ id, label, value, fact? }`, the document's metadata |
 
 A **block** is `{ id, kind?, text, fact?, note?, showIf? }` plus fields for its kind: `heading` (or `h`), `link` (`to`: a page id on the same site, `site.page` or a site id), `image` (`src` relative to `assets/`, `alt`), `list` (`items[]`), `staff` (`person`, `name`, `role`, `address`), `post`, `field` (`label`, `value`); anything else is a paragraph. `fact` is the fact a selection grants, and the validator requires the fact's `source` to equal this block's `id`. `note` is an extra line shown on selection, alone when the block grants nothing. `showIf` names one global (a string; the validator rejects an array); the block, page or profile appears only while that global is truthy.

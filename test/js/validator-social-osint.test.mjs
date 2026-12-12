@@ -289,3 +289,14 @@ test('ink_lines: a /* inside a // comment does not swallow the lines after it', 
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(r.stdout.trim().split('\n'), ['1:a // see /* here', '2:b #grant_fact:x', '3:', '4: e']);
 });
+
+test('character: a missing headshot file warns, a junk value is an error, a real key is clean', { skip }, () => {
+  const ok = lint(mutated((s) => { s.social.people[0].character = 'pierce'; }));
+  assert.equal(hits(ok, /character/).length, 0, ok.join('\n'));
+  const missing = lint(mutated((s) => { s.social.people[0].character = 'no_such_person'; }));
+  assert.equal(hits(missing, /⚠.*people\[.*\]\.character.*no_such_person_headshot\.png/).length, 1, missing.join('\n'));
+  const junk = lint(mutated((s) => { s.social.people[0].character = '../x'; }));
+  assert.equal(hits(junk, /❌.*\.character/).length, 1, junk.join('\n'));
+  const profile = lint(mutated((s) => { s.social.osint.sites.find((x) => x.type === 'social').profiles[0].character = 'no_such_person'; }));
+  assert.equal(hits(profile, /profiles.*\.character|\.character.*no_such_person/).length, 1, profile.join('\n'));
+});
