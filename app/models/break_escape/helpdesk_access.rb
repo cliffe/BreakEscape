@@ -369,7 +369,9 @@ module BreakEscape
 
     class_methods do
       def reset_mail_global_names_in(data)
-        accounts = data.is_a?(Hash) ? data.dig('social', 'mailClient', 'accounts') : nil
+        social = data.is_a?(Hash) ? data['social'] : nil
+        mail = social.is_a?(Hash) ? social['mailClient'] : nil
+        accounts = mail.is_a?(Hash) ? mail['accounts'] : nil
         Array(accounts).filter_map do |acct|
           next unless acct.is_a?(Hash) && acct['unlockedByReset'].is_a?(String) && !acct['unlockedByReset'].empty?
 
