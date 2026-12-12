@@ -119,6 +119,9 @@ test('HaX fund call: freeze or watch is closed once the fund is decided', () => 
 test('m06 checklist names the year by the Rev. line; brochure sits within reach; tracer links persist', () => {
     const erb = readFileSync(join(root, 'scenarios/m06_follow_the_money/scenario.json.erb'), 'utf8');
     assert.match(erb, /year of this revision/);
+    // The wordlist grant is one trust threshold now: the old repeat-ask flag is gone from scenario and ink.
+    assert.doesNotMatch(erb, /asked_passwords/);
+    assert.doesNotMatch(readFileSync(join(root, 'scenarios/m06_follow_the_money/ink/m06_npc_irina_volkova.ink'), 'utf8'), /asked_passwords/);
     assert.doesNotMatch(erb, /<crypto term, lowercase> \+ <four-digit current year>/);
     const b = erb.slice(erb.indexOf('"hashchain_brochure"'));
     assert.match(b.slice(0, 1500), /"position":\s*\{\s*"x":\s*4\.4,\s*"y":\s*2\.5\s*\}/);
