@@ -203,7 +203,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
         Director Magnus Netherton: It buys us not one scrap of intelligence, and I do not care.
     }
 }
-Director Magnus Netherton: And my own code server let you in without a password. That goes in my report too.
+Director Magnus Netherton: One more for the report. My own code server let you in without a password.
 -> hub
 
 === hub ===

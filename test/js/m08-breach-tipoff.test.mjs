@@ -28,26 +28,42 @@ const walk = (o) => {
 if (scenario) walk(scenario);
 const owner = () => npcs.filter((n) => n.eventMappings.some((m) => (m.setGlobal && m.setGlobal.tipoff_source === 'breach')));
 
-test('exactly one NPC holds the breach tip-off mapping, and it is last in its list', { skip }, () => {
+test('exactly one NPC holds the breach tip-off mapping, and the warning and the timer are its last two', { skip }, () => {
     const hosts = owner();
     assert.equal(hosts.length, 1);
     const list = hosts[0].eventMappings;
     const last = list[list.length - 1];
     assert.equal(last.setGlobal.tipoff_source, 'breach');
     assert.equal(list.filter((m) => m.setGlobal?.tipoff_source === 'breach').length, 1);
+    const warn = list[list.length - 2];
+    assert.equal(warn.eventPattern, 'global_variable_changed:server_room_entered');
+    assert.equal(warn.setGlobal.breach_logged, true);
+    assert.ok(!warn.delayMs, 'the warning comes on entry, not after the window');
+    assert.equal(last.eventPattern, 'global_variable_changed:breach_logged');
 });
 
-test('the breach mapping fires on the server-room entry latch, after a delay, and only on the quiet path', { skip }, () => {
+test('the warning names no locker and points at no evidence', { skip }, () => {
+    const warn = owner()[0].eventMappings.at(-2);
+    const text = warn.sendTimedMessage.message;
+    assert.ok(text.includes('ATHENA'));
+    assert.ok(!/locker|holdall|go-bag|bag|stick|evidence/i.test(text), text);
+    assert.ok(warn.sendTimedMessage.delay > 2500, 'lands after the recon-guide text');
+});
+
+test('the timer fires from the breach latch, after a window a player can beat, and only on the quiet path', { skip }, () => {
     const m = owner()[0].eventMappings.at(-1);
-    assert.equal(m.eventPattern, 'global_variable_changed:server_room_entered');
-    assert.ok(m.delayMs >= 60000, 'a visible delay, long enough to reach the locker');
+    assert.equal(m.delayMs, 240000);
     assert.equal(m.onceOnly, true);
     assert.equal(m.setGlobal.nightshade_tipped_off, true);
     for (const term of ['mole_identified !== true', 'nightshade_tipped_off !== true', 'found_go_bag !== true',
         'found_architect_comms_local !== true', 'found_deep_state_manual !== true', 'nightshade_ko !== true']) {
         assert.ok(m.condition.includes(term), term);
     }
-    assert.ok(m.sendTimedMessage.message.includes('ATHENA'));
+    assert.equal(scenario.globalVariables.breach_logged, false);
+});
+
+test('asked_recruit is a declared synced global', { skip }, () => {
+    assert.equal(scenario.globalVariables.asked_recruit, false);
 });
 
 test('the tidy the breach feeds is still wired: every tidy room latch needs nightshade_tipped_off', { skip }, () => {

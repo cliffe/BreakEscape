@@ -115,7 +115,7 @@ Agent 0x88 'Phantom': And yes, I put myself there too. Charmed?
 + { read_phantom_stub and not asked_stub } [Your boarding stub says "Usual place. Bring the list." What list?]
     ~ asked_stub = true
     Agent 0x88 'Phantom': Mine. Everyone I suspected, on paper, because I won't put it on our network.
-    Agent 0x88 'Phantom': A contact in Zurich keeps a copy. That's where the absences went.
+    Agent 0x88 'Phantom': A contact in Zurich keeps a copy. That's where I go when I'm unlogged.
     -> back
 + { accused_phantom and not mole_identified and not apologised } [I was wrong to put it on you. I'm sorry.]
     ~ apologised = true

@@ -1284,24 +1284,35 @@ CREDITS
               "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "watch" },
               "sendTimedMessage": { "delay": 2000, "message": "You've put a duty officer down on the ops floor. The watch log will have it before she wakes. If the mole reads it, he knows we're looking." }
             },
-<%# M8-1 (owner pick a, 12 Dec): the quiet path is not free. ATHENA logs the
-    route into the server room, and anyone with planning access can read it.
-    Two and a half minutes after the player walks in (it follows server_room_entered, which the recon-guide mapping sets, so no two onceOnly handlers share room_entered:server_room), if nobody has tipped him
-    off, nothing of his is out of the locker yet and he is not down, he knows
-    (tipoff_source "breach"). The existing tidy then latches on the player's
-    next room entry, so the visible step is the one PASS 5 already built: the
-    go-bag leaves the locker, the stick is wiped. A player who goes straight to
-    the locker still beats him. delayMs re-checks the whole condition when the
-    delay is up, less this mapping's own setGlobal keys. Last in HaX's list so
-    no existing mapping index moves. %>
+<%# M8-1 (owner pick a, 12 Dec; R1 fix M2/M3): the quiet path is not free. ATHENA
+    logs the route into the server room, and anyone with planning access can
+    read it. Two mappings, both last in HaX's list so no existing index moves.
+    The first warns as the player walks in (it follows server_room_entered,
+    which the recon-guide mapping sets, so no two onceOnly handlers share
+    room_entered:server_room) and latches breach_logged. The second waits four
+    minutes from that latch; if nobody has tipped him off, nothing of his is
+    out of the locker and he is not down, he knows (tipoff_source "breach").
+    The existing tidy then latches on the player's next room entry. The warning
+    names no locker and no evidence. Reachability: the picks are start kit, so
+    server room to break room is four room changes (ops floor, lobby, crypto
+    lab) plus a pick; a player caught picking at 0x47 who picks again at once
+    still beats the tidy. delayMs re-checks the whole condition when the delay
+    is up, less this mapping's own setGlobal keys. %>
             {
-              "_comment": "M8-1: the server-room breach is logged. The player has delayMs to reach his locker first.",
+              "_comment": "M8-1: the server-room breach is logged. The warning comes on entry.",
               "eventPattern": "global_variable_changed:server_room_entered",
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true",
-              "delayMs": 150000,
               "onceOnly": true,
-              "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "breach" },
-              "sendTimedMessage": { "delay": 500, "message": "ATHENA logged your route into the server room, and half this building can read her logs. If one of those lockers is the mole's, he's clearing it now." }
+              "setGlobal": { "breach_logged": true },
+              "sendTimedMessage": { "delay": 7000, "message": "ATHENA logged your route into the server room, and half this building reads her logs. If the mole sees it, he'll start clearing up." }
+            },
+            {
+              "_comment": "M8-1: four minutes after the logged breach he knows, unless the player got to his things first.",
+              "eventPattern": "global_variable_changed:breach_logged",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true",
+              "delayMs": 240000,
+              "onceOnly": true,
+              "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "breach" }
             }
           ],
           "itemsHeld": [
@@ -1625,7 +1636,7 @@ CREDITS
               "name": "Interrogation Suite Code Card",
               "takeable": true,
               "readable": true,
-              "observations": "A card in the Director's hand, with the suite door code.",
+              "observations": "The Director's card, with the suite door code on it.",
               "text": "INTERROGATION SUITE -- DOOR CODE\n<%= suite_code %>\n\nChanged after every use. Kept here so that using it is a decision, not a habit. -- M.N.",
               "onRead": { "setVariable": { "suite_code_found": true } },
               "puzzle_graph_role": "key",
@@ -2171,7 +2182,7 @@ CREDITS
           "readable": true,
           "observations": "The index to SAFETYNET's crown jewels. The status line at the bottom is new, and it is red.",
           "observationDisplay": "gameDisplay",
-          "text": "SAFETYNET GLOBAL THREAT DATABASE -- CATALOGUE\nCLASSIFICATION: TOP SECRET\n\nEvery known vulnerability, worldwide, in one place:\n  312 unpatched findings\n  1,940 catalogued weaknesses\n  8,923 infrastructure weaknesses\n  23,451 supply-chain vectors\n\nSTATUS: COMPROMISED -- bulk export logged D-0, during the four-site response. Export route not yet traced.",
+          "text": "SAFETYNET GLOBAL THREAT DATABASE -- CATALOGUE\nCLASSIFICATION: TOP SECRET\n\nCatalogued across SAFETYNET's systems:\n  312 unpatched findings\n  1,940 catalogued weaknesses\n  8,923 infrastructure weaknesses\n  23,451 supply-chain vectors\n\nSTATUS: COMPROMISED -- bulk export logged D-0, during the four-site response. Export route not yet traced.",
           "onRead": { "setVariable": { "database_theft_understood": true } },
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "m7_true_objective_was_the_database"
@@ -2619,7 +2630,7 @@ CREDITS
           "position": "as-type:notes_legalpad",
           "takeable": true,
           "readable": true,
-          "observations": "Someone has been reconstructing the leak timeline on a legal pad. ",
+          "observations": "Someone has been reconstructing the leak timeline on a legal pad.",
           "observationDisplay": "gameDisplay",
           "text": "LEAK TIMELINE (all times UTC; T-0 = deployment order, 10:41)\nT-72h  Pacific Northwest contingency plan finalised\nT-68h  Agent 0x00 pre-positioned, Pacific Northwest\nT-48h  (D-2 10:38-11:25) ANOMALY: operations plan opened, 47 min, Cryptography Lab terminal 03\nT-47h  ENTROPY coordination chatter begins\nT-24h  ENTROPY fully prepared for our response\nT-51m  (09:50) Deployment confirmed to ENTROPY (intercept)\nT-0    Four sites go live. They were already waiting.\n\nThe leak went out just before the 48-hour mark. Full planning access and a terminal in the Cryptography Lab.",
           "onPickup": { "setVariable": { "found_timeline": true } },
@@ -2979,6 +2990,8 @@ CREDITS
     "named_by_director": false,
     "named_by_hax": false,
     "nightshade_tipped_off": false,
+    "breach_logged": false,
+    "asked_recruit": false,
     "tipoff_source": "",
     "locker_seen_picked": false,
     "offduty_agent_ko": false,

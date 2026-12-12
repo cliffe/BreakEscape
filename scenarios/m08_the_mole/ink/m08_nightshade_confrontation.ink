@@ -146,7 +146,7 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
 - nightshade_tidied and tipoff_source == "athena":
     Agent 0x47 'Nightshade': You put ATHENA's avatar on the floor, and ATHENA logs to everyone with planning access. Including me. So I tidied. Not well enough, it seems.
 - nightshade_tidied and tipoff_source == "breach":
-    Agent 0x47 'Nightshade': ATHENA logs every door. You went into the server room, and I read it before you came out. So I tidied. Not well enough.
+    Agent 0x47 'Nightshade': ATHENA logs every door. You went into the server room, and I read the entry within minutes. So I tidied. Not well enough.
 - nightshade_tidied and tipoff_source == "director":
     Agent 0x47 'Nightshade': The Director went asking questions on my floor. I can count. So I tidied. Not well enough, it seems.
 - nightshade_tidied:
@@ -179,7 +179,7 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
     -> hub
 + { not asked_recruit } [When. When did they turn you?]
     ~ asked_recruit = true
-    Agent 0x47 'Nightshade': Training. My own, in the barracks you slept in years later. They found me at twenty-three, half-formed and already tired.
+    Agent 0x47 'Nightshade': Training. My own, in the barracks you slept in years later. They found me at twenty-three, half-formed and already tired. #set_global:asked_recruit:true
     Agent 0x47 'Nightshade': Not with money. Money buys a coward. They look for the ones who've started to suspect it's all a delaying action.
     Agent 0x47 'Nightshade': Then they waited fifteen years. I doubt I was the only tired one they found.
     -> hub
@@ -233,7 +233,7 @@ Agent 0x47 'Nightshade': So. What does SAFETYNET do with a man who thinks he was
     ~ nightshade_arrested = true
     -> lock_in ->
     Agent 0x47 'Nightshade': Clean. Predictable. I'd expect nothing else from you, and I mean that as a compliment.
-    Agent 0x47 'Nightshade': Enter it. I won't fight it. Which of your own catalogued weaknesses guard Tomb Gamma goes into the cell with me, and the court will not ask.
+    Agent 0x47 'Nightshade': Enter it. I won't fight it. I know which of your catalogued weaknesses guard Tomb Gamma, and that goes into the cell with me. The court won't ask.
     -> aftermath
 + [No cell. A leash. Feed us ENTROPY, and pay it back an inch a day. #ending_check]
     #complete_task:decide_the_fate
