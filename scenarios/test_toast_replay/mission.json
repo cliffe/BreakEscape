@@ -1,6 +1,6 @@
 {
   "display_name": "Test: toast replay",
-  "description": "Test of the toast hold queue: one keyed filing cabinet in the lobby. Unlocking it with the key must show the Unlock Successful toast once, whether or not the container panel opens and closes after it.",
+  "description": "Test of the toast hold queue: one keyed filing cabinet in the lobby. Unlocking it with the key must show the Unlock Successful toast once (never twice) when the container panel is closed within 15 seconds; after a longer visit the toast is dropped as already seen.",
   "difficulty_level": 1,
   "collection": "test_scenarios",
   "estimated_duration_minutes": 3,

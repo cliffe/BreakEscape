@@ -512,7 +512,7 @@ test('a profile with no avatar falls back to the default person icon, never noth
     assert.ok(img, 'no headshot element for a profile without an avatar');
     assert.equal(img.tagName, 'IMG');
     assert.ok(img.classList.contains('ob-headshot') && img.classList.contains('ob-headshot-default'));
-    assert.match(img.getAttribute('src'), /mail-account\.png$/);
+    assert.match(img.getAttribute('src'), /friendface_placeholder\.png$/);
 });
 
 test('collecting the fact that makes a target ready toasts "Ready to approach" (F4/R-7)', () => {
@@ -692,7 +692,8 @@ test('9.2 C: hostile post text and dates render as plain text, never markup', ()
     feed.apply('pierce', { ...feedAnswer(0, 'feed_evil', hostile), post: { id: 'feed_evil', text: hostile, date: '<i>today</i>', note: '<script>x</script>' } });
     const s = open({ start: 'social.pierce', feed });
     const b = block(s, 'feed_evil');
-    assert.ok(b.querySelector('img, b, i, script') === null);
+    assert.ok(b.querySelector('.ob-post-text img, .ob-post-text b, i, script') === null);
+    assert.equal(b.querySelectorAll('img').length, 1, 'the only image is the poster headshot');
     assert.ok(b.textContent.includes(hostile));
     assert.ok(b.textContent.includes('<i>today</i>'));
     assert.equal(window.__pwned, undefined);

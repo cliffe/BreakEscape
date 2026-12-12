@@ -44,16 +44,14 @@
   {
    "said": [
     "All three of your answers landed",
-    "You got through to him on the price.",
-    "You got through to him on the reason.",
-    "You got through to him on who should do the hurting.",
     "It's a key. You press it. Everything I've told you happens.",
     "You've beaten me. Now you want the key?",
     "Eleven hundred to twenty-six hundred people, the first month",
     "You can still step back."
    ],
    "notSaid": [
-    "You couldn't answer me. Then let it be you."
+    "You couldn't answer me. Then let it be you.",
+    "You got through to him"
    ]
   },
   {
