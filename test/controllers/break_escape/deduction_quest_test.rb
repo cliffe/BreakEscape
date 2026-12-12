@@ -173,6 +173,17 @@ module BreakEscape
       end
     end
 
+    test 'the browser never gets a per-member doom source id in the recent tide entries' do
+      game = handed(VALE, ['pq_slides'])
+      body = quest(game, VALE)
+      assert body.dig('doom', 'recent').nil? || body['doom']['recent'].none? { |e| e.key?('source') }
+      recent = bootstrap(game).dig('savedDoom', 'recent')
+      assert recent.present?, 'the reveal rose the tide'
+      assert recent.none? { |e| e.key?('source') }, 'no server-only source id ships'
+      assert_equal 20, recent.last['amount']
+      assert_nil game.reload.player_state['doom']['recent'].last['source'].nil? ? :x : nil, 'the stored record keeps its source'
+    end
+
     def bootstrap(game)
       get scenario_game_url(game), as: :json
       assert_response :success
