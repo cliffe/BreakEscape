@@ -498,6 +498,13 @@ test('E1 P4-9: with nobody to send to, the To picker says so without claiming no
     assert.doesNotMatch(to.textContent, /No contacts/);
 });
 
+test('ca06 M1: a scenario emptyToText replaces the empty To wording; blank or absent keeps the default', () => {
+    const custom = makeComposer({}, { contacts: [], emptyToText: 'Note someone at the depot to write to.' });
+    assert.equal(custom.host.querySelector('.mail-compose-to').textContent, 'Note someone at the depot to write to.');
+    const blank = makeComposer({}, { contacts: [], emptyToText: '   ' });
+    assert.equal(blank.host.querySelector('.mail-compose-to').textContent, 'Nobody to write to yet — find who to send it to first.');
+});
+
 test('a blank with only wrong options shows its stuckUntil pointer until the right option is held (lab R16 N9)', () => {
     const contacts = [{ id: 'pierce', name: 'Melanie Pierce', role: 'Finance', addresses: ['m.pierce@ledgerwell.example'], targetId: 'pierce' }];
     const fx = fixture();
@@ -566,10 +573,16 @@ test('2b: with no contacts and a callback, the composer shows Back to research a
     assert.match(composer.evaluateGate().line, /research/);
 });
 
-test('2b: no button with contacts, or without the callback', () => {
-    const { host } = makeComposer({}, { onBackToResearch: () => {} });
+test('2b: the button stays with a recipient noted (ca06 M2), and is absent without the callback', () => {
+    let called = 0;
+    const { host } = makeComposer({}, { onBackToResearch: () => { called++; } });
     assert.ok(host.querySelector('.mail-compose-to'));
-    assert.equal(host.querySelector('.mail-compose-back-research'), null);
+    const btn = host.querySelector('.mail-compose-back-research');
+    assert.ok(btn, 'drawn with contacts too');
+    btn.click();
+    assert.equal(called, 1);
+    const plain = makeComposer({}, {});
+    assert.equal(plain.host.querySelector('.mail-compose-back-research'), null);
     const none = makeComposer({}, { contacts: [] });
     assert.equal(none.host.querySelector('.mail-compose-back-research'), null);
 });

@@ -787,6 +787,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             onSendAs: (id) => this.switchAccount(id),
             onAttachLink: (kit) => this._launchBuilderForLink(kit),
             contacts: this.contacts(),
+            emptyToText: typeof this.config.emptyToText === 'string' ? this.config.emptyToText : '',
             globals: this.globals,
             draft,
             forceTargetId: extra.forceTargetId || null,

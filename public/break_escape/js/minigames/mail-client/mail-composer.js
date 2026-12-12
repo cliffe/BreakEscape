@@ -1176,7 +1176,9 @@ export class MailComposer {
         const select = el('select', 'mail-compose-to');
         select.id = id;
         if (!this.contacts.length) {
-            const opt = el('option', null, 'Nobody to write to yet — find who to send it to first.');
+            // A scenario may say what to note: mailClient.emptyToText (optional plain text).
+            const custom = typeof this.opts.emptyToText === 'string' ? this.opts.emptyToText.trim() : '';
+            const opt = el('option', null, custom || 'Nobody to write to yet — find who to send it to first.');
             opt.value = '';
             select.append(opt);
             select.disabled = true;
@@ -1192,7 +1194,8 @@ export class MailComposer {
         this.root.appendChild(row);
         // 2b: with nobody noted the composer is a dead end. A host that can send the learner back to
         // research (the episode runner) gets a button here; without the callback nothing is drawn.
-        if (!this.contacts.length && typeof this.opts.onBackToResearch === 'function') {
+        // It stays once a To is set too: a blank can still need evidence from research (ca06 M2).
+        if (typeof this.opts.onBackToResearch === 'function') {
             const back = el('button', 'mail-compose-back-research minigame-button', 'Back to research');
             back.type = 'button';
             back.addEventListener('click', () => this.opts.onBackToResearch());
