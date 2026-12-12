@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "Sarah: 'What should I do first' when the VPN log was read before the alerts points at Ravi's laptop (R2 nit4)"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "bed4_escalated": true,
+    "vpn_anomaly_identified": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "What should I do first"
+   ]
+  },
+  {
+   "said": [
+    "Ravi's laptop in the IT office has the alert log. Have a look at that too.",
+    "laptop in the IT office has the alert log"
+   ],
+   "notSaid": [
+    "incident room's through the back"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
