@@ -1,0 +1,37 @@
+{
+ "steps": [
+  {
+   "note": "Trent Water told, player answers Yes"
+  },
+  {
+   "set": {
+    "trent_water_raised": true,
+    "trent_water_notified": true,
+    "nis_notified": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": [
+    "Yes. Water supply"
+   ]
+  },
+  {
+   "said": [
+    "You let Tom warn Trent Water straight away",
+    "Telling them is still right",
+    "duty of care, not a NIS duty"
+   ]
+  },
+  {
+   "notSaid": [
+    "Telling them was still right",
+    "still don't know"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

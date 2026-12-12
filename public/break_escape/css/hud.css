@@ -16,6 +16,7 @@
 #npc-speech-container,
 .phone-access-button,
 #notification-container,
+#clue-popup-layer,
 .npc-interaction-prompt,
 .tutorial-prompt-modal,
 .tutorial-panel,
@@ -563,8 +564,37 @@ html .game-display-dialog {
     pointer-events: none;
 }
 
+/* The timer is centred, and the objectives panel (folded: its right edge is --hud-pill-right,
+   defined with the pill in objectives.css) sits at the top left, so a long label (sis02's NIS
+   notice line) ran its left end under the panel. Wide screens cap the width at what is left
+   between the two pill-wide margins (2 x (pill right + 12px gap)) so the box stays right of the
+   panel and the label wraps. 900 to 1100px wide has no room left of centre, so the timer is
+   pinned to the right of the pill on the same row. Phones have the pill, music and menu buttons
+   across the top, so the timer sits under that row. max-content lets the fixed box grow to its
+   cap (otherwise it shrinks to half the viewport and the clock wraps). The lane layout
+   (hud-lanes.js TOP_BAR) measures the timer, so toasts follow it down. */
+#scenario-timer-display {
+    box-sizing: border-box;
+    width: max-content;
+    max-width: max(260px, calc(100vw / var(--hud-zoom, 1) - 2 * (var(--hud-pill-right, 416px) + 12px)));
+}
+@media (min-width: 900px) and (max-width: 1100px) and (min-height: 501px) {
+    #scenario-timer-display {
+        left: calc(var(--hud-pill-right, 416px) + 16px);
+        transform: none;
+    }
+}
+@media (max-width: 899.98px), (max-height: 500px) {
+    #scenario-timer-display {
+        top: 92px;
+        max-width: calc(100vw / var(--hud-zoom, 1) - 24px);
+    }
+}
+
 .scenario-timer-label {
     font-size: 9px;
+    text-align: center;
+    line-height: 12px;
     color: #ffffff;
     text-transform: uppercase;
     letter-spacing: 1px;
@@ -813,3 +843,98 @@ html .game-display-dialog {
 #scenario-timer-display .scenario-timer-row2.scenario-timer--red .scenario-timer-clock {
     color: #ff0000;
 }
+
+/* The clue achievement popup (ui/clue-popup.js): the square 9-slice skin, pixel fonts, no radius, whole-pixel steps. */
+#clue-popup-layer {
+    /* The HUD lanes (ui/hud-lanes.js) place this layer as the notify lane's first member; these are the spot without them */
+    position: fixed;
+    top: 72px;
+    right: 12px;
+    z-index: 2001;
+    width: min(340px, calc(100vw - 24px));
+    pointer-events: none;
+    image-rendering: pixelated;
+}
+.clue-popup-card {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 40px 4px 4px;
+    background: #14141f;
+    border: var(--ui-square-px, 8px) solid transparent;
+    border-image-source: var(--ui-square-image);
+    border-image-slice: var(--ui-square-slice, 4) fill;
+    border-image-width: var(--ui-square-px, 8px);
+    border-image-repeat: stretch;
+    color: #e8f0e8;
+    width: min(340px, 100%);
+    margin-left: auto;
+    pointer-events: none;
+    animation: clue-popup-in 240ms steps(6, end) backwards;
+}
+.clue-popup-card.clue-popup-fly { animation: none; }
+.clue-popup-card.clue-popup-fade { opacity: 0; transition: opacity 400ms steps(4, end); }
+@keyframes clue-popup-in {
+    from { transform: translateX(120%); }
+    to { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .clue-popup-card { animation: none; }
+}
+.clue-popup-frame {
+    flex: none;
+    display: block;
+    width: 64px;
+    height: 64px;
+    border: 2px solid #5fcf69;
+    background: #000;
+    overflow: hidden;
+}
+.clue-popup-head {
+    display: block;
+    width: 32px;
+    height: 32px;
+    transform: scale(2);
+    transform-origin: 0 0;
+    image-rendering: pixelated;
+    background-repeat: no-repeat;
+}
+.clue-popup-text { min-width: 0; flex: 1; }
+.clue-popup-kind {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    line-height: 12px;
+    color: #5fcf69;
+}
+.clue-popup-title {
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+    line-height: 20px;
+    margin: 3px 0;
+    overflow-wrap: anywhere;
+}
+.clue-popup-count {
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    line-height: 18px;
+    color: #9fb0a0;
+}
+.clue-popup-pips { display: flex; gap: 2px; margin-top: 3px; }
+.clue-popup-pip {
+    width: 10px;
+    height: 10px;
+    box-sizing: border-box;
+    border: 2px solid #5fcf69;
+    background: transparent;
+    border-radius: 0;
+    transition: background-color 1ms steps(1, end);
+}
+.clue-popup-pip.on { background: #5fcf69; }
+/* The X is the shared pixel X (.minigame-close-button, minigames-framework.css) set in the card's corner */
+.clue-popup-card > .clue-popup-x { position: absolute; top: 2px; right: 2px; pointer-events: auto; z-index: 1; }
+/* No spill: the shared X's 14px hit-area band would take taps meant for what sits beside this card */
+.clue-popup-card > .clue-popup-x::after { inset: 0; }
+#hud-casebook-button.clue-pulse,
+#inventory-container.clue-pulse { outline: 2px solid #5fcf69; outline-offset: 2px; }

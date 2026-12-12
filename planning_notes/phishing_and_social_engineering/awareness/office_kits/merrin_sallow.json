@@ -858,7 +858,7 @@
           "requiresItemHintVariants": [
             {
               "condition": "globalVars.kit_ca14_moved === true",
-              "value": "Lorna's PC. The team photo is live on the studio page, the project board readable behind them."
+              "value": "Lorna's PC. The team photo is live on the studio page, the project board on the wall behind them."
             },
             {
               "condition": "globalVars.kit_ca14_photo_choice === 'crop'",
@@ -866,11 +866,11 @@
             },
             {
               "condition": "globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === 'asked' && !globalVars.kit_ca14_done",
-              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its handover date. Lorna is waiting to hear whether she can post it."
+              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board is on the wall behind them. Lorna is waiting to hear whether she can post it."
             },
             {
               "condition": "globalVars.kit_ca14_out === true",
-              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its handover date."
+              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board is on the wall behind them."
             }
           ],
           "position": {
@@ -976,6 +976,20 @@
           "setGlobal": {
             "kit_ca14_seen": true
           }
+        },
+        {
+          "_kitKey": "defend_done_unlock_debrief_aim",
+          "eventPattern": "global_variable_changed:episode_e14_social_media_defend_complete",
+          "condition": "value === true",
+          "onceOnly": true,
+          "unlockAim": "debrief_aim"
+        },
+        {
+          "_kitKey": "state_debrief_complete_go_through_debrief",
+          "eventPattern": "global_variable_changed:episode_e14_social_media_state",
+          "condition": "data.value.done.includes('debrief')",
+          "onceOnly": true,
+          "completeTask": "go_through_debrief"
         }
       ],
       "staff": {

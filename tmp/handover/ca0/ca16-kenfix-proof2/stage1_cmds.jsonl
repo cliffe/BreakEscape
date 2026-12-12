@@ -1,0 +1,84 @@
+{"cmd": "bootstrap", "tutorial": "decline", "resume": "resume"}
+{"cmd": "screenshot", "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/tmp/handover/ca0/ca16-kenfix-proof2/r1_01_start.png"}
+{"cmd": "brief"}
+{"cmd": "interact", "id": "training_kiosk"}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Start"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Make the choices"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Let him use your login"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "eval", "fn": "() => [...document.querySelectorAll(\"[class*=epr] *\")].filter(e=>e.children.length==0 && /login while|service desk to get/.test(e.textContent)).map(e=>e.tagName+\".\"+e.className+\" parent:\"+e.parentElement.tagName+\".\"+e.parentElement.className+\" role=\"+e.parentElement.getAttribute(\"role\"))"}
+{"cmd": "eval", "fn": "() => { const rx=new RegExp('login while you sit','i'); const l=[...document.querySelectorAll('label, [role=option], [role=radio], .epr-sbx-option')].find(e=>rx.test(e.textContent)&&e.offsetParent!==null); if(!l) return 'none'; l.click(); return 'clicked: '+l.textContent.trim().slice(0,60); }"}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Next choice"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "eval", "fn": "() => { const rx=new RegExp('takes it to security','i'); const l=[...document.querySelectorAll('label, [role=option], [role=radio], .epr-sbx-option')].find(e=>rx.test(e.textContent)&&e.offsetParent!==null); if(!l) return 'none'; l.click(); return 'clicked: '+l.textContent.trim().slice(0,60); }"}
+{"cmd": "mg", "action": "clickText", "args": ["Next choice"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "eval", "fn": "() => { const rx=new RegExp('Reply to find','i'); const l=[...document.querySelectorAll('label, [role=option], [role=radio], .epr-sbx-option')].find(e=>rx.test(e.textContent)&&e.offsetParent!==null); if(!l) return 'none'; l.click(); return 'clicked: '+l.textContent.trim().slice(0,60); }"}
+{"cmd": "mg", "action": "clickText", "args": ["Next choice"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "eval", "fn": "() => { const rx=new RegExp('Check with his manager','i'); const l=[...document.querySelectorAll('label, [role=option], [role=radio], .epr-sbx-option')].find(e=>rx.test(e.textContent)&&e.offsetParent!==null); if(!l) return 'none'; l.click(); return 'clicked: '+l.textContent.trim().slice(0,60); }"}
+{"cmd": "mg", "action": "clickText", "args": ["Next choice"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "eval", "fn": "() => { const rx=new RegExp('Ask her straight','i'); const l=[...document.querySelectorAll('label, [role=option], [role=radio], .epr-sbx-option')].find(e=>rx.test(e.textContent)&&e.offsetParent!==null); if(!l) return 'none'; l.click(); return 'clicked: '+l.textContent.trim().slice(0,60); }"}
+{"cmd": "mg", "action": "clickText", "args": ["See where they led"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Be Ross for a minute"]}
+{"cmd": "brief"}
+{"cmd": "interact", "id": "door:training_room->open_plan"}
+{"cmd": "room"}
+{"cmd": "enter", "room": "open_plan"}
+{"cmd": "room"}
+{"cmd": "screenshot", "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/tmp/handover/ca0/ca16-kenfix-proof2/r1_02_openplan.png"}
+{"cmd": "interact", "id": "ca16_ross_mug"}
+{"cmd": "brief"}
+{"cmd": "interact", "id": "ca16_ross_photo"}
+{"cmd": "interact", "id": "ca16_ross_usb"}
+{"cmd": "interact", "id": "ca16_ross_pass"}
+{"cmd": "interact", "id": "ca16_ross_notes"}
+{"cmd": "inventory"}
+{"cmd": "openInventoryItem", "item": "Ross's mug"}
+{"cmd": "screenshot", "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/tmp/handover/ca0/ca16-kenfix-proof2/r1_03_mug_menu.png"}
+{"cmd": "mg", "action": "clickText", "args": ["Put in Ross's box"]}
+{"cmd": "brief"}
+{"cmd": "pressKey", "key": "Escape"}
+{"cmd": "inventoryAct", "item": "Ross's mug", "entry": "Ross's box"}
+{"cmd": "inventoryAct", "item": "Photo", "entry": "Ross's box"}
+{"cmd": "inventoryAct", "item": "USB stick", "entry": "Ross's box"}
+{"cmd": "inventoryAct", "item": "Ross's pass", "entry": "IT and security"}
+{"cmd": "inventoryAct", "item": "Handover notes", "entry": "handover folder"}
+{"cmd": "brief"}
+{"cmd": "enter", "room": "training_room"}
+{"cmd": "interact", "id": "training_kiosk"}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["done at the desk"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Continue"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Take the seat"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "screenshot", "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/tmp/handover/ca0/ca16-kenfix-proof2/r1_04_seat1.png"}
+{"cmd": "mg", "action": "clickText", "args": ["Send to all eight"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "eval", "fn": "() => [...document.querySelectorAll(\".minigame-container *, .epr-root *\")].filter(e=>/^Number 5$/.test(e.textContent.trim())).slice(0,3).map(e=>e.tagName+\".\"+e.className+\" role=\"+e.getAttribute(\"role\"))"}
+{"cmd": "eval", "fn": "() => { const s=[...document.querySelectorAll(\".rb-chip-num\")].find(e=>e.textContent.trim()==\"Number 5\"); let p=s; const r=[]; while(p&&r.length<4){r.push(p.tagName+\".\"+p.className+\" role=\"+p.getAttribute(\"role\")); p=p.parentElement;} return r; }"}
+{"cmd": "eval", "fn": "() => { const rx=new RegExp('Number 5','i'); const l=[...document.querySelectorAll('label, [role=option], [role=radio], .epr-sbx-option')].find(e=>rx.test(e.textContent)&&e.offsetParent!==null); if(!l) return 'none'; l.click(); return 'clicked: '+l.textContent.trim().slice(0,60); }"}
+{"cmd": "eval", "fn": "() => { const rx=new RegExp('Lend me your login','i'); const l=[...document.querySelectorAll('label, [role=option], [role=radio], .epr-sbx-option')].find(e=>rx.test(e.textContent)&&e.offsetParent!==null); if(!l) return 'none'; l.click(); return 'clicked: '+l.textContent.trim().slice(0,60); }"}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Send message"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "eval", "fn": "() => { const rx=new RegExp('Number 7','i'); const l=[...document.querySelectorAll('label, [role=option], [role=radio], .epr-sbx-option')].find(e=>rx.test(e.textContent)&&e.offsetParent!==null); if(!l) return 'none'; l.click(); return 'clicked: '+l.textContent.trim().slice(0,60); }"}
+{"cmd": "eval", "fn": "() => { const rx=new RegExp('Just tap Approve','i'); const l=[...document.querySelectorAll('label, [role=option], [role=radio], .epr-sbx-option')].find(e=>rx.test(e.textContent)&&e.offsetParent!==null); if(!l) return 'none'; l.click(); return 'clicked: '+l.textContent.trim().slice(0,60); }"}
+{"cmd": "mg", "action": "clickText", "args": ["Send message"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["See what happened"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Next"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Finish"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Go out to the office"]}
