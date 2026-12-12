@@ -1412,6 +1412,32 @@ export function installDeductionRuntime({
             }
         })();
     }
+    /**
+     * One deduction/quest (personal quests, S4). Same shape as doFavour but keyed by the quest map: the
+     * server checks the steps, earns the cells and, for the guilty only, answers with the reveal effects.
+     * Resolves { ok, error? }; an `error` string is the server's refusal ('steps', 'item not held', 'cap', ...).
+     */
+    const questRunning = new Set();
+    function doQuest(s) {
+        if (!installed || !s || questRunning.has(s)) return Promise.resolve({ ok: false, error: 'busy' });
+        questRunning.add(s);
+        return (async () => {
+            try {
+                const { answer, error } = await queued('quest', { suspect: s });
+                if (error || !answer) {
+                    const code = error && isObj(error.body) && typeof error.body.error === 'string' ? error.body.error : 'request';
+                    if (code === 'request') warn(S.reachFailed);
+                    return { ok: false, error: code };
+                }
+                const granted = grantFavourFacts(s, answer.facts);
+                await whenFree();
+                if (installed) await runEffects(answer.effects);
+                return { ok: true, granted };
+            } finally {
+                questRunning.delete(s);
+            }
+        })();
+    }
     /** Re-removal: a pickup of a done favour's item (a restore after a lost flush, or a later pickup). */
     function onPickup(data) {
         const itemId = data && data.itemId;
@@ -1518,6 +1544,7 @@ export function installDeductionRuntime({
         reconcileKOs,
         tamper,
         doFavour,
+        doQuest,
         grantFact,
         setMark,
         markSeen,

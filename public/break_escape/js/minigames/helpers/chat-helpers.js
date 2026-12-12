@@ -805,6 +805,21 @@ export async function processGameActionTags(tags, ui, options = {}) {
                     }
                     break;
 
+                case 'quest': {
+                    // #quest[:<suspect>]: awaited, so the next line sees the server's pq_<s>_handed / pq_<s>_revealed.
+                    // The server answers the same shape for both roles until the reveal; a refusal sets nothing.
+                    const questNpcId = param || options.npcId || window.currentConversationNPCId;
+                    if (!questNpcId || typeof window.deductionRuntime?.doQuest !== 'function') {
+                        result.message = '⚠️ quest tag ignored: no suspect or no deduction board in this mission';
+                        console.warn(result.message);
+                    } else {
+                        const r = await window.deductionRuntime.doQuest(questNpcId);
+                        result.success = !!r?.ok;
+                        result.message = r?.ok ? `📜 Quest handed in for ${questNpcId}` : `📜 Quest not handed in (${r?.error || 'refused'})`;
+                    }
+                    break;
+                }
+
                 case 'deduction_favour':
                     // #deduction_favour[:<suspect>]: not awaited; the bare form names the conversation's NPC
                     if (typeof window.deductionRuntime?.doFavour !== 'function') {
@@ -942,9 +957,9 @@ export function pushSetGlobalsToStory(tags, story) {
     }
 }
 
-/** True for a #verdict:<kind>[:<suspect>] tag (the tags the ink's next line reads the answer of). */
+/** True for a #verdict:<kind>[:<suspect>] or #quest:<suspect> tag (the tags the ink's next line reads the answer of). */
 export function isVerdictTag(tag) {
-    return /^\s*verdict\s*:/i.test(String(tag));
+    return /^\s*(verdict|quest)\s*:/i.test(String(tag));
 }
 
 /**
