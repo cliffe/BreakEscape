@@ -6089,6 +6089,18 @@
     "ep_host"
    ]
   },
+  "test_pq_clue_popup": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ded_b_haddad",
+    "ded_b_lindqvist",
+    "ded_b_morgan",
+    "ded_b_okoro",
+    "ded_b_security_manager",
+    "ded_b_tomas"
+   ]
+  },
   "test_pq_deal": {
    "fightDifficulty": "story",
    "hostile": {},

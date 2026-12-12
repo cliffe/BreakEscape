@@ -145,6 +145,8 @@ test('a mark is accepted near the first flat reading, with a gentle retry too ea
     for (const c of ['23:11:00', '23:12:06', '23:12:07', '23:20:00', '23:22:00']) {
         assert.ok(H.judgeMark(at(c), anomaly).ok, `${c} accepted`);
     }
+    assert.equal(H.judgeMark(at('23:16:00'), anomaly).snapTs, anomaly.firstInjected.ts, 'an accepted mark snaps to the first false reading');
+    assert.match(H.judgeMark(at('23:16:00'), anomaly).message, /^Marked 23:12:07 \(moved from 23:16:00/);
     const late = H.judgeMark(at('23:23:00'), anomaly);
     assert.equal(late.kind, 'late');
     assert.match(late.message, /Find where it starts/);

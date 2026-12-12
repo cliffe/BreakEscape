@@ -189,8 +189,8 @@ function runtimeCall(fn, type) {
  *
  * Supported action types:
  *   set_global     { key, value, syncSoon? } — patches gameState.globalVariables and fires
- *                                      global_variable_changed:<key>; syncSoon: true also asks
- *                                      stateSync.requestSoon()
+ *                                      global_variable_changed:<key>; a changed value asks for a
+ *                                      soon sync; syncSoon: true does so for a same-value re-set too
  *   grant_fact     { fact }          — grants an intel fact once (note, readiness) and
  *                                      toasts "Noted: <fact label>" (00 S15)
  *   emit_event     { event_name }    — fires a raw eventDispatcher event
@@ -282,6 +282,10 @@ function clueToastOptions(factId) {
         return icon ? { icon } : {};
     } catch (e) { return {}; }
 }
+/** True when the clue popup (ui/clue-popup.js, a case that opts in with `cluePopup: true`) shows this clue, so no "Noted" toast does. */
+function popupCovers(factId) {
+    try { return window.deductionRuntime?.cluePopupCovers?.(factId) === true; } catch (e) { return false; }
+}
 const CLUE_ALREADY_HELD = 'Noted: already in your case file.';
 // The same words as conditional-text.js ROUTE_HELD_TEXT (not imported: test stubs of that module carry no such export)
 const ROUTE_HELD_FALLBACK = "Nothing here you don't already have.";
@@ -325,8 +329,8 @@ export function applyActions(actions, options = {}) {
                     // left as before (openChat: false).
                     writeGlobal(action.key, action.value, { emitAlways: true, openChat: false });
                     console.log(`[applyActions] set_global ${action.key} =`, action.value);
-                    // syncSoon (opt-in): ask for a sync soon, so the server holds the value before the
-                    // next step reads it (the periodic sync would take up to 30 s). No state is added.
+                    // syncSoon (opt-in) is now redundant for a changed value (writeGlobal asks for a soon sync);
+                    // kept for a same-value re-set, so the server still holds it before the next step reads it.
                     if (action.syncSoon === true) {
                         try { window.stateSync?.requestSoon?.(); } catch (e) { /* the periodic sync saves it */ }
                     }
@@ -347,9 +351,11 @@ export function applyActions(actions, options = {}) {
                     if (granted.granted && options?.batch) {
                         options.batch.add(granted); // a claimed cell inside a grant_facts batch (R2-1)
                     } else if (granted.granted) {
+                        if (!popupCovers(granted.id)) {
                         // Title "Noted", body the fact label: the toast reads "Noted: <label>"
                         // once, not doubled (P1-T T5).
                         window.gameAlert?.(granted.label, 'info', 'Noted', 4000, clueToastOptions(granted.id));
+                        }
                         // If this fact just made a target ready, point the player at the
                         // place to act on it (P1-T T8): the target's channel, or the
                         // scenario's intelBoard.readyToast.
@@ -614,6 +620,12 @@ export function applyActions(actions, options = {}) {
                 for (const rid of roomIds) {
                     const objs = window.rooms?.[rid]?.objects;
                     const sp = objs?.[wantedId];
+                    // A room that is loaded here and holds no such sprite has nothing to take back:
+                    // the item was never dropped there, or was picked up (the pickup already told the
+                    // server). Posting a remove for it was a 422 "not found" (ca16: the printout list
+                    // named open_plan and training_room, and only one held it). An unloaded room cannot
+                    // be told apart, so it still goes to the server.
+                    if (window.rooms?.[rid] && !sp) continue;
                     const takeBack = () => {
                         const cur = window.rooms?.[rid]?.objects;
                         const here = cur?.[wantedId];
@@ -806,12 +818,12 @@ export function applyActions(actions, options = {}) {
                     },
                     add(granted) {
                         if (this.shown) { // a claim that settled after the flush limit: its own toast
-                            if (granted?.label) window.gameAlert?.(granted.label, 'info', 'Noted', 4000, clueToastOptions(granted.id));
+                            if (granted?.label && !popupCovers(granted.id)) window.gameAlert?.(granted.label, 'info', 'Noted', 4000, clueToastOptions(granted.id));
                             const late = granted?.readiness?.newlyReady || [];
                             if (late.length) window.gameAlert?.(readyToastText(late), 'success', readyToastTitle(), 6000);
                             return;
                         }
-                        this.count++;
+                        if (!popupCovers(granted?.id)) this.count++;
                         for (const t of granted?.readiness?.newlyReady || []) if (!this.ready.includes(t)) this.ready.push(t);
                     },
                 };

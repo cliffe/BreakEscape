@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "defer, skip the Triton lines"
+  },
+  {
+   "talk": "priya",
+   "knot": "patch_review",
+   "picks": [
+    "Defer",
+    "Understood. What about the notifications"
+   ]
+  },
+  {
+   "said": [
+    "Defensible, if the controls are real",
+    "[choice] Understood. What about the notifications?",
+    "NIS notification hasn't gone yet"
+   ]
+  },
+  {
+   "notSaid": [
+    "Triton, in 2017"
+   ]
+  },
+  {
+   "expect": {
+    "patch_decision": "deferral"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -562,6 +562,10 @@ Meltdown. Passed up and confirmed.
 #speaker:agent_0x99
 {not (flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted):
     Not yet. Put the rest of the flags through the relay and he's on straight after.
+- else:
+    {not generator_hall_reached or not found_mole_evidence:
+        All four flags are in. The plant's still got things worth bagging, south of the server hall. Once he's on, the night's over.
+    }
 }
 -> bring_choices
 

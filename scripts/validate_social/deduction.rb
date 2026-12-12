@@ -454,6 +454,7 @@ module ValidateSocial
         issues << err("DL1: deduction 'boardView' must be \"icons\" or \"text\"")
       end
       issues << err("DL1: deduction 'countTip' must be true or false") if ded.key?('countTip') && ![true, false].include?(ded['countTip'])
+      issues << err("DL1: deduction 'cluePopup' must be true or false") if ded.key?('cluePopup') && ![true, false].include?(ded['cluePopup'])
       issues << err("DL1: deduction 'title' must be a non-empty string") if ded.key?('title') && !text?(ded['title'])
       if ded.key?('verdictNoun')
         vn = ded['verdictNoun'].is_a?(Hash) ? ded['verdictNoun'] : {}

@@ -665,6 +665,18 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
 }
 
 /**
+ * Wrong ticks, kept out of the per-skill rows (which count only messages that carry the skill).
+ * One entry per message that had a tick it does not carry: { id, genuine, flags }, in message order.
+ * `genuine` is true on a real item (the tick was a false alarm), false on a phish (a tick that is
+ * not one of its tells). Unanswered items and items with no wrong tick are left out.
+ */
+export function wrongTickEntries(perMessage) {
+    return (Array.isArray(perMessage) ? perMessage : [])
+        .filter((m) => m && m.answered !== false && Array.isArray(m.falseClaims) && m.falseClaims.length)
+        .map((m) => ({ id: m.id, genuine: !m.isPhish, flags: [...m.falseClaims] }));
+}
+
+/**
  * The phish the learner trusted, for the result line a set opts into with `missedPhishLine`
  * (lab R20 F20-1). `perMessage` is scoreTriage()'s list or the result's `answers`; `titleOf` names a message. Pure.
  *   missedPhishText(perMessage, messages, titleOf) -> '' | "You trusted these phish: 'A' and 'B'."
