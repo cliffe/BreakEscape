@@ -113,6 +113,8 @@ module BreakEscape
         return { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells),
                                       effects: deduction_effects_for(token) } }
       end
+      return deduction_quest_refusal('finale') if deduction_finale?
+      return deduction_quest_refusal('accused') if deduction_accusations.key?(s) # an accusation closes the quest, for either role
       return deduction_quest_refusal('case closed') if rec['closed'] == true
       return deduction_quest_refusal('not offered') unless deduction_favour_offered?(s, quest)
       return deduction_quest_refusal('steps') unless deduction_quest_steps(s).all?

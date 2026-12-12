@@ -2106,11 +2106,25 @@
               "cells": {"type": "object", "x-free-data": true, "description": "Step index (\"0\", \"1\") -> the slots that step reaches. The dealer derives R3 from it (a member's steps reach exactly their quest-only pair)."},
               "reward": {"$ref": "#/definitions/socialDeductionActions"},
               "onReveal": {"$ref": "#/definitions/socialDeductionActions"},
+              "onBeaten": {"$ref": "#/definitions/socialDeductionActions", "description": "Slice 5: the list the server runs when the member was accused and knocked out and was a cultist (a `beat_<member>` tide source, never client-visible)."},
+              "onWronged": {"$ref": "#/definitions/socialDeductionActions", "description": "Slice 5: the list the server runs when the member was accused and knocked out and was innocent (a `wronged_<member>` source and the tool lost)."},
               "countsToGate": {"type": "boolean", "description": "A member hand-in that counts towards the seal (innocent members only). Staff leave it false."}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false
           }
+        },
+        "accusation": {
+          "type": "object",
+          "description": "Personal quests slice 5, server-side only (never in the public view). Accusation by fight for a `quests` case: wrongKoTriggersFinale is the owner's open call Q3 (default false: one wrong KO does not end the evening); minFightMs is the wait between the fight-start record and a settle; onLost the list a lost fight runs; finaleRoom the room go below unlocks.",
+          "properties": {
+            "wrongKoTriggersFinale": {"type": "boolean"},
+            "minFightMs": {"type": "integer", "minimum": 0},
+            "onLost": {"$ref": "#/definitions/socialDeductionActions"},
+            "finaleRoom": {"type": "string", "minLength": 1}
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
         },
         "tamperText": {"type": "string"},
         "nudge": {"oneOf": [{"type": "boolean"}, {"type": "string", "enum": ["summary", "afterTip", "afterFull"]}], "description": "true: a per-card nudge (opt-in, text view only); false: none; \"summary\": one nameless line counting unmarked suspects you could settle. Absent means \"summary\". Icon board: \"summary\" shows the ready chip from the start, \"afterTip\" once the count tip has been shown, \"afterFull\" on the first row-full pulse; the text view treats \"afterTip\" and \"afterFull\" like false"},

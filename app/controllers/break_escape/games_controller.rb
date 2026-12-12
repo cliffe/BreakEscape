@@ -122,7 +122,7 @@ module BreakEscape
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                           :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :se_lure_send, :dispense,
                                           :deduction_fact, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
-                                          :deduction_finish, :log_read]
+                                          :deduction_finish, :deduction_accuse, :deduction_settle, :deduction_go_below, :log_read]
 
     # GET /games/new?mission_id=:id
     # Show VM set selection page for VM-required missions
@@ -2246,6 +2246,24 @@ module BreakEscape
     # POST /games/:id/deduction/quest { suspect } (personal quests S4): the hand-in of a `quests` case
     def deduction_quest
       deduction_answer(:do_deduction_quest!, %w[suspect])
+    end
+
+    # POST /games/:id/deduction/accuse { suspect } (personal quests S5): the fight-start record. The answer is
+    # `{ ok: true }` for every member in every deal, so it is rendered as it is, with no server writes added.
+    def deduction_accuse
+      authorize @game, :show? if defined?(Pundit)
+      result = @game.do_deduction_accuse!(request.request_parameters.slice('suspect'))
+      render json: result[:body], status: result[:status]
+    end
+
+    # POST /games/:id/deduction/settle { suspect, lost? } (personal quests S5): the fight's outcome
+    def deduction_settle
+      deduction_answer(:do_deduction_settle!, %w[suspect lost])
+    end
+
+    # POST /games/:id/deduction/go_below (personal quests S5): the one-way finale stamp
+    def deduction_go_below
+      deduction_answer(:do_deduction_go_below!, [])
     end
 
     # POST /games/:id/deduction/finish { endingConfirmed } (P10-S3, deduction plan §5.14 "Finish"): every
