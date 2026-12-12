@@ -246,6 +246,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         this.root = h('div', { class: 'ob-root', tabindex: '-1' },
             h('header', { class: 'ob-head' }, title, buttons), routeInfo, banner, address, this.strip, this.main, this.live, hint);
         this.gameContainer.appendChild(this.root);
+        if (routeInfo) this.params.routeInfoBind?.(this.gameContainer);
     }
 
     _renderStrip() {
@@ -1154,6 +1155,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     }
 
     cleanup() {
+        this.gameContainer?.__routeInfoOff?.(); // J3 R1 M2: end the live route-line watch
         if (this._postedHandler) {
             (typeof window !== 'undefined' ? window.eventDispatcher : null)?.off?.('npc_posted:*', this._postedHandler);
             this._postedHandler = null;
