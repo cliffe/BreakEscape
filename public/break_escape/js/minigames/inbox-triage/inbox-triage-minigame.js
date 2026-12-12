@@ -2065,7 +2065,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                     p.appendChild(ul);
                     // Wrong ticks sit apart from the skill rows above: those count only messages
                     // that carry the skill, so a tick on a genuine message never reads as a miss.
-                    const wrong = wrongTickEntries(result.answers);
+                    const wrong = wrongTickEntries(this.messages.map((m) => this._scoreOne(m)));
                     if (wrong.length) {
                         const wl = el('ul', 'tri-wrong-ticks');
                         wl.setAttribute('aria-label', 'Ticks that did not apply');
