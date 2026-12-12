@@ -1954,6 +1954,39 @@
                 "speed": 70,
                 "stopOnArrival": true
               }
+            },
+            {
+              "_comment": "C1 (owner, 12 Dec): world reactions to the reception choices, from a non-kit colleague so the office-kit bark cap and gating on the kit NPCs stay untouched. One door line fires per run (the three are mutually exclusive). whenPerceivable holds each until the player can see Jun.",
+              "eventPattern": "global_variable_changed:kit_ca12_door_choice",
+              "condition": "value === 'reception' && globalVars.kit_ca12_out === true && globalVars.kit_quiet === true",
+              "onceOnly": true,
+              "whenPerceivable": true,
+              "delayMs": 1500,
+              "bark": "Nice one. Reception can sign her in properly."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca12_door_choice",
+              "condition": "value === 'letin' && globalVars.kit_ca12_out === true && globalVars.kit_quiet === true",
+              "onceOnly": true,
+              "whenPerceivable": true,
+              "delayMs": 1500,
+              "bark": "Hang on, did anyone badge her in? I didn't catch a name."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca12_door_choice",
+              "condition": "value === 'silent' && globalVars.kit_ca12_out === true && globalVars.kit_quiet === true",
+              "onceOnly": true,
+              "whenPerceivable": true,
+              "delayMs": 1500,
+              "bark": "Nobody checked she was on the list. Nobody even asked."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca12_screen_choice",
+              "condition": "value === 'mention' && globalVars.kit_ca12_out === true && globalVars.kit_quiet === true",
+              "onceOnly": true,
+              "whenPerceivable": true,
+              "delayMs": 1500,
+              "bark": "Thandiwe's forever leaving that unlocked. Glad someone said."
             }
           ]
         },
