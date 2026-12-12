@@ -69,12 +69,11 @@ Julian Sallow: Relief watch, Agent. We've the duty desk for the night: the doors
 + { julian_asked_watch and not julian_asked_rules } [Is there anything the watch wants from me?]
     ~ julian_asked_rules = true
     Julian Sallow: Carry your ID where it can be seen. Every classified system wants re-authentication tonight, so don't take it personally when a reader asks twice.
-    Julian Sallow: Most people read a notice once, at the door. Tonight it's worth a second look.
     -> julian_back
 + { not julian_asked_nights } [How long have you done nights?]
     ~ julian_asked_nights = true
-    Julian Sallow: Long enough to know a quiet floor isn't a calm one.
-    Julian Sallow: Quiet is everyone listening for the door. Give me the printers, any night.
+    Julian Sallow: Long enough. Tonight's the quietest floor I've seen, and I don't like it.
+    Julian Sallow: Give me the printers, any night.
     -> julian_back
 + [I'll leave you to it.]
     Julian Sallow: Go well. The log will note it, I'm afraid.
@@ -149,5 +148,5 @@ Julian Sallow: All right. Lock it when I leave it.
 === ex_the_suite ===
 Julian Sallow: They've taken someone down to the suite.
 Agnieszka Duda: No name goes in till the Director says.
-Julian Sallow: Good. Neither am I.
+Julian Sallow: Good. I won't be saying one either.
 -> DONE

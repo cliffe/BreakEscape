@@ -34,6 +34,7 @@ VAR server_room_entered = false
 
 VAR first_call = true
 VAR all_flags_submitted = false
+VAR suite_code_found = false // Synced scenario global: the suite code has been read (M8-7)
 VAR fate_decided = false
 VAR netherton_ko = false
 // PASS 4 (fixes 1 and 2): the Director's card is cloned, after the interviews.
@@ -74,7 +75,7 @@ VAR nightshade_hostile = false
 -> hub
 
 === first_call_text ===
-Line's open. Same as Portland, except this time the target has a SAFETYNET lanyard and {mole_identified:a name I know|a name I probably know}.
+Line's open. Same as Portland, except this time the target wears a SAFETYNET lanyard, and I know all three names.
 So I'm going to be very professional tonight. Bear with me.
 -> hub
 
@@ -114,7 +115,7 @@ So I'm going to be very professional tonight. Bear with me.
 + { not mole_identified and not audit_closed } [What does the Director need from me?]
     {
     - (netherton_ko or netherton_hostile) and not found_badge_audit:
-        {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to. Doors before faces. The archives keep the door audits.
+        {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to. Read the door log, not the faces. The door audits are in the Security Archives.
     // PASS 5 (alignment C3, K2): the KO reading needs a clock source too.
     - (netherton_ko or netherton_hostile) and not (found_timeline or found_access_logs_hint or found_access_logs):
         You've got the door. Now the clock: when was the plan opened? Somebody in this building wrote it down.
@@ -122,7 +123,7 @@ So I'm going to be very professional tonight. Bear with me.
         {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to.
         Tell me you can name the leak, and I'll ask you what he would.
     - not found_badge_audit:
-        A name he can stand behind, and you haven't got one yet. Doors before faces. The archives keep the door audits.
+        A name he can stand behind, and you haven't got one yet. Read the door log, not the faces. The door audits are in the Security Archives.
     - not (found_timeline or found_access_logs_hint or found_access_logs):
         You've got the door. Now you need the clock: when was the plan opened? Somebody in this building wrote it down.
     // Design C1 (D1): both lab-door men down or hostile skips the confirmation, as in his audit_case.
@@ -140,21 +141,18 @@ So I'm going to be very professional tonight. Bear with me.
     He has. He'll put the name to it himself once the box gives him its logs. Get root.
     And he's asking questions on the floor now, so don't expect anyone to stay surprised.
     -> hub
-// PASS 3 (P4, R2-m3, R3-m12): the suite is a keypad. Before flag 4 HaX
-// points at the safe without spelling out how it opens; after, the full method.
-+ { not mole_identified } [How do I get into the interrogation suite?]
-    Keypad, south of the Crypto Lab. The code's in the Director's safe.
-    How his safe opens is the building's worst-kept secret. Ask ATHENA, or look at what he signs.
-    -> hub
+// PASS 3 (P4, R2-m3, R3-m12): the suite is a keypad. M8-7 (12 Dec): no
+// suite question before the naming (the safe is ATHENA's topic until then);
+// after it, the method, until the code has been read aloud or the chain is in.
 // Phase 4 dialogue C1 (D8-22): retires once the fate is entered.
-+ { mole_identified and not fate_decided } [How do I get into the interrogation suite?]
++ { mole_identified and not fate_decided and not suite_code_found and not all_flags_submitted } [How do I get into the interrogation suite?]
     Keypad, south of the Crypto Lab. The code's in the Director's office safe.
     His safe opens on his service number. He signs it on every personnel printout, and there's one in the ops-floor tray.
     -> hub
 // PASS 3 (P5): the door audit and the lab's single door.
 + { not found_badge_audit } [Where would the door logs be?]
     Security Archives, south of the ops floor. Facilities set the passphrase, and facilities write things down. Try the break room, round the coffee machine.
-    The lab's got one door. Whatever that door saw, it saw everyone.
+    The lab has one door, so its log covers everyone who went in.
     -> hub
 // PASS 5 (puzzle chains C1, F1): the VM ladder shows only the current step.
 // The box topic opens on entering the server room and closes at flag 1 (the
@@ -186,7 +184,7 @@ So I'm going to be very professional tonight. Bear with me.
     -> hub
 + { found_architect_comms and not found_access_logs } [The mail's real. How do I make it stick?]
     You need root. A user shell shows you the drop. Root shows you the logs, and logs put an account at a terminal.
-    Not from their account, it hasn't got any.
+    Their account has no sudo rights.
     The web service you first landed as has a sudo rule begging to be abused. Go back to your foothold and take it.
     -> hub
 // Puzzle chains R1 browser (P1): retires once the player has been inside;
@@ -207,13 +205,11 @@ So I'm going to be very professional tonight. Bear with me.
         His card's on the floor beside him. Or the visitor printer at reception: a badge behind a facilities PIN. Facilities write PINs down.
     // Design C1 (D1): punched and left standing, he won't talk, so no clone.
     - netherton_hostile:
-        He won't let you near him now. The visitor printer at reception, or put him down for his card. Facilities write PINs down.
+        He won't let you near him now. Try the visitor printer at reception. Facilities write PINs down.
     - vector_seen and phantom_seen and nightshade_seen:
-        You've seen all three. Go back to the Director and talk to him.
-        You clone a card by talking to its holder while you carry the cloner. Pick the option about stepping up beside him.
-        Or try the visitor printer at reception.
-        His card isn't the EM4100 you've been reading all year. It's MIFARE Classic with its own keys, so the cloner can't just copy it.
-        Run the darkside attack to crack the keys first, then read it. Half a minute beside him.
+        You've seen all three. Go back to the Director with the cloner on you and stand beside him while you talk.
+        His card is MIFARE Classic with its own keys, not EM4100. Run the Darkside attack to crack the keys, then read it.
+        Or the visitor printer at reception.
     - else:
         See all three suspects, then talk to the Director again.
         You clone a card by talking to its holder while you carry the cloner.
@@ -223,7 +219,7 @@ So I'm going to be very professional tonight. Bear with me.
 // Round 2 (playtest): only while there is a guide on offer and not yet taken.
 + { (recon_guide_offered and not recon_guide_hint_given) or (scanning_guide_offered and not scanning_guide_hint_given) or (vulnanalysis_guide_offered and not vulnanalysis_guide_hint_given) or (cyberchef_guide_offered and not cyberchef_guide_hint_given) or (gitsecrets_guide_offered and not gitsecrets_guide_hint_given) or (privesc_guide_offered and not privesc_guide_hint_given) } [I need a field guide.] -> guides
 + [Nothing right now.]
-    I'm here. Always am.
+    I'm here.
     #exit_conversation
     -> hub
 
