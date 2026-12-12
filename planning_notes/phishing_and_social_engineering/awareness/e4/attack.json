@@ -95,6 +95,7 @@
   },
 
   "osint": {
+    "pinHints": true,
     "profile": "awareness",
     "sites": [
       { "id": "merrinsallow_site", "name": "Merrin & Sallow Architects", "url": "merrinsallow.example", "type": "company-site",

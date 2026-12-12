@@ -566,7 +566,7 @@
         "flipDefenderLineByChoice": {
           "pretext_application": "Fatima opened it. It named the warehouse vacancy she was recruiting for and carried a CV, so it read as one more real applicant and she opened the attachment.",
           "pretext_general": "A speculative note ending 'in case anything suitable comes up' names no role, so it has less pull, yet a quiet CV from a stranger still gets opened on a busy day. Whatever the covering line, the attachment is the part that does the work.",
-          "pretext_second_step": "Your note turned the one hard part into a simple instruction: it told Fatima the CV would look blank until she switched Office's protection off, so when the red bar appeared she did exactly what the message said. A plain instruction to click Enable Content reads as help, not as the warning it is."
+          "pretext_second_step": "Your note turned the one hard part into a simple instruction: it told Fatima the CV would look blank until she switched Office's protection off, so when the red bar appeared the message had already explained it away. A plain instruction to click Enable Content reads as help, not as the warning it is."
         },
         "flipHaulHeading": "What one more step would have handed you",
         "flipNoSend": "Your application didn't go out this time, so there's nothing of yours to show. Next, the same kind of message arrives in a recruitment inbox, and you're the one opening it.",
@@ -603,7 +603,7 @@
         {
           "condition": "globalVars.phish_recruiter_second_step",
           "label": "The step the file needed",
-          "value": "Your note walked Fatima round Office's warning, and a recruiter opening one more CV switched its protection off herself. That single click was all the attachment was waiting for, and your code ran on her machine.",
+          "value": "Your note walked Fatima round Office's warning. A recruiter opens CVs all day, so clearing the block exactly as the message described was the natural next move, and that one step was all the attachment was waiting for: your code ran on her machine.",
           "next": "That machine is where the candidate records sit: names, addresses and licence details for everyone who has applied."
         },
         {
@@ -830,6 +830,7 @@
       "showRedFlagMeter": true
     },
     "osint": {
+      "pinHints": true,
       "profile": "awareness",
       "sites": [
         {
