@@ -5,7 +5,7 @@
  },
  "steps": [
   {
-   "note": "Briefing already done, Nightshade shown the file in m09 (a triple agent): the aside ends with HaX saying he has brought his payment, then the gate console line. 'Then bench the team' gets the stay-together answer."
+   "note": "Briefing already done, Nightshade shown the file in m09 (a triple agent): the aside ends with HaX saying he has brought his payment, then the gate console line. 'Do we know who' gets the bench answer."
   },
   {
    "set": {
@@ -15,12 +15,12 @@
   {
    "talk": "netherton",
    "picks": [
-    "Then bench the team"
+    "Do we know who"
    ]
   },
   {
    "said": [
-    "Bench four agents tonight and WREN knows we know. They stay together.",
+    "if I bench four agents to find out, WREN knows we know.",
     "Nightshade's at the table. He's brought his payment.",
     "Start the gate console on your way past."
    ],

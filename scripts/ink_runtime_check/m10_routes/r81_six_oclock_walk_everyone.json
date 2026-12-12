@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "L3-2: 06:00 walkabout with no cap. Everyone offered can be visited: 'Time for one more' only when one person is left, and Netherton calls the agent over once the hub is empty."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest"
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Quintero",
+    "Go to Imran",
+    "Go to Wendell",
+    "Go to Dr Asante",
+    "Put the phone",
+    "What did it cost"
+   ]
+  },
+  {
+   "said": [
+    "Time for one more.",
+    "Agent. With me."
+   ]
+  }
+ ]
+}

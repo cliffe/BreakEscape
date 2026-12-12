@@ -540,6 +540,8 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
             // Doors/rooms without the field get null, so unlock-system.js keeps the plain
             // "Requires key" line and shipped missions behave exactly as before.
             lockedHint: lockProps.lockedHint ?? connectedRoomData?.lockedHint ?? null,
+            // Opt-in line after a wrong PIN on this door's pad (pin-minigame.js reads it from doorProperties); never a code
+            wrongPinHint: lockProps.wrongPinHint ?? connectedRoomData?.wrongPinHint ?? null,
             requiresSample: lockProps.requiresSample ?? connectedRoomData?.requiresSample ?? null,
             biometricMatchThreshold: lockProps.biometricMatchThreshold ?? connectedRoomData?.biometricMatchThreshold ?? null,
             // Password/PIN pad options (the answer in `requires` is never sent to the client)
