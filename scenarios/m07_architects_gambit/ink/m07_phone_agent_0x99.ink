@@ -188,35 +188,68 @@ HaX here, Agent. I've got your channel and the board.
     -> hub
 }
 + [Fracture. Washington.]
-    #set_global:team_assignment:fracture
-    #set_global:team_assigned:true
-    #complete_task:assign_tactical_team
-    ~ delegation_registered = true
-    ~ team_assigned = true
-    ~ team_assignment = "fracture"
-    Fracture. Passed up and confirmed.
-    -> hub
+    -> confirm_fracture
 + [Trojan Horse. Austin.]
-    #set_global:team_assignment:trojan_horse
-    #set_global:team_assigned:true
-    #complete_task:assign_tactical_team
-    ~ delegation_registered = true
-    ~ team_assigned = true
-    ~ team_assignment = "trojan_horse"
-    Trojan Horse. Passed up and confirmed.
-    -> hub
+    -> confirm_trojan_horse
 + [Meltdown. San Francisco.]
-    #set_global:team_assignment:meltdown
-    #set_global:team_assigned:true
-    #complete_task:assign_tactical_team
-    ~ delegation_registered = true
-    ~ team_assigned = true
-    ~ team_assignment = "meltdown"
-    Meltdown. Passed up and confirmed.
-    -> hub
+    -> confirm_meltdown
 + [Not yet.]
     Quickly. Two operations are waiting on which one you don't pick.
     -> hub
+
+=== confirm_fracture ===
+// Blind playtest m2: final once the aircraft turns, so the stakes come first, in plain words.
+Fracture, Washington. That leaves Trojan Horse and Meltdown with nobody in their way, and the call goes on the record under your name. Send them?
++ [Yes. Send them.]
+    -> commit_fracture
++ [No. Go back.]
+    -> commit_team
+
+=== commit_fracture ===
+#set_global:team_assignment:fracture
+#set_global:team_assigned:true
+#complete_task:assign_tactical_team
+~ delegation_registered = true
+~ team_assigned = true
+~ team_assignment = "fracture"
+Fracture. Passed up and confirmed.
+-> hub
+
+=== confirm_trojan_horse ===
+// Blind playtest m2: final once the aircraft turns, so the stakes come first, in plain words.
+Trojan Horse, Austin. That leaves Fracture and Meltdown with nobody in their way, and the call goes on the record under your name. Send them?
++ [Yes. Send them.]
+    -> commit_trojan_horse
++ [No. Go back.]
+    -> commit_team
+
+=== commit_trojan_horse ===
+#set_global:team_assignment:trojan_horse
+#set_global:team_assigned:true
+#complete_task:assign_tactical_team
+~ delegation_registered = true
+~ team_assigned = true
+~ team_assignment = "trojan_horse"
+Trojan Horse. Passed up and confirmed.
+-> hub
+
+=== confirm_meltdown ===
+// Blind playtest m2: final once the aircraft turns, so the stakes come first, in plain words.
+Meltdown, San Francisco. That leaves Fracture and Trojan Horse with nobody in their way, and the call goes on the record under your name. Send them?
++ [Yes. Send them.]
+    -> commit_meltdown
++ [No. Go back.]
+    -> commit_team
+
+=== commit_meltdown ===
+#set_global:team_assignment:meltdown
+#set_global:team_assigned:true
+#complete_task:assign_tactical_team
+~ delegation_registered = true
+~ team_assigned = true
+~ team_assignment = "meltdown"
+Meltdown. Passed up and confirmed.
+-> hub
 
 // ===========================================
 // SUPPORT HUB -- gated on mission state

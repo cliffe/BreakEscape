@@ -28,6 +28,7 @@ VAR team_redirected = false
 VAR countdown_expired = false
 VAR flag4_submitted = false
 VAR grid_saved = false
+VAR abort_at_console = false // Blind playtest M1: the player opened the console after the abort (set by an object_interacted mapping on agent_0x99)
 
 // Written back with #set_global
 VAR mercer_stance = ""
@@ -62,7 +63,11 @@ VAR hub_quiet = false
 // him for the first time after the abort. Opening and stance gate read grid_saved.
 {grid_saved:
     Narrator: The control room is warm and quiet. One man at the master console, hands flat on the desk. His screen says ABORT ACCEPTED.
-    Dr. James Mercer: You took it off me at that console. I sat here and watched you do it.
+    {abort_at_console:
+        Dr. James Mercer: You took it off me at that console. I sat here and watched you do it.
+    - else:
+        Dr. James Mercer: Your host in the server hall did that. I sat here and watched my own screen change its mind.
+    }
 - else:
     Narrator: The control room is warm and quiet. One man at the master console, sleeves turned back, typing. He does not stop when the door opens.
     Dr. James Mercer: You're early. Not by much.
@@ -272,7 +277,11 @@ Dr. James Mercer: The lesson stands whether or not somebody else found it conven
 
 === resolution ===
 {grid_saved:
-    Dr. James Mercer: End what? You put the abort through while I sat here. There's nothing left running.
+    {abort_at_console:
+        Dr. James Mercer: End what? You put the abort through while I sat here. There's nothing left running.
+    - else:
+        Dr. James Mercer: End what? Your host put the abort through while I sat here. There's nothing left running.
+    }
     -> resolution_choices
 }
 // Phase 4 dialogue C1 (D7-28): the abort does go in at this console, once root is in.

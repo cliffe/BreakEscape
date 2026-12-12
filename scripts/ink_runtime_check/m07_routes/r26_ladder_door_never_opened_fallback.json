@@ -1,6 +1,6 @@
 { "steps": [
  { "note": "R26 (PASS 5 design r2, N3/N2b/browser N2; inverted from the c2 reviewer's probe pB): root is in and the control room door was never opened. The ladder's root-in row and the clock answer both name the door and where the password is; the clock answer returns to the hub. Then the abort with flag 1 never through the relay and the fallback timer: the ladder no longer says 'call me', because Bring me in is gone." },
- { "talk": "briefing", "picks": ["Understood. Talk to me", "I've made the call", "Fracture"] },
+ { "talk": "briefing", "picks": ["Understood. Talk to me", "I've made the call", "Fracture", "Yes. Send them"] },
  { "talk": "phone", "picks": ["Understood. Let"] },
  { "enter": "operations_floor" }, { "pickup": "hollis_server_badge" }, { "enter": "server_room" },
  { "event": "object_interacted", "data": { "objectType": "vm-launcher", "objectName": "Kali" } },

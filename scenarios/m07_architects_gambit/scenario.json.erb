@@ -1083,7 +1083,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "objective_task_completed:terminate_cascade_scripts",
               "onceOnly": true,
               "setGlobal": { "flag4_submitted": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Root. Their job's dead and they're locked out. The console in the control room will take an abort now. Go and give it one." }
+              "sendTimedMessage": { "delay": 1500, "message": "Root. Their job's dead, they're locked out, and the abort went through with it. The console in the control room will show the confirmation." }
             },
             <%# PASS 5 scenario design r1 (D3): the console is flag-locked with no
                 requires (one submission point per flag), so the engine's flag
@@ -1433,6 +1433,13 @@ scada_password = "CascadeWindow19"
               "eventPattern": "npc_ko:gwen_pritchard",
               "condition": "data.retired_2026_11_18 === true",
               "onceOnly": true
+            },
+            {
+              "_comment": "Blind playtest M1 (m07, 2026-12): flag 4 aborts the sequence from the relay, so the abort is not 'put through at the console'. This latch records that the player actually went to the console after it; Mercer and the Architect word the abort by it.",
+              "eventPattern": "object_interacted",
+              "condition": "data.objectName === 'Cascade Control System' && globalVars.grid_saved === true",
+              "onceOnly": true,
+              "setGlobal": { "abort_at_console": true }
             }
           ],
           "itemsHeld": [
@@ -2626,6 +2633,7 @@ scada_password = "CascadeWindow19"
 <%# --- Act structure ------------------------------------------------------ %>
     "briefing_played": false,
     "mission_complete": false,
+    "abort_at_console": false,
     "start_debrief_cutscene": false,
     "debrief_played": false,
     "architect_signoff_started": false,

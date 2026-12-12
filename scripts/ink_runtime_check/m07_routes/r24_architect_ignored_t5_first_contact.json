@@ -1,6 +1,6 @@
 { "steps": [
  { "note": "R24 (PASS 5 design r2, N1; inverted from the c2 reviewer's probe pA): committed, on the ops floor, never opens the Architect. Logs in at minute 12 and first opens his thread after T-5 has played (minute 23). T-5 is first contact: it gets the first-contact opener and carries the echo line; T-20 is retired by T-5 and never plays; T-1 follows in order and is no longer first contact." },
- { "talk": "briefing", "picks": ["Understood. Talk to me", "I've made the call", "Meltdown"] },
+ { "talk": "briefing", "picks": ["Understood. Talk to me", "I've made the call", "Meltdown", "Yes. Send them"] },
  { "talk": "phone", "picks": ["Understood. Let"] },
  { "enter": "operations_floor" },
  { "advance": 12 },
