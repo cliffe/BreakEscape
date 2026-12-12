@@ -920,7 +920,7 @@ Voiced delta (TtsLineExtractor, 373 → 376 lines):
 Voiced delta: 0.
 
 **Scenario design round 3** (`SCENARIO_DESIGN_REVIEW_R3.md`, 0/0/2/3).
-- m1: the dock call's closing block names the first job in every m01 arm: "Once you're in, set the laptop up in the reading room and get me into their catalogue. It's how we find out what she's burning."
+- m1: the dock call's closing block names the first job in every m01 arm: "Once you're in, use the laptop in the reading room and get me into their catalogue. It's how we find out what she's burning."
 - m2: `flag1_read` adds "The catalogue calls what's in there Tomb Beta. It's still drawing power, and it isn't on her schedule." after the salvage line. A3-42 arrives on the tape room's first entry, its message delay keeping it 5 s clear of the Recruiter's text.
 - n1: the Victoria status row sits above the flag-2 rows.
 - n2: the coordinate arm of Sun River reads "…and a lease in Mrs Sorensen's office that Tesseract's people took in 2016…".

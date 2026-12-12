@@ -47,4 +47,33 @@ class ValidateDeclaredFieldsTest < ActiveSupport::TestCase
       refute_includes block, 'onceOnly', m
     end
   end
+
+  # NPC ttsChatter (read by TtsLineExtractor#revealed_hidden_npc?) is a boolean on the npc definition.
+  def validator_output_with_tts_chatter(value_json)
+    require 'tmpdir'
+    src = File.read(File.join(ROOT, 'scenarios/test_npc_visibility/scenario.json.erb'))
+    patched = src.sub('"id": "hidden_pharmacist",', %("id": "hidden_pharmacist", "ttsChatter": #{value_json},))
+    assert_not_equal src, patched, 'fixture NPC id not found'
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'scenario.json.erb')
+      File.write(path, patched)
+      out, = Open3.capture2e('ruby', File.join(ROOT, 'scripts/validate_scenario.rb'), path, chdir: ROOT)
+      out
+    end
+  end
+
+  test 'the schema declares npc ttsChatter as a boolean' do
+    schema = JSON.parse(File.read(File.join(ROOT, 'scripts/scenario-schema.json')))
+    assert_equal 'boolean', schema.dig('definitions', 'npc', 'properties', 'ttsChatter', 'type')
+  end
+
+  test 'an NPC with ttsChatter true or false draws no schema message' do
+    %w[true false].each do |v|
+      refute_match(/ttsChatter/, validator_output_with_tts_chatter(v), "ttsChatter: #{v}")
+    end
+  end
+
+  test 'a non-boolean ttsChatter is flagged' do
+    assert_match(/ttsChatter.*boolean/, validator_output_with_tts_chatter('"yes"'))
+  end
 end

@@ -286,32 +286,68 @@ Director Magnus Netherton: It is yours to make. I will log it, I will defend it,
 Director Magnus Netherton: Say the word and their aircraft turns.
 
 + [Send them to Fracture. Washington.]
-    #set_global:team_assignment:fracture
-    #set_global:team_assigned:true
-    #complete_task:assign_tactical_team
-    Director Magnus Netherton: Fracture. Confirmed.
-    Narrator: The pin over Washington changes colour. The other two stay red.
-    Director Magnus Netherton: They will be on the ground in eleven minutes. Reeves will not be there. His cluster will.
-    -> handoff
+    -> confirm_fracture
 + [Send them to Trojan Horse. Austin.]
-    #set_global:team_assignment:trojan_horse
-    #set_global:team_assigned:true
-    #complete_task:assign_tactical_team
-    Director Magnus Netherton: Trojan Horse. Confirmed.
-    Narrator: The pin over Austin changes colour. The other two stay red.
-    Director Magnus Netherton: The long game, then. I will note that you chose the one with no bodies in the brief.
-    -> handoff
+    -> confirm_trojan_horse
 + [Send them to Meltdown. San Francisco.]
-    #set_global:team_assignment:meltdown
-    #set_global:team_assigned:true
-    #complete_task:assign_tactical_team
-    Director Magnus Netherton: Meltdown. Confirmed.
-    Narrator: The pin over San Francisco changes colour. The other two stay red.
-    Director Magnus Netherton: Twenty-fourth floor. If they hold it, four thousand two hundred hospitals have an ordinary night.
-    -> handoff
+    -> confirm_meltdown
 + [Not yet. Go back.]
     Director Magnus Netherton: Quickly, Agent.
     -> delegation_hub
+
+=== confirm_fracture ===
+// Blind playtest m2: the pick is final once the aircraft turns, so state the stakes in plain words first.
+Director Magnus Netherton: Fracture, Washington. That leaves Trojan Horse and Meltdown with nobody in their way.
+Director Magnus Netherton: Once the aircraft turns, the call is logged under your name. Do you want them there?
++ [Yes. Send them.]
+    -> commit_fracture
++ [No. Go back.]
+    -> commit_menu
+
+=== confirm_trojan_horse ===
+// Blind playtest m2: the pick is final once the aircraft turns, so state the stakes in plain words first.
+Director Magnus Netherton: Trojan Horse, Austin. That leaves Fracture and Meltdown with nobody in their way.
+Director Magnus Netherton: Once the aircraft turns, the call is logged under your name. Do you want them there?
++ [Yes. Send them.]
+    -> commit_trojan_horse
++ [No. Go back.]
+    -> commit_menu
+
+=== confirm_meltdown ===
+// Blind playtest m2: the pick is final once the aircraft turns, so state the stakes in plain words first.
+Director Magnus Netherton: Meltdown, San Francisco. That leaves Fracture and Trojan Horse with nobody in their way.
+Director Magnus Netherton: Once the aircraft turns, the call is logged under your name. Do you want them there?
++ [Yes. Send them.]
+    -> commit_meltdown
++ [No. Go back.]
+    -> commit_menu
+
+=== commit_fracture ===
+#set_global:team_assignment:fracture
+#set_global:team_assigned:true
+#complete_task:assign_tactical_team
+Director Magnus Netherton: Fracture. Confirmed.
+Narrator: The pin over Washington changes colour. The other two stay red.
+Director Magnus Netherton: They will be on the ground in eleven minutes. Reeves will not be there. His cluster will.
+-> handoff
+
+=== commit_trojan_horse ===
+#set_global:team_assignment:trojan_horse
+#set_global:team_assigned:true
+#complete_task:assign_tactical_team
+Director Magnus Netherton: Trojan Horse. Confirmed.
+Narrator: The pin over Austin changes colour. The other two stay red.
+Director Magnus Netherton: The long game, then. I will note that you chose the one with no bodies in the brief.
+-> handoff
+
+=== commit_meltdown ===
+#set_global:team_assignment:meltdown
+#set_global:team_assigned:true
+#complete_task:assign_tactical_team
+Director Magnus Netherton: Meltdown. Confirmed.
+Narrator: The pin over San Francisco changes colour. The other two stay red.
+Director Magnus Netherton: Twenty-fourth floor. If they hold it, four thousand two hundred hospitals have an ordinary night.
+-> handoff
 
 // ================================================
 // TRANSIT AND HANDOFF TO THE FACILITY

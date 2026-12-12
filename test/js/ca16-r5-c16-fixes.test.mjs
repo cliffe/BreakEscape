@@ -102,3 +102,16 @@ test('R1211 R1: no "both times" overclaim; the notes stick in the waste is named
     assert.ok(generic.length > 0 && generic.every((p) => /usb_to !== 'waste'/.test(p.condition)), 'the generic card steps aside for the waste');
     assert.match(full.social.awarenessEpisode.strings.flipMontageTagSafe, /^Your call$/);
 });
+
+test('ca16 leftovers: m2 task names the pick-up-then-box steps; m6 insider-risk habit line, no repeated closing block; m8 cooler is stood at', () => {
+    const task = full.objectives.flatMap((o) => o.tasks).find((t) => t.taskId === 'clear_ross_desk');
+    assert.match(task.title, /Pick up each of his things, then put each one in the right place/);
+    for (const sc of [full, twin]) {
+        const s = sc.social.awarenessEpisode.strings;
+        assert.match(s.habitLine, /facts, not a verdict/, 'on-topic habit line');
+        assert.ok(!(s.conceptPanel || []).some((p) => p.heading === 'Three things to keep'), 'the closing block that repeated Monday is gone');
+    }
+    const objs = Object.values(full.rooms).flatMap((r) => r.objects || []);
+    const cooler = objs.find((o) => o.id === 'ca16_op_cooler');
+    assert.equal(cooler.affordance.seat, 'stand', 'Craig stands at the cooler instead of fetching a chair to it');
+});

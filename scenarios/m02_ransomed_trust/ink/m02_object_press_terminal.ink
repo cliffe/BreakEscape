@@ -163,7 +163,7 @@ One send, to the whole incident list: 43 other trusts and 14 press contacts. Eac
         WARD STATUS · Bay B: 2 deteriorating, families called · Renal: one dialysis line failing, renal team called
     - else:
         {bay_b_cr_death:
-            WARD STATUS · Bay B: 1 died, 1 failing, family present
+            WARD STATUS · Bay B: 1 died, 1 not expected to recover, family present
         - else:
             WARD STATUS · Bay B: 2 deteriorating, families called
         }
@@ -261,6 +261,8 @@ No statement goes out until the incident desk logs a restore under way.
 Restore started. The incident desk is taking a report from every ward.
 
 No statement goes out until the ward status is logged here. That takes about a minute.
+
+This screen does not refresh while it is open. Step away from the relay, wait a minute, then open it again.
 -> relay_locked_aftermath_choices
 
 // Re-checks the hold on a reopen: back to start once the ward report is in.
@@ -431,6 +433,11 @@ Bundle cleared from this relay.
 === sent_awaiting_close ===
 + [Close the relay. #ending_check]
     -> close_decision
+// "Keep going" on the ending check leaves this thread open, so there is a way out that does not
+// end the mission: step away, finish the optional objectives, and come back to close.
++ [Step away. I've more to do first.]
+    #exit_conversation
+    -> sent_awaiting_close
 
 // Either finish the mission here, or hand the ending to Reeves' ambush.
 === close_decision ===
