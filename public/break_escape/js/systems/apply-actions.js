@@ -620,6 +620,12 @@ export function applyActions(actions, options = {}) {
                 for (const rid of roomIds) {
                     const objs = window.rooms?.[rid]?.objects;
                     const sp = objs?.[wantedId];
+                    // A room that is loaded here and holds no such sprite has nothing to take back:
+                    // the item was never dropped there, or was picked up (the pickup already told the
+                    // server). Posting a remove for it was a 422 "not found" (ca16: the printout list
+                    // named open_plan and training_room, and only one held it). An unloaded room cannot
+                    // be told apart, so it still goes to the server.
+                    if (window.rooms?.[rid] && !sp) continue;
                     const takeBack = () => {
                         const cur = window.rooms?.[rid]?.objects;
                         const here = cur?.[wantedId];
