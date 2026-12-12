@@ -313,6 +313,18 @@ export function endingIsAsking() {
 }
 
 /**
+ * Answer the open question "Keep going" because the thing that raised it has gone (the phone
+ * closed under its own question). Without this, "End the mission now" later commits an ending
+ * whose choice was never taken, so nothing starts the debrief (m03 blind, c3e4).
+ * Returns whether a question was open.
+ */
+export function dismissEndingQuestion() {
+    if (showing === null || !finishOpen) return false;
+    try { overlayVanished = true; finishOpen(false); } finally { overlayVanished = false; }
+    return true;
+}
+
+/**
  * Draw the player's eye back to the open question (a choice clicked, or its number pressed,
  * while it is up): focus "Keep going" and pulse the frame. Returns whether it is up.
  */
@@ -995,6 +1007,7 @@ if (typeof window !== 'undefined') {
         endHeld: endHeldEnding,
         needsAnswer: endingNeedsAnswer,
         isAsking: endingIsAsking,
+        dismissQuestion: dismissEndingQuestion,
         nudge: nudgeEndingCheck,
         openOptional: openOptionalObjectives,
         enabled: endingCheckEnabled,
