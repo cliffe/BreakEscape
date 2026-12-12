@@ -14,6 +14,7 @@ module BreakEscape
     DROP_BOX = NetworkModelScenario::DROP_BOX
     LOGGER = { 'id' => 'kit_logger', 'type' => 'usb', 'sprite' => 'keylogger_flat', 'name' => 'Hardware keylogger',
                'takeable' => true }.freeze
+    HALL = 'jack_hall_port'.freeze
     OPEN = %w[foyer hall office library bar].freeze
 
     def scenario
@@ -76,9 +77,9 @@ module BreakEscape
       refute_equal true, response.parsed_body['success'], 'a remote sign-in needs a foothold'
       assert_equal [], fresh.signed_in_pcs
       plant_hall
-      body = network_view('hall_port')
-      assert_includes body['footholds'].map { |f| f['id'] }, 'hall_port'
-      swept = scan('hall_port', network_id: 'office_lan')
+      body = network_view(HALL)
+      assert_includes body['footholds'].map { |f| f['id'] }, HALL
+      swept = scan(HALL, network_id: 'office_lan')
       assert_response :success, response.body
       assert_includes swept.to_json, 'Door controller'
     end
@@ -87,11 +88,11 @@ module BreakEscape
       build
       assert_equal [404, { 'success' => false, 'reason' => 'not_found' }], rows_for('door_log')
       plant_hall
-      assert_equal 404, rows_for('door_log', foothold: 'hall_port').first, 'a foothold alone does not open the reader'
-      sign_in('doorctl01', 'admin', 'admin', foothold: 'hall_port')
+      assert_equal 404, rows_for('door_log', foothold: HALL).first, 'a foothold alone does not open the reader'
+      sign_in('doorctl01', 'admin', 'admin', foothold: HALL)
       assert_response :success, response.body
       assert_includes fresh.signed_in_pcs, 'doorctl01'
-      status, body = rows_for('door_log', foothold: 'hall_port')
+      status, body = rows_for('door_log', foothold: HALL)
       assert_equal 200, status, body.inspect
       assert body['rows'].is_a?(Array) || body.key?('rows')
     end
@@ -146,12 +147,12 @@ module BreakEscape
     test 'log_read records the source of a reached reader once and a repeat saves nothing' do
       build('unlockedRooms' => OPEN.dup)
       plant_hall
-      sign_in('doorctl01', 'admin', 'admin', foothold: 'hall_port')
-      status, body = read_source('door_log', foothold: 'hall_port')
+      sign_in('doorctl01', 'admin', 'admin', foothold: HALL)
+      status, body = read_source('door_log', foothold: HALL)
       assert_equal [200, true], [status, body['success']], body.inspect
       assert_equal ['door_controller'], fresh.logs_read
       before = fresh.updated_at
-      read_source('door_log', foothold: 'hall_port')
+      read_source('door_log', foothold: HALL)
       assert_equal ['door_controller'], fresh.logs_read
       assert_equal before, fresh.updated_at, 'a second log_read for the same source saves nothing'
     end
@@ -175,8 +176,8 @@ module BreakEscape
     test 'GET log_rows writes nothing to logsRead' do
       build
       plant_hall
-      sign_in('doorctl01', 'admin', 'admin', foothold: 'hall_port')
-      assert_equal 200, rows_for('door_log', foothold: 'hall_port').first
+      sign_in('doorctl01', 'admin', 'admin', foothold: HALL)
+      assert_equal 200, rows_for('door_log', foothold: HALL).first
       assert_equal [], fresh.logs_read
     end
 
@@ -207,7 +208,7 @@ module BreakEscape
       build
       refute fresh.quest_evidence_met?('signed_in', 'doorctl01')
       plant_hall
-      sign_in('doorctl01', 'admin', 'admin', foothold: 'hall_port')
+      sign_in('doorctl01', 'admin', 'admin', foothold: HALL)
       assert fresh.quest_evidence_met?('signed_in', 'doorctl01')
       refute fresh.quest_evidence_met?('signed_in', 'lectern_laptop')
     end
