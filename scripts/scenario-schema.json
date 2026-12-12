@@ -1825,6 +1825,7 @@
         "kind": {"type": "string"},
         "address": {"type": "string"},
         "avatar": {"type": "string"},
+        "character": {"type": "string", "description": "Sprite key of the character whose headshot (assets/characters/<key>_headshot.png) the OSINT profile and posts show"},
         "name": {"type": "string"},
         "role": {"type": "string"},
         "forms": {
@@ -2307,6 +2308,7 @@
         "showIf": {"type": "string"},
         "name": {"type": "string"},
         "avatar": {"type": "string"},
+        "character": {"type": "string", "description": "Sprite key whose <key>_headshot.png this profile shows; overrides the person's"},
         "handle": {"type": "string"},
         "bio": {"type": "string"},
         "posts": {"type": "array", "items": {"$ref": "#/definitions/socialOsintBlock"}},

@@ -137,3 +137,28 @@ export function listTools(osint, visited, globals) {
         locked: tools.filter((t) => !toolUnlocked(t, visited, globals))
     };
 }
+
+/**
+ * The headshot file stem (under assets/characters/, no .png) for a social profile, or null when
+ * there is none and the page draws the neutral placeholder. Order: an explicit `avatar` (a file
+ * stem such as "pierce_headshot", a legacy form), then `character` (a sprite key such as
+ * "adaeze_okafor", which resolves to "<key>_headshot"), then `npcSheet` (the sprite of a room NPC
+ * whose id is the person's id). Every value is scenario text, so only a plain file stem (letters,
+ * digits, underscore, hyphen; a path or ".png" is cut to its stem) is accepted: a value that
+ * cannot be a character file is skipped, never used in a URL.
+ */
+const STEM_RE = /^[A-Za-z0-9_-]+$/;
+function stemOf(v) {
+    if (typeof v !== 'string' || !v) return null;
+    const stem = v.split(/[?#]/)[0].replace(/^.*[\\/]/, '').replace(/\.png$/i, '');
+    return STEM_RE.test(stem) ? stem : null;
+}
+export function portraitStem({ avatar = null, character = null, npcSheet = null } = {}) {
+    const a = stemOf(avatar);
+    if (a) return a;
+    for (const v of [character, npcSheet]) {
+        const s = stemOf(v);
+        if (s) return s.endsWith('_headshot') ? s : `${s}_headshot`;
+    }
+    return null;
+}
