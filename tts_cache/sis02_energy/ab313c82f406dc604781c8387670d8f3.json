@@ -1,0 +1,13 @@
+{
+  "key": "ab313c82f406dc604781c8387670d8f3",
+  "npc": "priya_s",
+  "text": "Helen held off on your word, and you pressed anyway. That's the rule working: anyone can press on a credible hazard.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T19:36:57Z"
+}

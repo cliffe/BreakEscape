@@ -974,7 +974,7 @@ for (const [label, setup, sentRe] of [
     await nisDraft(w); await choose(w, /Send it now/);
     expect(w.G.nis_notified, 'not sent');
     // The send no longer summarises the facts (the draft form holds them): one line per concern.
-    expect(said(w, /Sent\. Ofgem has it/), `notification not sent in the ${label} case`);
+    expect(said(w, /Sent\. Ofgem have it/), `notification not sent in the ${label} case`);
     const marcusSaidFlat = said(w, /I've had a look at the historian/);
     expect(marcusSaidFlat || !said(w, /since 23:12/), 'notification claims "since 23:12" though nobody read the historian');
     return w;

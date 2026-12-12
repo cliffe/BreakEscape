@@ -1300,7 +1300,7 @@ require 'base64'
               "eventPattern": "global_variable_changed:esd_activated",
               "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.early_esd_activation === true && globalVars.hydrogen_alarm !== true && globalVars.facility_evacuated !== true && globalVars.shutdown_argument !== 'hazard'",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "ESD's in. I said wait, and you didn't need my say-so. Right call." }
+              "sendTimedMessage": { "delay": 2000, "message": "ESD's in. I held off, and you didn't need my say-so. Right call." }
             },
             {
               // Slice 5: records that the gas alarm, not the historian, ended Helen's hold, so Priya can

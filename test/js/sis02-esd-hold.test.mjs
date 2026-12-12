@@ -69,10 +69,10 @@ test('new hold mappings are appended last on helen_marsh_phone, in order', () =>
   assert.equal(maps.indexOf(trace), maps.length - 7);
 });
 
-test('a hazard shutdown argument silences the trace and "I said wait" radios (stale hold)', () => {
+test('a hazard shutdown argument silences the trace and "I held off" radios (stale hold)', () => {
   const stale = { esd_held_by_helen: true, shutdown_argument: 'hazard' };
   assert.equal(radios('h2_trace', stale).length, 0);
-  assert.ok(!radios('esd_activated', { ...stale, early_esd_activation: true }).some((t) => t.includes('I said wait')));
+  assert.ok(!radios('esd_activated', { ...stale, early_esd_activation: true }).some((t) => t.includes('I held off')));
 });
 
 test('trace radio only while the hold is live', () => {
@@ -114,9 +114,9 @@ test('press radios: over the hold gets the acceptance, never "Good call"', () =>
   assert.ok(radios('esd_activated', base).some((t) => t.includes('Good call')));
   const held = radios('esd_activated', { ...base, esd_held_by_helen: true });
   assert.equal(held.length, 1);
-  assert.ok(held[0].includes('I said wait'));
+  assert.ok(held[0].includes('I held off'));
   // a press after the historian is not over the hold
-  assert.ok(!radios('esd_activated', { esd_held_by_helen: true, early_esd_activation: false }).some((t) => t.includes('I said wait')));
+  assert.ok(!radios('esd_activated', { esd_held_by_helen: true, early_esd_activation: false }).some((t) => t.includes('I held off')));
 });
 
 test('credits: over the hold and not-held entries are disjoint', () => {
