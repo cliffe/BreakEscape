@@ -88,7 +88,7 @@ test('debrief: crew lost keeps its own copy of the line (no double)', () => {
     assert.equal(lines.filter((x) => x.includes(VANCE_LINE)).length, 1);
 });
 
-test('Static: the three hostile options hint at their tone; the quiet way reads differently', () => {
+test('Static: the three hostile options say they start a fight; the quiet way does not', () => {
     const s = story('m04_npc_operative_static', {}, 'static_standoff');
     drain(s);
     const l = labels(s);
@@ -98,8 +98,9 @@ test('Static: the three hostile options hint at their tone; the quiet way reads 
     for (const h of hostile) assert.match(h, /^\((Press|Needle|Shove)/, h);
     const calm = l.find((x) => /not here for you/.test(x));
     assert.match(calm, /^\(Stand down\.\)/);
-    // The tone hints do not give the outcome away
-    for (const x of l) assert.ok(!/hostile|fight|attack/i.test(x), x);
+    // Blind m04 leg 2 (F2): the choice text says plainly that three of them start a fight (m07 "(Fight him.)")
+    for (const h of hostile) assert.match(h, /\(Fight him\.\)$/, h);
+    assert.ok(!/fight/i.test(calm), calm);
 });
 
 test('Static: only the calm option stands him aside; the others turn him hostile', () => {
