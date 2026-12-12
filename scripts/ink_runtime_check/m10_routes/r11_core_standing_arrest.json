@@ -61,9 +61,6 @@
   {
    "said": [
     "All three of your answers landed",
-    "You got through to him on the price.",
-    "You got through to him on the reason.",
-    "You got through to him on who should do the hurting.",
     "Ask me, then.",
     "If he cooperates, there is no trial",
     "A courtroom, then. I did cost it.",
@@ -71,7 +68,8 @@
    ],
    "notSaid": [
     "Feed's dead. Hold.",
-    "I'll see you in court, Agent."
+    "I'll see you in court, Agent.",
+    "You got through to him"
    ]
   },
   {
