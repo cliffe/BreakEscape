@@ -503,7 +503,7 @@ On a genuine failure, `interact()` reports `plainDistance` and `engineDistance`.
 
 ### The command loop
 
-Always open with `bootstrap`. It clears the staggered opening overlays — session resume prompt, tutorial prompt, title screen, notes — by clicking real controls, and confirms the overworld is *stably* clear before returning. It does **not** play the opening briefing (a conversation whose choices commit the story). If a dialogue is open it stops with `briefingPending:true, settled:false` and the dialogue in `state`; play it with `converse` / `mg`, then call `bootstrap` again (the tutorial prompt appears once the briefing closes). For regression runs where the briefing choices do not matter, add `"autoBrief":true` and it drives the briefing with choice 1 as before:
+Always open with `bootstrap`. It clears the staggered opening overlays — session resume prompt, tutorial prompt, title screen, notes — by clicking real controls, and confirms the overworld is *stably* clear before returning. It does **not** play the opening briefing (a conversation whose choices commit the story). If a dialogue is open it stops with `briefingPending:true, settled:false` and the dialogue in `state`; play it with `converse` / `mg`, then call `bootstrap` again (the tutorial prompt appears once the briefing closes). `"tutorial":"decline"` is how bootstrap *answers* that prompt (it clicks `#tutorial-no`); it does not stop the prompt appearing, so a run that plays the briefing by hand sees the modal and needs a second `bootstrap` to dismiss it. That is intended. For regression runs where the briefing choices do not matter, add `"autoBrief":true` and it drives the briefing with choice 1 as before:
 
 ```json
 {"cmd":"bootstrap","tutorial":"decline","resume":"resume"}
