@@ -690,6 +690,21 @@
                   "barkDelay": 500,
                   "condition": "value === true && globalVars.network_isolated !== true",
                   "eventPattern": "global_variable_changed:ncsc_notified"
+                },
+                {
+                  "bark": "The restore's been hit. They were still inside. That's five more days on paper.",
+                  "actions": [
+                    {
+                      "tone": "error",
+                      "type": "hint",
+                      "title": "Restore failed",
+                      "message": "The attacker was still inside and encrypted the restored copy. The outage runs about five days longer."
+                    }
+                  ],
+                  "onceOnly": true,
+                  "barkDelay": 500,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:backup_reinfected"
                 }
               ],
               "spriteVisemes": "assets/characters/helen_carver_visemes.png"

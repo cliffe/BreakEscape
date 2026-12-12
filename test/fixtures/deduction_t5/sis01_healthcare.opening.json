@@ -776,7 +776,7 @@
           },
           {
             "type": "manual",
-            "title": "Escalate the real attack alerts (security alert log on Ravi's laptop, IT office)",
+            "title": "Escalate all four real attack alerts (security alert log on Ravi's laptop, IT office)",
             "status": "locked",
             "taskId": "access_siem"
           },
