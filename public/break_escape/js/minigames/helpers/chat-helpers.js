@@ -814,6 +814,12 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         console.warn(result.message);
                     } else {
                         const r = await window.deductionRuntime.doQuest(questNpcId);
+                        // The ink reads the outcome from pq_<s>_refused ("" = it landed; else the server's refusal
+                        // code, or "request" offline). The server's own pq_<s>_handed / _revealed arrive through
+                        // applyServerWrites (declared globals). pushDeductionGlobalsToStory carries all of them
+                        // into the story before the next line is read.
+                        const g = window.gameState?.globalVariables;
+                        if (g) g[`pq_${questNpcId}_refused`] = r?.ok ? '' : String(r?.error || 'request');
                         result.success = !!r?.ok;
                         result.message = r?.ok ? `📜 Quest handed in for ${questNpcId}` : `📜 Quest not handed in (${r?.error || 'refused'})`;
                     }
@@ -963,7 +969,8 @@ export function isVerdictTag(tag) {
 }
 
 /**
- * Copy the server-written deduction globals (verdict, outcome, favour, the counts) from gameState into the
+ * Copy the server-written deduction globals (verdict, outcome, favour, the counts, and the personal-quest
+ * pq_ hand-in globals) from gameState into the
  * story being read. writeGlobal reaches the open chat's story itself; this is the belt for a phone chat
  * whose engine is not the minigame framework's current one, so a call beat never reads a stale "".
  */
@@ -973,7 +980,7 @@ export function pushDeductionGlobalsToStory(story) {
     if (!vars || !globals) return;
     const observer = vars.variableChangedEvent;
     for (const name of Object.keys(globals)) {
-        if (!name.startsWith('deduction_') || !vars.GlobalVariableExistsWithName(name)) continue;
+        if (!(name.startsWith('deduction_') || name.startsWith('pq_')) || !vars.GlobalVariableExistsWithName(name)) continue;
         try {
             vars.variableChangedEvent = null;
             if (vars[name] !== globals[name]) vars[name] = globals[name];

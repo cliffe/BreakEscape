@@ -273,6 +273,7 @@ test('#quest:<s> is awaited and calls doQuest with that suspect; a bare #quest n
     assert.deepEqual(calls.map(c => c[0]), ['doQuest:start', 'doQuest:end'], 'finished before run() resolved');
     assert.deepEqual(calls[0], ['doQuest:start', 's3']);
     assert.equal(results[0].success, true);
+    assert.equal(window.gameState.globalVariables.pq_s3_refused, '', 'a landed hand-in clears any refusal');
     calls.length = 0;
     await run(['quest'], { npcId: 'npc_b' });
     assert.deepEqual(calls[0], ['doQuest:start', 'npc_b']);
@@ -284,6 +285,7 @@ test('a refused #quest reports failure without throwing; without the runtime it 
     const results = await run(['quest:s3']);
     assert.equal(results[0].success, false);
     assert.match(results[0].message, /steps/);
+    assert.equal(window.gameState.globalVariables.pq_s3_refused, 'steps', 'the ink reads the refusal code');
     assert.equal(refused.alerts.length, 0);
     setup({ runtime: false });
     const none = await run(['quest:s3']);
@@ -309,4 +311,47 @@ test('quest_reveal emits quest_reveal:<npc> on a reload, and nothing while that 
     await applyActions([{ type: 'quest_reveal', npc: 'ded_pq_ross' }]);
     await drain();
     assert.deepEqual(seen, [], 'the open chat is already on the reveal lines');
+});
+
+test('quest_reveal holds the walk-out until the reveal chat closes; lose_ally does not walk her out meanwhile', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    setup();
+    const handlers = {};
+    const walked = [];
+    window.eventDispatcher = {
+        emit() {},
+        on: (n, f) => { handlers[n] = f; },
+        off: (n) => { delete handlers[n]; }
+    };
+    window.npcManager = { getNPC: () => ({}) };
+    window.npcBehaviorManager = { walkNPCOut: (id) => walked.push(id), setNPCVisible: () => {} };
+    window.MinigameFramework = { currentMinigame: { npcId: 'ded_hold_a' } };
+    await applyActions([{ type: 'quest_reveal', npc: 'ded_hold_a' }, { type: 'lose_ally', npc: 'ded_hold_a', leave: true }]);
+    assert.deepEqual(walked, [], 'she stays while the chat is open');
+    window.MinigameFramework.currentMinigame = null;
+    handlers.minigame_ended();
+    assert.deepEqual(walked, ['ded_hold_a'], 'she leaves when the chat closes');
+    handlers.minigame_ended && handlers.minigame_ended();
+    assert.deepEqual(walked, ['ded_hold_a'], 'once');
+});
+
+test('a replayed quest_reveal with no chat to open still lets her leave after the wait', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    setup();
+    const seen = [];
+    const walked = [];
+    window.eventDispatcher = { emit: (n) => seen.push(n), on() {}, off() {} };
+    window.npcManager = { getNPC: () => ({}) };
+    window.npcBehaviorManager = { walkNPCOut: (id) => walked.push(id), setNPCVisible: () => {} };
+    window.MinigameFramework = { currentMinigame: null };
+    const realSet = globalThis.setTimeout;
+    let fire = null;
+    globalThis.setTimeout = (f) => { fire = f; return { unref() {} }; };
+    try {
+        await applyActions([{ type: 'quest_reveal', npc: 'ded_hold_b' }, { type: 'lose_ally', npc: 'ded_hold_b' }]);
+    } finally { globalThis.setTimeout = realSet; }
+    assert.deepEqual(seen, ['quest_reveal:ded_hold_b', 'quest_reveal']);
+    assert.deepEqual(walked, [], 'held while the replay chat is expected');
+    fire();
+    assert.deepEqual(walked, ['ded_hold_b']);
 });

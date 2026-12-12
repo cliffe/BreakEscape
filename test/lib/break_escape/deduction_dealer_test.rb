@@ -162,6 +162,15 @@ module BreakEscape
       assert_includes opened[:failures].map(&:rule), 'R4'
     end
 
+    test 'R6 fails a copied npc or doom source that names another member' do
+      leak_npc = mutated { |_rs, d, _s| d['quests']['ded_pq_ross']['onReveal'] = [{ 'type' => 'lose_ally', 'npc' => 'ded_pq_vale', 'leave' => true }] }
+      assert_includes rules_failing(leak_npc), 'R6'
+      leak_src = mutated { |_rs, d, _s| d['quests']['ded_pq_ross']['onReveal'] = [{ 'type' => 'doom_add', 'source' => 'revealed_ded_pq_vale' }] }
+      assert_includes rules_failing(leak_src), 'R6'
+      own = mutated { |_rs, d, _s| d['quests']['ded_pq_ross']['onReveal'] = [{ 'type' => 'lose_ally', 'npc' => 'ded_pq_ross' }, { 'type' => 'doom_add', 'source' => 'revealed_ded_pq_ross' }, { 'type' => 'doom_add', 'source' => 'shared' }] }
+      assert_not_includes rules_failing(own), 'R6'
+    end
+
     test 'R12 fails when the gate leaves too few innocents' do
       assert_includes rules_failing(mutated { |_rs, d, _s| d['gate'] = 2 }), 'R12'
     end

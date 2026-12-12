@@ -690,7 +690,7 @@ module BreakEscape
       quests.flat_map do |mem, q|
         next [] unless q.is_a?(Hash) && m.members.include?(mem)
 
-        quest_action_targets(q).filter_map do |t|
+        quest_action_targets(q, m.members).filter_map do |t|
           who = owner[t] || (m.members.include?(t) ? t : member_of[t])
           who ||= mem if t.start_with?("pq_#{mem}_")
           if who.nil?
@@ -702,14 +702,20 @@ module BreakEscape
       end
     end
 
-    # The ids a quest's reward and onReveal actions name: set_global keys, grant_fact(s) cells, suspect and cell fields.
-    def quest_action_targets(quest)
+    # The ids a quest's reward and onReveal actions name: set_global keys, grant_fact(s) cells, suspect, cell and npc
+    # fields, and (for a doom_add) the member a source id ends with, so a copied lose_ally or doom source that still
+    # names another member is caught. A source naming no member (a shared one) is not a target.
+    def quest_action_targets(quest, members = [])
       %w[reward onReveal].flat_map { |k| Array(quest[k]) }.grep(Hash).flat_map do |a|
         ids = []
         ids << a['key'] if a['type'] == 'set_global'
         ids << a['fact'] if a['type'] == 'grant_fact'
         ids.concat(Array(a['facts']).map { |f| f.is_a?(Hash) ? f['id'] : f }) if a['type'] == 'grant_facts'
-        ids.concat(%w[suspect cell].filter_map { |f| a[f] })
+        ids.concat(%w[suspect cell npc].filter_map { |f| a[f] })
+        if a['type'] == 'doom_add' && a['source'].is_a?(String)
+          named = members.find { |mm| a['source'].end_with?("_#{mm}") }
+          ids << named if named
+        end
         ids.map(&:to_s).reject(&:empty?)
       end
     end

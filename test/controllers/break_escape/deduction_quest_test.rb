@@ -226,5 +226,28 @@ module BreakEscape
       assert_response :not_found
       assert_not game.deduction_client_case.key?('quests')
     end
+
+    test 'the doom source amounts equal roleSets.rules.tide, so a retune cannot drift' do
+      s = scenario
+      tide = s.dig('social', 'deduction', 'roleSets', 'rules', 'tide')
+      sources = s.dig('doom', 'sources')
+      [VALE, ROSS, NKEM].each do |m|
+        assert_equal tide['reveal'], sources.dig("revealed_#{m}", 'amount'), "revealed_#{m}"
+        assert_equal tide['help'], sources.dig("helped_#{m}", 'amount'), "helped_#{m}"
+      end
+      assert_equal tide['staff'], sources.dig('helped_ded_pq_handler', 'amount')
+    end
+
+    test 'every quest source an action names exists in doom.sources, and each quest_reveal npc has its replay mapping as a chat' do
+      s = scenario
+      named = s['social']['deduction']['quests'].values.flat_map { |q| Array(q['reward']) + Array(q['onReveal']) }
+                                             .select { |a| a['type'] == 'doom_add' }.map { |a| a['source'] }
+      assert_empty named - s['doom']['sources'].keys
+      npcs = s['rooms'].values.flat_map { |r| Array(r['npcs']) }.to_h { |n| [n['id'], n] }
+      [VALE, ROSS, NKEM].each do |m|
+        map = npcs[m]['eventMappings'].find { |e| e['eventPattern'] == "quest_reveal:#{m}" }
+        assert_equal 'person-chat', map['conversationMode'], "#{m} replay opens a chat, not a bark"
+      end
+    end
   end
 end

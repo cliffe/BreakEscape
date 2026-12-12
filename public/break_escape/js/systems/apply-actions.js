@@ -81,6 +81,10 @@ if (typeof window !== 'undefined') window.sendInventoryRemove = sendInventoryRem
 export const plantsInFlight = new Set();   // object ids with a gated remove awaiting its answer
 export const itemsInFlight = new Set();    // item ids with a gated remove awaiting its answer
 
+// Personal quests: members whose walk-out waits for their reveal chat to close, and how long a replayed reveal
+// waits for that chat to open before the member leaves anyway.
+const questLeaveHold = new Set();
+const QUEST_REVEAL_WAIT_MS = 4000;
 const REMOVE_FAILED_LINE = 'That did not go through. Try again.';
 
 /**
@@ -884,7 +888,7 @@ export function applyActions(actions, options = {}) {
                     writeGlobal(action.global, true, { emitAlways: true, openChat: false });
                 }
                 // deferLeave(npc) true: the caller (a fight verdict, d17) keeps the walk-out for when the fight ends
-                if (action.leave !== false && !(typeof deferLeave === 'function' && deferLeave(action.npc))) {
+                if (action.leave !== false && !questLeaveHold.has(action.npc) && !(typeof deferLeave === 'function' && deferLeave(action.npc))) {
                     const bm = window.npcBehaviorManager;
                     const registered = !!window.npcManager?.getNPC?.(action.npc);
                     if (registered && typeof bm?.walkNPCOut === 'function') bm.walkNPCOut(action.npc, {});
@@ -895,16 +899,32 @@ export function applyActions(actions, options = {}) {
                 break;
             }
 
-            // Personal quests (S4): the server sends this only to the guilty hand-in. While the player's chat with
-            // that NPC is open the ink is already on its reveal lines, so nothing more is needed. Otherwise (a
-            // reload with the effect still pending) emit quest_reveal:<npc>, which the NPC's eventMappings point at
-            // its reveal knot, so the walk-out is never silent. action: { type: 'quest_reveal', npc }
+            // Personal quests (S4): the server sends this only to the guilty hand-in, ahead of its lose_ally. The
+            // member's walk-out is held until the reveal chat closes, so she never leaves mid-speech. With the chat
+            // already open the ink is on its reveal lines; otherwise (a reload with the effect still pending) emit
+            // quest_reveal:<npc>, which the NPC's eventMappings point at its reveal chat (conversationMode person-chat).
+            // If no chat opens within QUEST_REVEAL_WAIT_MS the walk-out runs anyway, so nothing hangs.
+            // action: { type: 'quest_reveal', npc }
             case 'quest_reveal': {
                 if (typeof action.npc !== 'string' || !action.npc) { console.warn('[applyActions] quest_reveal: no npc'); break; }
-                const open = window.MinigameFramework?.currentMinigame;
-                if (open && open.npcId === action.npc) break;
-                window.eventDispatcher?.emit?.(`quest_reveal:${action.npc}`, { npc: action.npc });
-                window.eventDispatcher?.emit?.('quest_reveal', { npc: action.npc });
+                const npcId = action.npc;
+                const chatOpen = () => window.MinigameFramework?.currentMinigame?.npcId === npcId;
+                questLeaveHold.add(npcId);
+                const release = () => {
+                    if (!questLeaveHold.delete(npcId)) return;
+                    window.eventDispatcher?.off?.('minigame_ended', onEnded);
+                    const bm = window.npcBehaviorManager;
+                    if (window.npcManager?.getNPC?.(npcId) && typeof bm?.walkNPCOut === 'function') bm.walkNPCOut(npcId, {});
+                    else if (typeof bm?.setNPCVisible === 'function') bm.setNPCVisible(npcId, false);
+                };
+                const onEnded = () => { if (!chatOpen()) release(); };
+                window.eventDispatcher?.on?.('minigame_ended', onEnded);
+                if (!chatOpen()) {
+                    window.eventDispatcher?.emit?.(`quest_reveal:${npcId}`, { npc: npcId });
+                    window.eventDispatcher?.emit?.('quest_reveal', { npc: npcId });
+                    const t = setTimeout(() => { if (!chatOpen()) release(); }, QUEST_REVEAL_WAIT_MS);
+                    t?.unref?.();
+                }
                 break;
             }
 

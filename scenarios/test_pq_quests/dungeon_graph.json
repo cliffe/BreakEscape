@@ -15,6 +15,24 @@
       "optional": false
     },
     {
+      "id": "lock_pq_laptop",
+      "label": "Ada's laptop<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_pq_case",
+      "label": "Slide case<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_ded_pq_vale",
+      "label": "Ada Vale sign-in<br/>(avale)",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "pq_hall",
       "label": "Hall",
       "kind": "room",
@@ -37,6 +55,26 @@
     {
       "from": "door_pq_archive",
       "to": "pq_archive",
+      "soft": false
+    },
+    {
+      "from": "pq_hall",
+      "to": "lock_pq_laptop",
+      "soft": false
+    },
+    {
+      "from": "pq_hall",
+      "to": "lock_pq_case",
+      "soft": false
+    },
+    {
+      "from": "pq_hall",
+      "to": "signin_ded_pq_vale",
+      "soft": false
+    },
+    {
+      "from": "signin_ded_pq_vale",
+      "to": "lock_pq_laptop",
       "soft": false
     },
     {

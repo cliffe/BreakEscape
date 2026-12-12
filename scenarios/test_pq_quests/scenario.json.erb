@@ -1,4 +1,4 @@
-{
+<% pq_tide = { reveal: 20, help: -8, staff: -4, beatCultist: -12, wrongKo: 25, lostFight: 5 } %>{
   "_comment": "Slice 4 of the personal-quests plan: the same three dealt suspects as test_pq_deal, each with a quest (two steps, an item, a reward and an onReveal list) and one staff quest (the handler). Not a mission.",
   "scenario_brief": "A test case: three members of a circle, one of them a cultist. Cultist: Two marks of: vestry reader at the bell, on the hidden board, Codex leaf in the bag, followed the rite-moved link. Anyone you name will be looked into. Anyone you don't is cleared.",
   "show_scenario_brief": "once",
@@ -34,8 +34,24 @@
       "observations": "Your work phone."
     }
   ],
+  "policies": {
+    "pq_default": { "autoLockMin": null, "maxAttempts": 5, "usb": "allowed", "social": "allowed" }
+  },
   "globalVariables": {
     "doom_level": 23,
+    "pq_ded_pq_vale_handed": false,
+    "pq_ded_pq_vale_revealed": false,
+    "pq_ded_pq_vale_seen": false,
+    "pq_ded_pq_vale_refused": "",
+    "pq_ded_pq_ross_handed": false,
+    "pq_ded_pq_ross_revealed": false,
+    "pq_ded_pq_ross_seen": false,
+    "pq_ded_pq_ross_refused": "",
+    "pq_ded_pq_nkem_handed": false,
+    "pq_ded_pq_nkem_revealed": false,
+    "pq_ded_pq_nkem_seen": false,
+    "pq_ded_pq_nkem_refused": "",
+    "pq_ross_talked": false,
     "se_intel_pq_vale_w": false,
     "se_intel_pq_vale_o": false,
     "se_intel_pq_vale_b": false,
@@ -187,6 +203,11 @@
           "id": "ded_pq_vale",
           "displayName": "Ada Vale",
           "npcType": "person",
+          "role": "staff",
+          "creds": {
+            "username": "avale",
+            "password": "Chair-Notes-17"
+          },
           "position": {
             "x": 3,
             "y": 3
@@ -198,6 +219,7 @@
             {
               "eventPattern": "quest_reveal:ded_pq_vale",
               "onceOnly": true,
+              "conversationMode": "person-chat",
               "targetKnot": "reveal_replay"
             }
           ]
@@ -217,6 +239,7 @@
             {
               "eventPattern": "quest_reveal:ded_pq_ross",
               "onceOnly": true,
+              "conversationMode": "person-chat",
               "targetKnot": "reveal_replay"
             }
           ]
@@ -236,6 +259,7 @@
             {
               "eventPattern": "quest_reveal:ded_pq_nkem",
               "onceOnly": true,
+              "conversationMode": "person-chat",
               "targetKnot": "reveal_replay"
             }
           ]
@@ -307,6 +331,89 @@
           },
           "minigameData": {
             "logSource": "pq_door_log"
+          }
+        },
+        {
+          "type": "pc",
+          "id": "pq_laptop",
+          "name": "Ada's laptop",
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "loginPicker": "accounts",
+          "policy": "pq_default",
+          "postitNote": "Ada: avale / Chair-Notes-17",
+          "showPostit": true,
+          "observations": "Ada Vale's laptop. The sign-in is on a sticky note. Her quest needs you signed in here.",
+          "position": {
+            "x": 2,
+            "y": 4
+          }
+        },
+        {
+          "type": "notes1",
+          "id": "pq_case_pin_note",
+          "name": "Note: case PIN",
+          "takeable": true,
+          "readable": true,
+          "text": "Slide case PIN: 5512",
+          "observations": "A note for the slide case.",
+          "position": {
+            "x": 3,
+            "y": 6
+          }
+        },
+        {
+          "type": "safe",
+          "id": "pq_case",
+          "name": "Slide case",
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "5512",
+          "observations": "A PIN-locked case. Ada's slides are inside.",
+          "position": {
+            "x": 1,
+            "y": 5
+          },
+          "contents": [
+            {
+              "type": "text_file",
+              "id": "pq_slides",
+              "name": "Ada's slides.pptx",
+              "takeable": true,
+              "readable": true,
+              "text": "Ada Vale's slides for the evening.",
+              "observations": "The slides Ada asked for."
+            }
+          ]
+        },
+        {
+          "type": "key",
+          "id": "pq_ross_key",
+          "name": "AV room key",
+          "takeable": true,
+          "keyPins": [
+            40,
+            30,
+            50,
+            35
+          ],
+          "observations": "Sam Ross's AV room key, left on the desk.",
+          "position": {
+            "x": 7,
+            "y": 5
+          }
+        },
+        {
+          "type": "usb_storage_swivel",
+          "id": "pq_stick",
+          "name": "Sam's memory stick",
+          "takeable": true,
+          "observations": "The memory stick Sam Ross asked for.",
+          "position": {
+            "x": 8,
+            "y": 5
           }
         }
       ]
@@ -936,12 +1043,12 @@
           ]
         },
         "tide": {
-          "reveal": 20,
-          "help": -8,
-          "staff": -4,
-          "beatCultist": -12,
-          "wrongKo": 25,
-          "lostFight": 5
+          "reveal": <%= pq_tide[:reveal] %>,
+          "help": <%= pq_tide[:help] %>,
+          "staff": <%= pq_tide[:staff] %>,
+          "beatCultist": <%= pq_tide[:beatCultist] %>,
+          "wrongKo": <%= pq_tide[:wrongKo] %>,
+          "lostFight": <%= pq_tide[:lostFight] %>
         },
         "fixtures": [
           {
@@ -1484,37 +1591,37 @@
     }
   },
   "doom": {
-    "_why": "Slice 4 test scenario: per-member quest sources, server-only (named by the quest action lists).",
+    "_why": "Slice 4 test scenario: per-member quest sources, server-only (named by the quest action lists). Amounts come from the same pq_tide table as roleSets.rules.tide (ERB at the top of this file), so they cannot drift.",
     "label": "Tide",
     "max": 100,
     "start": 23,
     "sources": {
       "helped_ded_pq_vale": {
-        "amount": -8,
+        "amount": <%= pq_tide[:help] %>,
         "reason": "Ada Vale was in the clear, and your help is noted"
       },
       "helped_ded_pq_ross": {
-        "amount": -8,
+        "amount": <%= pq_tide[:help] %>,
         "reason": "Sam Ross was in the clear, and your help is noted"
       },
       "helped_ded_pq_nkem": {
-        "amount": -8,
+        "amount": <%= pq_tide[:help] %>,
         "reason": "Ife Nkem was in the clear, and your help is noted"
       },
       "revealed_ded_pq_vale": {
-        "amount": 20,
+        "amount": <%= pq_tide[:reveal] %>,
         "reason": "Ada Vale is in the circle, and you helped them"
       },
       "revealed_ded_pq_ross": {
-        "amount": 20,
+        "amount": <%= pq_tide[:reveal] %>,
         "reason": "Sam Ross is in the circle, and you helped them"
       },
       "revealed_ded_pq_nkem": {
-        "amount": 20,
+        "amount": <%= pq_tide[:reveal] %>,
         "reason": "Ife Nkem is in the circle, and you helped them"
       },
       "helped_ded_pq_handler": {
-        "amount": -4,
+        "amount": <%= pq_tide[:staff] %>,
         "reason": "Priya has what she asked for"
       }
     },
