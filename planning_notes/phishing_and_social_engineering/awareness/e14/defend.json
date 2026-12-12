@@ -278,8 +278,8 @@
           "_note": "Row 2 (09:40). Fake: a friendly-sounding 'supplier rep' on a genuine-looking account who steers to the studio's software and who signs off purchases. recon_request. Report. Like Elif in the full set: the account looks fine, the ask is the tell.",
           "kind": "sms",
           "from": {
-            "name": "Marcus Webb",
-            "address": "@marcus.webb.cad"
+            "name": "Marcus Pellow",
+            "address": "@marcus.pellow.cad"
           },
           "time": "09:40",
           "body": "[Account since 2022, 64 connections.] Hi! I supply design studios and spotted your work. Quick one so I can match you up: which CAD and BIM packages does the studio run, and who signs off new software there?",
@@ -302,10 +302,10 @@
         },
         {
           "id": "e14t_real_headhunter",
-          "_note": "Row 3 (10:30). Genuine: a real agency recruiter with a named role and no questions about systems, who keeps it on the platform. Ingrid Solberg at Kettlewick Talent (the built genuine agency, a new consultant). Trust. The suspicious-looking-genuine half of the mirror pair (reads like a pitch, like row 4's fake, but is clean).",
+          "_note": "Row 3 (10:30). Genuine: a real agency recruiter with a named role and no questions about systems, who keeps it on the platform. Ingrid Fossheim at Kettlewick Talent (the built genuine agency, a new consultant). Trust. The suspicious-looking-genuine half of the mirror pair (reads like a pitch, like row 4's fake, but is clean).",
           "kind": "sms",
           "from": {
-            "name": "Ingrid Solberg, Kettlewick Talent",
+            "name": "Ingrid Fossheim, Kettlewick Talent",
             "address": "@ingrid.kettlewick"
           },
           "time": "10:30",

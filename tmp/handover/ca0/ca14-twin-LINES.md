@@ -29,7 +29,7 @@ Tell: none. A known colleague, ordinary request, normal channel. Handle it.
 ### 2. FAKE — recon request (new tell angle: who signs off purchases)
 OLD `e14_system_fisher` — Elif Demir @elif.makes
 > Loved your bridge model on the feed! Out of interest, what software does the studio run day to day?
-NEW `e14t_supplier_fisher` — Marcus Webb @marcus.webb.cad
+NEW `e14t_supplier_fisher` — Marcus Pellow @marcus.pellow.cad
 > Hi! I supply design studios and spotted your work. Quick one so I can match you up: which CAD and BIM packages does the studio run, and who signs off new software there?
 Tell: `recon_request` — a friendly opener that steers to the software you run AND
 who approves purchases is scouting, not a sales chat.
@@ -37,7 +37,7 @@ who approves purchases is scouting, not a sales chat.
 ### 3. REAL — genuine recruiter (the suspicious-looking real one)
 OLD `e14_real_recruiter` — Roseanne Wadsworth, Kettlewick Talent @roseanne.kettlewick
 > A practice I work with is hiring a Part 3 architect, and your profile looks a good fit. Shall I send you the brief?
-NEW `e14t_real_headhunter` — Ingrid Solberg, Kettlewick Talent @ingrid.kettlewick
+NEW `e14t_real_headhunter` — Ingrid Fossheim, Kettlewick Talent @ingrid.kettlewick
 > A practice I work with is hiring a Part 3 architect and your profile is a strong match. Happy to send the brief over here whenever suits, no rush.
 Tell: none. Named role, no questions about systems or IT, no push off-platform.
 This is the genuine recruiter the fake one below is dressed up as. Reporting
