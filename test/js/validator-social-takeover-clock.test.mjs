@@ -87,6 +87,13 @@ test('blank words are errors, one per key', { skip }, () => {
   expectIn(mutate((p) => { delete p.replay.tallyLabels.deskKnew; }), /params\.replay\.tallyLabels\.deskKnew is empty/);
 });
 
+test('words.lockedRead and words.hiddenByRule are optional, and must be non-blank strings when present', { skip }, () => {
+  assert.deepEqual(mutate((p) => { p.words.lockedRead = 'Read her mail first.'; p.words.hiddenByRule = 'Hidden by your rule'; }), []);
+  expectIn(mutate((p) => { p.words.lockedRead = ''; }), /params\.words\.lockedRead must be a non-blank string/);
+  expectIn(mutate((p) => { p.words.hiddenByRule = 5; }), /params\.words\.hiddenByRule must be a non-blank string/);
+  expectIn(mutate((p) => { p.words.hiddenByRule = null; }), /params\.words\.hiddenByRule must be a non-blank string/);
+});
+
 test('all seven actions need a label and a log; the four with a sign need the sign', { skip }, () => {
   expectIn(mutate((p) => { delete p.actions.rule; }), /actions\.rule must be an object/);
   expectIn(mutate((p) => { delete p.actions.copy.label; }), /actions\.copy\.label is empty/);

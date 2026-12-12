@@ -51,6 +51,8 @@
 .epr-tc-note { grid-column: 2; color: var(--tc-dim); }
 .epr-tc-row-sign { border-color: var(--tc-warn); }
 .epr-tc-row-sign .epr-tc-at { color: var(--tc-warn); }
+.epr-tc-row-hidden { border-color: var(--tc-accent); }
+.epr-tc-row-hidden .epr-tc-text { color: var(--tc-accent); }
 .epr-tc-row-back, .epr-tc-row-anchor { border-color: var(--tc-ink); }
 .epr-tc-row-cutoff, .epr-tc-row-event-signout, .epr-tc-row-event-ring { border-color: var(--tc-bad); }
 .epr-tc-row-struck .epr-tc-text { text-decoration: line-through; color: var(--tc-dim); }
@@ -63,6 +65,7 @@
 .epr-tc-action { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: center; }
 .epr-tc-action-cost { color: var(--tc-accent); }
 .epr-tc-action-state { color: var(--tc-dim); text-transform: uppercase; }
+.epr-tc-action-why { grid-column: 1 / -1; color: var(--tc-dim); }
 .epr-tc-action:hover:not(:disabled), .epr-tc-choice:hover, .epr-tc-again:hover, .epr-tc-take:hover, .epr-tc-continue:hover { background: #29425a; }
 .epr-tc-action:focus-visible, .epr-tc-choice:focus-visible, .epr-tc-again:focus-visible, .epr-tc-take:focus-visible, .epr-tc-continue:focus-visible { outline: 3px solid var(--tc-ink); outline-offset: 2px; }
 .epr-tc-action:disabled { cursor: default; border-color: var(--tc-line); color: var(--tc-dim); background: var(--tc-bg); }
