@@ -255,7 +255,7 @@ test('a fact already held before the browser opened reads "already", adds no not
 test('a second alsoAwards block for a held fact says "Already noted." without repeating the fact text', () => {
     setGlobals({ se_intel_pierce_role: true });
     const s = open();
-    const r = s.selectBlock({ id: 'staff_second', fact: 'se_intel_pierce_role', alsoAwards: true, text: 'x' });
+    const r = s.selectBlock({ id: 'staff_second', fact: 'pierce_role', alsoAwards: true, text: 'x' });
     assert.equal(r.outcome, 'already');
     assert.equal(os(s).live, 'Already noted.');
     assert.equal(notes.length, 0);
