@@ -115,6 +115,61 @@ test('an action moves the clock and adds a log row; reading unlocks the reply an
     closeX();
 });
 
+test('locked reason: shown beside LOCKED when words.lockedRead is set, gone once read is taken, old look without it', async () => {
+    const withWord = { ...params().words, lockedRead: 'Read her mail first.' };
+    await open({ words: withWord });
+    for (const id of ['reply', 'copy']) {
+        const b = q(`[data-action="${id}"]`);
+        assert.equal(b.disabled, true);
+        assert.equal(b.querySelector('.epr-tc-action-state').textContent, 'locked');
+        assert.equal(b.querySelector('.epr-tc-action-why').textContent, 'Read her mail first.');
+    }
+    assert.equal(q('[data-action="read"] .epr-tc-action-why'), null, 'an open action has no reason');
+    click('[data-action="read"]');
+    assert.equal(qa('.epr-tc-action-why').length, 0, 'the reason goes once read is taken');
+    closeX();
+    await open({ words: withWord });
+    play(['read', 'reply', 'copy']);
+    assert.equal(qa('.epr-tc-action-why').length, 0, 'taken and too-long actions never show the locked reason');
+    closeX();
+    await open();
+    assert.equal(q('[data-action="reply"] .epr-tc-action-state').textContent, 'locked');
+    assert.equal(qa('.epr-tc-action-why').length, 0, 'no word, no reason');
+    closeX();
+});
+
+test('hidden rows: rule first then the reply shows a hidden row at its landing minute; without the word none', async () => {
+    const words = { ...params().words, hiddenByRule: 'Hidden by your rule' };
+    const sign = params().actions.reply.sign;
+    await open({ words });
+    play(['rule', 'read', 'reply']);
+    const row = q('[data-row="hidden:reply"]');
+    assert.ok(row, 'the hidden sign has a row');
+    assert.equal(row.querySelector('.epr-tc-text').textContent, `Hidden by your rule: ${sign}`);
+    assert.equal(row.querySelector('.epr-tc-at').textContent, '15:12');
+    assert.ok(row.classList.contains('epr-tc-row-hidden'));
+    assert.equal(q('[data-row="sign:reply"]'), null, 'Hana never sees it');
+    closeX();
+
+    await open({ words });
+    play(['read', 'reply', 'copy']);
+    assert.equal(q('[data-row="hidden:reply"]'), null, 'no rule, nothing hidden');
+    assert.equal(q('[data-row="sign:reply"] .epr-tc-text').textContent, `Hana sees: ${sign}`);
+    closeX();
+
+    await open();
+    play(['rule', 'read', 'reply']);
+    assert.equal(qa('.epr-tc-row-hidden').length, 0, 'no word, no hidden row');
+    closeX();
+
+    // the end card and the replay keep their counts: a hidden row is a log row only
+    await open({ words });
+    play(QUIET);
+    assert.equal(q('.epr-tc-end').dataset.ranLength, 'true');
+    assert.equal(qa('.epr-tc-row-hidden').length, 0, 'the end card has no log');
+    closeX();
+});
+
 test('a quiet hour: rule first, six actions, no ring; the end screen says it ran its length', async () => {
     await open();
     play(QUIET);
@@ -349,6 +404,77 @@ test('getTestState reports the phase, the picks and the presses', async () => {
     assert.deepEqual(s.taken, ['read']);
     assert.equal(s.finished, false);
     closeX();
+});
+
+// ── the kept hour (ca08 hour save) ────────────────────────────────────────────────────────
+
+test('the hour is handed to onProgress when the end card shows, as the action ids only', async () => {
+    const saved = [];
+    await open({ onProgress: (ids) => saved.push(ids) });
+    play(QUIET.slice(0, 5));
+    assert.deepEqual(saved, [], 'nothing is kept while the hour runs');
+    play(QUIET.slice(5));
+    assert.deepEqual(saved, [QUIET], 'one save, at the end card');
+    assert.ok(saved[0].length <= 7 && saved[0].every((x) => typeof x === 'string'), 'small and fixed in size');
+    assert.equal(writes.length, 0, 'the landed and response globals are not written by the save');
+    closeX();
+});
+
+test('a cut-off hour is kept too, and reopens on its end card with the same count', async () => {
+    const saved = [];
+    await open({ onProgress: (ids) => saved.push(ids) });
+    play(LOUD);
+    assert.deepEqual(saved.length, 1);
+    closeX();
+    await open({ hourProgress: saved[0] });
+    assert.equal(q('.epr-tc-end').dataset.ranLength, 'false');
+    assert.equal(q('[data-count="rangAt"] .epr-tc-count-value').textContent, '15:20');
+    assert.equal(q('[data-count="minutes"] .epr-tc-count-value').textContent, '33');
+    closeX();
+});
+
+test('reopened with a kept hour, the scene is on the end card; Take Hana\'s seat then works and Continue writes the globals', async () => {
+    const t = await open({ hourProgress: QUIET });
+    assert.equal(q('.epr-tc-end').dataset.ranLength, 'true');
+    assert.equal(q('[data-count="minutes"] .epr-tc-count-value').textContent, '60');
+    assert.equal(writes.length, 0);
+    click('.epr-tc-take');
+    click('[data-mode="let"]');
+    click('.epr-tc-continue');
+    assert.deepEqual(writes, [['kit_ca08_hour_landed', true], ['kit_ca08_response', 'let']]);
+    assert.equal(t.result().r.finished, true);
+});
+
+test('Go again drops the kept hour (onProgress null) and starts a fresh one', async () => {
+    const saved = [];
+    await open({ hourProgress: QUIET, onProgress: (ids) => saved.push(ids) });
+    click('.epr-tc-again');
+    assert.deepEqual(saved, [null]);
+    assert.equal(q('.epr-tc-time').textContent, '14:52');
+    assert.equal(qa('.epr-tc-action:disabled').length, 2);
+    closeX();
+});
+
+test('a malformed, partial or foreign kept hour is ignored and the scene starts fresh', async () => {
+    const bad = [
+        'read', {}, [], ['read'], ['nope', 'read'], ['read', 'read'], ['reply'],   // not a list, partial, unknown, repeat, locked
+        [...QUIET, 'send', 'send'], [...QUIET, 'read', 'x', 'y', 'z'],              // too long
+        QUIET.slice(0, 5), [...QUIET, 'send'], [1, 2, 3], [null], ['<img>']
+    ];
+    for (const hourProgress of bad) {
+        await open({ hourProgress });
+        assert.equal(q('.epr-tc-end'), null, JSON.stringify(hourProgress));
+        assert.equal(q('.epr-tc-time').textContent, '14:52', JSON.stringify(hourProgress));
+        closeX();
+    }
+});
+
+test('a throwing onProgress does not stop the hour', async () => {
+    await open({ onProgress: () => { throw new Error('boom'); } });
+    play(QUIET);
+    assert.ok(q('.epr-tc-end'));
+    closeX();
+    errors.length = 0;
 });
 
 test('no unexpected errors', () => {
