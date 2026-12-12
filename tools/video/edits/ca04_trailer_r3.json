@@ -55,7 +55,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -114,7 +114,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -157,7 +157,7 @@
         "You play the attacker"
       ],
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -181,7 +181,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -227,7 +227,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -273,7 +273,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -319,7 +319,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -365,7 +365,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -413,7 +413,7 @@
         "duck_music": true
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -482,7 +482,7 @@
         "You work Tomás's inbox"
       ],
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -506,7 +506,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -552,7 +552,7 @@
         "gain_db": -6
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
@@ -600,7 +600,7 @@
         "duck_music": true
       },
       "spoiler": {
-        "reviewed": false,
+        "reviewed": true,
         "shows_code": false,
         "shows_identity": false,
         "shows_ending": false,
