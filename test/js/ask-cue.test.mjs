@@ -222,7 +222,8 @@ test('kit_quiet race: Look up, reopen the kiosk, close it (kit_quiet false) whil
         assert.equal(t.g.kit_ca05_asked, true, 'the real re-check kept the ask');
         assert.equal(t.cues.length, 1);
         assert.equal(t.cues[0].until, 'kit_ca05_prompt_choice');
-        assert.equal(t.cues[0].ms, 45000, 'the marker lasts the reply window');
+        assert.equal(t.cues[0].ms, 300000, 'the marker lasts the 5 minute backstop: it goes on an answer or a walk-away');
+        assert.equal(t.cues[0].awayGlobal, 'kit_ca05_away');
     } finally { t.restore(); }
 });
 
@@ -535,7 +536,7 @@ test('reminder: the ask sets asked, a second cue (no line, no global) follows 30
         t.run();                                    // 30 s later
         assert.equal(t.cues.length, 2, 'the second cue');
         assert.equal(t.cues[1].until, 'kit_ca05_prompt_choice');
-        assert.equal(t.cues[1].ms, 15000, 'the marker lasts to the end of the 45 s window');
+        assert.equal(t.cues[1].ms, 270000, 'the marker lasts to the end of the 5 minute backstop');
         assert.ok(!t.cues[1].quiet, 'it toasts again');
         assert.equal(t.barks.length, barksBefore, 'no spoken line');
         assert.equal(JSON.stringify(t.g), keysBefore, 'writes no global');
@@ -560,7 +561,7 @@ test('reminder: not when the choice was answered or lapsed, not once the beat is
     } finally { t.restore(); }
 });
 
-test('reminder: shows over an open popup (the case it is for); silent still lapses at 45 s and the backstop is unchanged', () => {
+test('reminder: shows over an open popup (the case it is for); silent lapses on a walk-away or the 5 minute backstop and the done backstop follows', () => {
     const t = realRig(live, { perceivable: () => true });
     try {
         t.set('kit_ca05_there', true); t.run();
@@ -569,7 +570,10 @@ test('reminder: shows over an open popup (the case it is for); silent still laps
         assert.equal(t.cues.length, 2, 'fired with a popup open');
     } finally { t.restore(); }
     const tl = Object.fromEntries(ca05.timers.map(x => [x.id, x]));
-    assert.equal(tl.kit_ca05_t_tail.delayMs, 45000);
+    assert.equal(tl.kit_ca05_t_tail.delayMs, 300000);
+    assert.equal(tl.kit_ca05_t_away.startOnGlobal, 'kit_ca05_away');
+    assert.equal(tl.kit_ca05_t_away.setGlobal.kit_ca05_prompt_choice, 'silent');
+    assert.ok(tl.kit_ca05_t_done.delayMs > tl.kit_ca05_t_tail.delayMs, 'done never ends the beat before the backstop');
     assert.equal(tl.kit_ca05_t_tail.setGlobal.kit_ca05_prompt_choice, 'silent');
     assert.equal(tl.kit_ca05_t_done_out.delayMs, tl.kit_ca05_t_done.delayMs + 60000);
 });
@@ -609,7 +613,7 @@ test('reminder: every step-away shell has exactly one per ask, appended last, 2/
             assert.equal(rem.length, 1, `${name}: one reminder`);
             const r = rem[0];
             assert.equal(maps[maps.length - 1], r, `${name}: appended last`);
-            assert.equal(r.delayMs, Math.floor(t.delayMs * 2 / 3), `${name}: 2/3 of the window`);
+            assert.equal(r.delayMs, /^ca05_/.test(name) ? 30000 : Math.floor(t.delayMs * 2 / 3), `${name}: 2/3 of the window (ca05 holds its ask 5 minutes: 30 s)`);
             assert.equal(r.askCueMs, t.delayMs - r.delayMs);
             assert.equal(r.onceOnly, true);
             assert.equal(r.askCueUntil, choice);

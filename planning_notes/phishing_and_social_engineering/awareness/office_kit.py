@@ -338,6 +338,7 @@ def step_away_defaults(piece):
                 t['condition'] = f"globalVars.{choice_key} === 'asked'"
                 t['waitUntilIdle'] = True
     away_key = _away_key(piece, asked)
+    lapse = None
     if away_key and choice_key:
         piece.setdefault('globals', {})[away_key] = False
         tail = next((t for t in piece.get('timers', []) if str(t.get('id', '')).endswith('_t_tail') and t.get('startOnGlobal') in asked), None)
@@ -346,7 +347,6 @@ def step_away_defaults(piece):
             lapse['id'] = tail['id'][:-len('_t_tail')] + '_t_away'
             lapse['startOnGlobal'] = away_key
             lapse['delayMs'] = AWAY_LAPSE_MS
-            piece['timers'] = piece['timers'] + [lapse]
     done_key = None
     out_key = None
     # The `_t_done` fallback counted from `out`, but the ask now waits until it can be noticed, so a
@@ -404,6 +404,8 @@ def step_away_defaults(piece):
                 done_key = next(iter(t.get('setGlobal') or {}), None)
                 out_key = out_start
         piece['timers'] = [t for t in piece.get('timers', []) if t['id'] not in {e['id'] for e in extra}] + extra
+    if lapse:
+        piece['timers'] = piece['timers'] + [lapse]   # last: a new timer is merged after the shipped ones
     for rec in piece.get('staff', {}).values():
         maps = _ensure_keys(rec.get('eventMappings', []), 'set piece staff eventMappings')
         rearm = []
