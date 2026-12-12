@@ -340,7 +340,10 @@ export class ConcernFormMinigame extends SocialOverlayScene {
         this.checked = assess.tone;
         this._announce(feedbackFor(this.config, shownTone(assess), assess));
         this._showStep('build');
-        this.stageEl.querySelector('.cf-feedback')?.scrollIntoView?.({ block: 'nearest' });
+        // Bring the last thing the check drew (Done, a hold note, or the feedback) into view, so Done
+        // is never left below the stage's visible edge. Instant, never smooth: no animation at all.
+        const drawn = this.stageEl.querySelectorAll('.cf-feedback, .cf-must-remove, .cf-must-add, .cf-finish');
+        drawn[drawn.length - 1]?.scrollIntoView?.({ block: 'nearest' });
     }
 
     // ── exit ─────────────────────────────────────────────────────────────────

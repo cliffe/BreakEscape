@@ -240,6 +240,39 @@ test('too few facts is a nudge, not a failure, and nothing picked offers no Done
     assert.ok($(s, '.cf-finish'), 'a thin report can still be finished: this step is never marked');
 });
 
+test('Check scrolls the last thing it drew into view: Done when it shows, the feedback when it does not', () => {
+    const calls = [];
+    const proto = window.HTMLElement.prototype;
+    const had = Object.getOwnPropertyDescriptor(proto, 'scrollIntoView');
+    proto.scrollIntoView = function (opts) { calls.push({ cls: this.className, opts }); };
+    try {
+        const s = open(config());
+        begin(s);
+        pick(s, 'f_what', 'f_when', 'f_where');
+        check(s);
+        assert.ok($(s, '.cf-finish'));
+        assert.equal(calls.length, 1, 'passes: one scroll');
+        assert.match(calls[0].cls, /cf-finish/, 'passes: Done is the target');
+        assert.deepEqual(calls[0].opts, { block: 'nearest' });
+        calls.length = 0;
+        pick(s, 'f_what');
+        pick(s, 'f_what'); // back to nothing picked
+        pick(s, 'c_blame');
+        check(s);
+        assert.equal($(s, '.cf-finish') !== null, true);
+        const s2 = open(config({ requireNoConclusion: true }));
+        begin(s2);
+        pick(s2, 'f_what', 'f_when', 'c_blame');
+        calls.length = 0;
+        check(s2);
+        assert.equal($(s2, '.cf-finish'), null, 'holds: Done is held back');
+        assert.equal(calls.length, 1, 'holds: one scroll');
+        assert.match(calls[0].cls, /cf-must-remove/, 'holds: the hold note is the target');
+    } finally {
+        if (had) Object.defineProperty(proto, 'scrollIntoView', had); else delete proto.scrollIntoView;
+    }
+});
+
 test('no mark anywhere: no score, no right or wrong styling', () => {
     const s = open(config());
     begin(s);
