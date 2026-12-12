@@ -182,8 +182,9 @@ test('already emptied container (contents []): no 4 s expectation, the toast sho
     const cab = cabinet();
     cab.scenarioData.contents = [];
     window.handleContainerInteraction = () => {};   // would only say "is empty"
-    T.showNotification(UNLOCK, 'success', 'Unlock Successful', 4000, { kind: 'feedback' });
+    // Toast raised after unlockTarget: a 4 s expectation (the old code) would hold it past 50 ms.
     unlockTarget(cab, 'item', undefined, { hasContents: true, contents: [] }, { method: 'key' });
+    T.showNotification(UNLOCK, 'success', 'Unlock Successful', 4000, { kind: 'feedback' });
     await wait(50);
     assert.equal(count(UNLOCK), 1, 'drawn straight away, not held');
 });
