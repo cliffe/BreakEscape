@@ -14,7 +14,7 @@
       "forms": { "first": "Delphine", "formal": "Ms Arvanitis", "full": "Delphine Arvanitis" } },
     { "id": "lorna", "kind": "cast", "address": "lorna.easton@merrinsallow.example",
       "forms": { "first": "Lorna", "formal": "Ms Easton", "full": "Lorna Easton" } },
-    { "id": "catherine", "kind": "cast", "address": "catherine.merrin@merrinsallow.example",
+    { "id": "catherine", "kind": "cast", "character": "helen_carver", "address": "catherine.merrin@merrinsallow.example",
       "forms": { "first": "Catherine", "formal": "Ms Merrin", "full": "Catherine Merrin" } }
   ],
 

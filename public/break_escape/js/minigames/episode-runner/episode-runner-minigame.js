@@ -2203,6 +2203,7 @@ export function watchCall({ episode, callId, before = null, reopen = {}, handBac
             return;
         }
         if (++ticks > CALL_WAIT_LIMIT) {
+            console.warn(`[episode] ${episode.id}: call watch gave up after ${CALL_WAIT_LIMIT} ticks`);
             stopCallWatch(episode.id);
             // Only a heard call ends the hold: a learner who never finished the chat can retry and hold then.
             if (isStr(g[key]) && (heard || g[key] !== before)) endHold(g);
@@ -2270,7 +2271,10 @@ export function watchStepAway({ episode, beat, reopen = {}, opener = null, globa
         } else {
             graceAt = null;
         }
-        if (++ticks > CALL_WAIT_LIMIT) { end(); return; }
+        if (++ticks > CALL_WAIT_LIMIT) {
+            console.warn(`[episode] step-away watch gave up after ${CALL_WAIT_LIMIT} ticks; the episode stays closed`);
+            end(); return;
+        }
         timer = schedule(tick, CALL_WAIT_MS);
     };
     stepAwayWatches.set(episode.id, { stop, tick });
