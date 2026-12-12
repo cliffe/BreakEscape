@@ -1,0 +1,14 @@
+{
+  "key": "1b71ab870067f017c6b62f63ede53cfd",
+  "npc": "kit_niamh_doherty",
+  "text": "Half the floor was locked out of a system earlier. Proper pain when it happens.",
+  "delivery": "mild, weary exasperation, a bit put out, like she's still annoyed about it",
+  "voice": "Leda",
+  "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout \u2014 do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca08_after_the_click_defend",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T09:36:06Z"
+}

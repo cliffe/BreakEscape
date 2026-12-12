@@ -1,0 +1,13 @@
+{
+  "key": "477bf0652be6e3b0b822fbddb5cd349c",
+  "npc": "anjali_rao",
+  "text": "Whoever's got in knows colleagues won't question a trusted account. They keep using it until someone reports the click.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca08_after_the_click",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T09:36:03Z"
+}
