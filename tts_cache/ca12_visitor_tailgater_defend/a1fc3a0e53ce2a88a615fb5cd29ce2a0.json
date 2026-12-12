@@ -1,0 +1,13 @@
+{
+  "key": "a1fc3a0e53ce2a88a615fb5cd29ce2a0",
+  "npc": "ca12d_v4",
+  "text": "Client's in this morning.",
+  "voice": "Puck",
+  "style": "A courier in his 30s, Black British, upbeat and in a hurry with his hands full. Speak with a consistent Manchester accent throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T00:55:23Z"
+}
