@@ -1291,6 +1291,47 @@ export function installDeductionRuntime({
             if (playerGone(s)) settleWalkOut(s);
         } catch (e) { /* the verdict stands either way */ }
     }
+    /** Quests cases: confirm, then POST /deduction/accuse. { started: true } only when the server answered ok. */
+    async function startAccusation(s, ask) {
+        if (fightAsking || fightPending.has(s)) return { started: false, reason: 'asking' };
+        fightAsking = s;
+        try {
+            let yes = false;
+            try { yes = await ask(fillString(S.accuseConfirm, { name: nameOf(s) }), S.accuseConfirmYes, S.fightConfirmNotYet, { safeFirst: true }); } catch (e) { yes = false; }
+            if (yes !== true) return { started: false, reason: 'not yet' };
+            if (hostileNow(s)) return { started: false, reason: 'hostile' };
+            if (typeof navigator !== 'undefined' && navigator && navigator.onLine === false) { warn(S.fightRefused); return { started: false, reason: 'offline' }; }
+            fightPending.add(s);
+            let answer = null;
+            try { answer = await request('accuse', { suspect: s }); } catch (e) { answer = null; } finally { fightPending.delete(s); }
+            if (answer && answer.ok === true) return { started: true };
+            warn(S.fightRefused);
+            return { started: false, reason: 'refused' };
+        } finally {
+            fightAsking = null;
+        }
+    }
+    /** Settle a fight at the server: { lost: true } when the player was beaten. Role-blind: the answer's effects play. */
+    function doSettle(s, opts = {}) {
+        if (!installed || !s) return Promise.resolve({ ok: false, error: 'busy' });
+        return (async () => {
+            const { answer, error } = await queued('settle', opts.lost ? { suspect: s, lost: true } : { suspect: s });
+            if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
+            grantFavourFacts(s, answer.facts);
+            await whenFree();
+            if (installed) await runEffects(answer.effects);
+            return { ok: true, settled: answer.settled === true, lost: answer.lost === true };
+        })();
+    }
+    /** Go below: the server checks a finale trigger. Resolves { ok, trigger? } or { ok: false, error }. */
+    function doGoBelow() {
+        if (!installed) return Promise.resolve({ ok: false, error: 'busy' });
+        return (async () => {
+            const { answer, error } = await queued('go_below', {});
+            if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
+            return { ok: answer.ok === true, trigger: answer.trigger };
+        })();
+    }
     /** The confirm, then the verdict. Resolves { started: true } only when the server recorded it. */
     async function startFight(s) {
         if (fightGate(s) === 'hold') return { started: false, reason: 'asking' };
@@ -1298,6 +1339,9 @@ export function installDeductionRuntime({
         if (fightAsking || fightPending.has(s)) return { started: false, reason: 'asking' };
         const ask = window.gameConfirm;
         if (typeof ask !== 'function') { console.warn('[deduction] gameConfirm missing; no fight'); return { started: false, reason: 'no confirm' }; }
+        // Personal quests (S5): the first punch is an accusation, not a verdict. The server holds it open until
+        // the fight is settled; nothing here names a role and no verdict is posted.
+        if (Array.isArray(kase.quests)) return startAccusation(s, ask);
         fightAsking = s;
         // The default text has no strict warning; a mission's own fightConfirm is used as written (R1-4)
         const strictFight = deduction.stakes?.rigidity === 'strict' && !(isObj(deduction.strings) && deduction.strings.fightConfirm);
@@ -1573,6 +1617,8 @@ export function installDeductionRuntime({
         tamper,
         doFavour,
         doQuest,
+        doSettle,
+        doGoBelow,
         grantFact,
         setMark,
         markSeen,
