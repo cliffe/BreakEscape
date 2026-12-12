@@ -80,7 +80,7 @@ Sione Fonoti: Hey. That's the core door. Who said you could open it?
     ~ fon_quiet = true
     #exit_conversation
     -> talk
-+ [I don't answer to you.]
++ [I don't answer to you. (Fight him.)]
     #hostile:lock_guard
     Sione Fonoti: Then I'm going to have to stop you. Sorry.
     ~ fon_quiet = true
