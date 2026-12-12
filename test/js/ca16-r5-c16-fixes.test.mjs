@@ -105,7 +105,7 @@ test('R1211 R1: no "both times" overclaim; the notes stick in the waste is named
 
 test('ca16 leftovers: m2 task names the pick-up-then-box steps; m6 insider-risk habit line, no repeated closing block; m8 cooler is stood at', () => {
     const task = full.objectives.flatMap((o) => o.tasks).find((t) => t.taskId === 'clear_ross_desk');
-    assert.match(task.title, /pick up each of his things, then put each one in the right box/);
+    assert.match(task.title, /Pick up each of his things, then put each one in the right place/);
     for (const sc of [full, twin]) {
         const s = sc.social.awarenessEpisode.strings;
         assert.match(s.habitLine, /facts, not a verdict/, 'on-topic habit line');
