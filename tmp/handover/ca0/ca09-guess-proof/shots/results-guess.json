@@ -1,0 +1,22 @@
+{
+  "G1 patterns intro new wording": {
+    "ok": true,
+    "note": ""
+  },
+  "G2 pattern row notes (Pennington1994, Bramble!, Tarrowby1994) read with the intro": {
+    "ok": true,
+    "note": "{\"pennington\":true,\"bramble\":true,\"tarrowby1994\":true}"
+  },
+  "G3 reuse row note names variants": {
+    "ok": true,
+    "note": ""
+  },
+  "G4 last row shows Years to go status": {
+    "ok": true,
+    "note": "still running: years to go, so the attacker gives up"
+  },
+  "G5 guesser saw without any real password typed": {
+    "ok": true,
+    "note": "guesses are made up; none typed"
+  }
+}
