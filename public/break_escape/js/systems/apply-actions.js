@@ -446,13 +446,16 @@ export function applyActions(actions, options = {}) {
                     // was gone before it could be read (lab_physical_pentest playtest N11).
                     // Where the rule is not loaded the toast keeps its default duration.
                     const hintMs = window.hintToastMs?.(action.message);
+                    // action.tone: 'warning' or 'error' for a cost the player must notice (sis01: a failed
+                    // restore); anything else is the usual 'info'
+                    const hintTone = (action.tone === 'warning' || action.tone === 'error') ? action.tone : 'info';
                     // A hint on an object the player just clicked (triggerOnInteract) answers that
                     // click, so it skips the waiting line behind aim and task toasts. Hints from
                     // events and timers keep their place in it.
-                    if (source === 'object_interact') window.gameAlert?.(action.message, 'info', action.title || 'Intelligence Received',
+                    if (source === 'object_interact') window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received',
                         Number.isFinite(hintMs) ? hintMs : 5000, { immediate: true, hint: true });
-                    else if (Number.isFinite(hintMs)) window.gameAlert?.(action.message, 'info', action.title || 'Intelligence Received', hintMs, { hint: true });
-                    else window.gameAlert?.(action.message, 'info', action.title || 'Intelligence Received', undefined, { hint: true });
+                    else if (Number.isFinite(hintMs)) window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received', hintMs, { hint: true });
+                    else window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received', undefined, { hint: true });
                     console.log('[applyActions] hint:', action.message);
                 }
                 break;

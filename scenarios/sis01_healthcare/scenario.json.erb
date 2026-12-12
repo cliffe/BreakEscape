@@ -462,6 +462,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         {
           "taskId": "initiate_backup",
           "title": "Choose a restore source at the backup console (Major Incident Room)",
+          "titleWhenGlobal": { "backup_reinfected": "Restore failed: reinfected (outage +5 days)" },
           "type": "manual",
           "status": "active"
 <%# status: active — Helen eventMapping on backup_restore_initiated calls completeTask directly (no #unlock_task exists). %>
@@ -592,8 +593,12 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         "disableClose": true,
         "fade": true,
         "credits": [
-          { "text": "INCIDENT CONTAINED",                   "style": "title", "condition": "globalVars.network_isolated && !globalVars.patient_bed4_deceased && !globalVars.patient_bed2_deceased" },
-          { "text": "INCIDENT CONTAINED — WITH LOSSES",     "style": "title", "condition": "globalVars.network_isolated && (globalVars.patient_bed4_deceased || globalVars.patient_bed2_deceased)" },
+          <%# 12 Dec (gate m10): a restore that ran before isolation was reinfected, so the board last read EHR
+    REINFECTED. The title says so instead of "INCIDENT CONTAINED". %>
+          { "text": "INCIDENT CONTAINED",                   "style": "title", "condition": "globalVars.network_isolated && !globalVars.backup_reinfected && !globalVars.patient_bed4_deceased && !globalVars.patient_bed2_deceased" },
+          { "text": "INCIDENT CONTAINED — WITH LOSSES",     "style": "title", "condition": "globalVars.network_isolated && !globalVars.backup_reinfected && (globalVars.patient_bed4_deceased || globalVars.patient_bed2_deceased)" },
+          { "text": "NETWORK ISOLATED — RESTORE FAILED",    "style": "title", "condition": "globalVars.network_isolated && globalVars.backup_reinfected && !globalVars.patient_bed4_deceased && !globalVars.patient_bed2_deceased" },
+          { "text": "NETWORK ISOLATED — RESTORE FAILED, WITH LOSSES", "style": "title", "condition": "globalVars.network_isolated && globalVars.backup_reinfected && (globalVars.patient_bed4_deceased || globalVars.patient_bed2_deceased)" },
           { "text": "INCIDENT NOT CONTAINED",               "style": "title", "condition": "!globalVars.network_isolated && !globalVars.patient_bed4_deceased && !globalVars.patient_bed2_deceased" },
           { "text": "INCIDENT NOT CONTAINED — WITH LOSSES", "style": "title", "condition": "!globalVars.network_isolated && (globalVars.patient_bed4_deceased || globalVars.patient_bed2_deceased)" },
           { "text": "NORTHGATE GENERAL HOSPITAL — RANSOMWARE RESPONSE", "style": "subtitle" },
@@ -684,7 +689,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "Backup restoration: NAS, Sunday's snapshot — about 5 hours; scanned for known indicators only; Monday's records re-entered from paper", "style": "entry", "condition": "globalVars.backup_restore_initiated && !globalVars.backup_reinfected && globalVars.backup_recovery_source === 'nas_snapshot'" },
           { "text": "Backup restoration: Tape — clean, but three to five days, and nothing after Friday night", "style": "entry", "condition": "globalVars.backup_restore_initiated && !globalVars.backup_reinfected && globalVars.backup_recovery_source === 'tape_library'" },
           { "text": "Backup restoration: Initiated — source not recorded",                              "style": "entry", "condition": "globalVars.backup_restore_initiated && !globalVars.backup_reinfected && globalVars.backup_recovery_source !== 'cloud_vendor' && globalVars.backup_recovery_source !== 'tape_library' && globalVars.backup_recovery_source !== 'nas_snapshot'" },
-          { "text": "Backup restoration: Reinfected — restore ran while the network was still exposed",  "style": "entry", "condition": "globalVars.backup_reinfected" },
+          { "text": "Backup restoration: Reinfected — restore ran while the network was still exposed; the outage ran about five days longer",  "style": "entry", "condition": "globalVars.backup_reinfected" },
           { "text": "Backup restoration: Not initiated during response",                                 "style": "entry", "condition": "!globalVars.backup_restore_initiated" },
           { "text": "ICO notification: Submitted early, before containment (Article 33 applied correctly)", "style": "entry", "condition": "globalVars.ico_notified_early" },
           { "text": "ICO notification: Submitted after isolation, inside the 72-hour window; but Article 33 does not wait for containment",             "style": "entry", "condition": "globalVars.ico_notified && !globalVars.ico_notified_early && !globalVars.ico_deadline_missed" },
@@ -2535,6 +2540,19 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "onceOnly": true,
               "bark": "The NCSC have our reference. Priya's picking it up, and she'll join us once we're recovering.",
               "barkDelay": 500
+            },
+<%# 12 Dec (owner call a, option 2): the failed restore is felt when it fails, not only on the board
+    and in the debrief. The HUD task keeps its tick and reads "Restore failed" (titleWhenGlobal);
+    this adds the bark and a red toast. New mappings go last (the server keys them by index). %>
+            {
+              "eventPattern": "global_variable_changed:backup_reinfected",
+              "condition": "value === true",
+              "onceOnly": true,
+              "bark": "The restore's been hit. They were still inside. That's five more days on paper.",
+              "barkDelay": 500,
+              "actions": [
+                { "type": "hint", "tone": "error", "title": "Restore failed", "message": "The attacker was still inside and encrypted the restored copy. The outage runs about five days longer." }
+              ]
             }
           ]
         },

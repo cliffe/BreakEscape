@@ -445,6 +445,35 @@ export class ObjectivesPanel {
       + '<span class="task-required-mark" aria-hidden="true">*</span> required</span>';
   }
 
+  /**
+   * The words shown for a task. A task may carry `titleWhenGlobal: { "<global>": "<title>" }`
+   * (scenario data, opt-in): while that global is truthy the row reads the new title, first match
+   * wins. Presentational only (task.title, its status and its toasts are unchanged). sis01 uses it
+   * so a restore ticked off but reinfected reads "Restore failed". The panel redraws when one of
+   * the named globals changes.
+   */
+  _taskTitle(task) {
+    const map = task && task.titleWhenGlobal;
+    if (!map || typeof map !== 'object') return task.title;
+    const globals = window.gameState?.globalVariables || {};
+    this._watchTitleGlobals(Object.keys(map));
+    for (const [name, title] of Object.entries(map)) {
+      if (globals[name] && typeof title === 'string' && title) return title;
+    }
+    return task.title;
+  }
+
+  _watchTitleGlobals(names) {
+    this._titleWatched = this._titleWatched || new Set();
+    for (const name of names) {
+      if (this._titleWatched.has(name)) continue;
+      this._titleWatched.add(name);
+      window.eventDispatcher?.on?.(`global_variable_changed:${name}`, () => {
+        try { this.render(this.manager.getActiveAims()); } catch (e) { console.debug('[objectives] title redraw failed', e); }
+      });
+    }
+  }
+
   render(aims) {
     this._lastAims = aims;
     this.updatePill(aims);
@@ -537,7 +566,7 @@ export class ObjectivesPanel {
         html += `
           <div class="objective-task ${taskClass}${optionalClass}" data-task-id="${escapeAttr(task.taskId)}">
             <span class="task-icon">${taskIcon}</span>
-            <span class="task-title">${this.escapeHtml(task.title)}${requiredMark}${progressText}${waitingLine ? `<span class="task-waiting-line">${this.escapeHtml(waitingLine)}</span>` : ''}</span>${skippedLabel}
+            <span class="task-title">${this.escapeHtml(this._taskTitle(task))}${requiredMark}${progressText}${waitingLine ? `<span class="task-waiting-line">${this.escapeHtml(waitingLine)}</span>` : ''}</span>${skippedLabel}
           </div>
         `;
       });
