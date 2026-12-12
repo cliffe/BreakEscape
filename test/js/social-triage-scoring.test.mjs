@@ -336,3 +336,20 @@ test('zeroCapHeadline still replaces the capped top band when every trap was cau
     const r = scoreTriage({ messages, answers, profile: 'awareness', bands: allBands });
     assert.equal(r.headline, 'Every trap caught: check the tells');
 });
+
+// Result tab: a tick on a genuine message stays out of the per-skill rows and is listed apart.
+test('wrong ticks: the skill row counts only the message that carries it; the genuine tick is listed apart', () => {
+    const msgs = [
+        { id: 'reuben', truth: { isPhish: true, flags: ['shared_login_request'] } },
+        { id: 'hana', truth: { isPhish: false, flags: [] } },
+    ];
+    const ans = [
+        { id: 'reuben', verdict: 'trust', flags: ['none'] },
+        { id: 'hana', verdict: 'verify', flags: ['shared_login_request'] },
+    ];
+    const r = scoreTriage({ messages: msgs, answers: ans });
+    assert.deepEqual(r.perFactor.shared_login_request, { caught: 0, missed: 1 });
+    assert.deepEqual(S.wrongTickEntries(r.answers), [{ id: 'hana', genuine: true, flags: ['shared_login_request'] }]);
+    assert.deepEqual(S.wrongTickEntries([]), []);
+    assert.deepEqual(S.wrongTickEntries(null), []);
+});

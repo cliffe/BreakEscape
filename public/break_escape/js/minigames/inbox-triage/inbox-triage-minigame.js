@@ -42,7 +42,7 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
-    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, caughtHow, notCaughtText } from './triage-scoring.js';
+    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, wrongTickEntries, caughtHow, notCaughtText } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
@@ -2063,6 +2063,23 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                         ul.appendChild(li);
                     }
                     p.appendChild(ul);
+                    // Wrong ticks sit apart from the skill rows above: those count only messages
+                    // that carry the skill, so a tick on a genuine message never reads as a miss.
+                    const wrong = wrongTickEntries(result.answers);
+                    if (wrong.length) {
+                        const wl = el('ul', 'tri-wrong-ticks');
+                        wl.setAttribute('aria-label', 'Ticks that did not apply');
+                        for (const w of wrong) {
+                            const m = this.messages.find((x) => x.id === w.id);
+                            const title = m ? (shortTitle(m) || this._cardTitle(m)) : w.id;
+                            const what = w.flags.map((f) => chipLabel(this.set, f)).join('; ');
+                            const li = el('li', 'tri-wrong-tick',
+                                `${w.genuine ? 'Ticked on a genuine message' : 'Ticked, but not a tell here'}: ‘${title}’ (${what}).`);
+                            li.dataset.message = w.id;
+                            wl.appendChild(li);
+                        }
+                        p.appendChild(wl);
+                    }
                     const weak = weakestFactor(result.perFactor);
                     if (weak) {
                         const nudges = isObj(this.set.nudges) ? this.set.nudges : {};
