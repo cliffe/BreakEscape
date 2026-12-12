@@ -1,1 +1,2 @@
 Cells (128x128, rest cell plus mouth/jaw edits only). 12 Dec 2026: PixelLab edit_image_pro_flash edits of thandiwe_moyo_talk_init, mouth/jaw box pasted over rest. The game sheet's rest and blink columns are unchanged.
+ 12 Dec v3: round is the init with a 3x2 opening drawn on the lip line (owner: subtle); small/medium/wide alpha edge pixels reset to the init's silhouette.

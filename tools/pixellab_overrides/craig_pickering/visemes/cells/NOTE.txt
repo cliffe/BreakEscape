@@ -1,1 +1,2 @@
 Cells (128x128, rest cell plus mouth/jaw edits only). 12 Dec 2026: teeth, round, small_open, medium_open, wide_open are PixelLab edit_image_pro_flash edits of craig_pickering_talk_init pasted over the rest cell (teeth: a hand-drawn teeth row, rows 27-28). They replace the earlier hand cells. blink: skin lids with a dark lash line, drawn over rest.
+ v3: teeth redrawn as a hand cell (lips, two tooth rows, dark corners); small/medium/wide openings rounded with hand-drawn oval outlines (owner, 12 Dec).
