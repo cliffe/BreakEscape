@@ -1,0 +1,88 @@
+require 'test_helper'
+require_relative '../../support/deduction_case_scenario'
+
+# Personal quests slice 6c: POST deduction/rite on test_pq_quests. Read-only; lists the tide, the drift and the causes
+# of what the player has already done. It never names a role and never counts what is unrevealed.
+module BreakEscape
+  class DeductionRiteTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+
+    PATH = Engine.root.join('scenarios/test_pq_quests/scenario.json.erb')
+    HANDLER = 'ded_pq_handler'.freeze
+
+    setup do
+      @player = break_escape_demo_users(:test_user)
+      PlayerPreference.find_or_create_by!(player: @player) do |pref|
+        pref.selected_sprite = 'female_hacker_hood_v2'
+        pref.in_game_name    = 'TestAgent'
+      end
+    end
+
+    def game_for(fixture: 'A', mutate: nil)
+      data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(PATH)))
+      game = Game.new(scenario_data: data)
+      game.deal_deduction_case!(seed: nil, fixture: fixture)
+      s = game.scenario_data
+      mutate&.call(s['social']['deduction'], s)
+      DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player,
+                                   state: { 'encounteredNPCs' => [HANDLER], 'inventory' => [] }, scenario: s)
+    end
+
+    def rite(game)
+      post deduction_rite_game_url(game), params: {}, as: :json
+      response
+    end
+
+    test 'a fresh game answers the start level and no causes' do
+      game = game_for
+      rite(game)
+      assert_response :ok
+      body = response.parsed_body
+      assert_equal true, body['ok']
+      assert_equal [], body['causes']
+      assert_equal 0, body['drift']
+      assert_equal game.reload.doom_level, body['level']
+    end
+
+    test 'it lists only the sources the player has applied, in order, with amount, reason and count' do
+      game = game_for
+      game.apply_doom_source!('wronged_ded_pq_ross', server: true)
+      game.apply_doom_source!('revealed_ded_pq_vale', server: true)
+      game.save!
+      rite(game)
+      assert_response :ok
+      body = response.parsed_body
+      assert_equal 2, body['causes'].size
+      assert_equal %w[amount reason count], body['causes'].first.keys
+      assert_equal game.reload.doom_level, body['level']
+      reasons = body['causes'].map { |c| c['reason'] }
+      assert_not_includes reasons.join(' '), 'Nkem'
+    end
+
+    test 'it stores nothing' do
+      game = game_for
+      before = game.reload.player_state.to_json
+      rite(game)
+      assert_equal before, game.reload.player_state.to_json
+    end
+
+    test 'the body is the same bytes whoever is dealt the circle, and carries no role, id or count of the hidden' do
+      bodies = %w[A B].map do |fx|
+        game = game_for(fixture: fx)
+        rite(game)
+        assert_response :ok
+        response.body
+      end
+      assert_equal bodies.first, bodies.last
+      json = JSON.parse(bodies.first)
+      assert_equal %w[causes drift finale level max ok], json.keys.sort
+      refute_match(/cultist|innocent|role|ded_pq_/i, bodies.first)
+    end
+
+    test 'a case with no quests gets a plain not found' do
+      game = game_for(mutate: ->(ded, _s) { ded.delete('quests') })
+      rite(game)
+      assert_response :not_found
+    end
+  end
+end

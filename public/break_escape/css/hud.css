@@ -938,3 +938,92 @@ html .game-display-dialog {
 .clue-popup-card > .clue-popup-x::after { inset: 0; }
 #hud-casebook-button.clue-pulse,
 #inventory-container.clue-pulse { outline: 2px solid #5fcf69; outline-offset: 2px; }
+
+/* The rite screen (ui/rite-screen.js, personal quests S6c): the square 9-slice skin, pixel fonts, no radius.
+   Sits under gameConfirm (z 3000) so the restart confirm opens over it. */
+.rite-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.75);
+    font-family: 'VT323', monospace;
+    image-rendering: pixelated;
+}
+.rite-card {
+    position: relative;
+    box-sizing: border-box;
+    width: min(460px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    padding: 12px 16px 14px;
+    background: #14141f;
+    border: var(--ui-square-px, 8px) solid transparent;
+    border-image-source: var(--ui-square-image);
+    border-image-slice: var(--ui-square-slice, 4) fill;
+    border-image-width: var(--ui-square-px, 8px);
+    border-image-repeat: stretch;
+    color: #e8f0e8;
+    font-size: 22px;
+    line-height: 1.2;
+}
+.rite-close {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    background: #0a0a14;
+    border: 2px solid #5fcf69;
+    color: #e8f0e8;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 14px;
+    cursor: pointer;
+}
+.rite-close:hover, .rite-close:focus-visible { background: #1d3a22; outline: none; }
+.rite-title {
+    margin: 0 0 10px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 14px;
+    font-weight: normal;
+    letter-spacing: 1px;
+    color: #c9a8ff;
+}
+.rite-bar {
+    box-sizing: border-box;
+    height: 16px;
+    border: 2px solid #5fcf69;
+    background: #000;
+    /* stepped: the fill moves in whole 5% blocks of the bar's own width */
+    background-image: repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), #14141f calc(5% - 2px) 5%);
+}
+.rite-bar-fill { height: 100%; background: #8a5fd0; }
+.rite-tide-row { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 10px; }
+.rite-tier { font-family: 'Press Start 2P', monospace; font-size: 11px; color: #ffd166; }
+.rite-heading { font-family: 'Press Start 2P', monospace; font-size: 10px; color: #9fb4a0; margin-bottom: 4px; }
+.rite-causes { list-style: none; margin: 0 0 4px; padding: 0; }
+.rite-cause { margin: 0; }
+.rite-cause-count { color: #9fb4a0; }
+.rite-line { margin: 2px 0; }
+.rite-drift, .rite-because { color: #9fb4a0; }
+.rite-below, .rite-here, .rite-why { margin-bottom: 10px; }
+.rite-below-line { color: #ffd166; }
+.rite-member { color: #e8f0e8; }
+.rite-sentence { color: #9fb4a0; }
+.rite-note { min-height: 22px; color: #ff8a80; }
+.rite-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+.rite-btn {
+    padding: 8px 12px;
+    background: #0a0a14;
+    border: 2px solid #5fcf69;
+    color: #e8f0e8;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    cursor: pointer;
+}
+.rite-btn:hover:not(:disabled), .rite-btn:focus-visible { background: #1d3a22; outline: none; }
+.rite-btn:disabled { opacity: 0.5; cursor: default; }
+.rite-restart { border-color: #8a8a99; }

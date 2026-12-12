@@ -15,6 +15,11 @@
 export const GRACE_MS = 90000;
 export const SANITY_MS = 300000;
 
+// The threshold action that opens the rite screen (personal quests S6c), and the one threshold id that may hold it.
+// Twin of DoomModel::RITE_ACTION and RITE_THRESHOLD; the validator's DB22 enforces where it may stand.
+export const RITE_ACTION = 'open_rite';
+export const RITE_THRESHOLD = 'rite';
+
 export function freshState() {
     return { added: 0, applied: {}, recent: [], activeMs: 0, lastTickAt: null, driftFromMs: null, crossed: [] };
 }
@@ -81,6 +86,23 @@ export function applySource(config, state, sourceId, n) {
     state.recent.push(entry);
     while (state.recent.length > 3) state.recent.shift();
     return { applied: true, newlyCrossed: crossings(config, state) };
+}
+
+/**
+ * What the rite screen lists as "why the tide is here": one line per source already applied, in the order first
+ * applied, from `applied` and the sources' amount and reason, plus the drift as its own figure. A source never
+ * applied has no line. Twin of DoomModel.rite_view.
+ */
+export function riteView(config, state) {
+    const causes = [];
+    for (const [id, count] of Object.entries(state.applied || {})) {
+        const raw = config.sources && Object.prototype.hasOwnProperty.call(config.sources, id) ? config.sources[id] : null;
+        const n = Number(count) | 0;
+        if (!raw || n <= 0) continue;
+        const src = sourceParts(raw);
+        causes.push({ amount: src.amount * n, reason: String(src.reason ?? ''), count: n });
+    }
+    return { level: levelOf(config, state), max: config.max, drift: driftOf(config, state), causes };
 }
 
 /**

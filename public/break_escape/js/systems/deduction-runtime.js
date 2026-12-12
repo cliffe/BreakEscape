@@ -1681,7 +1681,46 @@ export function installDeductionRuntime({
         } catch (e) { return null; }
     }
 
+    /** Default restart for the rite screen: a fresh game with new suspects (POST new_session), then the new game's page. */
+    async function defaultRestart() {
+        const cfg = window.breakEscapeConfig || {};
+        const res = await fetch(`${cfg.apiBasePath || ''}/new_session`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': cfg.csrfToken || '' },
+            credentials: 'same-origin'
+        });
+        const body = await res.json();
+        if (body && typeof body.redirect_url === 'string') window.location.href = body.redirect_url;
+    }
+
+    /** Open the rite screen (personal quests S6c). `trigger` decides whether it has an X (rite-screen.js). Resolves the handle or null. */
+    async function openRite({ trigger = 'tide', restart = defaultRestart, doc } = {}) {
+        if (!installed || !isObj(deduction.quests) || !Object.keys(deduction.quests).length) return null;
+        try {
+            const { openRiteScreen, riteView } = await import('../ui/rite-screen.js');
+            const { answer } = await queued('rite', {});
+            const g = {};
+            for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
+            const atRite = Object.keys(deduction.quests).filter((s) => g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true).map(nameOf);
+            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, tiers: deduction.tiers, atRite, ...questActCounts(deduction, g) });
+            return openRiteScreen({
+                doc: doc || document,
+                view,
+                onGoBelow: async () => {
+                    try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* the server answers either way */ }
+                    return doGoBelow();
+                },
+                onRestart: restart,
+                confirm: window.gameConfirm
+            });
+        } catch (e) {
+            console.warn('[deduction] rite screen failed:', e);
+            return null;
+        }
+    }
+
     const runtime = {
+        openRite,
         refreshQuestSteps,
         questSteps: () => questStepsCache,
         belowNow,

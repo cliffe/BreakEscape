@@ -41,7 +41,9 @@
     "doom_level": 23,
     "doom_threshold_waking": false,
     "doom_threshold_risen": false,
-    "doom_threshold_stands": false,
+    "doom_threshold_rite": false,
+    "eh_briefing_done": false,
+    "pq_last_bell": false,
     "pq_ded_pq_vale_handed": false,
     "pq_ded_pq_vale_revealed": false,
     "pq_ded_pq_vale_seen": false,
@@ -1733,7 +1735,10 @@
     "thresholds": [
       { "id": "waking", "at": 50, "label": "Waking", "actions": [] },
       { "id": "risen", "at": 70, "label": "Risen", "actions": [] },
-      { "id": "stands", "at": 100, "label": "Stands", "actions": [] }
+      { "id": "rite", "at": 100, "label": "The rite", "actions": [ { "type": "open_rite" } ] }
     ]
-  }
+  },
+  "timers": [
+    { "id": "pq_last_bell_t", "startOnGlobal": "eh_briefing_done", "delayMs": 90000, "setGlobal": { "pq_last_bell": true } }
+  ]
 }

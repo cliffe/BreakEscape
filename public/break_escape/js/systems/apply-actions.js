@@ -218,6 +218,7 @@ function runtimeCall(fn, type) {
  *   lighting_dip   { level?, ms? }   — one slow brownout dip of the room lights
  *   Deduction board (plan 5.4; the runtime, window.deductionRuntime, does the work):
  *   verdict        { suspect, value?, kind? }  verdict_close {}
+ *   open_rite      {}  — opens the rite screen (personal quests); only the `rite` doom threshold of a quests case may hold it (DB22)
  *   grant_facts    { facts, place?, route?, entries? } — one "Case file" toast for the batch
  *   deduction_tamper { facts, text?, emptyText? }  fail_mission { reason }
  *   reveal_hostiles { npcs }        lose_ally { npc, global?, leave?, text? }
@@ -798,6 +799,12 @@ export function applyActions(actions, options = {}) {
             // action: { type: 'verdict_close' }; author it inside a confirm_action (DL12)
             case 'verdict_close':
                 runtimeCall(() => window.deductionRuntime?.close?.({ source }), 'verdict_close');
+                break;
+
+            // action: { type: 'open_rite' } on the `rite` doom threshold of a quests case (DB22). The rite screen
+            // reads its own data from the server; `trigger` 'tide' means no X (the tide stands).
+            case 'open_rite':
+                runtimeCall(() => window.deductionRuntime?.openRite?.({ trigger: 'tide', source }), 'open_rite');
                 break;
 
             // Several clues from one record: each through grantFact with no toast of its own,

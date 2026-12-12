@@ -1,0 +1,194 @@
+// The rite screen (personal quests S6c, plan 1.6): what the player sees when the evening ends and the way below opens.
+//
+// It shows the tide and its tier, why it stands where it does (the player's own acts, from the server's doom record),
+// and the names of members the player unmasked and who are at the rite. One fixed sentence says anyone else may be
+// there too. It never shows a count of unrevealed cultists, a role or a clue id: nothing here is read from the case's
+// answer, and the sentence is the same in every deal.
+//
+// X closes it when the way below opened by the player's own choice (seal, last bell, a wrong KO). When the tide stands
+// or every cultist is unmasked there is no X: the only ways on are Go below or Restart. Pixel UI rule: the square
+// 9-slice skin, pixel fonts, no radius. Every string goes in with textContent.
+
+import { registerModal } from './modal-stack.js';
+import { tierFor, belowNowView } from '../systems/deduction-strings.js';
+
+export const RITE_STRINGS = Object.freeze({
+    title: 'THE RITE',
+    tide: 'Tide <level> of <max>',
+    why: 'Why the tide is here',
+    drift: 'The tide came in while you worked.',
+    noCauses: 'Nothing you did pushed it.',
+    below: 'Below: Dagon <tier>.',
+    atRite: '<name> is at the rite.',
+    unmasked: 'Anyone you have not unmasked may be there too.',
+    go: 'GO BELOW',
+    restart: 'RESTART THE EVENING',
+    restartAsk: 'Start again with new suspects?',
+    restartYes: 'Start again',
+    notYet: 'Not yet.',
+    close: 'Close'
+});
+
+/** Triggers where the player chose to go below (an X leaves the screen); the tide standing and all unmasked have no X. */
+const X_TRIGGERS = new Set(['seal', 'last_bell', 'wrong_ko']);
+export const triggerHasX = (trigger) => X_TRIGGERS.has(trigger);
+
+const fill = (text, vars) => String(text).replace(/<(\w+)>/g, (m, k) => (k in vars ? String(vars[k]) : m));
+
+/**
+ * The screen's content, pure. `data` is the server's answer ({ level, max, drift, causes: [{ amount, reason, count }] });
+ * `atRite` is the names of members the player unmasked and handed to; `wronged` and `helped` the player's own settled acts.
+ */
+export function riteView({ trigger, data, tiers, atRite = [], wronged = 0, helped = 0 } = {}) {
+    const R = RITE_STRINGS;
+    const d = data && typeof data === 'object' ? data : {};
+    const level = Number.isFinite(d.level) ? d.level : null;
+    const max = Number.isFinite(d.max) && d.max > 0 ? d.max : 100;
+    const tierInfo = level === null ? null : tierFor(level, tiers);
+    const below = level === null ? null : belowNowView({ level, tiers, wronged, helped });
+    const causes = (Array.isArray(d.causes) ? d.causes : []).filter((c) => c && Number.isFinite(c.amount) && typeof c.reason === 'string' && c.reason).map((c) => {
+        const sign = c.amount < 0 ? '-' : '+';
+        const line = `${sign}${Math.abs(c.amount)} ${c.reason}`;
+        return { amount: c.amount, reason: c.reason, count: c.count | 0, line };
+    });
+    return {
+        trigger,
+        hasX: triggerHasX(trigger),
+        title: R.title,
+        level,
+        max,
+        fillPercent: level === null ? 0 : Math.max(0, Math.min(100, Math.round((level / max) * 100))),
+        tideLine: level === null ? '' : fill(R.tide, { level, max }),
+        tierLabel: tierInfo ? tierInfo.label.toUpperCase() : '',
+        belowLine: below ? fill(R.below, { tier: below.tier }) : '',
+        because: below ? below.because : '',
+        causes,
+        driftLine: Number.isFinite(d.drift) && d.drift > 0 ? R.drift : '',
+        atRite: (Array.isArray(atRite) ? atRite : []).filter((n) => typeof n === 'string' && n).map((n) => fill(R.atRite, { name: n })),
+        sentence: R.unmasked
+    };
+}
+
+/**
+ * Open the screen. opts: { doc, view (riteView), onGoBelow() -> { ok }, onRestart(), confirm (gameConfirm), onClose }.
+ * Returns { el, close, isOpen }.
+ */
+export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, confirm, onClose } = {}) {
+    const R = RITE_STRINGS;
+    const el = (tag, cls, text) => {
+        const n = doc.createElement(tag);
+        if (cls) n.className = cls;
+        if (text !== undefined && text !== null) n.textContent = text;
+        return n;
+    };
+    const overlay = el('div', 'rite-overlay');
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', R.title);
+    overlay.dataset.trigger = String(view.trigger || '');
+    const card = el('div', 'rite-card');
+    overlay.appendChild(card);
+
+    let open = true;
+    let unregister = () => {};
+    const close = () => {
+        if (!open) return;
+        open = false;
+        unregister();
+        overlay.remove();
+        if (typeof onClose === 'function') { try { onClose(); } catch (e) { /* never block the close */ } }
+    };
+
+    if (view.hasX) {
+        const x = el('button', 'rite-close', '×');
+        x.type = 'button';
+        x.setAttribute('aria-label', R.close);
+        x.addEventListener('click', close);
+        card.appendChild(x);
+    }
+    card.appendChild(el('h2', 'rite-title', view.title));
+
+    if (view.level !== null) {
+        const bar = el('div', 'rite-bar');
+        bar.setAttribute('role', 'img');
+        bar.setAttribute('aria-label', view.tideLine);
+        const fillEl = el('div', 'rite-bar-fill');
+        fillEl.style.width = `${view.fillPercent}%`;
+        bar.appendChild(fillEl);
+        card.appendChild(bar);
+        const row = el('div', 'rite-tide-row');
+        row.appendChild(el('span', 'rite-tide', view.tideLine));
+        if (view.tierLabel) row.appendChild(el('span', 'rite-tier', view.tierLabel));
+        card.appendChild(row);
+    }
+
+    const why = el('div', 'rite-why');
+    why.appendChild(el('div', 'rite-heading', R.why));
+    if (view.causes.length) {
+        const list = el('ul', 'rite-causes');
+        for (const c of view.causes) {
+            const li = el('li', 'rite-cause', c.line);
+            if (c.count > 1) li.appendChild(el('span', 'rite-cause-count', ` x${c.count}`));
+            list.appendChild(li);
+        }
+        why.appendChild(list);
+    } else {
+        why.appendChild(el('div', 'rite-line', R.noCauses));
+    }
+    if (view.driftLine) why.appendChild(el('div', 'rite-line rite-drift', view.driftLine));
+    card.appendChild(why);
+
+    if (view.belowLine) {
+        const below = el('div', 'rite-below');
+        below.appendChild(el('div', 'rite-line rite-below-line', view.belowLine));
+        if (view.because) below.appendChild(el('div', 'rite-line rite-because', view.because));
+        card.appendChild(below);
+    }
+
+    const here = el('div', 'rite-here');
+    for (const line of view.atRite) here.appendChild(el('div', 'rite-line rite-member', line));
+    here.appendChild(el('div', 'rite-line rite-sentence', view.sentence));
+    card.appendChild(here);
+
+    const note = el('div', 'rite-note');
+    note.setAttribute('aria-live', 'polite');
+    card.appendChild(note);
+
+    const buttons = el('div', 'rite-buttons');
+    const go = el('button', 'rite-btn rite-go', R.go);
+    go.type = 'button';
+    const restart = el('button', 'rite-btn rite-restart', R.restart);
+    restart.type = 'button';
+    buttons.appendChild(go);
+    buttons.appendChild(restart);
+    card.appendChild(buttons);
+
+    let busy = false;
+    const setBusy = (b) => { busy = b; go.disabled = b; restart.disabled = b; };
+    go.addEventListener('click', async () => {
+        if (busy || !open) return;
+        setBusy(true);
+        note.textContent = '';
+        let res = null;
+        try { res = typeof onGoBelow === 'function' ? await onGoBelow() : null; } catch (e) { res = null; }
+        if (res && res.ok === true) { close(); return; }
+        note.textContent = R.notYet;
+        setBusy(false);
+    });
+    restart.addEventListener('click', async () => {
+        if (busy || !open) return;
+        setBusy(true);
+        let yes = false;
+        try { yes = typeof confirm === 'function' ? await confirm(R.restartAsk, R.restartYes, '', { closeX: true }) : false; } catch (e) { yes = false; }
+        if (yes && typeof onRestart === 'function') {
+            try { await onRestart(); } catch (e) { note.textContent = R.notYet; }
+        }
+        if (open) setBusy(false);
+    });
+
+    doc.body.appendChild(overlay);
+    // Esc closes only where an X does; otherwise it is swallowed so it never reaches the game underneath.
+    unregister = registerModal(() => { if (view.hasX) close(); });
+    try { go.focus(); } catch (e) { /* not focusable in a test DOM */ }
+    return { el: overlay, close, isOpen: () => open };
+}

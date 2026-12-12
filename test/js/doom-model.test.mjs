@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { freshState, levelOf, driftOf, applySource, tick, readout, ariaValueText } from '../../public/break_escape/js/systems/doom-model.js';
+import { freshState, levelOf, driftOf, applySource, tick, readout, ariaValueText, riteView, RITE_ACTION, RITE_THRESHOLD } from '../../public/break_escape/js/systems/doom-model.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const FILE = JSON.parse(readFileSync(join(here, '../fixtures/doom/vectors.json'), 'utf8'));
@@ -105,4 +105,28 @@ test('the schema example for doomDisplay.unit has no leading space (the readout 
     const text = readFileSync(new URL('../../scripts/scenario-schema.json', import.meta.url), 'utf8');
     assert.ok(text.includes('unit format: text after the number, e.g. \\"ft\\"'));
     assert.ok(!text.includes('e.g. \\" ft\\"'));
+});
+
+// Personal quests S6c: the model names the rite action and builds the rite screen's causes.
+test('the model names the rite action and threshold', () => {
+    assert.equal(RITE_ACTION, 'open_rite');
+    assert.equal(RITE_THRESHOLD, 'rite');
+});
+
+test('riteView lists only the sources applied, with their amount and reason, and the drift apart', () => {
+    const config = { start: 20, max: 100, drift: null, thresholds: [['rite', 100]], serverOnly: [],
+        sources: { a: { amount: 5, reason: 'You rang the bell', repeat: 2 }, b: [8, 1, 'A friend was wronged'], c: { amount: 9, reason: 'Never happened' } } };
+    const state = freshState();
+    applySource(config, state, 'b');
+    applySource(config, state, 'a');
+    applySource(config, state, 'a');
+    const view = riteView(config, state);
+    assert.deepEqual(view.causes, [
+        { amount: 8, reason: 'A friend was wronged', count: 1 },
+        { amount: 10, reason: 'You rang the bell', count: 2 },
+    ]);
+    assert.equal(view.level, 38);
+    assert.equal(view.max, 100);
+    assert.equal(view.drift, 0);
+    assert.ok(!JSON.stringify(view).includes('Never happened'));
 });
