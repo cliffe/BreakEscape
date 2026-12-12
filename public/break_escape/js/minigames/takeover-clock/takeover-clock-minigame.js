@@ -27,8 +27,12 @@
 //            leftBehind{rule|phone|payment|system|contacts|clients|search: {stamp, still}} }
 //   revealMs             the gap between desk stamps (default 350; 0 shows them at once)
 //   write(name, value)   test hook for the global writer
-// Close (the X, or Esc) at any point before Continue is a part-way close: finished false, nothing
-// written, nothing kept. The run lives in the scene only.
+// Close (the X, or Esc) before Continue is a part-way close: finished false and no globals written.
+// An hour in progress is not kept. An hour that has reached the end card is: the scene hands its action
+// ids (at most seven) to params.onProgress, and the episode runner keeps them in its state. Reopened with
+// params.hourProgress, the scene replays those ids through the model and returns to the end card with
+// the same hour. A list the rules would not allow is ignored and the hour starts fresh. Go again passes
+// null to drop the kept hour; Continue ends the stage, which clears it in the runner.
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { writeGlobal } from '../../systems/global-writer.js';
@@ -71,10 +75,29 @@ export class TakeoverClockMinigame extends SocialOverlayScene {
         this.phase = 'hour';
         this.state = createHour();
         this.backShown = false;
+        const kept = TakeoverClockMinigame.replayKept(p.hourProgress);
+        if (kept) { this.state = kept; this.phase = 'end'; this.rows = this._hourRows(); }
         this.finished = false;
         this.pressed = [];           // modes pressed after the opening replay, in order
         this.shownMode = null;       // the replay on screen: 'opening' or a mode
         this._timers = [];
+    }
+
+    /** The finished hour a list of action ids makes, or null if the list is not a full, legal hour. */
+    static replayKept(ids) {
+        if (!Array.isArray(ids) || ids.length === 0 || ids.length > 7) return null;
+        let s = createHour();
+        for (const id of ids) {
+            if (s.ended) return null;
+            const next = pick(s, id);
+            if (next === s) return null;
+            s = next;
+        }
+        return s.ended ? s : null;
+    }
+
+    _progress(ids) {
+        try { if (typeof this.params.onProgress === 'function') this.params.onProgress(ids); } catch (e) { console.error('[takeover-clock] could not keep the hour:', e); }
     }
 
     _w(key, fallback = '') { return isStr(this.words[key]) ? this.words[key] : fallback; }
@@ -253,7 +276,7 @@ export class TakeoverClockMinigame extends SocialOverlayScene {
         const crossed = !this.state.backDone && next.backDone && next.t >= BACK;
         this.state = next;
         if (crossed) this.backShown = true;
-        if (next.ended) { this.phase = 'end'; this.rows = this._hourRows(); }
+        if (next.ended) { this.phase = 'end'; this.rows = this._hourRows(); this._progress(next.taken.map((e) => e.id)); }
         this._draw();
         if (this.phase === 'hour') this.actionList?.querySelector('button:not([disabled])')?.focus?.({ preventScroll: true });
     }
@@ -298,6 +321,7 @@ export class TakeoverClockMinigame extends SocialOverlayScene {
 
     _again() {
         if (this.phase !== 'end') return;
+        this._progress(null);
         this.state = createHour();
         this.backShown = false;
         this.phase = 'hour';

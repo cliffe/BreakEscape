@@ -351,6 +351,77 @@ test('getTestState reports the phase, the picks and the presses', async () => {
     closeX();
 });
 
+// ── the kept hour (ca08 hour save) ────────────────────────────────────────────────────────
+
+test('the hour is handed to onProgress when the end card shows, as the action ids only', async () => {
+    const saved = [];
+    await open({ onProgress: (ids) => saved.push(ids) });
+    play(QUIET.slice(0, 5));
+    assert.deepEqual(saved, [], 'nothing is kept while the hour runs');
+    play(QUIET.slice(5));
+    assert.deepEqual(saved, [QUIET], 'one save, at the end card');
+    assert.ok(saved[0].length <= 7 && saved[0].every((x) => typeof x === 'string'), 'small and fixed in size');
+    assert.equal(writes.length, 0, 'the landed and response globals are not written by the save');
+    closeX();
+});
+
+test('a cut-off hour is kept too, and reopens on its end card with the same count', async () => {
+    const saved = [];
+    await open({ onProgress: (ids) => saved.push(ids) });
+    play(LOUD);
+    assert.deepEqual(saved.length, 1);
+    closeX();
+    await open({ hourProgress: saved[0] });
+    assert.equal(q('.epr-tc-end').dataset.ranLength, 'false');
+    assert.equal(q('[data-count="rangAt"] .epr-tc-count-value').textContent, '15:20');
+    assert.equal(q('[data-count="minutes"] .epr-tc-count-value').textContent, '33');
+    closeX();
+});
+
+test('reopened with a kept hour, the scene is on the end card; Take Hana\'s seat then works and Continue writes the globals', async () => {
+    const t = await open({ hourProgress: QUIET });
+    assert.equal(q('.epr-tc-end').dataset.ranLength, 'true');
+    assert.equal(q('[data-count="minutes"] .epr-tc-count-value').textContent, '60');
+    assert.equal(writes.length, 0);
+    click('.epr-tc-take');
+    click('[data-mode="let"]');
+    click('.epr-tc-continue');
+    assert.deepEqual(writes, [['kit_ca08_hour_landed', true], ['kit_ca08_response', 'let']]);
+    assert.equal(t.result().r.finished, true);
+});
+
+test('Go again drops the kept hour (onProgress null) and starts a fresh one', async () => {
+    const saved = [];
+    await open({ hourProgress: QUIET, onProgress: (ids) => saved.push(ids) });
+    click('.epr-tc-again');
+    assert.deepEqual(saved, [null]);
+    assert.equal(q('.epr-tc-time').textContent, '14:52');
+    assert.equal(qa('.epr-tc-action:disabled').length, 2);
+    closeX();
+});
+
+test('a malformed, partial or foreign kept hour is ignored and the scene starts fresh', async () => {
+    const bad = [
+        'read', {}, [], ['read'], ['nope', 'read'], ['read', 'read'], ['reply'],   // not a list, partial, unknown, repeat, locked
+        [...QUIET, 'send', 'send'], [...QUIET, 'read', 'x', 'y', 'z'],              // too long
+        QUIET.slice(0, 5), [...QUIET, 'send'], [1, 2, 3], [null], ['<img>']
+    ];
+    for (const hourProgress of bad) {
+        await open({ hourProgress });
+        assert.equal(q('.epr-tc-end'), null, JSON.stringify(hourProgress));
+        assert.equal(q('.epr-tc-time').textContent, '14:52', JSON.stringify(hourProgress));
+        closeX();
+    }
+});
+
+test('a throwing onProgress does not stop the hour', async () => {
+    await open({ onProgress: () => { throw new Error('boom'); } });
+    play(QUIET);
+    assert.ok(q('.epr-tc-end'));
+    closeX();
+    errors.length = 0;
+});
+
 test('no unexpected errors', () => {
     assert.deepEqual(errors, []);
 });
