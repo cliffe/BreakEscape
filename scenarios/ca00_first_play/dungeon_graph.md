@@ -9,7 +9,7 @@ You're on a training day at Quayholt Insurance. This is a short brief before you
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 2 (1 optional) |
+| Total tasks | 3 (1 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
@@ -98,7 +98,7 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
-  aim_finish_brief_aim{{"Read the brief"}}
+  aim_finish_brief_aim{{"Get set for your first episode"}}
 
 
   class aim_finish_brief_aim aim
@@ -129,7 +129,7 @@ flowchart TD
   node_start(("▶"))
   node_start --> training_room
 
-  aim_finish_brief_aim{{"Read the brief"}}
+  aim_finish_brief_aim{{"Get set for your first episode"}}
   training_room("Training Room")
 
 
@@ -198,18 +198,20 @@ flowchart TD
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
   rc_kit_cooler_2{"Water cooler"}
-  rc_npc_anjali_rao_3("Anjali Rao")
-  rc_npc_darren_price_4("Darren Price")
-  rc_npc_niamh_doherty_5("Niamh Doherty")
+  rc_ff_lookup_desk_3{"Training terminal"}
+  rc_npc_anjali_rao_4("Anjali Rao")
+  rc_npc_darren_price_5("Darren Price")
+  rc_npc_niamh_doherty_6("Niamh Doherty")
 
   training_room --> rc_training_kiosk_1
   training_room --> rc_kit_cooler_2
-  training_room --> rc_npc_anjali_rao_3
-  training_room --> rc_npc_darren_price_4
-  training_room --> rc_npc_niamh_doherty_5
+  training_room --> rc_ff_lookup_desk_3
+  training_room --> rc_npc_anjali_rao_4
+  training_room --> rc_npc_darren_price_5
+  training_room --> rc_npc_niamh_doherty_6
 
   class training_room room
-  class rc_training_kiosk_1,rc_kit_cooler_2 item
-  class rc_npc_anjali_rao_3,rc_npc_darren_price_4,rc_npc_niamh_doherty_5 npc
+  class rc_training_kiosk_1,rc_kit_cooler_2,rc_ff_lookup_desk_3 item
+  class rc_npc_anjali_rao_4,rc_npc_darren_price_5,rc_npc_niamh_doherty_6 npc
   class node_start start
 ```

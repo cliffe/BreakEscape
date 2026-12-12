@@ -369,6 +369,16 @@ def build(bare=False):
         'se_awareness_records': [],
         f'episode_{ep_id}_state': {},
         DONE: False,
+        # Glimpse beat (R2): osint_done and target_ready_niamh_doherty are written by
+        # systems/social-intel.js evaluateReadiness; the se_intel_* flags by grantFact. Declared so
+        # the save shape is stable. kit_ep is appended after these by the office kit.
+        'osint_done': False,
+        'target_ready_niamh_doherty': False,
+        'se_intel_ff_niamh_role': False,
+        'se_intel_ff_niamh_townhall': False,
+        'se_intel_ff_niamh_away': False,
+        'se_osint_state': {},     # OSINT browser visited-pages state (validate_social/osint.rb)
+        'se_board_state': {},     # intel board recon state (validate_social/board.rb)
     }
     row = None if bare else office_kit.row_for(MISSION)   # None: tier 'none', no kit
     if row and row.get('handAuthored'):
@@ -404,6 +414,30 @@ def build(bare=False):
     for colleague in ('kit_niamh_doherty', 'kit_darren_price', HOST['id']):
         host_mappings.append({'eventPattern': f'conversation_closed:{colleague}', 'onceOnly': True,
                               'completeTask': 'say_hello', 'toast': False})
+    # --- Glimpse beat (R2): the attacker-side practice at the training terminal ---
+    # social recon block (people, intelFacts, intelBoard, conceptCards, osint), merged after
+    # awareness so the keys land social: awarenessEpisode, awareness, then the glimpse keys.
+    sc['social'].update(strip_private(copy.deepcopy(frag['glimpse'])))
+    # Required to finish: the learner cannot conclude without noting all three facts (osint_done).
+    sc['objectives'][0]['concludeRequires']['globals'].append('osint_done')
+    # The task shows the next step in the HUD after the kiosk is read.
+    tasks.append({'taskId': 'see_attacker_glimpse', 'title': "See the attacker's side",
+                  'description': 'Look up a colleague on the training terminal and see what a stranger could do with it.',
+                  'type': 'custom', 'status': 'active'})
+    # The osint-workstation prop opens the browser on Niamh's profile (start = <siteId>.<person>).
+    # No sprite: the object type supplies its own art. Position checked against the room render
+    # (at least 2.5 tiles from Anjali, the cooler use point, Niamh and Darren).
+    sc['rooms']['training_room']['objects'].append({
+        'type': 'osint-workstation', 'id': 'ff_lookup_desk', 'name': 'Training terminal',
+        'takeable': False, 'interactable': True, 'active': True,
+        'position': {'x': 1.8, 'y': 4.5},
+        'observations': "A training terminal with a colleague's public posts open in the browser. "
+                        "Anjali set it up to show what a stranger could piece together.",
+        'minigameData': {'siteIds': ['niamh_friendface'], 'start': 'niamh_friendface.niamh_doherty'},
+    })
+    # New mapping appended last (the server keys eventMappings by index): the osint_done flip ticks the task.
+    host_mappings.append({'eventPattern': 'global_variable_changed:osint_done', 'condition': 'value === true',
+                          'onceOnly': True, 'completeTask': 'see_attacker_glimpse'})
     ink = open(f'{AW}/core00/ink/anjali_rao.ink').read()
     return MISSION, sc, META, HOST['id'], ink
 
