@@ -204,12 +204,12 @@ module BreakEscape
         next unless templates.is_a?(Hash)
 
         outcome = if rec['wronged'].include?(s) then 'wronged'
-                  elsif beaten.include?(s) then 'beaten'
-                  elsif rec['altar'].include?(s) then 'handed_cultist'
-                  elsif handed.include?(s) && !cultists.include?(s) then 'helped_innocent'
-                  elsif rec['standing'].include?(s) then 'standing'
-                  else 'untouched'
-                  end
+        elsif beaten.include?(s) then 'beaten'
+        elsif rec['altar'].include?(s) then 'handed_cultist'
+        elsif handed.include?(s) && !cultists.include?(s) then 'helped_innocent'
+        elsif rec['standing'].include?(s) then 'standing'
+        else 'untouched'
+        end
         line = templates[outcome]
         { 'npc' => s, 'line' => line } if line.is_a?(String) && !line.empty?
       end
@@ -229,14 +229,14 @@ module BreakEscape
 
       cfg.each_with_object({}) do |(key, kind), out|
         out[key.to_s] = case kind
-                        when 'tier_index' then finale['tierIndex']
-                        when 'tier_index_ge_1' then finale['tierIndex'] >= 1
-                        when 'standing' then [finale['standing'].length, 2].min
-                        when 'wronged' then [finale['wronged'].length, 3].min
-                        when 'altar' then finale['altar'].length
-                        when 'none_standing' then finale['standing'].empty?
-                        when 'fed' then finale['fed'] == true
-                        end
+        when 'tier_index' then finale['tierIndex']
+        when 'tier_index_ge_1' then finale['tierIndex'] >= 1
+        when 'standing' then [finale['standing'].length, 2].min
+        when 'wronged' then [finale['wronged'].length, 3].min
+        when 'altar' then finale['altar'].length
+        when 'none_standing' then finale['standing'].empty?
+        when 'fed' then finale['fed'] == true
+        end
       end.compact
     end
 
