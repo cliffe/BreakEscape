@@ -19,7 +19,7 @@
   {
    "saidInOrder": [
     "zones, with every link between them controlled",
-    "a key switch that someone on site must turn before anything changes",
+    "a key switch someone on site must turn before anything changes",
     "Triton attackers reprogrammed a Triconex safety controller because its key switch was left in program mode",
     "A bug in their code then shut the plant down"
    ]
