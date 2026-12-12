@@ -426,7 +426,7 @@ def build(bare=False):
     # learner hears the lesson's payoff first; the success screen then opens when that chat closes.
     sc['objectives'][0]['concludeRequires']['globals'].extend(['osint_done', 'wrap_heard'])
     # The task shows the next step in the HUD after the kiosk is read.
-    tasks.append({'taskId': 'see_attacker_glimpse', 'title': "See the attacker's side",
+    tasks.append({'taskId': 'see_attacker_glimpse', 'title': "Tap each of Niamh's three posts",
                   'description': 'Look up a colleague on the training terminal and see what a stranger could do with it.',
                   'type': 'custom', 'status': 'active'})
     # The osint-workstation prop opens the browser on Niamh's profile (start = <siteId>.<person>).
