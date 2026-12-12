@@ -331,7 +331,8 @@ module BreakEscape
       effects = Array(deduction_record&.dig('effects')).select { |e| e.is_a?(Hash) && e['token'].to_s.start_with?('gb:') }
       g = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       effects = effects.reject { |e| g["ded_ran:#{e['token']}"] == true }.map(&:deep_dup)
-      { status: :ok, body: { ok: true, finale: true, trigger: trigger, effects: effects } }
+      credits = Array(deduction_record&.dig('finale', 'credits')).map(&:deep_dup)
+      { status: :ok, body: { ok: true, finale: true, trigger: trigger, effects: effects, credits: credits } }
     end
 
     def accusation_refusal(reason)

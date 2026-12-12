@@ -21,6 +21,7 @@ export const RITE_STRINGS = Object.freeze({
     below: 'Below: Dagon <tier>.',
     atRite: '<name> is at the rite.',
     unmasked: 'Anyone you have not unmasked may be there too.',
+    allUnmasked: 'That is everyone. The way below is open.',
     go: 'GO BELOW',
     restart: 'RESTART THE EVENING',
     restartAsk: 'Start again with new suspects?',
@@ -72,7 +73,7 @@ export function riteView({ trigger, data, tiers, atRite = [], wronged = 0, helpe
         unavailable: unavailable === true,
         driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `+${d.drift} ${R.drift}` : '',
         atRite: (Array.isArray(atRite) ? atRite : []).filter((n) => typeof n === 'string' && n).map((n) => fill(R.atRite, { name: n })),
-        sentence: R.unmasked
+        sentence: trigger === 'all_revealed' ? R.allUnmasked : R.unmasked
     };
 }
 
@@ -106,6 +107,7 @@ export function pauseGameUnderRite(win = typeof window !== 'undefined' ? window 
  */
 export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, confirm, onClose, win } = {}) {
     const R = RITE_STRINGS;
+    const flagWin = win || (typeof window !== 'undefined' ? window : null);
     const el = (tag, cls, text) => {
         const n = doc.createElement(tag);
         if (cls) n.className = cls;
@@ -126,6 +128,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     const close = () => {
         if (!open) return;
         open = false;
+        if (flagWin) flagWin.riteScreenOpen = false; // read by the reveal chats' wait and the game menu
         unregister();
         resumeGame();
         overlay.remove();
@@ -222,6 +225,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     });
 
     doc.body.appendChild(overlay);
+    if (flagWin) flagWin.riteScreenOpen = true;
     resumeGame = pauseGameUnderRite(win);
     // Esc closes only where an X does; otherwise it is swallowed so it never reaches the game underneath.
     unregister = registerModal(() => { if (view.hasX) close(); });

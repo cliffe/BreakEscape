@@ -84,6 +84,22 @@ export const itemsInFlight = new Set();    // item ids with a gated remove await
 // Personal quests: members whose walk-out waits for their reveal chat to close, and how long a replayed reveal
 // waits for that chat to open before the member leaves anyway.
 const questLeaveHold = new Set();
+/** How many reveal chats are held right now (the rite waits for them to finish). */
+export function questLeaveHoldSize() { return questLeaveHold.size; }
+if (typeof window !== 'undefined') window.questLeaveHoldSize = questLeaveHoldSize;
+
+// open_rite triggers an action may name (PQ S7a). Anything missing or unknown means `tide`. `auto` picks the first that
+// holds from public globals, in the server's order (deduction_accusation.rb deduction_finale_trigger).
+const RITE_TRIGGERS = new Set(['tide', 'all_revealed', 'seal', 'last_bell', 'wrong_ko', 'auto']);
+const RITE_AUTO_ORDER = [['pq_all_revealed', 'all_revealed'], ['doom_threshold_rite', 'tide'], ['pq_seal', 'seal'], ['pq_last_bell', 'last_bell'], ['pq_wrong_ko_finale', 'wrong_ko']];
+/** The trigger an open_rite action opens with, or null when `auto` finds nothing standing. */
+export function resolveRiteTrigger(raw, globals) {
+    const t = typeof raw === 'string' && RITE_TRIGGERS.has(raw) ? raw : 'tide';
+    if (t !== 'auto') return t;
+    const g = globals && typeof globals === 'object' ? globals : {};
+    const hit = RITE_AUTO_ORDER.find(([name]) => g[name] === true || g[name] === 'true');
+    return hit ? hit[1] : null;
+}
 // A lose_ally toast for a member whose reveal chat is still up waits here and shows when the hold is released
 const questHeldToast = new Map();
 const QUEST_REVEAL_WAIT_MS = 4000;
@@ -222,7 +238,7 @@ function runtimeCall(fn, type) {
  *   lighting_dip   { level?, ms? }   — one slow brownout dip of the room lights
  *   Deduction board (plan 5.4; the runtime, window.deductionRuntime, does the work):
  *   verdict        { suspect, value?, kind? }  verdict_close {}
- *   open_rite      {}  — opens the rite screen (personal quests); only the `rite` doom threshold of a quests case may hold it (DB22)
+ *   open_rite      { trigger? }  — opens the rite screen (personal quests). trigger: tide (default) | all_revealed | seal | last_bell | wrong_ko | auto; only the `rite` doom threshold of a quests case may hold a tide one, the others sit in a `quests` case's eventMappings (DB22)
  *   grant_facts    { facts, place?, route?, entries? } — one "Case file" toast for the batch
  *   deduction_tamper { facts, text?, emptyText? }  fail_mission { reason }
  *   reveal_hostiles { npcs }        lose_ally { npc, global?, leave?, text? }
@@ -807,9 +823,11 @@ export function applyActions(actions, options = {}) {
 
             // action: { type: 'open_rite' } on the `rite` doom threshold of a quests case (DB22). The rite screen
             // reads its own data from the server; `trigger` 'tide' means no X (the tide stands).
-            case 'open_rite':
-                runtimeCall(() => window.deductionRuntime?.openRite?.({ trigger: 'tide', source }), 'open_rite');
+            case 'open_rite': {
+                const riteTrigger = resolveRiteTrigger(action.trigger, window.gameState?.globalVariables);
+                if (riteTrigger) runtimeCall(() => window.deductionRuntime?.openRite?.({ trigger: riteTrigger, source }), 'open_rite');
                 break;
+            }
 
             // Several clues from one record: each through grantFact with no toast of its own,
             // then one "Case file" toast counting the new ones. `entries` (a server effect) is
@@ -956,7 +974,7 @@ export function applyActions(actions, options = {}) {
                     return !!m && !m._ending && m.npcId !== npcId;
                 };
                 const blocked = () => window.breakEscapeSessionOverlayShowing === true
-                    || window.missionBriefPending === true || otherOpen();
+                    || window.missionBriefPending === true || window.riteScreenOpen === true || otherOpen();
                 // One watcher per member: a second dispatch while the hold is set would leave two sets of listeners
                 if (questLeaveHold.has(npcId)) break;
                 questLeaveHold.add(npcId);

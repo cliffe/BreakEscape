@@ -34,14 +34,18 @@ test('a fall is shown with a minus sign, and no drift line appears at zero drift
   assert.equal(v.driftLine, '');
 });
 
-test('the fixed sentence is the same in every deal and every trigger, and no count of the hidden appears', () => {
+test('the fixed sentence is the same in every deal and every trigger (all_revealed has its own count-neutral line), and no count of the hidden appears', () => {
   const sentences = new Set();
   for (const trigger of ['all_revealed', 'tide', 'seal', 'last_bell', 'wrong_ko']) {
+    const perTrigger = new Set();
     for (const atRite of [[], ['A'], ['A', 'B', 'C']]) {
       const v = riteView({ trigger, data, tiers, atRite });
-      sentences.add(v.sentence);
+      perTrigger.add(v.sentence);
+      if (trigger !== 'all_revealed') sentences.add(v.sentence);
       assert.ok(!/\b(of|out of|remaining|left|still)\b.*\b(cultists?|hidden|unrevealed|unmasked)\b/i.test(JSON.stringify(v).replace(RITE_STRINGS.unmasked, '')), JSON.stringify(v));
     }
+    assert.equal(perTrigger.size, 1, `${trigger}: one sentence in every deal`);
+    if (trigger === 'all_revealed') assert.deepEqual([...perTrigger], [RITE_STRINGS.allUnmasked]);
   }
   assert.deepEqual([...sentences], ['Anyone you have not unmasked may be there too.']);
   const handle = open('seal');

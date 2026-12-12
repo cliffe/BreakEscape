@@ -122,6 +122,7 @@ function defaultApi() {
  * @param {Object} [opts.dispatcher] the event dispatcher (defaults to window.eventDispatcher)
  * @param {number} [opts.verdictLimitMs] the ink wait for a verdict answer (5 s; tests shorten it)
  * @param {number} [opts.idleMs], [opts.pollMs], [opts.finishRetryMs], [opts.creditsWaitMs]  timings (tests shorten them)
+ * @param {Object} [opts.riteTimings]  { capMs, settleMs, retryMs, hudWaitMs } for whenRiteMayOpen (tests shorten them)
  * @param {Function} [opts.loadRegistry]  resolves the launch registry module (default: import('./minigame-registry.js'))
  * @param {Object} [opts.api]        transport `{ post(endpoint, body) }` shaped like ApiClient.post
  *                                   (resolves the JSON of a 2xx, throws an error with `.status`)
@@ -130,7 +131,7 @@ function defaultApi() {
 export function installDeductionRuntime({
     scenario = null, dispatcher = null, api = null, verdictLimitMs = VERDICT_LIMIT_MS,
     idleMs = IDLE_MS, pollMs = POLL_MS, finishRetryMs = FINISH_RETRY_MS, creditsWaitMs = CREDITS_WAIT_MS,
-    loadRegistry = null
+    loadRegistry = null, riteTimings = null
 } = {}) {
     const deduction = scenario?.social?.deduction;
     if (!isObj(deduction)) return null;
@@ -307,7 +308,14 @@ export function installDeductionRuntime({
         if (typeof window.applyActions !== 'function') { console.warn('[deduction] applyActions missing; effect not run'); return; }
         try { await window.applyActions(actions, opts); } catch (e) { console.warn('[deduction] effect failed', e); }
     }
-    async function runEffects(list, extra) {
+    // Every runEffects call is counted while it runs, so the rite can wait for a reveal's effects (whenRiteMayOpen)
+    let effectsInFlight = 0;
+    const trackEffects = (promise) => {
+        effectsInFlight += 1;
+        return Promise.resolve(promise).finally(() => { effectsInFlight -= 1; });
+    };
+    function runEffects(list, extra) { return trackEffects(runEffectsRaw(list, extra)); }
+    async function runEffectsRaw(list, extra) {
         for (const e of Array.isArray(list) ? list : []) {
             if (!e || typeof e.token !== 'string' || !installed) continue;
             const key = `${PREFIX.ran}${e.token}`;
@@ -1347,6 +1355,19 @@ export function installDeductionRuntime({
             if (koLanded && koNow(s)) settleAfterKo(s);
         }
     }
+    /**
+     * A reload mid-fight: the case view's `fighting` lists the members whose accusation is open (no role, time or count).
+     * They go back into openAccusations so the member's KO, or the player's, settles them as in the same session; one whose
+     * KO already stands settles at once (a settle too early answers too_soon and is retried).
+     */
+    function seedFightingAccusations() {
+        if (!installed || kase.finale === true || !Array.isArray(kase.fighting)) return;
+        for (const s of kase.fighting) {
+            if (typeof s !== 'string' || !suspects.includes(s) || openAccusations.has(s)) continue;
+            openAccusations.set(s, Date.now());
+            if (koNow(s)) settleAfterKo(s);
+        }
+    }
     /** Quests cases: confirm, then POST /deduction/accuse. { started: true } only when the server answered ok. */
     async function startAccusation(s, ask) {
         if (fightAsking || fightPending.has(s)) return { started: false, reason: 'asking' };
@@ -1383,13 +1404,39 @@ export function installDeductionRuntime({
         })();
     }
     /** Go below: the server checks a finale trigger. Resolves { ok, trigger? } or { ok: false, error }. */
+    let goingBelow = false;      // a go_below call is in flight: a pq_finale write inside it must not close the rite out from under it
+    let afterRiteClose = null;   // the stamp's effects, to run once the rite screen has closed (the scene is resumed by then)
+    function runGoBelowEffects(list) {
+        if (!installed || !Array.isArray(list) || !list.length) return Promise.resolve();
+        return runEffects(list); // runEffects runs every action with source 'deduction_server'
+    }
+    /** After the stamp the finale room and its figures differ, so a copy of an unloaded room cached before it is dropped. */
+    function evictFinaleRoomCache() {
+        try {
+            const cache = window.roomDataCache;
+            if (!cache || typeof cache.keys !== 'function') return;
+            for (const id of [...cache.keys()]) if (!window.rooms || !window.rooms[id]) cache.delete(id);
+        } catch (e) { /* the next room load asks the server */ }
+    }
     function doGoBelow() {
         if (!installed) return Promise.resolve({ ok: false, error: 'busy' });
+        goingBelow = true;
         return (async () => {
-            const { answer, error } = await queued('go_below', {});
-            if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
-            if (answer.ok === true) kase.finale = true; // the rite is entered: a late openRite must not reopen it (S6c R2 m2)
-            return { ok: answer.ok === true, trigger: answer.trigger };
+            try {
+                const { answer, error } = await queued('go_below', {});
+                if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
+                if (answer.ok === true) {
+                    kase.finale = true; // the rite is entered: a late openRite must not reopen it (S6c R2 m2)
+                    if (Array.isArray(answer.credits)) kase.credits = clone(answer.credits);
+                    evictFinaleRoomCache();
+                    const list = Array.isArray(answer.effects) ? answer.effects : [];
+                    if (riteHandle && typeof riteHandle.isOpen === 'function' && riteHandle.isOpen()) afterRiteClose = list;
+                    else setTimeout(() => { runGoBelowEffects(list); }, 0);
+                }
+                return { ok: answer.ok === true, trigger: answer.trigger };
+            } finally {
+                goingBelow = false;
+            }
         })();
     }
     /** The confirm, then the verdict. Resolves { started: true } only when the server recorded it. */
@@ -1570,6 +1617,30 @@ export function installDeductionRuntime({
             }
         })();
     }
+    /**
+     * Report in (PQ S7a): the player's opt-in call. The server answers { ok: true } in every deal and writes
+     * pq_all_revealed only when every cultist is already public; nothing here reads a role. On a failed call the client
+     * global pq_report_failed is set (and cleared again on the next try) for the ink to read.
+     */
+    let reporting = null;
+    function reportIn() {
+        if (!installed) return Promise.resolve({ ok: false, error: 'busy' });
+        if (reporting) return reporting;
+        writeState('pq_report_failed', false);
+        reporting = (async () => {
+            try {
+                const { answer, error } = await queued('report_in', {});
+                if (error || !answer || answer.ok !== true) {
+                    writeState('pq_report_failed', true);
+                    return { ok: false, error: 'request' };
+                }
+                return { ok: true };
+            } finally {
+                reporting = null;
+            }
+        })();
+        return reporting;
+    }
     /** Re-removal: a pickup of a done favour's item (a restore after a lost flush, or a later pickup). */
     function onPickup(data) {
         const itemId = data && data.itemId;
@@ -1719,16 +1790,68 @@ export function installDeductionRuntime({
     function unmarkTideEffect(trigger) {
         if (trigger === 'tide' && readG('doom_ran:doom:rite') === true) writeState('doom_ran:doom:rite', null);
     }
-    /** On install: a reload with the tide standing and no finale lands back on the no-X screen, never past it. */
-    function reopenRiteIfStanding() {
+    const RITE_WAIT_CAP_MS = 30000;
+    const RITE_HUD_WAIT_MS = 10000;
+    const RITE_SETTLE_MS = 300;
+    const RITE_RETRY_MS = 250;
+    const holdSize = () => { try { return typeof window.questLeaveHoldSize === 'function' ? window.questLeaveHoldSize() : 0; } catch (e) { return 0; } };
+    // Never dropped, cap or no cap: a no-X modal over a brief, an overlay, the game menu or a half-played chat is the failure to avoid
+    const riteBlockedForGood = () => !!currentMinigame() || window.missionBriefPending === true
+        || window.breakEscapeSessionOverlayShowing === true || window.gameMenuOpen === true;
+    /**
+     * Resolves true when the rite may open: the load has settled, the player has been idle, no reveal effects run, no reveal
+     * chat is held and nothing else is up (checked twice, RITE_SETTLE_MS apart). The 30 s cap drops only the effects and hold
+     * checks; a trigger with an X that reaches the cap resolves false (the player can ask again), one without opens late.
+     * Resolves false when the runtime goes or the mission has concluded.
+     * @param {{ x?: boolean, capMs?: number, settleMs?: number, retryMs?: number, hudWaitMs?: number }} [o]
+     */
+    async function whenRiteMayOpen(o = {}) {
+        const T = { ...(isObj(riteTimings) ? riteTimings : {}), ...o };
+        const capMs = Number.isFinite(T.capMs) ? T.capMs : RITE_WAIT_CAP_MS;
+        const settleMs = Number.isFinite(T.settleMs) ? T.settleMs : RITE_SETTLE_MS;
+        const retryMs = Number.isFinite(T.retryMs) ? T.retryMs : RITE_RETRY_MS;
+        const hudWaitMs = Number.isFinite(T.hudWaitMs) ? T.hudWaitMs : RITE_HUD_WAIT_MS;
+        await loadSettledPromise;
+        if (!installed) return false;
+        const started = Date.now();
+        const capped = () => Date.now() - started >= capMs;
+        const quiet = () => {
+            if (riteBlockedForGood() || pendingCount() !== 0) return false;
+            return capped() || (effectsInFlight === 0 && holdSize() === 0);
+        };
+        for (;;) {
+            const why = await idleWait();
+            if (why !== 'idle' || !installed) return false;
+            if (o.x === true && capped() && (effectsInFlight !== 0 || holdSize() !== 0)) return false;
+            if (quiet()) {
+                await sleep(settleMs);
+                if (!installed) return false;
+                if (quiet()) break;
+            } else {
+                await sleep(retryMs);
+            }
+        }
+        // The HUD's scene must exist for the pause to take; wait a little for it, then open anyway
+        const hudPending = () => !!(window.game || window.playerHUD) && !window.playerHUD?.scene;
+        const hudStart = Date.now();
+        while (installed && hudPending() && Date.now() - hudStart < hudWaitMs) await sleep(100);
+        return installed;
+    }
+    /** On install: a reload lands back on the rite when it is due and nothing is stamped, never over a reveal or its walk-out. */
+    function reopenRiteIfDue() {
         if (!isObj(deduction.quests) || !Object.keys(deduction.quests).length) return;
-        if (readG('doom_threshold_rite') !== true || kase.finale === true) return;
-        openRite({ trigger: 'tide' });
+        if (kase.finale === true) return;
+        if (readG('pq_all_revealed') === true) openRite({ trigger: 'all_revealed' });
+        else if (readG('doom_threshold_rite') === true) openRite({ trigger: 'tide' });
     }
     async function openRiteOnce({ trigger = 'tide', restart = defaultRestart, doc } = {}) {
         if (!installed || !isObj(deduction.quests) || !Object.keys(deduction.quests).length) return null;
         try {
-            const { openRiteScreen, riteView } = await import('../ui/rite-screen.js');
+            const riteMod = await import('../ui/rite-screen.js');
+            const { openRiteScreen, riteView } = riteMod;
+            const hasX = typeof riteMod.triggerHasX === 'function' ? riteMod.triggerHasX(trigger) === true : false;
+            if (!(await whenRiteMayOpen({ x: hasX }))) { unmarkTideEffect(trigger); return null; }
+            if (kase.finale === true) return null; // stamped while it waited
             const { answer } = await queued('rite', {});
             const g = {};
             for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
@@ -1742,7 +1865,9 @@ export function installDeductionRuntime({
                     return doGoBelow();
                 },
                 onRestart: restart,
-                confirm: window.gameConfirm
+                confirm: window.gameConfirm,
+                // The go-below effects wait for the screen to close, so the scene is already running when doors open
+                onClose: () => { const list = afterRiteClose; afterRiteClose = null; if (list) runGoBelowEffects(list); }
             });
         } catch (e) {
             console.warn('[deduction] rite screen failed:', e);
@@ -1753,6 +1878,8 @@ export function installDeductionRuntime({
 
     const runtime = {
         openRite,
+        whenRiteMayOpen,
+        reportIn,
         refreshQuestSteps,
         questSteps: () => questStepsCache,
         belowNow,
@@ -1821,7 +1948,18 @@ export function installDeductionRuntime({
     };
     Object.defineProperty(runtime, 'case', { get: () => clone(kase) });
     window.deductionRuntime = runtime;
-    try { Promise.resolve(loadSettledPromise).then(() => { if (installed) reopenRiteIfStanding(); }); } catch (e) { /* no reopen */ }
+    try { Promise.resolve(loadSettledPromise).then(() => { if (installed) { seedFightingAccusations(); reopenRiteIfDue(); } }); } catch (e) { /* no reopen */ }
+    // The stamp landed (here or from another tab): drop stale copies of unloaded rooms, and close a rite that is not
+    // the one a go_below call is closing itself
+    on('global_variable_changed:pq_finale', () => {
+        if (!installed || readG('pq_finale') !== true) return;
+        evictFinaleRoomCache();
+        if (!goingBelow && riteHandle && riteHandle.isOpen()) riteHandle.close();
+    });
+    // Wrong KO with the flag on: the server publishes pq_wrong_ko_finale; the screen opens with an X
+    if (isObj(deduction.quests) && Object.keys(deduction.quests).length) {
+        on('global_variable_changed:pq_wrong_ko_finale', () => { if (installed && readG('pq_wrong_ko_finale') === true) openRite({ trigger: 'wrong_ko' }); });
+    }
     if (isObj(scenario.deductionCase)) clearDeducedSeen(); // the bootstrap adopts a case too (a retry done elsewhere); no case at all adopts nothing, so no mark goes
     syncPoll();
     return runtime;

@@ -192,6 +192,9 @@ class ScenarioTimerDispatcher {
     for (const [id, startedAt] of this._timerStartTimes) {
       if (typeof startedAt === 'number') this._timerStartTimes.set(id, startedAt + ms);
     }
+    // The game clock counts wall time too: one call moves both, so there is no second path to forget
+    const clock = typeof window !== 'undefined' ? window.gameClock : null;
+    if (clock && Number.isFinite(clock.startTime)) clock.startTime += ms;
   }
 
   /** True once a timer has fired (or was skipped by its condition) or was cancelled. */

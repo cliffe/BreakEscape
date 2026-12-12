@@ -21,6 +21,7 @@ const idleUrl = dataUrl(read('systems/player-idle.js'));
 const intelUrl = dataUrl(read('systems/social-intel.js').split("'./global-writer.js'").join(`'${writerUrl}'`));
 const screenUrl = dataUrl(`
 export function riteView(args) { return { ...args }; }
+export const triggerHasX = (t) => ['seal', 'last_bell', 'wrong_ko'].includes(t);
 export function openRiteScreen(opts) {
   const c = globalThis.__rite;
   c.opens.push(opts);
@@ -38,6 +39,9 @@ const RT = await import(dataUrl(read('systems/deduction-runtime.js')
     .split("'../ui/rite-screen.js'").join(`'${screenUrl}'`)));
 
 const settle = async (n = 12) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// The rite waits for the load to settle (a real game always emits game_loaded)
+const load = async (t) => { t.dispatcher.emit('game_loaded', {}); await settle(); };
 
 function setup({ globals = {}, riteAnswer = { ok: true, level: 100, max: 100, drift: 0, causes: [], finale: false }, riteThrows = false, finale = false } = {}) {
     globalThis.__rite = { opens: [], handles: [], failOpen: false };
@@ -70,12 +74,13 @@ function setup({ globals = {}, riteAnswer = { ok: true, level: 100, max: 100, dr
             return {};
         }
     };
-    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api });
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api, idleMs: 20, pollMs: 5, riteTimings: { settleMs: 10, retryMs: 10, capMs: 400 } });
     return { rt, order, g, dispatcher, rite: globalThis.__rite };
 }
 
 test('Go below syncs the last-bell write first, then asks the server; the rite data is fetched before the screen opens', async () => {
     const t = setup({ globals: { pq_a_handed: true, pq_a_revealed: true } });
+    await load(t);
     const h = await t.rt.openRite({ trigger: 'last_bell' });
     assert.ok(h && h.isOpen());
     assert.deepEqual(t.order, ['rite']);
@@ -92,6 +97,7 @@ test('Go below syncs the last-bell write first, then asks the server; the rite d
 
 test('a failed rite fetch opens the screen with no data and marks it unavailable (no false "nothing you did")', async () => {
     const t = setup({ riteThrows: true, globals: { pq_a_handed: true } });
+    await load(t);
     await t.rt.openRite({ trigger: 'tide' });
     const v = t.rite.opens[0].view;
     assert.deepEqual(v.data, {});
@@ -102,6 +108,7 @@ test('a failed rite fetch opens the screen with no data and marks it unavailable
 
 test('a second openRite, in flight or after, returns the open screen and stacks no second one', async () => {
     const t = setup();
+    await load(t);
     const [a, b] = await Promise.all([t.rt.openRite({ trigger: 'tide' }), t.rt.openRite({ trigger: 'tide' })]);
     assert.equal(a, b);
     assert.equal(t.rite.opens.length, 1);
@@ -115,6 +122,7 @@ test('a second openRite, in flight or after, returns the open screen and stacks 
 
 test('if the screen fails to come up on the tide trigger, the effect is not left marked as run', async () => {
     const t = setup({ globals: { 'doom_ran:doom:rite': true } });
+    await load(t);
     t.rite.failOpen = true;
     const warn = console.warn; console.warn = () => {};
     const h = await t.rt.openRite({ trigger: 'tide' });
@@ -123,6 +131,7 @@ test('if the screen fails to come up on the tide trigger, the effect is not left
     assert.equal(t.g['doom_ran:doom:rite'], undefined);
     t.rt.uninstall();
     const u = setup({ globals: { 'doom_ran:doom:rite': true } });
+    await load(u);
     u.rite.failOpen = true;
     console.warn = () => {};
     await u.rt.openRite({ trigger: 'seal' });
@@ -134,11 +143,11 @@ test('if the screen fails to come up on the tide trigger, the effect is not left
 test('a reload with the tide standing and no finale reopens the screen with no X trigger once the load settles', async () => {
     const t = setup({ globals: { doom_threshold_rite: true } });
     t.dispatcher.emit('game_loaded', {});
-    await settle();
+    await wait(150);
     assert.equal(t.rite.opens.length, 1);
     assert.equal(t.rite.opens[0].view.trigger, 'tide');
     t.dispatcher.emit('game_loaded', {});
-    await settle();
+    await wait(60);
     assert.equal(t.rite.opens.length, 1, 'never twice');
     t.rt.uninstall();
 });
@@ -146,18 +155,19 @@ test('a reload with the tide standing and no finale reopens the screen with no X
 test('no reopen when the tide is not standing, or the finale is stamped', async () => {
     const a = setup({ globals: { doom_threshold_rite: false } });
     a.dispatcher.emit('game_loaded', {});
-    await settle();
+    await wait(100);
     assert.equal(a.rite.opens.length, 0);
     a.rt.uninstall();
     const b = setup({ globals: { doom_threshold_rite: true }, finale: true });
     b.dispatcher.emit('game_loaded', {});
-    await settle();
+    await wait(100);
     assert.equal(b.rite.opens.length, 0);
     b.rt.uninstall();
 });
 
 test('after a successful Go below, a late openRite (the doom-bar replay) opens no second no-X screen (R2 m2)', async () => {
     const t = setup();
+    await load(t);
     const h = await t.rt.openRite({ trigger: 'tide' });
     const res = await t.rite.opens[0].onGoBelow();
     assert.equal(res.ok, true);
