@@ -36,6 +36,7 @@
   ],
   "globalVariables": {
     "se_intel_pq_vale_w": false,
+    "se_intel_pq_hs_vale_w": false,
     "se_intel_pq_vale_o": false,
     "se_intel_pq_vale_b": false,
     "se_intel_pq_vale_m": false,
@@ -448,6 +449,18 @@
       }
     ],
     "intelFacts": {
+      "pq_hs_vale_w": {
+        "text": "Priya says Vale was in the vestry at the bell.",
+        "label": "Priya says: Vale was in the vestry",
+        "subject": "ded_pq_vale",
+        "source": "ded_pq_handler",
+        "hearsay": {
+          "suspect": "ded_pq_vale",
+          "clue": "w_mark",
+          "slot": "W",
+          "source": "ded_pq_handler"
+        }
+      },
       "pq_vale_w": {
         "text": "Vale: vestry reader at the bell.",
         "label": "Vale: vestry reader at the bell",
@@ -1167,7 +1180,6 @@
         "cleanFor": {
           "ded_pq_vale": {
             "W": [
-              "hall_door",
               "in_library"
             ],
             "O": [
@@ -1274,8 +1286,8 @@
               "slot": "W"
             },
             "text": {
-              "mark": "Vale was in the vestry at the bell, I heard.",
-              "clean": "Vale was nowhere near the vestry at the bell, I heard."
+              "mark": "Priya says Vale was on the vestry reader at the bell.",
+              "clean": "Priya says Vale was nowhere near the vestry at the bell."
             },
             "debriefText": "The rumour about Vale was wrong."
           },
