@@ -1,0 +1,13 @@
+{
+  "key": "a6fcb07d47a29b01921e7fa255676fe3",
+  "npc": "ca12d_v4",
+  "text": "Deadline on the Harbour job.",
+  "voice": "Puck",
+  "style": "A courier in his 30s, Black British, upbeat and in a hurry with his hands full. Speak with a consistent Manchester accent throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T00:55:19Z"
+}

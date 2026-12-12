@@ -1,13 +1,13 @@
 // t05_machine_out: the living-office beat. Kiosk opens on the "Look up from the kiosk" step-away panel, Look up, Darren's workstation switches to
-// the locked screen (pc1_locked, kit_ca08_out), he walks to Anjali (kit_ca08_there) and barks D1 "My screen's locked me out and a shared folder won't
-// open. If someone's in my account, they'll be sending as me. Reporting it now." (8.93 s cached; 8.88 s in the audio element). Nothing is pressed after Look up.
+// the locked screen (pc1_locked, kit_ca08_out), he walks to Anjali (kit_ca08_there) and barks D1 "My screen's locked me out. If someone's in my account, I'm reporting it now." (re-taken r3 against main dca7d6455d; old text: "... and a shared folder won't
+// open. If someone's in my account, they'll be sending as me. Reporting it now." (8.93 s cached; 8.88 s in the audio element). Nothing is pressed after Look up. r3 (11 Dec): current line is 5.21 s; Anjali's bubble starts 4.4 s after Darren's, so the edit cuts at 11.374 s take time.
 // DRY-RUN RESULT (take plan in docs/video/takes_ca08.md): Anjali's bark A10 "Thank you. We can shut that account down before it gets past your machine."
 // (4.24 s) starts 4.6 s after D1 starts and plays ON TOP of D1 (each NPC has its own audio element), so D1 can NOT play whole and alone.
 // D1's first sentence ends 3.84 s into the clip (silence 3.84 to 4.55 s), so the edit cuts at d1_sentence1_end + 0.15 s, before A10's bubble (+4.5 s) and audio.
 // The take records the natural sequence to D1 start + 12 s (past both barks) and marks every edge; the edit chooses the out.
 // Entry state (step-away flags; percent under 85 so kit_caught stays false):
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca08_after_the_click t05_machine_out \
-//     "--set episode_e8_after_the_click_state={\"done\":[\"brief\",\"osint\",\"write\",\"flip\",\"defend\"]} --set episode_e8_after_the_click_defend_complete=true --set kit_defend_done=true --set kit_attack_done=true --set episode_e8_after_the_click_defend_percent=60" \
+//     "--set episode_e8_after_the_click_state={\"done\":[\"brief\",\"play\",\"flip\",\"defend\"]} --set episode_e8_after_the_click_defend_complete=true --set kit_defend_done=true --set kit_attack_done=true --set episode_e8_after_the_click_defend_percent=60" \
 //     "--hide-hud --zoom-step 1"
 // Marks: player-sprite, kiosk-open, look_up, ca08-out-set (the screen locks), ca08-there-set (Darren arrived), bubble-start/end:<npc>, tts-response (200 audio/mpeg per bark),
 //   audio-start/end:<npc> (page clock; end with cur < dur = cut), d1_start, d1_sentence1_end (= d1 audio start + 3.84, est), a10_start, frame:* every 1 s, end.

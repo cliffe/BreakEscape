@@ -114,3 +114,25 @@ test('HaX fund call: freeze or watch is closed once the fund is decided', () => 
     assert.ok(!/only touches what hasn/.test(d), 'decided: no open-decision line');
     assert.ok(done.currentChoices.length === 0, 'decided: no choices left');
 });
+
+// Blind-playtest minors (round 2): the scenario text and placement pins.
+test('m06 checklist names the year by the Rev. line; brochure sits within reach; tracer links persist', () => {
+    const erb = readFileSync(join(root, 'scenarios/m06_follow_the_money/scenario.json.erb'), 'utf8');
+    assert.match(erb, /year of this revision/);
+    // The wordlist grant is one trust threshold now: the old repeat-ask flag is gone from scenario and ink.
+    assert.doesNotMatch(erb, /asked_passwords/);
+    assert.doesNotMatch(readFileSync(join(root, 'scenarios/m06_follow_the_money/ink/m06_npc_irina_volkova.ink'), 'utf8'), /asked_passwords/);
+    assert.doesNotMatch(erb, /<crypto term, lowercase> \+ <four-digit current year>/);
+    const b = erb.slice(erb.indexOf('"hashchain_brochure"'));
+    assert.match(b.slice(0, 1500), /"position":\s*\{\s*"x":\s*4\.4,\s*"y":\s*2\.5\s*\}/);
+    // onMatched keys must be the deposit ids, and each global sits inside globalVariables.
+    const om = erb.match(/"onMatched"\s*=>\s*\{([^}]*)\}/);
+    assert.ok(om, 'onMatched present');
+    const pairs = [...om[1].matchAll(/"(\w+)"\s*=>\s*"(\w+)"/g)].map(m => [m[1], m[2]]);
+    assert.deepEqual(pairs, [['dep_ransom', 'tracer_matched_ransom'], ['dep_zeroday', 'tracer_matched_zeroday'], ['dep_social', 'tracer_matched_social']]);
+    const depIds = [...erb.slice(erb.indexOf('"deposits" =>')).slice(0, 2500).matchAll(/"id" => "(dep_\w+)"/g)].map(m => m[1]);
+    assert.deepEqual(depIds.slice(0, 3), pairs.map(p => p[0]));
+    const gv = erb.slice(erb.indexOf('"globalVariables"'));
+    const gvBlock = gv.slice(0, gv.indexOf('\n  },'));
+    for (const [, g] of pairs) assert.match(gvBlock, new RegExp('"' + g + '":\\s*false'), g + ' declared in globalVariables');
+});

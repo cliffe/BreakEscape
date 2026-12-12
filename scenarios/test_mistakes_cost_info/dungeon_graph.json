@@ -9,9 +9,33 @@
       "optional": false
     },
     {
+      "id": "lock_mci_locked_cloak_laptop",
+      "label": "Cloakroom laptop<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_mci_signin_pc",
+      "label": "Cloakroom sign-in PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "mci_hall",
       "label": "Hall",
       "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "log_door_controller",
+      "label": "Door controller<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_mci_ops_log",
+      "label": "Cloakroom door log<br/>(log reader)",
+      "kind": "item",
       "optional": false
     }
   ],
@@ -20,6 +44,27 @@
       "from": "mci_hall",
       "to": "lock_mci_locked_laptop",
       "soft": false
+    },
+    {
+      "from": "mci_hall",
+      "to": "lock_mci_locked_cloak_laptop",
+      "soft": false
+    },
+    {
+      "from": "mci_hall",
+      "to": "lock_mci_signin_pc",
+      "soft": false
+    },
+    {
+      "from": "mci_hall",
+      "to": "reader_mci_ops_log",
+      "soft": false
+    },
+    {
+      "from": "log_door_controller",
+      "to": "reader_mci_ops_log",
+      "soft": true,
+      "undirected": true
     }
   ]
 }
