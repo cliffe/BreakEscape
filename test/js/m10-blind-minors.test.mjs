@@ -1,6 +1,5 @@
-// m10 blind part 3 minors: the accusation needs the bench log as well as the door log; Abena answers
-// the corrected model after Wendell's call; HaX's first text names the hub; both PIN locks have a findable code.
-// Run with: node test/js/m10-blind-minors.test.mjs
+// m10 blind-playtest minors (m1 blast-door cue, m2 start-of-mission cutscene spacing,
+// m3 trimmed briefing and Ghost call). Run with: node --test test/js/m10-blind-minors.test.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -9,73 +8,73 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+const require = createRequire(import.meta.url);
+const inkjs = require(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const Story = inkjs.Story || (inkjs.default && inkjs.default.Story);
 const dir = join(root, 'scenarios/m10_full_disclosure');
-const load = (n) => readFileSync(join(dir, 'ink', `m10_${n}.json`), 'utf8').replace(/^﻿/, '');
-const ERB = readFileSync(join(dir, 'scenario.json.erb'), 'utf8');
+const read = (p) => readFileSync(join(dir, p), 'utf8').replace(/^﻿/, '');
+const ERB = read('scenario.json.erb');
 
-function story(npc, knot, vars) {
-    const s = new Story(load(npc));
-    for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+// The mapping lines of one NPC's eventMappings block, in order (one mapping per line).
+function npcMappings(npcId) {
+    const start = ERB.indexOf(`"id": "${npcId}",`);
+    assert.ok(start >= 0, `npc ${npcId} found`);
+    const open = ERB.indexOf('"eventMappings": [', start);
+    const close = ERB.indexOf('\n          ]', open);
+    return ERB.slice(open, close).split('\n').filter((l) => /^\s*\{ "eventPattern"/.test(l));
+}
+
+function choicesAt(json, knot, setup = () => {}) {
+    const s = new Story(json);
+    setup(s);
     s.ChoosePathString(knot);
     while (s.canContinue) s.Continue();
-    return s;
-}
-const texts = (s) => s.currentChoices.map((c) => c.text);
-const base = { whodunit_live: true, clue_door_log: true };
-
-for (const [npc, knot, re] of [
-    ['quintero', 'menu', /You're WREN/], ['malhotra', 'post', /You're WREN/], ['arakawa', 'menu', /You're WREN/],
-    ['vector', 'post', /You're WREN/], ['kowalczyk', 'menu', /You're WREN/], ['phone_agent0x99', 'support_hub', /I know who WREN is/],
-]) {
-    test(`${npc}: accusation needs the bench log`, () => {
-        const without = story(npc, knot, { ...base, clue_bench_log: false });
-        assert.ok(!texts(without).some((t) => re.test(t)), `offered without the bench log: ${texts(without)}`);
-        const withIt = story(npc, knot, { ...base, clue_bench_log: true });
-        assert.ok(texts(withIt).some((t) => re.test(t)), `not offered with both logs: ${texts(withIt)}`);
-    });
+    return s.currentChoices.map((c) => c.text);
 }
 
-test('phantom: accusation needs the bench log', () => {
-    const s = story('phantom', 'post', { ...base, pha_list_heard: true, clue_bench_log: true });
-    assert.ok(texts(s).some((t) => /You're WREN/.test(t)));
-    const n = story('phantom', 'post', { ...base, pha_list_heard: true, clue_bench_log: false });
-    assert.ok(!texts(n).some((t) => /You're WREN/.test(t)));
+test('m1: HaX says the blast door is unlocked, as the last mapping on her list (append-only)', () => {
+    const maps = npcMappings('agent_0x99');
+    const last = maps[maps.length - 1];
+    assert.match(last, /global_variable_changed:breach_open/);
+    assert.match(last, /"onceOnly": true/);
+    assert.match(last, /The blast door's unlocked\. Go on through\./);
+    assert.match(last, /!globalVars\.hax_jammed/);
+    assert.doesNotMatch(last, /setGlobal/);
 });
 
-test('asante: after Wendell\'s call the corrected model earns one answer', () => {
-    const s = story('asante', 'hall', { server_hall_warned: true, margin_note_read: true });
-    const i = texts(s).findIndex((t) => /corrected figures/.test(t));
-    assert.ok(i >= 0, texts(s).join(' | '));
-    s.ChooseChoiceIndex(i);
-    const lines = [];
-    while (s.canContinue) lines.push(s.Continue());
-    assert.ok(lines.some((l) => /Then you've read them/.test(l)));
-    assert.equal(s.variablesState.asante_confirmed_sheet, true);
-    assert.ok(!texts(s).some((t) => /corrected figures/.test(t)), 'offered once');
-    assert.ok(texts(s).some((t) => /Suit yourself/.test(t)));
-    const none = story('asante', 'hall', { server_hall_warned: true, margin_note_read: false });
-    assert.ok(!texts(none).some((t) => /corrected figures/.test(t)));
+test('m2: Arakawa\'s call no longer chains straight off the Netherton send-off', () => {
+    const maps = npcMappings('arakawa_gate');
+    const callers = maps.filter((l) => /"targetKnot": "gate"/.test(l));
+    assert.equal(callers.length, 4);
+    for (const l of callers.slice(0, 3)) assert.match(l, /globalVars\.flag1_submitted === true/, l.slice(0, 90));
+    const last = maps[maps.length - 1];
+    assert.match(last, /global_variable_changed:flag1_submitted/);
+    assert.match(last, /"delayMs": 4000/);
+    assert.match(last, /"targetKnot": "gate"/);
+    // a mapping must not test the flag it sets: this one sets no global
+    assert.doesNotMatch(last, /setGlobal/);
 });
 
-test('tesseract: the loose-end line names the bench log when only that is missing', () => {
-    const s = new Story(load('tesseract'));
-    s.variablesState.whodunit_live = true; s.variablesState.clue_door_log = true; s.variablesState.clue_bench_log = false;
-    s.variablesState.casualty_sheet_read = true;
-    s.ChoosePathString('start');
-    const out = [];
-    for (let k = 0; k < 40 && (s.canContinue || s.currentChoices.length); k++) {
-        if (s.canContinue) out.push(s.Continue()); else break;
-    }
-    assert.ok(!out.some((l) => /We never read the office's door log/.test(l)));
+test('m2: the breach call rings well after the door unlocks, not on top of the Arakawa call', () => {
+    const l = ERB.split('\n').find((x) => /global_variable_changed:breach_open/.test(x) && /"targetKnot": "breach_call"/.test(x));
+    assert.ok(l, 'breach_call mapping found');
+    const ms = Number(/"delayMs": (\d+)/.exec(l)[1]);
+    assert.ok(ms >= 10000, `delayMs ${ms}`);
 });
 
-test('scenario: HaX first text names the hub; both PIN locks have a readable code in the world', () => {
-    assert.match(ERB, /Get me their monitoring\. If you're stuck, open this chat and pick from my list\./);
-    for (const [id, pin] of [['keypad_reset_slip', 'cupboard_pin'], ['lock_maintenance_slip', 'outer_lock_pin']]) {
-        const m = ERB.match(new RegExp(`"id": "${id}"[\\s\\S]{0,700}?"text": "[^"]*<%= ${pin} %>`));
-        assert.ok(m, `${id} carries ${pin}`);
-        assert.match(ERB.slice(ERB.indexOf(`"id": "${id}"`), ERB.indexOf(`"id": "${id}"`) + 400), /"takeable": true,\s*"readable": true/);
-    }
+test('m3: the briefing offers no filler choice before each answer', () => {
+    const DIR = read('ink/m10_director_netherton.json');
+    assert.deepEqual(choicesAt(DIR, 'briefing'), ['Go on.']);
+    assert.deepEqual(choicesAt(DIR, 'briefing_stakes'), ['Has he costed it?']);
+    assert.deepEqual(choicesAt(DIR, 'briefing_invite'), ["It's a trap."]);
+    const team = choicesAt(DIR, 'briefing_team');
+    assert.deepEqual(team, ['What do you need from me first?']);
+    assert.deepEqual(choicesAt(DIR, 'aside'), ['Do we know who?']);
+});
+
+test('m3: the Ghost sale menu has no dead-end bargaining choices', () => {
+    const GH = read('ink/m10_ghost_phone.json');
+    const c = choicesAt(GH, 'selling');
+    assert.deepEqual(c, ['You want your last job to be a hospital\'s worst day?', 'Sell it, then. I want to see who\'s buying.']);
+    assert.doesNotMatch(read('ink/m10_ghost_phone.ink'), /leaving fee/);
 });
