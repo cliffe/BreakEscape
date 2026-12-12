@@ -36,6 +36,8 @@ function setup({ ep = episode(), pct = 87, awareness = null, social = {}, noStat
     window.player = { disableMovement: false };
     window.objectivesManager = { aims: [], listeners: [], addListener() {}, notifyListeners() {} };
     window.stateSync = { sync: async () => {} };
+    window.episodeEndRecap = () => ST.episodeEndRecap(window);
+    window.episodeHasDebrief = () => ST.episodeHasDebriefNow(window);
     window.gameAlert = () => {};
     window.modalDialogOpened = () => {};
     window.modalDialogClosed = () => {};
