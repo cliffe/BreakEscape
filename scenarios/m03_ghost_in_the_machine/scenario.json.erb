@@ -1797,6 +1797,12 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === true && globalVars.victoria_choice_made !== true",
               "onceOnly": true,
               "skipTask": "victoria_choice_made"
+            },
+            {
+              "_comment": "Blind m03 fix R1 (M2) backstop, appended last: reload catch-up for the skip above. If the skip POST failed or the page reloaded before it landed, the task is still active and the onceOnly mapping is spent, so on every load with sterling_gone true the skip is re-sent. skipTask does nothing to a settled task (client) and the server answers an already skipped task as a no-op. extract_go_escaped also tags #skip_task:victoria_choice_made as a second source.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.sterling_gone === true",
+              "skipTask": "victoria_choice_made"
             }
           ]
         },
