@@ -997,8 +997,7 @@ html .game-display-dialog {
     height: 16px;
     border: 2px solid #5fcf69;
     background: #000;
-    /* stepped: the fill moves in whole 5% blocks of the bar's own width */
-    background-image: repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), #14141f calc(5% - 2px) 5%);
+    /* flat fill, no tick marks (pixel-art UI rule) */
 }
 .rite-bar-fill { height: 100%; background: #8a5fd0; }
 .rite-tide-row { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 10px; }
