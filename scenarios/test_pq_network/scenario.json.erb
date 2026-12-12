@@ -1,0 +1,369 @@
+{
+  "scenario_brief": "TEST: Personal quests, evidence and network gaps\n\nA test floor for the personal-quest evidence reads (PERSONAL_QUESTS_PLAN.md, slice 2). A foyer, a hall, an office, a library and a bar. The hall has a spare wall port on the office network and the handler's drop box comes with the briefing. Three chains: the members' portal share to the lectern laptop, the hall jack to the door controller's reader log, and the forum host to the shared admin. Nothing to solve.",
+  "endGoal": "Test only: every evidence kind has a way to become true.",
+  "startRoom": "foyer",
+  "startPosition": { "x": 5, "y": 6 },
+  "npcNeedsSeed": "test_pq_network",
+  "npcWindupMs": 0,
+  "needsDebugOverlay": true,
+
+  "gameClock": { "start": "Tue 19:00", "rate": 1 },
+
+  "startItemsInInventory": [
+    { "type": "pc", "id": "kit_dropbox", "name": "Network drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
+      "observations": "A small grey box with a network port and a status light. It plugs into a wall port." },
+    { "type": "technique_card", "id": "card_forum", "name": "Field note: old forum builds", "technique_card": "forum_module", "takeable": true,
+      "observations": "A folded note about an admin-reset fault in old forum builds." },
+    { "type": "capture_log", "id": "capture_log", "name": "Capture log", "sprite": "laptop1", "takeable": true, "holds": { "captures": true },
+      "observations": "Your engagement device: it lists every hash and sign-in you collect, and opens the cracker." },
+    { "type": "rfid_cloner", "id": "kit_cloner", "name": "RFID cloner", "sprite": "rfid_cloner", "saved_cards": [], "observations": "A handheld card copier." }
+  ],
+
+  "logSources": {
+    "door_controller": {
+      "title": "Door controller",
+      "events": ["badge_swipe", "signin_ok", "signin_fail"],
+      "seedRows": [
+        { "id": "s1", "at": "Mon 21:40", "event": "badge_swipe", "as": "member", "where": { "kind": "door", "id": "library" }, "result": "ok" },
+        { "id": "s2", "at": "Mon 23:12", "event": "badge_swipe", "as": "quayle", "where": { "kind": "door", "id": "library" }, "result": "ok" }
+      ]
+    },
+    "forum_signins": {
+      "title": "Forum sign-in log",
+      "events": ["signin_*", "session_*"],
+      "where": { "objects": ["forum_pc"] },
+      "seedRows": [
+        { "id": "s1", "at": "Mon 22:03", "event": "signin_ok", "as": "siobhan", "where": { "kind": "pc", "id": "forum_pc" }, "result": "ok" },
+        { "id": "s2", "at": "Mon 22:05", "event": "signin_ok", "as": "siobhan", "where": { "kind": "pc", "id": "forum_pc" }, "result": "ok" }
+      ]
+    },
+    "oduya_mail_relay": {
+      "title": "Mail relay log",
+      "events": ["badge_swipe"],
+      "where": { "rooms": ["bar"] },
+      "seedRows": [
+        { "id": "s1", "at": "Mon 20:15", "event": "badge_swipe", "as": "member", "where": { "kind": "door", "id": "library" }, "result": "ok" }
+      ]
+    }
+  },
+
+  "networks": {
+    "members_lan": { "name": "Members' network" },
+    "office_lan": { "name": "Lodge office LAN", "discovery": "scan" },
+    "guest_wifi": { "name": "Guest Wi-Fi", "wifi": { "ssid": "Lodge-Guest", "psk": "seabreeze-2025" } }
+  },
+
+  "networkLinks": [
+    ["members_lan", "office_lan"]
+  ],
+
+  "hosts": {
+    "forum01": {
+      "name": "Members' forum",
+      "network": "office_lan",
+      "sprite": "network_rack1",
+      "services": [
+        {
+          "name": "forum_web", "label": "Forum", "port": 443, "product": "Threadmill Forum", "version": "2.1",
+          "weaknesses": [
+            {
+              "id": "old_build", "class": "unpatched", "severity": "high",
+              "summary": "The forum is an old build with a published admin-reset fault."
+            }
+          ]
+        }
+      ]
+    }
+  },
+
+  "techniques": {
+    "forum_module": {
+      "name": "Forum reset module",
+      "summary": "A published module for old forum builds.",
+      "worksOn": { "class": "unpatched" }
+    }
+  },
+
+  "resources": {
+    "lodge_files": {
+      "kind": "file_share",
+      "name": "Lodge-Files",
+      "host": "LODGE-FS01",
+      "network": "members_lan",
+      "contents": [
+        {
+          "type": "text_file", "id": "portal_hash_file", "name": "portal_accounts.dat",
+          "takeable": true, "readable": false, "credential": "portal_hash",
+          "observations": "A stored account record. It is not readable as it stands."
+        },
+        {
+          "type": "text_file", "id": "lodge_minutes", "name": "minutes.txt",
+          "takeable": true, "readable": true,
+          "text": "Minutes of the March meeting. Sec. Quayle (staff no. 40733, line manager Ms Hart) to give the lectern talk.",
+          "observations": "The lodge's meeting minutes."
+        }
+      ]
+    }
+  },
+
+  "credentials": {
+    "portal_hash": {
+      "kind": "hash",
+      "account": "portaladmin",
+      "label": "Stored record: portal admin",
+      "proof": { "held": "portal_hash_file" },
+      "crack": { "password": "common", "difficulty": "easy" }
+    }
+  },
+
+  "social": {
+    "intelFacts": {
+      "siobhan_build": { "label": "Siobhan's forum build", "subject": "siobhan", "source": "siobhan_post_1", "text": "Siobhan runs the forum on an old build." }
+    },
+    "people": [ { "id": "siobhan", "forms": { "first": "Siobhan", "full": "Siobhan Hart" } } ],
+    "osint": {
+      "sites": [
+        { "id": "friendface", "type": "social", "name": "Friendface", "url": "friendface.example",
+          "profiles": [ { "person": "siobhan", "name": "Siobhan Hart", "bio": "Forum admin.", "posts": [ { "id": "siobhan_authored", "text": "Quiet week." } ] } ] }
+      ]
+    }
+  },
+
+  "policies": {
+    "lodge_default": { "autoLockMin": null, "maxAttempts": 8, "usb": "allowed", "social": "allowed" }
+  },
+
+  "helpdesks": {
+    "lodge_desk": {
+      "npc": "ria",
+      "verify": "questions",
+      "questions": ["staff_no", "manager"],
+      "minCorrect": 2,
+      "maxTries": 3,
+      "resets": ["password"],
+      "questionLabels": { "staff_no": "Staff number", "manager": "Line manager" }
+    }
+  },
+
+  "globalVariables": {
+    "met_quayle": false,
+    "se_intel_siobhan_build": false,
+    "se_osint_state": {}
+  },
+
+  "objectives": [
+    {
+      "aimId": "pq_chains",
+      "title": "Run the three chains",
+      "description": "Test only. The server reads each step.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "c2_plant", "title": "Plug the box into the hall port", "type": "unlock_object", "targetObject": "hall_port", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "foyer": {
+      "type": "room_reception",
+      "door_sign": "Foyer",
+      "connections": { "north": "hall", "east": "library" },
+      "objects": [
+        {
+          "type": "notes1", "id": "sign_foyer", "name": "Sign: Start here", "position": { "x": 4, "y": 3 },
+          "takeable": false, "readable": true, "readDisplay": "gameDisplay", "addToNotes": false,
+          "text": "Personal quests, slice 2. Your drop box is in the kit bag. The hall has a spare wall port; plug the box in, then scan the office network. The library is east; the office is north of the hall.",
+          "observations": "A sign on a stand by the front desk."
+        },
+        {
+          "type": "notes1", "id": "wifi_note", "name": "Guest Wi-Fi card", "position": { "x": 3, "y": 6 },
+          "takeable": false, "readable": true, "readDisplay": "gameDisplay", "addToNotes": false,
+          "text": "Visitors: join Lodge-Guest. Key: seabreeze-2025",
+          "observations": "A printed card on the front desk with the guest Wi-Fi details."
+        },
+        {
+          "type": "pc", "id": "guest_ap", "name": "Guest access point", "sprite": "network_rack1", "position": { "x": 8, "y": 6 },
+          "takeable": false, "wifiAp": true, "network": "guest_wifi",
+          "observations": "A small wireless access point on the wall. Its label reads Lodge-Guest."
+        },
+        {
+          "type": "pc", "id": "guest_pc", "name": "Guest PC", "sprite": "pc_desktop", "position": { "x": 7, "y": 3 },
+          "takeable": false, "network": "members_lan", "locked": false,
+          "observations": "The visitors' PC. A mail window is open on Quayle's mailbox.",
+          "contents": [
+            { "type": "text_file", "id": "quayle_mailbox", "name": "Quayle mailbox", "takeable": false, "readable": true,
+              "text": "Inbox (Quayle): password reset from the IT desk.",
+              "observations": "Quayle's mailbox, left open." }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "ria", "displayName": "Ria Vance", "npcType": "person", "position": { "x": 6, "y": 5 },
+          "spriteSheet": "female_telecom_v2", "spriteTalk": "assets/characters/female_telecom_talk.png",
+          "spriteVisemes": "assets/characters/female_telecom_visemes.png",
+          "storyPath": "scenarios/test_pq_network/ink/talk.json", "currentKnot": "start",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 }, "role": "it"
+        }
+      ]
+    },
+
+    "hall": {
+      "type": "room_office",
+      "door_sign": "Hall",
+      "network": "office_lan",
+      "connections": { "south": "foyer", "north": "office", "east": "bar" },
+      "objects": [
+        {
+          "type": "pc", "id": "hall_port", "name": "Spare wall port", "sprite": "network_rack1", "position": { "x": 5, "y": 3 },
+          "takeable": false, "networkJack": true, "network": "office_lan",
+          "jackConfirm": "Plug the drop box into this port?", "plantedSprite": "pi_cluster1",
+          "requiresItemHint": "A spare network port beside the AV desk. Something small could be plugged in here.",
+          "observations": "A spare network port on the wall, with a patch cable tucked beside it."
+        },
+        {
+          "type": "pc", "id": "doorctl01", "name": "Door controller", "host": "LODGE-DOOR-01", "sprite": "m09_door_controller1",
+          "position": { "x": 8, "y": 3 }, "network": "office_lan", "takeable": false,
+          "locked": true, "lockType": "login", "headless": true,
+          "access": { "people": ["facilities"] },
+          "observations": "A door controller with no screen or keyboard. It is managed over the network.",
+          "contents": [
+            {
+              "type": "ops_log_terminal", "id": "door_log", "name": "Reader log", "takeable": false,
+              "observations": "The door controller's reader log.",
+              "minigameData": { "logSource": "door_controller" }
+            }
+          ]
+        },
+        {
+          "type": "safe", "id": "av_case", "name": "AV equipment case", "position": { "x": 2, "y": 4 },
+          "takeable": false, "locked": true, "lockType": "pin", "requires": "1357",
+          "observations": "A locked flight case by the AV desk.",
+          "contents": [
+            { "type": "text_file", "id": "av_dock_note", "name": "Dock note", "takeable": true, "readable": true,
+              "text": "The AV dock takes any USB stick.", "observations": "A note in the case." }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "facilities", "displayName": "Dev Rao", "npcType": "person", "position": { "x": 3, "y": 6 },
+          "spriteSheet": "male_office_worker_v2", "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_pq_network/ink/talk.json", "currentKnot": "start",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 }, "role": "facilities",
+          "creds": { "username": "admin", "password": "admin" }
+        }
+      ]
+    },
+
+    "office": {
+      "type": "room_office",
+      "door_sign": "Lodge office",
+      "network": "office_lan",
+      "connections": { "south": "hall" },
+      "objects": [
+        {
+          "type": "pc", "id": "forum_pc", "name": "Forum admin PC", "host": "LODGE-ADMIN-01", "owner": "siobhan", "sprite": "pc_desktop",
+          "position": { "x": 5, "y": 4 }, "network": "office_lan", "takeable": false,
+          "locked": true, "lockType": "login", "access": { "people": ["siobhan"] },
+          "observations": "Siobhan's PC. The forum is run from here.",
+          "contents": [
+            { "type": "ops_log_terminal", "id": "forum_log", "name": "Forum sign-in log", "takeable": false,
+              "observations": "The forum's sign-in log.", "minigameData": { "logSource": "forum_signins" } }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "siobhan", "displayName": "Siobhan Hart", "npcType": "person", "position": { "x": 3, "y": 6 },
+          "spriteSheet": "female_blowse_v2", "spriteTalk": "assets/characters/female_blowse_talk.png",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+          "storyPath": "scenarios/test_pq_network/ink/talk.json", "currentKnot": "start",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 }, "role": "admin",
+          "creds": { "username": "siobhan", "password": "Harbour-Siobhan-81", "resetPassword": "Plover-Quay-4410",
+                     "recovery": { "staff_no": "40111", "manager": "Ms Wrona" } },
+          "itemsHeld": [ { "type": "phone_friendface", "id": "siobhan_phone", "name": "Siobhan's phone", "takeable": true, "owner": "siobhan",
+                          "observations": "Siobhan's mobile, open on Friendface." } ],
+          "needsHome": "forum_pc",
+          "needsDeferMin": 0.5,
+          "needs": { "social_media": { "decayPerMin": 60, "urgentAt": 40, "initial": 50 } },
+          "feed": {
+            "site": "friendface", "person": "siobhan",
+            "posts": [ { "id": "siobhan_post_1", "text": "New forum build is up. Nothing to see.", "fact": "siobhan_build", "date": "Monday" } ]
+          }
+        }
+      ]
+    },
+
+    "library": {
+      "type": "room_office",
+      "door_sign": "Library",
+      "network": "members_lan",
+      "connections": { "west": "foyer" },
+      "objects": [
+        {
+          "type": "pc", "id": "portal_pc", "name": "Members' portal PC", "host": "LODGE-PORTAL-01", "sprite": "pc_desktop",
+          "position": { "x": 4, "y": 4 }, "network": "members_lan", "takeable": false,
+          "locked": true, "lockType": "login", "access": { "people": ["portaladmin"] },
+          "observations": "The members' portal admin PC.",
+          "contents": [
+            { "type": "text_file", "id": "portal_note", "name": "portal_note.txt", "takeable": true, "readable": true,
+              "text": "Portal admin notes.", "observations": "A note on the portal PC." }
+          ]
+        },
+        {
+          "type": "pc", "id": "lectern_laptop", "name": "Lectern laptop", "host": "LODGE-LECT-01", "sprite": "pc_desktop",
+          "position": { "x": 8, "y": 4 }, "network": "members_lan", "takeable": false,
+          "locked": true, "lockType": "login", "access": { "people": ["quayle"] },
+          "observations": "The laptop on the lectern. Quayle's talk is on it."
+        },
+        {
+          "type": "safe", "id": "wrona_case", "name": "Wrona's case", "position": { "x": 2, "y": 3 },
+          "takeable": false, "locked": true, "lockType": "pin", "requires": "4471",
+          "observations": "A document case with a PIN lock.",
+          "contents": [
+            { "type": "text_file", "id": "wrona_tablet", "name": "Wrona's tablet", "takeable": true, "readable": true,
+              "text": "A tablet showing the lodge's rota.", "observations": "Wrona's tablet." }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "portaladmin", "displayName": "Portal admin", "npcType": "person", "position": { "x": 9, "y": 8 },
+          "spriteSheet": "male_office_worker_v2", "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_pq_network/ink/talk.json", "currentKnot": "start",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 }, "role": "admin",
+          "creds": { "username": "portaladmin", "password": "common" }
+        }
+      ]
+    },
+
+    "bar": {
+      "type": "room_office",
+      "door_sign": "Bar",
+      "connections": { "west": "hall" },
+      "npcs": [
+        {
+          "id": "quayle", "displayName": "Sec. Quayle", "npcType": "person", "position": { "x": 5, "y": 5 },
+          "spriteSheet": "male_office_worker_v2", "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_pq_network/ink/talk.json", "currentKnot": "start",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 }, "role": "member",
+          "creds": { "username": "quayle", "password": "Quayle-Lectern-09", "resetPassword": "Heron-Lantern-5521",
+                     "recovery": { "staff_no": "40733", "manager": "Ms Hart" } }
+        },
+        {
+          "id": "member", "displayName": "Mr Oduya", "npcType": "person", "position": { "x": 7, "y": 7 },
+          "spriteSheet": "male_security_guard_v2", "spriteTalk": "assets/characters/len_talk.png",
+          "spriteVisemes": "assets/characters/male_security_guard_visemes.png",
+          "storyPath": "scenarios/test_pq_network/ink/member.json", "currentKnot": "start",
+          "rfidCard": { "name": "Member card", "card_id": "member_card", "rfid_protocol": "EM4100" },
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 }
+        }
+      ]
+    }
+  }
+}
