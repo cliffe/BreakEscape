@@ -1,0 +1,7 @@
+{ "steps": [
+{ "note": "M8-1: a player who already has the go-bag out of the locker when the delay is up is not tipped off by the breach." },
+{ "enter": "server_room" },
+{ "set": { "found_go_bag": true } },
+{ "wait": true },
+{ "expect": { "nightshade_tipped_off": false, "nightshade_tidied": false } }
+] }
