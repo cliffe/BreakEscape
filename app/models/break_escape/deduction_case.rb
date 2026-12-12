@@ -24,7 +24,7 @@ module BreakEscape
     # §4.1 "Kept as authored"; everything else in social.deduction stays on the server.
     PUBLIC_KEYS = %w[title verdictNoun suspects slots clues profiles guiltyCount brief verdicts closeHint closeRoute
                      tamperText nudge strings showMarked markedLabel earlyCollapse countsView verdictBeat boardView countTip witnesses cluePopup
-                     cultists gate gates].freeze
+                     cultists gate gates tiers].freeze
     PUBLIC_STAKES_KEYS = %w[rigidity disclosure briefText scoreLine retry solvedTask].freeze
     PUBLIC_FAVOUR_KEYS = %w[unlockFact room item].freeze
     PUBLIC_QUEST_KEYS = %w[title want unlockFact room item].freeze # personal quests (S4): the rest stays on the server

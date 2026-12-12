@@ -49,6 +49,7 @@ BreakEscape::Engine.routes.draw do
       post 'deduction/accuse', to: 'games#deduction_accuse', as: 'deduction_accuse'    # Accuse a member to their face (PQ S5)
       post 'deduction/settle', to: 'games#deduction_settle', as: 'deduction_settle'    # Settle a fight's outcome (PQ S5)
       post 'deduction/go_below', to: 'games#deduction_go_below', as: 'deduction_go_below' # Go below: the finale stamp (PQ S5)
+      post 'deduction/quest_steps', to: 'games#deduction_quest_steps', as: 'deduction_quest_steps' # Step ticks for the casebook's Quests page (PQ S6b, read-only)
       post 'deduction/finish', to: 'games#deduction_finish', as: 'deduction_finish'    # The debrief's Finish (P10-S3, §5.14)
       post 'doom/add',  to: 'games#doom_add',  as: 'doom_add'   # Apply a doom source (doom bar, design §3.6)
       post 'doom/tick', to: 'games#doom_tick', as: 'doom_tick'  # Drift tick on the narrow row (design §3.3)

@@ -260,6 +260,13 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
 
   // ---- the card -------------------------------------------------------------------------------
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  /** Personal quests: "Below now: WAKING" and why, from the deduction runtime when a quests case runs (plan 1.8). */
+  function belowNowHtml() {
+    let b = null;
+    try { b = W.deductionRuntime?.belowNow?.() || null; } catch (e) { b = null; }
+    if (!b) return '';
+    return `<p class="doom-card-below">${esc(b.tierLine)}</p>${b.because ? `<p class="doom-card-because">${esc(b.because)}</p>` : ''}`;
+  }
   function fillCard() {
     const marks = markerModel(cfg, snap.level, snap.crossed);
     const rows = marks.map((m) => `<li>${esc(m.label)} (${esc(readout(cfg.display, m.at, max))})${m.passed ? ` <span class="doom-card-passed">${esc(S.cardPassed || SR_STRINGS.passed)}</span>` : ''}</li>`).join('');
@@ -270,6 +277,7 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     card.innerHTML = `<h2>${esc(cfg.label || '')}</h2><p class="doom-card-readout">${esc(readoutNow())}</p>`
       + (cfg.description ? `<p>${esc(cfg.description)}</p>` : '')
       + (rows ? `<h3>${esc(SR_STRINGS.thresholds)}</h3><ul>${rows}</ul>` : '')
+      + belowNowHtml()
       + (recent ? `<h3>${esc(S.cardRecent || 'Recent')}</h3><ul>${recent}</ul>` : '')
       + `<button type="button" class="doom-card-collapse">${esc(collapsed ? SR_STRINGS.expand : SR_STRINGS.collapse)}</button>`;
   }

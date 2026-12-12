@@ -590,6 +590,18 @@ export function renderDebrief(root, dm, handlers) {
  * Drive the deduction views inside the intel board scene. `model` is the deduction-model.js module.
  * The scene forwards requestClose(), showView() and getTestState() here.
  */
+/** Ids and types of the items in the player's inventory (the server matches a quest item by either). */
+function heldItemIds() {
+    const items = typeof window !== 'undefined' && Array.isArray(window.inventory?.items) ? window.inventory.items : [];
+    const out = [];
+    for (const it of items) {
+        const d = it && (it.scenarioData || it);
+        if (d && typeof d.id === 'string') out.push(d.id);
+        if (d && typeof d.type === 'string') out.push(d.type);
+    }
+    return out;
+}
+
 export class DeductionBoard {
     constructor(scene, model) {
         this.scene = scene;
@@ -715,6 +727,17 @@ export class DeductionBoard {
         if (el) el.focus();
     }
 
+    /** Quests page ticks: ask on a render at most once per 2 s, redraw only when the answer changed (so it never loops). */
+    _askQuestSteps() {
+        const rt = this.runtime;
+        if (!rt || typeof rt.refreshQuestSteps !== 'function' || this._stepsAsked) return;
+        this._stepsAsked = true;
+        const before = JSON.stringify(rt.questSteps ? rt.questSteps() : null);
+        Promise.resolve(rt.refreshQuestSteps()).then(() => {
+            if (JSON.stringify(rt.questSteps ? rt.questSteps() : null) !== before && this.view === 'board' && this.body && this.body.isConnected !== false) this.render();
+        }).catch(() => {}).finally(() => { setTimeout(() => { this._stepsAsked = false; }, 2000); });
+    }
+
     render() {
         const key = this._focusKey();
         // The rebuild empties the body, which would drop the scroll position: keep it across re-renders of the
@@ -730,8 +753,11 @@ export class DeductionBoard {
         if (icons && this.view === 'board') {
             Object.assign(opts, {
                 iconSession: { baseline: session.baseline, tipSeen: (this.scene.globals || {})['ded_tip:count'] === true, fullPulsed: session.fullPulsed, readySeen: session.readySeen },
-                lastVerdicts: this.lastVerdicts(), doomView: this.doomView()
+                lastVerdicts: this.lastVerdicts(), doomView: this.doomView(),
+                questSteps: (typeof this.runtime?.questSteps === 'function' ? this.runtime.questSteps() : null),
+                itemsHeld: heldItemIds()
             });
+            this._askQuestSteps();
         }
         this.model = this.M.buildDeductionModel(this.social, this.scene.globals, cv, opts);
         // The intro stays for this visit once shown: dropping it on the first mark would move every row up.

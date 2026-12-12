@@ -357,6 +357,24 @@ test('the card: label, readout, description, marks with passed state, last three
   assert.ok(!card.classList.contains('doom-card--on'));
 });
 
+test('the card adds the personal-quests "Below now" lines only when the deduction runtime offers them (escaped), and nothing otherwise', async () => {
+  const r = rig(); await r.ui.ready;
+  r.set({ level: 40, crossed: [], recent: [] });
+  const bar = r.doc.getElementById('doom-bar'); const card = r.doc.getElementById('doom-card');
+  r.ui.redraw(); bar.click();
+  assert.ok(!card.textContent.includes('Below now'));
+  bar.click();
+  r.win.deductionRuntime = { belowNow: () => ({ tierLine: 'Below now: WAKING', because: 'Harder because: 1 innocent knocked out <b>x</b>' }) };
+  bar.click();
+  assert.ok(card.textContent.includes('Below now: WAKING'));
+  assert.ok(card.textContent.includes('Harder because: 1 innocent knocked out <b>x</b>'));
+  assert.equal(card.querySelectorAll('b').length, 0);
+  bar.click();
+  r.win.deductionRuntime = { belowNow: () => { throw new Error('gone'); } };
+  bar.click();
+  assert.ok(!card.textContent.includes('Below now'));
+});
+
 test('placing asks the lanes to relayout (n1) and the phone strip sets the timer class only when it moves it', async () => {
   const r = rig(); await r.ui.ready;
   assert.ok(r.win.__rl >= 1);

@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { deductionStrings, fillString, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast } from './deduction-strings.js';
+import { deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
@@ -1653,7 +1653,38 @@ export function installDeductionRuntime({
     });
     repairFades();
 
+
+    // ---- the Quests page: step ticks (read-only, role-neutral) and the "Below now" line ------------
+    let questStepsCache = null;
+    /** Ask the server for the two ticks per quest; cached for the board. Resolves to the cache (null when there is nothing to show). */
+    function refreshQuestSteps() {
+        if (!isObj(deduction.quests) || !Object.keys(deduction.quests).length) return Promise.resolve(null);
+        return enqueue(async () => {
+            try {
+                const a = await request('quest_steps', {});
+                if (a && isObj(a.steps)) questStepsCache = clone(a.steps);
+            } catch (e) { /* keep the last ticks */ }
+            return questStepsCache;
+        });
+    }
+    /** "Below now" for the gauge popover: { tierLine, because } or null (not a quests case, or no tide marks). */
+    function belowNow() {
+        try {
+            if (!isObj(deduction.quests) || !Object.keys(deduction.quests).length) return null;
+            const bar = window.doomBar;
+            if (!bar || typeof bar.getView !== 'function') return null;
+            const v = bar.getView();
+            if (v.shown !== true) return null;
+            const g = {};
+            for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
+            return belowNowView({ level: v.level, tiers: deduction.tiers, ...questActCounts(deduction, g) });
+        } catch (e) { return null; }
+    }
+
     const runtime = {
+        refreshQuestSteps,
+        questSteps: () => questStepsCache,
+        belowNow,
         recordVerdict,
         fightGate,
         fightHeld,

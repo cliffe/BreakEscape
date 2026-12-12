@@ -126,6 +126,15 @@ module BreakEscape
       deduction_complete_quest!(s, quest, cells, member, token)
     end
 
+    # POST deduction/quest_steps. Read-only: { steps: { <id> => [bool, bool] } } for every authored quest. Step evidence
+    # does not depend on the dealt roles, so no entry differs by role and nothing is stored. Public keys only.
+    def do_deduction_quest_steps!(_params)
+      return deduction_no_case unless deduction_quests_case?
+
+      steps = deduction_quests.each_key.with_object({}) { |s, out| out[s] = deduction_quest_steps(s) }
+      { status: :ok, body: { steps: steps } }
+    end
+
     private
 
     # The browser closes a reveal chat early by setting `pq_<quest>_seen`, so the quest_reveal action carries the
