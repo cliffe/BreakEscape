@@ -40,6 +40,11 @@ export function awayStep(state, near, now, awayMs = AWAY_MS) {
     return { since, away: now - since >= awayMs };
 }
 
+/** Pure: is the walk-away watch paused? True while a minigame, chat or popup is open (facts.minigameOpen). */
+export function awayPaused(facts) {
+    return !!facts?.minigameOpen;
+}
+
 /**
  * Pure: is the player near the colleague? Same room (when both rooms are known) and within `range`
  * px. A missing position counts as near, so a test or half-loaded scene never walks the player away.
@@ -170,15 +175,15 @@ export class AskCue {
      * until that global leaves '' (answered, or the reply clock lapsed), not until any conversation
      * with the colleague closes, and is not drawn at all if it has already left ''. `awayGlobal` names a
      * global set true (and the marker cleared) once the player has walked away: out of the colleague's room
-     * or beyond AWAY_RANGE_PX for `awayMs`.
+     * or beyond `awayPx` (default AWAY_RANGE_PX) for `awayMs`. The watch pauses while a minigame, chat or popup is open.
      */
-    fire(npcId, { ms = CUE_MARKER_MS, until = null, quiet = false, awayGlobal = null, awayMs = AWAY_MS } = {}) {
+    fire(npcId, { ms = CUE_MARKER_MS, until = null, quiet = false, awayGlobal = null, awayMs = AWAY_MS, awayPx = AWAY_RANGE_PX } = {}) {
         const w = win();
         const name = w.npcManager?.getNPC?.(npcId)?.displayName || npcId;
         const text = askToastText(name);
         // quiet: a reload restoring the marker of an ask already toasted before it
         if (!quiet) { try { w.showNotification?.(text, 'info', 'Colleague', 6000); } catch (e) { /* cosmetic */ } }
-        try { this._mark(npcId, ms, until, { awayGlobal, awayMs }); } catch (e) { console.debug('[ask-cue] marker failed', e); }
+        try { this._mark(npcId, ms, until, { awayGlobal, awayMs, awayPx }); } catch (e) { console.debug('[ask-cue] marker failed', e); }
         return text;
     }
 
@@ -202,7 +207,7 @@ export class AskCue {
         return null;
     }
 
-    _mark(npcId, ms, until = null, { awayGlobal = null, awayMs = AWAY_MS } = {}) {
+    _mark(npcId, ms, until = null, { awayGlobal = null, awayMs = AWAY_MS, awayPx = AWAY_RANGE_PX } = {}) {
         this.clear(npcId);
         if (until && (win().gameState?.globalVariables?.[until] ?? '') !== '') return;
         const sprite = this._sprite(npcId);
@@ -221,7 +226,8 @@ export class AskCue {
             if (awayGlobal) {
                 let facts = null;
                 try { facts = win().npcWorldBubbles?.viewFacts?.(npcId) || null; } catch (e) { facts = null; }
-                const near = playerNear(win().player, sprite, { npcRoom: facts?.npcRoom, playerRoom: facts?.playerRoom });
+                // a minigame, chat or popup open pauses the watch: the player is busy, not away
+                const near = awayPaused(facts) || playerNear(win().player, sprite, { npcRoom: facts?.npcRoom, playerRoom: facts?.playerRoom, range: awayPx });
                 const step = awayStep(watch, near, scene.time.now, awayMs);
                 watch = { since: step.since };
                 if (step.away) {

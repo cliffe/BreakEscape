@@ -6678,6 +6678,10 @@
           "type": "number",
           "description": "How long (ms) the player must stay away before askCueAwayGlobal is set (default 5000)."
         },
+        "askCueAwayPx": {
+          "type": "number",
+          "description": "How far (px) from the colleague counts as away for askCueAwayGlobal (default 256). The watch pauses while a minigame, chat or popup is open."
+        },
         "askCueQuiet": {
           "type": "boolean",
           "description": "Marker only, no toast. For a reload that restores an ask already announced."
