@@ -80,6 +80,21 @@
           "optional": true
         }
       ]
+    },
+    {
+      "aimId": "debrief_aim",
+      "title": "Go through the debrief",
+      "description": "Back at the training kiosk, go through the debrief and finish the episode.",
+      "status": "locked",
+      "order": 3,
+      "tasks": [
+        {
+          "taskId": "go_through_debrief",
+          "title": "Go through the debrief at the training kiosk",
+          "type": "custom",
+          "status": "locked"
+        }
+      ]
     }
   ],
   "globalVariables": {
@@ -434,8 +449,8 @@
         },
         {
           "condition": "globalVars.se_intel_df_profile",
-          "label": "Who vouches for him",
-          "value": "His manager, Thandiwe Moyo, read straight off his public profile."
+          "label": "Who he reports to",
+          "value": "His manager, Thandiwe Moyo, is named on his public profile, so her name was there to borrow."
         }
       ],
       "stages": [
@@ -1170,6 +1185,18 @@
               "setGlobal": {
                 "kit_ca14_seen": true
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e14_social_media_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "unlockAim": "debrief_aim"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e14_social_media_state",
+              "condition": "data.value.done.includes('debrief')",
+              "onceOnly": true,
+              "completeTask": "go_through_debrief"
             }
           ]
         },
@@ -1519,7 +1546,7 @@
           "requiresItemHintVariants": [
             {
               "condition": "globalVars.kit_ca14_moved === true",
-              "value": "Lorna's PC. The team photo is live on the studio page, the project board readable behind them."
+              "value": "Lorna's PC. The team photo is live on the studio page, the project board on the wall behind them."
             },
             {
               "condition": "globalVars.kit_ca14_photo_choice === 'crop'",
@@ -1527,11 +1554,11 @@
             },
             {
               "condition": "globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === 'asked' && !globalVars.kit_ca14_done",
-              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its handover date. Lorna is waiting to hear whether she can post it."
+              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board is on the wall behind them. Lorna is waiting to hear whether she can post it."
             },
             {
               "condition": "globalVars.kit_ca14_out === true",
-              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its handover date."
+              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board is on the wall behind them."
             }
           ],
           "position": {
