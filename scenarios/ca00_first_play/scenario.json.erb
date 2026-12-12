@@ -70,12 +70,10 @@
     "episode_core_00_first_play_state": {},
     "episode_core_00_first_play_done": false,
     "osint_done": false,
-    "target_ready_niamh_doherty": false,
     "se_intel_ff_niamh_role": false,
     "se_intel_ff_niamh_townhall": false,
     "se_intel_ff_niamh_away": false,
     "se_osint_state": {},
-    "se_board_state": {},
     "kit_ep": "ca00"
   },
   "ttsPregenerateChatter": true,
@@ -173,27 +171,6 @@
         "text": "Niamh is away in Donegal until Monday and hard to reach, so nobody can check with her."
       }
     },
-    "intelBoard": {
-      "title": "Have a look",
-      "people": [
-        "niamh_doherty"
-      ],
-      "readyToast": "That was enough to fake a message from her. If you closed the terminal, open it again and read to the end of her profile.",
-      "labels": {
-        "toastTitle": "Fake message ready"
-      },
-      "readinessSlots": {
-        "niamh_doherty": [
-          {
-            "needsIntel": [
-              "ff_niamh_role",
-              "ff_niamh_townhall",
-              "ff_niamh_away"
-            ]
-          }
-        ]
-      }
-    },
     "conceptCards": [
       {
         "id": "osint_what",
@@ -289,15 +266,7 @@
           ]
         }
       ]
-    },
-    "phishTargets": [
-      {
-        "id": "niamh_doherty",
-        "displayName": "Niamh Doherty",
-        "name": "Niamh Doherty",
-        "role": "Internal comms"
-      }
-    ]
+    }
   },
   "music": {
     "events": [
@@ -403,6 +372,30 @@
               "condition": "value === true",
               "onceOnly": true,
               "completeTask": "see_attacker_glimpse"
+            },
+            {
+              "eventPattern": "global_variable_changed:se_intel_ff_niamh_role",
+              "condition": "value === true && globalVars.se_intel_ff_niamh_role === true && globalVars.se_intel_ff_niamh_townhall === true && globalVars.se_intel_ff_niamh_away === true && !globalVars.osint_done",
+              "onceOnly": true,
+              "setGlobal": {
+                "osint_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:se_intel_ff_niamh_townhall",
+              "condition": "value === true && globalVars.se_intel_ff_niamh_role === true && globalVars.se_intel_ff_niamh_townhall === true && globalVars.se_intel_ff_niamh_away === true && !globalVars.osint_done",
+              "onceOnly": true,
+              "setGlobal": {
+                "osint_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:se_intel_ff_niamh_away",
+              "condition": "value === true && globalVars.se_intel_ff_niamh_role === true && globalVars.se_intel_ff_niamh_townhall === true && globalVars.se_intel_ff_niamh_away === true && !globalVars.osint_done",
+              "onceOnly": true,
+              "setGlobal": {
+                "osint_done": true
+              }
             }
           ]
         },

@@ -369,16 +369,16 @@ def build(bare=False):
         'se_awareness_records': [],
         f'episode_{ep_id}_state': {},
         DONE: False,
-        # Glimpse beat (R2): osint_done and target_ready_niamh_doherty are written by
-        # systems/social-intel.js evaluateReadiness; the se_intel_* flags by grantFact. Declared so
-        # the save shape is stable. kit_ep is appended after these by the office kit.
+        # Glimpse beat (R3 / Option B1): the se_intel_* flags are written by grantFact
+        # (systems/social-intel.js) as each post is noted. osint_done is NOT flipped by
+        # evaluateReadiness (no intelBoard in Option B1); it is set by the three fact->osint_done
+        # eventMappings appended in build(). Declared so the save shape is stable. kit_ep is
+        # appended after these by the office kit.
         'osint_done': False,
-        'target_ready_niamh_doherty': False,
         'se_intel_ff_niamh_role': False,
         'se_intel_ff_niamh_townhall': False,
         'se_intel_ff_niamh_away': False,
         'se_osint_state': {},     # OSINT browser visited-pages state (validate_social/osint.rb)
-        'se_board_state': {},     # intel board recon state (validate_social/board.rb)
     }
     row = None if bare else office_kit.row_for(MISSION)   # None: tier 'none', no kit
     if row and row.get('handAuthored'):
@@ -414,9 +414,11 @@ def build(bare=False):
     for colleague in ('kit_niamh_doherty', 'kit_darren_price', HOST['id']):
         host_mappings.append({'eventPattern': f'conversation_closed:{colleague}', 'onceOnly': True,
                               'completeTask': 'say_hello', 'toast': False})
-    # --- Glimpse beat (R2): the attacker-side practice at the training terminal ---
-    # social recon block (people, intelFacts, intelBoard, conceptCards, osint), merged after
-    # awareness so the keys land social: awarenessEpisode, awareness, then the glimpse keys.
+    # --- Glimpse beat (R3 / Option B1): the attacker-side practice at the training terminal ---
+    # social recon block (people, intelFacts, conceptCards, osint), merged after awareness so the
+    # keys land social: awarenessEpisode, awareness, then the glimpse keys. No intelBoard,
+    # readinessSlots or phishTargets: the glimpse is recon-only (grantFact writes se_intel_* and
+    # the notes without a board, social-intel.js:244), so no HUD board button and no ready toast.
     sc['social'].update(strip_private(copy.deepcopy(frag['glimpse'])))
     # Required to finish: the learner cannot conclude without noting all three facts (osint_done).
     sc['objectives'][0]['concludeRequires']['globals'].append('osint_done')
@@ -435,9 +437,26 @@ def build(bare=False):
                         "Anjali set it up to show what a stranger could piece together.",
         'minigameData': {'siteIds': ['niamh_friendface'], 'start': 'niamh_friendface.niamh_doherty'},
     })
-    # New mapping appended last (the server keys eventMappings by index): the osint_done flip ticks the task.
+    # The osint_done flip ticks the task (appended before the fact mappings; the osint_done event
+    # these emit arrives after they run, so index order does not matter).
     host_mappings.append({'eventPattern': 'global_variable_changed:osint_done', 'condition': 'value === true',
                           'onceOnly': True, 'completeTask': 'see_attacker_glimpse'})
+    # Option B1: with no intelBoard, osint_done is not flipped by evaluateReadiness. One mapping per
+    # fact (grantFact emits global_variable_changed:se_intel_<factId> through the shared writer,
+    # global-writer.js step 4) sets osint_done once all three se_intel flags are true. One per fact,
+    # each guarded on all three plus !osint_done, so whichever post is tapped last completes it and
+    # the flip happens only once. delayMs 0, so the mapping runs synchronously during the open OSINT
+    # browser minigame (npc-manager.js:894,898) and the reveal (showIf: osint_done) renders in place.
+    # Appended last (the server keys eventMappings by index).
+    se_intel = ['se_intel_ff_niamh_role', 'se_intel_ff_niamh_townhall', 'se_intel_ff_niamh_away']
+    all_three = ' && '.join(f'globalVars.{g} === true' for g in se_intel)
+    for g in se_intel:
+        host_mappings.append({
+            'eventPattern': f'global_variable_changed:{g}',
+            'condition': f'value === true && {all_three} && !globalVars.osint_done',
+            'onceOnly': True,
+            'setGlobal': {'osint_done': True},
+        })
     ink = open(f'{AW}/core00/ink/anjali_rao.ink').read()
     return MISSION, sc, META, HOST['id'], ink
 

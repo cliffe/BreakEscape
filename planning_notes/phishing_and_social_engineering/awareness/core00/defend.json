@@ -64,7 +64,7 @@
     }
   },
   "glimpse": {
-    "_about": "WP-12 glimpse beat (R2, 12 Dec): a 60-90s attacker-side practice. The learner reads three public posts by Niamh Doherty on a mock FriendFace, each tap notes a fact and names why it helps an attacker, and once all three are noted the reveal (a faked message tracing each line back to a post) appears in place. gen_core00_shell.py merges these keys into social after awareness; the terminal object, the glimpse globals, the see_attacker_glimpse task, concludeRequires osint_done and the osint_done->task mapping are added in build(). osint_done and target_ready_niamh_doherty are written by systems/social-intel.js evaluateReadiness. Mock FriendFace only; the link is inert .example text.",
+    "_about": "WP-12 glimpse beat (R3 / Option B1, 12 Dec): a 60-90s attacker-side practice. The learner reads three public posts by Niamh Doherty on a mock FriendFace, each tap notes a fact (grantFact writes se_intel_<factId> and the note) and names why it helps an attacker, and once all three are noted the reveal (a faked message tracing each line back to a post) appears in place. No intelBoard, readinessSlots or phishTargets: the glimpse is recon-only, so osint_done is not flipped by evaluateReadiness. Instead gen_core00_shell.py appends one eventMapping per fact (trigger global_variable_changed:se_intel_<factId>, condition all three se_intel true and not osint_done) that setGlobal osint_done true, so any tap order completes it. With no board there is no ready toast; the in-browser cue is the reveal heading (rv_head). gen_core00_shell.py merges these keys into social after awareness; the terminal object, the glimpse globals, the see_attacker_glimpse task, concludeRequires osint_done, the osint_done->task mapping and the three fact->osint_done mappings are added in build(). Mock FriendFace only; the link is inert .example text.",
     "people": [
       {
         "id": "niamh_doherty",
@@ -95,27 +95,6 @@
         "subject": "niamh_doherty",
         "source": "p_away",
         "text": "Niamh is away in Donegal until Monday and hard to reach, so nobody can check with her."
-      }
-    },
-    "intelBoard": {
-      "title": "Have a look",
-      "people": [
-        "niamh_doherty"
-      ],
-      "readyToast": "That was enough to fake a message from her. If you closed the terminal, open it again and read to the end of her profile.",
-      "labels": {
-        "toastTitle": "Fake message ready"
-      },
-      "readinessSlots": {
-        "niamh_doherty": [
-          {
-            "needsIntel": [
-              "ff_niamh_role",
-              "ff_niamh_townhall",
-              "ff_niamh_away"
-            ]
-          }
-        ]
       }
     },
     "conceptCards": [
@@ -213,14 +192,6 @@
           ]
         }
       ]
-    },
-    "phishTargets": [
-      {
-        "id": "niamh_doherty",
-        "displayName": "Niamh Doherty",
-        "name": "Niamh Doherty",
-        "role": "Internal comms"
-      }
-    ]
+    }
   }
 }
