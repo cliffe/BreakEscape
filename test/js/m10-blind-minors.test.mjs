@@ -50,6 +50,7 @@ test('m2: Arakawa\'s call no longer chains straight off the Netherton send-off',
     const last = maps[maps.length - 1];
     assert.match(last, /global_variable_changed:flag1_submitted/);
     assert.match(last, /"delayMs": 4000/);
+    assert.match(last, /"onceOnly": true/, 'the Arakawa call rings once (validator warning count)');
     assert.match(last, /"targetKnot": "gate"/);
     // a mapping must not test the flag it sets: this one sets no global
     assert.doesNotMatch(last, /setGlobal/);
@@ -77,4 +78,22 @@ test('m3: the Ghost sale menu has no dead-end bargaining choices', () => {
     const c = choicesAt(GH, 'selling');
     assert.deepEqual(c, ['You want your last job to be a hospital\'s worst day?', 'Sell it, then. I want to see who\'s buying.']);
     assert.doesNotMatch(read('ink/m10_ghost_phone.ink'), /leaving fee/);
+});
+
+test('L2-1: the outer lock tells a failed PIN attempt where the digits come from', () => {
+    const at = ERB.indexOf('"type": "room_m10_core"');
+    assert.ok(at >= 0);
+    const block = ERB.slice(at, ERB.indexOf('"npcs": [', at));
+    const m = /"lockedHint": "([^"]+)"/.exec(block);
+    assert.ok(m, 'core room carries a lockedHint');
+    assert.match(m[1], /face plate/i);
+    assert.ok(m[1].split(/\s+/).length <= 30, 'hint within the 30-word guide');
+    assert.doesNotMatch(m[1], /\d{4}/, 'the hint never spells out a code');
+});
+
+test('L2-2: the hall guard choice no longer cites a photo the player was never shown', () => {
+    const G = read('ink/m10_guards.json');
+    const c = choicesAt(G, 'hall_a');
+    assert.ok(c.includes("I'm going to the core. Let me through."), JSON.stringify(c));
+    assert.ok(!c.some((t) => /photo/i.test(t)), JSON.stringify(c));
 });
