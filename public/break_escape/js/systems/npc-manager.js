@@ -1679,6 +1679,9 @@ export default class NPCManager {
         askCueMs: Number(mapping.askCueMs) > 0 ? Number(mapping.askCueMs) : 0,   // how long the marker stays: the reply window (0: the default)
         askCueQuiet: mapping.askCueQuiet === true,           // marker only, no toast (a reload restoring an ask already announced)
         askCueUntil: typeof mapping.askCueUntil === 'string' ? mapping.askCueUntil : null,  // the marker goes when this global leaves ''
+        askCueAwayGlobal: typeof mapping.askCueAwayGlobal === 'string' ? mapping.askCueAwayGlobal : null,  // set true (marker cleared) once the player has walked away from the NPC
+        askCueAwayMs: Number(mapping.askCueAwayMs) > 0 ? Number(mapping.askCueAwayMs) : 0,  // how long away counts as walked away (0: the default)
+        askCueAwayPx: Number(mapping.askCueAwayPx) > 0 ? Number(mapping.askCueAwayPx) : 0,  // how far (px) counts as walked away (0: the default 256)
         barkDelay: Number(mapping.barkDelay) > 0 ? Number(mapping.barkDelay) : 0,  // ms: the bark alone waits this long (_delayBark)
         maxTriggers: mapping.maxTriggers,  // Add max trigger limit
         conversationMode: mapping.conversationMode,  // Add conversation mode (e.g., 'person-chat')
@@ -2016,7 +2019,7 @@ export default class NPCManager {
       // changed sends nothing.
       if (globalChanged) window.stateSync?.requestSoon?.();
     }
-    if (config.askCue) { try { window.askCue?.fire(npcId, { ms: config.askCueMs || undefined, until: config.askCueUntil || undefined, quiet: config.askCueQuiet }); } catch (e) { console.debug('[npc] ask cue failed', e); } }
+    if (config.askCue) { try { window.askCue?.fire(npcId, { ms: config.askCueMs || undefined, until: config.askCueUntil || undefined, quiet: config.askCueQuiet, awayGlobal: config.askCueAwayGlobal || undefined, awayMs: config.askCueAwayMs || undefined, awayPx: config.askCueAwayPx || undefined }); } catch (e) { console.debug('[npc] ask cue failed', e); } }
 
     // A reconciliation re-announce (eventData._reconcile, from
     // ObjectivesManager#reconcileCompletedFlagTasks on game_loaded) only needs

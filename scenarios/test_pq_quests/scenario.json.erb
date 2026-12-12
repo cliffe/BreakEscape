@@ -12,7 +12,7 @@
     "displayName": "Agent",
     "spriteSheet": "female_hacker_hood_v2"
   },
-  "disableAttacks": true,
+  "disableAttacks": false,
   "narrator": {
     "id": "narrator",
     "skipTextValidation": true,
@@ -802,79 +802,100 @@
         "ded_pq_ross",
         "ded_pq_nkem"
       ],
+      "boardView": "icons",
       "slots": [
         {
           "id": "W",
           "label": "At the bell",
-          "perSuspect": "exactlyOne"
+          "perSuspect": "exactlyOne",
+          "icon": "slot-where",
+          "short": "Where"
         },
         {
           "id": "O",
           "label": "Online",
-          "perSuspect": "exactlyOne"
+          "perSuspect": "exactlyOne",
+          "icon": "slot-online",
+          "short": "Online"
         },
         {
           "id": "B",
           "label": "Bag",
-          "perSuspect": "exactlyOne"
+          "perSuspect": "exactlyOne",
+          "icon": "slot-has",
+          "short": "Bag"
         },
         {
           "id": "M",
           "label": "Mail",
-          "perSuspect": "exactlyOne"
+          "perSuspect": "exactlyOne",
+          "icon": "slot-sent",
+          "short": "Mail"
         }
       ],
       "clues": {
         "w_mark": {
           "slot": "W",
+          "icon": "door-vestry",
           "label": "vestry reader at the bell",
           "clause": "was on the vestry reader at the bell"
         },
         "w_hall": {
           "slot": "W",
+          "icon": "hall",
           "label": "hall door at the bell"
         },
         "w_library": {
           "slot": "W",
+          "icon": "shelf",
           "label": "in the library at the bell"
         },
         "o_mark": {
           "slot": "O",
+          "icon": "forum",
           "label": "on the hidden board",
           "clause": "had an account on the hidden board"
         },
         "o_own": {
           "slot": "O",
+          "icon": "name-tag",
           "label": "own name on the public board"
         },
         "o_none": {
           "slot": "O",
+          "icon": "forum/none",
           "label": "not on the forum"
         },
         "b_mark": {
           "slot": "B",
+          "icon": "leaf",
           "label": "Codex leaf in the bag",
           "clause": "carried a Codex leaf"
         },
         "b_flask": {
           "slot": "B",
+          "icon": "flask",
           "label": "hip flask in the bag"
         },
         "b_glasses": {
           "slot": "B",
+          "icon": "eye",
           "label": "reading glasses in the bag"
         },
         "m_mark": {
           "slot": "M",
+          "icon": "envelope-out",
           "label": "followed the rite-moved link",
           "clause": "followed the rite-moved link"
         },
         "m_unopened": {
           "slot": "M",
+          "icon": "envelope-out/none",
           "label": "did not open the link"
         },
         "m_deleted": {
           "slot": "M",
+          "icon": "chip-no",
           "label": "deleted the link"
         }
       },

@@ -527,6 +527,9 @@ export function installDeductionRuntime({
             try { ko = hostile.isNPCKO(s) === true; } catch (e) { ko = false; }
             if (!ko || kase.verdicts?.[s]) continue;
             out.push(s);
+            // Quests case: a KO is a fight's end, never a verdict (S5). settleAfterKo ignores a member with no open
+            // accusation and one already settling, so the sweep and onKO cannot settle twice.
+            if (Array.isArray(kase.quests)) { settleAfterKo(s); continue; }
             if (readG(`${PREFIX.pv}${s}`) === undefined) recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
         }
         return out;

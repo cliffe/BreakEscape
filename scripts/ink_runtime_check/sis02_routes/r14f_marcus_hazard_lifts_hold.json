@@ -1,0 +1,52 @@
+{
+ "steps": [
+  {
+   "note": "hold via Helen, then argue the hazard shutdown with Marcus: the hold ends and Marcus no longer says Helen is holding"
+  },
+  {
+   "set": {
+    "anomaly_detected": true,
+    "helen_briefed": true,
+    "marcus_webb_contacted": true
+   }
+  },
+  {
+   "talk": "helen",
+   "knot": "gauge_decision",
+   "picks": [
+    "The screen"
+   ]
+  },
+  {
+   "expect": {
+    "esd_held_by_helen": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "shutdown_argument_scene",
+   "picks": [
+    "Shut down on the hazard"
+   ]
+  },
+  {
+   "expect": {
+    "esd_held_by_helen": false,
+    "shutdown_argument": "hazard"
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "current_status",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "holding the ESD"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

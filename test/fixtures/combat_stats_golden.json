@@ -5321,6 +5321,13 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_concern_prefill": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "prefill_watcher"
+   ]
+  },
   "test_conclude_race": {
    "fightDifficulty": "story",
    "hostile": {},

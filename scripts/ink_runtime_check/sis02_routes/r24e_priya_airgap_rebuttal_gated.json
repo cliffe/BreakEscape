@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "Marcus's air-gap view heard: Priya answers it once after the safety-case argument (review r1 M2); unheard: silent"
+  },
+  {
+   "set": {
+    "marcus_airgap_view_heard": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "en002_question",
+   "picks": [
+    "No."
+   ]
+  },
+  {
+   "said": [
+    "Air gaps get bridged, usually by a laptop or a USB stick"
+   ]
+  },
+  {
+   "set": {
+    "marcus_airgap_view_heard": false
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "en002_question",
+   "picks": [
+    "No."
+   ]
+  },
+  {
+   "notSaid": [
+    "Air gaps get bridged"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
