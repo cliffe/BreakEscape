@@ -564,7 +564,7 @@ Meltdown. Passed up and confirmed.
     Not yet. Put the rest of the flags through the relay and he's on straight after.
 - else:
     {not generator_hall_reached or not found_mole_evidence:
-        All four flags are in. Before you say yes: there is optional work still open at the plant. The night ends once he's on.
+        All four flags are in. The plant's still got things worth bagging, south of the server hall. Once he's on, the night's over.
     }
 }
 -> bring_choices

@@ -377,7 +377,7 @@ Director Magnus Netherton: Every figure you were briefed with came from material
 = dark_fracture
 Director Magnus Netherton: Operation Fracture. Washington. The exfiltration completed. Every voter record in forty-three states.
 // Phase 4 dialogue C1 (D7-2): first reporting, four hours in.
-Director Magnus Netherton: Two secretaries of state are already talking about postponing. The package is believable because the breach under it is real.
+Director Magnus Netherton: Two secretaries of state are already talking about postponing. Social Fabric's fake fraud evidence is believable because the breach under it is real.
 Director Magnus Netherton: The desk expects twenty to forty dead in the disorder this week. The records will be for sale by the weekend, permanently.
 ->->
 
