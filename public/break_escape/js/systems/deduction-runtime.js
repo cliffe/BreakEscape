@@ -1625,7 +1625,8 @@ export function installDeductionRuntime({
         if (truthy(`${PREFIX.fl}${id}`)) writeState(`${PREFIX.fl}${id}`, null);
         onKO(data);
     });
-    on('player_ko', () => { if (installed && Array.isArray(kase.quests) && openAccusations.size) loseFights(); });
+    // Only a quests case listens: the lodge's listener set stays as it was
+    if (Array.isArray(kase.quests)) on('player_ko', () => { if (installed && openAccusations.size) loseFights(); });
     on('npc_hostile_state_changed', (data) => {
         if (!data || !suspects.includes(data.npcId)) return;
         if (data.isHostile === true) promoteWalkOut(data.npcId);

@@ -40,6 +40,7 @@ module BreakEscape
                                         :deduction_fact, # P10-S1
                                         :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, # P10-S2; quest: personal quests S4
                                         :deduction_finish, # P10-S3
+                                        :deduction_accuse, :deduction_settle, :deduction_go_below, # personal quests S5
                                         :doom_add] # doom bar (doom_tick takes the narrow row, below)
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
     # inside a Game event's web app scope). The game must belong to that event: any other pair is a 404.

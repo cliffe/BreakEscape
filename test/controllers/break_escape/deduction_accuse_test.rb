@@ -236,11 +236,55 @@ module BreakEscape
       a.with_lock { a.do_deduction_settle!('suspect' => ROSS, 'lost' => true) }
       ko!(lost_first, ROSS)
       age!(lost_first, ROSS)
+      # The member's KO landed after the `lost`: he is beaten all the same, and the +5 stands beside the +25
       late = b.with_lock { b.do_deduction_settle!('suspect' => ROSS) }
-      assert_equal :unprocessable_entity, late[:status]
-      assert_equal 'not_open', late[:body][:reason]
+      assert_equal :ok, late[:status]
+      assert late[:body][:settled]
+      assert_equal 'settled', acc(lost_first, ROSS)['state']
       assert_equal 1, applied(lost_first, 'lost_fight')
-      assert_equal 0, applied(lost_first, "wronged_#{ROSS}")
+      assert_equal 1, applied(lost_first, "wronged_#{ROSS}")
+      assert_equal 23 + 5 + 25, level(lost_first)
+    end
+
+    test 'lost, then the member KO arrives: the next case read settles him; a cultist is unmasked' do
+      innocent = game_for
+      call(innocent, :accuse, suspect: ROSS)
+      call(innocent, :settle, suspect: ROSS, lost: true)
+      ko!(innocent, ROSS)
+      age!(innocent, ROSS)
+      get scenario_game_url(innocent), as: :json
+      assert_response :ok
+      assert_equal 'settled', acc(innocent, ROSS)['state']
+      assert_equal true, globals(innocent)["pq_#{ROSS}_wronged"]
+
+      cultist = game_for
+      call(cultist, :accuse, suspect: VALE)
+      call(cultist, :settle, suspect: VALE, lost: true)
+      ko!(cultist, VALE)
+      age!(cultist, VALE)
+      body = call(cultist, :settle, suspect: VALE)
+      assert body['ok'] && body['settled']
+      assert_equal true, globals(cultist)["pq_#{VALE}_revealed"]
+      assert_equal true, globals(cultist)["pq_#{VALE}_beaten"]
+    end
+
+    test 'a lost call after the member is already beaten and settled changes nothing' do
+      game = game_for
+      accuse_and_ko(game, ROSS)
+      call(game, :settle, suspect: ROSS)
+      lvl = level(game)
+      assert call(game, :settle, suspect: ROSS, lost: true)['settled']
+      assert_equal lvl, level(game)
+    end
+
+    test 'lost fights mint at most three effect tokens per member' do
+      game = game_for
+      6.times do
+        call(game, :accuse, suspect: ROSS)
+        call(game, :settle, suspect: ROSS, lost: true)
+      end
+      tokens = game.reload.player_state.dig('deduction', 'effects').to_a.map { |e| e['token'] }.grep(/\Al:#{ROSS}:/).uniq
+      assert_operator tokens.size, :<=, 3
     end
 
     test 'lost fight: +5, no cell, no tool, the member can be accused again' do

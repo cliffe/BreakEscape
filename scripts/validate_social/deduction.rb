@@ -119,6 +119,7 @@ module ValidateSocial
       issues.concat(dl47(d))
       issues.concat(dl49(d))
       issues.concat(dl50(d))
+      issues.concat(dl51(d))
       issues
     end
 
@@ -4420,6 +4421,26 @@ module ValidateSocial
     # ---- DL49: the casebook (mistakes-cost plan 8) -------------------------------------------------------------------
     # A lead's `leadFor` must name a cell (an intel fact with a `deduction` block), and the lead itself must not be a cell
     # or hearsay; `deduction.witnesses` must name social.people ids, and none may be a suspect (a suspect has a card).
+    # DL51 (personal quests plan 4.6, "Fight behaviour"): nothing a member does in a fight may read a role. A member's
+    # NPC record (hostile block, barks, chatter, event mappings, anything but the ink path and start knot) names no
+    # role global (`pq_*_revealed|beaten|wronged`, `pq_finale`) and no role word; the dealer writes none of these, and a
+    # fight cue that read one would show the role before the KO. The ink itself may read `_revealed`: it is true only
+    # after the member's own reveal, which is public.
+    FIGHT_ROLE_READ = /pq_[a-z0-9_]*(?:revealed|beaten|wronged)|pq_finale|pq_wrong_ko_finale|roleSets|\b(?:cultist|guilty|innocent|dealt)\b/i.freeze
+
+    def self.dl51(d)
+      return [] unless d.ded['quests'].is_a?(Hash)
+
+      d.suspects.filter_map do |s|
+        npc = d.npcs.find { |n| n['id'] == s }
+        next unless npc
+
+        text = JSON.generate(npc.reject { |k, _| %w[storyPath currentKnot].include?(k) })
+        hit = text[FIGHT_ROLE_READ]
+        err("DL51: member '#{s}' has a fight-side field that reads a role ('#{hit}'); nothing in a fight may differ by role") if hit
+      end
+    end
+
     def self.dl49(d)
       out = []
       cells = d.intel_facts.select { |_id, f| f.is_a?(Hash) && f['deduction'].is_a?(Hash) }.keys
