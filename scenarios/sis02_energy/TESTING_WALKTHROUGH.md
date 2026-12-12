@@ -512,9 +512,9 @@ There are also two conclusion chips (only one can be kept): "Cause: ransomware a
 A minimal run (nothing investigated) removes the jump server claim and the ransomware conclusion and adds the three required unknowns. A player who found things sees the true chips unticked, and the stale "Not yet known" chips for what they already know are false to tick (Marcus calls that out when he sends).
 
 **Send or hold.** After Done the phone reopens on this question once (`nis_decision_asked`; **The draft's ready to go.** is not shown first). After a hold, or if the question was left with the X, **The draft's ready to go.** brings it back. The question: "Before I sign it. Do we send what we've got, or wait till we know more?":
-- **Send it now with what we've got. We'll update it as we go.** -> `nis_send`
-- **Hold it until we know how far they got, so the report is accurate.** -> `nis_initial_choice` = `"wait"`. "Getting it right matters, fair. But the clock runs from when we knew, not from when we're sure." Then **Fine. Send what we know.** or **No. We wait.** ("Then I'll hold it. The clock's still running.")
-- once holding, the options become **Send it now...** and **Not yet. Still holding.**
+- **Send it now, as an initial report.** -> `nis_send`
+- **Hold it until we know how far they got.** -> `nis_initial_choice` = `"wait"`. "Getting it right matters, fair. But the clock runs from when we knew, not from when we're sure." Then **Fine. Send what we know.** or **No. We wait.** ("Then I'll hold it. Ofgem will still ask when we became aware.")
+- once holding, the options become **Send it now...** and **Not yet. Still holding.**; otherwise a third choice, **Not yet. Something else first.**, goes to the hub
 
 **Verify** (send):
 - `nis_notified` = `true` (set in `nis_send`) and `nis_initial_choice` = `"now"` if not already `"wait"`; `complete_nis_form` completes
@@ -692,7 +692,7 @@ window.stateSync.writeGlobal('network_isolated', true, { emitAlways: true });
 - [ ] SIS config panel opens -> `sis_config_seen` = true -> `read_sis_config` complete; Compare button disabled
 - [ ] SIS Safety Requirements Specification read -> `sis_certification_seen` = true -> `find_certification_doc` complete; Compare button now enabled
 - [ ] SIS config panel reopened -> Compare works; Confirm SIS Tamper -> `sis_tamper_confirmed` = true -> `confirm_sis_tamper` complete; alarm panel SIS STATUS lamp -> RED (flashing)
-- [ ] NIS Notification Form read (`nis_form_read` = true); Marcus's "About the NIS notification." opens the draft over the phone (concern-form); Check my report, then Done sets `nis_report_done`; the phone reopens straight on the send/hold question (no "The draft's ready to go." step); then **Send it now with what we've got. We'll update it as we go.** -> `nis_notified` = true -> `complete_nis_form` complete
+- [ ] NIS Notification Form read (`nis_form_read` = true); Marcus's "About the NIS notification." opens the draft over the phone (concern-form); Check my report, then Done sets `nis_report_done`; the phone reopens straight on the send/hold question (no "The draft's ready to go." step); then **Send it now, as an initial report.** -> `nis_notified` = true -> `complete_nis_form` complete
 - [ ] Marcus's phone never shows more than four choices on a screen, with several topics open (needs the dial read, the historian found and the NIS form read, for example): main screen, **Something else.**, **More.**, **Back.** all work and "Where are we?" and "That's all for now." stay on the main screen
 - [ ] Priya S.: the debrief sections covered; `en002_verdict` and `patch_decision` set; `closing_end` reached
 - [ ] `debrief_complete` = true; `talk_to_priya_s` complete; credits roll once; no "Not Yet" notice

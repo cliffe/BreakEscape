@@ -224,7 +224,7 @@ Helen Carver: Pick whichever you can defend to the directors.
     ~ asked_rpo = true
     Helen Carver: RPO is the recovery point objective. Everything after that point is lost, or keyed back in by hand.
     Helen Carver: RTO is the recovery time objective. Until it's met, the wards run on paper.
-    Helen Carver: The cards call them restore point and restore time. Read the integrity line too.
+    Helen Carver: The cards call them restore point and restore time.
     -> backup_choices
 + {not asked_appetite} [How much risk will the Board accept here?]
     ~ asked_appetite = true

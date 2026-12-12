@@ -510,9 +510,9 @@ Back to my draft. I didn't keep your earlier changes.
 - else:
     Before I sign it. Do we send what we've got, or wait till we know more?
 }
-+ [Send it now with what we've got. We'll update it as we go.]
++ [Send it now, as an initial report.]
     -> nis_send
-+ { nis_initial_choice != "wait" } [Hold it until we know how far they got, so the report is accurate.]
++ { nis_initial_choice != "wait" } [Hold it until we know how far they got.]
     ~ nis_initial_choice = "wait"
     #set_global:nis_initial_choice:wait
     Getting it right matters, fair. But the clock runs from when we knew, not from when we're sure.
@@ -520,10 +520,13 @@ Back to my draft. I didn't keep your earlier changes.
     ++ [Fine. Send what we know.]
         -> nis_send
     ++ [No. We wait.]
-        Then I'll hold it. The clock's still running.
+        Then I'll hold it. Ofgem will still ask when we became aware.
         -> hub
 + { nis_initial_choice == "wait" } [Not yet. Still holding.]
     Your call. Say the word.
+    -> hub
++ { nis_initial_choice != "wait" } [Not yet. Something else first.]
+    Fine. Say the word when you're ready.
     -> hub
 
 === nis_send ===
