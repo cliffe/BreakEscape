@@ -351,8 +351,8 @@ export class MixerMatchBoard {
         const fee = Number(d.amount) - expected;
         const earliest = parseTime(d.time) + (Number(m.minHoldHours) || 0) * 3600 * 1000;
         const change = d.change ? `
-                <div class="bce-mx-out-row"><span>${this.moneyHtml(d.change.amount)} → ${esc(d.change.wallet)}</span><span class="bce-mx-tag bce-mx-tag-change">change</span></div>
-                <div class="bce-mx-note">Change goes back to the sender's own new address. It never enters the mixer.</div>` : '';
+                <div class="bce-mx-out-row"><span>${this.moneyHtml(d.change.amount)} → ${esc(d.change.wallet)}</span><span class="bce-mx-tag bce-mx-tag-change">change, returned</span></div>
+                <div class="bce-mx-note">Not part of the deposit above. This is change sent back to the sender's own wallet, and it never enters the mixer.</div>` : '';
         const working = this.working.has(d.id) ? `
                 <div class="bce-mx-working">
                     ${esc(m.feePercent)}% of ${this.moneyHtml(d.amount)} is ${this.moneyHtml(fee)}, so look for <b>${this.moneyHtml(expected)}</b>.<br>
