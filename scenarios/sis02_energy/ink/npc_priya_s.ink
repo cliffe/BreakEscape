@@ -188,7 +188,7 @@ Priya S.: The argument was that it sat on its own network, so nothing on SCADA c
 + [No. The engineering port sat on the SCADA network, so SCADA could reach the trip.]
     ~ en002_verdict = "broken"
     #set_global:en002_verdict:broken
-    Priya S.: Yes. It broke at commissioning, when that port went on. The attackers just found it.
+    Priya S.: Right. It broke at commissioning, when that port went on. The attackers just found it.
     -> claims_more
 + [Yes. The trip logic ran as designed; only the number inside it was wrong.]
     ~ en002_verdict = "held"
@@ -197,7 +197,12 @@ Priya S.: The argument was that it sat on its own network, so nothing on SCADA c
     -> claims_more
 
 === claims_more ===
-Priya S.: The ESD claim held: Helen's team tests it every year with the digital side off. The dial claim half held: nothing compared it with the screen.
+// Dial claim only when the main debrief did not already say nobody weighed the dial against the screen (slice 5 live, 12 Dec).
+{ anomaly_detected and gauge_verdict == "" and not esd_before_dial:
+    Priya S.: The ESD claim held: Helen's team tests it every year with the digital side off.
+- else:
+    Priya S.: The ESD claim held: Helen's team tests it every year with the digital side off. The dial claim half held: nothing compared it with the screen.
+}
 { marcus_airgap_view_heard:
     Priya S.: Marcus would air-gap the safety system. Air gaps get bridged, usually by a laptop or a USB stick.
 }
