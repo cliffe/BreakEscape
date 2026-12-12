@@ -22,7 +22,7 @@
  { "talk": "phone", "knot": "hub", "picks": ["Talk to me about the two", "Was there a right answer?"] },
  { "said": ["Not on the brief we gave you. He wrote the brief."], "notSaid": ["didn't read the briefs"] },
  { "talk": "phone", "knot": "hub", "picks": ["Where do I stand?"] },
- { "said": ["The clock's running. Fifteen minutes, from the moment you put that login through the relay.", "Root's in. Put the abort in at the console in the control room."] },
+ { "said": ["The clock's running. Fifteen minutes, from the moment you put that login through the relay.", "Root's in and the abort's through."] },
  { "note": "After the abort the closed-window question is gone (D7-5)." },
  { "set": { "grid_saved": true } },
  { "talk": "phone", "knot": "hub", "picks": [] },

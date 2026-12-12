@@ -150,18 +150,16 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
         // left. Root already in means the console is the next step.
         {
         - countdown_expired and flag4_submitted:
-            Step one ran. Seattle's dark. Steps two to four wait on the abort, and the console in the control room will take it now.
-            -> door_line ->
+            Step one ran. Seattle's dark. Root's in, so the abort's through.
         - countdown_expired:
-            Step one ran. The rest waits on the abort. Root first, then the console.
+            Step one ran. The rest waits on the abort. Get root. The root flag through the relay stops it.
         - cascade_armed and flag4_submitted:
-            It's running, and root's in. The console in the control room takes the abort now.
-            -> door_line ->
+            It's running, and root's in. The abort's through.
         - cascade_armed:
-            It's running. Fifteen minutes from when that login went through the relay. Get root, then put the abort in at the control room console.
+            It's running. Fifteen minutes from when that login went through the relay. Get root. The root flag through the relay puts the abort in.
         - else:
             No clock yet. The sequence waits on the host that drives it. The moment your login goes through the relay, assume they start it.
-            So open the control room door first. The console in there is the only place the abort goes in.
+            So open the control room door first. Mercer's projection is on the console in there.
         }
     }
     -> hub
@@ -354,7 +352,10 @@ Meltdown. Passed up and confirmed.
 // Phase 4 dialogue C1 (D7-5): "Remind me of the layout and the clock" goes
 // once the server hall is reached, so the clock lives here.
 {cascade_armed and not grid_saved:
-    {countdown_expired:
+    {
+    - countdown_expired and flag4_submitted:
+        Step one ran. Seattle's dark.
+    - countdown_expired:
         Step one ran. Seattle's dark. Steps two to four wait on the abort.
     - else:
         The clock's running. Fifteen minutes, from the moment you put that login through the relay.
@@ -362,8 +363,7 @@ Meltdown. Passed up and confirmed.
     // Root in with an earlier flag still missing: the ladder below stops at
     // that flag, so the abort is named here.
     {flag4_submitted and not (flag1_submitted and flag2_submitted and flag3_submitted):
-        Root's in, so the console in the control room takes the abort now.
-        -> door_line ->
+        Root's in, so the abort's through. Put the rest of what you took through the relay.
     }
 }
 {
@@ -405,13 +405,12 @@ Meltdown. Passed up and confirmed.
         If you mean to move the team, do it before that flag's in.
     }
 - not flag4_submitted:
-    Get root on their host and put the root flag through the relay. The console opens itself after.
+    Get root on their host and put the root flag through the relay. The abort goes in with it.
     {not scada_door_reached:
-        And you'll need the control room door open for the abort.
+        Open the control room door too. Mercer's projection is on the console in there.
     }
 - else:
-    Root's in. Put the abort in at the console in the control room.
-    -> door_line ->
+    Root's in and the abort's through.
 }
 // PASS 5 design r2 (N2a, browser O2): not after the abort. The plant aim says
 // the building is the police's once the debrief is called, and the sweep line
@@ -910,7 +909,7 @@ A user shell can't kill their job. You need root.
 
 Start with what this account may run. The privilege escalation guide covers the rest.
 
-Put the root flag through the relay, then give the console in the control room its abort.
+Put the root flag through the relay. The abort goes in with it.
 -> hub
 
 // PASS 4 round 2: prints, then the hub; owns no choices.

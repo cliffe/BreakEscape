@@ -1121,6 +1121,7 @@
       "server_hall_reached": false,
       "grid_saved": false,
       "found_tomb_gamma": false,
+      "abort_at_console": false,
       "found_mole_evidence": false,
       "rfid_guide_offered": false,
       "rfid_guide_hint_given": false,

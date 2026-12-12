@@ -606,7 +606,7 @@ scada_password = "CascadeWindow19"
     {
       "aimId": "end_the_sequence",
       "title": "Stop The Sequence And Report",
-      "description": "With the host off the network the console will finally take an abort. Then somebody has to say out loud what happened at the two crises you did not send the team to.",
+      "description": "Once the host is off the network the abort goes in. Then somebody has to say out loud what happened at the two crises you did not send the team to.",
       "status": "locked",
       "order": 5,
       "unlockCondition": { "aimCompleted": "take_the_attack_host" },
@@ -1094,7 +1094,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "object_interacted",
               "condition": "data.objectName === 'Cascade Control System' && data.objectType !== 'vm-launcher' && !globalVars.flag4_submitted",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 800, "message": "That console takes nothing typed into it. The root flag goes through the relay in the server hall, and the console opens itself after." }
+              "sendTimedMessage": { "delay": 800, "message": "That console takes nothing typed into it. The root flag goes through the relay in the server hall, and the abort goes in with it." }
             },
             <%# PASS 5 scenario design r1 (D2): the clock ran out. The Architect barks
                 at 0.5 s; HaX follows at 5 s with what is left. Two rows, disjoint on
@@ -1103,13 +1103,13 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:countdown_expired",
               "condition": "value === true && !globalVars.grid_saved && !globalVars.flag4_submitted",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Seattle's dark. Step one ran. Steps two to four haven't. Get root, put it through the relay, then the abort at the console." }
+              "sendTimedMessage": { "delay": 5000, "message": "Seattle's dark. Step one ran. Steps two to four haven't. Get root and put it through the relay. That puts the abort in." }
             },
             {
               "eventPattern": "global_variable_changed:countdown_expired",
               "condition": "value === true && !globalVars.grid_saved && globalVars.flag4_submitted === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Seattle's dark. Step one ran. Steps two to four haven't. Root's in, so the console takes the abort now. Go." }
+              "sendTimedMessage": { "delay": 5000, "message": "Seattle's dark. Step one ran. Steps two to four haven't. Root's in, so the abort's through." }
             },
             {
               "_comment": "PASS 3 (P6): recover_vault_pin is now unlock_room on cable_vault, so it ticks at the door. search_cable_vault ticks on reading the splice (vault_trunk_runs onRead), a separate beat.",
@@ -2181,8 +2181,8 @@ scada_password = "CascadeWindow19"
             {
               "type": "unlock_object",
               "objectId": "crisis_control_system",
-              "label": "Root on their host -- the abort console unlocks",
-              "description": "Root on the attack host -- job killed, remote access locked out, the cascade control system will take an abort"
+              "label": "Root on their host -- the abort goes in",
+              "description": "Root on the attack host -- job killed, remote access locked out, the abort goes through"
             }
           ],
           <%# PASS 2: flag 2 pays out the control room password as text. Before,
@@ -2327,7 +2327,7 @@ scada_password = "CascadeWindow19"
           "takeable": false,
           "locked": true,
           "lockType": "flag",
-          "observations": "The master control position for 147 substations. The abort goes in here, once the host driving the sequence is off the network and reported at the relay. Nothing typed at this chair changes that.",
+          "observations": "The master control position for 147 substations. The abort goes in from the relay, once the host driving the sequence is off the network. This position only shows the confirmation. Nothing typed at this chair changes that.",
           "contents": [
             {
               "type": "text_file",
