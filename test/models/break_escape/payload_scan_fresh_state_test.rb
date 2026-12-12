@@ -3,6 +3,7 @@ require 'test_helper'
 # scan (6a-1) and the opened-state scan (6a-2) share one body. It requires the step 3 secret-leak
 # collector and matcher, whose rule judges a leaked value here and in the validator alike.
 require_relative '../../support/payload_scan'
+require_relative '../../support/pq_deal_scan'
 
 module BreakEscape
   # Fresh-state payload scan (SCENARIO_FORMAT_HARDENING_PLAN step 6a-1).
@@ -12,6 +13,7 @@ module BreakEscape
   # real routes in the fresh state, the classifier unit tests and the per-class fixture.
   class PayloadScanFreshStateTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
+    include PqDealScan
 
     SS = BreakEscape::ScenarioSchema
     C  = BreakEscape::PayloadLeafClassifier
@@ -242,6 +244,51 @@ module BreakEscape
                    'a written-down password under postitNote on GET /login_accounts is served (class 4 allowance)'
     end
 
+    # Personal quests slice 3 (plan 4.6): each fixture's deal, then every answer the fresh state gives.
+    PqDealScan::FIXTURES.each do |fixture|
+      test "test_pq_deal fixture #{fixture}: no answer of a fresh game carries the deal" do
+        game = build_pq_game(fixture)
+        cells = game.scenario_data.dig('social', 'deduction', 'roleSets', 'cells').values.flat_map(&:values)
+
+        get scenario_game_url(game), as: :json
+        assert_equal 200, response.status
+        scenario_body = response.body
+        assert_no_deal(scenario_body, game, "#{fixture} GET scenario")
+        facts = PqDealScan.facts_in(JSON.parse(scenario_body))
+        assert_equal [], cells & facts.keys, 'no unearned cell id ships in the bootstrap'
+        assert_equal [], facts.values.select { |f| f.is_a?(Hash) && f.dig('deduction', 'clue') }, 'no clue is tied to a shipped fact'
+        view = JSON.parse(scenario_body).dig('social', 'deduction')
+        assert_equal({ 'min' => 1, 'max' => 1 }, view['cultists'], 'the range is public')
+        assert view.key?('gate'), 'the gate is public'
+
+        get room_game_url(game, room_id: 'pq_hall'), as: :json
+        assert_equal 200, response.status
+        assert_no_deal(response.body, game, "#{fixture} GET room")
+        cells.each { |c| refute_includes response.body, c, "#{fixture} GET room carries unearned cell #{c}" }
+
+        get log_rows_game_url(game), params: { object_id: 'pq_door_terminal' }, as: :json
+        assert_equal 200, response.status
+        rows = JSON.parse(response.body)['rows']
+        assert rows.size >= 1
+        assert_equal [], rows.map { |r| r['as'] } - ['-', 'Sam Ross'], 'the door log names only its own member'
+        assert_no_deal(response.body, game, "#{fixture} GET log_rows", visible: ['ded_pq_ross'], check_marks: false)
+
+        put sync_state_game_url(game), params: { clientTs: 1, globalVariables: { 'pq_probe' => true } }, as: :json
+        assert_includes [200, 409], response.status
+        assert_no_deal(response.body, game, "#{fixture} PUT sync_state")
+      end
+    end
+
+    test 'the test_pq_deal public clue table and skeleton are the same under every fixture' do
+      views = PqDealScan::FIXTURES.map do |f|
+        game = build_pq_game(f)
+        get scenario_game_url(game), as: :json
+        body = JSON.parse(response.body)
+        [body.dig('social', 'deduction', 'clues'), body.dig('social', 'deduction', 'skeleton'), body.dig('social', 'deduction', 'slots')]
+      end
+      assert_equal 1, views.uniq.size, 'the bootstrap case shows nothing of the deal'
+    end
+
     private
 
     def scenario_templates
@@ -274,7 +321,22 @@ module BreakEscape
         'biometricUnlocks' => [], 'bluetoothDevices' => [], 'notes' => [], 'health' => 100
       }
       game = Game.create!(mission: @mission, player: @player, scenario_data: data, player_state: state)
+      # Creation deals a roleSets case (generate_scenario_data skips a preset scenario, so mirror it here).
+      if DeductionDealer.role_sets?(game.scenario_data)
+        game.deal_deduction_case!(seed: 1)
+        game.save!
+      end
       game.prepare_scenario_data!
+      game.reload
+      game
+    end
+
+    # test_pq_deal dealt by a fixture, for the per-fixture payload scan below.
+    def build_pq_game(fixture)
+      data = PqDealScan.scenario
+      game = build_game(data)
+      game.deal_deduction_case!(seed: 1, fixture: fixture)
+      game.save!
       game.reload
       game
     end

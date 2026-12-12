@@ -1,6 +1,7 @@
 require 'test_helper'
 require 'minitest/mock' # Minitest's stub, for the class-method mutation (a); the suite has no mocha.
 require_relative '../../support/payload_scan'
+require_relative '../../support/pq_deal_scan'
 
 module BreakEscape
   # Opened-state payload scan (SCENARIO_FORMAT_HARDENING_PLAN step 6a-2).
@@ -294,6 +295,42 @@ module BreakEscape
              "expected a class-4 finding for the stray key, got:\n#{stray_findings.map { |f| "#{f[:path]} #{f[:klass]}" }.join("\n")}")
     end
 
+    # Personal quests slice 3 (plan 4.6): a member's earned cells ship with their dealt text, and nothing else of the deal.
+    PqDealScan::FIXTURES.each do |fixture|
+      test "test_pq_deal fixture #{fixture}: earning one member's cells ships only those, as dealt" do
+        data = PqDealScan.scenario
+        game = build_opened_game(data)
+        game.deal_deduction_case!(seed: 1, fixture: fixture)
+        ross_cells = game.scenario_data.dig('social', 'deduction', 'roleSets', 'cells', 'ded_pq_ross').values
+        other_cells = game.scenario_data.dig('social', 'deduction', 'roleSets', 'cells').except('ded_pq_ross').values.flat_map(&:values)
+        game.save!
+
+        effects = game.send(:run_deduction_actions!, [{ 'type' => 'grant_facts', 'facts' => ross_cells }], 'test')
+        game.save!
+        entries = effects.first['actions'].first['entries']
+        facts = game.scenario_data.dig('social', 'intelFacts')
+        assert_equal ross_cells.sort, entries.keys.sort
+        entries.each { |id, entry| assert_equal facts[id]['text'], entry['text'], "claim answer for #{id} is the dealt note" }
+        assert_no_deal(JSON.generate(effects), game, "#{fixture} claim answer", visible: ['ded_pq_ross'], check_marks: false)
+
+        get scenario_game_url(game), as: :json
+        assert_equal 200, response.status
+        assert_no_deal(response.body, game, "#{fixture} GET scenario", visible: ['ded_pq_ross'], check_marks: false)
+        shipped = PqDealScan.facts_in(JSON.parse(response.body)).keys
+        assert_equal ross_cells.sort, shipped.select { |c| (ross_cells + other_cells).include?(c) }.sort, 'only the earned cells ship'
+        assert_equal [], other_cells & shipped
+
+        get room_game_url(game, room_id: 'pq_hall'), as: :json
+        assert_no_deal(response.body, game, "#{fixture} GET room", visible: ['ded_pq_ross'], check_marks: false)
+        other_cells.each { |c| refute_includes response.body, c }
+
+        get log_rows_game_url(game), params: { object_id: 'pq_door_terminal' }, as: :json
+        assert_equal 200, response.status
+        assert_equal [], JSON.parse(response.body)['rows'].map { |r| r['as'] } - ['-', 'Sam Ross']
+        assert_no_deal(response.body, game, "#{fixture} GET log_rows", visible: ['ded_pq_ross'], check_marks: false)
+      end
+    end
+
     private
 
     def default_state(start)
@@ -340,6 +377,11 @@ module BreakEscape
       state['unlockedObjects'] = []
       state['encounteredNPCs'] = npc_ids
       game = Game.create!(mission: @mission, player: @player, scenario_data: data, player_state: state)
+      # Creation deals a roleSets case (generate_scenario_data skips a preset scenario, so mirror it here).
+      if DeductionDealer.role_sets?(game.scenario_data)
+        game.deal_deduction_case!(seed: 1)
+        game.save!
+      end
       game.prepare_scenario_data!
       game.reload
       game
