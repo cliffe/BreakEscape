@@ -173,7 +173,7 @@ Director Magnus Netherton: Already? Say it. Not for the file. For me. Who is you
     Director Magnus Netherton: A man asking too many questions is either the leak or the only other person hunting it.
     Director Magnus Netherton: I have not decided which, and neither, yet, have you. Bring me the door log. #set_global:suspect_theory:phantom
     -> back
-+ [Nightshade. Too calm, and ATHENA's log has his PIN device still out.]
++ [Nightshade. Too calm, and his PIN device is still signed out.]
     ~ suspect_theory = "nightshade"
     Director Magnus Netherton: An instinct is not evidence. Calm is a temperament, and half this floor keeps kit it should have returned.
     {found_badge_audit:

@@ -1,0 +1,16 @@
+{
+"steps": [
+{ "note": "R39 (M8-10): Phantom's stub question only shows once the player has read the boarding stub (read_phantom_stub, set by its onRead), not merely once the locker key is handed over." },
+{ "talk": "briefing" },
+{ "set": { "briefing_played": true } },
+{ "enter": "security_archives" },
+{ "read": "badge_audit_printout" },
+{ "talk": "phantom", "picks": ["audit was in the archive printer", "Your locker in the break room", "We'll talk"] },
+{ "said": ["the one with the luggage tag"] },
+{ "talk": "phantom", "picks": ["We'll talk"], "notSaid": ["What list?"] },
+{ "read": "phantom_boarding_stub" },
+{ "expect": { "read_phantom_stub": true } },
+{ "talk": "phantom", "picks": ["What list?", "We'll talk"] },
+{ "said": ["Everyone I suspected, on paper"] },
+{ "maxRun": 9 }
+]}

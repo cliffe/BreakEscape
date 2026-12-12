@@ -184,7 +184,7 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
     Agent 0x47 'Nightshade': Then they waited fifteen years. I doubt I was the only tired one they found.
     -> hub
 // PASS 4 (fix 11): the PIN cracker, held back since m03 "on his bench".
-+ { not asked_cracker } [The PIN device from St. Catherine's. ATHENA still has it signed out to you.]
++ { not asked_cracker } [The PIN device from St. Catherine's. It's still signed out to you.]
     ~ asked_cracker = true
     Agent 0x47 'Nightshade': Yes. I kept it, and every lock it could have opened in a minute you opened the long way. That was my choice, not an accident.
     -> hub

@@ -28,6 +28,7 @@ VAR found_badge_audit = false
 VAR asked_audit = false
 // PASS 5 (alignment C2, J4): his locker key, after the audit beat.
 VAR gave_locker_key = false
+VAR read_phantom_stub = false // Synced scenario global: the boarding stub in his locker has been read
 // Phase 4 dialogue C1 (D8-2): the m03/m07 quiet flag. Every return from inside
 // the conversation and every exit comes through back, so the hub's re-entry
 // line plays only on a re-talk (a reopen lands on hub, not start).
@@ -110,8 +111,8 @@ Agent 0x88 'Phantom': And yes, I put myself there too. Charmed?
     Agent 0x88 'Phantom': 0x88, the one with the luggage tag. Mind the folded sheet. It took me a week.
     -> back
 // M8-10 (12 Dec): pays off the stub's "Usual place. Bring the list." once the
-// audit has cleared him and the locker is open.
-+ { gave_locker_key and not asked_stub } [Your boarding stub says "Usual place. Bring the list." What list?]
+// player has read the stub (read_phantom_stub, set by its onRead).
++ { read_phantom_stub and not asked_stub } [Your boarding stub says "Usual place. Bring the list." What list?]
     ~ asked_stub = true
     Agent 0x88 'Phantom': Mine. Everyone I suspected, on paper, because I won't put it on our network.
     Agent 0x88 'Phantom': A contact in Zurich keeps a copy. That's where the absences went.
