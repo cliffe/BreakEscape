@@ -107,8 +107,8 @@ Priya S.: Nobody's being blamed here. What we learn goes out to other sites like
     Priya S.: Everyone got out, and the fire service had it. Getting out was right. It's what the alarm is for.
 - else:
     {
-    - esd_held_by_helen and early_esd_activation and not hydrogen_alarm:
-        Priya S.: Helen held off on your word about the screen, and you pressed anyway. That's the rule working.
+    - esd_held_by_helen and shutdown_argument != "hazard" and early_esd_activation and not hydrogen_alarm:
+        Priya S.: Helen held off on your word about the screen, and you pressed anyway. That's the rule working: anyone can press on a credible hazard.
     - esd_before_dial and early_esd_activation and not hydrogen_alarm:
         Priya S.: The ESD went in before anyone had read the dial. A precaution, and it happened to be right.
     - early_esd_activation and not hydrogen_alarm:

@@ -1259,7 +1259,7 @@ require 'base64'
               // Slice 3: the cost of the hold shows at T+15, ten minutes before the advisory. Sent only
               // while Helen is still holding on the player's word about the screen.
               "eventPattern": "global_variable_changed:h2_trace",
-              "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.esd_activated !== true && globalVars.historian_flatline_found !== true",
+              "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.esd_activated !== true && globalVars.historian_flatline_found !== true && globalVars.shutdown_argument !== 'hazard'",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "message": "Trace of hydrogen on the Hall 1 sensor. Not at alarm yet. I'm still holding, on your word." }
             },
@@ -1294,7 +1294,7 @@ require 'base64'
             {
               // Pressed over the hold, on the dial, before the historian.
               "eventPattern": "global_variable_changed:esd_activated",
-              "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.early_esd_activation === true && globalVars.hydrogen_alarm !== true && globalVars.facility_evacuated !== true",
+              "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.early_esd_activation === true && globalVars.hydrogen_alarm !== true && globalVars.facility_evacuated !== true && globalVars.shutdown_argument !== 'hazard'",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "ESD's in. I said wait, and you didn't need my say-so. Right call." }
             }

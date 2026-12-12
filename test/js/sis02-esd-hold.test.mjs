@@ -46,12 +46,28 @@ test('hold globals are declared false and the trace timer is wired', () => {
   assert.deepEqual(t.setGlobal, { h2_trace: true });
   assert.ok(t.onceOnly);
   const adv = timers.find((x) => x.id === 'h2_advisory');
-  assert.ok(timers.indexOf(t) > timers.indexOf(adv) - 1 && t.delayMs < adv.delayMs);
+  assert.equal(timers.indexOf(t), timers.indexOf(adv) + 1);
+  assert.ok(t.delayMs < adv.delayMs);
 });
 
-test('new hold mappings are appended last on helen_marsh_phone', () => {
-  assert.ok(maps[maps.length - 1].sendTimedMessage.message.includes('I said wait'));
-  assert.ok(maps[maps.length - 6].sendTimedMessage.message.startsWith('Trace of hydrogen'));
+test('new hold mappings are appended last on helen_marsh_phone, in order', () => {
+  const tail = maps.slice(-6).map((m) => `${m.eventPattern}|${m.sendTimedMessage.message.slice(0, 10)}`);
+  assert.deepEqual(tail, [
+    'global_variable_changed:h2_trace|Trace of h',
+    'global_variable_changed:historian_flatline_found|Dead flat ',
+    'global_variable_changed:historian_flatline_found|Dead flat ',
+    'global_variable_changed:hydrogen_alarm|Gas alarm ',
+    'global_variable_changed:hydrogen_alarm|Hydrogen a',
+    "global_variable_changed:esd_activated|ESD's in. ",
+  ]);
+  const trace = maps.find((m) => m.eventPattern === 'global_variable_changed:h2_trace');
+  assert.equal(maps.indexOf(trace), maps.length - 6);
+});
+
+test('a hazard shutdown argument silences the trace and "I said wait" radios (stale hold)', () => {
+  const stale = { esd_held_by_helen: true, shutdown_argument: 'hazard' };
+  assert.equal(radios('h2_trace', stale).length, 0);
+  assert.ok(!radios('esd_activated', { ...stale, early_esd_activation: true }).some((t) => t.includes('I said wait')));
 });
 
 test('trace radio only while the hold is live', () => {

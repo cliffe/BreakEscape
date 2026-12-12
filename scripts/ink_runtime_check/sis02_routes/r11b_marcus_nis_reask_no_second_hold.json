@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "after 'No. We wait.' the re-ask offers no second hold and does not replay the pushback"
+  },
+  {
+   "set": {
+    "historian_flatline_found": true,
+    "marcus_webb_contacted": true,
+    "nis_form_read": true,
+    "nis_report_done": true,
+    "nis_initial_choice": "wait"
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "nis_send_or_hold",
+   "picks": []
+  },
+  {
+   "said": [
+    "Send it now?",
+    "[choice] Send it now",
+    "[choice] Not yet"
+   ],
+   "notSaid": [
+    "[choice] Hold it",
+    "Getting it right matters"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

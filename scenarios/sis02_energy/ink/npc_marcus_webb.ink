@@ -15,6 +15,7 @@
 //   evidence_before_esd, cable_pull_agreed, network_isolation_authorised, isolation_scope,
 //   nis_initial_choice, nis_notified, nis_briefed, en001_claim_assessed, marcus_airgap_view_heard
 // GLOBALS READ: esd_held_by_helen (current_status)
+// GLOBALS WRITTEN: esd_held_by_helen (cleared when the player argues for the hazard shutdown)
 // GLOBALS READ (draft form): nis_report_done, nis_report_picked_what_jump_claim, nis_report_picked_unk_entry_stale, nis_report_picked_unk_safety_stale
 // ===========================================
 
@@ -203,6 +204,9 @@ I'd want the jump server logs before we drop half the site. If it's a sensor fau
 + [The dial says fifty-one. Shut down on the hazard, find the cause later.]
     ~ shutdown_argument = "hazard"
     #set_global:shutdown_argument:hazard
+    // Arguing for the shutdown ends Helen's hold, whichever of us hears it first.
+    ~ esd_held_by_helen = false
+    #set_global:esd_held_by_helen:false
     Fair. You're right. A sensor fault doesn't put twenty-three degrees on a mechanical dial.
     -> evidence_scene
 + [Understood. I'll get you the logs first.]
@@ -356,7 +360,7 @@ Same draft as before. Nothing you changed last time was saved.
 }
 + [Send it now with what we've got. We'll update it as we go.]
     -> nis_send
-+ [Hold it until we know how far they got, so the report is accurate.]
++ { nis_initial_choice != "wait" } [Hold it until we know how far they got, so the report is accurate.]
     ~ nis_initial_choice = "wait"
     #set_global:nis_initial_choice:wait
     Getting it right matters, fair. But the clock runs from when we knew, not from when we're sure.
@@ -366,6 +370,9 @@ Same draft as before. Nothing you changed last time was saved.
     ++ [No. We wait.]
         Then I'll hold it. The clock's still running.
         -> hub
++ { nis_initial_choice == "wait" } [Not yet. Still holding.]
+    Still holding. The clock runs.
+    -> hub
 
 === nis_send ===
 { nis_initial_choice == "":
@@ -443,8 +450,8 @@ A risk accepted with a control that isn't there? That's risk pretence.
 
 === current_status ===
 {
-- not esd_activated and esd_held_by_helen and not historian_flatline_found and not hydrogen_alarm and not facility_evacuated:
-    Helen's holding the ESD on your call about the screen. Prove it one way or the other. The historian.
+- not esd_activated and esd_held_by_helen and shutdown_argument != "hazard" and not historian_flatline_found and not hydrogen_alarm and not facility_evacuated:
+    Helen's holding the ESD on your call about the screen. Prove it one way or the other. If it's wrong, the hall's still on charge.
 - hydrogen_alarm and not esd_activated and not facility_evacuated:
     Hall 1's in gas alarm. Door station, now. Never mind the dial.
 // P2 (round 1b): whenever Marcus says "cable", that is his go-ahead (cable_pull_agreed), so
