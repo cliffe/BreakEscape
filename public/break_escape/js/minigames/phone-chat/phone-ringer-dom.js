@@ -304,6 +304,9 @@ export function installPhoneRinger(win = window) {
             box.appendChild(hang);
         }
         layer.appendChild(box);
+        // A call falling due behind a chat gets one short buzz, so the pill is not the only cue
+        // (the ringtone proper starts when the block lifts). showPill runs once per new pill.
+        if (view.waiting) { try { win.soundManager?.play?.('phone_vibrate'); } catch (e) { /* a missing sound must never break a call */ } }
         // The focused Answer or Hang up button was just removed: keep keyboard focus in the ring
         if (lost?.kb) {
             const hang = box.querySelector('button');

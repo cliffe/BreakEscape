@@ -874,7 +874,7 @@ Dr Adrian Tesseract: Nobody elected the people who hoard, either. I asked who do
     Narrator: None of your answers landed. He turned every one.
 }
 // Blind leg 3 L3-3: say which ones worked, so the last decision is earned.
-{ not tess_recap_said:
+{ not tess_recap_said and landed_count() < 3:
     ~ tess_recap_said = true
     { exchange_1 == "rebuttal" or exchange_1 == "record":
         Narrator: You got through to him on the price.
