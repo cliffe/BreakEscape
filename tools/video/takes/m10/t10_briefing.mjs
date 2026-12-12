@@ -2,7 +2,7 @@
 //   hook   Netherton briefing_stakes line 1 "At six he publishes every vulnerability we ever catalogued. Each one, with working detail, free, to anyone." (10.92 s whole, re-voiced 27 Nov; cut after "catalogued." by ear)
 //   sleeper Netherton aside, not-m09 arm "Their ledger calls that person WREN. Placed eleven years ago. It puts WREN on this team." (8.98 s; keep the last sentence). Picture must be Netherton's portrait, NOT the team (Kowalczyk off screen).
 // Path: [Go on.] > briefing_facts > briefing_name (cold start) > [You knew him well, then.] > HaX "Well enough to know he's expecting us." (short fallback) > briefing_stakes > [Has he costed it?] (the figure line plays: cut it in the edit)
-//       > briefing_invite [It's a trap.] > objection [(Say nothing.)] > team [What do you need from me first?] > "HaX. Go." > aside narrator > the sleeper line. Stops before [Then bench the team.].
+//       > briefing_invite [It's a trap.] > objection [(Say nothing.)] > team [What do you need from me first?] > "HaX. Go." > aside narrator > the sleeper line. Stops before the aside's choices (the second, [Then we bench the team?], answers the same line).
 // Entry (new-game): --imports=none   Record: ""     MISSION=m10 run.sh harjit_singh t10_briefing "--imports=none" ""
 // Marks: briefing-open, line-start:/line-end:, choices-shown, choice:*, hook-done, expecting-done, sleeper-done, choices-visible-after-here, targets-done.
 import { watchVoice, sleep } from '../lib/lib.mjs';
