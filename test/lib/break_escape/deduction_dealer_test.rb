@@ -104,7 +104,7 @@ module BreakEscape
         'mark on another slot clue' => ->(rs, _d, _s) { Array(rs['templates']['W']['mark']).each { |v| v['clue'] = 'o_mark' } },
         'three-mark profile' => ->(_rs, d, _s) { d['profiles'][0]['rule'] = { 'all' => %w[w_mark o_mark b_mark].map { |c| { 'has' => c } } } },
         'document lists another member' => ->(rs, _d, _s) { rs['documents'].values.first['members'] = ['ded_pq_vale'] },
-        'second wording names another member' => ->(rs, _d, _s) { rs['templates']['W']['mark'][1]['lines'] = ['SAM ROSS was here'] }
+        'second wording names another member' => ->(rs, _d, _s) { rs['templates']['W']['mark'][1]['lines'] = ['ADA VALE was here'] }
       }.each do |label, change|
         s = mutated(&change)
         got = D.run(s)[:failures].map(&:rule).uniq.reject { |r| r == 'fixture' }.sort

@@ -48,3 +48,38 @@ test('a clue count is refused for a roleSets scenario', { skip }, () => {
   const out = validate((s) => { s.social.deduction.clues.w_mark.count = 1; });
   assert.match(out, /DL50[^\n]*count|count[^\n]*DL50/);
 });
+
+// The DL50 additions of the R2 review: written-out rules and tide, and the opening walk feeding R4.
+test('a missing roleSets.tide is an error', { skip }, () => {
+  const out = validate((s) => { delete s.social.deduction.roleSets.tide; });
+  assert.match(out, /ERROR[^\n]*DL50: a dealt case needs roleSets\.tide/);
+});
+
+for (const key of ['marksPerCultist', 'herrings', 'hearsayTrue']) {
+  test(`a roleSets.rules.${key} left to the code default is an error`, { skip }, () => {
+    const out = validate((s) => { delete s.social.deduction.roleSets.rules[key]; });
+    assert.match(out, new RegExp(`ERROR[^\\n]*DL50: a dealt case needs roleSets\\.rules\\.${key} written out`));
+  });
+}
+
+test('a tide value that is not a whole number is an error', { skip }, () => {
+  const out = validate((s) => { s.social.deduction.roleSets.tide.reveal = '20'; });
+  assert.match(out, /ERROR[^\n]*DL50: range: roleSets\.tide\.reveal must be a whole number/);
+});
+
+test('herringMarks 0 and a member who can never be a cultist are errors', { skip }, () => {
+  assert.match(validate((s) => { s.social.deduction.roleSets.rules.herringMarks = 0; }), /ERROR[^\n]*DL50: range: roleSets\.rules\.herringMarks must be at least 1/);
+  assert.match(validate((s) => { s.social.deduction.roleSets.questOnly.ded_pq_vale = []; }), /ERROR[^\n]*DL50: range: ded_pq_vale can never be dealt as a cultist/);
+});
+
+test('a second wording that names another member is an R11 error', { skip }, () => {
+  const out = validate((s) => { s.social.deduction.roleSets.templates.W.mark[1].lines = ['ADA VALE was here']; });
+  assert.match(out, /ERROR[^\n]*DL50: R11: document [^\n]*wording 1[^\n]*mentions ADA VALE/);
+});
+
+test('an opening room that gives cells settles members (R4 reads the validator opening walk)', { skip }, () => {
+  const clean = validate();
+  assert.doesNotMatch(clean, /DL50: R4/);
+  const out = validate((s) => { delete s.rooms.pq_archive.locked; });
+  assert.match(out, /ERROR[^\n]*DL50: R4:/);
+});
