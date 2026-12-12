@@ -72,13 +72,12 @@ replaces them with new senders. New names, varied in background and age, no comp
   already-built genuine agency Kettlewick Talent (`kettlewick.example`). Norwegian, 40s. REAL (the
   genuine recruiter the fake one is dressed up as). Shares the firm with Roseanne Wadsworth; distinct person.
 - **Priya Nandakumar, "Executive Search"** (`@priya.exec.search`) — fictitious thin profile, FAKE
-  (`fake_profile` + the new `offsite_move` tell; personal email `priya.search@fastmail-recruit.example`).
-  British Indian, 30s. This is the kit keyMessage. The `fastmail-recruit.example` address is an invented
-  free-mail-style look-alike used only as on-screen phish bait, not a sender domain.
-- **"M&S IT Service Desk"** (`@ms.servicedesk`) — a brand-new social account impersonating the learner's
+  (`fake_profile` + the new `offsite_move` tell; personal email `priya.search@quickhire-mail.example`).
+  British Indian, 30s. This is the kit keyMessage. The `quickhire-mail.example` address is an invented
+  free-mail-style provider (renamed 12 Dec from a name too close to a real mail brand) used only as on-screen phish bait, not a sender domain.
+- **"Merrin & Sallow IT Service Desk"** (`@merrinsallow.it`) — a brand-new social account impersonating the learner's
   own internal IT desk, FAKE (`fake_profile` + `recon_request`). Not a person; an impersonation account.
-  "M&S" here is the Merrin & Sallow studio's internal shorthand, not the real retailer; it is only an
-  internal-desk handle, carries no retail branding, and adds no new company or domain.
+  Spelled out in full (12 Dec, BE0): "M&S" reads as the retailer to learners.
 - **Adaeze Nwankwo** (`@adaeze.designs`) — fictitious former colleague offering a lead, REAL (reads like
   a pitch; asks nothing about your work). British Nigerian, 30s. Mirrors the feed drill's handover card,
   where "Adaeze is covering my projects" appears as the named cover person.
@@ -95,5 +94,5 @@ New scenario-local tell: **`offsite_move`** ("Pushing the chat off the platform"
 ### Pre-ship web searches owed (added for the defend twin)
 Owed before release, per `00_README.md` §12 and P11, as real businesses/people: **Marcus Webb**,
 **Ingrid Solberg**, **Priya Nandakumar** and **Adaeze Nwankwo**. The invented bait domain
-`fastmail-recruit.example` must stay a non-resolving `.example`. "M&S IT Service Desk" is an internal
-handle, not a real business, but confirm it does not read as the retailer in review.
+`quickhire-mail.example` must stay a non-resolving `.example`. The fake IT desk is spelled
+"Merrin & Sallow IT Service Desk" so it cannot read as the retailer.

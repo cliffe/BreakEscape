@@ -47,7 +47,7 @@ everything is not the win.
 OLD `e14_fake_recruiter` — Jordan Vale, Talent Partner @jordan.vale
 > [New account, created last week, no other posts.] Hi! Came across your profile, I've a great architecture role that would suit you. To tailor the application, could you send a quick overview of the systems your firm uses and who runs your IT?
 NEW `e14t_fake_headhunter` — Priya Nandakumar, Executive Search @priya.exec.search
-> [New account, created this week, no other posts.] Your profile is exactly what my client wants. This is confidential, so don't discuss it here. Email me on priya.search@fastmail-recruit.example and I'll send the details.
+> [New account, created this week, no other posts.] Your profile is exactly what my client wants. This is confidential, so don't discuss it here. Email me on priya.search@quickhire-mail.example and I'll send the details.
 Tells: `fake_profile` (days-old account, no history) + `offsite_move` (NEW tell:
 "don't discuss it here, email my personal address" moves you somewhere no one can
 check). This is the ca14 kit keyMessage (Report sets `kit_key_caught`).
@@ -55,7 +55,7 @@ check). This is the ca14 kit keyMessage (Report sets `kit_key_caught`).
 ### 5. FAKE — impersonated internal IT desk (fake profile + recon)
 OLD `e14_fake_merrin` — Catherine Merrin @catherine.merrin.2
 > [New account, created this week, 3 connections.] Hi, let's connect. Always good to stay close to the team.
-NEW `e14t_fake_servicedesk` — M&S IT Service Desk @ms.servicedesk
+NEW `e14t_fake_servicedesk` — Merrin & Sallow IT Service Desk @merrinsallow.it
 > [New account, created this week, 2 connections.] Hi, we're updating staff records. Please reply with the apps you sign in to each day and your line manager's name so we can match your access. Thanks!
 Tells: `fake_profile` (brand-new social account in your own IT desk's name) +
 `recon_request` (your apps + manager map your access). "Updating records" is the
