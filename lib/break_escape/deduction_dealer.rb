@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'set'
+require_relative 'deduction_eval'
 
 module BreakEscape
   # The dealer for a case with `social.deduction.roleSets` (personal-quests plan 3.2, 3.3, 4.7).
@@ -10,6 +11,10 @@ module BreakEscape
   # `social.deduction.suspects`, the slots are the keys of `roleSets.cells`, and every number (count range, gate, marks per
   # cultist, herring range, hearsay truth rate, tide amounts, thresholds) is read from the scenario with the plan's value
   # as the default. An owner call (Q1 to Q4) can only change data.
+  #
+  # The lists R3 (steps), R6 (effects), R10 (hearsay) and R12 (requiredLocks) read are hand-written mirrors of the quests
+  # and locks. Slice 4 derives R3 and R6 from `quests` (step evidence and onReveal) and slice 7 derives R12 from the real
+  # lock graph; the mirrors are then deleted. Until then a missing list is a failure, never a pass.
   #
   # A *deal* is a Hash:
   #   'seed'    Integer or nil (a fixture)
@@ -51,8 +56,9 @@ module BreakEscape
     end
 
     # The scenario's roleSets read once: everything the rules need, no per-deal work.
+    # `extra_open` is the set of cell ids the validator's own opening walk (DL8's opening_facts) can reach, fed into R4.
     Model = Struct.new(:ded, :rs, :rules, :members, :slots, :cells, :quest_only, :general, :range, :proven, :gate, :gates,
-                       keyword_init: true)
+                       :extra_open, keyword_init: true)
 
     module_function
 
@@ -123,30 +129,43 @@ module BreakEscape
 
     # ------------------------------------------------------------------ dealing
 
-    # Plan 3.2 steps 1 to 5. The draw order is fixed (count, cultists, marks, herring count, herrings, hearsay, wording,
-    # clean values) so one seed always gives one deal, and the herring count is drawn without looking at k: its upper bound
-    # is min(max, suspects - k), which is the plain `max` whenever there are at least that many innocents.
+    # Plan 3.2 steps 1 to 5. The draw order is fixed (count, cultists, marks, herring count, herrings, hearsay, clean values,
+    # wording) and every draw goes through `rng.rand` alone (no Array#shuffle or #sample, whose use of the generator is not
+    # documented), so one seed gives one deal on any Ruby. The herring count comes from `herring_counts`, the same helper
+    # the enumeration uses, and does not look at k except through the number of innocents left.
     def deal(scenario, seed:, range: nil)
       m = model(scenario)
       r = resolve_range(m, range)
       rng = Random.new(seed)
       k = r[0] + rng.rand(r[1] - r[0] + 1)
-      guilty = m.members.shuffle(random: rng).first(k).sort_by { |g| m.members.index(g) }
+      guilty = sample_n(rng, m.members, k).sort_by { |g| m.members.index(g) }
       marks = {}
-      guilty.each { |g| marks[g] = mark_options(m, g).sample(random: rng) }
-      lo, hi = herring_bounds(m, k)
-      h = hi < lo ? 0 : lo + rng.rand(hi - lo + 1)
-      m.members.reject { |x| guilty.include?(x) }.shuffle(random: rng).first(h).each do |x|
-        marks[x] = m.slots.sample(m.rules['herringMarks'], random: rng).sort_by { |s| m.slots.index(s) }
+      guilty.each { |g| marks[g] = pick(rng, mark_options(m, g)) }
+      counts = herring_counts(m, k)
+      h = counts.empty? ? 0 : pick(rng, counts)
+      sample_n(rng, m.members - guilty, h).each do |x|
+        marks[x] = sample_n(rng, m.slots, m.rules['herringMarks']).sort_by { |sl| m.slots.index(sl) }
       end
       finish(m, { 'seed' => seed, 'guilty' => guilty, 'marks' => marks }, rng)
     end
 
-    def herring_bounds(model, k)
+    def pick(rng, list)
+      list[rng.rand(list.size)]
+    end
+
+    # n distinct items, drawn by a Fisher-Yates walk over rng.rand
+    def sample_n(rng, list, n)
+      a = list.dup
+      (a.size - 1).downto(1) { |i| j = rng.rand(i + 1); a[i], a[j] = a[j], a[i] }
+      a.first(n)
+    end
+
+    # The herring counts a deal can draw for k cultists: from the low bound to min(high bound, innocents). Empty when the
+    # low bound is above the innocents (R9 reports that statically).
+    def herring_counts(model, k)
       lo, hi = Array(model.rules['herrings']).first(2)
-      lo = lo.to_i
       hi = [hi.to_i, model.members.size - k].min
-      [lo, hi]
+      (lo.to_i..hi).to_a
     end
 
     # Every slot set a member can be dealt as a cultist: marksPerCultist slots, at most maxGeneralMarks of them general for
@@ -169,7 +188,7 @@ module BreakEscape
           next if (deal['marks'][mem] || []).include?(s)
 
           options = clean_options(model, mem, s)
-          key = options.empty? ? nil : (rng ? options.sample(random: rng) : options.first)
+          key = options.empty? ? nil : (rng ? pick(rng, options) : options.first)
           (deal['clean'][mem] ||= {})[s] = key unless key.nil?
         end
       end
@@ -218,8 +237,7 @@ module BreakEscape
           per_cultist = guilty.map { |g| mark_options(m, g) }
           product(per_cultist).each do |cultist_marks|
             innocents = m.members - guilty
-            lo, hi = herring_bounds(m, k)
-            (lo..hi).each do |h|
+            herring_counts(m, k).each do |h|
               innocents.combination(h).each do |herds|
                 product(herds.map { m.slots.combination(m.rules['herringMarks']).to_a }).each do |herd_marks|
                   marks = guilty.zip(cultist_marks).to_h
@@ -238,6 +256,34 @@ module BreakEscape
     # Cartesian product of a list of lists ([] gives [[]]).
     def product(lists)
       lists.reduce([[]]) { |acc, list| acc.flat_map { |prefix| list.map { |x| prefix + [x] } } }
+    end
+
+    def choose(n, r)
+      return 0 if r.negative? || r > n
+
+      (1..r).reduce(1) { |acc, i| acc * (n - r + i) / i }
+    end
+
+    # { k => deals } for each cultist count in the range, in closed form: it equals what each_deal walks, without the walk.
+    def deal_count(m, range)
+      herd = choose(m.slots.size, m.rules['herringMarks'])
+      (range[0]..range[1]).to_h do |k|
+        per_herd = herring_counts(m, k).sum { |h| choose(m.members.size - k, h) * (herd**h) }
+        cultists = m.members.combination(k).sum { |g| g.reduce(1) { |acc, x| acc * mark_options(m, x).size } }
+        [k, cultists * per_herd]
+      end
+    end
+
+    # Small deals that between them cover every per-member case: each member as the lone cultist with each mark set, each
+    # member as the lone herring with each slot set, and a deal with no marks. R1, R2, R4, R5, R8, R10 and R11 read one
+    # member's cells at a time, so these prove them for every full deal without walking the product.
+    def member_deals(m)
+      out = [{ 'guilty' => [], 'marks' => {} }]
+      m.members.each do |mem|
+        mark_options(m, mem).each { |opt| out << { 'guilty' => [mem], 'marks' => { mem => opt } } }
+        m.slots.combination(m.rules['herringMarks']).each { |sl| out << { 'guilty' => [], 'marks' => { mem => sl } } }
+      end
+      out.map { |d| finish(m, d.merge('seed' => nil), nil) }
     end
 
     # ------------------------------------------------------------------ evidence model
@@ -267,7 +313,7 @@ module BreakEscape
     end
 
     def reveal_opening(model)
-      open = Array(model.rs['openingCells']).map(&:to_s)
+      open = Array(model.rs['openingCells']).map(&:to_s) + Array(model.extra_open).map(&:to_s)
       model.members.to_h do |mem|
         [mem, model.slots.select { |s| open.include?((model.cells[mem] || {})[s].to_s) }]
       end
@@ -307,8 +353,8 @@ module BreakEscape
     end
 
     # { cell id => { 'clue' =>, 'lines' => } } for every cell, the notes slice 3 writes into the scenario.
-    def render_notes(scenario, deal)
-      m = model(scenario)
+    def render_notes(scenario, deal, model: nil)
+      m = model || self.model(scenario)
       out = {}
       m.members.each do |mem|
         m.slots.each do |s|
@@ -363,35 +409,41 @@ module BreakEscape
     # All failures for one deal (the static ones too). `range` is the count range the deal was drawn for.
     def check(scenario, deal, range: nil, model: nil)
       m = model || self.model(scenario)
-      static_failures(scenario, m) + deal_failures(m, deal, range || m.range)
+      static_failures(scenario, m) + deal_failures(m, deal, range || m.range, scenario: scenario)
     end
 
-    # Rules that read only the scenario's data (R3, R6, R7, R8 templates, R10 cards, R11 lists, R12 and the range).
+    # Rules that read only the scenario's data (R3, R6, R7, R8 templates, R9 and R12 bounds, R10 cards, R11 lists, the range).
     def static_failures(scenario, model = nil)
       m = model || self.model(scenario)
       f = []
       f.concat(range_failures(m))
+      return f unless f.empty?
+
       f.concat(r3(m))
+      f.concat(required_lists(m))
       f.concat(r6(m))
-      f.concat(r7(m))
+      f.concat(r7(m, scenario))
       f.concat(r8_static(scenario, m))
+      f.concat(r9_static(m))
       f.concat(r10_static(m))
       f.concat(r11_static(m))
       f.concat(r12_static(m))
       f
     end
 
-    def deal_failures(m, deal, range)
+    # `full` is false for the small per-member deals of `member_deals`, which carry one cultist or herring and so cannot
+    # satisfy R9 (a count rule, checked statically for every k).
+    def deal_failures(m, deal, range, scenario: nil, full: true)
       f = []
       f.concat(r1(m, deal, range))
       f.concat(r2(m, deal))
+      f.concat(r2_graded(scenario, m, deal)) if scenario
       f.concat(r4(m, deal))
       f.concat(r5(m, deal))
       f.concat(r8_deal(m, deal))
-      f.concat(r9(m, deal))
+      f.concat(r9(m, deal)) if full
       f.concat(r10_deal(m, deal))
       f.concat(r11_deal(m, deal))
-      f.concat(r12_deal(m, deal, range))
       f
     end
 
@@ -408,6 +460,16 @@ module BreakEscape
       end
       f << fail_('range', 'gate must be a whole number from 0') unless m.gate.is_a?(Integer) && m.gate >= 0
       f << fail_('range', 'roleSets.cells is empty or the suspect pool is empty') if m.members.empty? || m.slots.empty?
+      if m.proven && m.proven[1] > m.members.size
+        f << fail_('range', "maxRangeProven #{m.proven.join('..')} exceeds the #{m.members.size} suspects")
+      end
+      %w[marksPerCultist maxGeneralMarks herringMarks stepsPerMember].each do |k|
+        v = m.rules[k]
+        f << fail_('range', "roleSets.rules.#{k} must be a whole number from 0") unless v.is_a?(Integer) && v >= 0
+      end
+      h = m.rules['herrings']
+      f << fail_('range', 'roleSets.rules.herrings must be [low, high] whole numbers') unless h.is_a?(Array) && h.size == 2 && h.all? { |x| x.is_a?(Integer) && x >= 0 } && h[0] <= h[1]
+      f << fail_('range', 'roleSets.rules.hearsayTrue must be a number from 0 to 1') unless m.rules['hearsayTrue'].is_a?(Numeric) && m.rules['hearsayTrue'].between?(0, 1)
       f
     end
 
@@ -435,17 +497,43 @@ module BreakEscape
       f
     end
 
-    # R2 Evidence before commitment: every step done, every staff reward and general tool, no catches: cultists in the
-    # circle, innocents cleared.
+    # R2 Evidence before commitment: with every step done, every staff reward and general tool and no catches, cultists are
+    # in the circle (and not cleared), innocents cleared (and not in it). Checked on the abstract rows, then by running
+    # DeductionEval over the clues the notes really carry: the GUILTY set must equal the deal's.
     def r2(m, deal)
       rows = rows(m, deal, reveal_all(m))
       m.members.filter_map do |mem|
         r = rows[mem]
         if deal['guilty'].include?(mem)
-          fail_('R2', "cultist #{mem} shows #{r[:marks]} marks with every step done") unless r[:circle]
+          fail_('R2', "cultist #{mem} shows #{r[:marks]} marks with every step done") unless r[:circle] && !r[:cleared]
         else
-          fail_('R2', "innocent #{mem} shows #{r[:clean]} clean cells with every step done") unless r[:cleared]
+          fail_('R2', "innocent #{mem} shows #{r[:clean]} clean cells with every step done") unless r[:cleared] && !r[:circle]
         end
+      end
+    end
+
+    # R2 (graded): the dealt clue of every cell, graded by the real evaluator with every cell held.
+    def r2_graded(scenario, m, deal)
+      facts = scenario.dig('social', 'intelFacts')
+      return [] unless facts.is_a?(Hash)
+
+      facts = Marshal.load(Marshal.dump(facts))
+      notes = render_notes(scenario, deal, model: m)
+      m.members.each do |mem|
+        (m.cells[mem] || {}).each_value do |cell|
+          note = notes[cell] or next
+          next unless facts[cell].is_a?(Hash)
+
+          facts[cell]['deduction'] = (facts[cell]['deduction'].is_a?(Hash) ? facts[cell]['deduction'] : {}).merge('suspect' => mem, 'clue' => note['clue'])
+        end
+      end
+      ev = DeductionEval.truth(m.ded, facts)
+      return [fail_('R2', 'the evaluator rejects the case, so no dealt clue can be graded')] unless ev
+
+      m.members.filter_map do |mem|
+        want = deal['guilty'].include?(mem) ? DeductionEval::GUILTY : DeductionEval::CLEAR
+        got = (ev[mem] || {})['status']
+        fail_('R2', "#{mem} grades as #{got.inspect} from the dealt clues, want #{want.inspect}") if got != want
       end
     end
 
@@ -494,13 +582,17 @@ module BreakEscape
       effects.flat_map do |mem, e|
         Array(e.is_a?(Hash) ? e['targets'] : nil).filter_map do |t|
           who = owner[t] || (m.members.include?(t) ? t : member_of[t])
-          fail_('R6', "#{mem} effect targets #{t}, which belongs to #{who}") if who && who != mem
+          if who.nil?
+            fail_('R6', "#{mem} effect targets #{t}, which is no cell, suspect or memberOf global")
+          elsif who != mem
+            fail_('R6', "#{mem} effect targets #{t}, which belongs to #{who}")
+          end
         end
       end
     end
 
     # R7 Every member has exactly cellsPerMember cells (one per slot, default every slot), no cell id twice.
-    def r7(m)
+    def r7(m, scenario = nil)
       want = m.rules['cellsPerMember'] || m.slots.size
       seen = Hash.new(0)
       f = m.members.flat_map do |mem|
@@ -511,7 +603,32 @@ module BreakEscape
         (m.cells[mem] || {}).each_value { |c| seen[c] += 1 }
         out
       end
-      f + seen.select { |_, n| n > 1 }.keys.map { |c| fail_('R7', "cell id #{c} is used more than once") }
+      f += seen.select { |_, n| n > 1 }.keys.map { |c| fail_('R7', "cell id #{c} is used more than once") }
+      f + r7_facts(m, scenario)
+    end
+
+    # Each cell is an intel fact about its own member, whose clue sits in its own slot, and every slot is a deduction slot.
+    def r7_facts(m, scenario)
+      return [] unless scenario
+
+      f = []
+      slot_ids = DeductionEval.slot_ids(m.ded).compact
+      (m.slots - slot_ids).each { |sl| f << fail_('R7', "slot #{sl} is not one of social.deduction.slots") }
+      facts = scenario.dig('social', 'intelFacts')
+      clues = m.ded['clues'].is_a?(Hash) ? m.ded['clues'] : {}
+      return f unless facts.is_a?(Hash)
+
+      m.members.each do |mem|
+        (m.cells[mem] || {}).each do |sl, cell|
+          d = facts[cell].is_a?(Hash) ? facts[cell]['deduction'] : nil
+          next unless d.is_a?(Hash)
+
+          f << fail_('R7', "cell #{cell} is dealt to #{mem} but its intel fact is about #{d['suspect'].inspect}") if d['suspect'] != mem
+          cs = (clues[d['clue']] || {})['slot']
+          f << fail_('R7', "cell #{cell} is slot #{sl} but its clue #{d['clue']} is slot #{cs.inspect}") if cs != sl
+        end
+      end
+      f
     end
 
     # R8 (static) Templates: every slot has a mark template and every clean value in use; clue ids exist; lines resolve and
@@ -521,6 +638,8 @@ module BreakEscape
       clues = scenario.dig('social', 'deduction', 'clues')
       facts = scenario.dig('social', 'intelFacts')
       templates = m.rs['templates'].is_a?(Hash) ? m.rs['templates'] : {}
+      marks = profile_clues(m)
+      f << fail_('R8', 'the cultist profile names no clue, so no mark can be graded') if marks.empty?
       m.members.each do |mem|
         m.slots.each do |s|
           cell = (m.cells[mem] || {})[s]
@@ -539,10 +658,38 @@ module BreakEscape
             f << fail_('R8', "#{s} #{label} has no template") if list.compact.empty?
             list.compact.each do |v|
               f.concat(note_failures("#{s} #{label} for #{mem}", v, vars_for(m, mem), clues))
+              f.concat(grading_failures("#{s} #{label} for #{mem}", v, s, label == :mark, clues, marks)) if v.is_a?(Hash)
             end
           end
         end
       end
+      f
+    end
+
+    # The clues the guilty profile's rule asks for: the mark clues. Every other clue is a clean one.
+    def profile_clues(m)
+      id = m.rs['profile'] || 'cultist'
+      prof = Array(m.ded['profiles']).find { |x| x.is_a?(Hash) && x['id'] == id }
+      leaves(prof && prof['rule']).uniq
+    end
+
+    def leaves(rule)
+      case rule
+      when Hash then rule.flat_map { |k, v| k == 'has' ? [v.to_s] : leaves(v) }
+      when Array then rule.flat_map { |v| leaves(v) }
+      else []
+      end
+    end
+
+    # A mark template's clue is a profile clue, a clean one is not; both belong to the cell's own slot.
+    def grading_failures(label, v, slot, mark, clues, marks)
+      clue = v['clue']
+      return [] unless clues.is_a?(Hash) && clues.key?(clue) && !marks.empty?
+
+      f = []
+      f << fail_('R8', "#{label}: clue #{clue} is slot #{clues[clue]['slot'].inspect}, not #{slot}") if clues[clue]['slot'] != slot
+      f << fail_('R8', "#{label}: a mark must use a clue the profile asks for, and #{clue} is not one") if mark && !marks.include?(clue)
+      f << fail_('R8', "#{label}: a clean cell must not use #{clue}, which the profile asks for") if !mark && marks.include?(clue)
       f
     end
 
@@ -574,6 +721,18 @@ module BreakEscape
       f
     end
 
+    # R9 (static) Every k in the proven range can draw a herring count of at least one.
+    def r9_static(m)
+      return [] unless m.proven && m.range
+
+      lo = [m.proven[0], m.range[0]].min
+      hi = [m.proven[1], m.range[1]].max
+      (lo..hi).filter_map do |k|
+        counts = herring_counts(m, k)
+        fail_('R9', "#{k} cultist(s) can draw a herring count of #{counts.empty? ? 'none (the low bound is above the innocents)' : counts.min}, not at least 1") if counts.empty? || counts.min < 1
+      end
+    end
+
     # R9 At least one innocent per deal carries a herring.
     def r9(m, deal)
       herrings = deal['marks'].count { |mem, marks| !deal['guilty'].include?(mem) && !marks.empty? }
@@ -584,8 +743,6 @@ module BreakEscape
     # clean value, and nothing else reads it.
     def r10_static(m)
       cards = hearsay_cards(m)
-      return [] if cards.empty? && !m.rs.key?('hearsay')
-
       f = []
       want = m.members.flat_map { |mem| m.quest_only[mem].map { |s| [mem, s] } }
       have = cards.map { |c| [(c['dealFrom'] || {})['subject'], (c['dealFrom'] || {})['slot']] }
@@ -593,6 +750,7 @@ module BreakEscape
       (have - want).each { |mem, s| f << fail_('R10', "hearsay card on #{mem} #{s}, which is not a quest-only cell") }
       (want - have).each { |mem, s| f << fail_('R10', "no hearsay card for quest-only cell #{mem} #{s}") }
       cards.each do |c|
+        f << fail_('R10', "card #{c['id']} says the same for a mark and a clean cell") if c['text'].is_a?(Hash) && c['text']['mark'] == c['text']['clean']
         %w[mark clean].each do |k|
           f << fail_('R10', "card #{c['id']} has no '#{k}' text") unless c['text'].is_a?(Hash) && c['text'][k].is_a?(String) && !c['text'][k].empty?
         end
@@ -602,15 +760,11 @@ module BreakEscape
       f
     end
 
-    # R10 (per deal) every card has a dealt truth; the rules above give the same answer with hearsay removed.
+    # R10 (per deal) every card has a dealt truth. No rule above reads hearsay, so that it never counts is the slice 6 board test's.
     def r10_deal(m, deal)
       f = []
       hearsay_cards(m).each do |c|
         f << fail_('R10', "card #{c['id']} has no dealt truth") unless [true, false].include?((deal['hearsay'] || {})[c['id']])
-      end
-      bare = deal.merge('hearsay' => {})
-      if r1(m, bare, nil) != r1(m, deal, nil) || r2(m, bare) != r2(m, deal) || r5(m, bare) != r5(m, deal)
-        f << fail_('R10', 'a rule changes when hearsay is removed')
       end
       f
     end
@@ -644,7 +798,7 @@ module BreakEscape
         rows = render_documents_rows(m, deal, d)
         allowed = d['member'] ? [d['member']] : Array(d['members'])
         out = rows.reject { |r| allowed.include?(r['member']) }.map { |r| fail_('R11', "document #{id} names #{r['member']}") }
-        names = m.rs['dealVars'].is_a?(Hash) ? (m.members - allowed).filter_map { |x| (m.rs['dealVars'][x] || {})['NAME'] } : []
+        names = other_member_values(m, allowed)
         rows.each do |r|
           names.each do |n|
             out << fail_('R11', "document #{id} text mentions #{n}") if r['lines'].compact.any? { |l| l.include?(n) }
@@ -652,6 +806,14 @@ module BreakEscape
         end
         out
       end
+    end
+
+    # Every dealVars value of the members a document does not list (names, cards, anything), minus the values the listed
+    # members and the shared '*' block use too.
+    def other_member_values(m, allowed)
+      dv = m.rs['dealVars'].is_a?(Hash) ? m.rs['dealVars'] : {}
+      own = ([dv['*']] + allowed.map { |x| dv[x] }).compact.flat_map { |h| h.is_a?(Hash) ? h.values.map(&:to_s) : [] }
+      (m.members - allowed).flat_map { |x| dv[x].is_a?(Hash) ? dv[x].values.map(&:to_s) : [] }.uniq.reject { |v| v.size < 3 || own.include?(v) }
     end
 
     def render_documents_rows(m, deal, d)
@@ -663,7 +825,8 @@ module BreakEscape
       end
     end
 
-    # R12 (static) The gate is fixed per range; every required lock has at least two routes.
+    # R12 (static) The gate is fixed per range maximum; innocents are at least gate + 1 at every maximum the validator proves,
+    # so one wrong KO never kills the seal; every required lock has at least two routes.
     def r12_static(m)
       f = []
       locks = m.rs['requiredLocks'].is_a?(Hash) ? m.rs['requiredLocks'] : {}
@@ -673,44 +836,54 @@ module BreakEscape
       m.gates.each_key do |k|
         f << fail_('R12', "gates key #{k.inspect} is not a count") unless k.match?(/\A\d+\z/)
       end
+      if m.proven && m.gate.is_a?(Integer)
+        (m.proven[0]..m.proven[1]).each do |max|
+          innocents = m.members.size - max
+          gate = gate_for(m, max)
+          f << fail_('R12', "#{innocents} innocents at #{max} cultists is under gate #{gate} + 1") if !gate.is_a?(Integer) || innocents < gate + 1
+        end
+      end
       f
     end
 
-    # R12 (per deal) Innocents are at least gate + 1 at the range maximum, so one wrong KO never kills the seal.
-    def r12_deal(m, deal, range)
-      return [] unless range && m.gate.is_a?(Integer)
-
-      gate = gate_for(m, range[1])
-      innocents_at_max = m.members.size - range[1]
-      return [] if innocents_at_max >= gate + 1
-
-      [fail_('R12', "#{innocents_at_max} innocents at #{range[1]} cultists is under gate #{gate} + 1")]
+    # The lists R6, R10 and R12 read must exist; one left empty on purpose needs a `_why` note in roleSets._why.
+    def required_lists(m)
+      { 'effects' => 'R6', 'requiredLocks' => 'R12', 'hearsay' => 'R10' }.filter_map do |key, rule|
+        v = m.rs[key]
+        why = m.rs['_why'].is_a?(Hash) ? m.rs['_why'][key] : nil
+        if v.nil?
+          fail_(rule, "roleSets.#{key} is missing")
+        elsif v.respond_to?(:empty?) && v.empty? && !(why.is_a?(String) && !why.strip.empty?)
+          fail_(rule, "roleSets.#{key} is empty with no roleSets._why.#{key} note")
+        end
+      end
     end
 
     # ------------------------------------------------------------------ whole-scenario run (validator, tests)
 
-    # Result: { deals:, counts:, failures: [Failure], range:, proven: }. Static failures are reported once; per-deal ones are
-    # capped (cap) so a broken rule set cannot print thousands of lines. The scenario's own range and the proven range are
-    # both enumerated (R12 reads the gate for each one's maximum); the fixtures are checked too.
-    def run(scenario, cap: 20)
+    # Result: { deals:, counts:, failures: [Failure], range:, proven: }. The deal counts are closed-form. R1, R2 (graded by the
+    # real evaluator), R4, R5, R8, R10 and R11 read one member at a time, so they run over `member_deals` (every member as
+    # the lone cultist with each mark set, as the lone herring with each slot set), and R9 and R12 per k, which together
+    # cover every full deal without walking the product (an eight-suspect pool is as quick as a three). The scenario's own
+    # range and the proven range are both counted; the fixtures are checked as whole deals. `opening` is the set of cell ids
+    # the validator's opening walk reaches; R4 reads it.
+    def run(scenario, cap: 20, opening: nil)
       m = model(scenario)
-      static = static_failures(scenario, m)
-      result = { deals: 0, counts: {}, failures: static.dup, range: m.range, proven: m.proven }
-      return result if static.any? { |x| x.rule == 'range' }
+      m.extra_open = opening.to_a.map(&:to_s).to_set if opening
+      result = { deals: 0, counts: {}, failures: static_failures(scenario, m), range: m.range, proven: m.proven }
+      return result if result[:failures].any? { |x| x.rule == 'range' }
 
-      per_deal = Hash.new(0)
       [m.range, m.proven].uniq.each do |r|
-        n = each_deal(scenario, range: r, model: m) do |deal|
-          deal_failures(m, deal, r).each do |x|
-            per_deal[x.rule] += 1
-            result[:failures] << x if per_deal[x.rule] <= cap
-          end
-        end
-        result[:counts][r.join('..')] = n
-        result[:deals] = [result[:deals], n].max
+        per_k = deal_count(m, r)
+        per_k.each { |k, n| result[:failures] << fail_('R9', "no deal exists for #{k} cultist(s)") if n.zero? }
+        result[:counts][r.join('..')] = per_k.values.sum
+        result[:deals] = [result[:deals], per_k.values.sum].max
       end
-      per_deal.each { |rule, n| result[:failures] << fail_(rule, "#{n} deal(s) failed this rule") if n > cap }
+      member_deals(m).each do |d|
+        deal_failures(m, d, nil, scenario: scenario, full: false).each { |x| result[:failures] << x }
+      end
       check_fixtures(scenario, m, result)
+      result[:failures] = result[:failures].uniq { |x| [x.rule, x.message] }.first(cap * 4)
       result
     end
 
@@ -722,7 +895,7 @@ module BreakEscape
           result[:failures] << fail_('fixture', e.message)
           next
         end
-        deal_failures(m, deal, m.range).each { |x| result[:failures] << fail_('fixture', "#{fx['id']}: #{x}") }
+        deal_failures(m, deal, m.range, scenario: scenario).each { |x| result[:failures] << fail_('fixture', "#{fx['id']}: #{x}") }
       end
     end
   end

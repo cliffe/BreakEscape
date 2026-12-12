@@ -4396,10 +4396,20 @@ module ValidateSocial
         issues << err("DL50: clue '#{id}' authors a count, which would show how many cultists were dealt") if d.clues[id].key?('count')
       end
       %w[cultists gate].each { |k| issues << err("DL50: a dealt case needs '#{k}'") unless d.ded.key?(k) }
-      result = dealer.run(d.json)
+      rs = d.ded['roleSets']
+      issues << err("DL50: a dealt case needs roleSets.tide (the Q2a numbers are data, never a code default)") unless rs['tide'].is_a?(Hash)
+      %w[marksPerCultist herrings hearsayTrue].each do |k|
+        issues << err("DL50: a dealt case needs roleSets.rules.#{k} written out (never a code default)") unless rs['rules'].is_a?(Hash) && rs['rules'].key?(k)
+      end
+      opening = begin
+        opening_facts(d).to_a
+      rescue StandardError
+        nil
+      end
+      result = dealer.run(d.json, opening: opening)
       result[:failures].each { |f| issues << err("DL50: #{f.rule}: #{f.message}") }
       counts = result[:counts].map { |r, n| "#{n} for #{r}" }.join(', ')
-      issues << "ℹ️ INFO: SOCIAL: deduction: DL50: #{result[:deals]} deals enumerated (#{counts}), " \
+      issues << "ℹ️ INFO: SOCIAL: deduction: DL50: #{result[:deals]} deals counted (#{counts}; per-member checks cover every deal), " \
                 "#{result[:failures].size} failure(s), #{dealer.fixtures(d.json).size} fixture(s) checked"
       issues
     rescue BreakEscape::DeductionDealer::RangeRefused, BreakEscape::DeductionDealer::BadRoleSets => e

@@ -29,7 +29,7 @@ function validate(mutate) {
 
 test('test_pq_deal: DL50 counts the deals and reports no failure', { skip }, () => {
   const out = validate();
-  assert.match(out, /DL50: 360 deals enumerated \(360 for 1\.\.1\), 0 failure\(s\), 3 fixture\(s\) checked/);
+  assert.match(out, /DL50: 360 deals counted \(360 for 1\.\.1; per-member checks cover every deal\), 0 failure\(s\), 3 fixture\(s\) checked/);
   assert.doesNotMatch(out, /DL50.*ERROR|ERROR.*DL50/);
 });
 
