@@ -37,6 +37,20 @@ export function siemResultCounts(alerts) {
     return `${criticalEscalated} of ${critical.length} ${noun} escalated.${other} ${dismissed} dismissed, ${pending} not triaged.`;
 }
 
+/**
+ * The percentage under the alert panel: critical alerts escalated, minus one for each harmless
+ * alert escalated by mistake, over the critical total (never below 0%). Pure, so a test can pin it.
+ * Display only: success still needs every critical alert escalated.
+ */
+export function siemAlertScore(alerts) {
+    const list = Array.isArray(alerts) ? alerts : [];
+    const critical = list.filter((a) => a.critical);
+    if (critical.length === 0) return '0';
+    const hit = critical.filter((a) => a.status === 'escalated').length;
+    const wrong = list.filter((a) => !a.critical && a.status === 'escalated').length;
+    return `${Math.max(0, Math.floor(((hit - wrong) / critical.length) * 100))}%`;
+}
+
 /** How long the result banner stays up before the scene closes (ms). */
 export const SIEM_RESULT_HOLD_MS = 2000;
 
@@ -69,32 +83,35 @@ function getLatestAlertSecond(alerts = []) {
     }, 0);
 }
 
+// Northgate set: a replay of Monday 3 Nov's log (08:30 to 22:21), in the order Ravi's timeline gives:
+// PowerShell about 08:49, domain admin about 15:00, cross-zone RDP at 17:36 (it must come before the
+// 18:47 pump drug-library push through the clinical zone), ransomware 22:15.
 const ALERT_SETS = {
     northgate_2025_11: [
-        { id: 'NG-001', severity: 'LOW',  timestamp: '07:12:04', source: 'NETOPS-VLAN',    description: 'VLAN 30 migration route advertisement propagated',                         critical: false, status: 'pending' },
-        { id: 'NG-002', severity: 'CRIT', timestamp: '07:12:21', source: 'FINWKS-047',     description: 'Encoded PowerShell execution — base64 encoded command',                   critical: true,  status: 'pending' },
-        { id: 'NG-003', severity: 'LOW',  timestamp: '07:12:38', source: 'SWITCH-W7',      description: 'Spanning-tree topology change notification received',                      critical: false, status: 'pending' },
-        { id: 'NG-004', severity: 'LOW',  timestamp: '07:12:55', source: 'BKP-SCH-01',     description: 'Nightly backup job completed — NHS-STORE-01',                             critical: false, status: 'pending' },
-        { id: 'NG-005', severity: 'MED',  timestamp: '07:13:09', source: 'BKP-SCH-02',     description: 'Backup verification window started — differential snapshot',               critical: false, status: 'pending' },
-        { id: 'NG-006', severity: 'LOW',  timestamp: '07:13:24', source: 'PRINT-MFD-04',   description: 'Print spool queue cleared after overnight batch',                          critical: false, status: 'pending' },
-        { id: 'NG-007', severity: 'LOW',  timestamp: '07:13:41', source: 'NETOPS-VLAN',    description: 'VLAN 40 trunk reconfiguration applied to CLINWKS segment',                 critical: false, status: 'pending' },
-        { id: 'NG-008', severity: 'CRIT', timestamp: '07:13:57', source: 'DC01',           description: 'LSASS memory access by non-system process',                               critical: true,  status: 'pending' },
-        { id: 'NG-009', severity: 'LOW',  timestamp: '07:14:12', source: 'DHCP-SRV',       description: 'DHCP lease renewal burst — returning day-shift workstations',             critical: false, status: 'pending' },
-        { id: 'NG-010', severity: 'MED',  timestamp: '07:14:28', source: 'DNS-INFRA',      description: 'Conditional forwarder policy sync completed',                              critical: false, status: 'pending' },
-        { id: 'NG-011', severity: 'LOW',  timestamp: '07:14:45', source: 'SWITCH-W12',     description: 'Spanning-tree recalculation complete — topology stabilised',               critical: false, status: 'pending' },
-        { id: 'NG-012', severity: 'LOW',  timestamp: '07:15:02', source: 'BKP-SCH-01',     description: 'Cloud backup retention policy check passed',                               critical: false, status: 'pending' },
-        { id: 'NG-013', severity: 'HIGH', timestamp: '07:15:18', source: 'FILESERVER-02',  description: 'Anomalous SMB write volume — 847 files in 3 min',                         critical: true,  status: 'pending' },
-        { id: 'NG-014', severity: 'MED',  timestamp: '07:15:35', source: 'FW-PERIMETER',   description: 'Temporary VLAN migration allowlist rule activated',                        critical: false, status: 'pending' },
-        { id: 'NG-015', severity: 'LOW',  timestamp: '07:15:52', source: 'PRINT-MFD-02',   description: 'Printer offline alert cleared — paper tray refilled',                     critical: false, status: 'pending' },
-        { id: 'NG-016', severity: 'LOW',  timestamp: '07:16:08', source: 'AUTH-SRV',       description: 'Routine Kerberos ticket renewal — clinical workstations',                 critical: false, status: 'pending' },
-        { id: 'NG-017', severity: 'MED',  timestamp: '07:16:25', source: 'IDS-EDGE',       description: 'Port scan probe blocked from external address range',                     critical: false, status: 'pending' },
-        { id: 'NG-018', severity: 'HIGH', timestamp: '07:16:41', source: 'FIREWALL-CORE',  description: 'RDP session: ENTPWKS-012 → CLINWKS-003 (cross-zone)',                    critical: true,  status: 'pending' },
-        { id: 'NG-019', severity: 'LOW',  timestamp: '07:16:58', source: 'NETOPS-VLAN',    description: 'VLAN 50 route propagation verified — no anomalies',                       critical: false, status: 'pending' },
-        { id: 'NG-020', severity: 'LOW',  timestamp: '07:17:14', source: 'PKI-SRV',        description: 'Certificate authority log rotation completed',                             critical: false, status: 'pending' },
-        { id: 'NG-021', severity: 'MED',  timestamp: '07:17:31', source: 'VPN-GW',         description: 'Contractor VPN access window opened — scheduled maintenance',              critical: false, status: 'pending' },
-        { id: 'NG-022', severity: 'LOW',  timestamp: '07:17:47', source: 'SYSLOG-COL',     description: 'Syslog collector reconnected after brief disconnect',                     critical: false, status: 'pending' },
-        { id: 'NG-023', severity: 'LOW',  timestamp: '07:18:03', source: 'NETMON',         description: 'Monitoring heartbeat restored on clinical subnet probes',                 critical: false, status: 'pending' },
-        { id: 'NG-024', severity: 'LOW',  timestamp: '07:18:19', source: 'SWITCH-W7',      description: 'Legacy switch port bounced — auto-recovery complete',                     critical: false, status: 'pending' }
+        { id: 'NG-001', severity: 'LOW', timestamp: '08:30:04', source: 'NETOPS-VLAN', description: 'VLAN 30 migration route advertisement propagated', critical: false, status: 'pending' },
+        { id: 'NG-002', severity: 'LOW', timestamp: '08:33:38', source: 'SWITCH-W7', description: 'Spanning-tree topology change notification received', critical: false, status: 'pending' },
+        { id: 'NG-003', severity: 'MED', timestamp: '08:40:31', source: 'VPN-GW', description: 'Contractor VPN access window opened — scheduled maintenance', critical: false, status: 'pending' },
+        { id: 'NG-004', severity: 'LOW', timestamp: '08:45:55', source: 'BKP-SCH-01', description: 'Nightly backup job completed — NHS-STORE-01', critical: false, status: 'pending' },
+        { id: 'NG-005', severity: 'CRIT', timestamp: '08:49:21', source: 'FINWKS-047', description: 'Encoded PowerShell execution — base64 encoded command', critical: true, status: 'pending' },
+        { id: 'NG-006', severity: 'MED', timestamp: '08:50:09', source: 'BKP-SCH-02', description: 'Backup verification window started — differential snapshot', critical: false, status: 'pending' },
+        { id: 'NG-007', severity: 'LOW', timestamp: '08:55:24', source: 'PRINT-MFD-04', description: 'Print spool queue cleared after overnight batch', critical: false, status: 'pending' },
+        { id: 'NG-008', severity: 'LOW', timestamp: '09:30:41', source: 'NETOPS-VLAN', description: 'VLAN 40 trunk reconfiguration applied to CLINWKS segment', critical: false, status: 'pending' },
+        { id: 'NG-009', severity: 'LOW', timestamp: '10:12:12', source: 'DHCP-SRV', description: 'DHCP lease renewal burst — returning day-shift workstations', critical: false, status: 'pending' },
+        { id: 'NG-010', severity: 'MED', timestamp: '11:28:10', source: 'DNS-INFRA', description: 'Conditional forwarder policy sync completed', critical: false, status: 'pending' },
+        { id: 'NG-011', severity: 'LOW', timestamp: '12:51:45', source: 'SWITCH-W12', description: 'Spanning-tree recalculation complete — topology stabilised', critical: false, status: 'pending' },
+        { id: 'NG-012', severity: 'LOW', timestamp: '13:42:02', source: 'BKP-SCH-01', description: 'Cloud backup retention policy check passed', critical: false, status: 'pending' },
+        { id: 'NG-013', severity: 'MED', timestamp: '14:02:35', source: 'FW-PERIMETER', description: 'Temporary VLAN migration allowlist rule activated', critical: false, status: 'pending' },
+        { id: 'NG-014', severity: 'CRIT', timestamp: '14:56:57', source: 'DC01', description: 'LSASS memory access by non-system process', critical: true, status: 'pending' },
+        { id: 'NG-015', severity: 'LOW', timestamp: '15:20:52', source: 'PRINT-MFD-02', description: 'Printer offline alert cleared — paper tray refilled', critical: false, status: 'pending' },
+        { id: 'NG-016', severity: 'LOW', timestamp: '16:33:08', source: 'AUTH-SRV', description: 'Routine Kerberos ticket renewal — clinical workstations', critical: false, status: 'pending' },
+        { id: 'NG-017', severity: 'HIGH', timestamp: '17:36:41', source: 'FIREWALL-CORE', description: 'RDP session: ENTPWKS-012 → CLINWKS-003 (cross-zone)', critical: true, status: 'pending' },
+        { id: 'NG-018', severity: 'MED', timestamp: '17:45:25', source: 'IDS-EDGE', description: 'Port scan probe blocked from external address range', critical: false, status: 'pending' },
+        { id: 'NG-019', severity: 'LOW', timestamp: '18:53:58', source: 'NETOPS-VLAN', description: 'VLAN 50 route propagation verified — no anomalies', critical: false, status: 'pending' },
+        { id: 'NG-020', severity: 'LOW', timestamp: '19:20:14', source: 'PKI-SRV', description: 'Certificate authority log rotation completed', critical: false, status: 'pending' },
+        { id: 'NG-021', severity: 'LOW', timestamp: '20:54:47', source: 'SYSLOG-COL', description: 'Syslog collector reconnected after brief disconnect', critical: false, status: 'pending' },
+        { id: 'NG-022', severity: 'LOW', timestamp: '22:05:03', source: 'NETMON', description: 'Monitoring heartbeat restored on clinical subnet probes', critical: false, status: 'pending' },
+        { id: 'NG-023', severity: 'HIGH', timestamp: '22:15:18', source: 'FILESERVER-02', description: 'Anomalous SMB write volume — 847 files in 3 min', critical: true, status: 'pending' },
+        { id: 'NG-024', severity: 'LOW', timestamp: '22:21:19', source: 'SWITCH-W7', description: 'Legacy switch port bounced — auto-recovery complete', critical: false, status: 'pending' }
     ]
 };
 
@@ -253,7 +270,9 @@ export class SiemDashboardMinigame extends MinigameScene {
     static consoleWindowFill = true;
 
     consoleTitle() {
-        return 'NORTHGATE TRUST // SIEM CONSOLE';
+        return this.logReplayLabel
+            ? `NORTHGATE TRUST // SIEM CONSOLE // ${this.logReplayLabel}`
+            : 'NORTHGATE TRUST // SIEM CONSOLE';
     }
 
     constructor(container, params = {}) {
@@ -274,7 +293,10 @@ export class SiemDashboardMinigame extends MinigameScene {
         // this file. The priority chain would be:
         //   params.alerts (inline array) → ALERT_SETS[params.alertConfig] (named registry) → createSeededAlerts()
         // Example scenarioData field: "alerts": [ { "id": "...", "severity": "CRIT", ... } ]
-        const configuredSet = params.alertConfig && ALERT_SETS[params.alertConfig];
+        // The starter passes named fields only, so also read alertConfig from the object's minigameData (live path)
+        const alertConfigName = params.alertConfig ?? params.lockable?.scenarioData?.minigameData?.alertConfig;
+        const configuredSet = alertConfigName && ALERT_SETS[alertConfigName];
+        this.logReplayLabel = configuredSet ? 'LOG REPLAY: MON 3 NOV' : '';
         this.alerts = configuredSet
             ? configuredSet.map((a) => ({ ...a }))
             : createSeededAlerts();
@@ -641,14 +663,7 @@ export class SiemDashboardMinigame extends MinigameScene {
     }
 
     calculateAlertScore() {
-        // Score based on escalated critical alerts vs total critical alerts
-        const critical = this.alerts.filter(a => a.critical);
-        const criticalEscalated = critical.filter(a => a.status === 'escalated').length;
-        
-        if (critical.length === 0) return '0';
-        
-        const percentage = Math.floor((criticalEscalated / critical.length) * 100);
-        return `${percentage}%`;
+        return siemAlertScore(this.alerts);
     }
 
     renderTopSources() {
@@ -1011,6 +1026,9 @@ export class SiemDashboardMinigame extends MinigameScene {
                 critical: entry.critical === true
             }));
         }
+
+        // An older save may hold the seeded rows: label the replay from the rows actually shown
+        this.logReplayLabel = this.alerts.some((a) => /^NG-\d{3}$/.test(a.id)) ? 'LOG REPLAY: MON 3 NOV' : '';
 
         this.alertTimelineSec = getLatestAlertSecond(this.alerts);
 

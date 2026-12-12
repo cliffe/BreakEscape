@@ -466,9 +466,9 @@
       }
     },
     {
-      "id": "cooler",
+      "id": "cooler_ask",
       "type": "gameplay",
-      "duration": 8.0047,
+      "duration": 2.9491,
       "snap": true,
       "join": {
         "type": "cut"
@@ -476,6 +476,58 @@
       "source": {
         "file": "t24b_craig_reply_narrow.trimmed.mkv",
         "in": 43.102,
+        "out": 46.062
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t24 Craig asks, three replies, pointer hovers the tempting one, clicks the safe one 7.1 s in | CA: spoilers not an issue (owner) | script r4, built r4 | r5: ask at full frame so Craig shows while he speaks"
+      },
+      "seat": {
+        "seat": "full",
+        "stripe": "#6b4c9a",
+        "chip": "NOW HE ASKS YOU"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.48,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.48,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      },
+      "voPos": {
+        "16:9": "top",
+        "9:16": "top",
+        "1:1": "top"
+      }
+    },
+    {
+      "id": "cooler_reply",
+      "type": "gameplay",
+      "duration": 5.0556,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t24b_craig_reply_narrow.trimmed.mkv",
+        "in": 46.051,
         "out": 51.157
       },
       "audio": {

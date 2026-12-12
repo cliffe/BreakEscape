@@ -1,0 +1,107 @@
+<%# Combat slice 7 test scenario (DAGON plan section 9): the same shapes eh_lodge uses on the Dreamer tiers, on a small stage.
+    The boss has two phases (0.66, 0.33), a ring, a story entry, the boss bar, kept damage. The add rises at phase 2 and
+    falls with the boss through the same setVisible mapping the lodge uses. %>
+<% boss_hp = 120 %>
+<% boss_damage = 6 %>
+<% add_damage = 7 %>
+{
+  "scenario_id": "test_boss_phases",
+  "scenario_name": "Test: boss phases",
+  "scenario_brief": "TEST: boss phases.\n\nA probe, not a mission. One boss (Test Boss, guarded, <%= boss_hp %> HP, hostile from the start) with a boss bar, phases at two thirds and one third of its health, a ring attack, and kept damage across a KO. At the second phase an add rises 4 tiles from it; when the boss falls, the add goes with it. A calm bystander stands by the wall, and the east door leads to an annex for the walk-away check. Nothing here unlocks anything.",
+  "endGoal": "Demo only: fight the boss and read the phase events.",
+  "startRoom": "arena",
+  "startPosition": { "x": 2, "y": 7 },
+  "globalVariables": {
+    "test_boss_down": false,
+    "test_boss_add_ko": false
+  },
+  "rooms": {
+    "arena": {
+      "type": "room_office",
+      "door_sign": "Arena",
+      "connections": { "east": "annex" },
+      "npcs": [
+        {
+          "id": "test_boss",
+          "displayName": "Test Boss",
+          "npcType": "person",
+          "position": { "x": 6, "y": 3 },
+          "spriteSheet": "derek_lawson",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "globalVarOnKO": "test_boss_down",
+          "behavior": {
+            "pushable": false,
+            "hostile": {
+              "startHostile": true, "leash": true, "chaseRange": 700, "aggroDistance": 96,
+              "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": 50,
+              "attackDamage": <%= boss_damage %>, "maxHP": <%= boss_hp %>,
+              "bossBar": "Test Boss",
+              "keepDamageOnRespawn": true,
+              "keptDamageLine": "The boss is still wounded where you struck it.",
+              "areaAttack": { "radius": 2, "windUpMs": 2000, "damage": 10, "cooldownMs": 7000, "hitMessage": "Get out of the ring, or hit back!" },
+              "phases": [
+                { "atHPFraction": 0.66, "set": { "guardReactivity": 0.7, "areaAttack": { "cooldownMs": 6000 } } },
+                { "atHPFraction": 0.33, "set": { "tint": "#7fd03a", "windupScale": 0.8, "recoveryMs": 1400, "attackDamage": <%= boss_damage + 2 %>, "areaAttack": { "cooldownMs": 6000, "damage": 12 } } }
+              ],
+              "byDifficulty": {
+                "story": { "fightStyle": "brawler", "poise": 25, "windupScale": 1, "areaAttack": { "damage": 6, "cooldownMs": 9000 } }
+              }
+            }
+          },
+          "eventMappings": [
+            { "eventPattern": "npc_phase:test_boss:2", "bark": "Two. The add is coming.", "onceOnly": true },
+            { "eventPattern": "npc_phase:test_boss:3", "bark": "Three. Faster now.", "onceOnly": true }
+          ]
+        },
+        {
+          "id": "test_boss_add",
+          "displayName": "Boss Add",
+          "npcType": "person",
+          "position": { "x": 8, "y": 8 },
+          "spriteSheet": "kevin_park",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "globalVarOnKO": "test_boss_add_ko",
+          "behavior": {
+            "initiallyHidden": true,
+            "hostile": { "startHostile": true, "leash": true, "chaseRange": 700, "aggroDistance": 192, "fightStyle": "slugger", "attackDamage": <%= add_damage %>, "attackCooldown": 3500, "maxHP": 30, "chaseSpeed": 100 }
+          },
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:test_boss_down", "condition": "data.value === true", "cooldown": 0, "setVisible": false }
+          ]
+        },
+        {
+          "id": "test_boss_bystander",
+          "displayName": "Bystander",
+          "npcType": "person",
+          "position": { "x": 1, "y": 1 },
+          "spriteSheet": "female_scientist_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
+        }
+      ],
+      "objects": []
+    },
+    "annex": {
+      "type": "room_office",
+      "door_sign": "Annex",
+      "connections": { "west": "arena" },
+      "npcs": [],
+      "objects": [
+        { "type": "notes", "id": "annex_notice", "name": "Notice", "position": { "x": 3, "y": 3 },
+          "takeable": false, "readable": true, "interactable": true, "active": true,
+          "observations": "A notice.", "text": "You walked out. The boss keeps what you did to it." }
+      ]
+    }
+  },
+  "triggers": [
+    {
+      "id": "t_test_boss_add",
+      "on": "npc_phase:test_boss:2",
+      "once": true,
+      "_why": "The add rises at the boss's second phase (the same shape as t_lodge_dagon_add). No gate: the event only fires once the boss is hostile and hurt.",
+      "actions": [ { "type": "reveal_hostiles", "npcs": ["test_boss_add"] } ]
+    }
+  ]
+}

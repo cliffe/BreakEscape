@@ -2,6 +2,7 @@
 // beam (lighting.js stampNpcTorches) starts at the NPC's right hand, and while the
 // torch is held the NPC's line of sight and drawn cone start there too.
 // Run with: node --test test/js/npc-torch-origin.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

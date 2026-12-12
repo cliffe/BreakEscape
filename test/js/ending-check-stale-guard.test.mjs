@@ -166,3 +166,80 @@ test('bridge: getState reports the question as blockingUi with a chat open', () 
     assert.match(st, /blockingUi: \(mg && !sessionOverlayShowing\(\)\) \? \(endingCheckOverlayUi\(\) \|\| gameConfirmOverlayUi\(\)\) : detectBlockingUi\(\)/);
     assert.match(st, /const endingOverlay = endingCheckOverlayUi\(\);\n\s+if \(endingOverlay\) return endingOverlay;/);
 });
+
+test('dismissEndingQuestion (phone closed under its own question) answers Keep going; a later end-now is a fresh ask', async () => {
+    fresh();
+    assert.equal(E.dismissEndingQuestion(), false, 'nothing open: nothing to dismiss');
+    const p = E.confirmEnding({ reason: 'choice' });
+    await tick();
+    assert.ok(overlay());
+    assert.equal(E.dismissEndingQuestion(), true);
+    assert.equal(await p, false, 'resolved as Keep going');
+    assert.equal(E.endingIsAsking(), false);
+    assert.equal(E.endingCommitted(), false, 'no ending committed behind the closed phone');
+    assert.equal(window.endingCheck.dismissQuestion, E.dismissEndingQuestion);
+    const again = E.confirmEnding({ reason: 'choice' });
+    await tick();
+    assert.ok(overlay(), 'asked again, on screen');
+    clickButton('ending-check-end');
+    assert.equal(await again, true);
+});
+
+// The real phone chat pieces, lifted from its source: the gate and the cleanup's guard block.
+// The guard is found by its own text (the `_endingAsking` test inside cleanup()), not by offset,
+// so unrelated edits above it do not break the test.
+const phoneSrc = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
+const pm = phoneSrc.match(/\n    async _askEndingBeforeChoice\(choiceIndex\) \{\n([\s\S]*?)\n    \}\n/);
+assert.ok(pm, 'phone chat _askEndingBeforeChoice found');
+const cleanupBody = phoneSrc.slice(phoneSrc.indexOf('\n    cleanup() {'));
+const gm = cleanupBody.match(/\n        if \(this\._endingAsking\) \{\n([\s\S]*?)\n        \}\n/);
+assert.ok(gm, 'the phone cleanup() guards on its own _endingAsking');
+const phoneAsk = new Function('choiceAsksEnding', 'confirmEndingBeforeChoice', 'window',
+    `return async function (choiceIndex) {\n${pm[1]}\n};`)(H.choiceAsksEnding, H.confirmEndingBeforeChoice, window);
+const phoneGuard = new Function('window', `return function () {\n if (this._endingAsking) {\n${gm[1]}\n }\n};`)(window);
+function phone() {
+    const conversation = { engine: { story: { currentChoices: [{ tags: ['ending_check'] }] } } };
+    return { _endingAsking: false, conversation, isConversationActive: true, _askEndingBeforeChoice: phoneAsk, cleanupGuard: phoneGuard };
+}
+
+test('phone chat: closing the phone under its own ending question removes it and holds no ending', async () => {
+    fresh();
+    const ph = phone();
+    const taken = ph._askEndingBeforeChoice(0);
+    await tick();
+    assert.ok(overlay(), 'question up over the phone');
+    assert.equal(ph._endingAsking, true);
+    ph.isConversationActive = false;   // the phone closes
+    ph.cleanupGuard();
+    assert.equal(overlay(), null, 'no dead "End the mission now" button left behind');
+    assert.equal(ph._endingAsking, false);
+    assert.notEqual(await taken, true, 'the choice is not taken as an end');
+    assert.equal(E.endingCommitted(), false);
+    assert.equal(E.endingIsAsking(), false);
+});
+
+test('phone chat: a real "End the mission now" and "Keep going" still answer the phone question', async () => {
+    fresh();
+    let ph = phone();
+    let taken = ph._askEndingBeforeChoice(0);
+    await tick();
+    clickButton('ending-check-end');
+    assert.equal(await taken, true, 'End now takes the choice');
+    fresh();
+    ph = phone();
+    taken = ph._askEndingBeforeChoice(0);
+    await tick();
+    clickButton('ending-check-keep');
+    assert.equal(await taken, 'kept');
+});
+
+test('phone chat: cleanup leaves a question it did not ask alone', async () => {
+    fresh();
+    const ph = phone();   // not asking
+    const other = E.confirmEnding({ reason: 'aim' });
+    await tick();
+    ph.cleanupGuard();
+    assert.ok(overlay(), 'another asker\'s question stays up');
+    clickButton('ending-check-end');
+    assert.equal(await other, true);
+});

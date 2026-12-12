@@ -25,6 +25,7 @@
  */
 
 import { updateBreath, endBreath } from './sprite-breath.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 export const USE_MS = 500;
 export const DRINK_MS = 1600;
@@ -75,7 +76,7 @@ export class PlayerPoses {
 
     _player() {
         const p = win().player;
-        return p && !p.destroyed && p.active !== false ? p : null;
+        return p && !isGone(p) && p.active !== false ? p : null;
     }
 
     _note(pose) {

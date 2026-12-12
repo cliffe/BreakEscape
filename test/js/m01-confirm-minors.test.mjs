@@ -1,6 +1,7 @@
 // m01 confirm minors: HaX pointer, task wording, drop-site description and the
 // post-mission hub gates on Maya and Sarah. Boolean asserts only. Runs the real compiled ink.
 // Run with: node test/js/m01-confirm-minors.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

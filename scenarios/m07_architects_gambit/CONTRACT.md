@@ -27,7 +27,7 @@ Source: `docs/agents/CARRY_OVER_PLAN.md` ("Built"). Declared in `scenario.json.e
 
 Source: `DESIGN_REVIEW.md`, "Changes made (pass 4 design)".
 
-- **New globals:** `debrief_requested` (HaX's `bring_me_in`, or the timer below; required by every `closing_debrief` trigger), `debrief_timer_fired` (the `debrief_fallback` timer, 9 min after `grid_saved` since round 2; HaX's mappings turn it into `debrief_requested`), `elena_met` (Elena's `opening`), `architect_echo_heard` (the Architect's `t30_close`; gates HaX's `topic_teacher`).
+- **New globals:** `debrief_requested` (HaX's `bring_me_in`, or the timer below; required by every `closing_debrief` trigger), `debrief_timer_fired` (the `debrief_fallback` timer, 9 min after `grid_saved` since round 2; HaX's mappings turn it into `debrief_requested`), `elena_met` (Elena's `opening`), `architect_echo_heard` (the Architect's `t30_close`; gates HaX's `topic_teacher`). `abort_at_console` (blind playtest M1, 2026-12: set by an `object_interacted` mapping on `agent_0x99` once the player opens the Cascade Control System after `grid_saved`; Mercer and the Architect word the abort by it; flag 4 itself aborts the sequence from the relay).
 - **New timer:** `debrief_fallback`.
 - **New start item:** `threat_desk_summary` (text_file, the briefing figures on paper).
 - **New knots:** HaX `bring_me_in`, `topic_teacher`; debrief stitch `revision_payoff.revision_lesson`.

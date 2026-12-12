@@ -441,3 +441,56 @@ test('DL48: a trigger on an NPC pickup warns when the NPC has no needs or needsH
   assert.deepEqual(dl48(withNeeds), []);
   assert.deepEqual(dl48(home), []);
 });
+
+test('DL16: where_matcher? accepts exactly { prefix: non-empty string } and { present: bool }', { skip }, () => {
+  const probe = [{ prefix: 'lodge_' }, { prefix: '' }, { prefix: 3 }, { present: true }, { present: false }, { present: 'yes' },
+    { prefix: 'a', present: true }, {}, 'text', null, ['prefix']];
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+    out = JSON.parse($stdin.read).map { |v| ValidateSocial::Triggers.where_matcher?(v) }
+    puts JSON.generate(out)`;
+  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(probe) });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [true, false, false, true, true, false, false, false, false, false, false]);
+});
+
+test('DL48: `once: null` and `delta: ""` are absent, as the engine reads them', { skip }, () => {
+  const [nullOnce, emptyOnce, emptyDelta, emptySet, emptyBoth] = lintAll([
+    inf((j) => { act(j).once = null; }),
+    inf((j) => { act(j).once = ''; }),
+    inf((j) => { act(j).delta = ''; act(j).set = 0; }),
+    inf((j) => { act(j).set = ''; }),
+    inf((j) => { act(j).delta = ''; act(j).set = ''; }),
+  ]);
+  assert.deepEqual(dl48(nullOnce), []);
+  assert.deepEqual(dl48(emptyOnce), []);
+  assert.deepEqual(dl48(emptyDelta), [], 'delta "" with a set is exactly one of the two');
+  assert.deepEqual(dl48(emptySet), [], 'set "" beside a delta is exactly one of the two');
+  assert.ok(dl48(emptyBoth).some((s) => s.includes('exactly one of `delta` and `set` (it has neither)')), emptyBoth.join('\n'));
+});
+
+test('DL48: the needs warning reads every pickup shape the engine does', { skip }, () => {
+  const bare = (j) => { const n = j.rooms.office.npcs.find((x) => x.id === 'ada_npc'); delete n.needs; n.interests = { coffee: 1 }; };
+  const trig = (extra) => (j) => { bare(j); j.triggers.push({ id: 't_pick', once: false, actions: [{ type: 'influence', npc: 'ada', set: 0, reason: 'thaw', once: 'ada_recovered' }], ...extra }); };
+  const mapping = (cond) => (j) => {
+    bare(j);
+    j.rooms.office.npcs.find((x) => x.id === 'ben_npc').eventMappings = [{ eventPattern: 'npc_picked_up:*', condition: cond, onceOnly: true, bark: 'Ah.' }];
+  };
+  const results = lintAll([
+    inf(trig({ on: 'npc_picked_up:paper', where: { npcId: 'ada_npc' } })),                       // item suffix, plain id
+    inf(trig({ on: 'npc_picked_up:*', where: { npcId: { prefix: 'ada_' } } })),                  // prefix matcher
+    inf(trig({ on: 'npc_picked_up:*', where: { npc: 'ada_npc' } })),                             // another key naming the NPC
+    inf(trig({ on: 'npc_picked_up:*', where: { itemId: 'paper', npcId: 'ada_npc' } })),          // beside other keys
+    inf((j) => { bare(j); j.rooms.office.objects.push({ type: 'notes', id: 'nest', name: 'Nest', triggers: [{ id: 't_nest', on: 'npc_picked_up:*', where: { npcId: 'ada_npc' }, actions: [] }] }); }),
+    inf(mapping("data.npcId === 'ada_npc'")),                                                       // an NPC's own eventMapping
+    inf(mapping("data.itemId.includes('x')")),                                                      // names no NPC
+    inf(trig({ on: 'npc_picked_up:*', where: { npcId: 'ben_npc' } })),                           // a needs NPC
+    inf(trig({ on: 'item_picked_up:*', where: { npcId: 'ada_npc' } })),                          // not a pickup by an NPC
+    inf(trig({ on: 'npc_picked_up:*', where: { npcId: { prefix: 'zed_' } } })),                  // matches nobody
+  ]);
+  const warned = (i) => dl48(results[i]).filter((s) => s.includes("relies on 'ada_npc' picking an item up"));
+  for (const i of [0, 1, 2, 3, 4, 5]) assert.equal(warned(i).length, 1, `case ${i}: ${results[i].join('\n')}`);
+  assert.ok(warned(0)[0].includes("trigger 't_pick'"));
+  assert.ok(warned(4)[0].includes("trigger 't_nest'"), 'a trigger nested in an object is read');
+  assert.ok(warned(5)[0].includes("eventMapping 'npc_picked_up:*'"));
+  for (const i of [6, 7, 8, 9]) assert.deepEqual(warned(i), [], `case ${i}`);
+});

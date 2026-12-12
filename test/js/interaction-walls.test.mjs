@@ -6,6 +6,7 @@
 // (y 0-64) overlap reception's back wall. Sarah stands at the reception desk
 // just below that wall; the bug was talking to her from inside the main office.
 // Run with: node --test test/js/interaction-walls.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

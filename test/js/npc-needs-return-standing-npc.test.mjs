@@ -4,6 +4,7 @@
 // EasyStar and the real pathfinding manager; the walker's body is stepped along the path with the
 // engine's 8 px waypoint advance against the standing body.
 // Run with: node test/js/npc-needs-return-standing-npc.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

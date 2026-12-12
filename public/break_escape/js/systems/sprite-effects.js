@@ -7,6 +7,7 @@ export class SpriteEffectsSystem {
   constructor(scene) {
     this.scene = scene;
     this.activeTints = new Map(); // Track active tint tweens
+    this.phaseTints = new WeakMap(); // sprite -> the tint a boss phase gives it (survives swings and flashes)
 
     console.log('✅ Sprite effects system initialized');
   }
@@ -29,7 +30,7 @@ export class SpriteEffectsSystem {
     sprite.setTint(color);
 
     // Clear any existing tween for this sprite
-    existing?.tween?.remove?.();
+    existing?.tween?.stop?.();
 
     // Fade back to the resting tint. Read it from the entry when the flash ends, not from this
     // closure: setRestingTint may have changed it while the flash ran.
@@ -110,6 +111,29 @@ export class SpriteEffectsSystem {
   clearAttackTint(sprite) {
     if (!sprite || !sprite.active) return;
     sprite.clearTint();
+    // A boss phase's tint is not an attack tint: it goes back on
+    const phase = this.phaseTints.get(sprite);
+    if (phase !== undefined) sprite.setTint(phase);
+  }
+
+  /**
+   * Give a sprite the tint of its boss phase (null takes it off). It is worn at rest, survives hit flashes
+   * (a running flash is told to put it back) and every clearAttackTint. Taking it off touches the sprite
+   * only when this system had given it one.
+   * @param {Phaser.GameObjects.Sprite} sprite
+   * @param {number|null} tint
+   */
+  setPhaseTint(sprite, tint) {
+    if (!sprite || !sprite.active) return;
+    const had = this.phaseTints.has(sprite);
+    if (typeof tint !== 'number') {
+      if (!had) return;
+      this.phaseTints.delete(sprite);
+      if (!this.setRestingTint(sprite, null)) sprite.clearTint();
+      return;
+    }
+    this.phaseTints.set(sprite, tint);
+    if (!this.setRestingTint(sprite, tint)) sprite.setTint(tint);
   }
 
   /**

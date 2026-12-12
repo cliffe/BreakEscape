@@ -1,6 +1,6 @@
 // t06_anjali_inside: Anjali's not-caught branch. Script ca08_trailer_script_r6.md (FINAL), take t06_anjali_inside, feeds anjali_inside.
-// Two ink lines play in a row: 2211702f "Left to run..." (8.05 s cached), then eaef20ca "To whoever's inside, a trusted account is one its own colleagues won't question, and the quiet
-// between the click and the report is when they spend it." (9.665 s, 0.58 s gap). The shot uses eaef20ca only; the take sits through 2211702f first.
+// Two ink lines play in a row: 2211702f "Left to run..." (8.05 s cached), then 477bf065 (reworded 12 Dec, was eaef20ca) "Whoever's got in knows colleagues won't question a trusted account. They keep using it until someone reports the click."
+// (7.22 s, sentence pause at about 3.94 s). The shot uses that line only; the take sits through 2211702f first.
 // Entry state (kit_key_caught and kit_caught stay unset: the not-caught branch; the line is ink-driven on talk, so --set is enough):
 //   tools/video/takes/run-take.sh ca08_after_the_click t06_anjali_inside "--set kit_defend_done=true" "--hide-hud --zoom-step 1"
 // Timeline: walk to Anjali (key legs), talk (the interact may need a retry), watch both lines. NO input from the chat opening until the eaef20ca audio start + 10.5 s, then close the chat

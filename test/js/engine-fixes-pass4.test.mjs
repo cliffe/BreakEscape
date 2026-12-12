@@ -2,6 +2,7 @@
 // saw it, onPickup for keys and other slot items, the Mission Brief popup waiting
 // for the opening cutscene, and the tutorial answer kept with the game.
 // Run with: node --test test/js/engine-fixes-pass4.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

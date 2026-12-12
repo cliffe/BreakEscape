@@ -4,6 +4,7 @@
 // closing beat still pending. A facilitated run and a reopen keep the card.
 // The real runner in jsdom, with the harness of social-episode-reread.test.mjs.
 // Run with: node --test test/js/ca-episode-end-surface.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';

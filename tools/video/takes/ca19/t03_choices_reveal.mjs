@@ -5,7 +5,7 @@
 // Entry state: fresh game, no flags.
 //   tools/video/takes/run-take.sh ca19_malware_and_updates t03_choices_reveal "" "--hide-hud --zoom-step 1"
 // Picks: beat 1 "Remind me tomorrow" (unsafe), beat 2 "Leave it, and report it", beat 3 "Leave protection on and tell the service desk what it found", beat 4 "Leave it on the desktop" (unsafe).
-// Marks: c1_shown, c1_pick, c4_shown, c4_pick, reveal, beat-boxes, trim-log, labels-left-visible, hidden-cards-proof, end, plus frame:*.
+// Marks: c1_shown, c1_pick, c4_shown, c4_pick, reveal, beat-boxes, trim-log, card1-hidden (v3: after the card-1 shot the attacker section and card 1 are hidden so the save card stands alone), labels-left-visible, hidden-cards-proof, end, plus frame:*.
 import { sleep, prepare, openKiosk, pressButton, pressEl, buttons, hideText, narrow, tabs, sprite } from './_ca19.mjs';
 
 // Reveal mode: a pick is locked with Check (the mark chip and reason show), then Next. `check` presses Check and marks it.
@@ -56,8 +56,25 @@ export async function run(page, bridge, mark, { narrowed = false } = {}) {
     return out;
   }, [RESTART_1]);
   mark('trim-log', trim);
+  // v3 fix: collapse the intro line and rule under the "Where they led" heading (display:none), and the haul section's second paragraph, so the heading, the haul section and card 1 fit one 2x window below a top caption
+  const intro = await page.evaluate(() => { const out = { head: false, hidden: 0 };
+    const hd = [...document.querySelectorAll('h1,h2,h3,h4')].find(e => /^\s*Where they led\s*$/i.test(e.innerText || ''));
+    const hz = [...document.querySelectorAll('h2,h3,h4')].find(e => /left for an attacker/i.test(e.innerText || ''));
+    if (hd && hz) { out.head = true; const stop = (e) => e === hz || (e.contains && e.contains(hz));
+      for (let e = hd.nextElementSibling; e && !stop(e); e = e.nextElementSibling) { e.style.setProperty('display', 'none', 'important'); out.hidden++; } }
+    const nx = [...document.querySelectorAll('li.aw-montage-beat, body *')].filter(e => (e.textContent || '').trim().startsWith('Next it comes back tomorrow') && ![...e.children].some(c => (c.textContent || '').trim().startsWith('Next it comes back tomorrow'))).pop();
+    if (nx) { nx.style.setProperty('display', 'none', 'important'); out.nextLineHidden = true; }
+    return out; });
+  mark('intro-hidden', intro);
   if (trim.some(t => t.err)) throw new Error('trim failed: ' + JSON.stringify(trim));
-  await sleep(1500); mark('frame:reveal'); await sleep(4500); mark('frame:reveal-mid'); await sleep(7000);
+  await sleep(1500); mark('frame:reveal'); await sleep(4500); mark('frame:reveal-mid'); await sleep(1500);
+  // led_save shot: the card-1 shot is over, so hide the attacker section above the cards and card 1 (display:none, so the space collapses and card 2 sits under the heading) and leave card 2 alone in the window
+  const hid = await page.evaluate(() => { const li = document.querySelector('li.aw-montage-beat[data-beat="restart_prompt"]'); const out = { card1: false, haulHeads: 0, haulBoxes: 0 };
+    if (li) { li.style.setProperty('display', 'none', 'important'); out.card1 = true; }
+    const h = [...document.querySelectorAll('h2,h3,h4')].find(e => /left for an attacker/i.test(e.innerText || ''));
+    if (h) { out.haulHeads = 1; for (let e = h; e && !(e.querySelector && e.querySelector('li.aw-montage-beat')) && !(e.matches && e.matches('li.aw-montage-beat')); e = e.nextElementSibling) { e.style.setProperty('display', 'none', 'important'); if (e !== h) out.haulBoxes++; } }
+    return out; });
+  mark('card1-hidden', hid); await sleep(6500);
   const left = await page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && /^Your call/i.test((e.innerText || '').trim()) && (e.innerText || '').length < 60).length);
   mark('labels-left-visible', { left });
   if (left) throw new Error('verdict labels still visible: ' + left);

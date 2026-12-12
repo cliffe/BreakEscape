@@ -3,6 +3,7 @@
 //   - a seat with no free place and its sitter on it is skipped; a sofa with a free place is not
 //   - a reserved-but-empty chair (she is walking over) gives her no seat reach and hides nothing
 // Real interactions.js and interaction-reach.js, everything else stubbed (as interaction-reach-wall-mounted).
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -25,7 +26,7 @@ const stubs = {
     './inventory.js': 'export function addToInventory(){return true;} export function createItemIdentifier(){return "";}',
     './ui-sounds.js': 'export function playUISound(){} export function playGameSound(){}',
     './apply-actions.js': 'export function applyActions(){}',
-    '../utils/conditional-text.js': 'export function resolveObjectField(obj,key){ return obj ? obj[key] : undefined; }',
+    '../utils/conditional-text.js': 'export function resolveObjectField(obj,key){ return obj ? obj[key] : undefined; } export function routeInfoOf(){ return ""; }',
     '../utils/flag-lock.js': 'export function isRemoteFlagLock(){return false;} export function remoteFlagLockMessage(){return "";}',
     './npc-reach.js': 'export function npcReachDistSq(p, s, d){return d;}',
     './examine.js': 'export function shouldExamine(){return false;} export function startExamine(){return false;}',

@@ -19,6 +19,7 @@
  */
 import { keyDown, keyUp, sleepFrames } from './input.js';
 import { COMBAT_CONFIG } from '../../config/combat-config.js';
+import { isGone } from '../../utils/phaser-alive.js';
 
 let _observer = null;
 const OPPORTUNITY_PX = 48;
@@ -26,7 +27,7 @@ const PUNCH_EVERY_MS = 140;
 
 const npcSprite = (npcId) => {
     for (const room of Object.values(window.rooms || {})) {
-        const s = (room.npcSprites || []).find((x) => x && x.npcId === npcId && !x.destroyed);
+        const s = (room.npcSprites || []).find((x) => x && x.npcId === npcId && !isGone(x));
         if (s) return s;
     }
     return null;
@@ -58,6 +59,59 @@ export const combatBridge = {
 
     /** The outcome counters of an NPC (fixed keys; see npc-combat.js OUTCOME_KEYS), or null. */
     outcomes(npcId) { return window.npcCombat?.outcomesFor?.(npcId) ?? null; },
+
+    /** Glancing-hit debug counters of an NPC: { openHits, glanceHits, guardedHits, maxChain, chainResets, cleaveGlances, windupHits } (in memory, never synced). */
+    glancing(npcId) { return window.npcCombat?.glancingFor?.(npcId) ?? null; },
+
+    /**
+     * Turn glancing hits off (or back on) for the current game only: every punch does the damage it did before the rule (a G3 rule-off baseline).
+     * A runtime switch, not a scenario edit; it lives on this object, so it ends with the page. player-combat.js reads `glancingRuleOff`.
+     */
+    setGlancingRuleOff(off = true) { combatBridge.glancingRuleOff = off === true; return { ok: true, glancingRuleOff: combatBridge.glancingRuleOff }; },
+
+    /** Zero the glancing counters (one NPC, or all). */
+    resetGlancing(npcId) { window.npcCombat?.resetGlancingCounts?.(npcId); return { ok: true }; },
+
+    /** Boss phase crossings this page: [{ npcId, phase, at }], in order (see npc-hostile.js crossPhases). */
+    phaseEvents() { return window.npcHostileSystem?.phaseEvents?.() ?? []; },
+
+    /** Barks asked for this page (newest last, at most 100): [{ npcId, text, eventPattern, at }], `at` on the same clock as phaseEvents. */
+    barkLog() { return (window.barkSystem?.barkLog || []).map((b) => ({ ...b })); },
+
+    /** Hostile NPCs that can still attack: not KO'd, not hidden by a mapping (the fight music's own test). */
+    hostilesAlive() {
+        const out = [];
+        for (const npc of window.npcManager?.getAllNPCs?.() || []) {
+            if (window.npcManager.isHiddenByMapping?.(npc.id)) continue;
+            if (window.npcHostileSystem?.isNPCHostile?.(npc.id) && !window.npcHostileSystem?.isNPCKO?.(npc.id)) out.push(npc.id);
+        }
+        return out;
+    },
+
+    /** What a fight reads of one NPC: HP, phase, difficulty, melee numbers, ring spec, tint and the phase beat. Null for an unknown NPC. */
+    npcInfo(npcId) {
+        const st = window.npcHostileSystem?.getState?.(npcId);
+        if (!st) return null;
+        const beh = window.npcBehaviorManager?.getBehavior?.(npcId);
+        const combat = window.npcCombat;
+        const hostile = beh?.config?.hostile;
+        const sprite = beh?.sprite;
+        const hidden = window.npcManager?.isHiddenByMapping?.(npcId) === true;
+        return {
+            x: sprite ? sprite.x : null, y: sprite ? sprite.y : null,
+            visible: !!sprite && sprite.visible !== false && sprite.active !== false && !hidden,
+            hp: st.currentHP, maxHP: st.maxHP, hostile: !!st.isHostile, ko: !!st.isKO,
+            phase: hostile?.phase ?? 1, dial: beh?._hostileDial ?? null,
+            attackDamage: st.attackDamage, attackCooldown: st.attackCooldown,
+            areaAttack: hostile?.areaAttack ? { ...hostile.areaAttack } : null,
+            fightStyle: hostile?.fightStyle ?? null,
+            tint: sprite?.isTinted ? sprite.tintTopLeft : null, tinted: sprite?.isTinted === true,
+            inBeat: combat?.inPhaseBeat?.(npcId) === true,
+            beatFrom: combat?.beatFrom?.get?.(npcId) ?? null, beatUntil: combat?.beatUntil?.get?.(npcId) ?? null,
+            sceneNow: combat?.sceneNow?.() ?? null,
+            windupMs: combat?.styleFor?.(npcId)?.windupMs ?? null, recoveryMs: combat?.styleFor?.(npcId)?.recoveryMs ?? null
+        };
+    },
 
     /** The guard events of an NPC (guardsRaised, guardedHits, guardBreaks, counters), or null. */
     events(npcId) { return window.npcCombat?.eventsFor?.(npcId) ?? null; },

@@ -137,3 +137,13 @@
 /* Narrow screens: the table keeps a minimum width and scrolls sideways inside its frame (as log-filter's tables do), so no column vanishes and no word is cut. */
 
 .ol-instruction { color: #ccaa44; margin-left: auto; margin-right: 10px; }
+
+/* A route object's preview or held line (MCI J A): one line above the caption */
+.ol-info {
+    flex-shrink: 0;
+    padding: 4px 8px;
+    border-bottom: 2px solid #444466;
+    color: #ccaa44;
+    overflow-wrap: anywhere;
+}
+.ol-info:empty { display: none; }

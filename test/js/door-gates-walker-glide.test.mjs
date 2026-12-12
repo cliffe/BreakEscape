@@ -8,6 +8,7 @@
 //     clocks never ran: a guard who wants to cross counts from openRadius + GUARD_REACH_EXTRA_PX
 //     while the gate is held.
 // Run with: NODE_PATH=<repo>/node_modules node test/js/door-gates-walker-glide.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

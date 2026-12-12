@@ -29,6 +29,9 @@ VAR vented_by_trigger = false
 VAR lore_architect_directive_found = false
 VAR lore_cross_cell_coordination_found = false
 VAR lore_safehouse_address_found = false
+// P4c-1: set by the CyberChef workstation's decodeWatch when the card's plaintext
+// shows in its output. Picking the card up is not decoding it. Read only.
+VAR safehouse_card_decoded = false
 
 // Engine-owned; set true if the player knocked Robert Vance out. Read only.
 // Gates his debrief presence -- a man on the floor of his own operations office
@@ -127,12 +130,6 @@ Agent, report.
 }
 
 -> debrief_people ->
-
-{voltage_captured:
-    And Voltage is ours, cuffed or not.
-- else:
-    And Voltage got out through the dock.
-}
 
 // PLAYTEST ROUND: a player beat, so the outcome and the intelligence aren't one
 // fifteen-bubble run before the first choice.
@@ -239,7 +236,7 @@ The directive said it: Zero Day supplies, Critical Mass executes, grid storage t
     Their FTP drop already put Critical Mass and Social Fabric on the same job. The paper in the plant room would have signed it.
 }
 
-{lore_safehouse_address_found:
+{safehouse_card_decoded:
     And that card from the go-bag. It decodes to Calder Wharf, Social Fabric's regional safehouse. That goes on the board.
 }
 
@@ -265,10 +262,6 @@ Agent HaX: Before you write it up: nearly everything that let them in let you in
     Agent HaX: Vance's door card copied from across his own desk. Old prox hands its number to anything that asks.
 - else:
     Agent HaX: Their door cards are old prox. They hand their number to anything that asks. You could have had Vance's from across his desk.
-}
-{relay_card_cloned:
-    // C3 (D7-6): "too" only if Vance's card was cloned.
-    Agent HaX: You did it to Relay{vance_card_cloned: too}, while she was talking.
 }
 Agent HaX: The HV door took one finger, and that finger was on a panel he touched every two hours. A print names you. It can't prove you're the one standing there.
 Agent HaX: And the control room believed its own sensors. The honest ones weren't on the bus: a dial on a wall, and a gas monitor off their network.
@@ -319,8 +312,6 @@ Social Fabric had disinformation queued for the morning, ready to turn a fire in
 === debrief_architect_revelation ===
 #speaker:agent_0x99
 
-The same name the Zero Day directive carried. The Architect.
-
 We've just watched one of his strikes from the inside. Now we know how the cells fit together.
 
 This site was a rehearsal.
@@ -333,8 +324,6 @@ This site was a rehearsal.
 // Scenario design m7: he said it in the plant room (voltage_six_cities); in
 // custody he has given only his casualty figure.
 {voltage_six_cities:
-    Voltage told you six cities, in the plant room.
-
     OptiGrid, their cover firm, has contracts at forty sites nationwide. We're auditing every one.
 - else:
     The documents name several cities.

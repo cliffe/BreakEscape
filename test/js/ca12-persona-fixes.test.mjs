@@ -29,9 +29,9 @@ function say(file, caught, key, saved = true) {
 }
 
 const LINES = [
-  ['thandiwe_moyo_ambient.json', { let_in: 'Someone in hi-vis was in the comms room earlier. Nobody here booked an inspector.',
+  ['thandiwe_moyo_ambient.json', { let_in: 'Someone in hi-vis got onto the floor earlier. Nobody here booked an inspector.',
     caught_gate: 'Sounds like the front desk had a good morning.', missed_gate: 'Long morning on the plan sets. Bet the desk\'s been busy.' }],
-  ['julian_sallow_ambient.json', { let_in: 'Someone was in the comms room earlier. That\'s where the building\'s network lives.',
+  ['julian_sallow_ambient.json', { let_in: 'Someone was wandering the studio earlier, with our screens and our network in reach.',
     caught_gate: 'Glad the gate held.', missed_gate: 'Kettle\'s calling.' }],
 ];
 
@@ -42,12 +42,12 @@ for (const [file, l] of LINES) {
   test(`${file}: hi-vis refused (caught) keeps the gate-keyed lines and never mentions the visitor`, () => {
     assert.match(say(file, true, true), new RegExp(l.caught_gate));
     assert.match(say(file, true, false), new RegExp(l.missed_gate));
-    for (const key of [true, false]) assert.doesNotMatch(say(file, true, key), /comms room/);
+    for (const key of [true, false]) assert.doesNotMatch(say(file, true, key), /wandering the studio|got onto the floor/);
   });
   test(`${file}: before the round is saved (kit_defend_done false) the hi-vis line never plays`, () => {
     for (const key of [true, false]) {
       const t = say(file, false, key, false);
-      assert.doesNotMatch(t, /comms room|hi-vis/);
+      assert.doesNotMatch(t, /wandering the studio|got onto the floor|hi-vis/);
       assert.equal(t, say(file, true, key, false));
     }
   });
@@ -92,7 +92,7 @@ test('m2: a save from before the hi-vis global (no kit_ca12_hivis_caught) gets t
       s.ChoosePathString('ca12');
       const out = [];
       while (s.canContinue) out.push(s.Continue().trim());
-      assert.doesNotMatch(out.join(' '), /comms room|hi-vis/, file);
+      assert.doesNotMatch(out.join(' '), /wandering the studio|got onto the floor|hi-vis/, file);
     }
   }
   // A new game declares the global false: the let-in line plays. The scenario declares it, so the story is synced.
@@ -107,4 +107,44 @@ test('m4: the ca12 episode and its full twin turn weakestFirst on', () => {
     const sc = JSON.parse(readFileSync(join(root, 'scenarios', f, 'scenario.json.erb'), 'utf8'));
     assert.equal(sc.social.awarenessEpisode.strings.weakestFirst, true, f);
   }
+});
+
+// S7 fix pass (review m3 / M1): pin the changed copy so a later edit cannot quietly undo it.
+const defendSc = () => JSON.parse(readFileSync(join(root, 'scenarios/ca12_visitor_tailgater_defend/scenario.json.erb'), 'utf8'));
+const inkText = (p) => readFileSync(join(root, p), 'utf8');
+
+test('m3: the objective and task wording send the learner to the kiosk first', () => {
+  const sc = defendSc();
+  const o = sc.objectives.find((x) => x.aimId === 'reception_desk_aim');
+  assert.equal(o.title, 'Cover the reception desk');
+  assert.equal(o.description, 'Start at the training kiosk, then work through the visitors at the reception desk.');
+  assert.equal(o.tasks.find((t) => t.taskId === 'work_reception_desk').title, 'Start at the kiosk, then work through the reception desk');
+});
+
+test("m3: Lorna's briefing second line, and the kiosk-started line, are in the compiled story", () => {
+  const j = inkText('scenarios/ca12_visitor_tailgater_defend/ink/lorna_easton.json');
+  assert.ok(j.includes('Start at the kiosk, and the first visitor will be along shortly. Talk to each one, and I\'ll keep the visitor log.'));
+  assert.ok(j.includes('The first visitor will be along shortly. Talk to each one, and I\'ll keep the visitor log.'));
+  assert.ok(j.includes('ca12d_desk_started'), 'the ink declares and tests the synced kiosk-started global');
+});
+
+test("m3: Efua's trust reply and Julian's let-in line are in the compiled stories", () => {
+  assert.ok(inkText('scenarios/ca12_visitor_tailgater_defend/ink/ca12d_v2.json').includes('Thank you. I\'ll wait over here.'));
+  assert.ok(inkText('scenarios/_office_kit/ink/julian_sallow_ambient.json').includes('Someone followed a colleague in through the badge door without badging. Did anyone get the visitor'));
+});
+
+test('M1: the defend, twin and fallback sets carry trustedLead, and the debrief line uses it', async () => {
+  const { genuineFeedbackText } = await import(join(root, 'public/break_escape/js/minigames/inbox-triage/triage-scoring.js'));
+  const lead = "It worked this time, though checking the day's list first is the safer habit.";
+  for (const f of ['ca12_visitor_tailgater_defend', 'ca12_visitor_tailgater', 'test_ca12_fallback']) {
+    const sc = JSON.parse(readFileSync(join(root, 'scenarios', f, 'scenario.json.erb'), 'utf8'));
+    const found = [];
+    const walk = (o) => { if (o && typeof o === 'object') { if (o.genuineCopy) found.push(o.genuineCopy); Object.values(o).forEach(walk); } };
+    walk(sc);
+    assert.ok(found.length >= 1, f);
+    for (const copy of found) assert.equal(copy.trustedLead, lead, f);
+  }
+  const fb = { trusted: [{ title: 'Client', verb: 'let in' }], checked: [], flagged: [], realTotal: 2 };
+  assert.equal(genuineFeedbackText(fb, { detail: true, strings: { trustedLead: lead } }).trusted, `${lead} You let in this real one: ‘Client’.`);
+  assert.match(genuineFeedbackText(fb, { detail: true, strings: {} }).trusted, /^Right call\. /, 'key absent: unchanged');
 });

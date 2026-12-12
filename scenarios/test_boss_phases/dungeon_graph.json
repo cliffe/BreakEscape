@@ -1,0 +1,25 @@
+{
+  "scenario": "test_boss_phases",
+  "start_room": "arena",
+  "nodes": [
+    {
+      "id": "arena",
+      "label": "Arena",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "annex",
+      "label": "Annex",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "arena",
+      "to": "annex",
+      "soft": false
+    }
+  ]
+}

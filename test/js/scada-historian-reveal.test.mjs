@@ -184,7 +184,7 @@ test('a mark at the cliff unlocks ANNOTATE; the report asks before it tells; a w
     assert.ok(modal);
     assert.ok(fakeDoc.querySelector('.sh-modal-confirm-btn') === null, 'no confirm before the finding');
     assert.doesNotMatch(modal.textContent, /physically impossible|Injection timestamp|Zero-variance/);
-    assert.match(modal.textContent, /Marked:2026-03-20 23:13:00/);
+    assert.match(modal.textContent, /Marked:2026-03-20 23:12:07/);
     const choices = all(modal, '.sh-choice-btn');
     assert.equal(choices.length, 3);
 

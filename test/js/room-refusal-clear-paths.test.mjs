@@ -3,6 +3,7 @@
 // (systems/apply-actions.js), an NPC unlock (systems/npc-game-bridge.js), a propped door
 // (systems/npc-workarounds.js). Door unlocks are covered in room-load-refusal-clear.test.mjs.
 // Run with: node test/js/room-refusal-clear-paths.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync, mkdtempSync, rmSync, readFileSync, copyFileSync } from 'node:fs';
@@ -31,7 +32,7 @@ put('apply-actions.mjs', readFileSync(join(js, 'systems/apply-actions.js'), 'utf
     .replace("'../utils/conditional-text.js'", "'./conditional-text.mjs'")
     .replace("'./global-writer.js'", "'./global-writer.mjs'")
     .replace("'./social-intel.js'", "'./social-intel.mjs'"));
-copyFileSync(join(js, 'systems/npc-game-bridge.js'), join(dir, 'npc-game-bridge.mjs'));
+writeFileSync(join(dir, 'npc-game-bridge.mjs'), readFileSync(join(js, 'systems/npc-game-bridge.js'), 'utf8'));
 copyFileSync(join(js, 'systems/npc-workarounds.js'), join(dir, 'npc-workarounds.mjs'));
 
 const memo = createRefusalMemo();

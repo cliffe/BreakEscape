@@ -1,0 +1,13 @@
+{
+  "key": "144ab914465469c815b6eb17a2de7375",
+  "npc": "narrator",
+  "text": "You got through to him on the price.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T13:15:14Z"
+}

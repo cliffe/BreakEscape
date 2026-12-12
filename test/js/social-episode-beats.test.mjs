@@ -5,6 +5,7 @@
 // chat delay, another open), the load-time restart from saved state, facilitated skip, and
 // world-play's returnPlayerTo.
 // Run with: node --test test/js/social-episode-beats.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
@@ -635,6 +636,22 @@ test('E3 watcher: another open of the runner stops it and clears the spot with n
     assert.equal(pendingTimers(), 0);
 });
 
+test('E3 watcher: giving up after four hours logs a warning and reopens nothing', () => {
+    lookUp();
+    const warns = [];
+    const orig = console.warn;
+    console.warn = (...a) => { warns.push(a.join(' ')); };
+    try {
+        let n = 0;
+        while (pendingTimers() && n < 50000) { tick(); n++; }
+        assert.ok(n > 40000 && n < 50000, `stopped after ${n} ticks`);
+    } finally { console.warn = orig; }
+    assert.equal(pendingTimers(), 0);
+    assert.ok(warns.some((w) => w.includes('step-away watch gave up')), warns.join('\n'));
+    assert.equal(calls.returns, 0);
+    assert.equal(cur(), null);
+});
+
 test('E3 watcher: no spot is touched when no Look up recorded one', () => {
     finishMistake();
     click('.epr-carry-on');
@@ -684,6 +701,24 @@ test('E3 twin: Look up on the twin starts the watcher; kit_ca16_done then reopen
     assert.equal(epState().stepAwayPanel, false, 'the debrief, not the panel');
     assert.equal(calls.debrief.length, 1, 'the debrief rendered');
     assert.equal(stored('e1_fixture_defend').stepAwayPickedVia, 'resumed');
+});
+
+test('E3 twin: the kiosk does not reopen while the learner is walking; the grace restarts when the walk ends', async () => {
+    twinLookUp();
+    let walking = true;
+    window.isPlayerWalking = () => walking;
+    window.gameState.globalVariables.kit_ca16_done = true;
+    tick(); tick(3000); tick(3000); tick(3000);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(cur(), null, 'still walking: the kiosk stays shut');
+    assert.equal(calls.returns, 0, 'and nobody is moved back');
+    walking = false;
+    tick(); tick(3000);
+    assert.equal(cur(), null, 'a fresh grace starts when the walk ends');
+    tick(1000);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(scene(), 'episode-runner');
+    delete window.isPlayerWalking;
 });
 
 test('E3 twin: a reload while the ask is held restarts the watcher; the debrief resumes after the answer', async () => {
@@ -826,7 +861,8 @@ test('E3 world-play: leaveWorld still returns the learner to its origin through 
     assert.equal(wp.worldActive(), false);
 });
 
-const flush = () => new Promise((r) => setImmediate(r));
+// A short timer, not setImmediate: with the phaser-alive resolve hook registered, a dynamic import() (even of a loaded module) answers from the hooks thread a little later.
+const flush = () => new Promise((r) => setTimeout(r, 25));
 const { readFileSync: readSrc } = await import('node:fs');
 
 test('E3 watcher: closing the kiosk from the waiting panel re-arms the return; the beat ending then brings the learner back', async () => {

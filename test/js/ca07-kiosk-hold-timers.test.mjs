@@ -2,6 +2,7 @@
 // episode kiosk (a minigame) is open, or the debrief-hold card never swaps in the outcome text.
 // Cause: NPCManager._scheduleDelayedMapping retries every 500 ms while a minigame is open unless
 // the mapping sets fireDuringMinigame. Run with: node --test test/js/ca07-kiosk-hold-timers.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

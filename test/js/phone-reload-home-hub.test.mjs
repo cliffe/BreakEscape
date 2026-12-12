@@ -3,6 +3,7 @@
 // it: no second hub line. The home knot prints, and one of its lines is narration ("Narrator:" in
 // the ink, stored stripped as type narrator, as m07's dead_air). Real NPCManager, real ringer, real
 // ink and PhoneChatConversation.
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

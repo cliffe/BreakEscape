@@ -2,6 +2,7 @@
 // holdMs, shut again; never on the player or a guard in the doorway; undisguised
 // player shuts it and keeps it shut, the held guard turns back; closeNow.
 // Also PathfindingManager.unmarkDoor. Run with: node test/js/door-gates.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

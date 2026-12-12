@@ -10,6 +10,10 @@
     each render; the node tests srand before a bare ERB render. Never SecureRandom. %>
 <% ask_names = %w[quayle menon oduya wrona hargreaves] %>
 <% ask_values = ask_names.product(ask_names).reject { |a, s| a == s }.to_h { |a, s| ["lodge_ask_#{a}_#{s}", Kernel.rand(6000)] } %>
+<%# Push rolls (MCI plan 4.3): one roll per (suspect, priced request), 1..100, rendered once per game so a reload cannot reroll. F1 holds Quayle and
+    Hargreaves, F2 adds Menon and Oduya; F3 adds Wrona, Gwen (the witness) and Siobhan, the rest of the thirteen. Kernel#rand as above. %>
+<% push_reqs = { "quayle" => %w[show gossip], "hargreaves" => %w[show gossip], "menon" => %w[show gossip], "oduya" => %w[show gossip], "wrona" => %w[show gossip], "steward" => %w[witness], "secretary" => %w[menon oduya] } %>
+<% push_values = push_reqs.flat_map { |n, rs| rs.map { |r| ["lodge_push_#{n}_#{r}", Kernel.rand(100) + 1] } }.to_h %>
 <%# The brass tide board mirrors the HUD to the tenth (LODGE_FIX_PLAN P1; doom.display scale 0.05, decimals 1): one variant per run of levels that read alike, first match wins. Lowest reachable level 14. %>
 <%
   tide_ft = lambda { |l| tenths = (Rational(l * 0.05) * 10 + Rational(1, 2)).floor; "#{tenths / 10}.#{tenths % 10}" }
@@ -49,19 +53,36 @@
 <% fb_figures = 2 %>            <%# robed figures for unnamed cultists, 0 to 2 (one per cultist missed): figure_1 at deduction_missed >= 1, figure_2 at >= 2 %>
 <% fb_deep = 3 %>              <%# deep ones that rise from the font before Dagon wakes, 0 to 3: deep_N is there only when eh_lodge_wrong_calls >= N (one per wrong call) %>
 <% fb_doormen = 2 %>            <%# doormen at the stair foot when the robes latch, 0 to 2 %>
-<% fb_crowd_damage = 2 %>       <%# attackDamage of every doorman and robed figure; was 5 before live run 2 %>
+<% fb_crowd_damage = 5 %>       <%# attackDamage of every doorman and robed figure; was 5 before live run 2, then 2 (a swing that never mattered), 3 in the first cut of combat slice 6, and 5 now (the plan's number), with fb_crowd_cooldown 3600. At 5 and the old 2400 ms the lodge tide sim put a careful run over the bar; the slower cadence is what holds the no-defence stage ceilings; the sim's careful model (parry half, block the rest, as slice 7 defines it) has about 10 times slack under its bar and constrains no value, and the read-human monitor (parry 40 %, take the rest) is the one calibrated to live play. A block takes 1 of the 5, a parry all of it %>
+<% fb_crowd_cooldown = 3600 %>   <%# attackCooldown (ms) of every doorman and robed figure, start of one swing to the start of the next; the engine default is 2000 and the first cut of slice 6 used 2400. A brawler swing takes 1250 ms (500 wind-up, 750 swing), so 3600 leaves the player a gap of about 2.3 s to answer, close to the plan's one answer per 2 to 2.5 s with two on the floor %>
+<% fb_deep_damage = 7 %>        <%# attackDamage of the deep ones (ded_l_deep_1 to _3, sluggers: a long, readable wind-up and a heavy swing; one punishes a wrong call); they used fb_crowd_damage (2) before combat slice 6 %>
+<% fb_deep_cooldown = 3500 %>   <%# attackCooldown (ms) of the deep ones; the engine default is 2000. A slugger swing takes 1650 ms (900 wind-up, 750 swing), so 3500 gives a rest of 1850 ms between swings instead of about 400. Deep ones hit hard but slowly: 7 a swing, and two at once come to 4.0 HP/s, the burst ceiling (3000 gave 4.67) %>
 <% fb_backfire_damage = 4 %>    <%# attackDamage of the two backfire figures (was 6; Part 5 run 1; 3 until the cult penalty, CULT_PENALTY_PLAN §2) %>
 <% fb_crowd_speed = 100 %>      <%# chaseSpeed of the doormen and figures (engine default 145; the player walks at 150): they can be seen coming and out-walked %>
-<% fb_dagon_hp = { 'dim' => 85, 'dim_start' => 55, 'waking' => 150, 'risen' => 260, 'stands' => 300 } %>  <%# Dagon boss fight (owner: "much more health, as a boss"; BE0 combat plan slice 5: 300 or more on the strongest tier for a 60-75 s fight with good play once the phases land). Old 45 (starts 30) / 80 / 140 / 160, now about x1.875 on every tier. Measured live under the current engine (tmp/handover/eh/proofs/dagon-hp): mashing F once punches land does about 20 HP/s to Dagon (jab 10, jab 10, cross 25; its swings are cancelled), so the strongest tier is about 15 s of landing punches until the phases, guarded style and poise arrive. %>
+<% fb_dagon_hp = { 'dim' => 85, 'dim_start' => 55, 'waking' => 168, 'risen' => 295, 'stands' => 320 } %>  <%# Dagon boss fight (owner: "much more health, as a boss"; BE0 combat plan slice 5: 300 or more on the strongest tier for a 60-75 s fight with good play once the phases land). Old 45 (starts 30) / 80 / 140 / 160, now about x1.875 on every tier. Measured live under the current engine (tmp/handover/eh/proofs/dagon-hp): mashing F once punches land does about 20 HP/s to Dagon (jab 10, jab 10, cross 25; its swings are cancelled), so the strongest tier is about 15 s of landing punches until the phases, guarded style and poise arrive. %>
 <% fb_stands_hp = fb_dagon_hp['stands'] %>        <%# maxHP of the strongest Dreamer tier (was 160, 200 before live run 2; now 300) %>
-<% fb_stands_damage = 6 %>      <%# its attackDamage (12 before live run 2, then 8; 6 is every waking tier's melee since Part 5 run 1) %>
+<% fb_stands_damage = 4 %>      <%# its attackDamage (12 before live run 2, then 8, then 6; 4 from the D-T1/D-T2 live tuning, 11 Dec: with the 15-damage rings it is the ring that kills a masher, so the melee came down to give a reader room; phase 3 adds p3_damage_bump) %>
 <% fb_stands_rings = 1 %>       <%# rings per wave of that tier (was 2); 1 means one ward blocks the whole wave %>
+<%# Combat slice 7 (Dagon): phases, the boss bar, kept damage and the phase add. Every number is a first guess for the lodge tide sim and the live gates (plan
+    SLICE_DAGON_PLAN 2.5); tune in the plan's order (stands phase 2 guardReactivity, guardBreakAt, phase 3 ring damage, the phase 3 attackDamage bump, fb_add_damage),
+    never rings, never a ring cooldownMs under 6000 (the engine's floor). Live tuning 11 Dec (D-T1/D-T2, BE0 call): HP did move (waking 150 -> 168, risen 260 -> 295, stands 300 -> 320) and so did stands break_at 60 -> 160, new p1_reactivity 0.4 (0.55 from the later 11 Dec D2 mash tune; was a literal 0), ring cooldown 7000 -> 6000, p3_damage_bump 2 -> 1; ring damage is clamped to 15 by the engine (AREA_ATTACK_LIMITS), so it is not a lever. `at` is the HP fraction a phase starts at; the bases are guarded (dim stays a brawler). %>
+<% fb_dagon_phase = {
+     'waking' => { 'break_at' => 50, 'p2_at' => 0.5,  'p2_reactivity' => 0.7, 'p2_ring_cd' => 7000 },
+     'risen'  => { 'break_at' => 80, 'p2_at' => 0.66, 'p2_reactivity' => 0.7, 'p3_at' => 0.33, 'p3_windup_scale' => 0.8,  'p3_recovery_ms' => 1400, 'p3_ring_cd' => 6000 },
+     'stands' => { 'break_at' => 160, 'p1_reactivity' => 0.55, 'p2_at' => 0.66, 'p2_reactivity' => 0.8, 'p3_at' => 0.33, 'p3_windup_scale' => 0.75, 'p3_recovery_ms' => 1400, 'p3_ring_cd' => 6000, 'p3_damage_bump' => 1, 'p3_tint' => '#7fd03a' }
+   } %>
+<% fb_ring_damage = { 'waking' => 12, 'risen' => 12, 'stands' => 15 } %>   <%# each tier's base ring damage; the story entry's patch is round(x 0.6) %>
+<% fb_ring_cooldown = { 'waking' => 9000, 'risen' => 7000, 'stands' => 6000 } %>   <%# each tier's base ring cooldownMs (phase 1); the story entry is this + 2000 %>
+<% fb_story_ring = lambda { |t| %Q({ "damage": #{(fb_ring_damage[t] * 0.6).round}, "cooldownMs": #{fb_ring_cooldown[t] + 2000} }) } %>   <%# story Dagon: a brawler with lighter rings, final over every phase (hostile.byDifficulty.story) %>
+<% fb_add_damage = fb_deep_damage %>   <%# attackDamage of the stands tier's phase add (ded_l_dagon_add, a slugger like the deep ones); first guess 7, tune to 5 last %>
+<% fb_add_cooldown = 4500 %>   <%# attackCooldown (ms) of the phase add only (the deep ones keep fb_deep_cooldown 3500). Tide sim burst: Dagon at phase 3 (8 a swing, 2838 ms) plus the add came to 4.82 HP/s at 3500, over the 4.5 ceiling; the plan says raise the add's cooldown first, and 4500 gives 4.38 %>
+<% fb_doormen_hp = 40 %>        <%# maxHP of the two doormen only (the robed figures stay 30). Combat slice 7 section 5: the glancing-hits slice's live pair gate (G1) missed at 30 (R 0.896 against 0.9, D 1.0 against 1.5). Sim at 35: cycle-sim crowd pair R 1.19, D 2.59 (30: 1.32, 2.27; 40: 1.34, 2.93); lodge tide sim, doormen stage cost 21.8 (40: 25.8), every invariant held at both. 35 was the smaller of 35 and 40 that held in the sim, but live (Dagon gates, 11 Dec) 35 gave D 1.3 against the 1.5 needed, so BE0 set 40, which passed in the sim (D 2.93) %>
 <% fb_ring_windup_ms = 2000 %>  <%# every tier's ring wind-up (was 1500): room for a slower reader to step out (an agent polls about once a second) %>
 <% fb_dreamer_aggro = 96 %>     <%# px (3 tiles, one tile outside the ring's radius) at which every Dreamer tier wakes, so the ring can be seen coming from outside it (was the engine's 160) %>
 <% fb_ring_radius = 2 %>        <%# tiles: every Dreamer tier's ring (was 3, which met both corner walls of the Dreamer's corner); 2 tiles is about 0.43 s of walking to leave, inside the wind-up %>
 <% fb_sea_hold = true %>        <%# true (L7 follow-ups S2): the doormen stand at the stair foot, in the south-west corner, 4 or more tiles from the tide gate and the Dreamer's fight, so a player who comes in by the sea door never wakes them (the stair foot is the only place their 3.5-tile wake reaches). false: the old posts, mid-floor, which the gate and the circle fight were within 3 tiles of %>
 <% fb_free_ward = false %>      <%# true: the ward is up on entering the undercroft in the rite tier, whatever Hargreaves's favour did %>
-<% fb_regen = { 'delayMs' => 5000, 'tickMs' => 1000, 'hpPerTick' => 2, 'capFraction' => 0.8 } %> <%# out-of-combat regen (engine default: 10 s delay, 1 HP per 2 s, to 50 %); nil keeps the engine default %>
+<% fb_regen = { 'delayMs' => 6000, 'tickMs' => 1000, 'hpPerTick' => 1, 'capFraction' => 0.6 } %> <%# out-of-combat regen (engine default: 10 s delay, 1 HP per 2 s, to 50 %); was delayMs 5000, hpPerTick 2, capFraction 0.8 until combat slice 6, which trims it so chip damage counts (still kinder than the engine default); nil keeps the engine default %>
 <%# The cult penalty (CULT_PENALTY_PLAN final, 24435d3fe; owner answers 3 Dec: route a, lost scoring a, right-name tide a, fed threshold a).
     M = deduction_wrong_calls + deduction_missed + eh_end_a + eh_end_b (a cultist's favour). At M >= cp_fed_at the rite is complete when the player goes
     below: onClose sets lodge_fed (server-written), no crowd and no tier is revealed, and t_lodge_fed_scene raises the non-hostile fifth stage at
@@ -106,7 +127,7 @@
   fedcond = lambda { |cond| (c = fedgate.call(cond)) ? %Q(, "condition": "#{c}") : '' }
 %>
 {
-  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion. Look around, talk to people, and find out who serves Father Dagon. Then go below and send him back to the deep.\n\nThe key on your board shows the circle's three signs:\nSworn: Carries the Drowned Star sigil.\nScribe: Posts as DeepOne, and holds a leaf of the Codex, or a copy of one.\nTidemarked: Has a wave tattoo, and was at the vestry door when the tide bell rang (21:13).\nA member belongs to the circle only when their row shows a whole line of the key.\n\nStakes: Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in even faster. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Vouch for one of the circle, or do one of them a favour, and they will be stronger below. Get every call wrong and you may not stop Dagon. Watch the tide.",
+  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion. Look around, talk to people, and find out who serves Father Dagon. Then go below and send him back to the deep.\n\nThe key on your board shows the circle's three signs:\nSworn: Carries the Drowned Star sigil.\nScribe: Posts as DeepOne, and holds a leaf of the Codex (or a copy of one) or has borrowed from the restricted shelf.\nTidemarked: Has a wave tattoo or holds the Tidemark degree, and was at the vestry door when the tide bell rang (21:13).\nA member belongs to the circle only when their row shows a whole line of the key.\n\nStakes: Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in even faster. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Vouch for one of the circle, or do one of them a favour, and they will be stronger below. Get every call wrong and you may not stop Dagon. Watch the tide.",
   "ttsNarrateUnvoicedStories": true,
   "narrator": {
     "id": "narrator",
@@ -155,7 +176,8 @@
         "lodge_oduya_briefcase",
         "lodge_wrona_duffel",
         "lodge_quayle_handbag",
-        "lodge_hargreaves_tote"
+        "lodge_hargreaves_tote",
+        "lodge_library_drawer"
       ],
       "observations": "A slim set of picks, tucked into your cuff."
     },
@@ -682,6 +704,15 @@
               "needsTag": "lodge_signing",
               "observations": "Another bookplate with Mei Lin Hargreaves's name on it. It goes on the signing table, for good. Put it down well inside the library, near her, never in a doorway."
             }
+          ],
+          "eventMappings": [
+            {
+              "_why": "MCI F3: filing a member's lost item in the lost property box thanks the player, and the filing thaws her (t_lodge_file_steward_*). Text only, no state.",
+              "eventPattern": "item_dropped:*",
+              "condition": "data.into === 'lodge_lost_property' && data.itemId.includes('lodge_lv_')",
+              "cooldown": 0,
+              "bark": "Someone will be glad of that. I'll see it gets back."
+            }
           ]
         }
       ],
@@ -695,7 +726,9 @@
             "x": 4,
             "y": 6.66
           },
-          "observations": "The lodge's guest terminal, signed out.",
+          "observations": "The lodge's guest terminal, signed out. Members' mail can be read here once you have a way in. It may show how they post online, or what they have with them.",
+          "routeFacts": ["lodge_menon_online", "lodge_oduya_have_1", "lodge_forum_host", "lodge_oduya_trade"],
+          "routeKeepsText": true,
           "minigameData": {
             "accountIds": [
               "lodge_guest",
@@ -715,7 +748,8 @@
             "y": 6.8
           },
           "sprite": "pc4",
-          "observations": "A PC that signs in to the Society's members' portal. A member's own name and password open their profile.",
+          "observations": "A PC that signs in to the Society's members' portal. A member's own name and password open their profile. A profile there shows how that member appears online.",
+          "routeFacts": ["lodge_quayle_online", "lodge_menon_online", "lodge_oduya_online", "lodge_wrona_online", "lodge_hargreaves_online"],
           "locked": true,
           "lockType": "login",
           "access": {
@@ -778,17 +812,20 @@
             "x": 7.1,
             "y": 0.8
           },
-          "observations": "The lodge notice board.",
+          "observations": "The lodge notice board. The photos pinned here may show what members have with them.",
+          "routeFacts": ["lodge_quayle_have_1", "lodge_wrona_have_1"],
+          "routeKeepsText": true,
           "triggerOnInteract": [
             {"type": "set_global", "key": "lodge_alarm_firm_seen", "value": true},
             {"type": "grant_fact", "fact": "lodge_wrona_have_1"},
-            {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\n\nPinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm."}
+            {"type": "grant_fact", "fact": "lodge_quayle_have_1"},
+            {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\n\nPinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm.\n\nPinned below it: the Tidemark Chapter spring supper, Prof. Quayle raising a glass, her cuff slipped back from a wave tattooed on her wrist."}
           ],
           "sprite": "notice_board1",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\n\nPinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm."
+          "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\n\nPinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm.\n\nPinned below it: the Tidemark Chapter spring supper, Prof. Quayle raising a glass, her cuff slipped back from a wave tattooed on her wrist."
         },
         {
           "type": "notes",
@@ -1170,19 +1207,13 @@
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
               "condition": "data.lockable.scenarioData.id === 'lodge_menon_bag'",
-              "setGlobal": {
-                "ded_l_menon_wary": true
-              },
               "onceOnly": false,
               "cooldown": 250
             },
             {
               "eventPattern": "npc_caught_at_post:ded_l_menon",
               "cooldown": 30000,
-              "bark": "Hey! You're hovering by my bag. Hands where I can see them.",
-              "setGlobal": {
-                "ded_l_menon_wary": true
-              }
+              "bark": "Hey! You're hovering by my bag. Hands where I can see them."
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_menon_1",
@@ -1227,6 +1258,13 @@
                 "host": "Desk keyboard",
                 "note": "Recorded by a keylogger clipped behind the keyboard, when the screen was unlocked."
               }
+            },
+            {
+              "_comment": "MCI G m: the machine catch (item_unlocked, owner not away) was silent; the owner now says so, like the phone bark. Appended last so mapping indices stay stable.",
+              "eventPattern": "item_unlocked",
+              "condition": "data.itemId === \"lodge_av_laptop\" && !globalVars.lodge_away_ded_l_menon",
+              "cooldown": 30000,
+              "bark": "Hey, that's my laptop. Leave it alone."
             }
           ]
         }
@@ -1343,7 +1381,8 @@
             "x": 3.56,
             "y": 3.96
           },
-          "observations": "The AV laptop on Menon's desk.",
+          "observations": "The AV laptop on Menon's desk. Its recordings or logs may show where people were, or what they have with them.",
+          "routeFacts": ["lodge_menon_where", "lodge_menon_have_1"],
           "sprite": "laptop1",
           "locked": true,
           "lockType": "password",
@@ -1413,7 +1452,9 @@
             "x": 7.2,
             "y": 4.1
           },
-          "observations": "A laptop bag under the AV desk.",
+          "observations": "A laptop bag under the AV desk. What he keeps in it may show what he has with him, or what another member has.",
+          "routeFacts": ["lodge_quayle_have_2", "lodge_menon_have_1"],
+          "routeKeepsText": true,
           "sprite": "bag3",
           "locked": true,
           "lockType": "key",
@@ -1457,6 +1498,14 @@
               "takeable": true,
               "readable": true,
               "text": "A sandwich in foil."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_47",
+              "name": "Website proof",
+              "takeable": true,
+              "readable": true,
+              "text": "Menon's working file for the chapter website, the officers' page. Chair: Prof. H. Quayle, photographed with the chapter ring, a star sinking under three wavy lines. His note in the margin: take the ring out of the photo before publishing."
             }
           ]
         }
@@ -1656,9 +1705,6 @@
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
               "condition": "data.lockable.scenarioData.id === 'lodge_oduya_briefcase'",
-              "setGlobal": {
-                "ded_l_oduya_wary": true
-              },
               "onceOnly": false,
               "cooldown": 250
             },
@@ -1667,18 +1713,12 @@
               "eventPattern": "object_interacted",
               "condition": "data.objectName === \"Oduya's phone\" && !globalVars.lodge_away_ded_l_oduya",
               "cooldown": 30000,
-              "bark": "That's my phone. Please leave it be.",
-              "setGlobal": {
-                "ded_l_oduya_wary": true
-              }
+              "bark": "That's my phone. Please leave it be."
             },
             {
               "eventPattern": "npc_caught_at_post:ded_l_oduya",
               "cooldown": 30000,
-              "bark": "My stool, my briefcase. Step away, please.",
-              "setGlobal": {
-                "ded_l_oduya_wary": true
-              }
+              "bark": "My stool, my briefcase. Step away, please."
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_oduya_1",
@@ -1782,19 +1822,13 @@
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
               "condition": "data.lockable.scenarioData.id === 'lodge_wrona_duffel'",
-              "setGlobal": {
-                "ded_l_wrona_wary": true
-              },
               "onceOnly": false,
               "cooldown": 250
             },
             {
               "eventPattern": "npc_caught_at_post:ded_l_wrona",
               "cooldown": 30000,
-              "bark": "You are standing by my bag. Pilots notice these things.",
-              "setGlobal": {
-                "ded_l_wrona_wary": true
-              }
+              "bark": "You are standing by my bag. Pilots notice these things."
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_wrona_1",
@@ -1919,7 +1953,8 @@
             "x": 2.19,
             "y": 6.19
           },
-          "observations": "A briefcase on a bar stool.",
+          "observations": "A briefcase on a bar stool. What she keeps in it may show what she has with her, or how another member appears online.",
+          "routeFacts": ["lodge_oduya_have_1", "lodge_hargreaves_online"],
           "sprite": "briefcase3",
           "locked": true,
           "lockType": "key",
@@ -1955,6 +1990,14 @@
               "takeable": true,
               "readable": true,
               "text": "A single brittle leaf of handwriting, much stained: a leaf of the Codex, with a dealer's pencil number in the corner."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_40",
+              "name": "Forum printout",
+              "takeable": true,
+              "readable": true,
+              "text": "A printed forum thread, 'Reading list for new members'. Three replies, every one signed 'Mei Lin Hargreaves', her real name. One of them says Oduya Books has a copy of the book."
             }
           ]
         },
@@ -1967,7 +2010,8 @@
             "x": 3.25,
             "y": 6.63
           },
-          "observations": "A phone on charge on the shelf beside her stool.",
+          "observations": "A phone on charge on the shelf beside her stool. Its photos and messages may show where she was, or what she has with her.",
+          "routeFacts": ["lodge_oduya_where", "lodge_oduya_have_1"],
           "sprite": "phone2",
           "locked": true,
           "lockType": "pin",
@@ -2001,7 +2045,8 @@
             "x": 7.62,
             "y": 6.25
           },
-          "observations": "A duffel beside a bar stool.",
+          "observations": "A duffel beside a bar stool. What he keeps in it may show what he has with him, or where he has been.",
+          "routeFacts": ["lodge_wrona_where", "lodge_wrona_have_2"],
           "sprite": "bag7",
           "locked": true,
           "lockType": "key",
@@ -2029,6 +2074,14 @@
               "takeable": true,
               "readable": true,
               "text": "A spare steel hip flask, T.W. scratched on the cap, empty."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_41",
+              "name": "Bar receipt",
+              "takeable": true,
+              "readable": true,
+              "text": "A bar receipt: one pint of bitter, paid by T. Wrona, 21:14. Table: terrace."
             }
           ]
         },
@@ -2108,6 +2161,8 @@
         {
           "type": "notes",
           "id": "lodge_item_12",
+          "observations": "Left out on the bench.",
+          "routeFacts": ["lodge_wrona_have_2"],
           "name": "Flask",
           "takeable": true,
           "readable": true,
@@ -2219,19 +2274,13 @@
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
               "condition": "data.lockable.scenarioData.id === 'lodge_quayle_handbag'",
-              "setGlobal": {
-                "ded_l_quayle_wary": true
-              },
               "onceOnly": false,
               "cooldown": 250
             },
             {
               "eventPattern": "npc_caught_at_post:ded_l_quayle",
               "cooldown": 30000,
-              "bark": "I'll thank you to keep away from my handbag.",
-              "setGlobal": {
-                "ded_l_quayle_wary": true
-              }
+              "bark": "I'll thank you to keep away from my handbag."
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_quayle_1",
@@ -2339,9 +2388,6 @@
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
               "condition": "data.lockable.scenarioData.id === 'lodge_hargreaves_tote'",
-              "setGlobal": {
-                "ded_l_hargreaves_wary": true
-              },
               "onceOnly": false,
               "cooldown": 250
             },
@@ -2350,18 +2396,12 @@
               "eventPattern": "object_interacted",
               "condition": "data.objectName === \"Hargreaves's phone\" && !globalVars.lodge_away_ded_l_hargreaves",
               "cooldown": 30000,
-              "bark": "Um, that's my phone. Could you not?",
-              "setGlobal": {
-                "ded_l_hargreaves_wary": true
-              }
+              "bark": "Um, that's my phone. Could you not?"
             },
             {
               "eventPattern": "npc_caught_at_post:ded_l_hargreaves",
               "cooldown": 30000,
-              "bark": "Um, that's my tote you're next to. Could you not?",
-              "setGlobal": {
-                "ded_l_hargreaves_wary": true
-              }
+              "bark": "Um, that's my tote you're next to. Could you not?"
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_hargreaves_1",
@@ -2406,7 +2446,9 @@
             "x": 5.2,
             "y": 2.2
           },
-          "observations": "The library's catalogue terminal. Tidings is where members post their special dates.",
+          "observations": "The library's catalogue terminal. Tidings is where members post their special dates. It reaches the forum, where members post as themselves or under a handle.",
+          "routeFacts": ["lodge_quayle_online", "lodge_oduya_online", "lodge_wrona_online", "lodge_hargreaves_online", "lodge_oduya_date", "lodge_hargreaves_date"],
+          "routeKeepsText": true,
           "minigameData": {}
         },
         {
@@ -2418,7 +2460,8 @@
             "x": 2.8,
             "y": 5.2
           },
-          "observations": "A handbag beside the armchair.",
+          "observations": "A handbag beside the armchair. What she keeps in it may show what she has with her.",
+          "routeFacts": ["lodge_quayle_have_2", "lodge_quayle_have_3"],
           "sprite": "bag5",
           "locked": true,
           "lockType": "key",
@@ -2446,6 +2489,14 @@
               "takeable": true,
               "readable": true,
               "text": "A heavy ring. A star is cut into the bezel, sinking under three wavy lines."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_39",
+              "name": "Chapter summons",
+              "takeable": true,
+              "readable": true,
+              "text": "TIDEMARK CHAPTER. To Prof. H. Quayle, Tidemark degree: you are summoned to the chapter meeting after Members' Night."
             }
           ]
         },
@@ -2458,7 +2509,8 @@
             "x": 6.94,
             "y": 6.44
           },
-          "observations": "A canvas tote beside the desk.",
+          "observations": "A canvas tote beside the desk. What she keeps in it may show what she has with her, or what another member has.",
+          "routeFacts": ["lodge_hargreaves_have_1", "lodge_oduya_have_2", "lodge_hargreaves_have_2"],
           "sprite": "bag11",
           "locked": true,
           "lockType": "key",
@@ -2494,6 +2546,14 @@
               "takeable": true,
               "readable": true,
               "text": "A photocopy of a leaf of the Codex, the margins marked in highlighter."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_38",
+              "name": "Loan slip",
+              "takeable": true,
+              "readable": true,
+              "text": "RESTRICTED SHELF, LOAN SLIP. Item: Codex, reference leaves. Borrower: M. L. Hargreaves. Returned 11 Nov. Issued next to: D. Oduya, 12 Nov, leaf 213."
             }
           ]
         },
@@ -2506,7 +2566,8 @@
             "x": 5.94,
             "y": 6.44
           },
-          "observations": "A phone on charge on her desk.",
+          "observations": "A phone on charge on her desk. Its photos and messages may show who was where, or what she has with her.",
+          "routeFacts": ["lodge_quayle_where", "lodge_hargreaves_where", "lodge_hargreaves_have_1"],
           "sprite": "phone3",
           "locked": true,
           "lockType": "pin",
@@ -2519,7 +2580,15 @@
               "name": "Photo",
               "takeable": true,
               "readable": true,
-              "text": "\"creepy door!!\" A dark door with a brass plate, stamped 21:14."
+              "text": "\"creepy door!!\" A dark door with a brass plate, stamped 21:13."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_46",
+              "name": "Photo, zoomed",
+              "takeable": true,
+              "readable": true,
+              "text": "Photo info, zoomed: her one shot of the door, stamped 21:13. In the glass of the framed notice beside it, reflected clearly enough to know her: Prof. Quayle, with her hand on the vestry door's reader. Hargreaves has said nothing about seeing anyone there."
             },
             {
               "type": "notes",
@@ -2555,6 +2624,39 @@
           }
         },
         {
+          "type": "suitcase",
+          "id": "lodge_library_drawer",
+          "name": "Library cabinet",
+          "takeable": false,
+          "position": {
+            "x": 6.6,
+            "y": 8.5
+          },
+          "observations": "A locked pedestal cabinet beside the library desk, where the restricted shelf's loan register is kept. The register shows who borrowed what, and when.",
+          "routeFacts": ["lodge_oduya_have_2", "lodge_hargreaves_have_2"],
+          "sprite": "lodge_gb_pedestal1",
+          "locked": true,
+          "lockType": "key",
+          "requires": "lodge_library_drawer_lock",
+          "keyPins": [
+            40,
+            55,
+            30,
+            50
+          ],
+          "difficulty": "easy",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "lodge_item_37",
+              "name": "Loan register",
+              "takeable": true,
+              "readable": true,
+              "text": "RESTRICTED SHELF, LOAN REGISTER. Codex reference leaves: 3 Oct, M. L. Hargreaves, for her thesis, returned. 12 Nov, D. Oduya, leaf 213 for a valuation, extended. Nothing else has left the shelf this term."
+            }
+          ]
+        },
+        {
           "type": "notes",
           "id": "lodge_item_35",
           "name": "Printout",
@@ -2567,6 +2669,7 @@
           },
           "text": "FORUM MODERATION LOG, printed from the admin page. Administrator: R. Menon.\n\n21:02 pinned by DeepOne (administrator login): Members' Night thread.\n21:30 posted by DeepOne from DELPHINE-PHONE: antiquarian stock, first editions and leaves.",
           "observations": "A page on the copier tray.",
+          "routeFacts": ["lodge_menon_online", "lodge_oduya_online"],
           "outputOf": "lodge_copier",
           "revealOnGlobal": "lodge_printout_shown"
         }
@@ -2655,10 +2758,7 @@
             {
               "eventPattern": "npc_caught_at_post:ded_l_secretary",
               "cooldown": 30000,
-              "bark": "Excuse me. That's my desk.",
-              "setGlobal": {
-                "ded_l_secretary_wary": true
-              }
+              "bark": "Excuse me. That's my desk."
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_siobhan_1",
@@ -2688,6 +2788,13 @@
                 "host": "Desk keyboard",
                 "note": "Recorded by a keylogger clipped behind the keyboard, when the screen was unlocked."
               }
+            },
+            {
+              "_comment": "MCI G m: the machine catch (item_unlocked, owner not away) was silent; the owner now says so, like the phone bark. Appended last so mapping indices stay stable.",
+              "eventPattern": "item_unlocked",
+              "condition": "data.itemId === \"lodge_siobhan_pc\" && !globalVars.lodge_away_ded_l_secretary",
+              "cooldown": 30000,
+              "bark": "Excuse me. That's my PC."
             }
           ]
         }
@@ -2719,7 +2826,9 @@
             "x": 3.2,
             "y": 2.06
           },
-          "observations": "Siobhan's PC, holding the membership roll.",
+          "observations": "Siobhan's PC, holding the membership roll. Members' files on it may show how they appear online, or what they have with them.",
+          "routeFacts": ["lodge_quayle_online", "lodge_wrona_online", "lodge_hargreaves_online", "lodge_quayle_have_3", "oduya_address"],
+          "routeKeepsText": true,
           "locked": true,
           "lockType": "password",
           "requires": "harbourlight",
@@ -2731,6 +2840,46 @@
               "takeable": true,
               "readable": true,
               "text": "Membership roll. Quayle, H.: online as Prof. H. Quayle; private address on file. Menon, R.: online, handle not listed; private address on file. Oduya, D.: online, handle not listed; private address on file. Wrona, T.: online none; private address on file. Hargreaves, M. L.: online as Mei Lin Hargreaves; private address on file."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_36",
+              "name": "Member file: Quayle",
+              "takeable": true,
+              "readable": true,
+              "text": "MEMBER FILE. Quayle, Harriet (Prof.). Joined 1987. Standing: Chair. Degrees: Tidemark degree, conferred at the vestry, 2016. Sponsor: the late A. Penrose. Subscription paid to date."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_42",
+              "name": "Member file: Menon",
+              "takeable": true,
+              "readable": true,
+              "text": "MEMBER FILE. Menon, Ravi. Joined 2016. Standing: Volunteer webmaster. Degrees: none conferred. Sponsor: none recorded. Subscription paid to date (waived)."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_43",
+              "name": "Member file: Oduya",
+              "takeable": true,
+              "readable": true,
+              "text": "MEMBER FILE. Oduya, Delphine. Joined 2012. Standing: Member. Degrees: none conferred. Sponsor: none recorded. Subscription paid to March."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_44",
+              "name": "Member file: Wrona",
+              "takeable": true,
+              "readable": true,
+              "text": "MEMBER FILE. Wrona, Tomasz. Joined 1998. Standing: Member. Degrees: none conferred. Sponsor: none recorded. Subscription paid to June."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_45",
+              "name": "Member file: Hargreaves",
+              "takeable": true,
+              "readable": true,
+              "text": "MEMBER FILE. Hargreaves, Mei Lin. Joined this spring. Standing: New member. Degrees: none conferred. Sponsor: none recorded. Subscription paid to March."
             }
           ]
         },
@@ -2814,7 +2963,8 @@
           "sprite": "m09_door_controller1",
           "takeable": false,
           "position": "as-type:m09_door_controller",
-          "observations": "The door controller's log panel. Readers: hall, terrace and vestry take members' cards; the sea steps have no cards enrolled.",
+          "observations": "The door controller's log panel. Readers: hall, terrace and vestry take members' cards; the sea steps have no cards enrolled. It logs which cards opened which doors, and when.",
+          "routeFacts": ["lodge_quayle_where", "lodge_menon_where", "lodge_oduya_where", "lodge_wrona_where"],
           "minigameData": {
             "logSource": "door_controller",
             "anomaly": {"rowId": "s7"},
@@ -2894,6 +3044,11 @@
           "readDisplay": "gameDisplay",
           "addToNotes": false,
           "text": "Odd gloves, a child's mitten, three umbrellas nobody wants. The ticket book stops in 1987.",
+          "receptacle": {
+            "label": "the lost property box",
+            "radius": 1,
+            "accepts": ["lodge_av_kit", "lodge_chair_papers", "lodge_collection", "lodge_sign_in", "lodge_signing", "lodge_tide_papers"]
+          },
           "sprite": "lodge_lost_property1"
         },
         {
@@ -3018,7 +3173,8 @@
           "name": "Vestry reader log",
           "takeable": false,
           "position": "as-type:pc",
-          "observations": "The vestry reader's log panel.",
+          "observations": "The vestry reader's log panel. It logs which prints opened the vestry door, and when.",
+          "routeFacts": ["lodge_quayle_where"],
           "sprite": "lodge_log_terminal1",
           "minigameData": {
             "logSource": "vestry_reader",
@@ -3067,7 +3223,8 @@
           "name": "Robing chest",
           "takeable": false,
           "position": "as-type:lodge_robing_chest",
-          "observations": "A chest of officers' robes.",
+          "observations": "A chest of officers' robes. What officers keep with their robes may show what they have with them.",
+          "routeFacts": ["lodge_quayle_have_2"],
           "sprite": "lodge_robing_chest1",
           "locked": false,
           "contents": [
@@ -3240,7 +3397,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
           "globalVarOnKO": "lodge_ko_doorman_1",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 3.6, "y": 2.8, "dwellTime": 500 } ] }<% end %> }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "attackCooldown": <%= fb_crowd_cooldown %>, "fightStyle": "brawler", "maxHP": <%= fb_doormen_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 3.6, "y": 2.8, "dwellTime": 500 } ] }<% end %> }
         },
         {
           "id": "ded_l_robed_doorman_2",
@@ -3251,7 +3408,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
           "globalVarOnKO": "lodge_ko_doorman_2",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 3.1, "y": 3.6, "dwellTime": 500 } ] }<% end %> }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "attackCooldown": <%= fb_crowd_cooldown %>, "fightStyle": "brawler", "maxHP": <%= fb_doormen_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 3.1, "y": 3.6, "dwellTime": 500 } ] }<% end %> }
         },
         {
           "id": "ded_l_robed_figure_1",
@@ -3262,7 +3419,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "figure",
           "globalVarOnKO": "lodge_ko_figure_1",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "attackCooldown": <%= fb_crowd_cooldown %>, "fightStyle": "brawler", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
         {
           "id": "ded_l_robed_figure_2",
@@ -3273,7 +3430,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "figure",
           "globalVarOnKO": "lodge_ko_figure_2",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "attackCooldown": <%= fb_crowd_cooldown %>, "fightStyle": "brawler", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
         {
           "id": "ded_l_backfire_a",
@@ -3284,7 +3441,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "backfire",
           "globalVarOnKO": "lodge_ko_backfire_a",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_backfire_damage %>, "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_backfire_damage %>, "fightStyle": "guarded", "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
         {
           "id": "ded_l_backfire_b",
@@ -3295,7 +3452,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "backfire",
           "globalVarOnKO": "lodge_ko_backfire_b",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_backfire_damage %>, "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_backfire_damage %>, "fightStyle": "guarded", "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
 <% if fb_staged && fb_deep >= 1 %><% if fb_deep >= 1 %>        {
           "id": "ded_l_deep_1",
@@ -3305,7 +3462,7 @@
           "position": { "x": 8.5, "y": 3.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_deep_1",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
         },
 <% end %><% if fb_deep >= 2 %>        {
           "id": "ded_l_deep_2",
@@ -3315,7 +3472,7 @@
           "position": { "x": 11.5, "y": 3.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_deep_2",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
         },
 <% end %><% if fb_deep >= 3 %>        {
           "id": "ded_l_deep_3",
@@ -3325,7 +3482,7 @@
           "position": { "x": 14.5, "y": 3.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_deep_3",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
         },
 <% end %><% end %>        {
           "id": "ded_l_manifest_dim",
@@ -3343,7 +3500,8 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 5, "maxHP": <%= fb_dagon_hp['dim'] %>, "startHP": <%= fb_dagon_hp['dim_start'] %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %><% if solved_wave %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 5, "maxHP": <%= fb_dagon_hp['dim'] %>, "startHP": <%= fb_dagon_hp['dim_start'] %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "bossBar": "The shadow of Dagon", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it."<% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %><% if solved_wave %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "maxWaves": 1, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }<% end %>
             }
           }
@@ -3365,9 +3523,18 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": <%= fb_dagon_hp['waking'] %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
-              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 9000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
+              "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['waking']['break_at'] %>,
+              "bossBar": "Dagon", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['waking'] %>, "cooldownMs": <%= fb_ring_cooldown['waking'] %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" },
+              "phases": [
+                { "atHPFraction": <%= fb_dagon_phase['waking']['p2_at'] %>, "set": { "guardReactivity": <%= fb_dagon_phase['waking']['p2_reactivity'] %>, "areaAttack": { "cooldownMs": <%= fb_dagon_phase['waking']['p2_ring_cd'] %> } } }
+              ],
+              "byDifficulty": { "story": { "fightStyle": "brawler", "poise": 25, "areaAttack": <%= fb_story_ring.call('waking') %> } }
             }
-          }
+          },
+          "eventMappings": [
+            { "eventPattern": "npc_phase:ded_l_manifest_waking:2", "bark": "Strike my guard twice, and I strike back.", "onceOnly": true }
+          ]
         },
         {
           "id": "ded_l_manifest_risen",
@@ -3386,9 +3553,20 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": <%= fb_dagon_hp['risen'] %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
-              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 7000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
+              "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['risen']['break_at'] %>,
+              "bossBar": "Dagon of the Deep", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['risen'] %>, "cooldownMs": <%= fb_ring_cooldown['risen'] %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" },
+              "phases": [
+                { "atHPFraction": <%= fb_dagon_phase['risen']['p2_at'] %>, "set": { "guardReactivity": <%= fb_dagon_phase['risen']['p2_reactivity'] %> } },
+                { "atHPFraction": <%= fb_dagon_phase['risen']['p3_at'] %>, "set": { "windupScale": <%= fb_dagon_phase['risen']['p3_windup_scale'] %>, "recoveryMs": <%= fb_dagon_phase['risen']['p3_recovery_ms'] %>, "areaAttack": { "cooldownMs": <%= fb_dagon_phase['risen']['p3_ring_cd'] %> } } }
+              ],
+              "byDifficulty": { "story": { "fightStyle": "brawler", "poise": 25, "windupScale": 1, "areaAttack": <%= fb_story_ring.call('risen') %> } }
             }
-          }
+          },
+          "eventMappings": [
+            { "eventPattern": "npc_phase:ded_l_manifest_risen:2", "bark": "Strike my guard twice, and I strike back.", "onceOnly": true },
+            { "eventPattern": "npc_phase:ded_l_manifest_risen:3", "bark": "Faster now. Hit me when I swing.", "onceOnly": true }
+          ]
         },
         {
           "id": "ded_l_manifest_stands",
@@ -3407,9 +3585,37 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_stands_damage %>, "maxHP": <%= fb_stands_hp %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
-              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 15, "cooldownMs": 7000, "rings": <%= fb_stands_rings %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
+              "fightStyle": "guarded", "guardReactivity": <%= fb_dagon_phase['stands']['p1_reactivity'] %>, "guardBreakAt": <%= fb_dagon_phase['stands']['break_at'] %>,
+              "bossBar": "Father Dagon", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['stands'] %>, "cooldownMs": <%= fb_ring_cooldown['stands'] %>, "rings": <%= fb_stands_rings %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" },
+              "phases": [
+                { "atHPFraction": <%= fb_dagon_phase['stands']['p2_at'] %>, "set": { "guardReactivity": <%= fb_dagon_phase['stands']['p2_reactivity'] %> } },
+                { "atHPFraction": <%= fb_dagon_phase['stands']['p3_at'] %>, "set": { "tint": "<%= fb_dagon_phase['stands']['p3_tint'] %>", "windupScale": <%= fb_dagon_phase['stands']['p3_windup_scale'] %>, "recoveryMs": <%= fb_dagon_phase['stands']['p3_recovery_ms'] %>, "attackDamage": <%= fb_stands_damage + fb_dagon_phase['stands']['p3_damage_bump'] %>, "areaAttack": { "cooldownMs": <%= fb_dagon_phase['stands']['p3_ring_cd'] %> } } }
+              ],
+              "byDifficulty": { "story": { "fightStyle": "brawler", "poise": 25, "windupScale": 1, "areaAttack": <%= fb_story_ring.call('stands') %> } }
             }
-          }
+          },
+          "eventMappings": [
+            { "eventPattern": "npc_phase:ded_l_manifest_stands:2", "bark": "You wake the deep. Let it rise.", "onceOnly": true },
+            { "eventPattern": "npc_phase:ded_l_manifest_stands:3", "bark": "Faster now. Harder. I do not stop.", "onceOnly": true }
+          ]
+        },
+        <%# The phase add (combat slice 7, plan 2.8): a hidden startHostile slugger like the deep ones, revealed once by t_lodge_dagon_add at the stands tier's phase 2.
+            Not one of ded_l_deep_1 to _3, so deduction neither punishes nor rewards the boss fight; its KO sets only lodge_ko_dagon_add (read by nothing). Its post is
+            6.5 tiles from dagon_post, 5.1 from the tide gate and clear of the hooks and the stair foot (the room's staging rule: 3 or more tiles from the player at reveal).
+            When Dagon falls it goes with him: its one mapping hides it on lodge_dreamer_down (the existing setVisible path), so nothing chases the player to the gate. %>
+        {
+          "id": "ded_l_dagon_add",
+          "displayName": "A deep one",
+          "npcType": "person",
+          "unlockableAvatar": false,
+          "position": { "x": 16.5, "y": 6.0 },
+          "spriteSheet": "deep_one",
+          "globalVarOnKO": "lodge_ko_dagon_add",
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_add_damage %>, "attackCooldown": <%= fb_add_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 320 } },
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:lodge_dreamer_down", "condition": "data.value === true", "cooldown": 0, "setVisible": false }
+          ]
         }<% if cp_fed %>,
         <%# The cult penalty's fifth stage (CULT_PENALTY §3, route a): not hostile, no KO global, so the tide gate stays "NOT ARMED". Shown only by
             t_lodge_fed_scene; its one mapping opens the cutscene (knot fed) when lodge_fed_speaks is set. Walk sprite is the dagon sheet; spriteTalk is still the stand-in
@@ -4028,6 +4234,13 @@ CREDITS
               "id": "t_lodge_05",
               "place": "the vestry reader's panel",
               "room": "lodge_vestry"
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_33",
+              "place": "the second photo on Hargreaves's phone",
+              "room": "lodge_library",
+              "_why": "MCI H R1 M1(c): a third whereabouts route for Quayle on a phone in the open library, outside the office and vestry gates, that no tamper fades. The same phone already carries Hargreaves's own whereabouts photo, so this adds no route kind (a phone photo) the other suspects lack"
             }
           ]
         }
@@ -4045,10 +4258,6 @@ CREDITS
             "via": "osint",
             "room": "lodge_library",
             "place": "her signed forum posts, on the catalogue PC"
-          },
-          {
-            "via": "npc",
-            "id": "ded_l_wrona"
           },
           {
             "via": "trigger",
@@ -4072,11 +4281,15 @@ CREDITS
             {
               "via": "npc",
               "id": "ded_l_quayle",
-              "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does"
+              "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
+            "closedBy": ["ded_l_quayle_cold", "ded_l_quayle_show_refused"]
             },
             {
-              "via": "npc",
-              "id": "ded_l_barman"
+              "via": "object",
+              "id": "lodge_notice_board",
+              "place": "the Tidemark Chapter supper photo on the foyer notice board",
+              "room": "lodge_foyer",
+              "_why": "MCI H R1 M1(b): a second figure in the notice-board photos, so Quayle's tattoo has a route that needs no talk and no key. No tamper fades it. The board already carries Wrona's tattoo the same way, so this adds no route kind the other suspects lack"
             }
           ]
         }
@@ -4102,6 +4315,13 @@ CREDITS
             "id": "t_lodge_10",
             "place": "the robing chest in the vestry",
             "room": "lodge_vestry"
+          },
+          {
+            "via": "trigger",
+            "id": "t_lodge_34",
+            "place": "the website proof in Menon's laptop bag",
+            "room": "lodge_hall",
+            "_why": "MCI H R1 M1(c): a third physical sigil route that no tamper fades. The handbag fades under word_out and the robing chest needs the vestry lock. A plain page proof of the chapter's officers' page, in the webmaster's bag, showing the Chair's ring. It sits in a locked bag so it is not an opening-room fact (DL8: the sigil alone makes Sworn). Oduya's codex leaf has three routes, so a third route does not single Quayle out; Quayle's physical routes are a D15 fill, not a tell"
           }
         ]
         }
@@ -4142,21 +4362,14 @@ CREDITS
             {
               "via": "npc",
               "id": "ded_l_menon",
-              "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does"
-            },
-            {
-              "via": "npc",
-              "id": "ded_l_secretary"
-            },
-            {
-              "via": "npc",
-              "id": "ded_l_hargreaves"
+              "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
+              "closedBy": ["ded_l_menon_cold", "ded_l_menon_show_refused"]
             },
             {
               "via": "mail",
               "room": "lodge_foyer",
-              "place": "Menon's mailbox, which opens after signing in as him on the members' portal PC",
-              "_why": "the mailbox is read on the foyer guest PC; DL8 infers no room for mail"
+              "place": "Menon's mailbox on the foyer guest PC, which opens once you know where he was at 21:13",
+              "_why": "the mailbox is read on the foyer guest PC, with no sign-in; it opens when lodge_menon_where is held (onEarn sets acct_lodge_menon). DL8 reaches it through the mailbox walks, not through this room"
             },
             {"via": "trigger", "id": "t_lodge_21", "place": "Ravi Menon's profile on the members' portal PC, after a raffle card is scanned", "room": "lodge_foyer"},
             {"via": "trigger", "id": "t_lodge_25", "place": "the moderation printout on the library copier", "room": "lodge_library"}
@@ -4225,15 +4438,8 @@ CREDITS
             {
               "via": "npc",
               "id": "ded_l_oduya",
-              "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does"
-            },
-            {
-              "via": "npc",
-              "id": "ded_l_secretary"
-            },
-            {
-              "via": "npc",
-              "id": "ded_l_quayle"
+              "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
+              "closedBy": ["ded_l_oduya_cold", "ded_l_oduya_show_refused"]
             },
             {
               "via": "osint",
@@ -4269,9 +4475,9 @@ CREDITS
           },
           {
             "via": "mail",
-            "room": "lodge_office",
-            "place": "Oduya's mailbox, which opens after signing in as her on the members' portal PC",
-            "_why": "the mailbox is read in the secretary's office; DL8 infers no room for mail"
+            "room": "lodge_foyer",
+            "place": "Oduya's mailbox on the foyer guest PC, which opens once you know where she was at 21:13",
+            "_why": "the mailbox is read on the foyer guest PC (lodge_guest_pc), with no sign-in; it opens when lodge_oduya_where is held (onEarn sets acct_lodge_oduya). DL8 reaches it through the mailbox walks, which honour that gate, so the room can be the true one (MCI H R1 m1)"
           }
         ]
         }
@@ -4286,14 +4492,17 @@ CREDITS
           "clue": "on_terrace",
           "routes": [
             {
-              "via": "npc",
-              "id": "ded_l_barman"
-            },
-            {
               "via": "trigger",
               "id": "t_lodge_04",
               "place": "the door controller in the secretary's office",
               "room": "lodge_office"
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_32",
+              "place": "the bar receipt in Wrona's duffel",
+              "room": "lodge_bar",
+              "_why": "slice H payoff fill (rule 1d): a second physical whereabouts route; no tamper fades it"
             }
           ]
         }
@@ -4334,7 +4543,8 @@ CREDITS
           {
             "via": "npc",
             "id": "ded_l_wrona",
-            "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does"
+            "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
+            "closedBy": ["ded_l_wrona_cold", "ded_l_wrona_show_refused"]
           },
           {
             "via": "object",
@@ -4366,10 +4576,6 @@ CREDITS
             "id": "t_lodge_12",
             "place": "the smokers' bench on the terrace",
             "room": "lodge_terrace"
-          },
-          {
-            "via": "npc",
-            "id": "ded_l_menon"
           }
         ]
         }
@@ -4383,10 +4589,6 @@ CREDITS
           "suspect": "ded_l_hargreaves",
           "clue": "at_vestry",
           "routes": [
-          {
-            "via": "npc",
-            "id": "ded_l_steward"
-          },
           {
             "via": "trigger",
             "id": "t_lodge_18",
@@ -4416,7 +4618,8 @@ CREDITS
             "place": "the membership roll on Siobhan's PC",
             "room": "lodge_office"
           },
-            {"via": "trigger", "id": "t_lodge_24", "place": "Mei Lin Hargreaves's profile on the members' portal PC, after a raffle card is scanned", "room": "lodge_foyer"}
+            {"via": "trigger", "id": "t_lodge_24", "place": "Mei Lin Hargreaves's profile on the members' portal PC, after a raffle card is scanned", "room": "lodge_foyer"},
+            {"via": "trigger", "id": "t_lodge_31", "place": "the forum printout in Oduya's briefcase", "room": "lodge_bar", "_why": "slice H payoff fill (rule 1d): her own name on the forum, read off paper; no tamper fades it"}
         ]
         }
       },
@@ -4445,13 +4648,86 @@ CREDITS
           {
             "via": "npc",
             "id": "ded_l_hargreaves",
-            "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does"
-          },
-          {
-            "via": "npc",
-            "id": "ded_l_oduya"
+            "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
+            "closedBy": ["ded_l_hargreaves_cold", "ded_l_hargreaves_show_refused"]
           }
         ]
+        }
+      },
+      "lodge_quayle_have_3": {
+        "text": "Prof. Quayle holds the Tidemark degree.",
+        "label": "Quayle: the Tidemark degree",
+        "subject": "ded_l_quayle",
+        "source": "lodge_siobhan_pc",
+        "deduction": {
+          "suspect": "ded_l_quayle",
+          "clue": "tidemark_degree",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_27",
+              "place": "Prof. Quayle's member file on Siobhan's PC",
+              "room": "lodge_office",
+              "_why": "slice D second clue (rule 1a): a record, so it needs no talk. The partner route for the tattoo half of Tidemarked, which her show-me gives."
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_30",
+              "place": "the Tidemark Chapter summons in Quayle's handbag",
+              "room": "lodge_library",
+              "_why": "slice H payoff fill (rule 1d): a second degree route outside the office gate; no tamper fades it"
+            }
+          ]
+        }
+      },
+      "lodge_oduya_have_2": {
+        "text": "Delphine Oduya has borrowed from the restricted shelf.",
+        "label": "Oduya: a restricted-shelf loan",
+        "subject": "ded_l_oduya",
+        "source": "lodge_loan_register",
+        "deduction": {
+          "suspect": "ded_l_oduya",
+          "clue": "restricted_loan",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_28",
+              "place": "the restricted-shelf loan register at the library desk",
+              "room": "lodge_library",
+              "_why": "slice D second clue (rule 1a): a record in a different object from her briefcase, phone and mailbox. Duplication kept on purpose (H R1 m6): the register and the slip in Hargreaves's tote both pay both loan cells; the register is a separate object so Oduya's Scribe call keeps a second independent set, not a payoff of its own."
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_29",
+              "place": "the loan slip in Hargreaves's tote, countersigned by Oduya",
+              "room": "lodge_library"
+            }
+          ]
+        }
+      },
+      "lodge_hargreaves_have_2": {
+        "text": "Mei Lin Hargreaves has borrowed from the restricted shelf.",
+        "label": "Hargreaves: a restricted-shelf loan",
+        "subject": "ded_l_hargreaves",
+        "source": "lodge_loan_register",
+        "deduction": {
+          "suspect": "ded_l_hargreaves",
+          "clue": "restricted_loan",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_28",
+              "place": "the restricted-shelf loan register at the library desk",
+              "room": "lodge_library",
+              "_why": "slice D second clue (rule 1a): she holds half of Scribe, which keeps the red-herring parity. Duplication kept on purpose (H R1 m6): the register and the slip in Hargreaves's tote both pay both loan cells; the register is a separate object so Oduya's Scribe call keeps a second independent set, not a payoff of its own."
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_29",
+              "place": "the loan slip in her own tote",
+              "room": "lodge_library"
+            }
+          ]
         }
       },
       "lodge_oduya_date": {
@@ -4534,61 +4810,255 @@ CREDITS
         "text": "Prof. Quayle took a ring off before the lecture and put it in her handbag.",
         "label": "Quayle: her ring",
         "subject": "ded_l_quayle",
-        "source": "ask_about"
+        "source": "ask_about",
+        "leadFor": "lodge_quayle_have_2"
       },
       "lodge_lead_quayle_reader": {
         "text": "Prof. Quayle is enrolled on the vestry reader, and the reader keeps a log of everyone it lets in.",
         "label": "Quayle: the vestry reader",
         "subject": "ded_l_quayle",
-        "source": "ask_about"
+        "source": "ask_about",
+        "leadFor": "lodge_quayle_where"
       },
       "lodge_lead_menon_keys": {
         "text": "Ravi keeps a ring of keys in his laptop bag.",
         "label": "Menon: his keys",
         "subject": "ded_l_menon",
-        "source": "ask_about"
+        "source": "ask_about",
+        "leadFor": "lodge_menon_have_1"
       },
       "lodge_lead_menon_laptop": {
         "text": "Ravi records the lectures on the AV laptop.",
         "label": "Menon: the AV laptop",
         "subject": "ded_l_menon",
-        "source": "ask_about"
+        "source": "ask_about",
+        "leadFor": "lodge_menon_where"
       },
       "lodge_lead_oduya_sleeve": {
         "text": "Delphine has an old sheet of paper in a plastic sleeve in her briefcase.",
         "label": "Oduya: her briefcase",
         "subject": "ded_l_oduya",
-        "source": "ask_about"
+        "source": "ask_about",
+        "leadFor": "lodge_oduya_have_1"
       },
       "lodge_lead_oduya_phone": {
         "text": "Delphine took photos on her phone during the lecture.",
         "label": "Oduya: her phone",
         "subject": "ded_l_oduya",
-        "source": "ask_about"
+        "source": "ask_about",
+        "leadFor": "lodge_oduya_where"
       },
       "lodge_lead_wrona_duffel": {
         "text": "Tomasz has a spare flask in his duffel.",
         "label": "Wrona: his duffel",
         "subject": "ded_l_wrona",
-        "source": "ask_about"
+        "source": "ask_about",
+        "leadFor": "lodge_wrona_have_2"
       },
       "lodge_lead_wrona_bench": {
         "text": "Tomasz keeps going out to the bench on the terrace.",
         "label": "Wrona: the terrace bench",
         "subject": "ded_l_wrona",
-        "source": "ask_about"
+        "source": "ask_about",
+        "leadFor": "lodge_wrona_where"
       },
       "lodge_lead_hargreaves_copies": {
         "text": "Mei Lin has photocopies in her tote.",
         "label": "Hargreaves: her tote",
         "subject": "ded_l_hargreaves",
-        "source": "ask_about"
+        "source": "ask_about",
+        "leadFor": "lodge_hargreaves_have_1"
       },
       "lodge_lead_hargreaves_phone": {
         "text": "Mei Lin has been taking pictures on her phone all evening.",
         "label": "Hargreaves: her phone",
         "subject": "ded_l_hargreaves",
-        "source": "ask_about"
+        "source": "ask_about",
+        "leadFor": "lodge_hargreaves_where"
+      },
+      "lodge_hs_kwame_quayle_tattoo": {
+        "text": "Kwame says Professor Quayle has a wave tattoo.",
+        "label": "Kwame says: Harriet has a wave tattoo",
+        "subject": "ded_l_quayle",
+        "source": "ded_l_barman",
+        "hearsay": {
+          "suspect": "ded_l_quayle",
+          "clue": "wave_tattoo",
+          "slot": "have",
+          "source": "ded_l_barman"
+        }
+      },
+      "lodge_hs_kwame_wrona_terrace": {
+        "text": "Kwame says Tomasz was out on the terrace when the tide bell rang.",
+        "label": "Kwame says: Tomasz was on the terrace",
+        "subject": "ded_l_wrona",
+        "source": "ded_l_barman",
+        "hearsay": {
+          "suspect": "ded_l_wrona",
+          "clue": "on_terrace",
+          "slot": "where",
+          "source": "ded_l_barman"
+        }
+      },
+      "lodge_hs_gwen_hargreaves_vestry": {
+        "text": "Gwen says Mei Lin was at the vestry door when the tide bell rang.",
+        "label": "Gwen says: Mei Lin was at the vestry",
+        "subject": "ded_l_hargreaves",
+        "source": "ded_l_steward",
+        "hearsay": {
+          "suspect": "ded_l_hargreaves",
+          "clue": "at_vestry",
+          "slot": "where",
+          "source": "ded_l_steward"
+        }
+      },
+      "lodge_hs_siobhan_menon_deepone": {
+        "text": "Siobhan says Ravi posts as DeepOne, and that she set the account up herself.",
+        "label": "Siobhan says: Ravi posts as DeepOne",
+        "subject": "ded_l_menon",
+        "source": "ded_l_secretary",
+        "hearsay": {
+          "suspect": "ded_l_menon",
+          "clue": "posts_as_deepone",
+          "slot": "online",
+          "source": "ded_l_secretary"
+        }
+      },
+      "lodge_hs_siobhan_oduya_deepone": {
+        "text": "Siobhan says Delphine posts as DeepOne.",
+        "label": "Siobhan says: Delphine posts as DeepOne",
+        "subject": "ded_l_oduya",
+        "source": "ded_l_secretary",
+        "hearsay": {
+          "suspect": "ded_l_oduya",
+          "clue": "posts_as_deepone",
+          "slot": "online",
+          "source": "ded_l_secretary"
+        }
+      },
+      "lodge_hs_quayle_oduya_own_name": {
+        "text": "Harriet says Delphine posts under her own name.",
+        "label": "Harriet says: Delphine uses her own name",
+        "debriefText": "Harriet told you Delphine posts under her own name. She doesn't: Delphine posts as DeepOne.",
+        "subject": "ded_l_oduya",
+        "source": "ded_l_quayle",
+        "hearsay": {
+          "suspect": "ded_l_oduya",
+          "clue": "own_name",
+          "slot": "online",
+          "source": "ded_l_quayle"
+        }
+      },
+      "lodge_hs_menon_wrona_flask": {
+        "text": "Ravi says Tomasz carries a hip flask.",
+        "label": "Ravi says: Tomasz has a hip flask",
+        "subject": "ded_l_wrona",
+        "source": "ded_l_menon",
+        "hearsay": {
+          "suspect": "ded_l_wrona",
+          "clue": "hip_flask",
+          "slot": "have",
+          "source": "ded_l_menon"
+        }
+      },
+      "lodge_hs_menon_wrona_vestry": {
+        "text": "Ravi says Tomasz was at the vestry door when the tide bell rang.",
+        "label": "Ravi says: Tomasz was at the vestry",
+        "debriefText": "Ravi told you Tomasz was at the vestry door when the tide bell rang. He was out on the terrace. The dark coat Ravi saw go down the vestry corridor was not Tomasz's.",
+        "subject": "ded_l_wrona",
+        "source": "ded_l_menon",
+        "hearsay": {
+          "suspect": "ded_l_wrona",
+          "clue": "at_vestry",
+          "slot": "where",
+          "source": "ded_l_menon"
+        }
+      },
+      "lodge_hs_oduya_hargreaves_codex": {
+        "text": "Delphine says Mei Lin has a copy of a leaf of the Codex.",
+        "label": "Delphine says: Mei Lin has a Codex copy",
+        "subject": "ded_l_hargreaves",
+        "source": "ded_l_oduya",
+        "hearsay": {
+          "suspect": "ded_l_hargreaves",
+          "clue": "codex_leaf",
+          "slot": "have",
+          "source": "ded_l_oduya"
+        }
+      },
+      "lodge_hs_oduya_hargreaves_deepone": {
+        "text": "Delphine says Mei Lin posts as DeepOne.",
+        "label": "Delphine says: Mei Lin posts as DeepOne",
+        "debriefText": "Delphine told you Mei Lin posts as DeepOne. She posts under her own name; Delphine was the one posting as DeepOne, on Ravi's login.",
+        "subject": "ded_l_hargreaves",
+        "source": "ded_l_oduya",
+        "hearsay": {
+          "suspect": "ded_l_hargreaves",
+          "clue": "posts_as_deepone",
+          "slot": "online",
+          "source": "ded_l_oduya"
+        }
+      },
+      "lodge_hs_wrona_quayle_own_name": {
+        "text": "Tomasz says Harriet posts under her own name.",
+        "label": "Tomasz says: Harriet uses her own name",
+        "subject": "ded_l_quayle",
+        "source": "ded_l_wrona",
+        "hearsay": {
+          "suspect": "ded_l_quayle",
+          "clue": "own_name",
+          "slot": "online",
+          "source": "ded_l_wrona"
+        }
+      },
+      "lodge_hs_hargreaves_menon_deepone": {
+        "text": "Mei Lin says Ravi posts as DeepOne.",
+        "label": "Mei Lin says: Ravi posts as DeepOne",
+        "subject": "ded_l_menon",
+        "source": "ded_l_hargreaves",
+        "hearsay": {
+          "suspect": "ded_l_menon",
+          "clue": "posts_as_deepone",
+          "slot": "online",
+          "source": "ded_l_hargreaves"
+        }
+      },
+      "lodge_hs_hargreaves_menon_codex": {
+        "text": "Mei Lin says Ravi has a copy of a leaf of the Codex.",
+        "label": "Mei Lin says: Ravi has a Codex copy",
+        "debriefText": "Mei Lin told you Ravi has a copy of a leaf of the Codex. He doesn't; Mei Lin was mistaken. What she saw at the copier was a page proof of the chapter's officers' page, not a leaf of the Codex.",
+        "subject": "ded_l_menon",
+        "source": "ded_l_hargreaves",
+        "hearsay": {
+          "suspect": "ded_l_menon",
+          "clue": "codex_leaf",
+          "slot": "have",
+          "source": "ded_l_hargreaves"
+        }
+      },
+      "lodge_hs_kwame_oduya_deepone": {
+        "text": "Kwame says Delphine posts as DeepOne.",
+        "label": "Kwame says: Delphine posts as DeepOne",
+        "subject": "ded_l_oduya",
+        "source": "ded_l_barman",
+        "hearsay": {
+          "suspect": "ded_l_oduya",
+          "clue": "posts_as_deepone",
+          "slot": "online",
+          "source": "ded_l_barman"
+        }
+      },
+      "lodge_hs_kwame_quayle_vestry": {
+        "text": "Kwame says Professor Quayle has been down the vestry corridor twice tonight.",
+        "label": "Kwame says: Harriet went down the vestry corridor",
+        "subject": "ded_l_quayle",
+        "source": "ded_l_barman",
+        "hearsay": {
+          "suspect": "ded_l_quayle",
+          "clue": "at_vestry",
+          "slot": "where",
+          "source": "ded_l_barman"
+        }
       }
     },
     "deduction": {
@@ -4698,9 +5168,25 @@ CREDITS
           "slot": "have",
           "label": "A leaf of the Codex, or a copy of one",
           "count": 2,
-          "clause": "holds a leaf of the Codex, or a copy of one",
+          "clause": "holds a leaf of the Codex (or a copy of one)",
           "icon": "leaf",
           "short": "Codex leaf"
+        },
+        "tidemark_degree": {
+          "slot": "have",
+          "label": "Holds the Tidemark degree",
+          "count": 1,
+          "clause": "holds the Tidemark degree",
+          "icon": "tidemark-degree",
+          "short": "Tidemark degree"
+        },
+        "restricted_loan": {
+          "slot": "have",
+          "label": "Borrowed from the restricted shelf",
+          "count": 2,
+          "clause": "borrowed from the restricted shelf",
+          "icon": "restricted-loan",
+          "short": "Restricted loan"
         },
         "hip_flask": {
           "slot": "have",
@@ -4732,15 +5218,18 @@ CREDITS
         {
           "id": "scribe",
           "label": "Scribe",
-          "text": "Posts as DeepOne, and holds a leaf of the Codex, or a copy of one.",
-          "parts": { "join": "all", "items": ["Posts as DeepOne", "holds a leaf of the Codex, or a copy of one"] },
+          "text": "Posts as DeepOne, and holds a leaf of the Codex (or a copy of one) or has borrowed from the restricted shelf.",
+          "parts": { "join": "all", "items": ["Posts as DeepOne", "holds a leaf of the Codex (or a copy of one) or has borrowed from the restricted shelf"] },
           "rule": {
             "all": [
               {
                 "has": "posts_as_deepone"
               },
               {
-                "has": "codex_leaf"
+                "any": [
+                  { "has": "codex_leaf" },
+                  { "has": "restricted_loan" }
+                ]
               }
             ]
           }
@@ -4748,12 +5237,15 @@ CREDITS
         {
           "id": "tidemarked",
           "label": "Tidemarked",
-          "text": "Has a wave tattoo, and was at the vestry door when the tide bell rang (21:13).",
-          "parts": { "join": "all", "items": ["Has a wave tattoo", "was at the vestry door when the tide bell rang (21:13)"] },
+          "text": "Has a wave tattoo or holds the Tidemark degree, and was at the vestry door when the tide bell rang (21:13).",
+          "parts": { "join": "all", "items": ["Has a wave tattoo or holds the Tidemark degree", "was at the vestry door when the tide bell rang (21:13)"] },
           "rule": {
             "all": [
               {
-                "has": "wave_tattoo"
+                "any": [
+                  { "has": "wave_tattoo" },
+                  { "has": "tidemark_degree" }
+                ]
               },
               {
                 "has": "at_vestry"
@@ -4817,7 +5309,8 @@ CREDITS
                 "npc": "ded_l_quayle",
                 "leave": false,
                 "global": "ded_l_quayle_named"
-              }
+              },
+              { "type": "influence", "npc": "ded_l_quayle", "set": -60, "reason": "wrong_accusation" }
             ]
           },
           "ded_l_menon": {
@@ -4835,7 +5328,8 @@ CREDITS
                 "npc": "ded_l_menon",
                 "leave": false,
                 "global": "ded_l_menon_named"
-              }
+              },
+              { "type": "influence", "npc": "ded_l_menon", "set": -60, "reason": "wrong_accusation" }
             ]
           },
           "ded_l_oduya": {
@@ -4853,7 +5347,8 @@ CREDITS
                 "npc": "ded_l_oduya",
                 "leave": false,
                 "global": "ded_l_oduya_named"
-              }
+              },
+              { "type": "influence", "npc": "ded_l_oduya", "set": -60, "reason": "wrong_accusation" }
             ]
           },
           "ded_l_wrona": {
@@ -4871,7 +5366,8 @@ CREDITS
                 "npc": "ded_l_wrona",
                 "leave": false,
                 "global": "ded_l_wrona_named"
-              }
+              },
+              { "type": "influence", "npc": "ded_l_wrona", "set": -60, "reason": "wrong_accusation" }
             ]
           },
           "ded_l_hargreaves": {
@@ -4889,7 +5385,8 @@ CREDITS
                 "npc": "ded_l_hargreaves",
                 "leave": false,
                 "global": "ded_l_hargreaves_named"
-              }
+              },
+              { "type": "influence", "npc": "ded_l_hargreaves", "set": -60, "reason": "wrong_accusation" }
             ]
           }
         },
@@ -5069,8 +5566,10 @@ CREDITS
       "tamperText": "Someone has been at the evidence. Your board shows what was lost.",
       "nudge": false,
       "countTip": true,
+      "witnesses": ["ded_l_barman"],
       "strings": {
         "keyHeading": "The circle's signs",
+        "clueAlreadyHeld": "Nothing here you don't already have.",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
         "notesHow": "Marks on your board are only notes. To name someone, tell them to their face or report them to your handler.",
         "countTip": "Full rows have no room left, so a missing sign sits in a row with room. If only one row can hold it, name that person: it's stamped Deduced.",
@@ -5081,7 +5580,7 @@ CREDITS
         "heldNone": "Not a scrap on <name>."
       },
       "debrief": {
-        "closingLine": "One sigil, one shared login, one tattoo too many. The sigil damned on its own. A handle, a tattoo or a leaf alone proved nothing.",
+        "closingLine": "One sigil, one shared login, one tattoo too many. The sigil damned on its own. A handle, a tattoo, a degree, a leaf or a library loan alone proved nothing.",
         "finishGoesOnLine": "Finish closes your case file. The way below opens; the night isn't over."
       }
     },
@@ -5488,7 +5987,7 @@ CREDITS
       }
     ]
   },
-  "combat": { "punchKnockbackPx": 24, "holdWhileConfirm": true, "respawnCheckpoint": [
+  "combat": { "punchKnockbackPx": 24, "cleaveShare": 0.2, "holdWhileConfirm": true, "respawnCheckpoint": [
     { "room": "lodge_foyer", "x": 5.0, "y": 4.8, "whenGlobal": "lodge_inside" },
     { "room": "lodge_vestry", "x": 7.6, "y": 3.0, "whenGlobal": "lodge_gone_below" }
   ] },
@@ -5572,7 +6071,8 @@ CREDITS
     "lodge_sent_clear": false,
     "lodge_deep_hold": false,
 <% (1..fb_deep).each do |i| %>    "lodge_ko_deep_<%= i %>": false,
-<% end %><% end %>    "lodge_dreamer_down": false,
+<% end %><% end %>    "lodge_ko_dagon_add": false,
+    "lodge_dreamer_down": false,
     "lodge_gate_closed": false,
     "lodge_rite_ended": false,
     "lodge_ending": false,
@@ -5597,6 +6097,9 @@ CREDITS
     "se_intel_lodge_oduya_where": false,
     "se_intel_lodge_oduya_online": false,
     "se_intel_lodge_oduya_have_1": false,
+    "se_intel_lodge_oduya_have_2": false,
+    "se_intel_lodge_quayle_have_3": false,
+    "se_intel_lodge_hargreaves_have_2": false,
     "se_intel_lodge_wrona_where": false,
     "se_intel_lodge_wrona_online": false,
     "se_intel_lodge_wrona_have_1": false,
@@ -5624,6 +6127,21 @@ CREDITS
     "se_intel_lodge_lead_wrona_bench": false,
     "se_intel_lodge_lead_hargreaves_copies": false,
     "se_intel_lodge_lead_hargreaves_phone": false,
+    "se_intel_lodge_hs_kwame_quayle_tattoo": false,
+    "se_intel_lodge_hs_kwame_wrona_terrace": false,
+    "se_intel_lodge_hs_gwen_hargreaves_vestry": false,
+    "se_intel_lodge_hs_siobhan_menon_deepone": false,
+    "se_intel_lodge_hs_siobhan_oduya_deepone": false,
+    "se_intel_lodge_hs_quayle_oduya_own_name": false,
+    "se_intel_lodge_hs_menon_wrona_flask": false,
+    "se_intel_lodge_hs_menon_wrona_vestry": false,
+    "se_intel_lodge_hs_oduya_hargreaves_codex": false,
+    "se_intel_lodge_hs_oduya_hargreaves_deepone": false,
+    "se_intel_lodge_hs_wrona_quayle_own_name": false,
+    "se_intel_lodge_hs_hargreaves_menon_deepone": false,
+    "se_intel_lodge_hs_hargreaves_menon_codex": false,
+    "se_intel_lodge_hs_kwame_oduya_deepone": false,
+    "se_intel_lodge_hs_kwame_quayle_vestry": false,
     "ded_l_quayle_heard": false,
     "ded_l_menon_heard": false,
     "ded_l_oduya_heard": false,
@@ -5636,7 +6154,7 @@ CREDITS
     "ded_l_quayle_burned": false,
     "ded_l_quayle_recovered": false,
     "ded_l_quayle_cascade_heard": false,
-    "ded_l_quayle_lure": false,
+    "ded_l_quayle_lure": "",
     "ded_l_quayle_caught_n": 0,
     "ded_l_quayle_caught_at": 0,
     "ded_l_quayle_show_refused": false,
@@ -5647,7 +6165,7 @@ CREDITS
     "ded_l_menon_burned": false,
     "ded_l_menon_recovered": false,
     "ded_l_menon_cascade_heard": false,
-    "ded_l_menon_lure": false,
+    "ded_l_menon_lure": "",
     "ded_l_menon_caught_n": 0,
     "ded_l_menon_caught_at": 0,
     "ded_l_menon_show_refused": false,
@@ -5658,7 +6176,7 @@ CREDITS
     "ded_l_oduya_burned": false,
     "ded_l_oduya_recovered": false,
     "ded_l_oduya_cascade_heard": false,
-    "ded_l_oduya_lure": false,
+    "ded_l_oduya_lure": "",
     "ded_l_oduya_caught_n": 0,
     "ded_l_oduya_caught_at": 0,
     "ded_l_oduya_show_refused": false,
@@ -5669,7 +6187,7 @@ CREDITS
     "ded_l_wrona_burned": false,
     "ded_l_wrona_recovered": false,
     "ded_l_wrona_cascade_heard": false,
-    "ded_l_wrona_lure": false,
+    "ded_l_wrona_lure": "",
     "ded_l_wrona_caught_n": 0,
     "ded_l_wrona_caught_at": 0,
     "ded_l_wrona_show_refused": false,
@@ -5680,7 +6198,7 @@ CREDITS
     "ded_l_hargreaves_burned": false,
     "ded_l_hargreaves_recovered": false,
     "ded_l_hargreaves_cascade_heard": false,
-    "ded_l_hargreaves_lure": false,
+    "ded_l_hargreaves_lure": "",
     "ded_l_hargreaves_caught_n": 0,
     "ded_l_hargreaves_caught_at": 0,
     "ded_l_hargreaves_show_refused": false,
@@ -5700,7 +6218,7 @@ CREDITS
     "ded_l_secretary_burned": false,
     "ded_l_secretary_recovered": false,
     "ded_l_secretary_cascade_heard": false,
-    "ded_l_secretary_lure": false,
+    "ded_l_secretary_lure": "",
     "ded_l_secretary_caught_n": 0,
     "ded_l_secretary_caught_at": 0,
     "ded_l_secretary_menon_refused": false,
@@ -5708,6 +6226,19 @@ CREDITS
     <% ask_values.each do |k, v| %>
     "<%= k %>": <%= v %>,
     <% end %>
+    <% push_values.each do |k, v| %>
+    "<%= k %>": <%= v %>,
+    <% end %>
+    "lodge_nar_cool": false,
+    "lodge_nar_cold": false,
+    "lodge_nar_burned": false,
+    "lodge_nar_cascade": false,
+    "lodge_nar_thaw": false,
+    "lodge_nar_catch": false,
+    "lodge_nar_push_ok": false,
+    "lodge_nar_hs_heard": false,
+    "lodge_nar_hs_struck": false,
+    "ded_hs_struck": false,
     "deduction_closed": false,
     "lodge_snacks_out": false,
     "deduction_wrong_calls": 0,
@@ -5979,6 +6510,432 @@ CREDITS
     }
   ],
   "triggers": [
+    {
+      "id": "t_lodge_lure_quayle_1", "on": "item_dropped:lodge_lv_quayle_1", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F1 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_quayle_influence <= -20 && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_quayle_lure", "value": "lodge_lv_quayle_1" } ]
+    },
+    {
+      "id": "t_lodge_thaw_quayle_1_cool", "on": "npc_picked_up:lodge_lv_quayle_1", "where": { "npcId": "ded_l_quayle" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_quayle_lure === 'lodge_lv_quayle_1' && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true && globalVars.ded_l_quayle_cold !== true && globalVars.ded_l_quayle_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": 0, "reason": "thaw", "once": "ded_l_quayle_recovered" }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" }, { "type": "set_global", "key": "ded_l_quayle_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_quayle_1_cold", "on": "npc_picked_up:lodge_lv_quayle_1", "where": { "npcId": "ded_l_quayle" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_quayle_lure === 'lodge_lv_quayle_1' && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true && globalVars.ded_l_quayle_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": -20, "reason": "thaw", "once": "ded_l_quayle_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_quayle_2", "on": "item_dropped:lodge_lv_quayle_2", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F1 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_quayle_influence <= -20 && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_quayle_lure", "value": "lodge_lv_quayle_2" } ]
+    },
+    {
+      "id": "t_lodge_thaw_quayle_2_cool", "on": "npc_picked_up:lodge_lv_quayle_2", "where": { "npcId": "ded_l_quayle" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_quayle_lure === 'lodge_lv_quayle_2' && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true && globalVars.ded_l_quayle_cold !== true && globalVars.ded_l_quayle_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": 0, "reason": "thaw", "once": "ded_l_quayle_recovered" }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" }, { "type": "set_global", "key": "ded_l_quayle_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_quayle_2_cold", "on": "npc_picked_up:lodge_lv_quayle_2", "where": { "npcId": "ded_l_quayle" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_quayle_lure === 'lodge_lv_quayle_2' && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true && globalVars.ded_l_quayle_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": -20, "reason": "thaw", "once": "ded_l_quayle_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_quayle_3", "on": "item_dropped:lodge_lv_quayle_3", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F1 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_quayle_influence <= -20 && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_quayle_lure", "value": "lodge_lv_quayle_3" } ]
+    },
+    {
+      "id": "t_lodge_thaw_quayle_3_cool", "on": "npc_picked_up:lodge_lv_quayle_3", "where": { "npcId": "ded_l_quayle" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_quayle_lure === 'lodge_lv_quayle_3' && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true && globalVars.ded_l_quayle_cold !== true && globalVars.ded_l_quayle_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": 0, "reason": "thaw", "once": "ded_l_quayle_recovered" }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" }, { "type": "set_global", "key": "ded_l_quayle_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_quayle_3_cold", "on": "npc_picked_up:lodge_lv_quayle_3", "where": { "npcId": "ded_l_quayle" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_quayle_lure === 'lodge_lv_quayle_3' && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true && globalVars.ded_l_quayle_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": -20, "reason": "thaw", "once": "ded_l_quayle_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_quayle_4", "on": "item_dropped:lodge_lv_quayle_4", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F1 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_quayle_influence <= -20 && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_quayle_lure", "value": "lodge_lv_quayle_4" } ]
+    },
+    {
+      "id": "t_lodge_thaw_quayle_4_cool", "on": "npc_picked_up:lodge_lv_quayle_4", "where": { "npcId": "ded_l_quayle" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_quayle_lure === 'lodge_lv_quayle_4' && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true && globalVars.ded_l_quayle_cold !== true && globalVars.ded_l_quayle_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": 0, "reason": "thaw", "once": "ded_l_quayle_recovered" }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" }, { "type": "set_global", "key": "ded_l_quayle_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_quayle_4_cold", "on": "npc_picked_up:lodge_lv_quayle_4", "where": { "npcId": "ded_l_quayle" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_quayle_lure === 'lodge_lv_quayle_4' && globalVars.ded_l_quayle_burned !== true && globalVars.ded_l_quayle_recovered !== true && globalVars.ded_l_quayle_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "set": -20, "reason": "thaw", "once": "ded_l_quayle_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_quayle_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_hargreaves_1", "on": "item_dropped:lodge_lv_hargreaves_1", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F1 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_hargreaves_influence <= -20 && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "lodge_lv_hargreaves_1" } ]
+    },
+    {
+      "id": "t_lodge_thaw_hargreaves_1_cool", "on": "npc_picked_up:lodge_lv_hargreaves_1", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_hargreaves_lure === 'lodge_lv_hargreaves_1' && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true && globalVars.ded_l_hargreaves_cold !== true && globalVars.ded_l_hargreaves_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": 0, "reason": "thaw", "once": "ded_l_hargreaves_recovered" }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" }, { "type": "set_global", "key": "ded_l_hargreaves_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_hargreaves_1_cold", "on": "npc_picked_up:lodge_lv_hargreaves_1", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_hargreaves_lure === 'lodge_lv_hargreaves_1' && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true && globalVars.ded_l_hargreaves_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": -20, "reason": "thaw", "once": "ded_l_hargreaves_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_hargreaves_2", "on": "item_dropped:lodge_lv_hargreaves_2", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F1 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_hargreaves_influence <= -20 && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "lodge_lv_hargreaves_2" } ]
+    },
+    {
+      "id": "t_lodge_thaw_hargreaves_2_cool", "on": "npc_picked_up:lodge_lv_hargreaves_2", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_hargreaves_lure === 'lodge_lv_hargreaves_2' && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true && globalVars.ded_l_hargreaves_cold !== true && globalVars.ded_l_hargreaves_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": 0, "reason": "thaw", "once": "ded_l_hargreaves_recovered" }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" }, { "type": "set_global", "key": "ded_l_hargreaves_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_hargreaves_2_cold", "on": "npc_picked_up:lodge_lv_hargreaves_2", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_hargreaves_lure === 'lodge_lv_hargreaves_2' && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true && globalVars.ded_l_hargreaves_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": -20, "reason": "thaw", "once": "ded_l_hargreaves_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_hargreaves_3", "on": "item_dropped:lodge_lv_hargreaves_3", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F1 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_hargreaves_influence <= -20 && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "lodge_lv_hargreaves_3" } ]
+    },
+    {
+      "id": "t_lodge_thaw_hargreaves_3_cool", "on": "npc_picked_up:lodge_lv_hargreaves_3", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_hargreaves_lure === 'lodge_lv_hargreaves_3' && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true && globalVars.ded_l_hargreaves_cold !== true && globalVars.ded_l_hargreaves_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": 0, "reason": "thaw", "once": "ded_l_hargreaves_recovered" }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" }, { "type": "set_global", "key": "ded_l_hargreaves_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_hargreaves_3_cold", "on": "npc_picked_up:lodge_lv_hargreaves_3", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_hargreaves_lure === 'lodge_lv_hargreaves_3' && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true && globalVars.ded_l_hargreaves_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": -20, "reason": "thaw", "once": "ded_l_hargreaves_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_hargreaves_4", "on": "item_dropped:lodge_lv_hargreaves_4", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F1 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_hargreaves_influence <= -20 && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "lodge_lv_hargreaves_4" } ]
+    },
+    {
+      "id": "t_lodge_thaw_hargreaves_4_cool", "on": "npc_picked_up:lodge_lv_hargreaves_4", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_hargreaves_lure === 'lodge_lv_hargreaves_4' && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true && globalVars.ded_l_hargreaves_cold !== true && globalVars.ded_l_hargreaves_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": 0, "reason": "thaw", "once": "ded_l_hargreaves_recovered" }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" }, { "type": "set_global", "key": "ded_l_hargreaves_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_hargreaves_4_cold", "on": "npc_picked_up:lodge_lv_hargreaves_4", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
+      "_why": "MCI F1 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_hargreaves_lure === 'lodge_lv_hargreaves_4' && globalVars.ded_l_hargreaves_burned !== true && globalVars.ded_l_hargreaves_recovered !== true && globalVars.ded_l_hargreaves_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "set": -20, "reason": "thaw", "once": "ded_l_hargreaves_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_hargreaves_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_menon_1", "on": "item_dropped:lodge_lv_menon_1", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_menon_influence <= -20 && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_menon_lure", "value": "lodge_lv_menon_1" } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_1_cool", "on": "npc_picked_up:lodge_lv_menon_1", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_1' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold !== true && globalVars.ded_l_menon_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" }, { "type": "set_global", "key": "ded_l_menon_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_1_cold", "on": "npc_picked_up:lodge_lv_menon_1", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_1' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": -20, "reason": "thaw", "once": "ded_l_menon_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_menon_2", "on": "item_dropped:lodge_lv_menon_2", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_menon_influence <= -20 && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_menon_lure", "value": "lodge_lv_menon_2" } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_2_cool", "on": "npc_picked_up:lodge_lv_menon_2", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_2' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold !== true && globalVars.ded_l_menon_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" }, { "type": "set_global", "key": "ded_l_menon_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_2_cold", "on": "npc_picked_up:lodge_lv_menon_2", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_2' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": -20, "reason": "thaw", "once": "ded_l_menon_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_menon_3", "on": "item_dropped:lodge_lv_menon_3", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_menon_influence <= -20 && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_menon_lure", "value": "lodge_lv_menon_3" } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_3_cool", "on": "npc_picked_up:lodge_lv_menon_3", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_3' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold !== true && globalVars.ded_l_menon_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" }, { "type": "set_global", "key": "ded_l_menon_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_3_cold", "on": "npc_picked_up:lodge_lv_menon_3", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_3' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": -20, "reason": "thaw", "once": "ded_l_menon_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_menon_4", "on": "item_dropped:lodge_lv_menon_4", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_menon_influence <= -20 && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_menon_lure", "value": "lodge_lv_menon_4" } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_4_cool", "on": "npc_picked_up:lodge_lv_menon_4", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_4' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold !== true && globalVars.ded_l_menon_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": 0, "reason": "thaw", "once": "ded_l_menon_recovered" }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" }, { "type": "set_global", "key": "ded_l_menon_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_menon_4_cold", "on": "npc_picked_up:lodge_lv_menon_4", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_menon_lure === 'lodge_lv_menon_4' && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true && globalVars.ded_l_menon_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "set": -20, "reason": "thaw", "once": "ded_l_menon_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_menon_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_oduya_1", "on": "item_dropped:lodge_lv_oduya_1", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_oduya_influence <= -20 && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_oduya_lure", "value": "lodge_lv_oduya_1" } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_1_cool", "on": "npc_picked_up:lodge_lv_oduya_1", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_1' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold !== true && globalVars.ded_l_oduya_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" }, { "type": "set_global", "key": "ded_l_oduya_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_1_cold", "on": "npc_picked_up:lodge_lv_oduya_1", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_1' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": -20, "reason": "thaw", "once": "ded_l_oduya_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_oduya_2", "on": "item_dropped:lodge_lv_oduya_2", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_oduya_influence <= -20 && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_oduya_lure", "value": "lodge_lv_oduya_2" } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_2_cool", "on": "npc_picked_up:lodge_lv_oduya_2", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_2' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold !== true && globalVars.ded_l_oduya_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" }, { "type": "set_global", "key": "ded_l_oduya_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_2_cold", "on": "npc_picked_up:lodge_lv_oduya_2", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_2' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": -20, "reason": "thaw", "once": "ded_l_oduya_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_oduya_3", "on": "item_dropped:lodge_lv_oduya_3", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_oduya_influence <= -20 && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_oduya_lure", "value": "lodge_lv_oduya_3" } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_3_cool", "on": "npc_picked_up:lodge_lv_oduya_3", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_3' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold !== true && globalVars.ded_l_oduya_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" }, { "type": "set_global", "key": "ded_l_oduya_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_3_cold", "on": "npc_picked_up:lodge_lv_oduya_3", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_3' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": -20, "reason": "thaw", "once": "ded_l_oduya_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_oduya_4", "on": "item_dropped:lodge_lv_oduya_4", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_oduya_influence <= -20 && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_oduya_lure", "value": "lodge_lv_oduya_4" } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_4_cool", "on": "npc_picked_up:lodge_lv_oduya_4", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_4' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold !== true && globalVars.ded_l_oduya_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": 0, "reason": "thaw", "once": "ded_l_oduya_recovered" }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" }, { "type": "set_global", "key": "ded_l_oduya_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_oduya_4_cold", "on": "npc_picked_up:lodge_lv_oduya_4", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI F2 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_oduya_lure === 'lodge_lv_oduya_4' && globalVars.ded_l_oduya_burned !== true && globalVars.ded_l_oduya_recovered !== true && globalVars.ded_l_oduya_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "set": -20, "reason": "thaw", "once": "ded_l_oduya_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_oduya_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_wrona_1", "on": "item_dropped:lodge_lv_wrona_1", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F3 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_wrona_influence <= -20 && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_wrona_lure", "value": "lodge_lv_wrona_1" } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_1_cool", "on": "npc_picked_up:lodge_lv_wrona_1", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_1' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold !== true && globalVars.ded_l_wrona_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": 0, "reason": "thaw", "once": "ded_l_wrona_recovered" }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" }, { "type": "set_global", "key": "ded_l_wrona_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_1_cold", "on": "npc_picked_up:lodge_lv_wrona_1", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_1' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": -20, "reason": "thaw", "once": "ded_l_wrona_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_wrona_2", "on": "item_dropped:lodge_lv_wrona_2", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F3 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_wrona_influence <= -20 && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_wrona_lure", "value": "lodge_lv_wrona_2" } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_2_cool", "on": "npc_picked_up:lodge_lv_wrona_2", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_2' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold !== true && globalVars.ded_l_wrona_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": 0, "reason": "thaw", "once": "ded_l_wrona_recovered" }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" }, { "type": "set_global", "key": "ded_l_wrona_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_2_cold", "on": "npc_picked_up:lodge_lv_wrona_2", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_2' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": -20, "reason": "thaw", "once": "ded_l_wrona_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_wrona_3", "on": "item_dropped:lodge_lv_wrona_3", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F3 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_wrona_influence <= -20 && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_wrona_lure", "value": "lodge_lv_wrona_3" } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_3_cool", "on": "npc_picked_up:lodge_lv_wrona_3", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_3' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold !== true && globalVars.ded_l_wrona_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": 0, "reason": "thaw", "once": "ded_l_wrona_recovered" }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" }, { "type": "set_global", "key": "ded_l_wrona_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_3_cold", "on": "npc_picked_up:lodge_lv_wrona_3", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_3' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": -20, "reason": "thaw", "once": "ded_l_wrona_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_wrona_4", "on": "item_dropped:lodge_lv_wrona_4", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F3 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_wrona_influence <= -20 && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_wrona_lure", "value": "lodge_lv_wrona_4" } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_4_cool", "on": "npc_picked_up:lodge_lv_wrona_4", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_4' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold !== true && globalVars.ded_l_wrona_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": 0, "reason": "thaw", "once": "ded_l_wrona_recovered" }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" }, { "type": "set_global", "key": "ded_l_wrona_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_wrona_4_cold", "on": "npc_picked_up:lodge_lv_wrona_4", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_wrona_lure === 'lodge_lv_wrona_4' && globalVars.ded_l_wrona_burned !== true && globalVars.ded_l_wrona_recovered !== true && globalVars.ded_l_wrona_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "set": -20, "reason": "thaw", "once": "ded_l_wrona_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_wrona_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_file_steward_cool", "on": "item_dropped:*", "where": { "itemId": { "prefix": "lodge_lv_" }, "into": "lodge_lost_property" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): Gwen's recovery is filing, not a pick-up: a member's lost item put in the lost property box thaws her once, from Cool to Friendly. Never from Burned; the influence action sets _recovered.",
+      "condition": "globalVars.ded_l_steward_burned !== true && globalVars.ded_l_steward_recovered !== true && globalVars.ded_l_steward_cold !== true && globalVars.ded_l_steward_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_steward", "set": 0, "reason": "thaw", "once": "ded_l_steward_recovered" }, { "type": "set_global", "key": "ded_l_steward_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_file_steward_cold", "on": "item_dropped:*", "where": { "itemId": { "prefix": "lodge_lv_" }, "into": "lodge_lost_property" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same filing while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_steward_burned !== true && globalVars.ded_l_steward_recovered !== true && globalVars.ded_l_steward_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_steward", "set": -20, "reason": "thaw", "once": "ded_l_steward_recovered", "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_lure_secretary_1", "on": "item_dropped:lodge_lv_siobhan_1", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F3 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_secretary_influence <= -20 && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_secretary_lure", "value": "lodge_lv_siobhan_1" } ]
+    },
+    {
+      "id": "t_lodge_thaw_secretary_1_cool", "on": "npc_picked_up:lodge_lv_siobhan_1", "where": { "npcId": "ded_l_secretary" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_secretary_lure === 'lodge_lv_siobhan_1' && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true && globalVars.ded_l_secretary_cold !== true && globalVars.ded_l_secretary_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "set": 0, "reason": "thaw", "once": "ded_l_secretary_recovered" }, { "type": "set_global", "key": "ded_l_secretary_lure", "value": "" }, { "type": "set_global", "key": "ded_l_secretary_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_secretary_1_cold", "on": "npc_picked_up:lodge_lv_siobhan_1", "where": { "npcId": "ded_l_secretary" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_secretary_lure === 'lodge_lv_siobhan_1' && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true && globalVars.ded_l_secretary_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "set": -20, "reason": "thaw", "once": "ded_l_secretary_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_secretary_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_secretary_2", "on": "item_dropped:lodge_lv_siobhan_2", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F3 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_secretary_influence <= -20 && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_secretary_lure", "value": "lodge_lv_siobhan_2" } ]
+    },
+    {
+      "id": "t_lodge_thaw_secretary_2_cool", "on": "npc_picked_up:lodge_lv_siobhan_2", "where": { "npcId": "ded_l_secretary" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_secretary_lure === 'lodge_lv_siobhan_2' && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true && globalVars.ded_l_secretary_cold !== true && globalVars.ded_l_secretary_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "set": 0, "reason": "thaw", "once": "ded_l_secretary_recovered" }, { "type": "set_global", "key": "ded_l_secretary_lure", "value": "" }, { "type": "set_global", "key": "ded_l_secretary_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_secretary_2_cold", "on": "npc_picked_up:lodge_lv_siobhan_2", "where": { "npcId": "ded_l_secretary" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_secretary_lure === 'lodge_lv_siobhan_2' && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true && globalVars.ded_l_secretary_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "set": -20, "reason": "thaw", "once": "ded_l_secretary_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_secretary_lure", "value": "" } ]
+    },
+    {
+      "id": "t_lodge_lure_secretary_3", "on": "item_dropped:lodge_lv_siobhan_3", "where": { "into": { "present": false } }, "once": false,
+      "_why": "MCI F3 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
+      "condition": "globalVars.ded_l_secretary_influence <= -20 && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true",
+      "actions": [ { "type": "set_global", "key": "ded_l_secretary_lure", "value": "lodge_lv_siobhan_3" } ]
+    },
+    {
+      "id": "t_lodge_thaw_secretary_3_cool", "on": "npc_picked_up:lodge_lv_siobhan_3", "where": { "npcId": "ded_l_secretary" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the owner picks up the item the player dropped while Cool: back to Friendly. Once only per owner (the influence action sets _recovered).",
+      "condition": "globalVars.ded_l_secretary_lure === 'lodge_lv_siobhan_3' && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true && globalVars.ded_l_secretary_cold !== true && globalVars.ded_l_secretary_wary === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "set": 0, "reason": "thaw", "once": "ded_l_secretary_recovered" }, { "type": "set_global", "key": "ded_l_secretary_lure", "value": "" }, { "type": "set_global", "key": "ded_l_secretary_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_thaw_secretary_3_cold", "on": "npc_picked_up:lodge_lv_siobhan_3", "where": { "npcId": "ded_l_secretary" }, "once": false,
+      "_why": "MCI F3 (plan 4.5): the same pick-up while Cold: up to Cool, one stage.",
+      "condition": "globalVars.ded_l_secretary_lure === 'lodge_lv_siobhan_3' && globalVars.ded_l_secretary_burned !== true && globalVars.ded_l_secretary_recovered !== true && globalVars.ded_l_secretary_cold === true",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "set": -20, "reason": "thaw", "once": "ded_l_secretary_recovered", "oneStage": true }, { "type": "set_global", "key": "ded_l_secretary_lure", "value": "" } ]
+    },
     {
       "id": "t_lodge_raffle_toast_quayle",
       "on": "npc_used:lodge_raffle_drum",
@@ -6778,6 +7735,134 @@ CREDITS
       ]
     },
     {
+      "id": "t_lodge_27",
+      "_why": "Slice D second clue (MISTAKES_COST_INFO_PLAN section 5): Quayle's member file on Siobhan's PC, the record route for the Tidemark degree.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_36"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_quayle_have_3"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_28",
+      "_why": "Slice D second clue: the restricted-shelf loan register at the library desk lists Hargreaves and Oduya.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_37"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_oduya_have_2"
+        },
+        {
+          "type": "grant_fact",
+          "fact": "lodge_hargreaves_have_2"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_29",
+      "_why": "Slice D second clue: the loan slip in Hargreaves's tote, countersigned by Oduya as next borrower. A second route on both loan cells, behind a different object.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_38"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_oduya_have_2"
+        },
+        {
+          "type": "grant_fact",
+          "fact": "lodge_hargreaves_have_2"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_30",
+      "_why": "Slice H payoff fill (rule 1d): the Tidemark Chapter summons in Quayle's handbag, a second route on the degree outside the office gate. No fade.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_39"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_quayle_have_3"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_31",
+      "_why": "Slice H payoff fill: the forum printout in Oduya's briefcase, a confirmed route on Hargreaves's own-name posting. No fade.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_40"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_hargreaves_online"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_32",
+      "_why": "Slice H payoff fill: the 21:14 terrace receipt in Wrona's duffel, a second physical route on his whereabouts. No fade.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_41"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_wrona_where"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_33",
+      "_why": "MCI H R1 M1(c), R2 M1: the zoomed detail of Hargreaves's one photo (she never saw Quayle in it), a third route on Quayle's whereabouts. No fade.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_46"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_quayle_where"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_34",
+      "_why": "MCI H R1 M1(c): the officers' page proof in Menon's laptop bag, a third route on Quayle's sigil. No fade.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_47"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_quayle_have_2"
+        }
+      ]
+    },
+    {
       "id": "t_lodge_26",
       "_why": "LODGE_REDRESS_PLAN section 4 (T0): the one-way entry. Walking through the porch's door into the foyer seals it (the gate on the foyer's door bars the way back, S0a), dips the lights and sets lodge_inside, which resumeSpawn and combat.respawnCheckpoint key on (a reload or a KO now lands in the foyer, E-SP). syncSoon so a reload right after the door reaches the server. The condition keeps a reload or respawn into the foyer from replaying the dip and hint.",
       "on": "room_entered:lodge_foyer",
@@ -6971,6 +8056,85 @@ CREDITS
           "value": true
         }
       ]
+    },
+    {
+      "id": "t_lodge_catch_menon_pick", "on": "lockpick_used_in_view", "where": { "npcId": "ded_l_menon" }, "once": false,
+      "_why": "MCI G (plan 4.2, 4.4): a pick seen at the owner's own bag is a deliberate catch: -20 through the influence action, at most one counted catch per 60 s of wall-clock time (ded_l_menon_caught_at), at most two per evening (ded_l_menon_caught_n), never more than one stage. The owner's caught_bag knot still opens from the eventMapping. The catch no longer writes the Cool band's wary flag: crossing -20 does.",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_oduya_pick", "on": "lockpick_used_in_view", "where": { "npcId": "ded_l_oduya" }, "once": false,
+      "_why": "MCI G (plan 4.2, 4.4): a pick seen at the owner's own bag is a deliberate catch: -20 through the influence action, at most one counted catch per 60 s of wall-clock time (ded_l_oduya_caught_at), at most two per evening (ded_l_oduya_caught_n), never more than one stage. The owner's caught_bag knot still opens from the eventMapping. The catch no longer writes the Cool band's wary flag: crossing -20 does.",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_wrona_pick", "on": "lockpick_used_in_view", "where": { "npcId": "ded_l_wrona" }, "once": false,
+      "_why": "MCI G (plan 4.2, 4.4): a pick seen at the owner's own bag is a deliberate catch: -20 through the influence action, at most one counted catch per 60 s of wall-clock time (ded_l_wrona_caught_at), at most two per evening (ded_l_wrona_caught_n), never more than one stage. The owner's caught_bag knot still opens from the eventMapping. The catch no longer writes the Cool band's wary flag: crossing -20 does.",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_quayle_pick", "on": "lockpick_used_in_view", "where": { "npcId": "ded_l_quayle" }, "once": false,
+      "_why": "MCI G (plan 4.2, 4.4): a pick seen at the owner's own bag is a deliberate catch: -20 through the influence action, at most one counted catch per 60 s of wall-clock time (ded_l_quayle_caught_at), at most two per evening (ded_l_quayle_caught_n), never more than one stage. The owner's caught_bag knot still opens from the eventMapping. The catch no longer writes the Cool band's wary flag: crossing -20 does.",
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_hargreaves_pick", "on": "lockpick_used_in_view", "where": { "npcId": "ded_l_hargreaves" }, "once": false,
+      "_why": "MCI G (plan 4.2, 4.4): a pick seen at the owner's own bag is a deliberate catch: -20 through the influence action, at most one counted catch per 60 s of wall-clock time (ded_l_hargreaves_caught_at), at most two per evening (ded_l_hargreaves_caught_n), never more than one stage. The owner's caught_bag knot still opens from the eventMapping. The catch no longer writes the Cool band's wary flag: crossing -20 does.",
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_menon_post", "on": "npc_caught_at_post:ded_l_menon", "once": false,
+      "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_oduya_post", "on": "npc_caught_at_post:ded_l_oduya", "once": false,
+      "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_wrona_post", "on": "npc_caught_at_post:ded_l_wrona", "once": false,
+      "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
+      "actions": [ { "type": "influence", "npc": "ded_l_wrona", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_quayle_post", "on": "npc_caught_at_post:ded_l_quayle", "once": false,
+      "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
+      "actions": [ { "type": "influence", "npc": "ded_l_quayle", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_hargreaves_post", "on": "npc_caught_at_post:ded_l_hargreaves", "once": false,
+      "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_secretary_post", "on": "npc_caught_at_post:ded_l_secretary", "once": false,
+      "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_oduya_machine", "on": "item_unlocked", "where": { "itemId": "lodge_oduya_phone" }, "once": false,
+      "condition": "globalVars.lodge_away_ded_l_oduya !== true",
+      "_why": "MCI G (plan 4.2): getting into Oduya's phone (a PIN or password entry, or a pick the owner did not see) while the owner is at their post is a deliberate catch: the same -20, window, cap and one-stage clamp. A tap that only opens the examine panel does not unlock it, so it moves nothing. Owner 'present' reads the same away flag as the phone barks.",
+      "actions": [ { "type": "influence", "npc": "ded_l_oduya", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_hargreaves_machine", "on": "item_unlocked", "where": { "itemId": "lodge_hargreaves_phone" }, "once": false,
+      "condition": "globalVars.lodge_away_ded_l_hargreaves !== true",
+      "_why": "MCI G (plan 4.2): getting into Hargreaves's phone (a PIN or password entry, or a pick the owner did not see) while the owner is at their post is a deliberate catch: the same -20, window, cap and one-stage clamp. A tap that only opens the examine panel does not unlock it, so it moves nothing. Owner 'present' reads the same away flag as the phone barks.",
+      "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_menon_machine", "on": "item_unlocked", "where": { "itemId": "lodge_av_laptop" }, "once": false,
+      "condition": "globalVars.lodge_away_ded_l_menon !== true",
+      "_why": "MCI G (plan 4.2): getting into the AV laptop (a PIN or password entry, or a pick the owner did not see) while the owner is at their post is a deliberate catch: the same -20, window, cap and one-stage clamp. A tap that only opens the examine panel does not unlock it, so it moves nothing. Owner 'present' reads the same away flag as the phone barks.",
+      "actions": [ { "type": "influence", "npc": "ded_l_menon", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_lodge_catch_secretary_machine", "on": "item_unlocked", "where": { "itemId": "lodge_siobhan_pc" }, "once": false,
+      "condition": "globalVars.lodge_away_ded_l_secretary !== true",
+      "_why": "MCI G (plan 4.2): getting into Siobhan's PC (a PIN or password entry, or a pick the owner did not see) while the owner is at their post is a deliberate catch: the same -20, window, cap and one-stage clamp. A tap that only opens the examine panel does not unlock it, so it moves nothing. Owner 'present' reads the same away flag as the phone barks.",
+      "actions": [ { "type": "influence", "npc": "ded_l_secretary", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
       "id": "t_lodge_taught_laptop",
@@ -7311,6 +8475,13 @@ CREDITS
       "on": "hostile_area_windup",
       "once": true,
       "actions": [ { "type": "hint", "title": "Dagon", "message": "The font heaves. The dark presses in." } ]
+    },
+    {
+      "id": "t_lodge_dagon_add",
+      "on": "npc_phase:ded_l_manifest_stands:2",
+      "once": true,
+      "_why": "The deep rises at the stands tier's second phase. No fedgate or fedcond: the event can only fire once the stands tier is revealed and fought, which its own reveal already gates.",
+      "actions": [ { "type": "reveal_hostiles", "npcs": ["ded_l_dagon_add"] } ]
     },
     {
       "id": "t_lodge_dreamer_down",

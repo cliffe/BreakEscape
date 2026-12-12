@@ -6,6 +6,7 @@
 // stored defend answers, the success screen's hold from saved state, the facilitated pause's
 // Look up, and a held chain bark dropped once kit_quiet is down.
 // Run with: node --test test/js/social-episode-step-away.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';

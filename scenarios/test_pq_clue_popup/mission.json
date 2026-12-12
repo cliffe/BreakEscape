@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: clue popup",
+  "description": "Carried casebook with social.deduction.cluePopup true: the clue achievement popup (personal-quests slice 6a); a shift file gives three clues at once. Not a mission.",
+  "difficulty_level": 1,
+  "scoring": "completion",
+  "secgen_scenario": null,
+  "collection": "testing",
+  "playtest": "not_ready"
+}

@@ -1,0 +1,13 @@
+{
+ "steps": [
+  { "note": "R40 (blind playtest M1, 2026-12): flag 4 aborts the sequence from the relay. Mercer and the Architect word it as the host's doing until the player has opened the console (abort_at_console), then as the console's." },
+  { "set": { "grid_saved": true, "flag4_submitted": true, "cascade_armed": true } },
+  { "talk": "architect", "knot": "sign_off", "picks": [0] },
+  { "said": ["That was your host, not anyone at the console."] },
+  { "talk": "mercer", "picks": ["Say nothing"] },
+  { "said": ["Your host in the server hall did that."], "notSaid": ["You took it off me at that console."] },
+  { "set": { "abort_at_console": true } },
+  { "talk": "architect", "knot": "sign_off", "picks": [0] },
+  { "notSaid": ["That was your host, not anyone at the console."] }
+ ]
+}

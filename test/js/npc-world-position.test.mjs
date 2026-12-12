@@ -3,6 +3,7 @@
 // x/y from the room origin. A reader that offsets px by the room, or prefers x/y, would
 // break every KO restore while the Rails tests still pass.
 // Run with: node test/js/npc-world-position.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';

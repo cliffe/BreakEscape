@@ -1,5 +1,6 @@
 // Receptacles ("Put in <label>", ca16 desk boxes): which receptacles are in reach of the
 // player for an item, nearest first. Run with: node test/js/receptacle-drop.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -35,6 +36,15 @@ test('radius edge: measured from the drawn rectangle, default 1.25 tiles (40px)'
     assert.deepEqual(ids(receptaclesInRange(wide, at(100, 100), null)), ['r']);
 });
 
+test('an explicit radius is authoritative: the near-miss minimum widens only receptacles without one', () => {
+    const room = { small: rec('small', 200, 100, { label: 'S', radius: 1 }), plain: rec('plain', 400, 100, { label: 'P' }) };
+    // 80px from each rect edge: inside a 3 tile (96px) minimum, outside 1 tile (32px)
+    assert.deepEqual(ids(receptaclesInRange(room, at(104, 100), null, 0, 3)), []);
+    assert.deepEqual(ids(receptaclesInRange(room, at(304, 100), null, 0, 3)), ['plain']);
+    assert.deepEqual(ids(receptaclesInRange(room, at(160, 100), null, 0, 3)), ['small'], '24px from the edge, inside its own 32px');
+    assert.deepEqual(ids(receptaclesInRange({ big: rec('big', 200, 100, { label: 'B', radius: 6 }) }, at(20, 100), null, 0, 3)), ['big'], 'a bigger own radius still reaches');
+});
+
 test('accepts filters by needsTag; no accepts takes any item', () => {
     const room = {
         only: rec('only', 100, 100, { label: 'Only', accepts: ['ca16_desk_item'] }),
@@ -50,7 +60,7 @@ test('hidden, inactive or removed receptacles are ignored; so are objects with n
         hidden: { ...rec('hidden', 100, 100, { label: 'H' }), visible: false },
         off: { ...rec('off', 100, 100, { label: 'O' }), active: false },
         dataOff: rec('dataOff', 100, 100, { label: 'D' }, { active: false }),
-        gone: { ...rec('gone', 100, 100, { label: 'G' }), destroyed: true },
+        gone: { ...rec('gone', 100, 100, { label: 'G' }), active: false, scene: undefined },
         plain: rec('plain', 100, 100, undefined),
         bad: rec('bad', 100, 100, { label: '  ' }),
         ok: rec('ok', 100, 100, { label: 'Ok' })

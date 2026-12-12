@@ -6,9 +6,12 @@
  *                       did before fight styles existed.
  *   guarded (boss)    - guards whenever it isn't swinging: punches into the
  *                       guard do a fifth of their damage and don't push it
- *                       back. It is open while it winds up, swings and
- *                       recovers, and while it walks in. Hits during the
- *                       windup don't stop the swing (it has armour then).
+ *                       back. It does not guard while it winds up, swings and
+ *                       recovers, and while it walks in, but only its
+ *                       recovery and a guard break are open hits (full
+ *                       damage); its armoured wind-up and swing glance
+ *                       (glancing-hits.js). Hits during the windup don't
+ *                       stop the swing (it has armour then).
  *   slugger           - a long, clear telegraph, then a heavy cross and a
  *                       long recovery. Never guards: easy once its timing is
  *                       learned.
@@ -162,7 +165,8 @@ export function restJitterFactor(npcId, count, spread = 0.15) {
  * input: { attackCooldown, windupMs, swingMs, style, floorMs, jitter } (jitter is a factor, default 1)
  */
 export function restAfterSwing({ attackCooldown, windupMs, swingMs, style, floorMs = 400, jitter = 1 }) {
-  const floor = style?.guards ? (style.recoveryMs || 0) + 600 : floorMs;
+  // A phase that widens the open time after a swing (recoveryMs) keeps the rest it had: restRecoveryMs is the style's own
+  const floor = style?.guards ? (style.restRecoveryMs ?? style.recoveryMs ?? 0) + 600 : floorMs;
   const raw = Math.max(floor, (attackCooldown || 0) - (windupMs || 0) - (swingMs || 0));
   // jitter first, floor last: a 0.85 roll must never cut a guard window or rest below its floor
   return Math.max(floor, Math.round(raw * jitter));

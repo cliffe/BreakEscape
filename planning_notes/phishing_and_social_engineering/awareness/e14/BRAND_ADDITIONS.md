@@ -57,3 +57,48 @@ and `merrinsallow-studio.example` are not used by E14 content. The fake Catherin
 Owed before release, per `00_README.md` §12 and P11: **Fenwick** (as a surname / a real business, e.g.
 the department store), and the new one-off names **Elif Demir** and **Harriet Beaumont**. "Dani Fenwick",
 "Jordan Vale", Merrin & Sallow and Kettlewick Talent are already on the standing pre-ship list.
+
+## Defend-twin cast (R1212 M1: the standalone `ca14_social_media_defend` fresh set)
+
+The persona playtest (Hamza, 12 Dec, M1) found the standalone defend episode repeated the full
+episode's senders verbatim, so the learner answered by recall. A fresh triage set `e14_social_dms_twin`
+replaces them with new senders. New names, varied in background and age, no company/domain added:
+
+- **Yasmin Chaudhry** (`@yasmin.chaudhry`) — finance controller, already built E14 cast (attack half);
+  reused here as a real colleague ask. British Pakistani, 40s. REAL.
+- **Marcus Pellow** (`@marcus.pellow.cad`) — fictitious "supplier" scout, FAKE (recon on CAD/BIM + who signs
+  off purchases). White British, 30s. A plausible-looking account, not a thin one: the tell is the ask.
+- **Ingrid Fossheim at Kettlewick Talent** (`@ingrid.kettlewick`) — a second named consultant at the
+  already-built genuine agency Kettlewick Talent (`kettlewick.example`). Norwegian, 40s. REAL (the
+  genuine recruiter the fake one is dressed up as). Shares the firm with Roseanne Wadsworth; distinct person.
+- **Priya Nandakumar, "Executive Search"** (`@priya.exec.search`) — fictitious thin profile, FAKE
+  (`fake_profile` + the new `offsite_move` tell; personal email `priya.search@quickhire-mail.example`).
+  British Indian, 30s. This is the kit keyMessage. The `quickhire-mail.example` address is an invented
+  free-mail-style provider (renamed 12 Dec from a name too close to a real mail brand) used only as on-screen phish bait, not a sender domain.
+- **"Merrin & Sallow IT Service Desk"** (`@merrinsallow.it`) — a brand-new social account impersonating the learner's
+  own internal IT desk, FAKE (`fake_profile` + `recon_request`). Not a person; an impersonation account.
+  Spelled out in full (12 Dec, BE0): "M&S" reads as the retailer to learners.
+- **Adaeze Nwankwo** (`@adaeze.designs`) — fictitious former colleague offering a lead, REAL (reads like
+  a pitch; asks nothing about your work). British Nigerian, 30s. Mirrors the feed drill's handover card,
+  where "Adaeze is covering my projects" appears as the named cover person.
+
+New scenario-local tell: **`offsite_move`** ("Pushing the chat off the platform").
+
+### Name-clash search (defend-twin names, grep across `scenarios planning_notes docs`, run 2026-12-12)
+- **Marcus Pellow / Pellow:** no hits in built `scenarios/`. Clear.
+- **Ingrid Fossheim / Fossheim:** no hits. Clear.
+- **Priya Nandakumar / Nandakumar:** no hits. Clear.
+- **Adaeze Nwankwo / Nwankwo:** no hits. Clear.
+- **Kettlewick Talent:** already E14's built agency; Ingrid is a second consultant there, no clash.
+
+### Web search, 12 Dec (tmp/handover/ca0/ca14-twin-namecheck.md)
+"Marcus Webb" (a notable former NBA player) and "Ingrid Solberg" (a notable Norwegian CEO) were swapped for
+Marcus Pellow and Ingrid Fossheim; neither new name found a match. Marcus Webb was also a sis02_energy NPC
+(BRAND_SET: the most reused name in the product), which the scenarios-only grep above missed. Priya Nandakumar, Adaeze Nwankwo,
+quickhire-mail and Kettlewick Talent: clear.
+
+### Pre-ship web searches owed (added for the defend twin)
+Owed before release, per `00_README.md` §12 and P11, as real businesses/people: **Marcus Pellow**,
+**Ingrid Fossheim**, **Priya Nandakumar** and **Adaeze Nwankwo**. The invented bait domain
+`quickhire-mail.example` must stay a non-resolving `.example`. The fake IT desk is spelled
+"Merrin & Sallow IT Service Desk" so it cannot read as the retailer.

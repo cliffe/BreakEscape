@@ -11,6 +11,10 @@ import KeyCutCalculator from '../utils/key-cut-calculator.js';
 import { catchLockpickInView } from './lockpick-catch.js';
 import { keypadTitle } from '../utils/lock-titles.js';
 import { resolveObjectField } from '../utils/conditional-text.js';
+// A namespace import, so a test stub of conditional-text.js that lacks routeInfoOf still links (it then reads as no route info).
+import * as conditionalText from '../utils/conditional-text.js';
+const routeInfoOf = (data) => conditionalText.routeInfoOf?.(data) ?? '';
+const routeInfoBinderOf = (data) => conditionalText.routeInfoBinderOf?.(data) ?? null;
 import { socialOverlayParams } from '../minigames/framework/social-overlay.js';
 import { startInboxTriageMinigame } from './triage-starter.js';
 import { withLockedHint, lockedHintDuration, getLockedHint } from '../utils/locked-hint.js';
@@ -681,6 +685,9 @@ export function startPasswordMinigame(lockable, type, correctPassword, callback,
         lockable: lockable,
         type: type, // Pass type for server validation
         onRefused: options.onRefused, // door_unlock_failed for a wrong password at a door
+        // A route object's preview, held or faded line (MCI J2): the lock screen would otherwise show the raw preview
+        routeInfo: routeInfoOf(lockable?.scenarioData),
+        routeInfoBind: routeInfoBinderOf(lockable?.scenarioData),
         requiresKeyboardInput: true, // Password minigame needs keyboard for text input
         onComplete: (success, result) => {
             if (success) {
@@ -757,6 +764,7 @@ export function startSiemMinigame(lockable, callback, options = {}) {
         showCancel: true,
         cancelText: 'Close Console',
         timeLimitSec: options.timeLimitSec || scenarioData.timeLimitSec,
+        alertConfig: options.alertConfig || scenarioData.alertConfig,
         onComplete: (success, result) => {
             if (result?.aborted) {
                 callback?.(false, result);
@@ -1216,6 +1224,8 @@ export function startMailClientMinigame(sprite, options = {}) {
     const data = sprite?.scenarioData?.minigameData || {};
     window.MinigameFramework.startMinigame('mail-client', null, socialOverlayParams({
         title: sprite?.scenarioData?.name || 'Mail',
+        routeInfo: routeInfoOf(sprite?.scenarioData),
+        routeInfoBind: routeInfoBinderOf(sprite?.scenarioData),
         accountIds: data.accountIds,
         defaultAccount: data.defaultAccount,
         // Optional: a send cap, the phone frame, a read-only mailbox (the client ignores absent ones).
@@ -1273,6 +1283,8 @@ export function startOsintBrowserMinigame(sprite, options = {}) {
     const data = sprite?.scenarioData?.minigameData || {};
     window.MinigameFramework.startMinigame('osint-browser', null, socialOverlayParams({
         title: sprite?.scenarioData?.name || 'Workstation',
+        routeInfo: routeInfoOf(sprite?.scenarioData),
+        routeInfoBind: routeInfoBinderOf(sprite?.scenarioData),
         siteIds: data.siteIds,
         start: data.start,
         onComplete: (success, result) => {

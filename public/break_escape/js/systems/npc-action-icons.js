@@ -63,6 +63,7 @@
  * before the NPC moves. Reads window.npcNeedsSystem.getState(); changes nothing in the needs system.
  */
 import { iconShown, roomIsDark, npcIconAnchor } from './npc-office-visuals.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 // Phaser 3.60 measures a Text's ascent and descent once, when its style is made, and
 // updateText() reuses them. A text made before VT323 arrived would keep the fallback
@@ -287,7 +288,7 @@ const win = () => (typeof window !== 'undefined' ? window : {});
 export function targetInfo(id, cache = null) {
     const hit = cache?.get(id);
     if (hit) {
-        if (!hit.sp.destroyed && hit.sp.scene !== null && hit.sp.scene !== undefined) return hit.info;
+        if (!isGone(hit.sp)) return hit.info;
         cache.delete(id);
     }
     const rooms = win().rooms || {};
@@ -304,7 +305,7 @@ export function targetInfo(id, cache = null) {
                 const info = { id: d.id, type: d.type, satisfies: Array.isArray(sat) ? sat[0] : sat,
                     print: isPrinter({ type: d.type, officeType: d.officeType, preset }),
                     ...(d.deskPhone === true ? { phone: true } : {}) };
-                if (cache && !sp.destroyed && sp.scene) cache.set(id, { info, sp });
+                if (cache && !isGone(sp)) cache.set(id, { info, sp });
                 return info;
             }
         }
@@ -593,7 +594,7 @@ export class NpcActionIcons {
             const b = mgr.getBehavior?.(id);
             const sprite = b?.sprite;
             const roomId = b?.roomId;
-            const seen = !!(st && sprite && sprite.active && sprite.visible && !sprite.destroyed)
+            const seen = !!(st && sprite && sprite.active && sprite.visible && !isGone(sprite))
                 && iconShown({ npcRoom: roomId, playerRoom, dark: roomIsDark(roomId) });
             // A speech bubble (slice 8, npc-world-bubbles.js) hides both while the NPC talks,
             // chatter or a bark (UX slice 5)

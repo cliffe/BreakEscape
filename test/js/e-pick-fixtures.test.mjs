@@ -2,6 +2,7 @@
 // EXPECTED was recorded from interactions.js at d18d6516a (before the move) over these fixtures (re-recorded when the scenes grew); the same fixtures run
 // through the current E must give the same picks. EPICK_RECORD=1 prints a fresh table; EPICK_OLD=<path> loads another
 // interactions.js. Run with: node test/js/e-pick-fixtures.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { writeFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';

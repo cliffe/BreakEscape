@@ -3,6 +3,7 @@
 // behavior.hostile.chaseRange) or when the player leaves its room, and goes
 // back to its post. Without leash it follows the player anywhere.
 // Run with: node --test test/js/npc-chase-leash.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

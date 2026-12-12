@@ -10,9 +10,11 @@ import { playerCanBeAttacked, attacksPausedByUI, minigameBlocksAttacks, ATTACK_R
 import { feetClear, playerFeet, doorGapRects } from './interaction-walls.js';
 import { overheadLift } from '../utils/constants.js';
 import { animRemainingMs } from './parry.js';
+import { punishWindow, inWindow, nextChain } from './glancing-hits.js';
 import { AttackTokens, resolveMaxAttackers, holdDistance, holdSpot, inAnyRect } from './attack-tokens.js';
 import { hitStop, parryFeedback } from './combat-feedback.js';
 import { resolveFightStyle, npcIsGuarding, blockedDamage, facingCovers, resolvePoise, resolveStaggerMs, restAfterSwing, restJitterFactor, resolveGuardReactivity, resolveGuardBreakAt, seededUnit, shouldReactGuard, strainAfter } from './fight-styles.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 const HOLD_FRESH_MS = 400;   // a waiter or a spot claim not renewed for this long is forgotten
 const HOLD_LET_IN_MS = 1500; // a waiter let in that has not swung by now stops holding the queue
@@ -70,6 +72,7 @@ export function emptyOutcomes() {
 }
 
 const DEFAULT_SWING_MS = 750; // a 6-frame swing at 8 fps
+const styleCopies = new WeakMap(); // working hostile config -> its per-NPC fight style (a speed cache only)
 
 export class NPCCombat {
   /** Can this NPC's blow land on the player now? (the chase code keeps closing in when it can't) */
@@ -89,6 +92,9 @@ export class NPCCombat {
     this.firstArrivalAt = new Map();
     this.swingMs = new Map();
     this.attackCount = new Map();
+    // Boss phase beat (hostile-phases.js): two scene-time deadlines per NPC, never a flag, so nothing can leave it stuck
+    this.beatFrom = new Map();
+    this.beatUntil = new Map();
     this.lastPushAt = new Map();
     // Reactive guard and guard strain (slice 3), all in scene time
     this.reactiveGuardUntil = new Map(); // npcId -> when its reactive guard ends
@@ -100,6 +106,11 @@ export class NPCCombat {
     this.strain = new Map();             // npcId -> { value, lastAddAt }
     this.doublePunchUntil = new Map();   // npcId -> the next punch does double damage until this time (after a guard break)
     this.events = new Map();             // npcId -> { guardsRaised, guardedHits, guardBreaks, counters } (debug counters)
+    // Open hits and glancing hits (glancing-hits.js), in scene time and in memory only: when a swing or stagger last ended
+    // (the punish window starts there, or at the end of a later stagger), the glancing chain of each foe and the debug counters
+    this.punishEnd = new Map();   // npcId -> scene time a swing really ended (landed, missed, cut short) or a stagger began
+    this.glanceChain = new Map(); // npcId -> { n, lastLandedAt }
+    this.glanceCounts = new Map(); // npcId -> { openHits, glanceHits, guardedHits, maxChain, chainResets, cleaveGlances, windupHits }
     this.npcAttacking = new Set(); // Track NPCs currently in attack animation
     this.lastMinigameOpenAt = 0; // When a minigame was last seen open (7.1b grace)
     this.npcOpenUntil = new Map(); // npcId -> scene time its recovery ends (guards again after)
@@ -199,8 +210,11 @@ export class NPCCombat {
     if (window.attackTelegraph && typeof window.attackTelegraph.hide === 'function') {
       window.attackTelegraph.hide(npcId);
     }
+    this.clearBeat(npcId); // an attack called off leaves no phase beat behind (phaseCrossed starts its own after)
     const rec = this.detachAttack(npcId);
     if (rec) this.countOutcome(npcId, CANCEL_REASON_KEYS[reason] || 'cancelledByPhase');
+    // A swing called off for range, wall, ui, timeout or phase earned no punish window; a hit, poise break, guard break or KO did
+    if (rec && (reason === 'hit' || reason === 'poise' || reason === 'guardBreak' || reason === 'ko')) this.punishEnd.set(npcId, this.sceneNow());
     this.endAttack(npcId);
     return !!rec;
   }
@@ -221,8 +235,69 @@ export class NPCCombat {
    * @param {string} npcId
    */
   styleFor(npcId) {
-    const name = window.npcBehaviorManager?.getBehavior?.(npcId)?.config?.hostile?.fightStyle;
-    return resolveFightStyle(name);
+    const hostile = window.npcBehaviorManager?.getBehavior?.(npcId)?.config?.hostile;
+    const style = resolveFightStyle(hostile?.fightStyle);
+    if (!hostile || (typeof hostile.windupScale !== 'number' && typeof hostile.recoveryMs !== 'number')) return style;
+    // A boss phase's windupScale and recoveryMs make a per-NPC copy (the shared styles are never written to). The copy is
+    // kept while the working config is the same object; a crossing installs a new one and so a fresh copy.
+    let copy = styleCopies.get(hostile);
+    if (copy) return copy;
+    copy = { ...style, restRecoveryMs: style.recoveryMs };
+    if (typeof hostile.windupScale === 'number' && style.windupMs) copy.windupMs = Math.round(style.windupMs * hostile.windupScale);
+    if (typeof hostile.recoveryMs === 'number') copy.recoveryMs = hostile.recoveryMs;
+    styleCopies.set(hostile, copy);
+    return copy;
+  }
+
+  /** Is the NPC inside a boss phase change's beat (beatFrom <= now < beatUntil)? */
+  inPhaseBeat(npcId) {
+    const from = this.beatFrom.get(npcId);
+    const until = this.beatUntil.get(npcId);
+    if (from === undefined || until === undefined) return false;
+    const now = this.sceneNow();
+    return from <= now && now < until;
+  }
+
+  /** Forget an NPC's phase beat (calm, respawn, a leash return). */
+  clearBeat(npcId) {
+    this.beatFrom.delete(npcId);
+    this.beatUntil.delete(npcId);
+  }
+
+  /**
+   * A live phase crossing, after the engine has installed the new phase's numbers: call off a melee wind-up or
+   * swing (no punish window) and a ring wind-up (its cooldown starts over), owe no counter-jab, close the punish
+   * window, give the feedback and start the beat. The beat is not restarted or extended when one is running or
+   * waiting (two thresholds in one hit, or a hit during the beat). A boss already staggered keeps that stagger:
+   * the beat starts when it ends, in place of the punish window.
+   * @param {string} npcId
+   * @param {{ tint: (number|null) }} opts the phase's tint, or null for a white flash
+   */
+  phaseCrossed(npcId, { tint = null } = {}) {
+    const now = this.sceneNow();
+    const sprite = window.npcBehaviorManager?.getBehavior?.(npcId)?.sprite;
+    // cancelAttack forgets a beat, so a running or waiting one is put back after it
+    const running = this.beatUntil.get(npcId);
+    const runningFrom = this.beatFrom.get(npcId);
+    this.cancelAttack(npcId, 'phase');
+    window.npcAreaAttacks?.cancel?.(npcId, sprite, { restartCooldown: true });
+    this.punishEnd.delete(npcId);
+    this.counterDueAt.delete(npcId);
+    this.reactiveGuardUntil.delete(npcId);
+    if (running !== undefined && now < running) {
+      this.beatFrom.set(npcId, runningFrom);
+      this.beatUntil.set(npcId, running);
+    } else {
+      const from = Math.max(now, this.staggeredUntil.get(npcId) || 0);
+      this.beatFrom.set(npcId, from);
+      this.beatUntil.set(npcId, from + COMBAT_CONFIG.npc.phaseBeatMs);
+      // the rest runs at least to the end of the beat
+      this.restUntil.set(npcId, Math.max(this.restUntil.get(npcId) ?? 0, from + COMBAT_CONFIG.npc.phaseBeatMs));
+    }
+    if (sprite && !isGone(sprite)) {
+      hitStop([sprite], COMBAT_CONFIG.npc.phaseHitStopMs, null, { timeApi: this.scene?.time, paused: attacksPausedByUI() });
+      if (typeof tint !== 'number') window.spriteEffects?.flashTint?.(sprite, 0xffffff, 120);
+    }
   }
 
   /**
@@ -289,6 +364,8 @@ export class NPCCombat {
    */
   guardIntake(npcId, kind) {
     const cfg = COMBAT_CONFIG.npc;
+    // A punch inside a phase change's beat is a guarded hit at a small share: no strain, no poise, no raised guard
+    if (this.inPhaseBeat(npcId)) return { guarded: true, scale: cfg.phaseBeatDamageScale, broke: false, raised: false };
     const now = this.sceneNow();
     this.lastPunchAt.set(npcId, now);
     const style = this.styleFor(npcId);
@@ -452,12 +529,87 @@ export class NPCCombat {
     this.firstArrivalAt.delete(npcId);
     this.restUntil.delete(npcId);
     this.attackCount.delete(npcId);
+    this.clearBeat(npcId);
     this.reactiveGuardUntil.delete(npcId);
     this.counterDueAt.delete(npcId);
     this.hitHistory.delete(npcId);
     this.strain.delete(npcId);
+    this.resetGlancing(npcId);
     this.attackTokens.release(npcId);
     this.clearHold(npcId);
+  }
+
+  /** Forget an NPC's punish window and glancing chain (calm, respawn, a leash return). The debug counters stay until resetGlancingCounts. */
+  resetGlancing(npcId) {
+    this.punishEnd.delete(npcId);
+    this.glanceChain.delete(npcId);
+  }
+
+  /**
+   * Is the NPC's punish window open now? It starts when a swing really ends or a stagger ends (never inside a stagger) and lasts
+   * the longer of its style's recoveryMs and openAfterSwingMs (its own, or the fight difficulty's); its next wind-up closes it.
+   */
+  punishWindowFor(npcId) {
+    const endedAt = this.punishEnd.get(npcId);
+    if (endedAt === undefined || this.npcAttacking.has(npcId)) return null;
+    const state = window.npcHostileSystem?.getState?.(npcId);
+    const own = this.hostileConfigFor(npcId)?.openAfterSwingMs;
+    const afterMs = typeof own === 'number' && own >= 0 ? own
+      : (typeof state?.dialOpenAfterSwingMs === 'number' ? state.dialOpenAfterSwingMs : COMBAT_CONFIG.player.glancing.openAfterSwingMs);
+    return punishWindow({ endedAt: Math.max(endedAt, this.staggeredUntil.get(npcId) || 0),
+      recoveryMs: this.styleFor(npcId).recoveryMs, openAfterSwingMs: afterMs });
+  }
+
+  isInPunishWindow(npcId) {
+    return inWindow(this.punishWindowFor(npcId), this.sceneNow());
+  }
+
+  /** Is the foe open now: staggered, in a ring wind-up, or inside its punish window. */
+  isOpenNow(npcId) {
+    return this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId) === true || this.isInPunishWindow(npcId);
+  }
+
+  /** The debug counters of glancing hits for an NPC (a copy). */
+  glancingFor(npcId) {
+    return { openHits: 0, glanceHits: 0, guardedHits: 0, maxChain: 0, chainResets: 0, cleaveGlances: 0, windupHits: 0, ...(this.glanceCounts.get(npcId) || {}) };
+  }
+
+  resetGlancingCounts(npcId) {
+    if (npcId === undefined) this.glanceCounts.clear(); else this.glanceCounts.delete(npcId);
+  }
+
+  countGlance(npcId, key, by = 1) {
+    const c = this.glancingFor(npcId);
+    c[key] += by;
+    this.glanceCounts.set(npcId, c);
+  }
+
+  /** A punch landed on an authored foe: advance or keep the glancing chain. Returns the chain step this punch glances at (and counts a reset). */
+  landedChain(npcId, { advances, refresh = true }) {
+    // A beat hit leaves the chain exactly as it was, so the chain times out as if the hit had not landed
+    if (refresh === false) return this.glanceChain.get(npcId)?.n || 0;
+    const now = this.sceneNow();
+    const gap = COMBAT_CONFIG.player.glancing.chainGapMs;
+    const cur = this.glanceChain.get(npcId) || { n: 0, lastLandedAt: null };
+    const next = nextChain(cur, now, gap);
+    if (next.reset) this.countGlance(npcId, 'chainResets');
+    // flashOwed: one white flash is owed to the first open hit after the chain steps up to 2 or more; a gap that resets the chain drops it
+    const owed = !next.reset && cur.flashOwed === true;
+    const n = advances ? next.n + 1 : next.n;
+    this.glanceChain.set(npcId, { n, lastLandedAt: now, flashOwed: owed || (advances && n >= 2) });
+    if (advances) {
+      const c = this.glancingFor(npcId);
+      if (next.n + 1 > c.maxChain) { c.maxChain = next.n + 1; this.glanceCounts.set(npcId, c); }
+    }
+    return next.n;
+  }
+
+  /** True once per run: the first open hit after the glancing chain stepped up to 2 or more takes the flash that is owed. */
+  takeFlash(npcId) {
+    const cur = this.glanceChain.get(npcId);
+    if (!cur || !cur.flashOwed) return false;
+    cur.flashOwed = false;
+    return true;
   }
 
   /** Forget everything the token-less hold knows about this NPC. */
@@ -644,6 +796,7 @@ export class NPCCombat {
   /** Stagger an NPC for ms; its rest timer runs from the end of the stagger. Not extended while staggered. */
   stagger(npcId, ms) {
     if (this.isStaggered(npcId)) return false;
+    if (!this.punishEnd.has(npcId)) this.punishEnd.set(npcId, this.sceneNow());
     const until = this.sceneNow() + ms;
     this.staggeredUntil.set(npcId, until);
     // The rest (set when the swing was called off) now starts at the end of the stagger
@@ -707,6 +860,8 @@ export class NPCCombat {
     if (!opts.counter && now < (this.restUntil.get(npcId) || 0)) return false;
     // A raised reactive guard holds the NPC's ordinary swing back until it drops, so a guard ends in its counter-jab and not in a swing that cancels it
     if (!opts.counter && this.reactiveGuardActive(npcId)) return false;
+    // A boss phase change holds every swing for its beat, a counter-jab included
+    if (this.inPhaseBeat(npcId)) return false;
     // A melee wind-up by an authored NPC needs a token (slice 5); bystanders and counter-jabs take none
     if (!opts.counter && this.needsToken(npcId) && !this.tokenFree(npcId)) return false;
     return true;
@@ -794,6 +949,7 @@ export class NPCCombat {
     }
     // Its own attack drops a reactive guard (no counter owed on top of this one)
     this.reactiveGuardUntil.delete(npcId);
+    this.punishEnd.delete(npcId); // the next wind-up closes the punish window early
     // Mark NPC as attacking
     this.npcAttacking.add(npcId);
     console.log(`🥊 ${npcId} starting attack sequence, added to attacking set (size: ${this.npcAttacking.size})`);
@@ -839,7 +995,7 @@ export class NPCCombat {
     }
 
     // Check if NPC is still valid and not destroyed
-    if (!npcSprite || npcSprite.destroyed) {
+    if (!npcSprite || isGone(npcSprite)) {
       console.log(`${npcId} sprite destroyed during attack`);
       this.cancelAttack(npcId, 'phase');
       return;
@@ -907,6 +1063,7 @@ export class NPCCombat {
     const rec = this.detachAttack(npcId);
     const had = rec !== null;
     this.endAttack(npcId);
+    if (had) this.punishEnd.set(npcId, this.sceneNow()); // landed or missed: the swing really ended
     let outcome = 'cancelledByPhase';
     try {
       // A counter-jab hits for counterDamageScale (2.0) times the NPC's damage
@@ -928,7 +1085,7 @@ export class NPCCombat {
     }
 
     // Check if sprite is still valid
-    if (!npcSprite || npcSprite.destroyed) {
+    if (!npcSprite || isGone(npcSprite)) {
       console.log(`⚠️ ${npcId} attack aborted - sprite invalid`);
       return;
     }
@@ -1058,7 +1215,7 @@ export class NPCCombat {
         // The hit does not repeat: go back to walking or idle when it ends, unless
         // something else (a KO, a punch) has taken over the sprite meanwhile.
         sprite.once('animationcomplete', (anim) => {
-          if (anim.key !== hitAnimKey || sprite.destroyed || !sprite.anims) return;
+          if (anim.key !== hitAnimKey || isGone(sprite) || !sprite.anims) return;
           if (sprite.anims.currentAnim?.key !== hitAnimKey) return;
           const dir = sprite.direction || direction;
           const resumeKey = playerResumeAnimKey(sprite.isMoving, dir, (k) => sprite.scene.anims.exists(k));
@@ -1129,7 +1286,7 @@ export class NPCCombat {
       // Apply damage when animation completes, then return to idle
       const onComplete = (anim) => {
         if (!current()) return; // a stale listener from a swing that was called off
-        if (anim.key === attackAnimKey && !npcSprite.destroyed) {
+        if (anim.key === attackAnimKey && !isGone(npcSprite)) {
           // Apply damage on animation complete (closes the record, with the safety timer and listener)
           this.applyAttackDamage(npcId, npcSprite, state);
 
@@ -1174,7 +1331,7 @@ export class NPCCombat {
         if (!current()) return;
         this.applyAttackDamage(npcId, npcSprite, state);
 
-        if (window.spriteEffects && npcSprite && !npcSprite.destroyed) {
+        if (window.spriteEffects && npcSprite && !isGone(npcSprite)) {
           window.spriteEffects.clearAttackTint(npcSprite);
         }
       });

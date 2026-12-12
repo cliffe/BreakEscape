@@ -1,0 +1,13 @@
+{
+  "key": "1e1201c3142606b1e1f4a22eadb2b631",
+  "npc": "lorna_easton",
+  "text": "She wasn't expected, and the screen was wide open. Ringing her host was the right call.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:59:43Z"
+}

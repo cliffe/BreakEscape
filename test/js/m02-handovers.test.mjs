@@ -4,6 +4,7 @@
 // badge is picked by name so games made before the build still receive it.
 // Plays the real compiled ink with inkjs, the real NPCManager and the real give_item path.
 // Run with: node --test test/js/m02-handovers.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

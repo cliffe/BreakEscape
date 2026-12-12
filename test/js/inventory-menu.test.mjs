@@ -3,6 +3,7 @@
 // in a doorway, the entries mapped onto the existing functions, and the overlay itself
 // (keys 1 to 3, Esc, a greyed entry that does nothing).
 // Run with: node test/js/inventory-menu.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -696,6 +697,22 @@ test('no receptacle in range: the menu is exactly what it was', () => {
     const el = mug();
     assert.deepEqual(inventoryMenuFor(el, { inventoryItems: items, dropBlocked: null, receptacles: [] }),
         inventoryMenuFor(el, { inventoryItems: items, dropBlocked: null }));
+});
+
+test('a Put in menu is headed "Choose where <item> goes" and highlights no row; any other menu keeps the item name and focus', () => {
+    const el = mug();
+    let shown;
+    const deps = (rec) => ({
+        ctx: { inventoryItems: items, dropBlocked: null, receptacles: rec },
+        window: {}, dropBlockedReason: () => null, avoidBox: null,
+        showInteractionMenu: (entries, x, y, title, opts) => { shown = { title, opts }; }
+    });
+    openInventoryItemMenu(el, 10, 20, deps([REC('ca16_ross_box', "Ross's box")]));
+    assert.equal(shown.title, "Choose where Ross's mug goes");
+    assert.equal(shown.opts.focusFirst, false);
+    openInventoryItemMenu(el, 10, 20, deps([]));
+    assert.equal(shown.title, "Ross's mug");
+    assert.equal(shown.opts.focusFirst, undefined, 'no put-in entries: the default focus stays');
 });
 
 test('a greyed Drop here leaves Put in enabled', () => {

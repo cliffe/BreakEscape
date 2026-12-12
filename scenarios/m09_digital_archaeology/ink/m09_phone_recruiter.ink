@@ -153,6 +153,11 @@ Agent HaX: Buy from her and we go in an ENTROPY ledger, next to his orders. He'l
 
 // 4. The answer.
 = answer
+// Blind leg 2 m8: the offer arrives on a timer; the terms can be heard again.
++ [Run the terms past me again.]
+    Say no and I wipe it myself. Same deck, no name.
+    I can't see which tape you pull, only that you pulled one. Take the name and pull anything, and I call my placement.
+    -> answer
 + [Give me the name. Let the deck go.]
     #set_global:recruiter_said_yes:true
     #set_global:recruiter_offer:taken

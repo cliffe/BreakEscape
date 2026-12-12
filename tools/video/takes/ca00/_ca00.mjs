@@ -51,6 +51,14 @@ export async function finishBrief(page, bridge, mark) {
     await sleep(900);
   }
   if ((await bridge.getState()).activeMinigame) throw new Error('kiosk would not close after the brief');
+  // Since 71c8841120 / 92f89cc58c "Got it" opens a single end screen ("YOU'RE SET", Return to episodes) over the room.
+  // Close it with its X (never "Return to episodes", which leaves the game) so Anjali can be spoken to.
+  for (let k = 0; k < 3; k++) {
+    const ui = (await bridge.getState()).blockingUi; if (!ui) break;
+    mark('close-end-screen', { text: String(ui.text).slice(0, 40) });
+    await page.evaluate(() => { const b = [...document.querySelectorAll('button,[class*=close],[aria-label]')].filter(e => e.offsetParent && /^[x×✕✖]$|^close$/i.test((e.innerText || e.getAttribute('aria-label') || e.title || '').trim())); if (b[0]) b[0].click(); });
+    await sleep(900);
+  }
   await sleep(600);
 }
 

@@ -1,0 +1,90 @@
+{
+ "steps": [
+  {
+   "note": "L3-3: the first answer misses, the other two land: the count line and the recap name the reason and who should do the hurting, not the price. Then the surrender ending."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "said": [
+    "Zero Day has it. You didn't stop that one",
+    "Still HaX."
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [
+    "Understood",
+    "Go on, then",
+    "You'd kill",
+    "You've had all night",
+    "I'm not pressing",
+    "I know what they cost",
+    "Your schedule puts the hospitals",
+    "Go on.",
+    "Only a shock",
+    "And the last one",
+    "Better you",
+    "Stop it",
+    "Put him through",
+    "And if we keep them",
+    "And if ours go",
+    "There's a third way"
+   ]
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Secure it",
+    "Then cooperate"
+   ]
+  },
+  {
+   "said": [
+    "Two of your answers landed. He hasn't conceded the third.",
+    "You got through to him on the reason.",
+    "You got through to him on who should do the hurting.",
+    "types the cells' contact protocol himself",
+    "They'll work out who you are by Thursday"
+   ],
+   "notSaid": [
+    "You got through to him on the price.",
+    "All three of your answers landed",
+    "A courtroom, then."
+   ]
+  },
+  {
+   "expect": {
+    "ending": "surrender"
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": []
+  },
+  {
+   "said": [
+    "Thursday, Agent. Remember."
+   ]
+  }
+ ]
+}

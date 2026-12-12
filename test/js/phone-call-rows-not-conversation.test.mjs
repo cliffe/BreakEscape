@@ -2,6 +2,7 @@
 // history is a missed call still gets its opening preloaded and its story started fresh. These
 // check behaviour of the three filters (phone-chat-conversation.js `_preloadOpeningOnce` twice,
 // phone-chat-minigame.js `openConversation`); phone-call-log.test.mjs keeps a source-text guard too.
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

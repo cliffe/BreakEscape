@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "note": "Priya reviews a late send"
+  },
+  {
+   "set": {
+    "nis_notified": true,
+    "nis_deadline_missed": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": []
+  },
+  {
+   "said": [
+    "went in after your own clock ran out"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

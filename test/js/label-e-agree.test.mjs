@@ -4,6 +4,7 @@
 // E opened the next prop); and E measures an NPC by reach distance where the label used the plain centre distance.
 // Each case presses E and reads the label from the same stance, and checks both against the expected target.
 // Run with: node test/js/label-e-agree.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadHarness, obj, npc, door, seatingFor, seatNpc } from './fixtures/label-e-harness.mjs';

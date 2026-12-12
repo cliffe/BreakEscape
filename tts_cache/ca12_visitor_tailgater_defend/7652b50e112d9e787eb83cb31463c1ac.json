@@ -1,0 +1,13 @@
+{
+  "key": "7652b50e112d9e787eb83cb31463c1ac",
+  "npc": "ca12d_v6",
+  "text": "Deadline on the Harbour job.",
+  "voice": "Laomedeia",
+  "style": "A visitor in her 30s, Spanish-British, relaxed and unhurried, waiting at a desk. Speak with a consistent Bristol accent throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T00:55:36Z"
+}

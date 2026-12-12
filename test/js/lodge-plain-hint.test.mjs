@@ -5,6 +5,7 @@
 // the count tip on (owner picks ib_count_tip c, ib_key_name a, lodge_profiles_lore b).
 // Was the BOARD_HINT_R1 steps 4 and 5 test (the offer timer, showMarked on lodge_hint_taken, plain_read).
 // Run with: bin/test-js test/js/lodge-plain-hint.test.mjs
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -15,7 +16,7 @@ import { createRequire } from 'node:module';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
-    { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8' });
+    { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8', env: plainRubyEnv() });
 assert.equal(r.status, 0, r.stderr);
 const sc = JSON.parse(r.stdout);
 const ink = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
@@ -98,7 +99,7 @@ test('board icons: every slot and clue has an existing icon and a short, profile
         [['where', 'slot-where', 'Where'], ['online', 'slot-online', 'Online'], ['have', 'slot-has', 'Has']]);
     const want = { at_vestry: 'door-vestry', in_hall: 'hall', on_terrace: 'terrace', posts_as_deepone: 'handle-fin',
         own_name: 'name-tag', not_on_forum: 'forum/none', drowned_sigil: 'sigil', wave_tattoo: 'wave-tattoo',
-        codex_leaf: 'leaf', hip_flask: 'flask', spare_keys: 'keyring' };
+        tidemark_degree: 'tidemark-degree', restricted_loan: 'restricted-loan', codex_leaf: 'leaf', hip_flask: 'flask', spare_keys: 'keyring' };
     assert.deepEqual(Object.fromEntries(Object.entries(ded.clues).map(([id, c]) => [id, c.icon])), want);
     for (const x of [...ded.slots, ...Object.values(ded.clues)]) {
         assert.ok(existsSync(file(x.icon)), `${x.icon}.png exists`);
@@ -106,8 +107,8 @@ test('board icons: every slot and clue has an existing icon and a short, profile
     }
     const key = Object.fromEntries(ded.profiles.map((p) => [p.id, p.rule]));
     assert.deepEqual(key.sworn, { has: 'drowned_sigil' });
-    assert.deepEqual(key.scribe, { all: [{ has: 'posts_as_deepone' }, { has: 'codex_leaf' }] });
-    assert.deepEqual(key.tidemarked, { all: [{ has: 'wave_tattoo' }, { has: 'at_vestry' }] });
+    assert.deepEqual(key.scribe, { all: [{ has: 'posts_as_deepone' }, { any: [{ has: 'codex_leaf' }, { has: 'restricted_loan' }] }] });
+    assert.deepEqual(key.tidemarked, { all: [{ any: [{ has: 'wave_tattoo' }, { has: 'tidemark_degree' }] }, { has: 'at_vestry' }] });
     for (const p of ded.profiles) {
         assert.equal(p.parts.join, 'all');
         assert.ok(!('icon' in p), `${p.id}: the default hood badge`);

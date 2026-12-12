@@ -7,6 +7,7 @@
 // it never fires again after a reload; only the restored hold ends the mission.
 // Real systems/ending-check.js and systems/npc-manager.js run together in jsdom.
 // Run with: node --test test/js/ending-check-persist.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';

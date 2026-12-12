@@ -1,0 +1,13 @@
+{
+  "key": "5b00cce5abecf952911864e8c5dc5d77",
+  "npc": "priya_s",
+  "text": "Yes. Triton, in 2017. The key was left in program mode.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T13:50:13Z"
+}

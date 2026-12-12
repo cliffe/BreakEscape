@@ -1,0 +1,13 @@
+{
+  "key": "3f69ac7404f5880e85c4d593330e52bd",
+  "npc": "lorna_easton",
+  "text": "I still need your entry for the log. Come and tell me.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T22:00:00Z"
+}

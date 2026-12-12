@@ -42,6 +42,7 @@ import { showInteractionMenu, menuIconsBase, openHandIcon } from '../ui/interact
 import { resolveObjectField } from '../utils/conditional-text.js';
 import { consumableHealAmount, consumableKind } from './consumables.js';
 import { receptaclesInRange, receptacleAvoidBox, cameraFactsOf } from './receptacle-drop.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 // interactions.js takes the chain's drop test and the drop itself from here, so the
 // menu and the chain read the same functions.
@@ -74,7 +75,7 @@ export function dropBlockedReason(w = (typeof window !== 'undefined' ? window : 
     // A side doorway is two sprites, one in each room, so every room's doors are checked.
     const doors = Object.values(w.rooms || {}).flatMap(r => r?.doorSprites || []);
     for (const door of doors) {
-        if (!door || door.destroyed || door.active === false || !Number.isFinite(door.x) || !Number.isFinite(door.y)) continue;
+        if (!door || isGone(door) || door.active === false || !Number.isFinite(door.x) || !Number.isFinite(door.y)) continue;
         const halfW = (door.displayWidth || TILE) / 2;
         const halfH = (door.displayHeight || TILE) / 2;
         if (fx >= door.x - halfW && fx <= door.x + halfW && fy >= door.y - halfH && fy <= door.y + halfH) {
@@ -370,7 +371,10 @@ export function openInventoryItemMenu(el, clientX, clientY, deps = {}) {
         detail: e.disabled ? e.reason : undefined,
         disabled: !!e.disabled,
         onSelect: () => (e.id.startsWith('put:') ? putAction(e.id.slice(4)) : actions[e.id]?.())
-    })), x, y, el.scenarioData?.name || el.alt || 'Item', { numberKeys: true, holdKeys: !w.roomHasActiveHostile?.(), ...(avoid ? { avoid } : {}) });
+    })), x, y,
+    // a menu of places to put the item says which item and highlights none of the rows: no row is the default
+    putIds.size ? `Choose where ${el.scenarioData?.name || el.alt || 'it'} goes` : (el.scenarioData?.name || el.alt || 'Item'),
+    { numberKeys: true, holdKeys: !w.roomHasActiveHostile?.(), ...(avoid ? { avoid } : {}), ...(putIds.size ? { focusFirst: false } : {}) });
     return true;
 }
 

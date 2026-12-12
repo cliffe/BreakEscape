@@ -75,6 +75,8 @@ export async function body(page, bridge, mark, narrow) {
   const to = await page.$eval('select.mail-compose-to', e => e.options[e.selectedIndex].text).catch(() => null);
   mark('to-line', { to }); mark('frame:composer-to'); await sleep(1500);
   const slot = async (name, re, label) => {
+    // Dec 2026 composer: a single held option is prefilled as fixed text (no blank button), so there is nothing to pick; mark it and carry on.
+    if (!(await page.$(`button.mail-blank[data-slot="${name}"]`))) { mark(label, { fixed: true }); return; }
     await mouseClick(page, `button.mail-blank[data-slot="${name}"]`, null, { steps: 10, dwell: 400 });
     await waitVisible(page, '.mail-picker-option'); await sleep(600);
     const opts = await page.$$eval('.mail-picker-option', els => els.filter(e => e.offsetParent).map(e => (e.innerText || '').replace(/\s+/g, ' ').trim()));
@@ -83,6 +85,7 @@ export async function body(page, bridge, mark, narrow) {
     await page.waitForFunction((s) => { const b = document.querySelector(`button.mail-blank[data-slot="${s}"]`); return b && b.dataset.chosen; }, name, { timeout: 5000 });
     await sleep(300); mark(label, { options: opts }); await sleep(800);
   };
+  mark('compose-dom', { html: (await page.evaluate(() => (document.querySelector('.mail-compose, .mail-client') || document.body).innerText.replace(/\s+/g, ' '))).slice(0, 1200), blanks: await page.$$eval('button.mail-blank', els => els.map(e => e.dataset.slot)), selects: await page.$$eval('select', els => els.map(e => e.className)) });
   await slot('sender_name', /Quayholt Operations/i, 'slot1');
   await slot('sender_address', /operations@quayholt\.example/i, 'slot2');
   await page.mouse.move(40, 40);

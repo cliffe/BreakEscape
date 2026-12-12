@@ -92,7 +92,7 @@ async function close(h) { await h.browser.close().catch(() => {}); }
   const stepTxt = await txt(h);
   await shot(h, out, 'ca09_07_step_away_beat');
   check('3a stepAway text shown', /Go and see Chidi at his desk for a minute/.test(stepTxt));
-  await clickAny(h, /Read the screen|Step away/); await h.t(1200);
+  await clickAny(h, /Go to Chidi's desk|Read the screen|Step away/); await h.t(1200);
   await ev(h, () => window.__test.dismissBlockingUi?.()).catch(() => {});
   await h.t(600);
   const hudTxt = await txt(h);

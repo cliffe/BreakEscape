@@ -41,6 +41,7 @@
  */
 
 import { updateBreath, endBreath } from './sprite-breath.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 export const POSE_NAMES = Object.freeze(['drink', 'use', 'phone']);
 /** How long a "this atlas has no pose frames" answer is trusted before it is checked again. */
@@ -174,7 +175,7 @@ export function hasPoseAnim(scene, key) {
 
 /** Something that must win over a pose: movement, combat, talking to the player. */
 export function poseBlocked(b, { hostile = false, ko = false, inChat = false } = {}) {
-    if (!b?.sprite || b.sprite.destroyed) return true;
+    if (!b?.sprite || isGone(b.sprite)) return true;
     if (b._seat || b._seatMove) return true;
     if (b.isMoving) return true;
     if (BLOCKING_STATES.has(b.currentState)) return true;
@@ -290,7 +291,7 @@ export class NpcPoses {
         this.active.delete(id);
         this._breathe(id, b, false);
         this._note(id, null, key);
-        if (!b?.sprite || b.sprite.destroyed) return;
+        if (!b?.sprite || isGone(b.sprite)) return;
         if (b.sprite.anims?.currentAnim?.key === key) {
             b.lastAnimationKey = null;
             b.playAnimation?.('idle', b.direction || 'down');
@@ -406,7 +407,7 @@ export class NpcPoses {
         for (const [id, h] of [...this.breath]) {
             if (this.active.has(id)) continue;
             const b = mgr.getBehavior?.(id);
-            if (!b?.sprite || b.sprite.destroyed) { this.breath.delete(id); continue; }
+            if (!b?.sprite || isGone(b.sprite)) { this.breath.delete(id); continue; }
             if (!behaviours) this._idleBreath(id, b, blockedFor);
         }
         if (behaviours) for (const [id, b] of behaviours) if (!this.active.has(id)) this._idleBreath(id, b, blockedFor);
@@ -414,7 +415,7 @@ export class NpcPoses {
 
     _idleBreath(id, b, blockedFor) {
         const sprite = b?.sprite;
-        if (!sprite || sprite.destroyed) return;
+        if (!sprite || isGone(sprite)) return;
         const wants = this.idleBreathes(win().npcManager?.getNPC?.(id))
             && IDLE_ANIM_RE.test(sprite.anims?.currentAnim?.key || '') && !blockedFor(id, b);
         if (wants) this._breathe(id, b, true);

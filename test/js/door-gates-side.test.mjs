@@ -2,6 +2,7 @@
 // door-gates.js is loaded by data URL, as the other gate tests do, so it must keep no static
 // imports; the live window reads window.parseActionCondition (utils/global-condition.js).
 // Run with: node test/js/door-gates-side.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_esc
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 globalThis.window = {};
 const src = readFileSync(join(js, 'systems/door-gates.js'), 'utf8');
-assert.equal(/^\s*import\s/m.test(src), false, 'door-gates.js stays free of static imports (test harness copy lists)');
+assert.equal((src.match(/^\s*import\s/gm) || []).length, 1, 'door-gates.js imports only the phaser-alive helper (phaser-alive-fs.mjs points it at a data URL)');
 const { DoorGates, normaliseGate } = await import(dataUrl(src));
 await import(dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')));   // sets window.parseActionCondition
 assert.equal(typeof window.parseActionCondition, 'function');

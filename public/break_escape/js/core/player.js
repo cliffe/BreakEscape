@@ -14,7 +14,7 @@ import {
 } from '../utils/constants.js';
 import { ensureCharacterTexture } from '../systems/character-textures.js';
 import { playerTalkPath, syncScenarioPlayer } from '../utils/player-avatar.js';
-import { insertDoorwayWaypoints, directWalkStall, walkNoProgressArrived } from '../systems/path-doorways.js';
+import { insertDoorwayWaypoints, directWalkStall, walkNoProgressArrived, doorCatchVelocity } from '../systems/path-doorways.js';
 import { openModalCount } from '../ui/modal-stack.js';
 
 export let player = null;
@@ -270,6 +270,9 @@ export function createPlayer(gameInstance) {
     
     // Store player globally immediately for safety
     window.player = player;
+    // True while a click-to-move walk or a held walk is under way (the episode runner waits on it
+    // before it reopens the kiosk over a learner who is walking to someone).
+    window.isPlayerWalking = () => !!(isMoving || player?.isMoving);
     
     // Setup keyboard input listeners
     setupKeyboardInput();
@@ -1132,6 +1135,10 @@ export function updatePlayerMovement() {
         // Handle mouse-based movement (original behavior)
         updatePlayerMouseMovement();
     }
+
+    // Door catch: pushing into the wall just beside an open doorway slides onto its centre line
+    // (path-doorways.js doorCatchVelocity), for the keyboard and for touch/hold steering alike.
+    if (!window.seating?.drivesPlayer?.()) applyDoorCatch();
     
     // Final check: if velocity is 0 and player is marked as moving, switch to idle
     if (player.body.velocity.x === 0 && player.body.velocity.y === 0 && player.isMoving && !window.seating?.drivesPlayer?.()) {
@@ -1153,6 +1160,27 @@ export function updatePlayerMovement() {
     // Footstep sound: play while moving, stop when idle
     const actuallyMoving = player.body.velocity.x !== 0 || player.body.velocity.y !== 0;
     updateFootstepSound(actuallyMoving);
+}
+
+let doorCatchLatch = null; // the doorway the last frame slid towards
+/** Door catch wiring (path-doorways.js doorCatchVelocity): owns the latch life cycle. */
+function applyDoorCatch() {
+    const b = player.body;
+    const doorways = window.pathfindingManager?.openDoorways;
+    if (!b || (b.velocity.x === 0 && b.velocity.y === 0) || !doorways?.length
+        || (b.blocked.none && !doorCatchLatch)) { doorCatchLatch = null; return; }
+    // gameRef is the Phaser Scene: the loop lives on scene.game. The larger of the smoothed and the
+    // raw frame time bounds the step a hitch frame can take (a bigger dt only slows the slide).
+    const loop = gameRef?.game?.loop;
+    const dt = Math.min(0.25, Math.max(1 / 60, (Math.max(loop?.delta || 0, loop?.rawDelta || 0) || 16.7) / 1000));
+    const v = doorCatchVelocity({ x: b.center.x, y: b.center.y, halfW: b.halfWidth, halfH: b.halfHeight },
+        { x: b.velocity.x, y: b.velocity.y }, b.blocked, doorways, doorCatchLatch, dt);
+    doorCatchLatch = v ? v.doorway : null;
+    if (v) {
+        b.setVelocity(v.x, v.y);
+        // Live proofs read this; test bridge only
+        if (window.__test) window.__doorCatchFrames = (window.__doorCatchFrames || 0) + 1;
+    }
 }
 
 function updatePlayerKeyboardMovement() {

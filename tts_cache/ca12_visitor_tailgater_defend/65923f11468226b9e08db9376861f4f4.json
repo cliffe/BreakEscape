@@ -1,0 +1,13 @@
+{
+  "key": "65923f11468226b9e08db9376861f4f4",
+  "npc": "ca12d_holder",
+  "text": "Morning, Lorna. Badging in.",
+  "voice": "Achernar",
+  "style": "A studio architect in her 30s, brisk and friendly, badging in on a busy morning. Speak with a consistent Glasgow accent throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T22:00:04Z"
+}

@@ -4,6 +4,7 @@
 // the careful clause sits in _playerBarred and openToPlayer, so the door work's keep-shut,
 // turn-back and skipped hold apply unchanged.
 // Run with: node test/js/door-gates-no-hold.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

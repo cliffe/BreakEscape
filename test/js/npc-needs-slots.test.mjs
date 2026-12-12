@@ -2,6 +2,7 @@
 // The needs core on the sims stub (fixtures/needs-sims-world.mjs, addCopierBeat), the live adapter
 // (createEngineWorld) on a fake window with a small stub of the rooms helpers, and the validator.
 // Run with: node --test test/js/npc-needs-slots.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

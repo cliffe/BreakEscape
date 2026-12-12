@@ -21,7 +21,7 @@ Helena, Montana, after hours. Last night a courier carried the Architect's order
 
 3 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-**Get In And Set Up The Drop Terminal → Read The Initiative's Ledger → Take Tomb Beta's Server → Report To Netherton**
+**Get In And Reach The Catalogue Server → Read The Initiative's Ledger → Take Tomb Beta's Server → Report To Netherton**
 
 ## How to Read These Diagrams
 
@@ -243,7 +243,7 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
-  aim_get_in{{"Get In And Set Up The Drop Terminal"}}
+  aim_get_in{{"Get In And Reach The Catalogue Server"}}
   aim_restricted_series{{"Find The Restricted Series Before It Burns"}}
   aim_read_the_ledger{{"Read The Initiative's Ledger"}}
   aim_search_the_office{{"Search The Director's Office"}}
@@ -350,7 +350,7 @@ flowchart TD
   vmch_submit_control_flag["Take full control of Tomb Beta's server and submit it at the drop link"]
   vmfl_submit_control_flag{"Control Flag"}
   server_closet("IT -- Authorised Contractors Only")
-  aim_get_in{{"Get In And Set Up The Drop Terminal"}}
+  aim_get_in{{"Get In And Reach The Catalogue Server"}}
   aim_restricted_series{{"Find The Restricted Series Before It Burns"}}
   aim_read_the_ledger{{"Read The Initiative's Ledger"}}
   aim_search_the_office{{"Search The Director's Office"}}

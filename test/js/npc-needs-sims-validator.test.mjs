@@ -4,6 +4,7 @@
 // and every new task and mapping condition passes through the real safeEvaluateCondition with a
 // sample payload without throwing.
 // Run with: node test/js/npc-needs-sims-validator.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

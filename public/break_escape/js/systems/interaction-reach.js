@@ -20,6 +20,8 @@
  * npc-reach.js). No imports, so the node tests can load this file on its own.
  */
 
+import { isGone } from '../utils/phaser-alive.js';
+
 /** Objects at least this tall (px) are reached at their footprint, not their top edge (reachY). */
 export const TALL_PROP_PX = 32;
 
@@ -440,7 +442,7 @@ export function seatOccupants(seat, npcSprites, deps = {}) {
     ids.delete('full');
     ids.delete('player');
     if (!ids.size) return [];
-    return npcSprites.filter(n => n && ids.has(n.npcId) && !n.destroyed && n.visible !== false && n.active !== false
+    return npcSprites.filter(n => n && ids.has(n.npcId) && !isGone(n) && n.visible !== false && n.active !== false
         && !(deps.isKo && deps.isKo(n)) && (!deps.isSeated || deps.isSeated(n, seat)));
 }
 
@@ -477,7 +479,7 @@ export function occupantUnderTap(seat, npcsUnderTap, deps) {
 /** The seat an NPC is sitting on now (seating.js keeps it on her behaviour), or null */
 export function seatedChairOf(npcSprite) {
     const chair = npcSprite?.npcId ? W().npcBehaviorManager?.getBehavior?.(npcSprite.npcId)?._seat?.chair : null;
-    return chair && !chair.destroyed && chair.active !== false ? chair : null;
+    return chair && !isGone(chair) && chair.active !== false ? chair : null;
 }
 
 /** She is on this seat now, not just holding its reservation */

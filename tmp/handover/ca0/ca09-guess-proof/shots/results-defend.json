@@ -1,0 +1,14 @@
+{
+  "D1 Q1 reply shows Colin sentence": {
+    "ok": true,
+    "note": "verdict button clicked=false"
+  },
+  "D1b Q1 reply has no parenthesis wording": {
+    "ok": true,
+    "note": ""
+  },
+  "D2 sign-in ladder note says all three beat a password on its own": {
+    "ok": true,
+    "note": ""
+  }
+}

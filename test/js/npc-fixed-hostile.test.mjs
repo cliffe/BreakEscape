@@ -4,6 +4,7 @@
 // Rule: a static NPC never enters the chase state (chase is also where it would attack); a punch
 // still hurts it, plays its hit reaction and can knock it out, because that is player-combat.js.
 // Run with: bin/test-js test/js/npc-fixed-hostile.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

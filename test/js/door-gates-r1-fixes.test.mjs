@@ -5,6 +5,7 @@
 //  m4  guard events carry the doorway's centre
 // doors.js is loaded by data URL with its imports stubbed (as door-snap.test.mjs does).
 // Run with: node test/js/door-gates-r1-fixes.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

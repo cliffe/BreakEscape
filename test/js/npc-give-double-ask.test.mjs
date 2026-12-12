@@ -2,6 +2,7 @@
 // server must not add a second copy, and must not splice the NPC's list by a stale index (which
 // dropped the next item: the RFID guide in m03, an owed relay in m05).
 // Run with: node test/js/npc-give-double-ask.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -140,6 +141,8 @@ const swap = (src) => src
     .split("'../events/combat-events.js'").join(`'${dataUrl(read('events/combat-events.js'))}'`)
     .split("'../utils/global-condition.js'").join(`'${dataUrl(read('utils/global-condition.js'))}'`)
     .split("'./hostile-config.js'").join(`'${dataUrl(read('systems/hostile-config.js'))}'`)
+    .split("'./glancing-hits.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/glancing-hits.js', import.meta.url), 'utf8')).toString('base64')}'`)
+    .split("'./hostile-phases.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/hostile-phases.js', import.meta.url), 'utf8')).toString('base64')}'`)
     .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`);
 const hostileSrc = swap(read('systems/npc-hostile.js'));
 const bodyAt = (cx, cy, w, h) => ({

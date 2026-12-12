@@ -24,7 +24,7 @@ import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
 export const PREFIX = {
     hint: 'ded_hint', mark: 'ded_mark:', seen: 'ded_seen:', tip: 'ded_tip:', saved: 'ded_saved:', ran: 'ded_ran:',
     pv: 'ded_pv:', pf: 'ded_pf:', pr: 'ded_pr:', pc: 'ded_pc', nudged: 'ded_nudged:', kow: 'ded_kow:', faded: 'ded_faded:',
-    fight: 'ded_fight:', fl: 'ded_fl:', dseen: 'ded_dseen:'
+    fight: 'ded_fight:', fl: 'ded_fl:', dseen: 'ded_dseen:', hsStruck: 'ded_hs_struck'
 };
 export const VERDICT_LIMIT_MS = 5000;
 /** The success screen's idle rule (ui/success-screen.js): 1 s of continuous idle, polled every 250 ms. */
@@ -146,6 +146,12 @@ export function installDeductionRuntime({
     const S = deductionStrings(deduction.strings);
     // BF-E1 reads the re-click line from here (apply-actions.js); the runtime owns the install and uninstall below
     window.deductionStrings = S;
+    // MCI J (m4): route objects held per this game, in memory only; a new game or a load starts with none
+    const routeHeldSet = new Set();
+    window.routeHeldIds = routeHeldSet;
+    // MCI J2: route objects a tamper destroyed this session (a sync answer lists them); the bootstrap flag covers a reload
+    const routeFadedSet = new Set();
+    window.routeFadedIds = routeFadedSet;
     const publishedStrings = S;
     const social = scenario.social;
     const suspects = Array.isArray(deduction.suspects) ? deduction.suspects.slice() : [];
@@ -548,6 +554,16 @@ export function installDeductionRuntime({
                 console.warn('[deduction] claim refused', body);
                 return { granted: false };
             }
+            // MCI J (M1): route objects this grant made fully held, kept in memory only (the examine line reads it)
+            if (Array.isArray(answer.routeHeld) && typeof window !== 'undefined') {
+                window.routeHeldIds = window.routeHeldIds || new Set();
+                for (const id of answer.routeHeld) if (typeof id === 'string') window.routeHeldIds.add(id);
+                // An open lock screen or panel showing that object's line follows it (MCI J3; conditional-text.js watchRouteInfo)
+                if (answer.routeHeld.length && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+                    const ids = answer.routeHeld.filter((id) => typeof id === 'string' && id);
+                    if (ids.length) window.dispatchEvent(new CustomEvent('break-escape:route-info', { detail: { ids } }));
+                }
+            }
             const facts = await grantEntries(answer.facts, options);
             // A route claim (ded_pr:) remembers the cells it earned, so a repeat click on the same source can say
             // they are already held (apply-actions routeHeld). The shipped list has no fact ids to read.
@@ -608,7 +624,7 @@ export function installDeductionRuntime({
     /** grantFact for the board and `#grant_fact`: a cell goes through claimCell (social-intel's branch). */
     function grantFact(factId, options = {}) {
         const result = grantIntelFact(factId, { ...options, scenario: window.gameScenario || scenario });
-        if (result.granted) window.gameAlert?.(result.label, 'info', 'Noted', 4000, clueToastOptions(factId));
+        if (result.granted && !cluePopupCovers(factId)) window.gameAlert?.(result.label, 'info', 'Noted', 4000, clueToastOptions(factId));
         return result;
     }
 
@@ -783,12 +799,48 @@ export function installDeductionRuntime({
         return icon ? { icon: `/break_escape/assets/icons/deduction/${icon}.png` } : {};
     }
 
+    /**
+     * The clue popup's card for a fact (ui/clue-popup.js), or null. Only a case with `cluePopup: true` has one. A cell gives
+     * { kind: 'cell', suspect, name, npcId, total, of }, `total` being the cells of that suspect the player holds now (never a
+     * count of unseen ones). A hearsay item gives { kind: 'hearsay', suspect, name, npcId } with no total. Reads held state only.
+     */
+    function clueCard(factId) {
+        if (deduction.cluePopup !== true) return null;
+        const bare = String(factId || '').replace(/^(se_)?intel_/, '');
+        const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.clue && c.fact === bare);
+        if (cell) {
+            const total = heldCells().filter((c) => c.suspect === cell.suspect).length;
+            // `of`: the public slot count (the same for every suspect and every role), never a count of unseen cells
+            const of = Array.isArray(deduction.slots) && deduction.slots.length > 0 ? deduction.slots.length : null;
+            return { kind: 'cell', fact: bare, suspect: cell.suspect, name: nameOf(cell.suspect), npcId: personNpcId(cell.suspect), total, of };
+        }
+        const hs = D.hearsayOf(deduction, intelFacts()).find((h) => h.fact === bare);
+        if (hs) return { kind: 'hearsay', fact: bare, suspect: hs.suspect, name: nameOf(hs.suspect), npcId: personNpcId(hs.suspect) };
+        return null;
+    }
+    // Only while the popup is running (hud.js started it): a failed import or __cluePopupDisabled leaves the "Noted" toast
+    const cluePopupCovers = (factId) => !!window.__cluePopupStarted && clueCard(factId) !== null;
+    function personNpcId(s) {
+        const p = (Array.isArray(social.people) ? social.people : []).find((x) => x && x.id === s) || {};
+        return p.npcId || p.npc || s;
+    }
+
     /** The one-time count tip (plan 1.9): `ded_tip:count`, not `ded_seen:`, so getState().seen never lists it. */
     function markTipSeen(tip = 'count') {
         if (tip !== 'count') return false;
         const key = `${PREFIX.tip}count`;
         if (readG(key) === true) return false;
         writeState(key, true);
+        return true;
+    }
+
+    /**
+     * MCI L: the casebook has marked a hearsay entry wrong for the first time. Writes `ded_hs_struck` once and never clears it.
+     * The words are not here: an ink `Narrator:` line in each member's ink reads the flag at the next greeting. False if already set.
+     */
+    function markHearsayStruck() {
+        if (readG(PREFIX.hsStruck) === true) return false;
+        writeState(PREFIX.hsStruck, true);
         return true;
     }
 
@@ -1360,13 +1412,15 @@ export function installDeductionRuntime({
         live.intelFacts = live.intelFacts || {};
         if (live !== social) social.intelFacts = live.intelFacts;
         let n = 0;
+        let uncovered = 0;
         for (const [raw, entry] of Object.entries(map)) {
             const id = bareId(raw);
             if (isObj(entry) && !Object.prototype.hasOwnProperty.call(live.intelFacts, id)) live.intelFacts[id] = clone(entry);
             const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source: 'deduction_favour', npcId: s });
-            if (r && r.granted) n += 1;
+            if (r && r.granted) { n += 1; if (!cluePopupCovers(id)) uncovered += 1; }
         }
-        if (n > 0) toast(grantNotice(S, n, fillString(S.placeFavour, { name: nameOf(s) })), { ms: 4000 });
+        // A case with the clue popup shows each clue as a card: no second batch toast for facts the cards cover
+        if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, fillString(S.placeFavour, { name: nameOf(s) })), { ms: 4000 });
         return n;
     }
     /** One deduction/favour; the facts with one batch toast, then the effects (the server puts remove_item first). */
@@ -1409,7 +1463,24 @@ export function installDeductionRuntime({
         if (kase.closed || judged(s)) return; // judged or closed while it waited: never nudged
         toast(nudgeText(s));
     }
+    /**
+     * MCI L: whenever a cell is learned (an `se_intel_` grant, an earned cell) or a game loads, a held hearsay entry that the
+     * held cells now contradict writes `ded_hs_struck` once, whether or not the casebook is ever opened. A no-op without hearsay.
+     */
+    function checkHearsayStruck() {
+        if (!installed || readG(PREFIX.hsStruck) === true) return false;
+        try {
+            const intel = intelFacts();
+            const items = D.hearsayOf(deduction, intel);
+            if (!items.length) return false;
+            const held = new Set(D.heldFromGlobals(globals(), intel));
+            const ctx = D.buildContext(held, deduction, intel);
+            if (!items.some((item) => held.has(item.fact) && D.hearsayState(item, ctx) === 'F')) return false;
+        } catch (e) { return false; }
+        return markHearsayStruck();
+    }
     function onIntel(data) {
+        checkHearsayStruck();
         if (!installed || deduction.nudge !== true || kase.closed) return;
         const id = bareId(data && data.id);
         const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.fact === id);
@@ -1441,7 +1512,7 @@ export function installDeductionRuntime({
         else if (data.isHostile === false) { flPending.delete(data.npcId); settleWalkOut(data.npcId); } // a calm or a respawn reset ends the fight
     });
     for (const s of suspects) on(`npc_attacked:${s}`, (data) => { promoteWalkOut(s); onFirstPunch(s, data); });
-    on('game_loaded', () => { if (!installed) return; reconcileKOs(); showHeldNudges(); standDownHostiles(); settleWalkOuts({ keepWhileHostile: true }); });
+    on('game_loaded', () => { if (!installed) return; checkHearsayStruck(); reconcileKOs(); showHeldNudges(); standDownHostiles(); settleWalkOuts({ keepWhileHostile: true }); });
     on('room_entered', (data) => {
         if (!installed) return;
         reconcileKOs();
@@ -1481,7 +1552,10 @@ export function installDeductionRuntime({
         unseenCount,
         markTipSeen,
         markDeducedSeen,
+        markHearsayStruck,
         lastVerdict,
+        clueCard,
+        cluePopupCovers,
         clueIcon: (factId) => clueToastOptions(factId).icon || null,
         getState,
         /** True while a first-punch confirm or its verdict request is unsettled: a doom threshold's confirm waits (doom/CONTRACT.md section 8). */
@@ -1515,6 +1589,8 @@ export function installDeductionRuntime({
             nodes.length = 0;
             if (window.deductionRuntime === runtime) delete window.deductionRuntime;
             if (window.deductionStrings === publishedStrings) delete window.deductionStrings;
+            if (window.routeHeldIds === routeHeldSet) delete window.routeHeldIds;
+            if (window.routeFadedIds === routeFadedSet) delete window.routeFadedIds;
         }
     };
     Object.defineProperty(runtime, 'case', { get: () => clone(kase) });

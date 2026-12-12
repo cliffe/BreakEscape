@@ -1,6 +1,7 @@
 // Item 7 follow-up: the save never carried `ring.callbackWhen` (its format is unchanged), so a callback
 // restored after a reload lost its stale-clear condition and a stale "Call back" could never clear.
 // npc-manager now recovers callbackWhen from the live ring config by knot on restore.
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld } from './phone-ring-harness.mjs';

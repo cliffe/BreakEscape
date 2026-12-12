@@ -1,0 +1,13 @@
+{
+  "key": "ed87487382c323afed7baa5802cce1cd",
+  "npc": "anjali_rao",
+  "text": "Welcome. I'm Anjali, I look after security here. The kiosk has a quick brief, and the team here are friendly if you want to say hello first.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca00_first_play",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T15:43:26Z"
+}

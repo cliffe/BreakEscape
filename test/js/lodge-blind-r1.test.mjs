@@ -1,5 +1,6 @@
 // eh_lodge blind playtest R1 fixes: Deduced is taught, the tamper toast is generic, the first-tap texts carry the how,
 // the desk line has a calling card, and the handler tips name Tidings. Run with: bin/test-js test/js/lodge-blind-r1.test.mjs
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,7 +10,7 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
-    { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8' });
+    { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8', env: plainRubyEnv() });
 assert.equal(r.status, 0, r.stderr);
 const sc = JSON.parse(r.stdout);
 const words = (t) => t.trim().split(/\s+/).length;

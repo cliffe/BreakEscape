@@ -4,6 +4,7 @@
 // stays barred (bodies solid), and the cap leaves the disguised player's tailgate, the careful
 // gate's refusal and a cap of false alone.
 // Run with: node test/js/door-gates-held-up-cap.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

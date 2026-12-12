@@ -1,0 +1,13 @@
+{
+  "key": "b4682d4067fd68a579e5b135d365445e",
+  "npc": "lorna_easton",
+  "text": "You're on reception with me this morning. Visitors come to the desk or through the side door.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:54:46Z"
+}

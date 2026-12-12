@@ -1,0 +1,9 @@
+{
+"globals": { "dock_heard": true, "catalogue_guide_offered": true },
+"steps": [
+{ "note": "R50: Where do I stand? asked twice before the login slip is read. The first answer is the row line; the re-ask adds the second, more specific layer." },
+{ "talk": "phone", "knot": "support_hub", "picks": ["Where do I stand", "Where do I stand", "That's all for now"] },
+{ "said": ["The catalogue's staff login is on the slip at the drop desk", "The reading room has a drop desk. The slip's among the papers on it"] },
+{ "maxRun": 9 }
+]
+}

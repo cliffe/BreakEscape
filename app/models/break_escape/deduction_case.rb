@@ -23,7 +23,7 @@ module BreakEscape
 
     # §4.1 "Kept as authored"; everything else in social.deduction stays on the server.
     PUBLIC_KEYS = %w[title verdictNoun suspects slots clues profiles guiltyCount brief verdicts closeHint closeRoute
-                     tamperText nudge strings showMarked markedLabel earlyCollapse countsView verdictBeat boardView countTip].freeze
+                     tamperText nudge strings showMarked markedLabel earlyCollapse countsView verdictBeat boardView countTip witnesses cluePopup].freeze
     PUBLIC_STAKES_KEYS = %w[rigidity disclosure briefText scoreLine retry solvedTask].freeze
     PUBLIC_FAVOUR_KEYS = %w[unlockFact room item].freeze
     PUBLIC_DEBRIEF_KEYS = %w[heading finishGoesOnLine finishEndsLine].freeze
@@ -160,7 +160,7 @@ module BreakEscape
       config = deduction_config
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       suspects = (rec['verdicts'].is_a?(Hash) ? rec['verdicts'] : {}).transform_values do |v|
-        v.slice('outcome', 'decided', 'deciders', 'settling', 'byCount', 'profiles', 'deduced')
+        v.slice('outcome', 'decided', 'deciders', 'settling', 'outOfReach', 'byCount', 'profiles', 'deduced')
       end
       notes = Array(config.dig('debrief', 'notes')).select do |n|
         n.is_a?(Hash) && (n['condition'].nil? || BreakEscape::ActionCondition.evaluate(n['condition'], globals))
@@ -235,7 +235,22 @@ module BreakEscape
         d = facts[id]['deduction']
         clue = clues[d['clue']]
         out[id] = { 'suspect' => d['suspect'], 'slot' => clue.is_a?(Hash) ? clue['slot'] : nil }
+        gates = skeleton_gates(d)
+        out[id]['gates'] = gates if gates
       end
+    end
+
+    # The closedBy names of a cell's routes, one list per route, only when EVERY route has one: the browser can then
+    # tell from live globals that the cell is out of reach (the casebook's "out of reach" tile) without being told
+    # where any route is. A cell with an always-open route, or none, carries nothing.
+    def skeleton_gates(deduction)
+      routes = deduction['routes']
+      return nil unless routes.is_a?(Array) && routes.any?
+
+      lists = routes.map { |r| r.is_a?(Hash) ? Array(r['closedBy']).select { |g| g.is_a?(String) } : [] }
+      # Sent only when every route of an unheld cell is closable. Each list is deduplicated and sorted, and so is the set of
+      # lists, so the gate names do not show how many routes the cell has or which route each global belongs to.
+      lists.all?(&:any?) ? lists.map { |l| l.uniq.sort }.uniq.sort : nil
     end
 
     # §4.1 "Room and NPC data in a case": removes from a payload (a room, a container's contents, an
@@ -254,8 +269,20 @@ module BreakEscape
           payload[key] = payload[key].reject { |h| case_hook?(h, hook_re) } if payload[key].is_a?(Array)
         end
       end
-      withhold_ties_walk(payload, nil, cells, unearned, hook_re, unearned_re)
+      # One cell list and one fact map for the whole payload walk (J3 R2 m2): withhold_route_facts! asks
+      # route_object_faded? for every route object, which would otherwise rebuild both per missing fact.
+      with_route_walk(cells) { withhold_ties_walk(payload, nil, cells, unearned, hook_re, unearned_re) }
       payload
+    end
+
+    # Runs the block with one memoised cell list and fact map, and puts back whatever memo was there before (J3 R1 m3), so
+    # a walk nested in another leaves the outer walk's memo alone.
+    def with_route_walk(cell_ids)
+      previous = @route_walk
+      @route_walk = { cell_ids: cell_ids, facts: BreakEscape::DeductionRoutes.intel_facts(scenario_data) }
+      yield
+    ensure
+      @route_walk = previous
     end
 
     # POST deduction/fact (§5.14 "Earning a cell"). Returns { status:, body: }; saves on an earn.
@@ -274,9 +301,117 @@ module BreakEscape
       passing = ids.select { |f| earned.include?(f) || deduction_claim_ok?(f, via, id) }
       return refused if passing.empty?
 
+      held_before = route_held_object_ids
       added = earn_cells!(passing - earned, fade_check: false)
       save! if added.any?
-      { status: :ok, body: { granted: true, facts: deduction_cell_entries(passing) } }
+      body = { granted: true, facts: deduction_cell_entries(passing) }
+      # MCI J (M1): the route objects this grant just made fully held, in this answer only (never stored, never re-sent)
+      became_held = route_held_object_ids - held_before
+      body[:routeHeld] = became_held.sort if became_held.any?
+      { status: :ok, body: body }
+    end
+
+    # MCI J (M1): the ids of the scenario's route objects (and takeable route items) whose every `routeFacts` entry
+    # the player holds, minus those marked `routeKeepsText`, in rooms the player has reached. Computed from the stored
+    # scenario, never sent whole.
+    def route_held_object_ids
+      route_object_ids { |node| route_object_held?(node) }
+    end
+
+    # MCI J2 (J R1 m4): the ids of the route objects whose preview is dead: not held, and every fact still missing is a
+    # cell a tamper destroyed (deduction_faded_*), so nothing is left to learn there. Same scope as route_held_object_ids.
+    def route_faded_object_ids
+      route_object_ids { |node| route_object_faded?(node) }
+    end
+
+    def route_object_ids
+      return [] unless deduction_case?
+
+      # One cell list and one fact map for the whole walk (J2 R1 m3), not one rebuild per fact per object.
+      with_route_walk(deduction_cell_ids) do
+        out = []
+        (scenario_data['rooms'] || {}).each do |room_id, room|
+          # Only rooms the player has reached (as the room fetch reads it): an unreached room's objects pick up their flag
+          # from the bootstrap or the room fetch when it loads, and a claim answer must not name them (m1)
+          next unless player_reached_room?(room_id)
+
+          Array(room.is_a?(Hash) ? room['objects'] : nil).each do |obj|
+            next unless obj.is_a?(Hash)
+
+            out << obj['id'] if obj['id'].is_a?(String) && yield(obj)
+            Array(obj['contents']).each { |c| out << c['id'] if c.is_a?(Hash) && c['id'].is_a?(String) && yield(c) }
+          end
+        end
+        out.uniq
+      end
+    end
+
+    def route_cell_ids
+      @route_walk ? @route_walk[:cell_ids] : deduction_cell_ids
+    end
+
+    def route_intel_facts
+      @route_walk ? @route_walk[:facts] : BreakEscape::DeductionRoutes.intel_facts(scenario_data)
+    end
+
+    # An intel fact the player holds: an earned cell, or a non-cell fact whose se_intel_ global is true or that sits on
+    # the earned list.
+    def route_fact_held?(id)
+      return deduction_earned_cells.include?(id) if route_cell_ids.include?(id)
+
+      global_true?("#{CELL_GLOBAL_PREFIX}#{id}") || Array(player_state['earnedFacts']).include?(id)
+    end
+
+    # True when the node lists at least one routeFacts entry, all held, and does not keep its own text.
+    def route_object_held?(node)
+      facts = node['routeFacts']
+      return false unless facts.is_a?(Array) && facts.any? && facts.all? { |f| f.is_a?(String) && !f.empty? }
+      return false if node['routeKeepsText'] == true
+
+      facts.all? { |f| route_fact_held?(f) }
+    end
+
+    # True when the node lists routeFacts, does not keep its own text, is not held, and every fact it still lacks is a
+    # cell that a tamper destroyed: every one of its routes is closed, and every global closing them is a fade global
+    # (J2 R1 B1). A fade that leaves a route open (a second object, a person) does not destroy the cell, so the object
+    # keeps its normal preview. A held object reads as held first; one fact still open keeps the "may show" preview.
+    def route_object_faded?(node)
+      facts = node['routeFacts']
+      return false unless facts.is_a?(Array) && facts.any? && facts.all? { |f| f.is_a?(String) && !f.empty? }
+      return false if node['routeKeepsText'] == true
+
+      missing = facts.reject { |f| route_fact_held?(f) }
+      missing.any? && missing.all? { |f| route_cell_ids.include?(f) && deduction_cell_destroyed?(f, route_intel_facts) }
+    end
+
+    FADE_GLOBAL_PREFIXES = [FADE_PREFIX, 'ded_faded:'].freeze
+
+    # Every route of the cell is closed by a true global (the route test of deduction_cell_out_of_reach?, without its
+    # fade shortcut), and the globals doing the closing are all fade globals. A cell with no routes is never gone.
+    def deduction_cell_destroyed?(fact, facts)
+      routes = facts.dig(fact, 'deduction', 'routes')
+      return false unless routes.is_a?(Array) && routes.any?
+
+      closing = routes.map do |r|
+        r.is_a?(Hash) ? Array(r['closedBy']).select { |g| g.is_a?(String) && global_true?(g) } : []
+      end
+      return false if closing.any?(&:empty?)
+
+      closing.flatten.all? { |g| FADE_GLOBAL_PREFIXES.any? { |pre| g.start_with?(pre) } }
+    end
+
+    # §4.1 for the route list: the ids of the cells an object offers never ship. The shipped copy carries only
+    # `routeHeld: true` once every one is held, and nothing otherwise.
+    def withhold_route_facts!(node)
+      held = route_object_held?(node)
+      faded = !held && route_object_faded?(node)
+      node.delete('routeFacts')
+      node.delete('routeKeepsText')
+      # A bare marker (MCI J, finding A): a terminal that opens straight into a minigame shows the object's preview or held
+      # line there. It says an object is a route object, not what it offers.
+      node['routeObject'] = true
+      node['routeHeld'] = true if held
+      node['routeFaded'] = true if faded
     end
 
     # The author-note-free entries of the given cells the player has earned; with `all`, of every given
@@ -740,8 +875,25 @@ module BreakEscape
         deduced = deduction_deduced_stamp(suspect, e, value, kind, pick)
         deduction_record!['verdicts'][suspect]['deduced'] = deduced if deduced
       end
+      # Slice I: a real call made while a clue that would have settled it was out of reach. One fact id, written once with
+      # the verdict (a scalar, never a list), read before this call's own consequences fade anything.
+      unless kind == 'none'
+        out = Array(deduction_record!['verdicts'][suspect]['settling']).find { |f| deduction_cell_out_of_reach?(f, facts) }
+        deduction_record!['verdicts'][suspect]['outOfReach'] = out if out
+      end
       write_server_globals!("deduction_verdict_#{suspect}" => value) unless kind == 'none'
       outcome
+    end
+
+    # The server's reading of the casebook's "out of reach": the cell is faded, or it has routes and every one is closed by
+    # a true global (the browser's cellOutOfReach, pinned by test/fixtures/files/reach_parity.json).
+    def deduction_cell_out_of_reach?(fact, facts)
+      return true if deduction_cell_faded?(fact)
+
+      routes = facts.dig(fact, 'deduction', 'routes')
+      return false unless routes.is_a?(Array) && routes.any?
+
+      routes.all? { |r| r.is_a?(Hash) && Array(r['closedBy']).any? { |g| g.is_a?(String) && global_true?(g) } }
     end
 
     # The "Deduced" stamp (plan 11.8): { 'profiles', 'pick', 'profile' } for a rightly named suspect whose line holds
@@ -1174,6 +1326,7 @@ module BreakEscape
     def withhold_ties_walk(node, key, cells, unearned, hook_re, unearned_re)
       case node
       when Hash
+        withhold_route_facts!(node) if node.key?('routeFacts') || node.key?('routeKeepsText')
         if node['revealsFacts'].is_a?(Array)
           kept = node['revealsFacts'].reject { |f| unearned.include?(f) }
           kept.empty? && node['revealsFacts'].any? ? node.delete('revealsFacts') : node['revealsFacts'] = kept

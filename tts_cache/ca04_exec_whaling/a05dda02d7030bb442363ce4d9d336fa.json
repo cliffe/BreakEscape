@@ -1,0 +1,13 @@
+{
+  "key": "a05dda02d7030bb442363ce4d9d336fa",
+  "npc": "kit_julian_sallow",
+  "text": "Someone followed a colleague in through the badge door without badging. Did anyone get the visitor's name?",
+  "voice": "Rasalgethi",
+  "style": "Merrin & Sallow's co-founding partner, in his mid 60s, calm, measured and a little wry; sits on planning panels. Speak with a consistent southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T22:00:57Z"
+}

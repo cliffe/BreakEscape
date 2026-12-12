@@ -246,9 +246,9 @@ SAFETYNET (the player's agency). ENTROPY (network of cells). Ransomware Incorpor
 
 | Route (`backup_recovery_source`) | Wards back | Paid | Deaths | Who | Stated in |
 |---|---|---|---|---|---|
-| `ransom_payment` | ~07:00 | £150,000 to Ghost, not recoverable | 1 | one of Bay B's two, unnamed, "she" | console "Expected deaths: 1"; `sc` credits "PATIENT DEATHS: 1"; `closing:ransom_paid_outcomes` "One patient in Bay B", "Forty-six didn't"; Doyle bark "Too late for one of the two in Bay B"; `relay:ward_status` |
+| `ransom_payment` | ~07:00 | £150,000 to Ghost, not recoverable | 1 | one of Bay B's two, unnamed, "she" | console "Expected deaths: 1"; `sc` credits "PATIENT DEATHS: 1"; `closing:ransom_paid_outcomes` "One patient in Bay B", "Forty-six didn't"; Doyle bark "Too late for one of the two in Bay B"; `relay:ward_status` (paid and free keys: "Bay B: 1 died before monitoring returned, family present · 1 stable on returned monitoring"; combined: "Bay B: 1 died, 1 not expected to recover, family present", also on the Ward 3 ops board) |
 | `ghost_keys` (needs `ghost_deal_accepted`) | ~07:30 | nothing; evidence promised to Ghost | 1 | same Bay B patient | console; credits; `closing:ghost_keys_outcomes` "No route lost fewer" |
-| `combined_recovery` (offline keys + Ghost's key drive from the lockbox) | ~10:30 | nothing | 2 | both Bay B patients | console "Expected deaths: 2"; credits "PATIENT DEATHS: 2"; `closing:combined_recovery_outcomes` "Two died" |
+| `combined_recovery` (offline keys + Ghost's key drive from the lockbox) | ~10:30 | nothing | 2 | both Bay B patients | console "Expected deaths: 2"; relay ward status "1 died, 1 not expected to recover" (one has died by the time the relay opens, the other is not expected to recover); credits "PATIENT DEATHS: 2"; `closing:combined_recovery_outcomes` "Two died" |
 | `offline_keys_only` | ~14:30 | nothing | 3, 4 or 5 | Bay B's two + one Renal patient (dialysis failed on paper obs); + Mr Pryce unless bagged; + Mrs Hargreaves if settled | console "3 to 5" ("4 to 5" once Bed 2 has arrested); credits four variants; `closing:manual_recovery_outcomes`; `closing` function `slow_deaths` |
 
 - The Bay B death is never Mrs Hargreaves. Bed 2 is in Doyle's bay, not Bay B.
@@ -299,7 +299,7 @@ All in `closing:npc_outcomes_exposed` / `npc_outcomes_quiet` / `hospital_status`
 | Bag Mr Pryce (offline route) | `bed4_manually_stabilised` (`bed4`, `raval`) | Ms Chen, HaX, relay, debrief count, credits |
 | Advice to Kim on the vote | `advised_board_pay` / `_refuse` / `_time` (`kim:ransom_decision_input`) | `closing:final_reflection` "held the board off on your word" |
 | Protect Gary (seven emails on record, Kim's statement, or promise after the board email) | `gary_protected`; `kim_statement_given` (`gary`, `kim`) | debrief and credits Gary outcome; Reeves's arrest line |
-| Send or withhold the evidence | `exposed_hospital` (`relay:do_upload` / `do_stay_quiet`) | debrief hospital, Kim and Gary outcomes; credits |
+| Send or withhold the evidence | `exposed_hospital` (`relay:do_upload` / `do_stay_quiet`; after it, `sent_awaiting_close` offers Close the relay or "Step away. I've more to do first.", and the locked-aftermath line says the screen does not refresh: step away, wait a minute, reopen) | debrief hospital, Kim and Gary outcomes; credits |
 | Name Reeves (to HaX with the post log, or to his face) | `insider_identified` | Kim, Bernie, Val, relay close, debrief |
 | Reeves stance | `reeves_stance` quiet / public / handover / hostile; `insider_asset_exposed` on public (`asset`) | debrief; relay send list names him if exposed |
 | Accuse Gary, Kim or Val | `accused_wrong_suspect`; Gary and Kim turn hostile (`#hostile`), Val does not (`val` comment "No #hostile: a fight would be out of scale") | debrief "missed"; credits |

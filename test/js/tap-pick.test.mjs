@@ -1,5 +1,6 @@
 // A tap goes to the thing under the pointer (systems/tap-pick.js, game.js pointerdown).
 // The UX access R1 finding 6 cases and the C3 replay U3 case (Kim's phone and stick).
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

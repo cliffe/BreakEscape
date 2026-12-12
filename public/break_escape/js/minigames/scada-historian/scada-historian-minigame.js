@@ -650,7 +650,7 @@ export class ScadaHistorianMinigame extends MinigameScene {
         if (this._hintText2) this._hintText2.textContent = verdict.message;
         if (this._hintEl) this._hintEl.classList.toggle('retry', !verdict.ok);
         if (!verdict.ok) return;
-        this._markTs = point.ts;
+        this._markTs = verdict.snapTs ?? point.ts;
         this._unlockAnnotate();
         this._renderChart();
     }

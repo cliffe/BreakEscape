@@ -11,6 +11,7 @@
 //   - The test bridge (state.js, index.js) mirrors reachY wherever it mirrors reachX.
 //
 // Run with: node test/js/interaction-reach-wall-mounted.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

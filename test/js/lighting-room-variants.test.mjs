@@ -2,6 +2,7 @@
 // `variants`, each a partial block with a condition; the first that holds is merged
 // over the base. Used for m03's day/night switch.
 // Run with: node --test test/js/lighting-room-variants.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';

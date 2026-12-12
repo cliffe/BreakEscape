@@ -6,8 +6,16 @@ VAR kit_key_caught = false
 VAR kit_ca12_hivis_caught = true
 VAR kit_caught = false
 VAR kit_ca04_vm_caught = false
+// Default "open" (not "") on purpose: the validator's "read but never set" check skips non-false/0/"" defaults,
+// so the attack and fallback shells (which never declare this global) gain no warning. The twin declares it "";
+// its sync overwrites the ink default harmlessly. Set to "trust" only while visitor 1 (the tailgater) is let in
+// live during the desk (before the kiosk save), so Julian reacts in the room. Test == "trust", never == "".
+VAR ca12d_v1_verdict = "open"
 
 === start ===
+{ not kit_defend_done && ca12d_v1_verdict == "trust":
+    -> ca12_let_in
+}
 { kit_defend_done:
     { kit_ep == "ca12": -> ca12 }
     { kit_ep == "ca04": -> ca04 }
@@ -15,11 +23,23 @@ VAR kit_ca04_vm_caught = false
 Julian Sallow: Mind the model on the table.
 -> bye
 
+// Live reaction while visitor 1 (the tailgater) is loose during the desk.
+// Plays only once she has been let in with a trust, and only before the kiosk save (not kit_defend_done).
+=== ca12_let_in ===
+Julian Sallow: Someone followed a colleague in through the badge door without badging. Did anyone get the visitor's name?
++ [No, I waved her through.]
+    Julian Sallow: Next time ask to see a pass, or ring facilities before she's past the desk.
+    -> bye
++ [See you later.]
+    Julian Sallow: Right. I'll ask around.
+    #exit_conversation
+    -> DONE
+
 === ca12 ===
 // The hi-vis "inspector" (kit_ca12_hivis_caught, written when the round is saved): let in, the cost shows here.
 // The let-in lines play only once the round is saved (kit_defend_done); before that the answer is unset, not "let in".
 { kit_defend_done && not kit_ca12_hivis_caught:
-    Julian Sallow: Someone was in the comms room earlier. That's where the building's network lives.
+    Julian Sallow: Someone was wandering the studio earlier, with our screens and our network in reach.
 - else:
     Julian Sallow: {kit_key_caught: Glad the gate held. Most of what's on my desk is client work.|Kettle's calling. Time for a brew, I think.}
 }

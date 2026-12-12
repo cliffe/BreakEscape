@@ -2,6 +2,7 @@
 // while a south room's back wall is faded its strip takes a blend of the north room's light, built by
 // recording the north room's stamps, replaying them into a strip texture and blending that back.
 // Run with: node --test test/js/lighting-strip-blend.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';

@@ -48,9 +48,8 @@ class ValidateDoorLanesTest < ActiveSupport::TestCase
 
   def validate(data)
     with_file(data) do |path|
-      out, = unbundled do
-        Open3.capture2e('ruby', File.join(ROOT, 'scripts/validate_scenario.rb'), path, '--skip-ink', '--no-graph', chdir: ROOT)
-      end
+      # Keep the bundle here: on CI json-schema lives only in vendor/bundle (validate_fight_difficulty_test does the same).
+      out, = Open3.capture2e('ruby', File.join(ROOT, 'scripts/validate_scenario.rb'), path, '--skip-ink', '--no-graph', chdir: ROOT)
       out
     end
   end

@@ -4,6 +4,7 @@
 // the prompt. The prompt counts as open from the call, through the settle delay,
 // until the player answers.
 // Run with: node --test test/js/sight-challenge-tutorial-prompt.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

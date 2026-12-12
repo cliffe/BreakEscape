@@ -6,6 +6,7 @@
 // package.json, so they are copied to a temp dir as .mjs, with the lazy loader's
 // character-textures import replaced by a stub.
 
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

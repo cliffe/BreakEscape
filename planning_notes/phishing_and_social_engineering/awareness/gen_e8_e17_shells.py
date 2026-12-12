@@ -662,9 +662,9 @@ LINES = {
         'Thanks, Anjali.', 'Any time.'),
     # E14: the brief's drafted lines ran over the dialoguelint 30-word cap, so they are trimmed here.
     ('e14', 'defend'): (
-        "You're on a training day. Some posts in the feed give too much away, and some messages in the inbox fish for how we work.",
+        "You're on a training day. Go through the feed and the inbox the way you would at your own desk.",
         {'catch': ("You checked that new contact by a known route, so the account wearing a partner's name got nothing out of the studio.",
-                   "A senior name on a days-old account is the classic fake. Her real profile is the one you already follow."),
+                   "A senior name on an account made this week, with three connections, is the classic fake."),
          'miss': ("That second account in a partner's name, new this week with three connections, was the one to doubt.",
                   "Once connected, a fake in a partner's name can approach the rest of us, and any later scam borrows her standing.")},
         'Thanks, Julian.', 'Any time.'),
@@ -885,7 +885,7 @@ EPISODES = {
             'display': 'Misdirected data: spot it',
             'desc': "An awareness episode of about 10 minutes for all staff, on the defending side only. At Carrholme Services, send Monday's overtime figures again, properly, then cover the Care Laundry desk inbox: some items are routine, some are requests or complaints that belong with the DPO, and one was made to trick you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 10,
-            'defendIntro': "Take the Care Laundry desk inbox one item at a time. If personal data has gone to someone who shouldn't have it, tell the data protection officer (the DPO, who handles personal data mistakes) the same day. Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, such as a new contact number, is ordinary work: do it. Report or check anything else that doesn't sit right.",
+            'defendIntro': "Take the Care Laundry desk inbox one item at a time. It is a mix of routine messages and items about people's personal data, with one fake among them. The DPO is the data protection officer, who handles personal data mistakes. When personal data goes to the wrong place, the people it is about are the ones at risk. Read each item and decide what to do with it.",
             'conclusion': ('Desk inbox done', "That's the Care Laundry desk inbox finished. The debrief goes through each one."),
         },
     },
@@ -961,7 +961,7 @@ EPISODES = {
     'e14': {
         'frag': f'{AW}/e14/defend.json',
         'full_id': 'e14_social_media',
-        'defend_set': 'e14_social_dms',
+        'defend_set': 'e14_social_dms_twin',   # R1212 M1: the twin carries its own set (fresh messages, new tell), not the full episode's e14_social_dms
         'defend_host': 'julian',
         # E14: the sortDrill (Post or Not?) and privacyPanel come from e14/full_only.json via
         # defend_half_keys, so the defend-only shell carries both (section 13). The privacyPanel's
@@ -1098,6 +1098,7 @@ def defend_only(ekey):
     cfg = EPISODES[ekey]
     d = cfg['defend']
     sets, EP = load(ekey)
+    frag = json.load(open(cfg['frag']))   # for an optional twinDefendHalf override (E14 R1212 M1)
     ep_id = f"{cfg['full_id']}_defend"
     mission = awareness_deploy.mission_name(ep_id)
     prefix = f'episode_{ep_id}_defend_'          # doubled `_defend_defend_`, as defendPrefix() gives
@@ -1151,6 +1152,12 @@ def defend_only(ekey):
     # They are read from the episode's full_only.json (or an explicit EPISODES 'full_only' path), never
     # from defend.json. mistake, flip, flipMontageByChoice, flipAftermath, guess and world stay out.
     ep.update(defend_half_keys(cfg, EP))
+    # A twin that must differ from the full episode's defend half (E14 persona R1212 M1) overlays its
+    # own sortDrill/privacyPanel from the fragment's twinDefendHalf, over the shared copies above, so
+    # the full episode's erb is untouched. Absent, nothing changes.
+    for _k, _v in (frag.get('twinDefendHalf') or {}).items():
+        if _k in DEFEND_HALF_KEYS:
+            ep[_k] = strip_private(copy.deepcopy(_v))
     for _k in (pl['episode_keys'] if pl else ()):
         ep[_k] = strip_private(copy.deepcopy(EP[_k]))
     globals_ = {

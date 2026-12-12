@@ -2,6 +2,7 @@
 // earlier mapping is visible to the condition of a later one in the same dispatch
 // (the lab_physical_pentest fix 9900a396e relies on this: the passive-surf capture
 // must run before the warning). Run with: node test/js/event-mapping-order.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

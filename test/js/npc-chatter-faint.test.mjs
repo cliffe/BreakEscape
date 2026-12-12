@@ -4,6 +4,7 @@
 // under a scripted bark, and is dimmed on screen. While a person-chat or phone-chat is open no
 // chatter is overheard, voiced or toasted, including an exchange already playing.
 // Run with: node --max-old-space-size=2048 test/js/npc-chatter-faint.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NPCNeedsSystem, NEEDS_TICK_MS, requiredGlobalsHold, createEngineWorld, conversationOpen } from '../../public/break_escape/js/systems/npc-needs.js';

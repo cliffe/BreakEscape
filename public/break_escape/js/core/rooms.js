@@ -85,6 +85,7 @@ import { chooseAmbient } from '../systems/ambient-choice.js';
 import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.js';
 import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
 import { dropHandCursorIfInert, isInertScenarioObject } from '../utils/inert-object.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 // True when the saved inventory (restored on reload) holds this room-map item
 function heldInSavedInventory(id) {
@@ -3543,7 +3544,7 @@ export function unloadNPCSprites(roomId) {
         console.log(`Destroying ${roomData.npcSprites.length} NPC sprites for room ${roomId}`);
         
         roomData.npcSprites.forEach(sprite => {
-            if (sprite && !sprite.destroyed) {
+            if (sprite && !isGone(sprite)) {
                 // A swing on a destroyed sprite never completes: close its record and give back its attack token now
                 if (sprite.npcId) { window.npcCombat?.cancelAttack?.(sprite.npcId, 'phase'); window.npcCombat?.clearHold?.(sprite.npcId); }
                 NPCSpriteManager.destroyNPCSprite(sprite);

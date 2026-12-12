@@ -2,6 +2,7 @@
 // window regardless of playerMayPassIf, holds it through the undisguised-shut rule,
 // then lets that rule shut it; plus playerMayPassIf normalisation.
 // Run with: node test/js/door-gates-player-open.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

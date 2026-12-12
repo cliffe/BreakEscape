@@ -15,6 +15,7 @@
 // The browser modules are copied to a temp dir as .mjs (the repo has no
 // "type": "module"), as the other sync tests do.
 
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

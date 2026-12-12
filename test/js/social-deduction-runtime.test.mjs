@@ -252,6 +252,16 @@ test('install: a second install uninstalls the first; one pair of announcement n
     assert.equal(window.deductionStrings, undefined);
 });
 
+test('install: routeHeldIds starts empty on every install (a new game or a load) and goes with the runtime', () => {
+    const a = setup();
+    assert.ok(window.routeHeldIds instanceof Set && window.routeHeldIds.size === 0);
+    window.routeHeldIds.add('old_game_object');
+    const rt2 = RT.installDeductionRuntime({ scenario: a.scenario, dispatcher: a.dispatcher, api: a.api });
+    assert.equal(window.routeHeldIds.size, 0, 'a second install starts from none');
+    rt2.uninstall();
+    assert.equal(window.routeHeldIds, undefined);
+});
+
 // ---- claim table -------------------------------------------------------------------------------------------
 test('claimFor: one row each (npc, object, timer, trigger, osint, mail); no row gives null', () => {
     assert.deepEqual(RT.claimFor({ source: 'ink', npcId: 'n1' }), { via: 'npc', id: 'n1' });
@@ -626,6 +636,30 @@ test('routeHeld: a refused claim, a claim that granted no cells, and a failed re
     assert.equal(again.granted, false);
     assert.equal(c.rt.routeHeld(opts, 0), true, 'the 503 repeat did not wipe the record');
     c.rt.uninstall();
+});
+
+test('a claim answer that lists routeHeld ids raises break-escape:route-info once (MCI J3), and one that lists none does not', async () => {
+    const t = setup({ stub: { routeGrants: { 'object:o1:0': ['x_debt'] } } });
+    const seen = [];
+    globalThis.window.dispatchEvent = (ev) => seen.push(ev);
+    const oldCE = globalThis.CustomEvent;
+    globalThis.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init?.detail; } };
+    try {
+        const orig = t.api.post;
+        let held = ['lodge_laptop', 5];
+        t.api.post = async (e, b) => { const a = await orig(e, b); if (e.endsWith('/fact')) a.routeHeld = held; return a; };
+        await t.rt.claimRoute({ source: 'object_interact', objectId: 'o1' }, 0);
+        const evs = seen.filter((e) => e.type === 'break-escape:route-info');
+        assert.equal(evs.length, 1);
+        assert.deepEqual(evs[0].detail.ids, ['lodge_laptop']);
+        assert.ok(window.routeHeldIds.has('lodge_laptop'));
+        held = [];
+        await t.rt.claimRoute({ source: 'object_interact', objectId: 'o1' }, 0);
+        assert.equal(seen.filter((e) => e.type === 'break-escape:route-info').length, 1, 'an empty list raises nothing');
+    } finally {
+        globalThis.CustomEvent = oldCE;
+        t.rt.uninstall();
+    }
 });
 
 test('route claims: ded_pr from the value; two entries, two grants; refusal clears; a 5xx keeps; no row posts nothing', async () => {
@@ -1403,6 +1437,96 @@ test('Deduced stamp: the pick (the mark\'s profile) goes with a guilty verdict a
     await settle();
     assert.equal(ko.log.find((l) => l.body.kind === 'ko').body.profile, undefined, 'a knockout sends none');
     ko.rt.uninstall();
+});
+
+test('MCI L: markHearsayStruck writes ded_hs_struck once, through writeState, and never clears it', () => {
+    const t = setup();
+    const w = () => t.writes.filter(([k]) => k === 'ded_hs_struck');
+    assert.equal(t.g.ded_hs_struck, undefined);
+    assert.equal(t.rt.markHearsayStruck(), true);
+    assert.equal(t.g.ded_hs_struck, true);
+    assert.equal(t.rt.markHearsayStruck(), false, 'idempotent');
+    assert.equal(w().length, 1);
+});
+
+// MCI L run finding 3: the struck flag is written where a cell is learned, with the casebook never rendered
+const hsSetup = (globals = {}) => {
+    const t = setup({ globals });
+    const f = t.scenario.social.intelFacts;
+    for (const id of ['x_debt', 'y_badge', 'y_debt']) f[id] = clone(FIX.cells[id]);
+    for (const c of ['debt', 'nodebt']) t.scenario.social.deduction.clues[c].count = 1;
+    f.x_hs_debt = { text: 'Someone says Okafor has no debts.', label: 'Hearsay', hearsay: { suspect: 'ded_x', clue: 'nodebt', slot: 'motive', source: 'ded_y' } };
+    return t;
+};
+test('MCI L: a held hearsay that a learned cell contradicts writes ded_hs_struck once, with no casebook view', () => {
+    const t = hsSetup();
+    const w = () => t.writes.filter(([k]) => k === 'ded_hs_struck');
+    intel.grantFact('x_hs_debt', { source: 'ink', npcId: 'n1' });
+    assert.equal(t.g.ded_hs_struck, undefined, 'only pencilled: not struck');
+    intel.grantFact('x_debt', { source: 'ink', npcId: 'n1' });
+    assert.equal(t.g.ded_hs_struck, true);
+    intel.grantFact('y_debt', { source: 'ink', npcId: 'n1' });
+    assert.equal(w().length, 1, 'written once');
+    t.rt.uninstall();
+});
+test('MCI L: a cell without any hearsay held writes no flag; a loaded game that is already struck writes once', () => {
+    let t = hsSetup();
+    intel.grantFact('x_debt', { source: 'ink', npcId: 'n1' });
+    assert.equal(t.g.ded_hs_struck, undefined, 'no hearsay held');
+    t.rt.uninstall();
+    t = hsSetup({ se_intel_x_hs_debt: true, se_intel_x_debt: true });
+    t.dispatcher.emit('game_loaded', {});
+    assert.equal(t.g.ded_hs_struck, true, 'a loaded game with a struck entry');
+    t.dispatcher.emit('game_loaded', {});
+    assert.equal(t.writes.filter(([k]) => k === 'ded_hs_struck').length, 1);
+    t.rt.uninstall();
+});
+
+// MCI L R2 m1: hearsay that a held cell confirms (inked) is not struck, so nothing is written
+const hsConfirmSetup = (globals = {}) => {
+    const t = hsSetup(globals);
+    t.scenario.social.intelFacts.x_nodebt = { text: 'Okafor has no debts.', label: 'Accounts', deduction: { suspect: 'ded_x', clue: 'nodebt' } };
+    t.scenario.social.deduction.skeleton.x_nodebt = { suspect: 'ded_x', slot: 'motive' };
+    return t;
+};
+test('MCI L: hearsay that a held cell confirms writes no ded_hs_struck, after a grant and through game_loaded', () => {
+    let t = hsConfirmSetup();
+    intel.grantFact('x_hs_debt', { source: 'ink', npcId: 'n1' });
+    intel.grantFact('x_nodebt', { source: 'ink', npcId: 'n1' });
+    assert.equal(t.g.se_intel_x_nodebt, true);
+    assert.equal(t.g.ded_hs_struck, undefined, 'confirmed: not struck');
+    assert.equal(t.writes.filter(([k]) => k === 'ded_hs_struck').length, 0);
+    t.rt.uninstall();
+    t = hsConfirmSetup({ se_intel_x_hs_debt: true, se_intel_x_nodebt: true });
+    t.dispatcher.emit('game_loaded', {});
+    assert.equal(t.g.ded_hs_struck, undefined, 'loaded game, confirmed: not struck');
+    assert.equal(t.writes.filter(([k]) => k === 'ded_hs_struck').length, 0);
+    t.rt.uninstall();
+});
+// MCI L R2 m2: the earned-cell restore and a second install each write exactly once
+test('MCI L: a restored earned cell that contradicts held hearsay writes ded_hs_struck once', () => {
+    const t = hsSetup({ se_intel_x_hs_debt: true });
+    t.rt.uninstall();
+    const r = setup({ globals: { se_intel_x_hs_debt: true }, bootstrap: { deductionCase: { earned: ['x_debt'] } } });
+    const f = r.scenario.social.intelFacts;
+    f.x_debt = clone(FIX.cells.x_debt);
+    f.x_hs_debt = clone(t.scenario.social.intelFacts.x_hs_debt);
+    for (const c of ['debt', 'nodebt']) r.scenario.social.deduction.clues[c].count = 1;
+    r.rt.reconcileEarned();
+    assert.equal(r.g.se_intel_x_debt, true, 'the earned cell was restored');
+    assert.equal(r.g.ded_hs_struck, true);
+    assert.equal(r.writes.filter(([k]) => k === 'ded_hs_struck').length, 1);
+    r.rt.uninstall();
+});
+test('MCI L: installing the runtime twice, then a contradicting grant, writes ded_hs_struck once', () => {
+    const a = hsSetup();
+    const rt2 = RT.installDeductionRuntime({ scenario: a.scenario, dispatcher: a.dispatcher, api: a.api });
+    intel.grantFact('x_hs_debt', { source: 'ink', npcId: 'n1' });
+    intel.grantFact('x_debt', { source: 'ink', npcId: 'n1' });
+    assert.equal(a.g.ded_hs_struck, true);
+    assert.equal(a.writes.filter(([k]) => k === 'ded_hs_struck').length, 1, 'one write, no stale closure');
+    rt2.uninstall();
+    a.rt.uninstall();
 });
 
 test('Deduced stamp: markDeducedSeen writes ded_dseen:<s> once through writeState, lists it in getState, and a retry that clears the verdict clears it', async () => {

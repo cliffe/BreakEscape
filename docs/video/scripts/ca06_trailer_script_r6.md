@@ -380,3 +380,7 @@ Two reviews of round 5: sell and truth (0 Blocker, 0 Major, 5 minor) and timing 
 - The `t13` string seed, the player's walk time, and any proximity prompt.
 - The re-recorded `t02` pacing; the windows are defined from marks so they hold if it shifts.
 - Every length for the eight lines still to voice. v30 and v31 are measured.
+
+## Video r3 note (12 Dec)
+
+Owner verdict on video r2: reroll the "Is that new" line. Zainab's hook bark (`tts_cache/ca06_texts_and_qr/7ee0d75819bfa92bed73dbe7c6b6ca68.mp3`, text "Is that new? I've not seen a parking notice up in here before.") has new audio, 3.72 s (was 4.01 s). `t08_zainab_to_notice` was retaken on a keyless server, so the new clip plays in the game. In `tools/video/edits/ca06_trailer_r3*.json` the hook is in 5.848, out 9.748 (duration still 3.9 s, so no other shot moves); speech 5.948 to 9.596, "Is that new?" 5.948 to 6.910, gap 0.28 s, second sentence from 7.191. Captions: 0.10 to 1.062 and 1.343 to 3.748.

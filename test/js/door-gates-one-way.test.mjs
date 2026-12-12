@@ -3,6 +3,7 @@
 // room, so a player in it is never barred and walks out through the door; once in the foyer he is
 // barred from walking back (body solid, click refused). No engine change: the scenario is
 // scenarios/test_one_way_door. Run with: node test/js/door-gates-one-way.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

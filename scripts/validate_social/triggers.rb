@@ -63,19 +63,53 @@ module ValidateSocial
       issues
     end
 
+    # The payload keys that name the picking NPC (npc-needs.js emits `npcId`), and the strict form a mapping
+    # condition reads it by: data.npcId === 'x'
+    PICKUP_NPC_KEYS = %w[npcId npc_id npc].freeze
+    PICKUP_COND_NPC = /\bdata\.(?:npcId|npc_id|npc)\s*===?\s*(['"])(.+?)\1/
+
     # ⚠️ a trigger on npc_picked_up for an NPC with neither `needs` nor `needsHome`: the client lets an
     # interests-only NPC pick things up, but the server (Game#carry_object!, needs_npc_ids) refuses its carry, so the
     # event is never backed by a real pickup. A needs-less owner wants `"needs": {}`.
+    # Read wherever the engine reads one: a top-level trigger (or any nested `{ on, where }` object), with any
+    # payload key naming the NPC, as a string or a { "prefix": "..." } matcher; and an eventMapping on
+    # npc_picked_up whose condition names the NPC (data.npcId === 'x').
     def self.pickup_needs_warnings(json)
       records = ValidateSocial.npc_records(json).select { |n| n.is_a?(Hash) && n['id'].is_a?(String) }.to_h { |n| [n['id'], n] }
-      Array(json['triggers']).grep(Hash).filter_map do |t|
-        next unless t['on'].is_a?(String) && t['on'].start_with?('npc_picked_up') && t['where'].is_a?(Hash)
+      issues = []
+      each_pickup_listener(json) do |label, ids, prefixes|
+        named = ids.select { |i| records.key?(i) } + prefixes.flat_map { |pre| records.keys.select { |i| i.start_with?(pre) } }
+        named.uniq.each do |id|
+          npc = records[id]
+          next if npc.key?('needs') || npc.key?('needsHome')
 
-        npc = records[t['where']['npcId']]
-        next if npc.nil? || npc.key?('needs') || npc.key?('needsHome')
+          issues << warn_("DL48: #{label} relies on '#{id}' picking an item up, but '#{id}' has no `needs` or `needsHome`: " \
+                          'the server refuses its carry, so the pickup never happens (add "needs": {})')
+        end
+      end
+      issues.uniq
+    end
 
-        warn_("DL48: trigger '#{t['id']}' relies on '#{npc['id']}' picking an item up, but '#{npc['id']}' has no `needs` or `needsHome`: " \
-              'the server refuses its carry, so the pickup never happens (add "needs": {})')
+    # Yields (label, [npc ids], [id prefixes]) for every pickup listener that names an NPC
+    def self.each_pickup_listener(node, &block)
+      case node
+      when Hash
+        if node['on'].is_a?(String) && node['on'].start_with?('npc_picked_up') && node['where'].is_a?(Hash)
+          ids = []
+          prefixes = []
+          PICKUP_NPC_KEYS.each do |k|
+            v = node['where'][k]
+            ids << v if v.is_a?(String)
+            prefixes << v['prefix'] if v.is_a?(Hash) && v['prefix'].is_a?(String) && !v['prefix'].empty?
+          end
+          yield "trigger '#{node['id']}'", ids, prefixes unless ids.empty? && prefixes.empty?
+        elsif node['eventPattern'].is_a?(String) && node['eventPattern'].start_with?('npc_picked_up') && node['condition'].is_a?(String)
+          ids = node['condition'].scan(PICKUP_COND_NPC).map(&:last)
+          yield "eventMapping '#{node['eventPattern']}'", ids, [] unless ids.empty?
+        end
+        node.each_value { |v| each_pickup_listener(v, &block) }
+      when Array
+        node.each { |v| each_pickup_listener(v, &block) }
       end
     end
 
@@ -104,6 +138,10 @@ module ValidateSocial
       end
     end
 
+    def self.absent?(v)
+      v.nil? || v == ''
+    end
+
     def self.num?(v)
       v.is_a?(Numeric)
     end
@@ -117,8 +155,9 @@ module ValidateSocial
       return [err("DL48: influence action npc '#{action['npc']}' is not a social.characters entry or one of its channel npc ids; the press would do nothing")] unless id
 
       issues = []
-      delta = action.key?('delta') && !action['delta'].nil?
-      set = action.key?('set') && !action['set'].nil?
+      # The engine (applyAction) reads null and an empty string as absent, for delta, set and once
+      delta = action.key?('delta') && !absent?(action['delta'])
+      set = action.key?('set') && !absent?(action['set'])
       issues << err("DL48: influence action on '#{id}' needs exactly one of `delta` and `set` (it has #{delta && set ? 'both' : 'neither'})") if delta == set
       issues << err("DL48: influence action on '#{id}' has a non-numeric `delta`") if delta && !num?(action['delta'])
       issues << err("DL48: influence action on '#{id}' has a non-numeric `set`") if set && !num?(action['set'])
@@ -126,12 +165,13 @@ module ValidateSocial
       issues.concat(declared_or(ctx, "#{base}_caught_n", "influence action on '#{id}' with `cap`")) if num?(action['cap']) && action['cap'] > 0
       issues.concat(declared_or(ctx, "#{base}_caught_at", "influence action on '#{id}' with `window`")) if num?(action['window']) && action['window'] > 0
       once = action['once']
+      once = nil if absent?(once)
       if once.is_a?(String) && !once.empty?
         issues.concat(declared_or(ctx, once, "influence action on '#{id}' with `once`"))
       elsif once == true
         reason = action['reason'].is_a?(String) ? action['reason'] : 'action'
         issues.concat(declared_or(ctx, "#{base}_once_#{reason}", "influence action on '#{id}' with `once: true`"))
-      elsif action.key?('once') && once != false
+      elsif !once.nil? && once != false
         issues << err("DL48: influence action on '#{id}' has `once` that is neither true, false nor a declared global name")
       end
       issues

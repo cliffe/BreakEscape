@@ -2,6 +2,7 @@
 // screen lines per route, Ms Chen's once-only lines and gates, Ghost's strike call, Mr Pryce's mask line.
 // Reads the compiled ink and the rendered scenario; mapping conditions go through the real evaluator
 // (NPCManager._mappingWouldFire). Run with: node --test test/js/m02-r3-fixes.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

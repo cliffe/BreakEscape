@@ -110,6 +110,18 @@ Narrator: She stamps a box DESTROYED and slides it back toward the noise.
 - else:
     Margaret Sorensen: You're not from the lease-holder. You're the one the Architect writes about.
 }
+-> placed
+
+// Blind m09 m4: a short beat for the player to take in "the one the Architect writes about", before HaX reacts.
+=== placed ===
++ [The Architect writes about me?]
+    Margaret Sorensen: In some detail. I read it before I stamp it.
+    -> after_placed
++ [Then you know who I am.]
+    Margaret Sorensen: I know what's on the page. The rest is paperwork.
+    -> after_placed
+
+=== after_placed ===
 agent_0x99: ...She's got a file on you.
 #set_global:hatch_talked:true
 agent_0x99: Bin by the hatch is Derek Lawson's file, and it isn't Derek's handwriting on it. It's the only place anyone wrote down why he did what he did.

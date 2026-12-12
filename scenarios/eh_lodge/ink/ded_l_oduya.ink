@@ -1,10 +1,12 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
 // Delphine Oduya, antiquarian book dealer and benefactor. A suspect. The same shape as every suspect
 // (§2.2 parity; see ded_l_quayle.ink's header). Her show-me: her sale notices on the forum, posted as
-// DeepOne. Her gossip: Hargreaves's photocopied leaf (§5.1 ring). Truth rule (S12): nothing false stated
-// as fact; a question she would rather not answer gets an evasion, never a lie. DL8: show-me and gossip
-// grants are gated only on se_intel_<fact> and ded_l_oduya_questions. ded_l_oduya_wary is set by the
-// scenario when she catches the player at her post. lodge_got_umbrella is set by the umbrella's onPickup.
+// DeepOne. Her show-me is priced at +5 influence (MCI F2: Not yet / Ask anyway, a rendered roll, closedBy Cold or her own refusal).
+// Her gossip is hearsay only, shown from the first line and priced at +10: H9 (Mei Lin has a copied Codex leaf, true but pointed) and H10 (Mei Lin posts as DeepOne, a lie: Delphine is the one
+// who does, on Ravi's login, so the line deflects onto the newest member). She says it with the same ease as H9 and a reason that fits what Ravi has said about the login.
+// Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Menon. Recovery is physical (she picks up a dropped item of hers). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: show-me and gossip
+// grants are gated only on se_intel_<fact> and ded_l_oduya_questions. ded_l_oduya_wary is the Cool band (the band sets it on crossing -20,
+// crossed by a catch or a push, never written by a mapping); a Cool thaw clears it. lodge_got_umbrella is set by the umbrella's onPickup.
 // Resting point: hub.topics.
 // LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
 // reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
@@ -14,6 +16,7 @@
 // final, the same text every time (never keyed on evidence). One named Narrator beat follows each #verdict,
 // with a branch for the tide already at the cap; the offline else stays silent. The favour line shows on the
 // first favour only, and the first wrong call says the every-call task is gone. Same lines in all five.
+EXTERNAL se_influence(delta, reason)
 VAR deduction_verdict_ded_l_oduya = ""
 VAR deduction_outcome_ded_l_oduya = ""
 VAR deduction_favour_ded_l_oduya = false
@@ -30,6 +33,37 @@ VAR deduction_favour_ded_l_hargreaves = false // Server-written (I1: the favour 
 VAR lodge_lure_collector_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_oduya_questions = 0
 VAR ded_l_oduya_wary = false
+VAR ded_l_oduya_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
+VAR ded_l_oduya_caught_n = 0 // Synced scenario global (counted catches, 0..2: the catch-only greeting needs one)
+VAR ded_l_oduya_cold = false // Synced scenario global (the Cold band; stays true while Burned)
+VAR ded_l_oduya_burned = false // Synced scenario global
+VAR ded_l_oduya_recovered = false // Synced scenario global
+VAR ded_l_oduya_cascade_heard = false // Synced scenario global
+VAR ded_l_oduya_show_refused = false // Synced scenario global (a failed push closes that request for the evening)
+VAR ded_l_oduya_gossip_refused = false // Synced scenario global
+VAR oduya_push_owed = false
+VAR oduya_push_new = 0
+VAR lodge_push_oduya_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
+VAR lodge_push_oduya_gossip = 0 // Synced scenario global
+VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
+VAR lodge_nar_catch = false // Synced scenario global
+VAR lodge_nar_cold = false // Synced scenario global
+VAR lodge_nar_burned = false // Synced scenario global
+VAR lodge_nar_cascade = false // Synced scenario global
+VAR lodge_nar_thaw = false // Synced scenario global
+VAR lodge_nar_push_ok = false // Synced scenario global
+VAR lodge_nar_hs_heard = false // Synced scenario global
+VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
+VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
+VAR se_intel_lodge_hs_oduya_hargreaves_codex = false // Synced scenario global (hearsay H9)
+VAR se_intel_lodge_hs_oduya_hargreaves_deepone = false // Synced scenario global (hearsay H10)
+VAR oduya_cool_noted = false
+VAR oduya_burned_noted = false
+VAR oduya_cold_noted = false
+VAR oduya_cascade_noted = false
+VAR oduya_thaw_noted = false
+VAR oduya_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
+VAR oduya_went_cold = false // This conversation only: a push just took them to Cold, before the global has synced back
 VAR ded_l_oduya_named = false
 VAR se_intel_lodge_oduya_online = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
@@ -73,15 +107,26 @@ VAR se_intel_lodge_lead_hargreaves_copies = false // Synced scenario global
 VAR se_intel_lodge_lead_hargreaves_phone = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 
+=== function se_influence(delta, reason) ===
+// Fallback only: the real binding does the work.
+~ return 0
+
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { oduya_met: -> hub }
 ~ oduya_met = true
 Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, odd or damp, I've probably sold it.
+{ ded_l_oduya_cascade_heard and not oduya_cascade_noted and not ded_l_oduya_burned and not ded_l_oduya_named: -> hub }
 { ded_l_oduya_heard and not oduya_heard_noted: -> hub }
 -> hub.topics
 
 === hub ===
+{ ded_hs_struck and not lodge_nar_hs_struck:
+    ~ lodge_nar_hs_struck = true
+    Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
+}
+~ oduya_went_cold = false
+~ oduya_push_owed = false
 {
 - ded_l_oduya_named:
     { deduction_outcome_ded_l_oduya == "right_guilty":
@@ -89,6 +134,40 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
     - else:
         Delphine Oduya: So I'm on your list. Ask what you like. I'll show you nothing. #delivery: cool, clipped
     }
+- ded_l_oduya_burned:
+    { not oduya_burned_noted:
+        ~ oduya_burned_noted = true
+        { not lodge_nar_burned:
+            ~ lodge_nar_burned = true
+            Narrator: They would tell you nothing more tonight, and their friends would hear why.
+        }
+    }
+    Delphine Oduya: I've nothing more to say to you. Good evening. #delivery: cool, final
+- ded_l_oduya_cascade_heard and not oduya_cascade_noted:
+    ~ oduya_cascade_noted = true
+    { not lodge_nar_cascade:
+        ~ lodge_nar_cascade = true
+        Narrator: Word had got round. A friend of theirs was cooler with you too.
+    }
+    Delphine Oduya: Ravi told me about you. I'll keep this short. #delivery: cool, polite
+- ded_l_oduya_cold:
+    { not oduya_cold_noted:
+        ~ oduya_cold_noted = true
+        { not lodge_nar_cold:
+            ~ lodge_nar_cold = true
+            Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
+        }
+    }
+    Delphine Oduya: I've said all I mean to say to you tonight. #delivery: cool, closed
+- ded_l_oduya_recovered and not oduya_thaw_noted:
+    ~ oduya_thaw_noted = true
+    ~ oduya_thaw_caught_n = ded_l_oduya_caught_n
+    { not lodge_nar_thaw:
+        ~ lodge_nar_thaw = true
+        Narrator: A small kindness. They warmed to you a little.
+    }
+    Delphine Oduya: Where did you find that? Thank you, I'd given it up for lost.
+    Delphine Oduya: Perhaps I was short with you earlier. #delivery: dry, a little warmer
 - ded_l_oduya_heard and not oduya_heard_noted:
     ~ oduya_heard_noted = true
     Delphine Oduya: I hear you've been asking about me. Ask me directly, next time. #delivery: pleasant, but tight
@@ -97,8 +176,25 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
     Delphine Oduya: A buyer wrote to my private address tonight. Hardly anyone has it. I answered, and now I wish I'd asked who gave it out. #delivery: light, a little uneasy
 - deduction_verdict_ded_l_oduya == "clear":
     Delphine Oduya: My character witness. Sit, have a drink on me.
-- ded_l_oduya_wary:
-    Delphine Oduya: I watch my stock very closely, you know. And my stool. #delivery: dry, pointed
+- ded_l_oduya_wary and ded_l_oduya_influence < -10:
+    { not oduya_cool_noted:
+        ~ oduya_cool_noted = true
+        { not lodge_nar_cool and ded_l_oduya_influence <= -20 and not oduya_catch_only():
+            ~ lodge_nar_cool = true
+            Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+        }
+        { not lodge_nar_catch and ded_l_oduya_influence <= -20 and oduya_catch_only():
+            ~ lodge_nar_catch = true
+            Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
+        }
+        Delphine Oduya: I'd like a little less attention, please. I notice more than you think. #delivery: dry, pointed
+    - else:
+        { not oduya_catch_only():
+            Delphine Oduya: You again. Make it quick. #delivery: dry, clipped
+        - else:
+            Delphine Oduya: I watch my stock very closely, you know. And I notice who goes near my bag. #delivery: dry, pointed
+        }
+    }
 - doom_threshold_stirs and not oduya_tide_noted:
     ~ oduya_tide_noted = true
     Delphine Oduya: The damp is climbing the bar mirror. Twenty years on this coast, and I've never watched it rise.
@@ -111,9 +207,9 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 + {not oduya_talk_trade} [How's the book trade?] -> oduya_talk_trade
 + {not oduya_talk_lecture} [Did you catch the lecture?] -> oduya_talk_lecture
 + {not oduya_talk_society} [What brings a dealer to a learned society?] -> oduya_talk_society
-* {not se_intel_lodge_oduya_online} [Do you sell through the forum?] -> oduya_show
-+ {not oduya_ask_shut and ded_l_oduya_questions > 0 and not se_intel_lodge_hargreaves_have_1} [Has anyone brought anything interesting tonight?] -> oduya_gossip
-+ {ded_l_oduya_questions > 0 and not oduya_ask_shut and not deduction_closed and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
++ {not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused} [Do you sell through the forum?] -> oduya_show
++ {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Who here handles rare books, or posts on the forum?] -> oduya_gossip
++ {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not deduction_closed and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
 + {not oduya_bag} [What's in the briefcase?] -> oduya_bag
 + {not oduya_ask_shut and ded_l_oduya_questions > 0 and not deduction_favour_ded_l_oduya and not oduya_asked and not deduction_closed and deduction_verdict_ded_l_oduya != "guilty"} [Can I do anything for you tonight?] -> oduya_favour_ask
 + {not oduya_ask_shut and oduya_asked and lodge_got_umbrella and not oduya_given and not deduction_favour_ded_l_oduya and not deduction_closed and deduction_verdict_ded_l_oduya != "guilty"} [I've brought your umbrella.] -> oduya_favour_done
@@ -124,43 +220,144 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 
 === oduya_talk_trade ===
 ~ ded_l_oduya_questions += 1
+{ not ded_l_oduya_cold and not oduya_went_cold:
+    ~ se_influence(5, "talk")
+}
 Delphine Oduya: Slow, then sudden. Nobody wants a sea chart for ten years, then three people want the same one by Tuesday.
 Delphine Oduya: Twenty years of Oduya Books this summer. I had a cake. The cake was better than the year.
 -> hub.topics
 
 === oduya_talk_lecture ===
 ~ ded_l_oduya_questions += 1
+{ not ded_l_oduya_cold and not oduya_went_cold:
+    ~ se_influence(5, "talk")
+}
 Delphine Oduya: Front row, as a benefactor must. I clapped at the right moments.
 Delphine Oduya: I've had practice. I've sat through a great many lectures I paid for.
 -> hub.topics
 
 === oduya_talk_society ===
 ~ ded_l_oduya_questions += 1
+{ not ded_l_oduya_cold and not oduya_went_cold:
+    ~ se_influence(5, "talk")
+}
 Delphine Oduya: The members buy books, and the library sells off duplicates. A dealer goes where the shelves are.
 Delphine Oduya: And the bar is warm. Never underestimate a warm bar on this coast.
 -> hub.topics
 
 === oduya_show ===
 // Named: refused. A one-line divert, so the grant below stays gated only on its own fact (DL8 models
-// the opening, when nobody is named).
+// the opening, when nobody is named). Below +5 influence it is a push (Not yet / Ask anyway).
 { ded_l_oduya_named: -> oduya_show_refused }
-{ ded_l_oduya_wary:
-    Delphine Oduya: You're very curious for a guest. Still, it's public. Look. #delivery: cool
-}
+{ ded_l_oduya_influence < 5: -> oduya_show_price }
+-> oduya_show_grant
+
+=== oduya_show_grant ===
 Narrator: She turned her phone around. Her sale notices were on the forum, every one posted as DeepOne. #grant_fact:lodge_oduya_online
 ~ se_intel_lodge_oduya_online = true
 Delphine Oduya: Ravi set me up with it. My own account kept losing its password, and I kept losing patience.
+-> oduya_push_close
+
+=== oduya_show_price ===
+Delphine Oduya: That's rather a lot to ask of someone I've only just met.
++ [Not yet.] -> hub.topics
++ [Ask anyway.] -> oduya_show_push
+
+=== oduya_show_push ===
+// The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
+{ lodge_push_oduya_show <= push_odds(5 - ded_l_oduya_influence): -> oduya_show_push_ok }
+~ ded_l_oduya_show_refused = true
+~ temp before = ded_l_oduya_influence
+~ se_influence(-20, "push_failed")
+Delphine Oduya: No. I'd rather not be asked twice. #set_global:ded_l_oduya_show_refused:true #delivery: firm, upset
+-> oduya_stage_after(before - 20) ->
 -> hub.topics
+
+=== oduya_show_push_ok ===
+~ temp before = ded_l_oduya_influence
+~ se_influence(-10, "push_granted")
+~ oduya_push_new = before - 10
+~ oduya_push_owed = true
+Delphine Oduya: Oh, very well. Don't make a habit of it. #delivery: reluctant
+-> oduya_show_grant
 
 === oduya_show_refused ===
 Delphine Oduya: No. Our business is finished. #delivery: cold
 -> hub.topics
 
 === oduya_gossip ===
-Delphine Oduya: That girl has been showing everyone a photocopied leaf of the Codex. Restricted, you know. #grant_fact:lodge_hargreaves_have_1 #delivery: amused, a touch scandalised
-~ se_intel_lodge_hargreaves_have_1 = true
-Delphine Oduya: She showed me too, very proudly. Mei Lin, the student. I'd have kept that quiet in her place.
+// Hearsay H9 (true, but pointed) and H10 (a lie: she is the one who posts as DeepOne). Priced at +10 influence, shown from the first line.
+{ ded_l_oduya_influence < 10: -> oduya_gossip_price }
+-> oduya_gossip_grant
+
+=== oduya_gossip_grant ===
+Delphine Oduya: Mei Lin Hargreaves has been showing everyone a photocopied leaf of the Codex. Restricted, you know. She showed me too, very proudly. #grant_fact:lodge_hs_oduya_hargreaves_codex #delivery: amused, a touch scandalised
+~ se_intel_lodge_hs_oduya_hargreaves_codex = true
+Delphine Oduya: And she posts as DeepOne, I believe. Ravi lets half the building use that login. #grant_fact:lodge_hs_oduya_hargreaves_deepone
+~ se_intel_lodge_hs_oduya_hargreaves_deepone = true
+{ not lodge_nar_hs_heard:
+    ~ lodge_nar_hs_heard = true
+    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+}
+-> oduya_push_close
+
+=== oduya_gossip_price ===
+Delphine Oduya: I don't trade in gossip with people I've only just met.
++ [Not yet.] -> hub.topics
++ [Ask anyway.] -> oduya_gossip_push
+
+=== oduya_gossip_push ===
+// The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
+{ lodge_push_oduya_gossip <= push_odds(10 - ded_l_oduya_influence): -> oduya_gossip_push_ok }
+~ ded_l_oduya_gossip_refused = true
+~ temp before = ded_l_oduya_influence
+~ se_influence(-20, "push_failed")
+Delphine Oduya: No. I'd rather not be asked twice. #set_global:ded_l_oduya_gossip_refused:true #delivery: firm, upset
+-> oduya_stage_after(before - 20) ->
 -> hub.topics
+
+=== oduya_gossip_push_ok ===
+~ temp before = ded_l_oduya_influence
+~ se_influence(-10, "push_granted")
+~ oduya_push_new = before - 10
+~ oduya_push_owed = true
+Delphine Oduya: Oh, very well. Don't make a habit of it. #delivery: reluctant
+-> oduya_gossip_grant
+
+// What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out
+// from the value held before se_influence ran (MCI F1 B1).
+=== oduya_push_close ===
+// After a granted push has given its information: the cost note and stage beat, once per evening.
+{ oduya_push_owed:
+    ~ oduya_push_owed = false
+    -> oduya_push_ok_note(oduya_push_new) ->
+}
+-> hub.topics
+
+=== oduya_push_ok_note(new) ===
+{ not lodge_nar_push_ok:
+    ~ lodge_nar_push_ok = true
+    Narrator: It worked, but it cost you some goodwill.
+}
+-> oduya_stage_after(new) ->
+->->
+
+=== oduya_stage_after(new) ===
+{
+- new <= -40:
+    ~ oduya_went_cold = true
+    { not lodge_nar_cold:
+        ~ lodge_nar_cold = true
+        ~ lodge_nar_cool = true
+        Narrator: They had stopped helping you. Whatever else they knew, you would have to find another way.
+    }
+- new <= -20:
+    { not lodge_nar_cool:
+        ~ lodge_nar_cool = true
+        Narrator: You'd pushed too hard. They were cooler with you now, and would stop helping if you pushed again.
+    }
+}
+->->
 
 === oduya_bag ===
 Delphine Oduya: My briefcase? Trade. A dealer never opens her case at the bar.
@@ -188,6 +385,9 @@ Narrator: You were holding Delphine's umbrella. You could give it back now, or k
 
 === oduya_favour_give ===
 ~ oduya_given = true
+{ not ded_l_oduya_cold and not oduya_went_cold:
+    ~ se_influence(20, "favour")
+}
 Narrator: You handed her the umbrella. #deduction_favour
 Delphine Oduya: Wonderful. Fair's fair, so let me pay you back.
 #give_item:book:lodge_keepsake_oduya
@@ -217,6 +417,9 @@ Delphine Oduya: If he asks you, say I'm known here. That's all he needs to hear.
 
 === oduya_trust_go ===
 ~ temp tide_capped = doom_threshold_rite
+{ not ded_l_oduya_cold and not oduya_went_cold:
+    ~ se_influence(20, "vouch")
+}
 Narrator: You told her you would speak for her to anyone who asked. #verdict:trust
 {
 - deduction_outcome_ded_l_oduya == "right_clear":
@@ -286,7 +489,7 @@ Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the So
 -> hub.topics
 
 === caught_bag ===
-// Caught picking the briefcase in view: the scenario's lockpick_used_in_view mapping opens this and sets ded_l_oduya_wary.
+// Caught picking the briefcase in view: the scenario's lockpick_used_in_view mapping opens this; the scenario's catch trigger takes 20 off ded_l_oduya_influence (MCI G), and the band, not the mapping, sets wary.
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
 { ded_l_oduya_named: -> hub }
 { not oduya_caught:
@@ -537,3 +740,15 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 - n == 2: ~ return 50
 - else: ~ return 25
 }
+
+=== function push_odds(gap) ===
+// Odds (percent) by the gap between influence and the request's price: 5 or less 75, 6 to 15 50, more than 15 25.
+{
+- gap <= 5: ~ return 75
+- gap <= 15: ~ return 50
+- else: ~ return 25
+}
+
+// True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
+=== function oduya_catch_only()
+~ return ded_l_oduya_caught_n > oduya_thaw_caught_n and not (ded_l_oduya_show_refused or ded_l_oduya_gossip_refused or ded_l_oduya_cascade_heard)

@@ -886,6 +886,9 @@ export async function openLoginSignIn(lockable, { switching = false, reason = un
         title: data.name || 'Sign in',
         lockable,
         type: 'item',
+        // A route object's preview, held or faded line on the sign-in screen (MCI J2 R1 m1)
+        routeInfo: window.__routeInfoOf?.(data) || '',
+        routeInfoBind: window.__routeInfoBinderOf?.(data) || null,
         signIn: {
             pcId,
             pcName: data.name || pcId,
@@ -958,6 +961,9 @@ async function openRemoteSignInScreen(lockable, { switching = false, reason = un
         title: data.name || 'Sign in',
         lockable,
         type: 'item',
+        // A route object's preview, held or faded line on the sign-in screen (MCI J2 R1 m1)
+        routeInfo: window.__routeInfoOf?.(data) || '',
+        routeInfoBind: window.__routeInfoBinderOf?.(data) || null,
         signIn: {
             pcId,
             pcName: data.host && data.name && data.host !== data.name ? `${data.name} (${data.host})` : hostLabel,
@@ -1659,7 +1665,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 }
                 playRfidUnlockSound();
                 unlockTarget(lockable, type, lockable.layer, response, { autoOpen: !late });
-                window.gameAlert(line, 'success', 'Access Granted', 3000, late ? {} : { kind: 'feedback' });
+                window.gameAlert(line, 'success', 'Access Granted', 3000, late ? {} : { kind: 'feedback', immediate: true });
             };
 
             // The card copier's reader screen: tap a held card or emulate a saved one.
@@ -1733,7 +1739,9 @@ export function handleUnlock(lockable, type, opts = {}) {
                 }
             };
 
-            // STEP 1a: a held keycard matches `requires` - open directly (today's rule)
+            // STEP 1a: a held keycard matches `requires` - open directly (today's rule). The swipe
+            // toast is immediate: it answers the player's tap, so it must not queue behind the
+            // pick-up and objective toasts that fill the stack just after Kevin hands the card over.
             if (hasValidCard) {
                 const cardName = matchingKeycard.scenarioData.name || 'Keycard';
                 console.log(`RFID DIRECT UNLOCK with physical keycard: ${cardName}`);
@@ -1744,7 +1752,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     if (serverResponse?.secondStepCancelled || (lockHasSecondStep(lockable) && !serverResponse?.success)) return;
                     playRfidUnlockSound();
                     unlockTarget(lockable, type, lockable.layer, serverResponse);
-                    window.gameAlert(`Door opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback' });
+                    window.gameAlert(`Door opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback', immediate: true });
                 }).catch(error => {
                     console.error('RFID unlock failed:', error);
                     window.gameAlert('Access denied', 'error', doorRefusalTitle(lockable, 'Error'), lockedHintDuration(lockable, 3000, 'Access denied'));
@@ -1933,6 +1941,19 @@ export function getLockRequirementsForItem(item) {
     };
 }
 
+// Whether unlocking this container will open its panel 500 ms later, so a held unlock toast has
+// something to wait for. False for a dispensing container (hands its contents over), an empty
+// contents array (handleContainerInteraction only says "is empty"), a knocked-out player
+// (startMinigame refuses), and a page without the container screen. A knockout that lands inside
+// the 500 ms cannot be seen from here; the toast then waits out the 4 s hold.
+function containerPanelWillOpen(data) {
+    if (data.dispenses === true) return false;
+    if (Array.isArray(data.contents) && data.contents.length === 0) return false;
+    if (!window.handleContainerInteraction || !window.startContainerMinigame) return false;
+    if (window.playerIsKnockedOut?.()) return false;
+    return true;
+}
+
 // opts.autoOpen false: an object with contents is unlocked and its contents kept, but the
 // container minigame is not launched (a late access-list yes, when the player may be
 // elsewhere or in another minigame: UX slice 3b R1 M1).
@@ -1992,6 +2013,12 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                     });
                 }
 
+                // Locked containers arrive with their contents stripped, so the starter's
+                // expectContainerAfterUnlock sets nothing; the toast can be released just before the
+                // container opens below, pulled back and replayed on close (sis02: "Unlock Successful"
+                // twice). Hold from here until it opens, unless no panel will open.
+                if (autoOpen && containerPanelWillOpen(lockable.scenarioData)) window.expectPanelWithin?.(4000);
+
                 // A "dispenses" container (a badge printer) hands its contents over at once; if that
                 // fails it falls back to the container screen, so nothing is ever stuck behind it
                 setTimeout(() => {
@@ -2032,7 +2059,9 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                     });
                 }
                 
-                // Automatically launch container minigame after unlocking
+                // Automatically launch container minigame after unlocking (same held-toast
+                // window as the scenarioData branch above)
+                if (autoOpen && window.handleContainerInteraction) window.expectPanelWithin?.(4000);
                 setTimeout(() => {
                     if (autoOpen && window.handleContainerInteraction) {
                         console.log('Auto-launching container minigame after unlock');

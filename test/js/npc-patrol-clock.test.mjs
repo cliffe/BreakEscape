@@ -5,6 +5,7 @@
 // `time - lastPatrolChange` went hugely negative, so the stall re-target never
 // fired again and a blocked NPC stood frozen on its path for good.
 // Run with: node test/js/npc-patrol-clock.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

@@ -512,7 +512,7 @@ test('a profile with no avatar falls back to the default person icon, never noth
     assert.ok(img, 'no headshot element for a profile without an avatar');
     assert.equal(img.tagName, 'IMG');
     assert.ok(img.classList.contains('ob-headshot') && img.classList.contains('ob-headshot-default'));
-    assert.match(img.getAttribute('src'), /mail-account\.png$/);
+    assert.match(img.getAttribute('src'), /friendface_placeholder\.png$/);
 });
 
 test('collecting the fact that makes a target ready toasts "Ready to approach" (F4/R-7)', () => {
@@ -692,7 +692,8 @@ test('9.2 C: hostile post text and dates render as plain text, never markup', ()
     feed.apply('pierce', { ...feedAnswer(0, 'feed_evil', hostile), post: { id: 'feed_evil', text: hostile, date: '<i>today</i>', note: '<script>x</script>' } });
     const s = open({ start: 'social.pierce', feed });
     const b = block(s, 'feed_evil');
-    assert.ok(b.querySelector('img, b, i, script') === null);
+    assert.ok(b.querySelector('.ob-post-text img, .ob-post-text b, i, script') === null);
+    assert.equal(b.querySelectorAll('img').length, 1, 'the only image is the poster headshot');
     assert.ok(b.textContent.includes(hostile));
     assert.ok(b.textContent.includes('<i>today</i>'));
     assert.equal(window.__pwned, undefined);
@@ -1115,4 +1116,53 @@ test('noteToast and leaveReminder on a withheld (pending) deduction cell: toasts
             assert.match(left[0][0], new RegExp(`${drawn - 1} clue`), 'the pending pick is not counted as left');
         } else assert.equal(left.length, 0);
     } finally { delete window.deductionRuntime; delete window.gameAlert; }
+});
+
+test('a staff row draws the 32px face of a person with a character, inside the clickable block', () => {
+    setGlobals();
+    social.people.find((p) => p.id === 'pierce').character = 'woman_in_blue_suit';
+    const s = open();
+    const row = block(s, 'row_pierce');
+    const imgs = row.querySelectorAll('img');
+    assert.equal(imgs.length, 1);
+    const img = imgs[0];
+    assert.ok(img.classList.contains('ob-headshot'));
+    assert.ok(!img.classList.contains('ob-headshot-default'), 'never the silhouette on a staff row');
+    assert.equal(img.getAttribute('src'), '/break_escape/assets/characters/woman_in_blue_suit_headshot.png');
+    assert.equal(img.getAttribute('width'), '32');
+    assert.equal(img.getAttribute('height'), '32');
+    assert.equal(row.querySelector('.ob-staff-name').textContent, 'Melanie Pierce');
+    assert.equal(row.querySelector('.ob-staff-address').textContent, 'm.pierce@ledgerwell.example');
+    // a person with no character in the same list stays without one
+    assert.equal(block(s, 'row_baker').querySelectorAll('img').length, 0);
+});
+
+test('a staff row without a character, avatar or npc sheet has no image and the old three spans', () => {
+    setGlobals();
+    const s = open();
+    const row = block(s, 'row_pierce');
+    assert.equal(row.querySelectorAll('img').length, 0);
+    assert.equal(row.querySelector('.ob-staff-row'), null);
+    assert.deepEqual([...row.children].map((c) => c.className), [
+        'ob-line ob-staff-name', 'ob-line ob-staff-role', 'ob-line ob-staff-address ob-readable']);
+});
+
+test('a staff face that fails to load is removed, leaving no broken image or silhouette', () => {
+    setGlobals();
+    social.people.find((p) => p.id === 'pierce').character = 'nobody_here';
+    const s = open();
+    const row = block(s, 'row_pierce');
+    row.querySelector('img').dispatchEvent(new window.Event('error'));
+    assert.equal(row.querySelectorAll('img').length, 0);
+    assert.equal(row.querySelector('.ob-staff-name').textContent, 'Melanie Pierce');
+});
+
+test('clicking a staff row with a face still awards its fact', () => {
+    setGlobals();
+    social.people.find((p) => p.id === 'pierce').character = 'woman_in_blue_suit';
+    const s = open();
+    // click the face itself: the click bubbles to the block
+    click(block(s, 'row_pierce').querySelector('img'));
+    assert.equal(window.gameState.globalVariables.se_intel_pierce_role, true);
+    assert.deepEqual(s.getTestState().osint.collected, ['pierce_role']);
 });

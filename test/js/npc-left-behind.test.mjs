@@ -4,6 +4,7 @@
 // expectedAwayMs. The needs core on the sims stub (addLeftBehind), the live adapter on a fake
 // window, and the validator.
 // Run with: bin/test-js test/js/npc-left-behind.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

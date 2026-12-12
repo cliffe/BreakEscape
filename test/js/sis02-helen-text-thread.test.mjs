@@ -44,7 +44,7 @@ test('every Helen text sits on the twin, none on the person NPC', () => {
     assert.equal(person.phoneId, undefined);
     assert.ok(!(person.eventMappings || []).some(m => m.sendTimedMessage), 'person has no sendTimedMessage left');
     // Handler indices are saved state keys: the 17 mappings stay in place, the pure-text ones as stubs
-    assert.equal(person.eventMappings.length, 41, 'Helen eventMappings keep their count and order');
+    assert.equal(person.eventMappings.length, 42, 'Helen eventMappings keep their count and order');
     assert.ok(!(person.timedMessages || []).length);
     const texts = byId('helen_marsh_phone').eventMappings.filter(m => m.sendTimedMessage);
     assert.equal(texts.length, 17);

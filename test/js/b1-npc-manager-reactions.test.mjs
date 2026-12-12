@@ -1,5 +1,6 @@
 // B1: npc-manager.js marks a bark mapping parked behind a minigame as a due reaction, turns the mark
 // into a token when it fires, and hands the token to the bark. Run with: node --test test/js/b1-npc-manager-reactions.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
