@@ -104,7 +104,7 @@ test('image blocks and concept-card images resolve under assets/, site logos und
     assert.equal(card.el.querySelector('.cc-image').getAttribute('src'), '/break_escape/assets/social/osint/card.png');
 });
 
-test('post author: shows the headshot and name of a people id; a post without one is unchanged', () => {
+test('post author: shows the headshot and name of a people id; a post without one shows its profile owner', () => {
     const social = clone(fixture);
     const profile = social.osint.sites.find((x) => x.type === 'social').profiles[0];
     profile.posts = [
@@ -114,8 +114,9 @@ test('post author: shows the headshot and name of a people id; a post without on
     const s = open(social, { start: `social.${profile.person}` });
     const plain = s.container.querySelector('.ob-block[data-id="p_plain"]');
     const by = s.container.querySelector('.ob-block[data-id="p_by"]');
-    assert.ok(plain.querySelector('.ob-post-author') === null);
-    assert.ok(plain.firstElementChild.classList.contains('ob-post-text'));
+    // 12 Dec: a post with no `author` on a profile page is its profile owner's, so it carries the owner's headshot
+    assert.ok(plain.querySelector('.ob-post-author img.ob-headshot'));
+    assert.ok(plain.firstElementChild.classList.contains('ob-post-author'));
     const who = by.querySelector('.ob-post-author');
     assert.ok(who.querySelector('img.ob-headshot'));
     assert.equal(who.querySelector('.ob-profile-name').textContent, 'Jed Baker');

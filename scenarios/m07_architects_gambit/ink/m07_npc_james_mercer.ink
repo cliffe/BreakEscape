@@ -66,7 +66,7 @@ VAR hub_quiet = false
     {abort_at_console:
         Dr. James Mercer: You came to the console to see it. I sat here and watched you read it.
     - else:
-        Dr. James Mercer: Your host in the server hall did that. I sat here and watched my own screen change its mind.
+        Dr. James Mercer: Your host in the server hall did that. I sat here and watched the abort go through on my own screen.
     }
 - else:
     Narrator: The control room is warm and quiet. One man at the master console, sleeves turned back, typing. He does not stop when the door opens.

@@ -1,0 +1,13 @@
+spy {"ok":true}
+throttle {"thr":{"ok":true,"fps":20,"before":51.1,"after":18.3,"rafFps":44.7,"limitRate":50,"fixedStep":true}}
+go-to-cafe {"clicked":true}
+cafe-open {"ca20_cafe_open":true,"ca20_call_due":false,"ca20_cafe_done":false}
+enter-cafe {"ok":true,"kofiIds":["cafe_barista"]}
+tap-kofi {"kofiId":"cafe_barista","tap":{"x":685.2608459674279,"y":396.0926388888893,"dx":-23,"dy":2},"dialogue":{"open":true,"awaitingChoice":false,"minigame":"person-chat"}}
+wait-for-pill {"samples":[{"secs":97,"due":false,"chatOpen":true,"pill":false,"vib":0,"ring":0},{"secs":102,"due":false,"chatOpen":true,"pill":false,"vib":0,"ring":0},{"secs":108,"due":false,"chatOpen":true,"pill":false,"vib":0,"ring":0},{"secs":113,"due":true,"chatOpen":true,"pill":true,"vib":1,"ring":0}],"pill"
+pill-during-chat {"pill":{"text":"Lorna Easton · call waiting","hasAnswerButton":false,"visible":true,"rect":[460,728,360,56]},"dialogue":{"open":true,"awaitingChoice":true,"minigame":"person-chat"},"vib":1,"ring":0}
+hold-past-timer {"secsSinceCafeOpen":156,"chatStillOpen":true,"globals":{"ca20_call_due":true,"ca20_call_ended":false,"ca20_laptop_hold":false},"vibrateTimes":1,"ringtoneTimes":0,"pillStillUp":true}
+closed-chat {"via":"real-x","xCandidates":1,"dialogue":{"open":false,"awaitingChoice":false,"minigame":null}}
+banner-after-close {"banner":{"answerVisible":true,"answerText":"Answer","waiting":false,"boxClass":"incoming-call"},"ringtoneAfterClose":1,"vibrateTotal":1}
+answered {"ansPt":{"x":770.5,"y":39.5},"afterAnswer":{"dialogue":true,"minigame":"phone-chat","ringLayerLeft":false}}
+SUMMARY {"vibrateCount":1,"vibrateSecsSinceCafeOpen":[111],"ringtoneCount":1,"ringtoneSecsSinceCafeOpen":[156],"pillDuringChat":{"text":"Lorna Easton · call waiting","hasAnswerButton":false,"visible":true,"rect":[460,728,360,56]},"chatOpenDuringHold":true,"secsCafeOpenToClose":156,"errs":[]}

@@ -1,0 +1,14 @@
+{
+  "K1 step-away text": {
+    "ok": true,
+    "note": ""
+  },
+  "K2 step-away button reads \"Go to Chidi's desk\"": {
+    "ok": true,
+    "note": ""
+  },
+  "K3 HUD objective follows the step-away": {
+    "ok": true,
+    "note": ""
+  }
+}
