@@ -12,7 +12,7 @@ VAR rite_call = 0
 { pq_finale:
     -> END
 }
-One of them is in the circle. Help the honest ones. #set_global:pq_ded_pq_handler_taken:true #set_global:eh_briefing_done:true
+The circle has people in it who are not what they seem. Help the honest ones. #set_global:pq_ded_pq_handler_taken:true #set_global:eh_briefing_done:true
 -> menu
 
 === menu ===
