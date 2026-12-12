@@ -3000,6 +3000,7 @@ module BreakEscape
       raise BreakEscape::FormatUpgrade::TooNew.new(stored, cur) if stored > cur
       if stored == cur
         memoise_lure_globals!
+        memoise_reset_mail_globals!
         return
       end
 
@@ -3013,6 +3014,7 @@ module BreakEscape
         result = BreakEscape::FormatUpgrade.upgrade!(scenario_data, player_state)
         prepare_scenario_data! if result[:scenario_changed]
         seed_lure_globals!(scenario_data) # L2: an upgrade may have added or renamed a lure target
+        seed_reset_mail_globals!(scenario_data)
         save!
       end
     end
@@ -9526,6 +9528,7 @@ module BreakEscape
         end
         seed_doom_state!(scenario_data) # doom bar: the record and memos, only for a doom scenario
         seed_lure_globals!(scenario_data) # LJ-B: the landed globals of serverJudge lures, only when there are any
+        seed_reset_mail_globals!(scenario_data) # personal quests slice 2: the reset-opened mailbox globals, only when there are any
       end
     end
 

@@ -514,8 +514,8 @@
             "displayName": "Ria Vance",
             "npcType": "person",
             "position": {
-              "x": 6,
-              "y": 5
+              "x": 3,
+              "y": 4
             },
             "spriteSheet": "female_telecom_v2",
             "spriteTalk": "assets/characters/female_telecom_talk.png",
@@ -1484,8 +1484,8 @@
                   "facePlayerDistance": 96
                 },
                 "position": {
-                  "x": 6,
-                  "y": 5
+                  "x": 3,
+                  "y": 4
                 },
                 "storyPath": "scenarios/test_pq_network/ink/talk.json",
                 "spriteTalk": "assets/characters/female_telecom_talk.png",
@@ -2860,6 +2860,9 @@
       "serverCompletedOnly": [],
       "serverCreditGlobals": [],
       "credentialEndGlobals": {},
+      "serverResetMailGlobals": [
+        "acct_hquayle_mail"
+      ],
       "flag_rewards_claimed": []
     }
   }
