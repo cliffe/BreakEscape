@@ -102,7 +102,7 @@ Dr Fiona Hartley: Article 34 is the patients. If a breach is likely to put them 
     -> disclosure_choices
 + {not asked_others} [Who else has to hear?]
     ~ asked_others = true
-    Dr Fiona Hartley: NHS England, under the NIS rules. Helen reported to them last night. The NCSC is voluntary, but worth it.
+    Dr Fiona Hartley: NHS England, under the NIS rules. That's a separate report from the ICO's, and Helen sent it last night. The NCSC is voluntary, but worth it.
     -> disclosure_choices
 + [That's clear.]
     -> hub

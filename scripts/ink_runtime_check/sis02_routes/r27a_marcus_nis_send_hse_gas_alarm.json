@@ -1,0 +1,25 @@
+{
+ "steps": [
+  {
+   "note": "HSE line after a gas alarm"
+  },
+  {
+   "set": {
+    "hydrogen_alarm": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "nis_send",
+   "picks": []
+  },
+  {
+   "said": [
+    "The fire service already know. I'll ring HSE."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

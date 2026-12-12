@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "divert test only: a reopen on hub_more also asks"
+  },
+  {
+   "set": {
+    "historian_flatline_found": true,
+    "incident_aware": true,
+    "marcus_webb_contacted": true,
+    "nis_form_read": true,
+    "nis_report_done": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub_more",
+   "picks": []
+  },
+  {
+   "said": [
+    "Before I sign it"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

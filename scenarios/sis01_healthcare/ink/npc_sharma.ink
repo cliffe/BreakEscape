@@ -322,7 +322,7 @@ Priya S.: Who should decide on isolation?
 Priya S.: When you chose a source, what were you trading?
 * [Speed, against how sure we were it was clean.]
     ~ calls_strong += 1
-    Priya S.: Yes. The NAS was quick, the cloud and tape were clean, and none of them was both.
+    Priya S.: Yes. Quick or certain. No source on that console was both.
 * [Data lost, against time taken.]
     ~ weak_recovery = true
     Priya S.: That counts, but it's half the trade. Tape only gets you back to Friday night, and today the bigger question was whether the copy was clean.

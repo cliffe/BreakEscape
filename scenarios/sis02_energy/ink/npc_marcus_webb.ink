@@ -60,6 +60,7 @@ VAR topic_claim001_discussed = false
 VAR topic_why_not_fixed = false
 VAR topic_patch_view = false
 VAR nis_draft_opened = false  // Local: the draft form has been launched once
+VAR nis_decision_asked = false  // Local: the send/hold question has been put since the draft was done
 // Slice 4: hub topics in priority order
 LIST hub_item = safety, nis, rdp_or_scope, tom, lore_boundary, lore_patch, lore_jump
 
@@ -130,6 +131,11 @@ LIST hub_item = safety, nis, rdp_or_scope, tom, lore_boundary, lore_patch, lore_
 // ===========================================
 
 === hub ===
+// The draft is done and nothing is decided: the phone reopens straight on the send/hold question, once.
+{ nis_decision_due():
+    ~ nis_decision_asked = true
+    -> nis_send_or_hold
+}
 // Slice 4: at most four choices a screen. "Where are we?" and "That's all for now." stay on this
 // screen; the open topics are ranked (hub_item order is the priority, safety first). With two or
 // fewer open topics they all show; with more, the first shows and "Something else." opens hub_more.
@@ -184,6 +190,10 @@ LIST hub_item = safety, nis, rdp_or_scope, tom, lore_boundary, lore_patch, lore_
 // The next topics by rank (skipping the one on the main screen): up to three and "Back.", or two,
 // "More." and "Back.".
 === hub_more ===
+{ nis_decision_due():
+    ~ nis_decision_asked = true
+    -> nis_send_or_hold
+}
 ~ temp rest = drop_first(ranked_items(), 1)
 ~ temp shown = rest
 { LIST_COUNT(rest) > 3:
@@ -222,6 +232,10 @@ LIST hub_item = safety, nis, rdp_or_scope, tom, lore_boundary, lore_patch, lore_
 
 // The remainder, capped at three (at most six topics can be open together, and keep_first guards it).
 === hub_more2 ===
+{ nis_decision_due():
+    ~ nis_decision_asked = true
+    -> nis_send_or_hold
+}
 ~ temp shown = keep_first(drop_first(ranked_items(), 3), 3)
 + { shown has safety and anomaly_detected and not esd_activated and not hydrogen_alarm and not topic_shutdown_argued } [I think Hall 1 should come off now.]
     -> shutdown_argument_scene
@@ -307,6 +321,11 @@ Signed off. Tell Tom to ring me and I'll confirm.
     ~ l += lore_jump
 }
 ~ return l
+
+// The draft is done, the question has not been put, nothing is decided, and no safety item is open.
+=== function nis_decision_due() ===
+~ temp open = ranked_items()
+~ return nis_report_done and not nis_decision_asked and nis_initial_choice == "" and not nis_notified and not (open has safety)
 
 // The list without its n highest-priority items.
 === function drop_first(l, n) ===
@@ -527,10 +546,13 @@ Sent. Ofgem have it, NCSC copied. We update it as we learn more.
 - else:
     No undue delay, and well inside the seventy-two hours.
 }
-{ hydrogen_alarm:
+{
+- hydrogen_alarm:
     The fire service already know. I'll ring HSE.
+- esd_activated:
+    The ESD went in, so I'll ring HSE about the dangerous occurrence.
 - else:
-    I'll ring HSE.
+    No gas alarm or ESD yet, so HSE can wait.
 }
 And the grid operator, NESO, for the frequency blip on the local feeder last night.
 -> hub
