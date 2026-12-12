@@ -13,6 +13,7 @@
 //   {"said": [...]} / {"notSaid": [...]}  substrings of lines and choices since the last check
 //   {"expect": {"global": value}}         assert globals
 //   {"maxRun": 9}                         the longest run without a choice so far is <= 9
+//   {"maxChoices": 4}                     the choice list the last talk stopped at has <= 4 entries
 const path = require('path'); const fs = require('fs');
 const REPO = path.resolve(__dirname, '../../..');
 const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'));
@@ -26,6 +27,7 @@ const G = Object.assign({}, gv, route.globals || {});
 const stories = {};
 const stats = { lines: 0, choices: 0, maxRun: 0, run: 0, runs: [], fails: 0 };
 let heard = [];
+let lastStory = null;
 function fail() { stats.fails++; }
 // ---- carry-over imports: the erb's "importGlobals" array (between [ and its matching ]) ----
 const IMPORTED = new Set();
@@ -72,6 +74,7 @@ for (const step of route.steps) {
     for (const [k, v] of Object.entries(step.expect)) { const ok = G[k] === v; if (!ok) fail(); out(`   [${ok ? 'PASS' : 'FAIL'}] ${k} = ${JSON.stringify(G[k])} (expected ${JSON.stringify(v)})`); }
     continue;
   }
+  if (step.maxChoices !== undefined) { const n = lastStory ? lastStory.currentChoices.length : 0; const ok = n <= step.maxChoices; if (!ok) fail(); out(`   [${ok ? 'PASS' : 'FAIL'}] ${n} choices on screen <= ${step.maxChoices}`); continue; }
   if (step.maxRun !== undefined) { const ok = stats.maxRun <= step.maxRun; if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] longest run ${stats.maxRun} (${stats.maxAt}) <= ${step.maxRun}`); continue; }
   const name = step.talk; const f = FILES[name];
   let s = stories[name];
@@ -79,6 +82,7 @@ for (const step of route.steps) {
   if (s && step.reload) { const old = s; s = new inkjs.Story(fs.readFileSync(path.join(DIR, f + '.json'), 'utf8').replace(/^\uFEFF/, '')); s.allowExternalFunctionFallbacks = true; s.onError = (m, t) => { console.log(`   [FAIL: ink error in ${name}: ${m}]`); fail(); }; try { s.BindExternalFunction('player_name', () => 'Agent'); } catch (e) {} if (step.reload !== 'wipe') { for (const k of old.variablesState._globalVariables.keys()) { if (!(k in G)) s.variablesState[k] = old.variablesState[k]; } } stories[name] = s; syncIn(s); s.ChoosePathString(step.knot || 'start'); out(step.reload === 'wipe' ? '   (after a wipe: synced globals only, ink locals lost)' : '   (after a reload: variables kept, visit counts and position reset)'); }
   else if (!s) { s = new inkjs.Story(fs.readFileSync(path.join(DIR, f + '.json'), 'utf8').replace(/^﻿/, '')); s.allowExternalFunctionFallbacks = true; s.onError = (m, t) => { console.log(`   [FAIL: ink error in ${name}: ${m}]`); fail(); }; try { s.BindExternalFunction('player_name', () => 'Agent'); } catch (e) {} stories[name] = s; syncIn(s); s.ChoosePathString(step.knot || 'start'); }
   else { syncIn(s); const k = step.knot || (s.currentChoices.length ? knotOfChoices(s) : 'start'); if (k) s.ChoosePathString(k); }
+  lastStory = s;
   const picks = (step.picks || []).slice(); let exited = false; stats.run = 0;
   while (true) {
     while (s.canContinue) {

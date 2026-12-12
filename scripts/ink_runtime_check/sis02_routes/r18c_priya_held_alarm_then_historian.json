@@ -1,16 +1,51 @@
 {
  "steps": [
   {
-   "note": "held, gas alarm, then the historian proof (Q6): Priya gives only the margin line"
+   "note": "held, then the gas alarm (hold ends), then the historian proof: the order is real, Marcus and Priya never say Helen is still waiting"
   },
   {
    "set": {
     "anomaly_detected": true,
     "esd_held_by_helen": true,
-    "hydrogen_alarm": true,
-    "historian_flatline_found": true,
-    "esd_activated": true,
+    "marcus_webb_contacted": true,
     "gauge_verdict": "screen"
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "current_status",
+   "picks": []
+  },
+  {
+   "said": [
+    "holding the ESD on your call"
+   ]
+  },
+  {
+   "set": {
+    "hydrogen_alarm": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "current_status",
+   "picks": []
+  },
+  {
+   "said": [
+    "gas alarm",
+    "Door station, now"
+   ]
+  },
+  {
+   "notSaid": [
+    "holding the ESD on your call"
+   ]
+  },
+  {
+   "set": {
+    "historian_flatline_found": true,
+    "esd_activated": true
    }
   },
   {
@@ -25,7 +60,8 @@
   },
   {
    "notSaid": [
-    "Helen waited on your word"
+    "Helen waited on your word",
+    "That's the rule working"
    ]
   },
   {

@@ -1136,10 +1136,11 @@ require 'base64'
           "eventMappings": [
             {
               // The dial has been read: the historian and the ESD aims open. Helen asks a question
-              // instead of deciding for the player (HEL-1); her hub then holds the gauge decision.
+              // instead of deciding for the player (HEL-1); her hub then holds the gauge decision. Not once the player
+              // has already answered her (gauge_verdict set): the radio would repeat what they just said.
               // R2-1 (round 2): not in a gas alarm, where Helen offers no gauge debate (D3-2).
               "eventPattern": "global_variable_changed:anomaly_detected",
-              "condition": "value === true && globalVars.esd_before_dial !== true && globalVars.hydrogen_alarm !== true",
+              "condition": "value === true && globalVars.esd_before_dial !== true && globalVars.hydrogen_alarm !== true && globalVars.gauge_verdict === ''",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 3000, "message": "Fifty-one on that dial? Come and tell me which one you believe." }
             },

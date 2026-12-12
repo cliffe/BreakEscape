@@ -60,6 +60,8 @@ VAR topic_claim001_discussed = false
 VAR topic_why_not_fixed = false
 VAR topic_patch_view = false
 VAR nis_draft_opened = false  // Local: the draft form has been launched once
+// Slice 4: hub topics in priority order
+LIST hub_item = safety, nis, rdp_or_scope, tom, lore_boundary, lore_patch, lore_jump
 
 -> start
 
@@ -103,7 +105,6 @@ VAR nis_draft_opened = false  // Local: the draft form has been launched once
     -> first_call_next
 + { not hydrogen_alarm and not facility_evacuated and not anomaly_detected and not historian_flatline_found and not esd_activated } [Nothing solid yet. Helen doesn't like the look of the screens.]
     Helen's gut has a better record than our monitoring. Get me something I can look at. The dial, the historian, anything.
-    If it comes to the jump server log, the workshop key's in the duty desk drawer.
     -> hub
 
 === first_call_next ===
@@ -129,54 +130,45 @@ VAR nis_draft_opened = false  // Local: the draft form has been launched once
 // ===========================================
 
 === hub ===
-+ { anomaly_detected and not esd_activated and not hydrogen_alarm and not topic_shutdown_argued } [I think Hall 1 should come off now.]
+// Slice 4: at most four choices a screen. "Where are we?" and "That's all for now." stay on this
+// screen; the open topics are ranked (hub_item order is the priority, safety first). With two or
+// fewer open topics they all show; with more, the first shows and "Something else." opens hub_more.
+// The three hub knots take no parameters: a phone reopen re-runs the knot that owns the saved
+// choices, and a knot argument would be lost there. Every temp below is recomputed on each run.
+~ temp all = ranked_items()
+~ temp cap = 2
+{ LIST_COUNT(all) > 2:
+    ~ cap = 1
+}
+~ temp shown = keep_first(all, cap)
++ { shown has safety and anomaly_detected and not esd_activated and not hydrogen_alarm and not topic_shutdown_argued } [I think Hall 1 should come off now.]
     -> shutdown_argument_scene
-+ { anomaly_detected and not esd_activated and topic_shutdown_argued and evidence_before_esd == "" and not bms_registers_saved } [We're pressing the ESD now.]
++ { shown has safety and anomaly_detected and not esd_activated and topic_shutdown_argued and evidence_before_esd == "" and not bms_registers_saved } [We're pressing the ESD now.]
     -> evidence_scene
-+ { jump_server_confirmed and not marcus_rdp_briefed } [ENG-02 shows c.ellison on the jump server since 01:47.]
-    -> rdp_session_confirmed
-// MJ1: sticky, but no sign-off on no evidence at all. It signs once there is some.
-+ { network_isolation_requested and not network_isolation_authorised } [Tom at CastleTech needs your sign-off to isolate.]
-    { not (anomaly_detected or historian_flatline_found or jump_server_confirmed or sis_tamper_confirmed or facility_evacuated):
-        Isolate on what? I'm not cutting the enterprise side off on a hunch.
-        { hydrogen_alarm:
-            Get me the historian or the jump server log, then I'll sign it.
-        - else:
-            Get me the dial, the historian or the jump server log, then I'll sign it.
-        }
-        -> hub
-    }
-    ~ network_isolation_authorised = true
-    #set_global:network_isolation_authorised:true
-    Signed off. Tell Tom to ring me and I'll confirm.
-    -> hub
-+ { marcus_rdp_briefed and isolation_scope == "" } [How far do we cut them off?]
-    -> isolation_scope_scene
-// SL3/MF1: open once the team knows of the incident by any route, not only the historian.
-// Same sources as the scenario's incident_aware global (the NIS clock); marcus_rdp_briefed
-// implies jump_server_confirmed.
-+ { (historian_flatline_found or jump_server_confirmed or sis_tamper_confirmed or facility_evacuated or network_isolated or marcus_rdp_briefed) and not nis_notified and not nis_form_read } [About the NIS notification.]
++ { shown has nis and not nis_form_read } [About the NIS notification.]
     -> nis_scene
-+ { (historian_flatline_found or jump_server_confirmed or sis_tamper_confirmed or facility_evacuated or network_isolated or marcus_rdp_briefed) and not nis_notified and nis_form_read and not nis_draft_opened and not nis_report_done } [About the NIS notification.]
++ { shown has nis and nis_form_read and not nis_draft_opened and not nis_report_done } [About the NIS notification.]
     -> nis_draft
-+ { (historian_flatline_found or jump_server_confirmed or sis_tamper_confirmed or facility_evacuated or network_isolated or marcus_rdp_briefed) and not nis_notified and nis_draft_opened and not nis_report_done } [Open the draft again.]
++ { shown has nis and nis_draft_opened and not nis_report_done } [Open the draft again.]
     -> nis_draft_again
-+ { (historian_flatline_found or jump_server_confirmed or sis_tamper_confirmed or facility_evacuated or network_isolated or marcus_rdp_briefed) and not nis_notified and nis_report_done } [The draft's ready to go.]
++ { shown has nis and nis_report_done } [The draft's ready to go.]
     -> nis_send_or_hold
-+ { marcus_webb_contacted and not topic_claim001_discussed } [Has anyone ever written up that jump server?]
++ { shown has rdp_or_scope and jump_server_confirmed and not marcus_rdp_briefed } [ENG-02 shows c.ellison on the jump server since 01:47.]
+    -> rdp_session_confirmed
++ { shown has rdp_or_scope and marcus_rdp_briefed and isolation_scope == "" } [How far do we cut them off?]
+    -> isolation_scope_scene
++ { shown has tom } [Tom at CastleTech needs your sign-off to isolate.]
+    -> tom_signoff
++ { shown has lore_boundary and not topic_claim001_discussed } [Has anyone ever written up that jump server?]
     -> claim_en001
-+ { topic_claim001_discussed and not (topic_why_not_fixed and marcus_airgap_view_heard) } [About that boundary again.]
++ { shown has lore_boundary and topic_claim001_discussed } [About that boundary again.]
     -> boundary_more
-+ { sis_tamper_confirmed and not topic_patch_view } [Why was the SIS patch deferred?]
++ { shown has lore_patch } [Why was the SIS patch deferred?]
     -> sis_patch_view
-+ { marcus_webb_contacted and not jump_server_confirmed } [What am I looking for on the jump server?]
-    { not jump_server_asked:
-        ~ jump_server_asked = true
-        Anyone on it who shouldn't be. Look at who, when, and where from. Flag it on ENG-02, then tell me.
-    - else:
-        Same as before, an account that shouldn't be there. Flag it on ENG-02, then tell me.
-    }
-    -> hub
++ { shown has lore_jump } [What am I looking for on the jump server?]
+    -> jump_server_question
++ { LIST_COUNT(all) > 2 } [Something else.]
+    -> hub_more
 + [Where are we?]
     -> current_status
 + [That's all for now.]
@@ -188,6 +180,147 @@ VAR nis_draft_opened = false  // Local: the draft form has been launched once
     }
     #exit_conversation
     -> hub
+
+// The next topics by rank (skipping the one on the main screen): up to three and "Back.", or two,
+// "More." and "Back.".
+=== hub_more ===
+~ temp rest = drop_first(ranked_items(), 1)
+~ temp shown = rest
+{ LIST_COUNT(rest) > 3:
+    ~ shown = keep_first(rest, 2)
+}
++ { shown has safety and anomaly_detected and not esd_activated and not hydrogen_alarm and not topic_shutdown_argued } [I think Hall 1 should come off now.]
+    -> shutdown_argument_scene
++ { shown has safety and anomaly_detected and not esd_activated and topic_shutdown_argued and evidence_before_esd == "" and not bms_registers_saved } [We're pressing the ESD now.]
+    -> evidence_scene
++ { shown has nis and not nis_form_read } [About the NIS notification.]
+    -> nis_scene
++ { shown has nis and nis_form_read and not nis_draft_opened and not nis_report_done } [About the NIS notification.]
+    -> nis_draft
++ { shown has nis and nis_draft_opened and not nis_report_done } [Open the draft again.]
+    -> nis_draft_again
++ { shown has nis and nis_report_done } [The draft's ready to go.]
+    -> nis_send_or_hold
++ { shown has rdp_or_scope and jump_server_confirmed and not marcus_rdp_briefed } [ENG-02 shows c.ellison on the jump server since 01:47.]
+    -> rdp_session_confirmed
++ { shown has rdp_or_scope and marcus_rdp_briefed and isolation_scope == "" } [How far do we cut them off?]
+    -> isolation_scope_scene
++ { shown has tom } [Tom at CastleTech needs your sign-off to isolate.]
+    -> tom_signoff
++ { shown has lore_boundary and not topic_claim001_discussed } [Has anyone ever written up that jump server?]
+    -> claim_en001
++ { shown has lore_boundary and topic_claim001_discussed } [About that boundary again.]
+    -> boundary_more
++ { shown has lore_patch } [Why was the SIS patch deferred?]
+    -> sis_patch_view
++ { shown has lore_jump } [What am I looking for on the jump server?]
+    -> jump_server_question
++ { LIST_COUNT(rest) > 3 } [More.]
+    -> hub_more2
++ [Back.]
+    -> hub
+
+// The remainder (never more than three, because at most six topics can be open together).
+=== hub_more2 ===
+~ temp shown = drop_first(ranked_items(), 3)
++ { shown has safety and anomaly_detected and not esd_activated and not hydrogen_alarm and not topic_shutdown_argued } [I think Hall 1 should come off now.]
+    -> shutdown_argument_scene
++ { shown has safety and anomaly_detected and not esd_activated and topic_shutdown_argued and evidence_before_esd == "" and not bms_registers_saved } [We're pressing the ESD now.]
+    -> evidence_scene
++ { shown has nis and not nis_form_read } [About the NIS notification.]
+    -> nis_scene
++ { shown has nis and nis_form_read and not nis_draft_opened and not nis_report_done } [About the NIS notification.]
+    -> nis_draft
++ { shown has nis and nis_draft_opened and not nis_report_done } [Open the draft again.]
+    -> nis_draft_again
++ { shown has nis and nis_report_done } [The draft's ready to go.]
+    -> nis_send_or_hold
++ { shown has rdp_or_scope and jump_server_confirmed and not marcus_rdp_briefed } [ENG-02 shows c.ellison on the jump server since 01:47.]
+    -> rdp_session_confirmed
++ { shown has rdp_or_scope and marcus_rdp_briefed and isolation_scope == "" } [How far do we cut them off?]
+    -> isolation_scope_scene
++ { shown has tom } [Tom at CastleTech needs your sign-off to isolate.]
+    -> tom_signoff
++ { shown has lore_boundary and not topic_claim001_discussed } [Has anyone ever written up that jump server?]
+    -> claim_en001
++ { shown has lore_boundary and topic_claim001_discussed } [About that boundary again.]
+    -> boundary_more
++ { shown has lore_patch } [Why was the SIS patch deferred?]
+    -> sis_patch_view
++ { shown has lore_jump } [What am I looking for on the jump server?]
+    -> jump_server_question
++ [Back.]
+    -> hub
+
+// MJ1: sticky, but no sign-off on no evidence at all. It signs once there is some.
+=== tom_signoff ===
+{ not (anomaly_detected or historian_flatline_found or jump_server_confirmed or sis_tamper_confirmed or facility_evacuated):
+    Isolate on what? I'm not cutting the enterprise side off on a hunch.
+    { hydrogen_alarm:
+        Get me the historian or the jump server log, then I'll sign it.
+    - else:
+        Get me the dial, the historian or the jump server log, then I'll sign it.
+    }
+    -> hub
+}
+~ network_isolation_authorised = true
+#set_global:network_isolation_authorised:true
+Signed off. Tell Tom to ring me and I'll confirm.
+-> hub
+
+=== jump_server_question ===
+{ not jump_server_asked:
+    ~ jump_server_asked = true
+    Anyone on it who shouldn't be. Look at who, when, and where from. Flag it on ENG-02, then tell me.
+- else:
+    Same as before, an account that shouldn't be there. Flag it on ENG-02, then tell me.
+}
+-> hub
+
+// ---- Ranking helpers (hub_item order is the priority; the list is declared with the VARs) ----
+
+// Every topic that is open now, from the same gates the old single hub used.
+=== function ranked_items() ===
+~ temp l = ()
+{ anomaly_detected and not esd_activated and ((not hydrogen_alarm and not topic_shutdown_argued) or (topic_shutdown_argued and evidence_before_esd == "" and not bms_registers_saved)):
+    ~ l += safety
+}
+// SL3/MF1: open once the team knows of the incident by any route, not only the historian.
+// Same sources as the scenario's incident_aware global (the NIS clock); marcus_rdp_briefed
+// implies jump_server_confirmed.
+{ (historian_flatline_found or jump_server_confirmed or sis_tamper_confirmed or facility_evacuated or network_isolated or marcus_rdp_briefed) and not nis_notified:
+    ~ l += nis
+}
+{ (jump_server_confirmed and not marcus_rdp_briefed) or (marcus_rdp_briefed and isolation_scope == ""):
+    ~ l += rdp_or_scope
+}
+{ network_isolation_requested and not network_isolation_authorised:
+    ~ l += tom
+}
+{ marcus_webb_contacted and (not topic_claim001_discussed or not (topic_why_not_fixed and marcus_airgap_view_heard)):
+    ~ l += lore_boundary
+}
+{ sis_tamper_confirmed and not topic_patch_view:
+    ~ l += lore_patch
+}
+{ marcus_webb_contacted and not jump_server_confirmed:
+    ~ l += lore_jump
+}
+~ return l
+
+// The list without its n highest-priority items.
+=== function drop_first(l, n) ===
+{ n > 0 and LIST_COUNT(l) > 0:
+    ~ return drop_first(l - LIST_MIN(l), n - 1)
+}
+~ return l
+
+// The list cut down to its n highest-priority items.
+=== function keep_first(l, n) ===
+{ LIST_COUNT(l) > n:
+    ~ return keep_first(l - LIST_MAX(l), n)
+}
+~ return l
 
 
 // ===========================================
@@ -371,7 +504,7 @@ Same draft as before. Nothing you changed last time was saved.
         Then I'll hold it. The clock's still running.
         -> hub
 + { nis_initial_choice == "wait" } [Not yet. Still holding.]
-    Still holding. The clock runs.
+    Your call. The clock's running.
     -> hub
 
 === nis_send ===
@@ -451,7 +584,7 @@ A risk accepted with a control that isn't there? That's risk pretence.
 === current_status ===
 {
 - not esd_activated and esd_held_by_helen and shutdown_argument != "hazard" and not historian_flatline_found and not hydrogen_alarm and not facility_evacuated:
-    Helen's holding the ESD on your call about the screen. Prove it one way or the other. If it's wrong, the hall's still on charge.
+    Helen's holding the ESD on your call. Prove it one way or the other. If the screen's wrong, the hall's still on charge.
 - hydrogen_alarm and not esd_activated and not facility_evacuated:
     Hall 1's in gas alarm. Door station, now. Never mind the dial.
 // P2 (round 1b): whenever Marcus says "cable", that is his go-ahead (cable_pull_agreed), so

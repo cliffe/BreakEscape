@@ -1,0 +1,10 @@
+{
+ "steps": [
+  {"note": "start state: the first call is done, the early hub fits one screen and keeps Where are we?"},
+  {"set": {"marcus_webb_contacted": true}},
+  {"talk": "marcus", "knot": "hub", "picks": []},
+  {"maxChoices": 4},
+  {"said": ["[choice] Where are we?", "[choice] That's all for now."]},
+  {"maxRun": 9}
+ ]
+}
