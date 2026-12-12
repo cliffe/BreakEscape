@@ -233,7 +233,7 @@ Trojan Horse. Passed up and confirmed.
 
 === confirm_meltdown ===
 // Blind playtest m2: final once the aircraft turns, so the stakes come first, in plain words.
-Meltdown, San Francisco. That leaves Fracture and Trojan Horse with nobody in their way, and the call goes on the record under your name. Send them?
+Meltdown, San Francisco. That leaves Fracture and Trojan Horse unopposed, and the call goes on the record under your name. Send them?
 + [Yes. Send them.]
     -> commit_meltdown
 + [No. Go back.]

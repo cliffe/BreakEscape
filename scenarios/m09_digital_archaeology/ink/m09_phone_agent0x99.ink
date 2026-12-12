@@ -201,15 +201,15 @@ Night guard. Twenty-four. Not ours, not theirs. Don't hurt him.
     #set_global:dock_done:true
     A clerk's on tonight, and an IT contractor, Jesse Tran. Maya's list has a Tran on it.
     // Scenario design R3 m1: the first job, said aloud.
-    Once you're in, go to the reading room, use the laptop there and get me into their catalogue. It's how we find out what Sorensen's burning.
+    Once you're in, use the laptop in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
 - m01_maya_ko:
     #set_global:dock_done:true
     A clerk's on tonight, and an IT contractor, Jesse Tran. Maya Chen would have flagged him. We don't have Maya's names.
-    Once you're in, go to the reading room, use the laptop there and get me into their catalogue. It's how we find out what Sorensen's burning.
+    Once you're in, use the laptop in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
 - else:
     #set_global:dock_done:true
     A clerk's on tonight, and an IT contractor, Jesse Tran. Viral Dynamics' staff files have a Tran in them.
-    Once you're in, go to the reading room, use the laptop there and get me into their catalogue. It's how we find out what Sorensen's burning.
+    Once you're in, use the laptop in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
 }
 // Final playtest: the thread closed ~3 ms after the last line, so the call
 // ends on a one-word reply (m01/m05 pattern) and the line can be read.
