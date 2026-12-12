@@ -119,7 +119,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
         Priya S.: It was the right trade.
     - hydrogen_alarm:
         { esd_held_by_helen and hold_ended_by_alarm:
-            Priya S.: You backed the screen, so Helen waited.
+            Priya S.: You backed the screen, so Helen waited. The screen was the one thing an attacker could reach.
         }
         Priya S.: The ESD went in after the gas alarm. The hall survived, but that was the margin you spent.
     - else:
@@ -135,7 +135,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 {
 - gauge_verdict == "dial":
     Priya S.: You backed the dial over the screen. Right call, and for the right reason.
-- gauge_verdict == "screen":
+- gauge_verdict == "screen" and not (hydrogen_alarm and esd_held_by_helen and hold_ended_by_alarm and not facility_evacuated):
     Priya S.: You backed the screen over the dial at first. The screen was the one thing an attacker could reach.
 - gauge_verdict == "historian":
     Priya S.: You wanted the historian before you'd back the dial. Fair, as long as it's quick.
@@ -144,8 +144,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 // mn2: not after someone went into the hall in the alarm (said just above).
 // D173 (owner-approved): read the dial, never said which to believe (same condition as the credits line).
 - anomaly_detected and gauge_verdict == "" and not esd_before_dial:
-    Priya S.: You read the dial and never said whether you believed it. Helen was waiting on that answer.
-    Priya S.: The screen was the one thing an attacker could reach. That's why the choice mattered.
+    Priya S.: You read the dial and never said whether you believed it, and the screen was the one thing an attacker could reach.
 - not anomaly_detected and hydrogen_alarm and not entered_hall_in_gas_alarm:
     Priya S.: The gas came up before anyone read the dial. Leaving it was right by then.
 }
@@ -180,8 +179,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 
 === safety_case ===
 { not sis_tamper_confirmed:
-    Priya S.: You didn't get to the SIS panel this morning. Helen did, afterwards: the trip at eighty-five, the hydrogen alarm at three point eight per cent.
-    Priya S.: They changed it through the engineering port, which had been on the SCADA network since commissioning.
+    Priya S.: Helen got to the SIS panel afterwards: the trip moved to eighty-five, the alarm to three point eight, through an engineering port left on SCADA since commissioning.
 }
 Priya S.: Albion's safety case made a claim: the safety system trips, whatever happens to SCADA.
 Priya S.: The argument was that it sat on its own network, so nothing on SCADA could reach it. Your call: did that hold this morning?
@@ -200,7 +198,10 @@ Priya S.: The argument was that it sat on its own network, so nothing on SCADA c
     -> claims_more
 
 === claims_more ===
-Priya S.: The ESD claim held, because Helen's team tests it every year with the digital side off. The dial claim only half held: nothing compared it with the screen and raised an alarm.
+Priya S.: The ESD claim held: Helen's team tests it every year with the digital side off. The dial claim half held: nothing compared it with the screen.
+{ marcus_airgap_view_heard:
+    Priya S.: Marcus would air-gap it. Air gaps get bridged, usually by a laptop or a USB stick.
+}
 -> isolation_review
 
 
@@ -264,9 +265,9 @@ Priya S.: Say you're Albion's risk owner, today. Patch, or defer with controls t
 -
 // R4, the appetite beat: the old deferral only fitted the board's appetite on paper.
 Priya S.: On paper, Albion's deferral fitted the board's risk appetite, but only through a control that never existed.
-Priya S.: IEC sixty-two four four three asks for the opposite: zones, every link between them controlled, and a key switch someone on site must turn before anything changes.
+Priya S.: IEC sixty-two four four three asks for zones, with every link between them controlled. A key switch on the safety controller is vendor and safety-system practice.
 { patch_decision == "deferral":
-    Priya S.: Triton, in 2017, is why the key matters. It was left in program mode, so attackers rewrote the safety logic from the network.
+    Priya S.: In 2017, Triton attackers tried to reprogram a Triconex safety system. A fault in their code tripped it into safe shutdown, and its key switch was left in program mode.
 }
 -> notifications
 
@@ -282,9 +283,9 @@ Priya S.: IEC sixty-two four four three asks for the opposite: zones, every link
 - nis_notified and nis_initial_choice == "wait":
     Priya S.: You held the NIS notification for the full picture, then sent what you knew. Sending it was the right call.
 - nis_notified and nis_report_picked_what_jump_claim:
-    Priya S.: The notice put in a way in that nobody had checked. Ofgem plans around what you tell them.
+    Priya S.: Your notice claimed a way in that nobody had checked. Ofgem plans its response around what you tell them.
 - nis_notified and (nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale):
-    Priya S.: You marked something unknown that you had already found out. Ofgem stops asking about it.
+    Priya S.: You marked something unknown that you'd already found out. Ofgem can only act on what you tell them.
 - nis_notified:
     Priya S.: Your initial NIS notification reached Ofgem in good time, unknowns marked as unknown. That's what they want.
 - nis_deadline_missed:

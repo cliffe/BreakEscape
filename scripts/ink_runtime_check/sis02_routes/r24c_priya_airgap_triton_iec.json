@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "defer pick: IEC kept to zones, key switch as vendor practice, Triton explained; run stays within 9 (review r1 M3, m6)"
+  },
+  {
+   "set": {
+    "marcus_airgap_view_heard": true,
+    "hydrogen_alarm": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "patch_review",
+   "picks": [
+    "Defer"
+   ]
+  },
+  {
+   "saidInOrder": [
+    "zones, with every link between them controlled",
+    "vendor and safety-system practice",
+    "Triton attackers tried to reprogram",
+    "tripped it into safe shutdown"
+   ]
+  },
+  {
+   "notSaid": [
+    "asks for the opposite",
+    "rewrote the safety logic",
+    "Air gaps get bridged"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

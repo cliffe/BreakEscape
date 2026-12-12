@@ -134,3 +134,31 @@ test('no station is gated on the hold', () => {
   assert.ok(!/authVar[^\n]*esd_held/.test(erb));
   assert.ok(!/unauthorizedText[^\n]*hold/i.test(erb));
 });
+
+// Slice 5 fix round: run the hold_ended_by_alarm condition against the globals each order leaves.
+test('hold_ended_by_alarm fires only when the gas alarm, not the historian, ended a live hold', () => {
+  const m = maps[maps.length - 1];
+  assert.deepEqual(m.setGlobal, { hold_ended_by_alarm: true });
+  const at = (g, value = true) => fires(m, value, g);
+  // hold, then alarm
+  assert.equal(at({ esd_held_by_helen: true }), true);
+  // hold, then historian, then alarm: the historian ended the hold first
+  assert.equal(at({ esd_held_by_helen: true, historian_flatline_found: true }), false);
+  // alarm without a hold
+  assert.equal(at({}), false);
+  assert.equal(at({ esd_held_by_helen: false }), false);
+  // hold, then ESD: the h2_advisory timer is cancelled by esd_activated, so the alarm never rises
+  const adv = timers.find((x) => x.id === 'h2_advisory');
+  assert.equal(adv.cancelOnGlobal, 'esd_activated');
+  assert.ok(Object.values(adv.setGlobal || {}).includes(true) && 'hydrogen_alarm' in adv.setGlobal);
+  // if the alarm event ever re-ran with the flag false, nothing fires
+  assert.equal(at({ esd_held_by_helen: true }, false), false);
+  // hold, alarm, then historian: the flag was already set at the alarm, and the mapping is once-only
+  assert.equal(m.onceOnly, true);
+  // same condition as the live-hold alarm radio
+  const radio = maps.find((x) => x.eventPattern === 'global_variable_changed:hydrogen_alarm' && x.sendTimedMessage && x.sendTimedMessage.message.includes('The dial was right'));
+  assert.ok(radio);
+  for (const g of [{ esd_held_by_helen: true }, { esd_held_by_helen: true, historian_flatline_found: true }, {}]) {
+    assert.equal(fires(radio, true, g), at(g), JSON.stringify(g));
+  }
+});

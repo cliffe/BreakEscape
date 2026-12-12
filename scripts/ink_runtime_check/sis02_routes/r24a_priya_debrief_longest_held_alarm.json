@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "longest debrief run, held into the alarm, SIS panel not reached: max 9 lines (review r1 M1; was 10)"
+  },
+  {
+   "set": {
+    "gauge_verdict": "screen",
+    "esd_held_by_helen": true,
+    "hold_ended_by_alarm": true,
+    "hydrogen_alarm": true,
+    "esd_activated": true,
+    "anomaly_detected": true,
+    "shutdown_argument": "evidence",
+    "evidence_before_esd": "press"
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "main_debrief",
+   "picks": []
+  },
+  {
+   "said": [
+    "so Helen waited. The screen was the one thing an attacker could reach",
+    "Helen got to the SIS panel afterwards"
+   ],
+   "notSaid": [
+    "You backed the screen over the dial"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

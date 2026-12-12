@@ -1,0 +1,25 @@
+{
+ "steps": [
+  {
+   "note": "no air-gap line unless Marcus's view was heard"
+  },
+  {
+   "talk": "priya",
+   "knot": "patch_review",
+   "picks": [
+    "Patch."
+   ]
+  },
+  {
+   "said": [
+    "IEC sixty-two four four three"
+   ],
+   "notSaid": [
+    "Air gaps get bridged"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
