@@ -178,7 +178,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 
 === safety_case ===
 { not sis_tamper_confirmed:
-    Priya S.: Helen checked the SIS panel afterwards. The trip had gone from fifty-five to eighty-five degrees, and the hydrogen alarm from one to three point eight per cent.
+    Priya S.: Helen checked the SIS panel afterwards. The attackers had moved the thermal trip from fifty-five to eighty-five degrees, and the hydrogen alarm from one to three point eight per cent.
 }
 Priya S.: Albion's safety case claimed the safety system trips whatever happens to SCADA, because it sat on its own network. Did that hold this morning?
 -> en002_question
@@ -267,7 +267,7 @@ Priya S.: Say you're Albion's risk owner, today. Patch, or defer with controls t
     Priya S.: Defensible, if the controls are real. Who checks they still are in a year?
 -
 // R4, the appetite beat: the old deferral only fitted the board's appetite on paper.
-Priya S.: On paper, Albion's deferral was within the board's risk appetite, the risk it had agreed to accept. That held only because the monitoring it relied on never covered the plant.
+Priya S.: On paper, Albion's deferral was within the board's risk appetite, the risk it had agreed to accept. It rested on monitoring that never covered the plant.
 Priya S.: The standard, IEC sixty-two four four three, asks for zones, with every link between them controlled. The safety controller should have a key switch someone must turn before anything changes.
 { patch_decision == "deferral":
     Priya S.: In 2017, Triton attackers reprogrammed a Triconex safety controller because its key switch was left in program mode. A bug in their code then shut the plant down.
@@ -285,10 +285,17 @@ Priya S.: The standard, IEC sixty-two four four three, asks for zones, with ever
     Priya S.: Your NIS notification went in after your own clock ran out. Ofgem will ask why. Waiting for the full picture won't satisfy them.
 - nis_notified and nis_initial_choice == "wait":
     Priya S.: You held the NIS notification for the full picture, then sent what you knew. Sending it was the right call.
+    { nis_report_picked_what_jump_claim:
+        Priya S.: Your notice named the jump server as the way in before anyone had checked it. Ofgem plan their response around what you tell them.
+    - else:
+        { nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale:
+            Priya S.: You marked the entry route or the safety system as unknown after you had found the answer. Ofgem can only act on what you tell them.
+        }
+    }
 - nis_notified and nis_report_picked_what_jump_claim:
     Priya S.: Your notice named the jump server as the way in before anyone had checked it. Ofgem plan their response around what you tell them.
 - nis_notified and (nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale):
-    Priya S.: You marked the entry route or the safety system as unknown after you'd found it out. Ofgem can only act on what you tell them.
+    Priya S.: You marked the entry route or the safety system as unknown after you had found the answer. Ofgem can only act on what you tell them.
 - nis_notified:
     Priya S.: Your initial NIS notification reached Ofgem in good time, unknowns marked as unknown. That's what they want.
 - nis_deadline_missed:
