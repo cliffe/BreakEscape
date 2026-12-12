@@ -77,3 +77,11 @@ test('a conditional-text stub without routeInfoOf still links and passes no rout
     stub.startPasswordMinigame(lockable({ routeObject: true }), 'item', 'pw', () => {});
     assert.equal(started[0].params.routeInfo, '');
 });
+
+test('a route object hands the live-update binder to the password screen; an ordinary lockable hands none (MCI J3)', () => {
+    started.length = 0;
+    real.startPasswordMinigame(lockable({ routeObject: true }), 'item', 'pw', () => {});
+    real.startPasswordMinigame(lockable({}), 'item', 'pw', () => {});
+    assert.equal(typeof started[0].params.routeInfoBind, 'function');
+    assert.equal(started[1].params.routeInfoBind, null);
+});
