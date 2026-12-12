@@ -280,7 +280,7 @@ Director Magnus Netherton: Then don't give me a suspect. Give me a reading.
         // PASS 5 (puzzle chains C1, m1): "the men who went through that lab door", so
         // Phantom's travel-desk row (circular at step 4) is plainly not the one.
         { stopping:
-        - Director Magnus Netherton: Before you read it to me, take it to Vector and Nightshade, the two men on that lab door. Come back when one of them has told you his row is right.
+        - Director Magnus Netherton: Take it to Vector and Nightshade, the two men on that lab door. Come back when one of them has told you his row is right.
         - Director Magnus Netherton: Not yet. A row nobody has owned is only paper. Put the log in front of Vector or Nightshade.
         - Director Magnus Netherton: Still nothing from the lab door. Vector or Nightshade, Agent. One of them has to say "that row is mine" before I will weigh it.
         - Director Magnus Netherton: Take the printout to the men on it: Vector on the operations floor, Nightshade in the Crypto Lab. Ask each about the lab door. Then come back.

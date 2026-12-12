@@ -32,7 +32,7 @@
 { "said": ["read it without me"] },
 { "expect": { "vector_audit_confirmed": false } },
 { "talk": "netherton", "picks": ["About the door audit", "I'm ready"] },
-{ "said": ["take it to Vector and Nightshade, the two men on that lab door"] },
+{ "said": ["Take it to Vector and Nightshade, the two men on that lab door"] },
 { "talk": "vector", "picks": ["I was wrong to say that", "door audit has you", "That's all"] },
 { "said": ["decent or tactical", "Eight minutes"] },
 { "expect": { "vector_audit_confirmed": true } },
