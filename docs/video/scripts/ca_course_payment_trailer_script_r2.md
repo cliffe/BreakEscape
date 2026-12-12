@@ -79,11 +79,11 @@ Every cue has at least 0.4 s clear, except the `only` clip against the close car
 ## What each line claims, and where it is true
 
 - c1, a1-a3: each episode has an attack the learner builds and sends: ca01 a bank-change email in the supplier's name (`ca01_invoice_fraud/scenario.json.erb:546-549`), ca04 an email as the managing partner to her assistant Tomás (`ca04_exec_whaling/scenario.json.erb:385`), ca07 an email that backs a cloned-voice call (`ca07_voice_ceo/scenario.json.erb:5`, `:29`).
-- l1 and shot 7: the ca04 reply in the attacker's inbox, "Will do, Catherine. I'll get it paid before you land and keep it off the finance thread." The landed screen reads "It landed. They acted on it."
+- l1 and shot 7: the ca04 reply in the attacker's inbox, "Will do, Catherine. I'll get it paid before you land and keep it off the finance thread."
 - d1, d2, shot 10: bank-change emails in the ca01 payments inbox (`ca01_invoice_fraud/scenario.json.erb:186`, `:352`); "About to board: need this paid before I land" and the voicemails in the ca04 PA inbox (`ca04_exec_whaling/scenario.json.erb:177`, `:210`, `:245`).
 - Shot 11: Graham's cast line in ca07's defend half, the cloned call working on someone.
 - k1: seed briefs, "to measure what changes" and "to measure what changed" (`awareness_event.rb:82-83`); the finance pair is `ca_pre_finance_ab` and `ca_post_finance_ab` (`:73-74`).
-- h1 and the caption: first sentence of the course habit (`awareness_event.rb:162-163`). Shot 13 shows the Verify choice, whose label in the game reads "I would check this by ringing a number I already hold."
+- h1 and the caption: first sentence of the course habit (`awareness_event.rb:162-163`). Shot 13 shows the Verify choice being hovered and clicked.
 - Shot 14: Adaeze's line after the learner stops the bank-change email (ca01 end of mission).
 
 ## Lint sprite check
