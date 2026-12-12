@@ -60,10 +60,11 @@ test('m3: the briefing offers no filler choice before each answer', () => {
     const DIR = read('ink/m10_director_netherton.json');
     assert.deepEqual(choicesAt(DIR, 'briefing'), ['Go on.']);
     assert.deepEqual(choicesAt(DIR, 'briefing_stakes'), ['Has he costed it?']);
-    assert.deepEqual(choicesAt(DIR, 'briefing_invite'), ["It's a trap."]);
+    // two real options (one reply line they share), so the menu is never a lone click (R1 m5)
+    assert.deepEqual(choicesAt(DIR, 'briefing_invite'), ["It's a trap.", 'He wants me in there.']);
     const team = choicesAt(DIR, 'briefing_team');
     assert.deepEqual(team, ['What do you need from me first?']);
-    assert.deepEqual(choicesAt(DIR, 'aside'), ['Do we know who?']);
+    assert.deepEqual(choicesAt(DIR, 'aside'), ['Do we know who?', 'Then we bench the team?']);
 });
 
 test('m3: the Ghost sale menu has no dead-end bargaining choices', () => {
