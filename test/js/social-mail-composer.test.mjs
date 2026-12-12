@@ -498,6 +498,14 @@ test('E1 P4-9: with nobody to send to, the To picker says so without claiming no
     assert.doesNotMatch(to.textContent, /No contacts/);
 });
 
+test('2b: the button also shows when the lone contact is fixed (fixSingleOptions)', () => {
+    let called = 0;
+    const { host } = makeComposer({}, { contacts: [{ id: 'pierce', name: 'Pierce', role: 'Analyst' }], fixSingleOptions: true, onBackToResearch: () => { called++; } });
+    assert.ok(host.querySelector('.mail-compose-to-fixed'), 'To is fixed text');
+    host.querySelector('.mail-compose-back-research').click();
+    assert.equal(called, 1);
+});
+
 test('ca06 M1: a scenario emptyToText replaces the empty To wording; blank or absent keeps the default', () => {
     const custom = makeComposer({}, { contacts: [], emptyToText: 'Note someone at the depot to write to.' });
     assert.equal(custom.host.querySelector('.mail-compose-to').textContent, 'Note someone at the depot to write to.');

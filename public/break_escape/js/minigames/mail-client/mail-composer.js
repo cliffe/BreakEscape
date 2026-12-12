@@ -1167,6 +1167,7 @@ export class MailComposer {
                 `${only.name || only.id}${only.role ? ` (${only.role})` : ''}`);
             row.appendChild(fixed);
             this.root.appendChild(row);
+            this._renderBackToResearch();
             return;
         }
         const row = el('div', 'mail-compose-row');
@@ -1192,15 +1193,21 @@ export class MailComposer {
         select.addEventListener('change', () => this.selectContact(select.value));
         row.append(label, select);
         this.root.appendChild(row);
-        // 2b: with nobody noted the composer is a dead end. A host that can send the learner back to
-        // research (the episode runner) gets a button here; without the callback nothing is drawn.
-        // It stays once a To is set too: a blank can still need evidence from research (ca06 M2).
-        if (typeof this.opts.onBackToResearch === 'function') {
-            const back = el('button', 'mail-compose-back-research minigame-button', 'Back to research');
-            back.type = 'button';
-            back.addEventListener('click', () => this.opts.onBackToResearch());
-            this.root.appendChild(back);
-        }
+        this._renderBackToResearch();
+    }
+
+    /**
+     * 2b: with nobody noted the composer is a dead end. A host that can send the learner back to
+     * research (the episode runner) gets a button here; without the callback nothing is drawn.
+     * It stays once a To is set too, also under fixSingleOptions: a blank can still need evidence
+     * from research (ca06 M2).
+     */
+    _renderBackToResearch() {
+        if (typeof this.opts.onBackToResearch !== 'function') return;
+        const back = el('button', 'mail-compose-back-research minigame-button', 'Back to research');
+        back.type = 'button';
+        back.addEventListener('click', () => this.opts.onBackToResearch());
+        this.root.appendChild(back);
     }
 
     _renderFrom() {
