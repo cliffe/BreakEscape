@@ -135,3 +135,17 @@ test('a case without quests has no page, no stamps and keeps its key and counts'
     assert.equal(m.iconBoard.quests, null);
     assert.ok(m.iconBoard.rows.every((r) => Array.isArray(r.stamps) && r.stamps.length === 0));
 });
+
+test('a taken staff quest keeps its row while another member is accused, beaten or wronged (B2)', () => {
+    const h = `${A}handler`;
+    const v = `${A}venn`;
+    const { social } = questsCase();
+    social.deduction.quests[h] = { title: 'Tip', want: 'Wants the phone checked', room: 'lobby' };
+    const rowsOf = (g, cv) => M.buildDeductionModel(social, g, cv, {}).iconBoard.quests.rows;
+    const taken = { [`pq_${h}_taken`]: true, [`pq_${v}_taken`]: true };
+    for (const extra of [{}, { [`pq_${v}_beaten`]: true, [`pq_${v}_revealed`]: true }, { [`pq_${v}_wronged`]: true }]) {
+        const rows = rowsOf({ ...taken, ...extra }, { accused: [v] });
+        assert.deepEqual(rows.map((r) => r.id), [v, h].sort((a, b) => Object.keys(social.deduction.quests).indexOf(a) - Object.keys(social.deduction.quests).indexOf(b)));
+        assert.equal(rows.find((r) => r.id === h).staff, true);
+    }
+});

@@ -565,7 +565,8 @@ module ValidateSocial
       attacks_off = d.json['disableAttacks'] == true
       if d.allowed.include?('ko') && attacks_off
         issues << err("DL11: verdict kind 'ko' is allowed but disableAttacks is true: nobody can be knocked out")
-      elsif !attacks_off && !d.allowed.include?('ko')
+      elsif !attacks_off && !d.allowed.include?('ko') && !(d.ded['quests'].is_a?(Hash) && d.ded['quests'].any?)
+        # (a quests case ends a fight with settle, never a ko verdict: the server answers a ko verdict not_available)
         issues << err("DL11: attacks are on, so a knockout counts as a verdict: add 'ko' to verdicts.allowed")
       end
       d.npcs.each do |n|
