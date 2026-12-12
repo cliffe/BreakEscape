@@ -3,6 +3,7 @@
 // (pretext picked with the drop-down closed, From name, From address and the trip slot one by one, Red flags counter number only); Send; the green "It landed" panel;
 // Tomás's reply (arrives about 6 s after Send); close the mail client onto "Now you're the PA"; hold. The script's shots cut from this take:
 //   research (8 to 12.6 s), build (30 to 36.6 s), lands (Send click then the panel, closes before the reply), hook (a window around the reply: panel about 1 s, then the reply), flip (52 to 54 s).
+// r2 (Dec 2026): the composer now fills single-option slots itself (no slot menus), so the slot loop finds nothing (marks slot-missing) and the builder phase is held longer by script dwells.
 // Entry state: fresh game, no flags.
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca04_exec_whaling t02_attack_run "" "--hide-hud --zoom-step 1"
 // Narrowed variant for the 9:16 and 1:1 crops: t02n_attack_run.mjs (same body, panels capped at 560 px).
@@ -64,7 +65,7 @@ export async function run(page, bridge, mark, { narrow = false } = {}) {
   const pre = await page.$$eval('select.mail-compose-template[data-part="pretext"] option', os => os.map(o => o.value));
   if (!pre.includes('ms_pretext_pay_now')) throw new Error('pretext option ms_pretext_pay_now missing; options: ' + JSON.stringify(pre));
   await page.selectOption('select.mail-compose-template[data-part="pretext"]', 'ms_pretext_pay_now');
-  await sleep(500); mark('pretext-set'); await watchFlags(); await sleep(1100); mark('frame:pretext-set');
+  await sleep(500); mark('pretext-set'); await watchFlags(); await sleep(2000); mark('frame:pretext-set');   // r2: dwell 2.0 s (was 1.1) so the builder holds long enough for build_a + build_b before the Send
   await page.evaluate(() => { for (const s of document.querySelectorAll('select.mail-compose-template')) if (!s.value) { const o = [...s.options].find(x => !x.disabled && x.value); if (o) { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); } } });
   await sleep(700);
 
@@ -82,7 +83,7 @@ export async function run(page, bridge, mark, { narrow = false } = {}) {
     await sleep(350); mark(label, { options: opts }); await watchFlags(); await sleep(1100); await watchFlags();
   }
   mark('redflags-final', { count: await flagCount(page) }); mark('frame:builder-filled');
-  await sleep(900);
+  await sleep(1800);   // r2: was 900
 
   // send (first Send is final)
   await waitVisible(page, 'button.mail-compose-send:not([disabled])', null, 8000);

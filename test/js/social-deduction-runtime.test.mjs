@@ -638,6 +638,30 @@ test('routeHeld: a refused claim, a claim that granted no cells, and a failed re
     c.rt.uninstall();
 });
 
+test('a claim answer that lists routeHeld ids raises break-escape:route-info once (MCI J3), and one that lists none does not', async () => {
+    const t = setup({ stub: { routeGrants: { 'object:o1:0': ['x_debt'] } } });
+    const seen = [];
+    globalThis.window.dispatchEvent = (ev) => seen.push(ev);
+    const oldCE = globalThis.CustomEvent;
+    globalThis.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init?.detail; } };
+    try {
+        const orig = t.api.post;
+        let held = ['lodge_laptop', 5];
+        t.api.post = async (e, b) => { const a = await orig(e, b); if (e.endsWith('/fact')) a.routeHeld = held; return a; };
+        await t.rt.claimRoute({ source: 'object_interact', objectId: 'o1' }, 0);
+        const evs = seen.filter((e) => e.type === 'break-escape:route-info');
+        assert.equal(evs.length, 1);
+        assert.deepEqual(evs[0].detail.ids, ['lodge_laptop']);
+        assert.ok(window.routeHeldIds.has('lodge_laptop'));
+        held = [];
+        await t.rt.claimRoute({ source: 'object_interact', objectId: 'o1' }, 0);
+        assert.equal(seen.filter((e) => e.type === 'break-escape:route-info').length, 1, 'an empty list raises nothing');
+    } finally {
+        globalThis.CustomEvent = oldCE;
+        t.rt.uninstall();
+    }
+});
+
 test('route claims: ded_pr from the value; two entries, two grants; refusal clears; a 5xx keeps; no row posts nothing', async () => {
     const t = setup({ stub: { routeGrants: { 'trigger:t1:2': ['x_debt', 'y_debt'] } } });
     let pr;

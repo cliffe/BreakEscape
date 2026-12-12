@@ -269,8 +269,20 @@ module BreakEscape
           payload[key] = payload[key].reject { |h| case_hook?(h, hook_re) } if payload[key].is_a?(Array)
         end
       end
-      withhold_ties_walk(payload, nil, cells, unearned, hook_re, unearned_re)
+      # One cell list and one fact map for the whole payload walk (J3 R2 m2): withhold_route_facts! asks
+      # route_object_faded? for every route object, which would otherwise rebuild both per missing fact.
+      with_route_walk(cells) { withhold_ties_walk(payload, nil, cells, unearned, hook_re, unearned_re) }
       payload
+    end
+
+    # Runs the block with one memoised cell list and fact map, and puts back whatever memo was there before (J3 R1 m3), so
+    # a walk nested in another leaves the outer walk's memo alone.
+    def with_route_walk(cell_ids)
+      previous = @route_walk
+      @route_walk = { cell_ids: cell_ids, facts: BreakEscape::DeductionRoutes.intel_facts(scenario_data) }
+      yield
+    ensure
+      @route_walk = previous
     end
 
     # POST deduction/fact (§5.14 "Earning a cell"). Returns { status:, body: }; saves on an earn.
@@ -316,23 +328,22 @@ module BreakEscape
       return [] unless deduction_case?
 
       # One cell list and one fact map for the whole walk (J2 R1 m3), not one rebuild per fact per object.
-      @route_walk = { cell_ids: deduction_cell_ids, facts: BreakEscape::DeductionRoutes.intel_facts(scenario_data) }
-      out = []
-      (scenario_data['rooms'] || {}).each do |room_id, room|
-        # Only rooms the player has reached (as the room fetch reads it): an unreached room's objects pick up their flag
-        # from the bootstrap or the room fetch when it loads, and a claim answer must not name them (m1)
-        next unless player_reached_room?(room_id)
+      with_route_walk(deduction_cell_ids) do
+        out = []
+        (scenario_data['rooms'] || {}).each do |room_id, room|
+          # Only rooms the player has reached (as the room fetch reads it): an unreached room's objects pick up their flag
+          # from the bootstrap or the room fetch when it loads, and a claim answer must not name them (m1)
+          next unless player_reached_room?(room_id)
 
-        Array(room.is_a?(Hash) ? room['objects'] : nil).each do |obj|
-          next unless obj.is_a?(Hash)
+          Array(room.is_a?(Hash) ? room['objects'] : nil).each do |obj|
+            next unless obj.is_a?(Hash)
 
-          out << obj['id'] if obj['id'].is_a?(String) && yield(obj)
-          Array(obj['contents']).each { |c| out << c['id'] if c.is_a?(Hash) && c['id'].is_a?(String) && yield(c) }
+            out << obj['id'] if obj['id'].is_a?(String) && yield(obj)
+            Array(obj['contents']).each { |c| out << c['id'] if c.is_a?(Hash) && c['id'].is_a?(String) && yield(c) }
+          end
         end
+        out.uniq
       end
-      out.uniq
-    ensure
-      @route_walk = nil
     end
 
     def route_cell_ids

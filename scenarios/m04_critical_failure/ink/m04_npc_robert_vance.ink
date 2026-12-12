@@ -34,6 +34,9 @@ VAR voltage_neutralised = false
 // Round 4 (browser m2): a re-entry line on the hub, skipped once right after a
 // goodbye (m03 hub_quiet), so a re-talk doesn't open under a stale line.
 VAR vance_quiet = false
+// BP-5 (blind m04): "A few more questions" gave the same line every time it was picked, so it
+// is once-only. Story-local, like vance_quiet.
+VAR vance_more_asked = false
 // Round 2: the workshop-card step in vance_priority.
 VAR server_room_reached = false
 VAR relay_card_cloned = false
@@ -432,7 +435,8 @@ This place is mine to answer for. I'd rather hear it from you than from the fire
 + {not vance_is_ally and not anomaly_detected and not evidence_maintenance_logs_found and attack_mechanism_known} [I'm not an auditor. They're inside your control network, and I can prove it.]
     -> vance_early_reveal
 
-+ {not vance_is_ally} [A few more questions about the facility.]
++ {not vance_is_ally and not vance_more_asked} [A few more questions about the facility.]
+    ~ vance_more_asked = true
     Robert Vance: Quickly, then. Three banks, nine on the module swap in Hall 2, and one of me.
     -> vance_hub
 
