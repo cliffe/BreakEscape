@@ -2256,10 +2256,19 @@ class Ca05HoldUntilAway(unittest.TestCase):
         self.assertGreaterEqual(len(cues), 4)
         for m in cues:
             self.assertEqual(m['askCueAwayGlobal'], 'kit_ca05_away')
+            self.assertEqual(m['askCueAwayPx'], 140)
         plain = [m for m in cues if not str(m.get(ok.KEY, '')).endswith('~reminder')]
         self.assertTrue(all(m['askCueMs'] == 300000 for m in plain))
         rem = [m for m in cues if str(m.get(ok.KEY, '')).endswith('~reminder')]
         self.assertEqual([(m['delayMs'], m['askCueMs']) for m in rem], [(30000, 270000)])
+
+    def test_hold_until_away_true_leaves_the_engine_default_range(self):
+        raw = ok.load_kit('quayholt_insurance')['setPieces']['ca05_signin_prompt']
+        self.assertEqual(raw['holdUntilAway'], {'px': 140})
+        p = ok.step_away_defaults(raw | {'holdUntilAway': True})
+        cues = [m for rec in p['staff'].values() for m in rec.get('eventMappings', []) if m.get('askCueAwayGlobal')]
+        self.assertGreaterEqual(len(cues), 4)
+        self.assertFalse(any('askCueAwayPx' in m for m in cues))
 
     def test_other_pieces_keep_the_timed_window(self):
         p = ok.step_away_defaults(ok.load_kit('quayholt_insurance')['setPieces']['ca05_signin_prompt'] | {'holdUntilAway': False, 'replyMs': 45000})
