@@ -1319,7 +1319,8 @@ export function installDeductionRuntime({
                 if (wait > 0) await sleep(wait + 100);
                 const out = await doSettle(s);
                 if (out.ok) { settleDone(s); return; }
-                if (out.error !== 'too_soon' && out.error !== 'not_defeated') { settleDone(s); return; }
+                // a network blip ('request') is retried too; after the last try the entry stays and the next reload's sweep settles it
+                if (out.error !== 'too_soon' && out.error !== 'not_defeated' && out.error !== 'request') { settleDone(s); return; }
                 await sleep(1000);
             }
         } finally { settleBusy.delete(s); }
@@ -1330,14 +1331,20 @@ export function installDeductionRuntime({
             if (!installed || settleBusy.has(s) || !hostileNow(s)) continue;
             if (koNow(s)) { settleAfterKo(s); continue; }
             settleBusy.add(s);
+            let koLanded = false;
             try {
                 await koSyncConfirmed();
                 const out = await doSettle(s, { lost: true });
                 if (out.ok) {
                     settleDone(s);
                     try { window.npcHostileSystem?.setNPCHostile?.(s, false); } catch (e) { /* calm is best effort */ }
+                } else if (out.error === 'too_soon') {
+                    // The member's own KO landed during the sync above, so the server read this as a settle that came
+                    // early. Keep the entry and let the KO settle it, after the 4 s.
+                    koLanded = true;
                 } else if (out.error !== 'request' && out.error !== 'busy') settleDone(s);
             } finally { settleBusy.delete(s); }
+            if (koLanded && koNow(s)) settleAfterKo(s);
         }
     }
     /** Quests cases: confirm, then POST /deduction/accuse. { started: true } only when the server answered ok. */

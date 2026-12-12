@@ -55,6 +55,7 @@ function setup({ accuseAnswer = { ok: true }, quests = ['ded_x'], settleAnswers 
         if (route === 'settle' && settleAnswers.length) {
             const a = settleAnswers.shift();
             if (a.ok === false) { const e = new Error('refused'); e.body = a; throw e; }
+            if (a.network) throw new Error('network down');
             return a;
         }
         return { ok: true };
@@ -132,6 +133,19 @@ test('a member KO settles after the KO sync is confirmed, and retries on too_soo
     assert.equal(settles.length, 2);
     assert.deepEqual(settles[0].body, { suspect: 'ded_x' });
     assert.equal(t.log.some((l) => l.route === 'verdict'), false);
+    t.rt.uninstall();
+});
+
+test('a member KO settle survives a network blip: it is retried, not dropped', async () => {
+    const t = setup({ settleAnswers: [{ network: true }, { ok: true, settled: true }] });
+    confirmWith([true]);
+    await t.rt.startFight('ded_x');
+    t.hostile.add('ded_x');
+    later(5000);
+    window.eventDispatcher.emit('npc_ko', { npcId: 'ded_x' });
+    await new Promise((r) => setTimeout(r, 1300));
+    restoreNow();
+    assert.equal(t.log.filter((l) => l.route === 'settle').length, 2);
     t.rt.uninstall();
 });
 

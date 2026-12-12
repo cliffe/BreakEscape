@@ -347,3 +347,16 @@ test('a minigame that is mid-close (_ending) does not hold a waitUntilIdle timer
     delete window.MinigameFramework.currentMinigame;
     idle();
 });
+
+test('the rite screen holds a waitUntilIdle timer until it closes', () => {
+    idle();
+    let riteUp = true;
+    globalThis.document = { querySelector: (sel) => (sel === '.rite-overlay' && riteUp ? {} : null) };
+    const d = make([{ id: 'r', delayMs: 1000, waitUntilIdle: true, setGlobal: { r: true } }]);
+    quiet(() => d.update(d.startTime + 2000));
+    assert.deepEqual(d.fired, [], 'held under the rite screen');
+    riteUp = false;
+    quiet(() => d.update(d.startTime + 3000));
+    assert.deepEqual(d.fired, ['r']);
+    delete globalThis.document;
+});

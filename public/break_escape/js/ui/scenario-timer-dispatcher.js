@@ -258,6 +258,8 @@ class ScenarioTimerDispatcher {
   _playerBusy() {
     try {
       if (window.isVmContextActive?.()) return true;
+      // The rite screen (ui/rite-screen.js) is a modal over the running game: a timed chat waits for it to close
+      if (typeof document !== 'undefined' && document.querySelector?.('.rite-overlay')) return true;
       const fw = window.MinigameFramework;
       const busyScenes = ['person-chat', 'phone-chat', 'notes'];
       // A minigame that is mid-close still reports as current; it no longer counts.

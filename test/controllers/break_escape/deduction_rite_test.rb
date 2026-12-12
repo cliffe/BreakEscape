@@ -69,12 +69,16 @@ module BreakEscape
     test 'the body is the same bytes whoever is dealt the circle, and carries no role, id or count of the hidden' do
       bodies = %w[A B].map do |fx|
         game = game_for(fixture: fx)
+        # the same public act in both deals, so the body has causes to compare (a fresh game has none)
+        game.apply_doom_source!('lost_fight', server: true)
+        game.save!
         rite(game)
         assert_response :ok
         response.body
       end
       assert_equal bodies.first, bodies.last
       json = JSON.parse(bodies.first)
+      assert_equal 1, json['causes'].size
       assert_equal %w[causes drift finale level max ok], json.keys.sort
       refute_match(/cultist|innocent|role|ded_pq_/i, bodies.first)
     end
