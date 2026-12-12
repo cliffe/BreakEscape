@@ -163,6 +163,7 @@ export class OpsLogMinigame extends MinigameScene {
             this._state = 'ready';
             this._note = '';
             this._cacheAnswer();
+            this._noteRead();
             if (this._selectedId && !this._rows.some(r => r.id === this._selectedId)) this._selectedId = null;
             // A filter whose value left the list is cleared (its select then reads ALL)
             pruneFilters(this._filters, this._rows);
@@ -171,6 +172,17 @@ export class OpsLogMinigame extends MinigameScene {
             return;
         }
         this._render();
+    }
+
+    // Posts the "rows were served" record once per reader per page load, after the first rows land
+    // (personal quests, slice 2). Fire and forget: a refusal or a dropped connection changes nothing.
+    _noteRead() {
+        if (this._readNoted || !this._objectId || typeof ApiClient.logRead !== 'function') return;
+        this._readNoted = true;
+        try {
+            const sent = ApiClient.logRead(this._objectId, { ...(this._route || {}) });
+            if (sent && typeof sent.catch === 'function') sent.catch(() => {});
+        } catch (e) { /* ignore */ }
     }
 
     _cacheAnswer() {

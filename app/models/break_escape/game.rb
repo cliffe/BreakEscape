@@ -10,6 +10,7 @@ module BreakEscape
     include CaptureProofs
     include CredentialKeyring
     include EarnedFacts
+    include QuestEvidence
     include FoundMail # found-account mailboxes: withheld until the account is found
     include DeductionCase # P10-S1: the deduction case's public view, withholding and cells
     include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
@@ -3829,6 +3830,10 @@ module BreakEscape
       # crackStarted { hashId => ... }, crackedAccounts [npcId]. Server-written only, never in a sync
       # body, the bootstrap or any answer whole, at most 64 entries each.
       'earnedFacts' => [], 'crackRuns' => {}, 'crackStarted' => {}, 'crackedAccounts' => [],
+      # Personal quests (slice 2): [logSourceId], the declared log sources the player has been served
+      # rows from (POST /log_read). Grow-only, capped at the scenario's declared sources. Server-written
+      # only, never in a sync body, the bootstrap or any answer.
+      'logsRead' => [],
       # S5b (S5BC_BUILD_BRIEF 4.2): "<pcId>|<npcId>" pairs. cachedAt: borrowers cached at a PC;
       # harvestedAccounts: accounts an admin session collected. Grow-only, server-written only.
       'cachedAt' => [],
