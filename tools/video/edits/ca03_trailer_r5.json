@@ -1,0 +1,793 @@
+{
+  "mission": "ca03",
+  "id": "ca03_trailer_r5",
+  "theme": "ca",
+  "title": "Cyber Aware ca03 trailer, round 5, Anjali facing fix (16:9; 9:16 and 1:1 render from ca03_trailer_r5_narrow.json)",
+  "script": {
+    "heading": "ca03 trailer script r7 (Help desk resets)",
+    "owner_card": "none yet",
+    "brief": "See docs/video/scripts/ca03_trailer_script_r7.md, docs/video/takes_ca03.md and tmp/handover/ca0/ca03_edit_HANDOVER.md. Total 74.98 s."
+  },
+  "fps": 30,
+  "length": 74.98,
+  "music": {
+    "track": "PeaceFolk/Gently Decaying.mp3",
+    "analysis": "gently_decaying_75.json",
+    "start": 104.4665,
+    "length": 74.98,
+    "gain_db": -5,
+    "fade_in": 0,
+    "fade_out": 2.5,
+    "alternatives": []
+  },
+  "beat": {
+    "bpm": 88.04,
+    "period": 0.6815,
+    "offset": 0.011
+  },
+  "duck": {
+    "db": -10,
+    "attack": 0.12,
+    "release": 0.3
+  },
+  "audio": {
+    "fade_ms": 8,
+    "target_lufs": -14,
+    "true_peak": -1.5
+  },
+  "seat_labels": {
+    "attack": "ATTACKER",
+    "defend": "DEFENDER"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "type": "gameplay",
+      "duration": 4.1,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t01_niamh_hook.trimmed.mkv",
+        "in": 3.1,
+        "out": 7.2
+      },
+      "audio": {
+        "gain_db": 0,
+        "dialogue": true,
+        "duck_music": true
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t01 Niamh sentence 1, whole bar and Skip masked, burned caption | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "full",
+        "chip": "OFFICE",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.708333,
+          "cy": 0.444444,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.69375,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      },
+      "masks": [
+        {
+          "x": 0,
+          "y": 895,
+          "w": 1920,
+          "h": 185,
+          "color": "#18191a"
+        },
+        {
+          "x": 1872,
+          "y": 10,
+          "w": 38,
+          "h": 10,
+          "color": "#000000"
+        },
+        {
+          "x": 1872,
+          "y": 20,
+          "w": 38,
+          "h": 26,
+          "color": "#5e646f"
+        }
+      ],
+      "dialogue": true,
+      "caption_breaks": true,
+      "caption": {
+        "16:9": true,
+        "9:16": true,
+        "1:1": true
+      },
+      "lines": [
+        {
+          "start": 0.15,
+          "end": 4.05,
+          "text": "Helpdesk's had a run of odd\nreset calls lately."
+        }
+      ]
+    },
+    {
+      "preset": "ca-open",
+      "id": "open",
+      "join": {
+        "type": "seam"
+      },
+      "ca": {
+        "title": "Help desk resets",
+        "company": "Quayholt Insurance",
+        "stripe": "#6b4c9a"
+      },
+      "duration": 6.13
+    },
+    {
+      "id": "topic",
+      "type": "gameplay",
+      "duration": 5.46,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t04_service_queue.trimmed.mkv",
+        "in": 12.64,
+        "out": 18.1
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t04 first Gordon card held, no buttons, tally out | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "defend",
+        "chip": "SERVICE DESK",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.589063,
+          "cy": 0.319444,
+          "zoom": 3
+        }
+      }
+    },
+    {
+      "id": "red_card",
+      "type": "card",
+      "style": "ca",
+      "chapter": "attack",
+      "duration": 3.4,
+      "join": {
+        "type": "seam"
+      },
+      "text": [
+        "Now you're the stranger"
+      ],
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "Attack chapter card, title only | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+      }
+    },
+    {
+      "id": "hold",
+      "type": "gameplay",
+      "duration": 3.41,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t02_call.trimmed.mkv",
+        "in": 50.9,
+        "out": 54.31
+      },
+      "audio": {
+        "gain_db": 0,
+        "dialogue": true,
+        "duck_music": true
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t02 hold: staff reference question, 'One second...', 'No rush, I'll wait.' | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "THE CALL",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.324074,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.444444,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.324074,
+          "zoom": 2
+        }
+      },
+      "dialogue": true,
+      "lines": [
+        {
+          "start": 2.03,
+          "end": 3.17,
+          "speaker": "Leila",
+          "text": "No rush, I'll wait."
+        }
+      ]
+    },
+    {
+      "id": "research",
+      "type": "gameplay",
+      "duration": 3.41,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t02_call.trimmed.mkv",
+        "in": 54.36,
+        "out": 57.77
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t02 research window on the public events page, click on Gordon's line | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "LOOKING IT UP",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.473958,
+          "cy": 0.416667,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.36875,
+          "cy": 0.546296,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.36875,
+          "cy": 0.416667,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "accept",
+      "type": "gameplay",
+      "duration": 4.09,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t02_call.trimmed.mkv",
+        "in": 58.44,
+        "out": 62.53
+      },
+      "audio": {
+        "gain_db": 0,
+        "dialogue": true,
+        "duck_music": true
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t02 staff reference answer accepted | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "THE CALL",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.432407,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.444444,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.432407,
+          "zoom": 2
+        }
+      },
+      "dialogue": true,
+      "lines": [
+        {
+          "start": 1.47,
+          "end": 3.96,
+          "speaker": "Leila",
+          "text": "Got it, that reference matches our record."
+        }
+      ]
+    },
+    {
+      "id": "dodge",
+      "type": "gameplay",
+      "duration": 9.54,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t02_call.trimmed.mkv",
+        "in": 63.17,
+        "out": 72.71
+      },
+      "audio": {
+        "gain_db": 0,
+        "dialogue": true,
+        "duck_music": true
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t02 ring-back offer, conference dodge, reply | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "THE CALL",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.432407,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.444444,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.432407,
+          "zoom": 2
+        }
+      },
+      "dialogue": true,
+      "lines": [
+        {
+          "start": 1.43,
+          "end": 4.42,
+          "speaker": "Leila",
+          "text": "Last thing, I'll ring you back on your desk line to check it's you."
+        },
+        {
+          "start": 7.68,
+          "end": 9.38,
+          "speaker": "Leila",
+          "text": "Oh, the conference, of course."
+        }
+      ]
+    },
+    {
+      "id": "lands",
+      "type": "gameplay",
+      "duration": 8.86,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t02_call.trimmed.mkv",
+        "in": 75.48,
+        "out": 84.34
+      },
+      "audio": {
+        "gain_db": 0,
+        "dialogue": true,
+        "duck_music": true
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t02 reset payoff to 'forty-one,', debrief after the cut | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "THE CALL",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.432407,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.444444,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.432407,
+          "zoom": 2
+        }
+      },
+      "dialogue": true,
+      "lines": [
+        {
+          "start": 0.8,
+          "end": 8.645,
+          "speaker": "Leila",
+          "text": "All done, I've reset it. Your temporary password is harbour, seven, delta, forty-one,"
+        }
+      ]
+    },
+    {
+      "id": "blue_card",
+      "type": "card",
+      "style": "ca",
+      "chapter": "defend",
+      "duration": 2.72,
+      "join": {
+        "type": "seam"
+      },
+      "text": [
+        "You take Leila's seat"
+      ],
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "Defend chapter card, title only | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+      }
+    },
+    {
+      "id": "list",
+      "type": "gameplay",
+      "duration": 2.05,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t04_service_queue.trimmed.mkv",
+        "in": 7.56,
+        "out": 9.61
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t04 list hold, four rows, nothing opened, tally out | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "defend",
+        "chip": "SERVICE DESK",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.402778,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "lesson",
+      "type": "gameplay",
+      "duration": 6.13,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t04_service_queue.trimmed.mkv",
+        "in": 20.6,
+        "out": 26.73
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t04 second Gordon card held, claims box, buttons out | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "defend",
+        "chip": "SERVICE DESK",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.589063,
+          "cy": 0.319444,
+          "zoom": 3
+        }
+      }
+    },
+    {
+      "id": "office",
+      "type": "gameplay",
+      "duration": 5.45,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t06_anjali_endline.trimmed.mkv",
+        "in": 3.125,
+        "out": 8.575
+      },
+      "audio": {
+        "gain_db": 0,
+        "dialogue": true,
+        "duck_music": true
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t06 Anjali in the room then chat, bar line 2 and 'Worth' masked (16:9), caption burned (narrow) | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+      },
+      "seat": {
+        "seat": "full",
+        "chip": "OFFICE",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.695312,
+          "cy": 0.444444,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.69375,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      },
+      "dialogue": true,
+      "caption_breaks": true,
+      "caption": {
+        "16:9": false,
+        "9:16": true,
+        "1:1": true
+      },
+      "masks": [
+        {
+          "x": 1273,
+          "y": 955,
+          "w": 100,
+          "h": 37,
+          "color": "#18191a",
+          "from": 1.5
+        },
+        {
+          "x": 352,
+          "y": 996,
+          "w": 240,
+          "h": 42,
+          "color": "#18191a",
+          "from": 1.5
+        },
+        {
+          "x": 1872,
+          "y": 10,
+          "w": 38,
+          "h": 10,
+          "color": "#000000"
+        },
+        {
+          "x": 1872,
+          "y": 20,
+          "w": 38,
+          "h": 26,
+          "color": "#5e646f"
+        }
+      ],
+      "lines": [
+        {
+          "start": 2.16,
+          "end": 5.2,
+          "text": "We've had a few callers\npushing for password\nresets this week."
+        }
+      ]
+    },
+    {
+      "preset": "ca-close",
+      "id": "close",
+      "join": {
+        "type": "seam"
+      },
+      "ca": {
+        "name": "Help desk resets",
+        "tagline": "",
+        "hacktivity": "Hacktivity",
+        "cta": "Learn on Hacktivity.co.uk",
+        "layout": {
+          "1:1": {
+            "mark_y": 0.14
+          }
+        },
+        "wordmark": [
+          "HACKTIVITY",
+          "CYBER AWARE"
+        ],
+        "only": [
+          "The only security awareness",
+          "training where you play",
+          "the attacker first."
+        ],
+        "alsoInside": [
+          "Sign-in prompt floods",
+          "Fake supplier support",
+          "Caller ID can be faked"
+        ],
+        "stages": {
+          "split": 6.13
+        },
+        "timing": {
+          "slide_end": 0.4,
+          "shrink_end": 0.8,
+          "text": 0.8,
+          "url": 0.9,
+          "tag": 1.0
+        }
+      },
+      "duration": 10.23
+    }
+  ],
+  "vo": [
+    {
+      "id": "v1",
+      "start": 4.3,
+      "end": 9.412,
+      "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
+      "caption": "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",
+      "file": "/home/cliffe/video-takes-local/ca03/vo/Sulafat_v2/trim/v1.mp3"
+    },
+    {
+      "id": "v14",
+      "start": 10.43,
+      "end": 14.582,
+      "text": "A stranger rings IT as you to reset your password.",
+      "caption": "A stranger rings IT as you\nto reset your password.",
+      "file": "/home/cliffe/video-takes-local/ca03/vo/Sulafat_v2/trim/v14.mp3"
+    },
+    {
+      "id": "v5",
+      "start": 15.89,
+      "end": 18.434,
+      "text": "Ring the desk as the locked-out manager.",
+      "caption": "Ring the desk as\nthe locked-out manager.",
+      "file": "/home/cliffe/video-takes-local/ca03/vo/Sulafat_v2/trim/v5.mp3"
+    },
+    {
+      "id": "v15",
+      "start": 22.7,
+      "end": 24.356,
+      "text": "Look it up while she holds.",
+      "caption": "Look it up while she holds.",
+      "file": "/home/cliffe/video-takes-local/ca03/vo/Sulafat_v2/trim/v15.mp3"
+    },
+    {
+      "id": "v11a",
+      "start": 48.6,
+      "end": 50.808,
+      "text": "Two callers claim to be Gordon.",
+      "caption": "Two callers claim\nto be Gordon.",
+      "file": "/home/cliffe/video-takes-local/ca03/vo/Sulafat_v2/trim/v11a.mp3"
+    },
+    {
+      "id": "v11b",
+      "start": 51.32,
+      "end": 52.448,
+      "text": "Is either real?",
+      "caption": "Is either real?",
+      "file": "/home/cliffe/video-takes-local/ca03/vo/Sulafat_v2/trim/v11b.mp3"
+    },
+    {
+      "id": "v16a",
+      "start": 53.37,
+      "end": 56.346,
+      "text": "One is. Anyone could find these online.",
+      "caption": "One is. Anyone could\nfind these online.",
+      "file": "/home/cliffe/video-takes-local/ca03/vo/Sulafat_v2/trim/v16a.mp3"
+    },
+    {
+      "id": "v16b",
+      "start": 56.596,
+      "end": 57.964,
+      "text": "Ring the number on file.",
+      "caption": "Ring the number on file.",
+      "file": "/home/cliffe/video-takes-local/ca03/vo/Sulafat_v2/trim/v16b.mp3"
+    },
+    {
+      "id": "only",
+      "start": 65.75,
+      "end": 70.502,
+      "text": "The only security awareness training where you play the attacker first.",
+      "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
+      "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3",
+      "onCard": "hide"
+    },
+    {
+      "id": "cta",
+      "start": 71.09,
+      "end": 74.138,
+      "text": "Learn on Hacktivity.co.uk.",
+      "caption": "Learn on Hacktivity.co.uk.",
+      "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3",
+      "onCard": "hide"
+    }
+  ]
+}

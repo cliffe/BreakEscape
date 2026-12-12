@@ -34,7 +34,7 @@ import { wireLockStep } from './systems/lock-step-wiring.js';
 
 // Import Objectives System
 import { getObjectivesManager } from './systems/objectives-manager.js';
-import { writeGlobal } from './systems/global-writer.js';
+import { writeGlobal, installGlobalSyncSoon } from './systems/global-writer.js';
 // conclusionScreen type "success": sets window.showSuccessScreen for the objectives manager
 import './ui/success-screen.js';
 // The warning before an ending that leaves optional objectives open: sets window.endingCheck
@@ -170,6 +170,8 @@ function initializeGame() {
     window.stateSync = new StateSync(30000);
     // Globals the server writes during a sync or unlock (serverGlobals) reach ink and listeners too
     window.stateSync.writeGlobal = writeGlobal;
+    // Any global_variable_changed:<name> (minigame direct writes, timers, onRead) asks for a soon delta sync
+    installGlobalSyncSoon(window.eventDispatcher);
     // Capture client (sync deltas R2, 6a): registers the `captures` sync part and sets
     // window.submitSECapture / window.mirrorSECapture, before any game code captures.
     installCaptureClient(window.stateSync);

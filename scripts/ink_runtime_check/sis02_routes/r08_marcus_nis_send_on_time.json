@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "send on time"
+  },
+  {
+   "set": {
+    "nis_deadline_missed": false,
+    "incident_aware": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "nis_send",
+   "picks": []
+  },
+  {
+   "said": [
+    "No undue delay, and well inside the seventy-two hours"
+   ]
+  },
+  {
+   "notSaid": [
+    "sat on that longer",
+    "on your screen"
+   ]
+  },
+  {
+   "expect": {
+    "nis_notified": true,
+    "nis_initial_choice": "now"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

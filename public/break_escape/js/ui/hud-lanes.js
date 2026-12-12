@@ -1074,10 +1074,20 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     return sum(shown) + (shown.length >= 2 && clearAllH ? clearAllH + LANE_GAP : 0);
   };
   const toastH = prevBlock.away ? 0 : contentOf(toastsEl);
+  // The clue popup's card (ui/clue-popup.js) is the notify lane's first member: the toasts sit under it
+  const clueEl = doc.getElementById('clue-popup-layer');
+  const clueH = clueEl ? Array.from(clueEl.children).reduce((h, c) => h + (c.offsetHeight || 0), 0) * zoomOf(clueEl) : 0;
   const speechH = contentOf(speechEl);
-  m.notifyContent = sum([toastH, phoneSum(0)]);
+  m.notifyContent = sum([clueH, toastH, phoneSum(0)]);
   m.messageContent = sum([cap.h, speechH]);
   let lanes = computeLanes(m);
+  // A lane too short for the card yields the card, never the toasts (review R3 M2): the card is dropped from every sum
+  let clueShown = clueH;
+  if (clueH > 0 && clueH > lanes.notify.maxHeight) {
+    clueShown = 0;
+    m.notifyContent = sum([0, toastH, phoneSum(0)]);
+    lanes = computeLanes(m);
+  }
   // One at a time when space is short (H1 option A): see laneYields for the order
   const free = Math.max(0, (m.vh - lanes.message.bottom) - lanes.notify.top);
   const budget = Math.floor(free * laneBudgetShare(m));
@@ -1097,7 +1107,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // The container itself no longer steps aside as a whole
   if (phoneEl?.classList.contains('hud-lane-yield')) phoneEl.classList.remove('hud-lane-yield');
   if (y.caption || y.phoneHidden) {
-    m.notifyContent = sum([toastH, phoneSum(y.phoneHidden)]);
+    m.notifyContent = sum([clueShown, toastH, phoneSum(y.phoneHidden)]);
     m.messageContent = sum([y.caption ? 0 : cap.h, speechH]);
     lanes = computeLanes(m);
   }
@@ -1124,7 +1134,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       if (oh > 0) el._laneH = oh;
       tH = Math.max(0, tH - oh);
       yieldToast(el, true);
-      m.notifyContent = sum([tH, phoneSum(y.phoneHidden)]);
+      m.notifyContent = sum([clueShown, tH, phoneSum(y.phoneHidden)]);
       lanes = computeLanes(m);
     }
     if (tH > lanes.notify.maxHeight) {
@@ -1145,7 +1155,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       if (!fits && (tH > 0 || others > 0)) break;
       yieldToast(el, false);
       tH += back;
-      m.notifyContent = sum([tH, phoneSum(y.phoneHidden)]);
+      m.notifyContent = sum([clueShown, tH, phoneSum(y.phoneHidden)]);
       lanes = computeLanes(m);
     }
   }
@@ -1173,18 +1183,35 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const toasts = doc.getElementById('notification-container');
   const phone = doc.getElementById('npc-bark-container');
   const n = lanes.notify;
-  const nHeights = [toasts && !prevBlock.away ? toasts.scrollHeight * zoomOf(toasts) : 0, 0];
+  const clueFits = clueShown > 0 && clueShown <= n.maxHeight;
+  const nHeights = [clueFits ? clueShown : 0, toasts && !prevBlock.away ? toasts.scrollHeight * zoomOf(toasts) : 0, 0];
   const nStack = stackMembers(nHeights, n.maxHeight);
+  // No overflow clip on the layer: the card flies out of it into the casebook button
+  if (clueEl) {
+    clueEl.style.position = 'fixed';
+    setPx(clueEl, 'top', n.top + nStack[0].offset);
+    clueEl.style.bottom = 'auto';
+    clueEl.style.right = 'auto';
+    setPx(clueEl, 'left', n.left);
+    setPx(clueEl, 'width', n.width);
+    clueEl.style.maxWidth = 'none';
+    clueEl.dataset.lane = 'notify';
+    // Placed now, so it may show; a lane too short for the card yields it and the toasts keep the room.
+    // The popup reads data-yielded and raises the clue's "Noted" toast instead.
+    const yielded = clueH > 0 && !clueFits;
+    clueEl.style.visibility = yielded ? 'hidden' : '';
+    if (yielded) clueEl.dataset.yielded = '1'; else delete clueEl.dataset.yielded;
+  }
   [toasts, phone].forEach((el, i) => {
     if (!el) return;
     el.style.position = 'fixed';
-    setPx(el, 'top', n.top + nStack[i].offset);
+    setPx(el, 'top', n.top + nStack[i + 1].offset);
     el.style.bottom = 'auto';
     el.style.right = 'auto';
     setPx(el, 'left', n.left);
     setPx(el, 'width', n.width);
     el.style.maxWidth = 'none';
-    setPx(el, 'maxHeight', nStack[i].maxHeight);
+    setPx(el, 'maxHeight', nStack[i + 1].maxHeight);
     el.style.overflow = 'hidden';
     el.dataset.lane = 'notify';
   });

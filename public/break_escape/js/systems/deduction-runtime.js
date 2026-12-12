@@ -624,7 +624,7 @@ export function installDeductionRuntime({
     /** grantFact for the board and `#grant_fact`: a cell goes through claimCell (social-intel's branch). */
     function grantFact(factId, options = {}) {
         const result = grantIntelFact(factId, { ...options, scenario: window.gameScenario || scenario });
-        if (result.granted) window.gameAlert?.(result.label, 'info', 'Noted', 4000, clueToastOptions(factId));
+        if (result.granted && !cluePopupCovers(factId)) window.gameAlert?.(result.label, 'info', 'Noted', 4000, clueToastOptions(factId));
         return result;
     }
 
@@ -797,6 +797,32 @@ export function installDeductionRuntime({
         const c = cell ? (isObj(deduction.clues) ? deduction.clues[cell.clue] : null) : null;
         const icon = isObj(c) && typeof c.icon === 'string' && /^[a-z0-9-]+(\/none)?$/.test(c.icon) ? c.icon.split('/')[0] : null;
         return icon ? { icon: `/break_escape/assets/icons/deduction/${icon}.png` } : {};
+    }
+
+    /**
+     * The clue popup's card for a fact (ui/clue-popup.js), or null. Only a case with `cluePopup: true` has one. A cell gives
+     * { kind: 'cell', suspect, name, npcId, total, of }, `total` being the cells of that suspect the player holds now (never a
+     * count of unseen ones). A hearsay item gives { kind: 'hearsay', suspect, name, npcId } with no total. Reads held state only.
+     */
+    function clueCard(factId) {
+        if (deduction.cluePopup !== true) return null;
+        const bare = String(factId || '').replace(/^(se_)?intel_/, '');
+        const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.clue && c.fact === bare);
+        if (cell) {
+            const total = heldCells().filter((c) => c.suspect === cell.suspect).length;
+            // `of`: the public slot count (the same for every suspect and every role), never a count of unseen cells
+            const of = Array.isArray(deduction.slots) && deduction.slots.length > 0 ? deduction.slots.length : null;
+            return { kind: 'cell', fact: bare, suspect: cell.suspect, name: nameOf(cell.suspect), npcId: personNpcId(cell.suspect), total, of };
+        }
+        const hs = D.hearsayOf(deduction, intelFacts()).find((h) => h.fact === bare);
+        if (hs) return { kind: 'hearsay', fact: bare, suspect: hs.suspect, name: nameOf(hs.suspect), npcId: personNpcId(hs.suspect) };
+        return null;
+    }
+    // Only while the popup is running (hud.js started it): a failed import or __cluePopupDisabled leaves the "Noted" toast
+    const cluePopupCovers = (factId) => !!window.__cluePopupStarted && clueCard(factId) !== null;
+    function personNpcId(s) {
+        const p = (Array.isArray(social.people) ? social.people : []).find((x) => x && x.id === s) || {};
+        return p.npcId || p.npc || s;
     }
 
     /** The one-time count tip (plan 1.9): `ded_tip:count`, not `ded_seen:`, so getState().seen never lists it. */
@@ -1386,13 +1412,15 @@ export function installDeductionRuntime({
         live.intelFacts = live.intelFacts || {};
         if (live !== social) social.intelFacts = live.intelFacts;
         let n = 0;
+        let uncovered = 0;
         for (const [raw, entry] of Object.entries(map)) {
             const id = bareId(raw);
             if (isObj(entry) && !Object.prototype.hasOwnProperty.call(live.intelFacts, id)) live.intelFacts[id] = clone(entry);
             const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source: 'deduction_favour', npcId: s });
-            if (r && r.granted) n += 1;
+            if (r && r.granted) { n += 1; if (!cluePopupCovers(id)) uncovered += 1; }
         }
-        if (n > 0) toast(grantNotice(S, n, fillString(S.placeFavour, { name: nameOf(s) })), { ms: 4000 });
+        // A case with the clue popup shows each clue as a card: no second batch toast for facts the cards cover
+        if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, fillString(S.placeFavour, { name: nameOf(s) })), { ms: 4000 });
         return n;
     }
     /** One deduction/favour; the facts with one batch toast, then the effects (the server puts remove_item first). */
@@ -1526,6 +1554,8 @@ export function installDeductionRuntime({
         markDeducedSeen,
         markHearsayStruck,
         lastVerdict,
+        clueCard,
+        cluePopupCovers,
         clueIcon: (factId) => clueToastOptions(factId).icon || null,
         getState,
         /** True while a first-punch confirm or its verdict request is unsettled: a doom threshold's confirm waits (doom/CONTRACT.md section 8). */

@@ -687,6 +687,24 @@ test('E3 twin: Look up on the twin starts the watcher; kit_ca16_done then reopen
     assert.equal(stored('e1_fixture_defend').stepAwayPickedVia, 'resumed');
 });
 
+test('E3 twin: the kiosk does not reopen while the learner is walking; the grace restarts when the walk ends', async () => {
+    twinLookUp();
+    let walking = true;
+    window.isPlayerWalking = () => walking;
+    window.gameState.globalVariables.kit_ca16_done = true;
+    tick(); tick(3000); tick(3000); tick(3000);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(cur(), null, 'still walking: the kiosk stays shut');
+    assert.equal(calls.returns, 0, 'and nobody is moved back');
+    walking = false;
+    tick(); tick(3000);
+    assert.equal(cur(), null, 'a fresh grace starts when the walk ends');
+    tick(1000);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(scene(), 'episode-runner');
+    delete window.isPlayerWalking;
+});
+
 test('E3 twin: a reload while the ask is held restarts the watcher; the debrief resumes after the answer', async () => {
     const ep = twinResumeEpisode();
     setup(ep, { kit_defend_done: true, kit_ca16_done: false },

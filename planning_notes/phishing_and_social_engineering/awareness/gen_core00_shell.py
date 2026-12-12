@@ -377,11 +377,11 @@ def build(bare=False):
         MISSION, 'Before you start: how this works',
         "You're on a training day at Quayholt Insurance. This is a short brief before your first episode: how the course works, what is recorded, and how to report. Nothing real is asked for and there is nothing to get wrong.",
         'Read the brief at the training kiosk.',
-        ('finish_brief_aim', 'Read the brief', 'Read the brief at the kiosk.'),
+        ('finish_brief_aim', 'Get set for your first episode', 'Read the brief at the kiosk.'),
         (TASK, 'Read the brief'), DONE, globals_, {'awarenessEpisode': EP}, HOST, HOST['id'],
         ('A touch-screen kiosk with a short brief for new learners, ready to read.',
          "A touch-screen kiosk. The brief is read. Your first episode is waiting back in your episode list whenever you're ready."),
-        ("You're set", "Start your first episode whenever you're ready."),
+        ("You're set", "Episode 1, Invoice fraud, is next in your episode list. Start whenever you're ready."),
         tier=office_kit.tier_of(row), kit_row=row)
     # scenario() keys the kiosk's "done" variant on episode_<id>_defend_done; a brief has none, so use DONE.
     for o in sc['rooms']['training_room']['objects']:
@@ -403,7 +403,7 @@ def build(bare=False):
     host_mappings = next(n for n in sc['rooms']['training_room']['npcs'] if n['id'] == HOST['id'])['eventMappings']
     for colleague in ('kit_niamh_doherty', 'kit_darren_price', HOST['id']):
         host_mappings.append({'eventPattern': f'conversation_closed:{colleague}', 'onceOnly': True,
-                              'completeTask': 'say_hello'})
+                              'completeTask': 'say_hello', 'toast': False})
     ink = open(f'{AW}/core00/ink/anjali_rao.ink').read()
     return MISSION, sc, META, HOST['id'], ink
 

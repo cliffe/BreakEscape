@@ -2,6 +2,11 @@
  * Pixel-art aesthetic: sharp corners, 2px borders
  */
 
+/* Right edge of the folded pill on desktop: left 20px + max-width 360px + its themed border and
+   padding (36px). The centred scenario timer (hud.css) keeps clear of it; change the pill's
+   width and this together. */
+:root { --hud-pill-right: 416px; }
+
 .objectives-panel {
   position: fixed;
   top: 14px;

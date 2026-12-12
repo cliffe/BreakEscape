@@ -25,7 +25,7 @@
   "objectives": [
     {
       "aimId": "finish_brief_aim",
-      "title": "Read the brief",
+      "title": "Get set for your first episode",
       "description": "Read the brief at the kiosk.",
       "status": "active",
       "order": 0,
@@ -38,7 +38,7 @@
       "conclusionScreen": {
         "type": "success",
         "title": "You're set",
-        "body": "Start your first episode whenever you're ready."
+        "body": "Episode 1, Invoice fraud, is next in your episode list. Start whenever you're ready."
       },
       "tasks": [
         {
@@ -76,7 +76,7 @@
       },
       "variant": "brief",
       "durationTargetMin": 5,
-      "scopeNote": "A training day at Quayholt Insurance. Everything here is practice; nothing you do leaves the game.",
+      "scopeNote": "A training day at Quayholt Insurance. Everything here is practice. Your results reach your organiser; nothing else you do leaves the game.",
       "stages": [
         "brief"
       ],
@@ -211,17 +211,20 @@
             {
               "eventPattern": "conversation_closed:kit_niamh_doherty",
               "onceOnly": true,
-              "completeTask": "say_hello"
+              "completeTask": "say_hello",
+              "toast": false
             },
             {
               "eventPattern": "conversation_closed:kit_darren_price",
               "onceOnly": true,
-              "completeTask": "say_hello"
+              "completeTask": "say_hello",
+              "toast": false
             },
             {
               "eventPattern": "conversation_closed:anjali_rao",
               "onceOnly": true,
-              "completeTask": "say_hello"
+              "completeTask": "say_hello",
+              "toast": false
             }
           ]
         },
