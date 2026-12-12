@@ -885,7 +885,7 @@ EPISODES = {
             'display': 'Misdirected data: spot it',
             'desc': "An awareness episode of about 10 minutes for all staff, on the defending side only. At Carrholme Services, send Monday's overtime figures again, properly, then cover the Care Laundry desk inbox: some items are routine, some are requests or complaints that belong with the DPO, and one was made to trick you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 10,
-            'defendIntro': "Take the Care Laundry desk inbox one item at a time. It is a mix of routine messages and items about people's personal data, with one fake among them. The DPO is the data protection officer, who handles personal data mistakes. When personal data goes to the wrong place, the people behind each row are the ones at risk. Read each item and decide what to do with it.",
+            'defendIntro': "Take the Care Laundry desk inbox one item at a time. It is a mix of routine messages and items about people's personal data, with one fake among them. The DPO is the data protection officer, who handles personal data mistakes. When personal data goes to the wrong place, the people it is about are the ones at risk. Read each item and decide what to do with it.",
             'conclusion': ('Desk inbox done', "That's the Care Laundry desk inbox finished. The debrief goes through each one."),
         },
     },
