@@ -86,9 +86,9 @@ module BreakEscape
     # [min, max] from { min, max } or [min, max]; nil when it is not one.
     def range_of(value)
       pair = case value
-             when Hash then [value['min'], value['max']]
-             when Array then value.first(2)
-             end
+      when Hash then [value['min'], value['max']]
+      when Array then value.first(2)
+      end
       return nil unless pair && pair.size == 2 && pair.all?(Integer) && pair[0] >= 0 && pair[0] <= pair[1]
 
       pair
@@ -281,9 +281,9 @@ module BreakEscape
 
       node = if cell_state(deal, member, slot) == :mark
                t['mark']
-             else
+      else
                (t['clean'] || {})[(deal['clean'][member] || {})[slot].to_s]
-             end
+      end
       case node
       when Hash then [node]
       when Array then node.select { |x| x.is_a?(Hash) }
