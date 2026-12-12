@@ -15,7 +15,7 @@
   },
   {
    "said": [
-    "Bay B: 1 died, 1 failing"
+    "Bay B: 1 died, 1 not expected to recover"
    ],
    "notSaid": [
     "2 deteriorating"
