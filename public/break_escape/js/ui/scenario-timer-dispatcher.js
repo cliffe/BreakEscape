@@ -182,6 +182,18 @@ class ScenarioTimerDispatcher {
     return this.startTime;
   }
 
+  /**
+   * Push every start time on by `ms`, so time spent paused (a modal over a paused game) does not count towards a
+   * timer, the game's elapsed time or a reload's saved elapsed values.
+   */
+  shiftTimers(ms) {
+    if (!Number.isFinite(ms) || ms <= 0) return;
+    if (Number.isFinite(this.startTime)) this.startTime += ms;
+    for (const [id, startedAt] of this._timerStartTimes) {
+      if (typeof startedAt === 'number') this._timerStartTimes.set(id, startedAt + ms);
+    }
+  }
+
   /** True once a timer has fired (or was skipped by its condition) or was cancelled. */
   isDone(timerId) {
     return this.firedTimers.has(timerId) || this._cancelledTimers.has(timerId);

@@ -77,10 +77,34 @@ export function riteView({ trigger, data, tiers, atRite = [], wronged = 0, helpe
 }
 
 /**
+ * Pause the game under the screen the way the game menu and the preferences panel do (the HUD's scene, and the
+ * keyboard), unless something else already paused it. Scenario timers count wall-clock time, so the time spent here
+ * is added back to their start times on resume: the last bell does not tick while the rite is up.
+ * Returns the function that resumes it.
+ */
+export function pauseGameUnderRite(win = typeof window !== 'undefined' ? window : null) {
+    const scene = win?.playerHUD?.scene;
+    const ours = !!(scene?.scene && typeof scene.scene.isPaused === 'function' && !scene.scene.isPaused());
+    const from = Date.now();
+    try { win?.pauseKeyboardInput?.(); } catch (e) { /* the pause is best effort */ }
+    if (ours) { try { scene.scene.pause(); } catch (e) { /* best effort */ } }
+    let done = false;
+    return () => {
+        if (done) return;
+        done = true;
+        try { win?.resumeKeyboardInput?.(); } catch (e) { /* best effort */ }
+        if (ours) {
+            try { if (scene.scene.isPaused()) scene.scene.resume(); } catch (e) { /* best effort */ }
+            try { win?.scenarioTimerDispatcher?.shiftTimers?.(Date.now() - from); } catch (e) { /* best effort */ }
+        }
+    };
+}
+
+/**
  * Open the screen. opts: { doc, view (riteView), onGoBelow() -> { ok }, onRestart(), confirm (gameConfirm), onClose }.
  * Returns { el, close, isOpen }.
  */
-export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, confirm, onClose } = {}) {
+export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, confirm, onClose, win } = {}) {
     const R = RITE_STRINGS;
     const el = (tag, cls, text) => {
         const n = doc.createElement(tag);
@@ -98,10 +122,12 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
 
     let open = true;
     let unregister = () => {};
+    let resumeGame = () => {};
     const close = () => {
         if (!open) return;
         open = false;
         unregister();
+        resumeGame();
         overlay.remove();
         if (typeof onClose === 'function') { try { onClose(); } catch (e) { /* never block the close */ } }
     };
@@ -196,6 +222,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     });
 
     doc.body.appendChild(overlay);
+    resumeGame = pauseGameUnderRite(win);
     // Esc closes only where an X does; otherwise it is swallowed so it never reaches the game underneath.
     unregister = registerModal(() => { if (view.hasX) close(); });
     try { go.focus(); } catch (e) { /* not focusable in a test DOM */ }

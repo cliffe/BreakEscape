@@ -161,3 +161,46 @@ test('the tier is named once, on the Below line, not in the tide row', () => {
   assert.equal((text().match(/ROUSED/g) || []).length, 1);
   handle.close();
 });
+
+// ---- the game pauses under the screen (plan 1.6), the way the game menu pauses it ----
+const fakeScene = (paused = false) => {
+  const calls = [];
+  return { calls, scene: { isPaused: () => paused, pause: () => { paused = true; calls.push('pause'); }, resume: () => { paused = false; calls.push('resume'); } } };
+};
+
+test('the game pauses while the rite is up and resumes on close, once', () => {
+  const hud = fakeScene();
+  const keys = [];
+  const shifts = [];
+  const win = { playerHUD: { scene: hud }, pauseKeyboardInput: () => keys.push('pause'), resumeKeyboardInput: () => keys.push('resume'),
+    scenarioTimerDispatcher: { shiftTimers: (ms) => shifts.push(ms) } };
+  const handle = openRiteScreen({ doc, view: make('seal'), win });
+  assert.deepEqual(hud.calls, ['pause']);
+  assert.deepEqual(keys, ['pause']);
+  handle.close();
+  handle.close();
+  assert.deepEqual(hud.calls, ['pause', 'resume']);
+  assert.deepEqual(keys, ['pause', 'resume']);
+  assert.equal(shifts.length, 1, 'the time spent paused is handed back to the timers once');
+  assert.ok(shifts[0] >= 0);
+});
+
+test('Go below closing the screen resumes the game too', async () => {
+  const hud = fakeScene();
+  const win = { playerHUD: { scene: hud } };
+  const handle = openRiteScreen({ doc, view: make('tide'), win, onGoBelow: async () => ({ ok: true }) });
+  doc.querySelector('.rite-go').click();
+  await tick(); await tick();
+  assert.equal(handle.isOpen(), false);
+  assert.deepEqual(hud.calls, ['pause', 'resume']);
+});
+
+test('a game something else already paused is left paused', () => {
+  const hud = fakeScene(true);
+  const shifts = [];
+  const win = { playerHUD: { scene: hud }, scenarioTimerDispatcher: { shiftTimers: (ms) => shifts.push(ms) } };
+  const handle = openRiteScreen({ doc, view: make('seal'), win });
+  handle.close();
+  assert.deepEqual(hud.calls, []);
+  assert.deepEqual(shifts, []);
+});
