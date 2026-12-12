@@ -319,7 +319,7 @@ module BreakEscape
       %w[unlocked cracked capture talked log_read feed_fact].each { |k| refute game.quest_evidence_met?(k, 'x'), k }
       game.player_state['unlockedObjects'] = %w[wrona_case]
       game.player_state['crackedAccounts'] = %w[portaladmin]
-      game.player_state['plantedItems'] = [{ 'item' => 'keylogger', 'on' => 'av_dock' }]
+      game.player_state['plantedItems'] = [{ 'item' => 'kit_logger', 'on' => 'av_dock' }]
       game.player_state['feedRevealed'] = { 'siobhan' => { 'shown' => %w[siobhan_post_1] } }
       game.player_state['globalVariables'] = (game.player_state['globalVariables'] || {}).merge('met_quayle' => true)
       game.save!

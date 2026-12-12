@@ -264,7 +264,10 @@
           "observations": "The AV dock, with Menon's laptop cable. A keylogger would clip in behind the keyboard port.",
           "requiresItem": "kit_logger",
           "requiresItemHint": "You need the keylogger in hand.",
-          "consumesItem": true
+          "consumesItem": true,
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "logger_planted", "value": true }
+          ]
         },
         {
           "type": "safe", "id": "av_case", "name": "AV equipment case", "position": { "x": 2, "y": 4 },
