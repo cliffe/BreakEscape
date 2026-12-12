@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { renderScenario } from './helpers/mapping-sim.mjs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -17,9 +17,10 @@ const js = join(root, 'public/break_escape/js');
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 const read = (p) => readFileSync(join(js, p), 'utf8');
 
-const rendered = JSON.parse(execFileSync('ruby', ['-rerb', '-rjson', '-e',
-    'puts ERB.new(File.read(ARGV[0])).result(binding)', join(root, 'scenarios/sis01_healthcare/scenario.json.erb')],
-    { maxBuffer: 64 * 1024 * 1024 }).toString());
+// Rendered through the validator's ERB path, as the other scenario tests do: a bare `ruby -rjson`
+// under CI's active Bundler env raises Gem::LoadError (json version clash).
+const { scenario: rendered, error: renderError } = renderScenario('sis01_healthcare');
+if (renderError) throw new Error(`sis01 render failed: ${renderError}`);
 const consoleObj = rendered.rooms.major_incident_room.objects.find((o) => o.id === 'backup_console');
 
 globalThis.window = {};
