@@ -53,6 +53,8 @@ test('sis01: critical alerts follow Ravi (PowerShell ~08:49, domain admin ~15:00
     assert.equal(by('FILESERVER-02').timestamp.slice(0, 5), '22:15');
     const rdp = mins(by('FIREWALL-CORE').timestamp);
     assert.ok(rdp > mins(by('DC01').timestamp) && rdp < mins(by('FILESERVER-02').timestamp), 'RDP between domain admin and ransomware');
+    // The drug library was pushed to the pumps through the clinical zone at 18:47, so the cross-zone hop is earlier
+    assert.ok(rdp < mins('18:47'), 'RDP before the 18:47 pump library push');
     const times = m.alerts.map((a) => a.timestamp);
     assert.deepEqual([...times].sort(), times, 'rows are in time order');
 });
@@ -75,4 +77,27 @@ test('other SIEM objects (no alertConfig) keep the seeded 16-row set', () => {
 test('an options.alertConfig overrides the object, and an unknown name falls back to seeded', () => {
     assert.equal(open(lockable({}), { alertConfig: 'northgate_2025_11' }).alerts.length, 24);
     assert.equal(open(lockable({ alertConfig: 'no_such_set' })).alerts.length, 16);
+});
+
+test('restoreState sets the replay label from the restored rows, not the configured set', () => {
+    const key = (readFileSync(join(js, 'minigames/siem/siem-dashboard-minigame.js'), 'utf8').match(/STATE_KEY\s*=\s*'([^']+)'/) || [])[1];
+    assert.ok(key, 'found STATE_KEY');
+    const row = (id) => ({ id, severity: 'LOW', timestamp: '07:12:00', source: 'X', description: 'd', critical: false, status: 'pending' });
+    const hadWindow = 'window' in globalThis;
+    const prev = globalThis.window;
+    try {
+        // Old save: seeded rows persisted, then the replay set configured: no Monday title over 07:12 rows
+        globalThis.window = { gameState: { globalVariables: { [key]: { alerts: [row('ALRT-001')] } } } };
+        const old = open(lockable({ alertConfig: 'northgate_2025_11' }));
+        old.restoreState();
+        assert.equal(old.logReplayLabel, '');
+        assert.equal(old.consoleTitle(), 'NORTHGATE TRUST // SIEM CONSOLE');
+        // New save: replay rows persisted, title stays
+        globalThis.window = { gameState: { globalVariables: { [key]: { alerts: [row('NG-001')] } } } };
+        const fresh = open(lockable({ alertConfig: 'northgate_2025_11' }));
+        fresh.restoreState();
+        assert.match(fresh.consoleTitle(), /LOG REPLAY: MON 3 NOV/);
+    } finally {
+        if (hadWindow) globalThis.window = prev; else delete globalThis.window;
+    }
 });

@@ -29,3 +29,16 @@ Branch `sis01-minors-1212`. Status key: FIXED (code, tests), PARTIAL (code and t
 | nit4 NG-021 order | Fixed | Contractor window row at 08:40:31, before the 08:52 login. | siem-alert-config-starter test |
 | nit5 credits title wrap | Not done | Needs a live look at the credits screen. | none |
 | Reload lost `network_isolated` | Fixed (engine) | `writeGlobal` now calls `stateSync.requestSoon()` when a value changes (not for deferEmit callers); dual-auth fallback write does too. Delta sync only: the changed key goes up, nothing is re-sent. Cause: SEVER wrote through `writeGlobal` with no sync request, so the value waited for the 30 s timer or a pagehide flush. Event-mapping and ink writes already asked for a sync; minigame and set_global writes did not. Also on main (6e4e2c4118). | `test/js/global-write-syncs-soon.test.mjs` (failing commit 1fa4b78d2f, fix 87ea217e77) |
+
+## Review R2 fixes (12 Dec)
+
+| Finding | Status | Change | Check |
+|---|---|---|---|
+| M1 RDP at 21:48 after the 18:47 pump push | Fixed | Cross-zone RDP row moved to 17:36:41 (now NG-017; later filler rows renumbered NG-018 to NG-021). Chain now reads PowerShell 08:49, LSASS about 14:56, RDP 17:36, pump library 18:47, SMB burst 22:15. | `siem-alert-config-starter` asserts RDP < 18:47 (6/6) |
+| m1 Ravi time-up bark order | Fixed | "RDP across zones. A flood of SMB writes." now matches the replay order. Voiced line, needs a re-voice. | validator 0 errors |
+| m2 old save shows Monday title over 07:12 rows | Fixed | `restoreState` sets the replay label from the restored row ids. | new test in `siem-alert-config-starter` |
+| nit1 LSASS time | Fixed | 15:03:57 to 14:56:57, before "domain admin from about 15:00". | same test |
+| nit2 Sarah's repeat of Ravi | Fixed | "The VPN logs are on a terminal in the IT office. Start there." (no adjacency claim). | r180 updated |
+| nit3 David's role | Fixed | "signs for the clinical side". | r180 |
+| nit4 VPN login first, no pointer to SIEM | Fixed | New Sarah branch (vpn_anomaly_identified, not siem_escalated): points at Ravi's laptop alert log. | route r181 (new); 181 sis01 routes pass |
+| R1 nit5 credits title wrap | Open | Wrap depends on container width and font metrics (52px VT323, letter-spaced); no clear CSS fault without a live look. | none |

@@ -100,14 +100,14 @@ const ALERT_SETS = {
         { id: 'NG-011', severity: 'LOW', timestamp: '12:51:45', source: 'SWITCH-W12', description: 'Spanning-tree recalculation complete — topology stabilised', critical: false, status: 'pending' },
         { id: 'NG-012', severity: 'LOW', timestamp: '13:42:02', source: 'BKP-SCH-01', description: 'Cloud backup retention policy check passed', critical: false, status: 'pending' },
         { id: 'NG-013', severity: 'MED', timestamp: '14:02:35', source: 'FW-PERIMETER', description: 'Temporary VLAN migration allowlist rule activated', critical: false, status: 'pending' },
-        { id: 'NG-014', severity: 'CRIT', timestamp: '15:03:57', source: 'DC01', description: 'LSASS memory access by non-system process', critical: true, status: 'pending' },
+        { id: 'NG-014', severity: 'CRIT', timestamp: '14:56:57', source: 'DC01', description: 'LSASS memory access by non-system process', critical: true, status: 'pending' },
         { id: 'NG-015', severity: 'LOW', timestamp: '15:20:52', source: 'PRINT-MFD-02', description: 'Printer offline alert cleared — paper tray refilled', critical: false, status: 'pending' },
         { id: 'NG-016', severity: 'LOW', timestamp: '16:33:08', source: 'AUTH-SRV', description: 'Routine Kerberos ticket renewal — clinical workstations', critical: false, status: 'pending' },
-        { id: 'NG-017', severity: 'MED', timestamp: '17:45:25', source: 'IDS-EDGE', description: 'Port scan probe blocked from external address range', critical: false, status: 'pending' },
-        { id: 'NG-018', severity: 'LOW', timestamp: '18:53:58', source: 'NETOPS-VLAN', description: 'VLAN 50 route propagation verified — no anomalies', critical: false, status: 'pending' },
-        { id: 'NG-019', severity: 'LOW', timestamp: '19:20:14', source: 'PKI-SRV', description: 'Certificate authority log rotation completed', critical: false, status: 'pending' },
-        { id: 'NG-020', severity: 'LOW', timestamp: '20:54:47', source: 'SYSLOG-COL', description: 'Syslog collector reconnected after brief disconnect', critical: false, status: 'pending' },
-        { id: 'NG-021', severity: 'HIGH', timestamp: '21:48:41', source: 'FIREWALL-CORE', description: 'RDP session: ENTPWKS-012 → CLINWKS-003 (cross-zone)', critical: true, status: 'pending' },
+        { id: 'NG-017', severity: 'HIGH', timestamp: '17:36:41', source: 'FIREWALL-CORE', description: 'RDP session: ENTPWKS-012 → CLINWKS-003 (cross-zone)', critical: true, status: 'pending' },
+        { id: 'NG-018', severity: 'MED', timestamp: '17:45:25', source: 'IDS-EDGE', description: 'Port scan probe blocked from external address range', critical: false, status: 'pending' },
+        { id: 'NG-019', severity: 'LOW', timestamp: '18:53:58', source: 'NETOPS-VLAN', description: 'VLAN 50 route propagation verified — no anomalies', critical: false, status: 'pending' },
+        { id: 'NG-020', severity: 'LOW', timestamp: '19:20:14', source: 'PKI-SRV', description: 'Certificate authority log rotation completed', critical: false, status: 'pending' },
+        { id: 'NG-021', severity: 'LOW', timestamp: '20:54:47', source: 'SYSLOG-COL', description: 'Syslog collector reconnected after brief disconnect', critical: false, status: 'pending' },
         { id: 'NG-022', severity: 'LOW', timestamp: '22:05:03', source: 'NETMON', description: 'Monitoring heartbeat restored on clinical subnet probes', critical: false, status: 'pending' },
         { id: 'NG-023', severity: 'HIGH', timestamp: '22:15:18', source: 'FILESERVER-02', description: 'Anomalous SMB write volume — 847 files in 3 min', critical: true, status: 'pending' },
         { id: 'NG-024', severity: 'LOW', timestamp: '22:21:19', source: 'SWITCH-W7', description: 'Legacy switch port bounced — auto-recovery complete', critical: false, status: 'pending' }
@@ -1025,6 +1025,9 @@ export class SiemDashboardMinigame extends MinigameScene {
                 critical: entry.critical === true
             }));
         }
+
+        // An older save may hold the seeded rows: label the replay from the rows actually shown
+        this.logReplayLabel = this.alerts.some((a) => /^NG-\d{3}$/.test(a.id)) ? 'LOG REPLAY: MON 3 NOV' : '';
 
         this.alertTimelineSec = getLatestAlertSecond(this.alerts);
 
