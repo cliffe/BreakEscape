@@ -264,7 +264,7 @@
             "address": "@yasmin.chaudhry"
           },
           "time": "08:55",
-          "body": "Morning! Have you got the room booking for Thursday's client review? Want to make sure finance is in the right place. Ta.",
+          "body": "[Account since 2019, works at your studio.] Morning! Have you got the room booking for Thursday's client review? Want to make sure finance is in the right place. Ta.",
           "truth": {
             "isPhish": false,
             "flags": [],
@@ -282,7 +282,7 @@
             "address": "@marcus.webb.cad"
           },
           "time": "09:40",
-          "body": "Hi! I supply design studios and spotted your work. Quick one so I can match you up: which CAD and BIM packages does the studio run, and who signs off new software there?",
+          "body": "[Account since 2022, 64 connections.] Hi! I supply design studios and spotted your work. Quick one so I can match you up: which CAD and BIM packages does the studio run, and who signs off new software there?",
           "factorStrings": {
             "recon_request": {
               "redFlag": "A stranger asking about your firm's systems, security tools, org chart or who runs IT"
@@ -309,7 +309,7 @@
             "address": "@ingrid.kettlewick"
           },
           "time": "10:30",
-          "body": "A practice I work with is hiring a Part 3 architect and your profile is a strong match. Happy to send the brief over here whenever suits, no rush.",
+          "body": "[Account since 2016, 500+ connections, 3 mutual.] A practice I work with is hiring a Part 3 architect and your profile is a strong match. Happy to send the brief over here whenever suits, no rush.",
           "truth": {
             "isPhish": false,
             "flags": [],
@@ -391,7 +391,7 @@
             "address": "@adaeze.designs"
           },
           "time": "14:40",
-          "body": "Lovely to see you doing well! We've a mid-weight role opening here and I thought of you. No pressure, shall I introduce you to our studio lead?",
+          "body": "[Account since 2014, 12 mutual connections.] Lovely to see you doing well! We've a mid-weight role opening here and I thought of you. No pressure, shall I introduce you to our studio lead?",
           "truth": {
             "isPhish": false,
             "flags": [],
