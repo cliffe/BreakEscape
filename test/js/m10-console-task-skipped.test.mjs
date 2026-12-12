@@ -37,7 +37,9 @@ test('a head_start_out mapping skips use_the_console, only if the console was ne
     const completeIdx = list.findIndex((m) => m.completeTask === 'use_the_console');
     const skipIdx = list.findIndex((m) => m.skipTask === 'use_the_console');
     assert.ok(skipIdx > completeIdx, 'skip mapping appended after the existing ones');
-    assert.equal(skipIdx, list.length - 1, 'appended last so saved once-only indices hold');
+    // Later appends (the m10 blind-minors blast-door text) sit after it; only appends, so saved indices hold.
+    assert.equal(skipIdx, list.length - 2, 'skip mapping stays where it was appended, followed only by the blast-door text');
+    assert.equal(list[list.length - 1].eventPattern, 'global_variable_changed:breach_open');
     const m = list[skipIdx];
     assert.equal(m.eventPattern, 'global_variable_changed:head_start_out');
     assert.equal(m.onceOnly, true);

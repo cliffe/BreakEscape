@@ -143,3 +143,7 @@ Edit notes (defaults the owner can change):
 - VO: Sulafat_v2 clips, no trims.
 
 Checks still to do before a render (crop simulations on one frame per shot, no render needed): 9:16 and 1:1 for the hook (bubble inside 607 px, notice in frame), office (bubble 0.16-0.39), chidi_flip (Chidi in frame, game text bar cropped out), and t10 (Fatima centred as the camera follows). Also check the t05b phone_list out (14.15) has no card, and read the written 9:16 and 1:1 framings of the wide file as untested (the wide file mirrors the narrow values for shots that have a narrow take). Lint warnings: unreviewed spoiler blocks on every gameplay and card shot; VO v5 is 3.0 words/s and v10 is 3.2 words/s (the voiced files).
+
+## t08 retake, 12 Dec (video r3)
+
+Z1 bark rerolled (3.72 s clip). Retaken as in the header of `t08_zainab_to_notice.mjs` (BE_SPRITE=female_office_worker_v2, keyless :3724, display :94): pass, drop 0.19%, A/V offset -35 ms, 15.84 s. Marks: look_up 4.33, Z1 bubble 5.88, arrive 7.73, Z1 to Z2 bubble handover 10.71. silencedetect -45 dB: Z1 speech 5.948-9.596 (gap 6.910-7.191), Z2 from 10.998. Old take kept at /home/cliffe/video-takes-local/ca06/r2_backup/.

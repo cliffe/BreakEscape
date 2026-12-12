@@ -97,9 +97,6 @@ VAR neth_plans_asked = false
 {not m08_completed:
     Director Magnus Netherton: Agent 0x47, Nightshade. Fifteen years one of ours. He gave them the database. He is in the van, and he has said one word since.
 }
-+ [What are the two times?]
-    Director Magnus Netherton: Four and six. Both are his.
-    -> briefing_facts
 + [Go on.]
     -> briefing_facts
 
@@ -128,8 +125,6 @@ Director Magnus Netherton: The cells get it at four, two hours early, as pay for
 {m08_completed and not neth_vector_present():
     Director Magnus Netherton: Vector declined. He said you would know why.
 }
-+ [How many will it kill?]
-    Director Magnus Netherton: His own sheet says eleven hundred to twenty-six hundred, if the key is pressed. City by city, fewer, and later. Not few.
 + [Has he costed it?]
     Director Magnus Netherton: Signed it. Eleven hundred to twenty-six hundred, if the key is pressed. City by city, fewer, and later. Not few.
 - {m07_completed and m07_debrief_stance == "hardened":
@@ -149,11 +144,10 @@ Director Magnus Netherton: Full disclosure is one researcher, one flaw, publishe
     agent_0x99: He rang me last night, and asked for 0x00 by name.
 }
 agent_0x99: The door will open for 0x00, he says. We should take our time getting there.
-+ [He wants us there?]
-    Director Magnus Netherton: He has invited us. We are going in anyway, because the alternative is six o'clock.
 + [It's a trap.]
-    Director Magnus Netherton: Very probably. We are going in anyway, because the alternative is six o'clock.
-- Director Magnus Netherton: The handbook has a chapter on raids by invitation. It is one page long. It says don't.
++ [He wants me in there.]
+- Director Magnus Netherton: Very probably. We are going in anyway, because the alternative is six o'clock.
+Director Magnus Netherton: The handbook has a chapter on raids by invitation. It is one page long. It says don't.
 -> briefing_objection
 
 // C1 (MC §4), a stance written on the pick.
@@ -194,8 +188,6 @@ Agent 0x2D 'Anchor': For the record, I'd go in at noon tomorrow with twice the p
 {m07_completed and m07_mercer_fate == "arrested" and not m07_mercer_ko:
     Director Magnus Netherton: Mercer's statement drew us the server hall. It is on the map.
 }
-+ [How long have we got?]
-    agent_0x99: Four for their head start. Six for everyone else.
 + [What do you need from me first?]
     Director Magnus Netherton: The gate terminal. Their monitoring, before anything moves.
 - {not m09_completed and not neth_kow_gone():
@@ -232,11 +224,10 @@ Narrator: Netherton and HaX walk you to the van end. Through the open door the t
 - else:
     Director Magnus Netherton: The ledger, once more, out of their hearing. One of this team. Placed eleven years ago.
 }
-+ [Then bench the team.]
-    Director Magnus Netherton: Bench four agents tonight and WREN knows we know. They stay together.
 + [Do we know who?]
-    Director Magnus Netherton: No. And if I bench four agents to find out, WREN knows we know.
-- Director Magnus Netherton: I will say nothing to them, and neither will you.
++ [Then we bench the team?]
+- Director Magnus Netherton: No. And if I bench four agents to find out, WREN knows we know.
+Director Magnus Netherton: I will say nothing to them, and neither will you.
 Director Magnus Netherton: Whoever it is wants the same room you do. Find them before you get there.
 {m09_recruiter_offer == "named":
     Director Magnus Netherton: The Recruiter's tape gives our people by codename. The names were in her head.
