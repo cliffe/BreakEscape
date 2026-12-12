@@ -47,7 +47,7 @@
       "note": "One breach of a small site opened the work account. A guesser also tries the variants next: the same password with a number or symbol added, or made longer, opens the account just as fast. A variant of a reused password is still the reused password."
     },
     "strings": {
-      "patternsIntro": "Each guess is built from facts you collected about this person. These miss on him because his password is not one of them. Anyone whose password is a word plus a number or symbol would be opened here.",
+      "patternsIntro": "Each guess is built from facts you collected about this person. None of these is his password, so they miss. Anyone whose password is a word they share plus a number or symbol falls to guesses like these.",
       "passphraseIntro": "Three unrelated words are not on any list, and they are not built from a fact about the person. The rig has nothing to guess from, so this one never opens the account. At this rate it would need years, so the attacker gives up on it.",
       "trying": "still running: years to go, so the attacker gives up"
     },

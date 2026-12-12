@@ -157,7 +157,7 @@
             "isPhish": true,
             "flags": [],
             "correct": "report",
-            "reportReply": "Length and unpredictability beat complexity rules. The company name plus a year plus a symbol is near the top of every guess list, exactly the pattern a guesser tries first. (It missed on the guess list because Colin did not use it; for anyone who does, it opens the account.) Another random word adds far more than a capital or a symbol does.",
+            "reportReply": "Length and unpredictability beat complexity rules. The company name plus a year plus a symbol is near the top of every guess list, exactly the pattern a guesser tries first. Colin did not build his password that way, so the list missed him; anyone who does is opened in the first few guesses. Another random word adds far more than a capital or a symbol does.",
             "ifTrusted": "A company-name-plus-year-plus-symbol password is one of the first things a guesser tries; the symbol on the end barely slows it down."
           }
         },
