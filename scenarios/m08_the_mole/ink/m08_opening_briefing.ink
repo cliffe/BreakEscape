@@ -38,6 +38,6 @@ ATHENA: The PIN device you are thinking of is still signed out to Agent 0x47, Ni
     ATHENA: You are wondering what happened here. Portland happened. Four sites in one night, one team to send, and an enemy who had the deployment before we did.
 }
 
-ATHENA: The leak came from inside this building, and Director Netherton has three names. The moment they know you are hunting, they vanish, so be quiet and be quick. His office is north of this lobby.
+ATHENA: The leak came from inside this building, and Director Netherton has three names, and one of them got two of your colleagues killed. The moment they know you are hunting, they vanish, so be quiet and be quick. His office is north of this lobby.
 #exit_conversation
 -> DONE
