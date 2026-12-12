@@ -78,6 +78,7 @@ VAR alpha_annotations_read = false
 VAR start_debrief = false
 VAR debrief_notice_before = false
 VAR report_done = false
+VAR status_early_row = 0   // blind m09 m2: the early status rows give a more specific line on a re-ask
 VAR catalogue_guide_offered = false
 // Synced scenario global (playtest R1 A-M3): set on the dock call's last line,
 // so a reload before it rings the call again.
@@ -200,15 +201,15 @@ Night guard. Twenty-four. Not ours, not theirs. Don't hurt him.
     #set_global:dock_done:true
     A clerk's on tonight, and an IT contractor, Jesse Tran. Maya's list has a Tran on it.
     // Scenario design R3 m1: the first job, said aloud.
-    Once you're in, set the laptop up in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
+    Once you're in, go to the reading room, use the laptop there and get me into their catalogue. It's how we find out what Sorensen's burning.
 - m01_maya_ko:
     #set_global:dock_done:true
     A clerk's on tonight, and an IT contractor, Jesse Tran. Maya Chen would have flagged him. We don't have Maya's names.
-    Once you're in, set the laptop up in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
+    Once you're in, go to the reading room, use the laptop there and get me into their catalogue. It's how we find out what Sorensen's burning.
 - else:
     #set_global:dock_done:true
     A clerk's on tonight, and an IT contractor, Jesse Tran. Viral Dynamics' staff files have a Tran in them.
-    Once you're in, set the laptop up in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
+    Once you're in, go to the reading room, use the laptop there and get me into their catalogue. It's how we find out what Sorensen's burning.
 }
 // Final playtest: the thread closed ~3 ms after the last line, so the call
 // ends on a one-word reply (m01/m05 pattern) and the line can be read.
@@ -1094,10 +1095,23 @@ Sent. He'll read it tonight.
 // Playtest round 2: the slip row retires once the slip is read.
 - catalogue_guide_offered and not catalogue_login_found:
     The laptop's live. The catalogue's staff login is on the slip at the drop desk. Use it, then bring me what you find.
+    {status_early_row == 1:
+        // Blind m09 m2: second layer. Where to look, not what to conclude.
+        The reading room has a drop desk. The slip's among the papers on it. Read it properly, host, user and all.
+    }
+    ~ status_early_row = 1
 - catalogue_guide_offered:
     The laptop's live. You've got the catalogue's staff login. Use it, then bring me what you find.
+    {status_early_row == 2:
+        Sign in from the laptop's terminal. Once you're in, look through the catalogue for what isn't public.
+    }
+    ~ status_early_row = 2
 - else:
-    Get inside, set up the laptop on a reading desk, and get into the catalogue.
+    Get inside, go to the reading room, use the laptop on the desk, and get into the catalogue.
+    {status_early_row == 3:
+        The dock and the open stacks lead through to it. Start with the laptop on the desk, and I'll point you at the next thing.
+    }
+    ~ status_early_row = 3
 }
 -> support_hub
 
