@@ -106,6 +106,7 @@
       }
     ],
     "osint": {
+      "pinHints": true,
       "noteToast": true,
       "sites": [
         {
