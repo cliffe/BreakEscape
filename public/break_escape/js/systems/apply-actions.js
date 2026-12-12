@@ -86,6 +86,8 @@ export const itemsInFlight = new Set();    // item ids with a gated remove await
 const questLeaveHold = new Set();
 const QUEST_REVEAL_WAIT_MS = 4000;
 const QUEST_REVEAL_POLL_MS = 400;
+// A reveal that cannot open (a knocked-out member, a mapping with no chat) is given up after this many 4 s fallbacks
+const QUEST_REVEAL_MAX_FALLBACKS = 3;
 const QUEST_REVEAL_SETTLE_MS = 250;
 const REMOVE_FAILED_LINE = 'That did not go through. Try again.';
 
@@ -936,7 +938,8 @@ export function applyActions(actions, options = {}) {
             // member out. A chat ended because another minigame took over, or by a hit or a knockout, is not seen:
             // the hold stays and the reveal opens again when that minigame closes (or on the next reload).
             // If no chat opens within QUEST_REVEAL_WAIT_MS of the emit (and nothing blocks it) the walk-out runs
-            // anyway, so nothing hangs; that fallback does not set seen, so a reload shows the reveal.
+            // anyway, so nothing hangs; that fallback does not set seen, so a reload shows the reveal, up to
+            // QUEST_REVEAL_MAX_FALLBACKS times for one member (counted in pq_<quest>_reveal_tries), then it counts as seen.
             // action: { type: 'quest_reveal', npc, quest }
             case 'quest_reveal': {
                 if (typeof action.npc !== 'string' || !action.npc) { console.warn('[applyActions] quest_reveal: no npc'); break; }
@@ -992,7 +995,14 @@ export function applyActions(actions, options = {}) {
                     timer = setTimeout(() => {
                         timer = null;
                         if (!questLeaveHold.has(npcId) || chatOpen()) return;
-                        if (blocked()) attempt(); else release(false);
+                        if (blocked()) { attempt(); return; }
+                        // Count the fallback in the game's own globals (a small integer per member, never grown past the
+                        // cap); the third one counts the reveal as seen, so a reveal that can never open stops replaying
+                        const gv = window.gameState?.globalVariables;
+                        const triesKey = typeof action.quest === 'string' && action.quest ? `pq_${action.quest}_reveal_tries` : null;
+                        const tries = triesKey && gv ? (Number(gv[triesKey]) || 0) + 1 : 0;
+                        if (triesKey && gv && tries < QUEST_REVEAL_MAX_FALLBACKS) writeGlobal(triesKey, tries, { emitAlways: false, openChat: false });
+                        release(tries >= QUEST_REVEAL_MAX_FALLBACKS);
                     }, QUEST_REVEAL_WAIT_MS);
                     timer?.unref?.();
                 }

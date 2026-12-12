@@ -500,6 +500,26 @@ test('the 4 s fallback walks her out without setting seen, so a reload replays t
     } finally { t.restore(); }
 });
 
+test('the 4 s fallback gives up on the third try for the same member and counts the reveal as seen', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    const t = fakeTimers();
+    try {
+        const { emitted, walked, g } = revealSetup('ded_cap_npc', 'ded_cap_q');
+        for (let i = 1; i <= 2; i++) {
+            await applyActions([{ type: 'quest_reveal', npc: 'ded_cap_npc', quest: 'ded_cap_q' }]);
+            t.fire();
+            assert.notEqual(g.pq_ded_cap_q_seen, true, `fallback ${i}: a reload still replays`);
+            assert.equal(g.pq_ded_cap_q_reveal_tries, i);
+        }
+        await applyActions([{ type: 'quest_reveal', npc: 'ded_cap_npc', quest: 'ded_cap_q' }]);
+        t.fire();
+        assert.equal(g.pq_ded_cap_q_seen, true, 'the third fallback marks it seen');
+        assert.equal(g.pq_ded_cap_q_reveal_tries, 2, 'the count stops growing at the cap');
+        assert.equal(walked.length, 3);
+        assert.equal(emitted.length, 9, "three rounds of emits");
+    } finally { t.restore(); }
+});
+
 test('a re-emit clears the onceOnly count for that member\'s reveal mapping only', async () => {
     const { applyActions } = await import(url('apply-actions.mjs'));
     const t = fakeTimers();
