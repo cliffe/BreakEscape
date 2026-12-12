@@ -18,14 +18,14 @@ Keep these in the repo, not the session scratchpad: scratchpad files are lost wh
 
 ### What every orchestrator checks, again and again (user, 2026-12-12)
 
-Session orchestrators (BE0 and each stream session) come back to these three at every train, after every milestone, and whenever a stream changes direction. Put the relevant parts in every brief, so subagents work to the same aims.
+Session orchestrators (BE0 and each stream session) come back to these three at every train, after every milestone, whenever a stream changes direction, and after every compaction (the post-compact hook points here). Read this section, "Kinds of game" and "Choosing a model" in full with the Read tool at those points: this file is long, and skimming it from memory is how rules get missed. Put the relevant parts in every brief, so subagents work to the same aims.
 
 1. **The right model for each job.** Re-read "Choosing a model" below and check what is running against it. Model choice and short contexts are how we get the most done for the usage we have.
 2. **The open workstreams.** Know which streams are active, which are waiting and on what, and move each one along. BE0 does this across all sessions; each stream session does it for its own stages.
 3. **The aims of what we're building.** Check that the work in hand serves them:
    - **Fun, with minimal friction**, except friction that adds fun or learning. Puzzles never give the answer away unless the player opts in (the walkthrough or hint layers), and a player who wants to work it out alone has everything they need to do so.
    - **Narrative like a great story.** Characters sound natural, get to the point and never repeat what the player has just heard. No pages and pages of text.
-   - **Education comes first in the lab games and in Cyber Aware.** There, judge the work on what the player learns as well as on fun. In the campaign missions, learning comes through the hands-on work, not lectures.
+   - **Education comes first in the lab games, the SIS games and Cyber Aware.** There, judge the work on what the player learns as well as on fun. In the campaign missions, learning comes through the hands-on work, not lectures.
 
 ## Kinds of game and what each aims for
 
