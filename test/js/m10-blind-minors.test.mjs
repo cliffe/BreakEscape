@@ -173,7 +173,8 @@ test('L3-3: the cross-examination says which answers landed, once', () => {
     const none = lines('miss', 'miss', 'miss');
     assert.doesNotMatch(none, /got through to him/);
     const all = lines('record', 'record', 'record');
-    assert.match(all, /on the price[\s\S]*on the reason[\s\S]*hurting/);
+    assert.match(all, /All three of your answers landed/);
+    assert.doesNotMatch(all, /got through to him/, 'the recap is only for fewer than three');
     // said once: a second pass through the knot repeats only the count line
     const s = new Story(json);
     s.variablesState.exchange_1 = 'rebuttal';
