@@ -94,11 +94,6 @@
       "network": "members_lan",
       "contents": [
         {
-          "type": "text_file", "id": "portal_hash_file", "name": "portal_accounts.dat",
-          "takeable": true, "readable": false, "credential": "portal_hash",
-          "observations": "A stored account record. It is not readable as it stands."
-        },
-        {
           "type": "text_file", "id": "lodge_minutes", "name": "minutes.txt",
           "takeable": true, "readable": true,
           "text": "Minutes of the March meeting. Sec. Quayle (staff no. 40733, line manager Ms Hart) to give the lectern talk.",
@@ -206,6 +201,11 @@
           "takeable": false, "readable": true, "readDisplay": "gameDisplay", "addToNotes": false,
           "text": "Visitors: join Lodge-Guest. Key: seabreeze-2025",
           "observations": "A printed card on the front desk with the guest Wi-Fi details."
+        },
+        {
+          "type": "text_file", "id": "portal_hash_file", "name": "portal_accounts.dat", "position": { "x": 4, "y": 6 },
+          "takeable": true, "readable": false, "credential": "portal_hash",
+          "observations": "A stored account record left on the front desk. It is not readable as it stands."
         },
         {
           "type": "pc", "id": "guest_ap", "name": "Guest access point", "sprite": "network_rack1", "position": { "x": 8, "y": 6 },

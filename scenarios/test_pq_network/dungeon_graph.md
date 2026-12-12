@@ -429,28 +429,29 @@ flowchart TD
   bar("Bar")
   rc_sign_foyer_1{"Sign: Start here"}
   rc_wifi_note_2{"Guest Wi-Fi card"}
-  rc_guest_ap_3{"Guest access point"}
-  rc_guest_pc_4{"Guest PC"}
-  rc_npc_ria_vance_5("Ria Vance")
-  rc_hall_port_6{"Spare wall port"}
-  rc_doorctl01_7[["Door controller"]]
-  rc_door_log_8{"Reader log"}
-  rc_av_dock_9{"AV dock"}
-  rc_av_case_10[["AV equipment case"]]
-  rc_av_dock_note_11{"Dock note"}
-  rc_npc_dev_rao_12("Dev Rao")
-  rc_forum_pc_13[["Forum admin PC"]]
-  rc_forum_log_14{"Forum sign-in log"}
-  rc_npc_siobhan_hart_15("Siobhan Hart")
-  rc_siobhan_phone_16{"Siobhan's phone"}
-  rc_portal_pc_17[["Members' portal PC"]]
-  rc_portal_note_18{"portal_note.txt"}
-  rc_lectern_laptop_19{"Lectern laptop"}
-  rc_wrona_case_20[["Wrona's case"]]
-  rc_wrona_tablet_21{"Wrona's tablet"}
-  rc_npc_portal_admin_22("Portal admin")
-  rc_npc_sec_quayle_23("Sec. Quayle")
-  rc_npc_mr_oduya_24("Mr Oduya")
+  rc_portal_hash_file_3{"portal_accounts.dat"}
+  rc_guest_ap_4{"Guest access point"}
+  rc_guest_pc_5{"Guest PC"}
+  rc_npc_ria_vance_6("Ria Vance")
+  rc_hall_port_7{"Spare wall port"}
+  rc_doorctl01_8[["Door controller"]]
+  rc_door_log_9{"Reader log"}
+  rc_av_dock_10{"AV dock"}
+  rc_av_case_11[["AV equipment case"]]
+  rc_av_dock_note_12{"Dock note"}
+  rc_npc_dev_rao_13("Dev Rao")
+  rc_forum_pc_14[["Forum admin PC"]]
+  rc_forum_log_15{"Forum sign-in log"}
+  rc_npc_siobhan_hart_16("Siobhan Hart")
+  rc_siobhan_phone_17{"Siobhan's phone"}
+  rc_portal_pc_18[["Members' portal PC"]]
+  rc_portal_note_19{"portal_note.txt"}
+  rc_lectern_laptop_20{"Lectern laptop"}
+  rc_wrona_case_21[["Wrona's case"]]
+  rc_wrona_tablet_22{"Wrona's tablet"}
+  rc_npc_portal_admin_23("Portal admin")
+  rc_npc_sec_quayle_24("Sec. Quayle")
+  rc_npc_mr_oduya_25("Mr Oduya")
 
   foyer --> hall
   foyer --> library
@@ -458,32 +459,33 @@ flowchart TD
   hall --> bar
   foyer --> rc_sign_foyer_1
   foyer --> rc_wifi_note_2
-  foyer --> rc_guest_ap_3
-  foyer --> rc_guest_pc_4
-  foyer --> rc_npc_ria_vance_5
-  hall --> rc_hall_port_6
-  hall --> rc_doorctl01_7
-  rc_doorctl01_7 --> rc_door_log_8
-  hall --> rc_av_dock_9
-  hall --> rc_av_case_10
-  rc_av_case_10 --> rc_av_dock_note_11
-  hall --> rc_npc_dev_rao_12
-  office --> rc_forum_pc_13
-  rc_forum_pc_13 --> rc_forum_log_14
-  office --> rc_npc_siobhan_hart_15
-  rc_npc_siobhan_hart_15 --> rc_siobhan_phone_16
-  library --> rc_portal_pc_17
-  rc_portal_pc_17 --> rc_portal_note_18
-  library --> rc_lectern_laptop_19
-  library --> rc_wrona_case_20
-  rc_wrona_case_20 --> rc_wrona_tablet_21
-  library --> rc_npc_portal_admin_22
-  bar --> rc_npc_sec_quayle_23
-  bar --> rc_npc_mr_oduya_24
+  foyer --> rc_portal_hash_file_3
+  foyer --> rc_guest_ap_4
+  foyer --> rc_guest_pc_5
+  foyer --> rc_npc_ria_vance_6
+  hall --> rc_hall_port_7
+  hall --> rc_doorctl01_8
+  rc_doorctl01_8 --> rc_door_log_9
+  hall --> rc_av_dock_10
+  hall --> rc_av_case_11
+  rc_av_case_11 --> rc_av_dock_note_12
+  hall --> rc_npc_dev_rao_13
+  office --> rc_forum_pc_14
+  rc_forum_pc_14 --> rc_forum_log_15
+  office --> rc_npc_siobhan_hart_16
+  rc_npc_siobhan_hart_16 --> rc_siobhan_phone_17
+  library --> rc_portal_pc_18
+  rc_portal_pc_18 --> rc_portal_note_19
+  library --> rc_lectern_laptop_20
+  library --> rc_wrona_case_21
+  rc_wrona_case_21 --> rc_wrona_tablet_22
+  library --> rc_npc_portal_admin_23
+  bar --> rc_npc_sec_quayle_24
+  bar --> rc_npc_mr_oduya_25
 
   class foyer,hall,office,library,bar room
-  class rc_sign_foyer_1,rc_wifi_note_2,rc_guest_ap_3,rc_guest_pc_4,rc_hall_port_6,rc_door_log_8,rc_av_dock_9,rc_av_dock_note_11,rc_forum_log_14,rc_siobhan_phone_16,rc_portal_note_18,rc_lectern_laptop_19,rc_wrona_tablet_21 item
-  class rc_npc_ria_vance_5,rc_npc_dev_rao_12,rc_npc_siobhan_hart_15,rc_npc_portal_admin_22,rc_npc_sec_quayle_23,rc_npc_mr_oduya_24 npc
-  class rc_doorctl01_7,rc_av_case_10,rc_forum_pc_13,rc_portal_pc_17,rc_wrona_case_20 container
+  class rc_sign_foyer_1,rc_wifi_note_2,rc_portal_hash_file_3,rc_guest_ap_4,rc_guest_pc_5,rc_hall_port_7,rc_door_log_9,rc_av_dock_10,rc_av_dock_note_12,rc_forum_log_15,rc_siobhan_phone_17,rc_portal_note_19,rc_lectern_laptop_20,rc_wrona_tablet_22 item
+  class rc_npc_ria_vance_6,rc_npc_dev_rao_13,rc_npc_siobhan_hart_16,rc_npc_portal_admin_23,rc_npc_sec_quayle_24,rc_npc_mr_oduya_25 npc
+  class rc_doorctl01_8,rc_av_case_11,rc_forum_pc_14,rc_portal_pc_18,rc_wrona_case_21 container
   class node_start start
 ```
