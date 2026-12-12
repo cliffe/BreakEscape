@@ -84,7 +84,8 @@ function getLatestAlertSecond(alerts = []) {
 }
 
 // Northgate set: a replay of Monday 3 Nov's log (08:30 to 22:21), in the order Ravi's timeline gives:
-// PowerShell about 08:49, domain admin about 15:00, cross-zone RDP, ransomware 22:15.
+// PowerShell about 08:49, domain admin about 15:00, cross-zone RDP at 17:36 (it must come before the
+// 18:47 pump drug-library push through the clinical zone), ransomware 22:15.
 const ALERT_SETS = {
     northgate_2025_11: [
         { id: 'NG-001', severity: 'LOW', timestamp: '08:30:04', source: 'NETOPS-VLAN', description: 'VLAN 30 migration route advertisement propagated', critical: false, status: 'pending' },

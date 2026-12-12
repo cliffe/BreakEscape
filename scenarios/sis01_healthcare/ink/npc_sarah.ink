@@ -372,7 +372,7 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
     - not siem_escalated and not bed4_escalated and not patient_bed4_deceased:
         Sarah Mitchell: Ravi's in the IT office. Your pass opens the door. And keep half an eye on Bed 4 for me.
     - not siem_escalated and vpn_anomaly_identified:
-        Sarah Mitchell: You've seen the VPN log. Ravi's laptop in the IT office has the alert log, and that's the other half.
+        Sarah Mitchell: Ravi's laptop in the IT office has the alert log. Have a look at that too.
     - not siem_escalated:
         Sarah Mitchell: Ravi's in the IT office, and the incident room's through the back of his. Your pass opens the door.
     // 12 Dec (R1 m2): once the alerts are escalated, point at the next open step in order:
