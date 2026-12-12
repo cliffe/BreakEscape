@@ -17,8 +17,8 @@ VAR ca12d_v3_verdict = ""
 -> ask
 
 === ask ===
-Ray Dobbs: Annual check, five minutes in your comms room. I can let myself in.
-+ [Comms room's through there.]
+Ray Dobbs: Annual check, five minutes in your studio. I can let myself in.
++ [Studio's through there.]
     { ca12d_v3_verdict != "": -> after }
     ~ ca12d_v3_verdict = "trust"
     Ray Dobbs: Cheers. Won't take long.

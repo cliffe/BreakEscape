@@ -5,6 +5,7 @@
 // The real password pad, unlock-system.js, starters, ApiClient.unlock, lock-step.js, the pane and
 // mfa-client.js run together; only the network is stubbed, from the shared answer fixture.
 // Run with: bin/test-js test/js/lock-step-password-cancel.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildStack, makeNetwork, settle, quickTimers, bootPage, payloads, deep } from './helpers/lock-step-real-stack.mjs';

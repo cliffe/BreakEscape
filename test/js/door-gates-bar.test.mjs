@@ -4,6 +4,7 @@
 // rule, leaving (exit and leave), the far room's pending sprite, the bump, and doors.js
 // asking clickOutcome once before the credential test.
 // Run with: node test/js/door-gates-bar.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -266,10 +267,10 @@ test('a destroyed pending sprite is dropped, and reset() clears pending', () => 
         doorProperties: { roomId: 'a', connectedRoom: 'b', direction: 'north', worldX: 0, worldY: 0 } };
     gates.register(s, null);
     assert.equal(gates.pending.size, 1);
-    s.destroyed = true;
+    s.active = false; // what Phaser's destroy() leaves (it never sets `destroyed`)
     gates.update(0);
     assert.equal(gates.pending.size, 0);
-    s.destroyed = false;
+    s.active = true;
     gates.register(s, null);
     gates.reset();
     assert.equal(gates.pending.size, 0);

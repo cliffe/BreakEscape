@@ -214,8 +214,7 @@ export function judgeMark(point, anomaly, opts = {}) {
     const radiusPx = point.ts < start ? MARK_EARLY_PX : MARK_TOUCH_PX;
     const nearPx = opts.pxPerMs > 0 && Math.abs(point.ts - start) * opts.pxPerMs <= radiusPx;
     if (nearPx) {
-        return { ok: true, kind: 'ok',
-            message: `Marked ${fmtClock(point.ts)}. Now say what the data shows: press [ANNOTATE FINDING] on the left.` };
+        return { ok: true, kind: 'ok', snapTs: start, message: markedMessage(point, start) };
     }
     if (point.ts < start - MARK_EARLY_MS) {
         return { ok: false, kind: 'early', message: `${reading} Still moving like a real sensor reading. The moment is later.` };
@@ -225,8 +224,16 @@ export function judgeMark(point, anomaly, opts = {}) {
         const tail = offRange ? 'The start is before this time range: widen the range.' : 'Find where it starts.';
         return { ok: false, kind: 'late', message: `${reading} Not moving, but it was already like this before. ${tail}` };
     }
-    return { ok: true, kind: 'ok',
-        message: `Marked ${fmtClock(point.ts)}. Now say what the data shows: press [ANNOTATE FINDING] on the left.` };
+    return { ok: true, kind: 'ok', snapTs: start, message: markedMessage(point, start) };
+}
+
+/**
+ * An accepted mark snaps to the first falsified reading, so the status line, the chart line and the
+ * confirm button all show the same time. A click a little off the cliff says it was moved.
+ */
+function markedMessage(point, start) {
+    const snapped = fmtHM(point.ts) === fmtHM(start) ? '' : ` (moved from ${fmtClock(point.ts)} to the first false reading)`;
+    return `Marked ${fmtClock(start)}${snapped}. Now say what the data shows: press [ANNOTATE FINDING] on the left.`;
 }
 
 export const FINDING_QUESTION = 'What does the data show from that moment?';

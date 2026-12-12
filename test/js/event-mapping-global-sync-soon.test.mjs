@@ -5,6 +5,7 @@
 // with the effect and without the global. The soon-sync is the normal delta sync: it sends
 // only the changed key, never the whole state, and a pagehide after it lands does not send
 // that key again. Run with: node test/js/event-mapping-global-sync-soon.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

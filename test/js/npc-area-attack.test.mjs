@@ -3,6 +3,7 @@
 // only inside the ring, the cooldown and the wave limit hold, the block global stops one
 // ring and is cleared, and an NPC without the key is untouched.
 // Run with: bin/test-js test/js/npc-area-attack.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,8 +15,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const {
     NPCAreaAttacks, normaliseAreaAttack, insideArea, minimumWindUpMs, AREA_ATTACK_LIMITS,
-    AreaTellView, areaTellDepth, AREA_TELL_UNLIT_DEPTH, pauseSafeClock, spriteGone, hitPlayer, defaultAreaDeps, AREA_SOUNDS, AREA_TELL_COLOUR
+    AreaTellView, areaTellDepth, AREA_TELL_UNLIT_DEPTH, pauseSafeClock, hitPlayer, defaultAreaDeps, AREA_SOUNDS, AREA_TELL_COLOUR
 } = await import(join(js, 'systems/npc-area-attack.js'));
+const { isGone: spriteGone } = await import(join(js, 'utils/phaser-alive.js'));
 const { LIGHT_DEPTH } = await import(join(js, 'utils/constants.js'));
 
 const TILE = 32;
@@ -298,8 +300,8 @@ test('wiring: parseConfig keeps areaAttack (undefined without it); the hostile u
     assert.match(behavior, /hostile: parseHostileConfig\(config, /);
     assert.match(block, /areaAttack: config\.hostile\?\.areaAttack && typeof config\.hostile\.areaAttack === 'object'\s*\? \{ \.\.\.config\.hostile\.areaAttack \} : undefined/);
     const update = behavior.slice(behavior.indexOf('updateHostileBehavior(playerPos, delta) {'));
-    assert.match(update.slice(0, 1500), /if \(this\.config\.hostile\.areaAttack && window\.npcAreaAttacks &&/);
-    assert.match(update.slice(0, 1500), /window\.npcAreaAttacks\.holding\(this\.npcId, this\.sprite\)/);
+    assert.match(update.slice(0, 2500), /if \(this\.config\.hostile\.areaAttack && window\.npcAreaAttacks &&/);
+    assert.match(update.slice(0, 2500), /window\.npcAreaAttacks\.holding\(this\.npcId, this\.sprite\)/);
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.match(game, /window\.npcAreaAttacks = new NPCAreaAttacks\(defaultAreaDeps\(this\)\)/);
     assert.match(game, /window\.npcAreaAttacks\.watch\(window\.eventDispatcher,/, 'cancel is wired to KO, calm and hide');
@@ -335,12 +337,12 @@ test('the wave is also emitted per NPC (hostile_area_wave:<npcId>)', () => {
     assert.equal(r.log.find(e => e[1] === 'hostile_area_wave:dreamer')[2].outcome, 'hit');
 });
 
-test('spriteGone: destroyed, inactive or off its scene', () => {
+test('isGone (as the area attack uses it): inactive or off its scene', () => {
     assert.equal(spriteGone(null), true);
     assert.equal(spriteGone({ active: true, scene: {} }), false);
-    assert.equal(spriteGone({ active: false, scene: {} }), true);
+    assert.equal(spriteGone({ active: false, scene: {} }), false, 'isGone means destroyed only; npc-area-attack tests active === false itself');
     assert.equal(spriteGone({ active: true, scene: undefined }), true);
-    assert.equal(spriteGone({ destroyed: true }), true);
+    assert.equal(spriteGone({ destroyed: true }), false, 'Phaser never sets destroyed, so it is not a signal');
 });
 
 test('a despawned sprite: no second ring, and holding() calls the wave off', () => {
@@ -403,7 +405,7 @@ function fakeScene() {
     return {
         made, made_tweens: tweens, timers,
         add: { circle: (...a) => obj('circle', a) },
-        tweens: { add: (cfg) => { const t = { cfg, removed: false, remove() { this.removed = true; } }; tweens.push(t); return t; } },
+        tweens: { add: (cfg) => { const t = { cfg, removed: false, remove() { this.removed = true; }, stop() { this.removed = true; } }; tweens.push(t); return t; } },
         time: { delayedCall: (ms, fn) => { const t = { ms, fn, remove() { this.gone = true; } }; timers.push(t); return t; } }
     };
 }
@@ -445,6 +447,20 @@ test('the full view: the disc grows by tween; the tint is set and the old one re
     assert.equal(sp.tintTopLeft, 0x334455, 'the earlier tint comes back');
     assert.ok(sc.made_tweens.every(t => t.removed));
     assert.ok(sc.made.every(o => !o.active));
+});
+
+test('clear() survives a finished tween: remove() on a destroyed Phaser tween throws, stop() is safe (Dagon gate D1, 11 Dec)', () => {
+    const sc = fakeScene();
+    const v = new AreaTellView(sc, () => {});
+    const sp = fakeSprite();
+    v.tell('d', sp, { x: 0, y: 0 }, SPEC_N, false);
+    let stopped = 0;
+    const parts = v.tells.get('d');
+    parts.tweens.push({ remove() { throw new TypeError("Cannot read properties of null (reading 'remove')"); }, stop() { stopped++; } });
+    assert.doesNotThrow(() => v.clear('d', sp));
+    assert.equal(stopped, 1, 'the fake finished tween was stopped, not removed');
+    assert.ok(sc.made.every(o => !o.active), 'the tell parts are destroyed');
+    assert.ok(!v.tells.has('d'));
 });
 
 test('reduced motion: no tweens; the disc is empty, then a third, two thirds and full exactly at the landing', () => {
@@ -626,4 +642,31 @@ test('regression (L4 revert): the area-attack system is built unconditionally; r
     const sys = new NPCAreaAttacks({});
     assert.equal(sys.stateFor('late_room_npc').waves, 0);
     assert.ok(sys.state.has('late_room_npc'));
+});
+
+test('a boss phase beat holds the ring: no wave starts while deps.inBeat says so, and one starts after', () => {
+    const r = rig({ player: { x: 10, y: 0 } });
+    let beat = true;
+    r.deps.inBeat = () => beat;
+    assert.equal(r.sys.tryStart('dreamer', sprite(), SPEC), false, 'held in the beat');
+    beat = false;
+    assert.equal(r.sys.tryStart('dreamer', sprite(), SPEC), true);
+});
+
+test('cancel with restartCooldown starts the cooldown over; a plain cancel does not', () => {
+    const plain = rig({ player: { x: 10, y: 0 } });
+    plain.sys.tryStart('dreamer', sprite(), SPEC);
+    plain.advance(300);
+    plain.sys.cancel('dreamer', null);
+    assert.equal(plain.sys.tryStart('dreamer', sprite(), SPEC), true, 'a plain cancel: it may wind up again at once');
+
+    const r = rig({ player: { x: 10, y: 0 } });
+    r.sys.tryStart('dreamer', sprite(), SPEC);
+    r.advance(300);
+    r.sys.cancel('dreamer', null, { restartCooldown: true });
+    assert.equal(r.sys.tryStart('dreamer', sprite(), SPEC), false, 'the next ring waits a full cooldown');
+    r.advance(SPEC.cooldownMs - 1);
+    assert.equal(r.sys.tryStart('dreamer', sprite(), SPEC), false);
+    r.advance(1);
+    assert.equal(r.sys.tryStart('dreamer', sprite(), SPEC), true);
 });

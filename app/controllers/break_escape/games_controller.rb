@@ -43,7 +43,7 @@ module BreakEscape
                                         :doom_add] # doom bar (doom_tick takes the narrow row, below)
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
     # inside a Game event's web app scope). The game must belong to that event: any other pair is a 404.
-    before_action :require_game_in_host_event, only: [:show]
+    # set_game runs that check (require_game_in_host_event) before it authorises.
     # Review R2 n1: runs before set_game, whose params[:id] parses the whole JSON body, so the
     # cap limits parse cost as well as report cost. Reads only the Content-Length header.
     prepend_before_action :refuse_oversized_body, only: [:npc_frustration, :clone_card, :inventory]
@@ -952,6 +952,8 @@ module BreakEscape
         # stamps.
         @sync_client_ts = params[:clientTs].is_a?(Numeric) ? params[:clientTs].to_i : nil
         stale = stale_sync_request?
+        @route_held_before = stale ? nil : route_held_before_sync
+        @route_faded_before = stale ? nil : route_faded_before_sync
         # Snapshot the last-write-wins sections before the merge so the ring can
         # record only the keys a merge actually changed (a no-op resend then
         # records nothing and forces no save). Taken only on the path that merges
@@ -992,6 +994,8 @@ module BreakEscape
         # compares parsed values, so a merge that rebuilds equal data is not a
         # change.
         @game.save!(validate: false) if @game.changed?
+        @route_held_new = route_held_after_sync unless stale || refusal
+        @route_faded_new = route_faded_after_sync unless stale || refusal
       end
 
       if format_refusal
@@ -1026,6 +1030,10 @@ module BreakEscape
         render json: body
       else
         body = { success: true }
+        # MCI J (B): route objects this sync completed, in this answer only (never stored, never re-sent)
+        body[:routeHeld] = @route_held_new if @route_held_new.present?
+        # MCI J2: route objects a tamper in this sync just destroyed, in this answer only
+        body[:routeFaded] = @route_faded_new if @route_faded_new.present?
         body[:notSaved] = @not_saved if @not_saved.any?
         body[:mailTrimmed] = @mail_trimmed if @mail_trimmed.present?
         add_phone_delta_answer_fields(body)
@@ -1035,6 +1043,60 @@ module BreakEscape
         @game.add_server_writes_to_answer!(body)
         render json: body
       end
+    end
+
+    # MCI J (finding B): a non-cell intel fact reaches the server as an `se_intel_` global through this sync, so a
+    # route object it completes would stay on its normal text until a reload. When the request carries such a global
+    # (true), the held route objects are read before and after the merge, on a full load (the narrow sync row has no
+    # scenario_data), and the answer lists the ones this sync newly completed. Every other sync pays nothing.
+    def route_held_before_sync
+      return nil unless sync_carries_intel_global?
+
+      route_row_before.route_held_object_ids
+    end
+
+    def route_held_after_sync
+      return nil unless @route_held_before
+
+      (route_row_after.route_held_object_ids - @route_held_before).sort
+    end
+
+    # MCI J2 (J R1 m4): the same before/after read for a sync that carries a tamper's `deduction_faded_` global (true), so
+    # a route object whose last open cell it destroyed shows its faded line with no reload.
+    def route_faded_before_sync
+      return nil unless sync_carries_fade_global?
+
+      route_row_before.route_faded_object_ids
+    end
+
+    def route_faded_after_sync
+      return nil unless @route_faded_before
+
+      (route_row_after.route_faded_object_ids - @route_faded_before).sort
+    end
+
+    # One full row read before the merge and one after the save, shared by the held and faded reads (J2 R1 m3): a sync
+    # carrying both kinds of global loads scenario_data twice, not four times.
+    def route_row_before
+      @route_row_before ||= Game.find(@game.id)
+    end
+
+    def route_row_after
+      @route_row_after ||= Game.find(@game.id)
+    end
+
+    def sync_carries_fade_global?
+      globals = params[:globalVariables]
+      return false unless globals.respond_to?(:to_unsafe_h)
+
+      globals.to_unsafe_h.any? { |k, v| k.to_s.start_with?(BreakEscape::DeductionCase::FADE_PREFIX) && v == true }
+    end
+
+    def sync_carries_intel_global?
+      globals = params[:globalVariables]
+      return false unless globals.respond_to?(:to_unsafe_h)
+
+      globals.to_unsafe_h.any? { |k, v| k.to_s.start_with?(BreakEscape::DeductionCase::CELL_GLOBAL_PREFIX) && v == true }
     end
 
     # The se_captures interception and record (sync deltas R2, 6a), inside the sync_state row
@@ -3058,6 +3120,13 @@ module BreakEscape
 
     def set_game
       @game = Game.find(params[:id])
+      # The host's alias route names an event: a game outside it is a 404 for every caller, as an
+      # unknown game id is, so it runs before the authorise below (whose refusal is a redirect) and
+      # before the format upgrade. The order it had before set_game authorised (5de5503c1a); it
+      # grants nothing: a game in the event still goes through show? here and show's own authorise.
+      # Every action: a route with no :event_id segment (all the engine's own) returns at once, so
+      # an action a host aliases under its event later gets the check too.
+      require_game_in_host_event
       # Refuse a caller who may not see this game (GamePolicy#show?, which asks the host's
       # can_play_game) before the format upgrade below can write to it. Every predicate an action
       # under set_game authorises with is show? or show? and more, except new_session?, which is
@@ -3091,6 +3160,8 @@ module BreakEscape
     end
 
     # Only when the route names an event (the host's alias route): the game's mission listing must be in it.
+    # The leading digits are compared as text: "7-break-escape" is event 7, "07" is not (a 404, intended:
+    # the host never builds a leading zero, and one canonical address per game is simpler to reason about).
     def require_game_in_host_event
       # the route's own segment, never a query string (/break_escape/games/37?event_id=1 is the old address)
       event_id = request.path_parameters[:event_id]

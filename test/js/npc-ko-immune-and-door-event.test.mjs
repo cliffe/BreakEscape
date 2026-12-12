@@ -45,7 +45,7 @@ function punchEveryone(ids) {
     window.player = { x: 0, y: 0, lastDirection: 'down', isAtlas: true };
     window.rooms = { office: { npcSprites: ids.map(npcId => ({ npcId, visible: true, body: {} })) } };
     const damaged = [];
-    const fake = {
+    const fake = { classifyHits: PlayerCombat.prototype.classifyHits,
         getCurrentModeConfig: () => ({ damage: 10 }),
         bodyOverlapsCone: () => true,
         applyDamage: (id, dmg) => { damaged.push(id); sys.damageNPC(id, dmg); },

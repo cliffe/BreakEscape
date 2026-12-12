@@ -1,0 +1,13 @@
+{
+  "key": "d6301f63b8a0edaab01b75a0fa0034a6",
+  "npc": "ca12d_v1",
+  "text": "Bye for now.",
+  "voice": "Zephyr",
+  "style": "A visitor in her 30s, British Lebanese, confident and breezy, slipping in behind a colleague. Speak with a consistent London accent throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:56:00Z"
+}

@@ -468,11 +468,11 @@ function capScene() {
         firstgid: 1,
         getTileTextureCoordinates(i) { const l = i - this.firstgid; return { x: (l % 10) * 32, y: Math.floor(l / 10) * 32 }; } };
     const scene = { add: { image(x, y, key, frame) {
-        const img = { x, y, key, frame, depth: 0, alpha: 1, visible: true, destroyed: false, flipX: false, flipY: false, rotation: 0,
+        const img = { x, y, key, frame, depth: 0, alpha: 1, visible: true, destroyed: false, active: true, scene: {}, flipX: false, flipY: false, rotation: 0,
             setDepth(d) { this.depth = d; return this; }, setAlpha(a) { this.alpha = a; return this; },
             setVisible(v) { this.visible = v; return this; }, setRotation(r) { this.rotation = r; return this; },
             setFlipX(v) { this.flipX = v; return this; }, setFlipY(v) { this.flipY = v; return this; },
-            destroy() { this.destroyed = true; } };
+            destroy() { this.destroyed = true; this.active = false; this.scene = undefined; } };
         images.push(img); return img; } } };
     return { scene, images, frames, tileset };
 }

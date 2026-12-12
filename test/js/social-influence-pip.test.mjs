@@ -316,11 +316,11 @@ test('a sprite character gets a pip above the sprite, and loses it when influenc
         add: {
             graphics() {
                 const g = {
-                    depth: null, x: 0, y: 0, destroyed: false,
+                    depth: null, x: 0, y: 0, destroyed: false, active: true, scene: {},
                     setDepth(d) { this.depth = d; return this; },
                     setPosition(x, y) { this.x = x; this.y = y; return this; },
                     clear() {}, fillStyle() {}, fillRect() {},
-                    destroy() { this.destroyed = true; }
+                    destroy() { this.destroyed = true; this.active = false; this.scene = undefined; }
                 };
                 made.push(g);
                 return g;

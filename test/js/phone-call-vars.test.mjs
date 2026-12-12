@@ -1,6 +1,7 @@
 // A2b: the engine-written call VARs (plan 2.11): call_answer_seconds from unpaused ring time,
 // the channel rules of the 'phone-call' writer, and the run-scoped names. A6 (the last tests): call_is_callback
 // through the writer for every way a callback connects, and its clearing.
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

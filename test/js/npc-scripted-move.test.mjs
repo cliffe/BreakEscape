@@ -3,6 +3,7 @@
 // standing at the bed, because pauseForPlayer also applied to the override walk.
 // Normal patrols still pause.
 // Run with: node --test test/js/npc-scripted-move.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

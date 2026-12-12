@@ -1,6 +1,7 @@
 // A2c: hold, popups, damage and the ending, against the live adapter (plan 2.3 rows 11 to 16, 18,
 // 22, 26, 28; 2.4 pill and status line). The pure rows are in phone-ringer.test.mjs against fakes;
 // these run the same rows through phone-ringer-dom.js, the real NPCManager and a jsdom window.
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';

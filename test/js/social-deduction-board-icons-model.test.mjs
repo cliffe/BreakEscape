@@ -6,6 +6,7 @@
 //  - the result strip, cases (a) to (e) and the count case, and the tide entries.
 // Run with: bin/test-js test/js/social-deduction-board-icons-model.test.mjs
 
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -336,7 +337,7 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 10139
 
 function renderScenario(id) {
     const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'puts ERB.new(STDIN.read).result(binding)'],
-        { input: readFileSync(join(root, 'scenarios', id, 'scenario.json.erb'), 'utf8'), encoding: 'utf8', maxBuffer: 1 << 28 });
+        { input: readFileSync(join(root, 'scenarios', id, 'scenario.json.erb'), 'utf8'), encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 1 << 28 });
     if (r.status !== 0) return null;
     try { return JSON.parse(r.stdout); } catch (e) { return null; }
 }

@@ -1,6 +1,7 @@
 // The talk icon shows only when a talk would succeed (plan npc-talk-reach, part 2): real interactions.js,
 // interaction-reach.js and npc-reach.js; the rest of interactions.js's imports are stubbed.
 // Run: bin/test-js test/js/npc-talk-icon.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,7 +34,7 @@ const stubs = {
     './biometrics.js': 'export function collectFingerprint(){} export function handleBiometricScan(){}',
     './inventory.js': 'export function addToInventory(){return true;} export function createItemIdentifier(){return "";}',
     './ui-sounds.js': 'export function playUISound(){} export function playGameSound(){}',
-    '../utils/conditional-text.js': 'export function resolveObjectField(obj,key){ return obj ? obj[key] : undefined; }',
+    '../utils/conditional-text.js': 'export function resolveObjectField(obj,key){ return obj ? obj[key] : undefined; } export function routeInfoOf(){ return ""; }',
     '../utils/flag-lock.js': 'export function isRemoteFlagLock(){return false;} export function remoteFlagLockMessage(){return "";}',
     './npc-reach.js': read('systems/npc-reach.js'),
     './examine.js': 'export function shouldExamine(){return false;} export function startExamine(){return false;}',

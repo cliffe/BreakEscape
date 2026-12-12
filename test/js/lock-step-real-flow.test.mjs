@@ -7,6 +7,7 @@
 // (test/fixtures/files/lock_step/answers.json). The object is built from the room payload the real
 // server sent (test/js/fixtures/lock_step_room_payloads.json).
 // Run with: bin/test-js test/js/lock-step-real-flow.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadAnswer } from './helpers/lock-step-answers.mjs';

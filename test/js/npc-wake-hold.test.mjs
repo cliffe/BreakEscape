@@ -3,6 +3,7 @@
 // refuses, so no KO and no globalVarOnKO), and on the frame the hold starts it drops any ring wind-up
 // and walks back to its post. Also the depth line of the 80px deep_one atlas (feetY 76, padding -1).
 // Run with: node test/js/npc-wake-hold.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -141,7 +142,7 @@ function punch(ids) {
     window.player = { x: 0, y: 0, lastDirection: 'down', isAtlas: true };
     window.rooms = { undercroft: { npcSprites: ids.map((npcId) => ({ npcId, visible: true, body: {} })) } };
     const damaged = [];
-    const fake = { getCurrentModeConfig: () => ({ damage: 10 }), bodyOverlapsCone: () => true,
+    const fake = { classifyHits: PlayerCombat.prototype.classifyHits, getCurrentModeConfig: () => ({ damage: 10 }), bodyOverlapsCone: () => true,
         applyDamage: (id, dmg) => { damaged.push(id); sys.damageNPC(id, dmg); }, hitboxGraphics: null };
     quiet(() => PlayerCombat.prototype.checkForHits.call(fake));
     return damaged;

@@ -20,6 +20,7 @@
  */
 
 import { COMPASS8, facingPointFrom } from './compass8.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 export const NEEDS_TICK_MS = 250;
 const MAX_FRAME_MS = 1000;
@@ -5734,7 +5735,7 @@ export function createEngineWorld() {
             owner: (typeof sd.owner === 'string' && sd.owner) || Array.isArray(sd.owner) ? sd.owner : null,
             private: sd.private === true,
             // A slot an NPC set down is not a carry candidate, or the deliverer would pick it straight up
-            pickable: sp.visible !== false && sp.active !== false && !sp._npcCarried && !sp._npcPlacedBy && !sp.destroyed,
+            pickable: sp.visible !== false && sp.active !== false && !sp._npcCarried && !sp._npcPlacedBy && !isGone(sp),
             _sprite: sp
         };
         // Slice 18a outage: the object-level offWhen (format 8a moved it off the affordance; the
@@ -5773,7 +5774,7 @@ export function createEngineWorld() {
         }
         return slots.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     };
-    const freeSlot = ({ sp }) => !sp.destroyed && sp.active !== false && !globalTrue(globalOf(sp))
+    const freeSlot = ({ sp }) => !isGone(sp) && sp.active !== false && !globalTrue(globalOf(sp))
         && !sp._npcCarried && !sp._npcPlacedBy && !inInventory(sp);
     const findSprite = (id) => {
         const rooms = W().rooms || {};
@@ -5801,7 +5802,7 @@ export function createEngineWorld() {
         return sp._slotHome;
     };
     const stowSprite = (sp, fromRoomId, fromKey) => {
-        if (!sp || sp.destroyed || sp.active === false || inInventory(sp)) return false;
+        if (!sp || isGone(sp) || sp.active === false || inInventory(sp)) return false;
         const home = slotHome(sp, fromRoomId, fromKey);
         try { W().clearObjectHighlight?.(sp); } catch (e) { /* cosmetic */ }
         const hide = W().hideRevealedObject;
@@ -5874,7 +5875,7 @@ export function createEngineWorld() {
         npcPos(id) {
             const b = behaviour(id);
             const sp = b?.sprite;
-            if (!sp || sp.destroyed || !sp.body) return null;
+            if (!sp || isGone(sp) || !sp.body) return null;
             const c = sp.body.center;
             return { x: c.x, y: c.y, roomId: b.roomId };
         },
@@ -5935,7 +5936,7 @@ export function createEngineWorld() {
             const uf = obj.affordance?.useFrom;
             if (pm?.findNearestWalkableWorldCell) {
                 const sp = obj._sprite;
-                const geo = !obj.desk && !opts?.legacy && !W().__needsLegacyApproach && sp && !sp.destroyed ? spriteRect(sp) : null;
+                const geo = !obj.desk && !opts?.legacy && !W().__needsLegacyApproach && sp && !isGone(sp) ? spriteRect(sp) : null;
                 const magnetOnTable = !!(obj.affordance?.magnet && sp && W().tableDrop?.approach);
                 const pos = opts?.npcId && pm.findWorldPath ? this.npcPos(opts.npcId) : null;
                 let budget = 14;
@@ -6684,7 +6685,7 @@ export function createEngineWorld() {
                 rec.itemsHeld.push({ id: itemId, type: info.type, name: info.name, _needsCarried: true });
             }
             const sp = info.sprite;
-            if (sp && !sp.destroyed) {
+            if (sp && !isGone(sp)) {
                 sp._npcCarried = npcId;
                 if (W().gameScenario?.officeVisuals === false) sp.setVisible?.(false);
                 else if (sp.body && sp.body.enable !== false) { sp._carryBodyOff = true; sp.body.enable = false; }
@@ -6711,7 +6712,7 @@ export function createEngineWorld() {
                 const toRoom = koRoomId || W().npcBehaviorManager?.getBehavior?.(npcId)?.roomId || held.roomId;
                 delete rec._needsCarried[itemId];
                 if (Array.isArray(rec.itemsHeld)) rec.itemsHeld = rec.itemsHeld.filter(i => !(i && i._needsCarried && i.id === itemId));
-                if (sp && !sp.destroyed) {
+                if (sp && !isGone(sp)) {
                     if (pos) { sp.x = pos.x - (sp.displayWidth || 0) / 2; sp.y = pos.y - (sp.displayHeight || 0) / 2; }
                     sp._npcCarried = null;
                     if (sp._carryBodyOff) { sp._carryBodyOff = false; if (sp.body) sp.body.enable = true; }
@@ -6794,7 +6795,7 @@ export function createEngineWorld() {
                     const sp = objs[k];
                     const sd = sp?.scenarioData;
                     if (!sd || sd.owner !== npcId || !isSlot(sp)) continue;
-                    if (sp.destroyed || sp.active === false || sp._npcCarried || sp._npcPlacedBy || inInventory(sp)) continue;
+                    if (isGone(sp) || sp.active === false || sp._npcCarried || sp._npcPlacedBy || inInventory(sp)) continue;
                     if (globalTrue(globalOf(sp))) continue;
                     out.push({ id: sd.id || sp.objectId || k, chance: Number(sd.leftBehindChance) || 0 });
                 }
@@ -6805,7 +6806,7 @@ export function createEngineWorld() {
         // reveal listener), global true, object_revealed:<id> with owner.
         revealLeftBehind(itemId, npcId) {
             const f = findSprite(itemId);
-            if (!f || f.sp.destroyed || f.sp.active === false || inInventory(f.sp)) return false;
+            if (!f || isGone(f.sp) || f.sp.active === false || inInventory(f.sp)) return false;
             slotHome(f.sp, f.roomId, f.key);
             this.setGlobal(globalOf(f.sp), true);
             W().showRevealedObject?.(f.sp);
@@ -6834,7 +6835,7 @@ export function createEngineWorld() {
                 const objs = W().rooms?.[roomId]?.objects || {};
                 for (const k of Object.keys(objs)) {
                     const sp = objs[k];
-                    if (!sp || !isSlot(sp) || sp._npcCarried || sp.destroyed || sp.active === false) continue;
+                    if (!sp || !isSlot(sp) || sp._npcCarried || isGone(sp) || sp.active === false) continue;
                     if (!globalTrue(globalOf(sp))) continue;
                     slotHome(sp, roomId, k);
                     if (stowSprite(sp, roomId, k)) out.push(sp.scenarioData?.id || k);
@@ -6876,7 +6877,7 @@ export function createEngineWorld() {
                 const objs = rooms[roomId]?.objects || {};
                 for (const k of Object.keys(objs)) {
                     const sp = objs[k];
-                    if ((k === id || sp?.scenarioData?.id === id) && (sp.active === false || sp.destroyed)) delete objs[k];
+                    if ((k === id || sp?.scenarioData?.id === id) && (sp.active === false || isGone(sp))) delete objs[k];
                 }
             }
         }

@@ -1,6 +1,6 @@
 { "steps": [
  { "note": "R25 (PASS 5 design r2, N1; the c2 reviewer's probe pA, inverted): committed, never opens the Architect, logs in at minute 12 and first opens his thread at minute 27, after the clock has run out. Only T-1 plays: first-contact opener, no 'One minute' after expiry, the echo line, no 'every time'. T-5 and T-20 never follow it." },
- { "talk": "briefing", "picks": ["Understood. Talk to me", "I've made the call", "Meltdown"] },
+ { "talk": "briefing", "picks": ["Understood. Talk to me", "I've made the call", "Meltdown", "Yes. Send them"] },
  { "talk": "phone", "picks": ["Understood. Let"] },
  { "enter": "operations_floor" },
  { "advance": 12 },

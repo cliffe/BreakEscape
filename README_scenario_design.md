@@ -1810,6 +1810,7 @@ In-world characters with sprites that the player can walk up to and interact wit
 | `behavior.patrol` | Patrol configuration (see Patrol Behaviour below) |
 | `behavior.immovable` | `true` — NPC cannot be pushed or displaced by collisions (e.g. a patient in a bed) |
 | `behavior.initiallyHidden` | `true` hides NPC at spawn — use `setVisible` in an event mapping to reveal them later |
+| `ttsChatter` | `true` or `false`, only for a `behavior.initiallyHidden` NPC. Overrides whether TTS voicing counts the NPC's chatter clips as requested. Detection already covers `setVisible`/`walkIn` mappings and `reveal_hostiles`, so set it only where that detection is wrong. No effect on a visible NPC |
 | `behavior.facePlayer` / `facePlayerDistance` | The NPC turns to face the player within `facePlayerDistance` pixels (default `true` and `96`); a patrolling NPC with `pauseForPlayer` also stops there |
 | `behavior.personalSpace` | `{ "enabled": true, "distance": 48, "backAwaySpeed": 30, "backAwayDistance": 5 }` — the NPC backs away when the player comes closer than `distance` pixels. Off unless `enabled` |
 | `seated` | `true` or `{ "maxDistance": 40, "chair": "exec_chair_back1", "facing": "west", "facePlayer": true, "fetch": true }`: the NPC sits on the nearest free chair within `maxDistance` px of its spawn (only chairs matching `chair`, an object id, id suffix or image name, when given), and holds it until a scripted move, hostility or a KO gets it up. On a swivel chair it turns to face a nearby player unless `facePlayer` is false. Needs NPCs sit at their PC without this field; `"fetch": false` stops them fetching a chair. Needs its atlas to have seated frames (`pixellab_pipeline.py import --sit-from`); without them it stands. See `docs/achitechture/SEATING.md` |
@@ -3280,7 +3281,8 @@ These three blocks are the shared vocabulary. The player never types anything: t
 | `id` | Required. Board cards, fact `subject`, OSINT profiles, contacts |
 | `forms` `{ first, short, formal, full }` | Board card and report row name (`full`, else `first`), the evidence note title (`full`), `{firstName}` on a landing page (`first`) |
 | `name`, `role`, `address` | Board card (the address shows once the player holds the address pattern or a fact that gives it) |
-| `avatar` | A headshot key under `assets/characters/` for OSINT profiles; a missing one falls back to a default icon |
+| `avatar` | A headshot file stem under `assets/characters/` for OSINT profiles (e.g. `pierce_headshot`); a missing one falls back to the neutral placeholder |
+| `character` | A sprite key (e.g. `adaeze_okafor`): OSINT profiles and posts show `assets/characters/<key>_headshot.png`. Use this for any person who is a character with art. Without `avatar` or `character`, a room NPC whose id equals this person's id lends its sprite; with none, the profile shows a neutral pixel-art silhouette (`assets/social/friendface_placeholder.png`). The validator warns when the file is missing |
 | `kind` | Nothing reads it (see [Reserved keys](#reserved-keys-authored-but-not-read)) |
 
 **`social.intelFacts`** is a map of fact id to fact. Holding fact `<id>` is the boolean global `se_intel_<id>`, which must be declared with default `false`.
@@ -3411,7 +3413,7 @@ An in-world browser for researching the target company (design `02`). The player
 | `logo`, `logoAlt` | `logo` is an image under `assets/logos/`; `logoAlt` is its alt text, and a logo with alt text stands in for the site's title. Any site whose name, title, url or id matches "friend face" gets the shared FriendFace wordmark by default; set `"logo": false` to switch that off and show no logo (the title is shown instead) |
 | `pages[]` | `{ id, title, path?, url?, showIf?, blocks[] }`. `path` is appended to the site's url in the address bar (e.g. `path: "/careers"` shows `ledgerwell.example/careers`), so it is a plain URL path and may start with `/`; `url` replaces the whole address instead |
 | page id `archive` | Special: a page with the id `archive` is left out of the page navigation and shown as a small "Archive" link in the footer of the other pages of that site. Use the id on purpose (an old-pages footer), and don't use it for an ordinary page or it will vanish from the nav |
-| `profiles[]` | `{ person, name?, avatar?, handle?, bio?, showIf?, posts[], blocks[] }`; `person` is a `people` id |
+| `profiles[]` | `{ person, name?, avatar?, character?, handle?, bio?, showIf?, posts[], blocks[] }`; `person` is a `people` id. The profile header and every post on the page show the person's headshot (the profile's own `avatar` or `character`, else the person's) |
 | `fields[]` | `{ id, label, value, fact? }`, the document's metadata |
 
 A **block** is `{ id, kind?, text, fact?, note?, showIf? }` plus fields for its kind: `heading` (or `h`), `link` (`to`: a page id on the same site, `site.page` or a site id), `image` (`src` relative to `assets/`, `alt`), `list` (`items[]`), `staff` (`person`, `name`, `role`, `address`), `post`, `field` (`label`, `value`); anything else is a paragraph. `fact` is the fact a selection grants, and the validator requires the fact's `source` to equal this block's `id`. `note` is an extra line shown on selection, alone when the block grants nothing. `showIf` names one global (a string; the validator rejects an array); the block, page or profile appears only while that global is truthy.
@@ -4727,7 +4729,7 @@ A case lives in four places:
 }
 ```
 
-A route says how the fact is earned: `via` is `npc` (the NPC's ink has `#grant_fact:<id>`), `object` (its `triggerOnInteract` or `revealsFacts`), `trigger` (a top-level trigger's `id`), `timer`, `osint`, `mail` or `favour`. The server grants a claim only for a declared route, and only once the player has reached its room. It works the room out for `npc`, `object` and `trigger`; add `room` when it cannot (DL30, DL38). Add `closedBy: "<global>"` on a route that a fade closes (DL7), and give the fact a second route. Each cell's clue count must match the clue's `count` (DL3).
+A route says how the fact is earned: `via` is `npc` (the NPC's ink has `#grant_fact:<id>`), `object` (its `triggerOnInteract` or `revealsFacts`), `trigger` (a top-level trigger's `id`), `timer`, `osint`, `mail` or `favour`. The server grants a claim only for a declared route, and only once the player has reached its room. It works the room out for `npc`, `object` and `trigger`; add `room` when it cannot (DL30, DL38). Add `closedBy: "<global>"` (or a list of up to two globals, any one of which closes the route) on a route that a fade closes (DL7), and give the fact a second route. Each cell's clue count must match the clue's `count` (DL3).
 
 **The case** (`social.deduction`):
 
@@ -4936,7 +4938,7 @@ A scenario may carry a top-level `triggers` array. It is engine-wide and works w
 ```
 
 - `on` is any event name. A trailing `*` matches a prefix.
-- `where` is equality on payload fields. `condition` reads globals only (`globalVars.x`, `!`, `===`, `!==`, comparisons, `&&`, `||`, no brackets).
+- `where` is equality on payload fields. In the browser a value may also be a matcher, `{ "prefix": "…" }` or `{ "present": true }`. The server (its pickup checks) and the validator's reachability readers ignore matchers and compare with `==`, so a trigger that grants a fact or feeds a deduction route must use plain values; a matcher there can never be honoured or traced. `condition` reads globals only (`globalVars.x`, `!`, `===`, `!==`, comparisons, `&&`, `||`, no brackets).
 - `once` defaults to true. The fired state is saved.
 - `actions` is an ordinary action list. It cannot hold `give_item`.
 - A door that an NPC's ink opens with `#unlock_door` fires `door_unlocked_by_npc`, not `door_unlocked`. Listen for both when either may open it (`door_unlocked_by_npc` carries the opened room as `roomId`).

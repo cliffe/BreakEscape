@@ -1,0 +1,13 @@
+{
+  "key": "13c50ea0aa037868a398ceed2a5b743c",
+  "npc": "kit_julian_sallow",
+  "text": "Right. I'll ask around.",
+  "voice": "Rasalgethi",
+  "style": "Merrin & Sallow's co-founding partner, in his mid 60s, calm, measured and a little wry; sits on planning panels. Speak with a consistent southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T22:01:05Z"
+}

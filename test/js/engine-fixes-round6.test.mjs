@@ -3,6 +3,7 @@
 // (m06 M2), a choice that closes the phone offered again on reopen (m06 M3), the Add to
 // Notepad icon (m08), and a KO'd NPC restored facing down (m08).
 // Run with: node --test test/js/engine-fixes-round6.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -245,6 +246,8 @@ test('m08: a KO saves the facing it fell in and a reload restores it', async () 
         .split("'../events/combat-events.js'").join(`'${eventsUrl}'`)
         .split("'../utils/global-condition.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/utils/global-condition.js', import.meta.url), 'utf8')).toString('base64')}'`)
         .split("'./hostile-config.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/hostile-config.js', import.meta.url), 'utf8')).toString('base64')}'`)
+        .split("'./glancing-hits.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/glancing-hits.js', import.meta.url), 'utf8')).toString('base64')}'`)
+        .split("'./hostile-phases.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/hostile-phases.js', import.meta.url), 'utf8')).toString('base64')}'`)
         .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down-right";')}'`)
     .split("'./interaction-walls.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/interaction-walls.js'), 'utf8'))}'`);
     const fresh = async () => (await import(dataUrl(src + `\n// ${Math.random()}`))).initNPCHostileSystem();

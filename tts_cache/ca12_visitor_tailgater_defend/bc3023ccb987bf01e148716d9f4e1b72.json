@@ -1,0 +1,13 @@
+{
+  "key": "bc3023ccb987bf01e148716d9f4e1b72",
+  "npc": "ca12d_holder",
+  "text": "Cheers.",
+  "voice": "Achernar",
+  "style": "A studio architect in her 30s, brisk and friendly, badging in on a busy morning. Speak with a consistent Glasgow accent throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:55:34Z"
+}

@@ -15,6 +15,10 @@ import { applyActions } from './apply-actions.js';
 // plant's helpers (sendGatedRemove and the two in-flight sets) are read tolerantly.
 import * as applyActionsModule from './apply-actions.js';
 import { resolveObjectField } from '../utils/conditional-text.js';
+// A namespace import, so a test stub of conditional-text.js that lacks routeInfoOf still links (it then reads as no route info).
+import * as conditionalText from '../utils/conditional-text.js';
+const routeInfoOf = (data) => conditionalText.routeInfoOf?.(data) ?? '';
+const routeInfoBinderOf = (data) => conditionalText.routeInfoBinderOf?.(data) ?? null;
 import { requiresItemHint } from './requires-item-hint.js';
 // Namespace import: test harnesses stub this module with requiresItemHint only, and a
 // namespace import tolerates the missing requiresItemConditionRefusal there.
@@ -827,8 +831,18 @@ export function maybeInteractionWarning(sprite) {
  * branches, and examineHeldItem uses the same function, so "Examine" in the
  * inventory menu shows what a click on the item showed before the menu existed.
  */
-export function examineTextFor(sprite) {
+export function examineTextFor(sprite, { inHand = false } = {}) {
     const data = sprite?.scenarioData || {};
+    // A note picked up from a route object keeps its routeHeld flag in the world, but in the tray the held line never shows
+    // (routeHeld: false switches it off); the note's own observations do
+    if (inHand) {
+        const { routeFacts, ...rest } = data;
+        rest.routeHeld = false;
+        return {
+            observations: resolveObjectField(rest, 'observations', sprite?.observations || null),
+            text: resolveObjectField(rest, 'text', null)
+        };
+    }
     return {
         observations: resolveObjectField(data, 'observations', sprite?.observations || null),
         text: resolveObjectField(data, 'text', null)
@@ -882,7 +896,7 @@ function isLongToastText(observations, text) {
  */
 export function examineHeldItem(sprite) {
     if (!sprite?.scenarioData) return false;
-    const { observations, text } = examineTextFor(sprite);
+    const { observations, text } = examineTextFor(sprite, { inHand: true });
     if (startExamine(sprite, { observations, text })) return true;
     const data = sprite.scenarioData;
     const name = data.name || sprite.name || '';
@@ -969,7 +983,7 @@ export function handleObjectInteraction(sprite) {
         const isHostile = window.npcHostileSystem && window.npcHostileSystem.isNPCHostile(sprite.npcId);
         if (isHostile && window.playerCombat) {
             showPastTalkingToast(sprite.npcId); // 7.1i: say why there's no conversation
-            window.playerCombat.attack({ x: sprite.x, y: sprite.y });
+            window.playerCombat.attack({ x: sprite.x, y: sprite.y + (sprite._reachDy || 0) });
             return;
         }
 
@@ -1736,6 +1750,8 @@ export function handleObjectInteraction(sprite) {
                 window.MinigameFramework.init(window.game);
             window.MinigameFramework.startMinigame('ops-log', null, {
                 title: sprite.scenarioData?.name || 'Log terminal',
+                routeInfo: routeInfoOf(sprite.scenarioData),
+                routeInfoBind: routeInfoBinderOf(sprite.scenarioData),
                 sprite
             });
         }
@@ -2515,7 +2531,7 @@ export function tryInteractWithNPC(npcSprite) {
             // Hostile NPC - punch instead of talk
             if (window.playerCombat) {
                 showPastTalkingToast(npcId); // 7.1i: say why there's no conversation
-                window.playerCombat.attack({ x: npcSprite.x, y: npcSprite.y });
+                window.playerCombat.attack({ x: npcSprite.x, y: npcSprite.y + (npcSprite._reachDy || 0) });
             }
             return true;
         }

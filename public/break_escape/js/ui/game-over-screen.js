@@ -13,6 +13,7 @@ export const RESPAWN_LABEL = 'Respawn';
 export const RESPAWN_NOTE = 'Your progress is kept. You wake at the start.';
 export const STORY_LINK_TEXT = 'Fights too hard? Turn on Story mode (lighter enemy damage).';
 export const STORY_ON_TEXT = 'Story mode is on. It applies when you respawn.';
+export const CLOCK_NOTE_PREFIX = 'The clock keeps running:';
 export const RESPAWN_NOTE_CHECKPOINT = 'Your progress is kept. You wake nearby.';
 
 /** The note for the Respawn button: "nearby" when combat.respawnCheckpoint will apply to the reload, else "at the start". */
@@ -32,6 +33,30 @@ export function knockoutMessage(cause) {
   const re = cause.roleLabel === true ? /^(The|One|An|A)(?= )/ : /^(The|One(?= of ))(?= )/;
   const mid = name.replace(re, (w) => w.toLowerCase());
   return `Knocked out by ${mid}.`;
+}
+
+/**
+ * The scenario's kept-damage line (hostile.keptDamageLine): shown when a hostile NPC with
+ * keepDamageOnRespawn is below its starting HP, so the player knows the respawn keeps that damage.
+ * The first such NPC in scenario (registration) order gives the one line; no flag, no line. The words
+ * come from the scenario, never from here.
+ * @param {Iterable<[string, object]>} behaviors npcId -> behaviour (config.hostileBase / config.hostile)
+ * @param {{getState:Function}} sys the hostile system
+ * @returns {string} '' when none qualifies
+ */
+export function keptDamageLineFor(behaviors, sys) {
+  if (!behaviors || !sys?.getState) return '';
+  for (const [npcId, beh] of behaviors) {
+    const base = beh?.config?.hostileBase || beh?.config?.hostile;
+    if (base?.keepDamageOnRespawn !== true) continue;
+    const line = typeof base.keptDamageLine === 'string' ? base.keptDamageLine.trim() : '';
+    if (!line) continue;
+    const st = sys.getState(npcId);
+    if (!st || !st.isHostile || st.isKO) continue;
+    const start = st.startHP > 0 ? st.startHP : st.maxHP;
+    if (st.currentHP < start) return line;
+  }
+  return '';
 }
 
 export class GameOverScreen {
@@ -149,6 +174,32 @@ export class GameOverScreen {
     `;
     this.overlay.appendChild(note);
 
+    // The scenario's kept-damage line (textContent only; filled in show())
+    const kept = document.createElement('p');
+    kept.id = 'game-over-kept-damage';
+    kept.style.cssText = `
+      color: #c9a0e8;
+      font-size: 20px;
+      font-family: 'VT323', monospace;
+      margin: 0;
+      display: none;
+    `;
+    this.keptLine = kept;
+    this.overlay.appendChild(kept);
+
+    // Any scenario clock on the HUD keeps running under this screen: say so, with the time left now
+    const clockNote = document.createElement('p');
+    clockNote.id = 'game-over-clock-note';
+    clockNote.style.cssText = `
+      color: #ffb74d;
+      font-size: 20px;
+      font-family: 'VT323', monospace;
+      margin: 0;
+      display: none;
+    `;
+    this.clockNote = clockNote;
+    this.overlay.appendChild(clockNote);
+
     // One line that turns the Story fight difficulty on (display setting; applies from the respawn). textContent only.
     const storyLink = document.createElement('button');
     storyLink.id = 'game-over-story-link';
@@ -219,10 +270,28 @@ export class GameOverScreen {
     return true;
   }
 
+  /** Rewrite the "clock keeps running" line from the live HUD clocks (hidden when none run). */
+  refreshClockNote() {
+    if (!this.clockNote) return;
+    const lines = window.scenarioTimerUI?.runningClockLines?.() || [];
+    this.clockNote.textContent = lines.length ? `${CLOCK_NOTE_PREFIX} ${lines.join(', ')}.` : '';
+    this.clockNote.style.display = lines.length ? '' : 'none';
+  }
+
   show() {
     if (!this.isShowing) {
       const note = this.overlay.querySelector('#game-over-respawn-note');
       if (note) note.textContent = respawnNote(window.gameScenario, window.gameState?.globalVariables);
+      if (this.keptLine) {
+        const line = keptDamageLineFor(window.npcBehaviorManager?.behaviors, window.npcHostileSystem);
+        this.keptLine.textContent = line;
+        this.keptLine.style.display = line ? '' : 'none';
+      }
+      this.refreshClockNote();
+      // The clocks keep running under this screen, so the note follows them
+      clearInterval(this.clockNoteTimer);
+      this.clockNoteTimer = setInterval(() => this.refreshClockNote(), 500);
+      this.clockNoteTimer?.unref?.();  // node tests: never keep the process alive
       if (this.storyLink) {
         this.storyLink.textContent = STORY_LINK_TEXT;
         this.storyLink.style.textDecoration = 'underline';
@@ -244,6 +313,8 @@ export class GameOverScreen {
   }
 
   hide() {
+    clearInterval(this.clockNoteTimer);
+    this.clockNoteTimer = null;
     if (this.isShowing) {
       this.overlay.style.display = 'none';
       this.isShowing = false;

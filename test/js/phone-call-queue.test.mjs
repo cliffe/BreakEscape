@@ -6,6 +6,7 @@
 // ("Cannot read properties of undefined (reading 'style')"), and the first call was
 // lost for good. Now the second call waits and opens once the first has closed.
 // Run with: node --test test/js/phone-call-queue.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

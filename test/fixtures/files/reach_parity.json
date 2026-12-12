@@ -1,0 +1,18 @@
+{
+  "_why": "Slice I: one fixture, two readers. The model's cellOutOfReach (test/js/social-deduction-board-casebook-model.test.mjs) and the server's deduction_claim_ok? (test/models/break_escape/deduction_reach_parity_test.rb) must agree on which cells have every route closed. Routes are in the start room 'lobby' and on an encountered NPC 'witness', so closedBy is the only thing that can close one.",
+  "intelFacts": {
+    "r_str": { "text": "r_str", "label": "r_str", "subject": "ded_a", "deduction": { "suspect": "ded_a", "clue": "clue_motive", "routes": [ { "via": "trigger", "id": "t_r1", "room": "lobby", "closedBy": "g1" } ] } },
+    "r_list": { "text": "r_list", "label": "r_list", "subject": "ded_a", "deduction": { "suspect": "ded_a", "clue": "clue_means", "routes": [ { "via": "npc", "id": "witness", "closedBy": ["g1", "g2"] } ] } },
+    "r_two": { "text": "r_two", "label": "r_two", "subject": "ded_a", "deduction": { "suspect": "ded_a", "clue": "clue_item", "routes": [ { "via": "npc", "id": "witness", "closedBy": ["g1", "g2"] }, { "via": "object", "id": "r_obj", "room": "lobby", "closedBy": "g3" } ] } },
+    "r_open": { "text": "r_open", "label": "r_open", "subject": "ded_b", "deduction": { "suspect": "ded_b", "clue": "clue_said", "routes": [ { "via": "trigger", "id": "t_r2", "room": "lobby" } ] } },
+    "r_mixed": { "text": "r_mixed", "label": "r_mixed", "subject": "ded_b", "deduction": { "suspect": "ded_b", "clue": "clue_office", "routes": [ { "via": "trigger", "id": "t_r3", "room": "lobby", "closedBy": "g3" }, { "via": "trigger", "id": "t_r4", "room": "lobby", "closedBy": ["g2", "g4"] } ] } }
+  },
+  "cases": [
+    { "name": "nothing closed", "globals": {}, "outOfReach": [] },
+    { "name": "g1 only: the single-route string cell closes, the two-route cell keeps its object route", "globals": { "g1": true }, "outOfReach": ["r_str", "r_list"] },
+    { "name": "g2 only: the list closes on any one entry", "globals": { "g2": true }, "outOfReach": ["r_list"] },
+    { "name": "g1 and g3: both routes of r_two shut; r_mixed keeps its second route", "globals": { "g1": true, "g3": true }, "outOfReach": ["r_str", "r_list", "r_two"] },
+    { "name": "g3 and g4: r_mixed closes through the list", "globals": { "g3": true, "g4": true }, "outOfReach": ["r_mixed"] },
+    { "name": "a closing global that is false or not boolean true does not close", "globals": { "g1": false, "g2": "true", "g3": 1 }, "outOfReach": [] }
+  ]
+}

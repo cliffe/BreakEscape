@@ -1,0 +1,32 @@
+{
+ "globals": {
+  "episode_core_00_first_play_done": true
+ },
+ "steps": [
+  {
+   "note": "pointer kiosk read"
+  },
+  {
+   "talk": "anjali",
+   "picks": []
+  },
+  {
+   "said": [
+    "training terminal",
+    "stranger could piece together"
+   ],
+   "notSaid": [
+    "Unsettling",
+    "Welcome"
+   ]
+  },
+  {
+   "maxRun": 9
+  },
+  {
+   "expect": {
+    "wrap_heard": false
+   }
+  }
+ ]
+}

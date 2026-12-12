@@ -190,6 +190,10 @@ Everything after that is joining up the cells' money.
     ~ reacted_password_lists = true
     -> on_password_lists_found
 
+// Blind m11: the executive reader refuses the CTO clone; the answer must not depend on the toast.
++ {(irina_badge_obtained or irina_badge_cloned) and not irina_exec_badge_given} [The executive wing reader won't take my badge.]
+    -> exec_reader_help
+
 // PASS 3 P9: relayed copies, on request, only for what isn't picked up yet.
 + {(irina_ko or irina_taken) and not irina_badge_obtained and not irina_badge_cloned and has_keycard} [I need her office badge.]
     -> relay_cto_badge
@@ -372,7 +376,8 @@ Try the other way first.
 }
 // Puzzle chains D2: the print kit's beat, once the player has seen the case.
 {resolve_aim_open and not signing_record_found:
-    His desk has a signing case on a thumb reader. He'll have left that thumb on something he's proud of.
+    His desk has a signing case on a thumb reader.
+    His thumb will be on something he's proud of, on display where visitors walk past. Not the desk.
 }
 {asset_decision_deferred and not found_architects_fund:
     You can't decide about a wallet you haven't found. It's on the custody console.
@@ -547,6 +552,27 @@ That's the vault account, and the recovery keys are in your kit.
 // playtest): a forced phone open took over the screen. Since engine 18237332
 // her items drop beside her; the hub offers copies on request.
 
+=== exec_reader_help ===
+#speaker:agent_0x99
+That reader wants Satoshi's spare badge, not the CTO one.
+{irina_ko or irina_taken:
+    {
+    - found_architects_fund and irina_ko:
+        Volkova had the spare on her. Check where she went down, or ask me for a copy.
+    - found_architects_fund:
+        Volkova had the spare on her, and the police have her now. Ask me for a copy.
+    - else:
+        Volkova had the spare on her. Find the fund first, then you've a reason to chase it.
+    }
+- else:
+    {found_architects_fund:
+        Volkova has it. She's on the trading floor. Ask her.
+    - else:
+        Ops signed it out to Volkova. Find the fund first, then you've a reason to ask her for it.
+    }
+}
+-> relay_done
+
 === relay_wordlist ===
 {not has_text_file:
     I've nothing left to send. It's all in your kit.
@@ -624,8 +650,8 @@ For the file, that's Satoshi's Ghost, the Crypto Anarchists' leader. Not Ghost P
 // THE CALL-IN (Pass 5 A1, m04 extract_offer / extract_go)
 // Text first, choices in a text-free knot (phone reopen rule). extract_go sets
 // start_debrief_cutscene, which opens the debrief (closing_debrief_person's
-// mapping). The call-in task completes on the [Bring me in.] reply, before the
-// ending question, not in extract_go.
+// mapping). One click: [Bring me in. #ending_check] asks the ending question
+// before it is taken, so "Keep going" leaves the call-in task open.
 // ================================================
 
 === extract_call ===
@@ -643,19 +669,16 @@ For the file, that's Satoshi's Ghost, the Crypto Anarchists' leader. Not Ghost P
 
 === extract_choices ===
 // lint: call-knot
-+ [Bring me in.]
++ [Bring me in. #ending_check]
+    // One click: the ending question (if optionals are open) is asked on this choice, so
+    // "Keep going" leaves the call-in task open and nothing is said. Blind m12.
     Round the back. They'll flash the headlights twice.
     #complete_task:call_in_after_sweep
-    -> extract_confirm
+    -> extract_go
 + [Not yet. I'm still looking.]
     Then be quick. They won't wait for you.
     #exit_conversation
     -> DONE
-
-=== extract_confirm ===
-// lint: call-knot
-+ [On my way. #ending_check]
-    -> extract_go
 
 === extract_go ===
 // lint: call-knot

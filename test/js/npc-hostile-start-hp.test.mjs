@@ -1,6 +1,7 @@
 // behavior.hostile.startHP (owner pick lodge_solved_finale): an NPC may start a fight below its maxHP, so its health
 // bar opens part-full. Opt-in; ignored unless a positive number below maxHP; a respawn reset goes back to it.
 // Run with: bin/test-js test/js/npc-hostile-start-hp.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -27,6 +28,8 @@ const hostileSrc = read('systems/npc-hostile.js')
     .split("'../events/combat-events.js'").join(`'${eventsUrl}'`)
     .split("'../utils/global-condition.js'").join(`'${dataUrl(read('utils/global-condition.js'))}'`)
     .split("'./hostile-config.js'").join(`'${dataUrl(read('systems/hostile-config.js'))}'`)
+    .split("'./glancing-hits.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/glancing-hits.js', import.meta.url), 'utf8')).toString('base64')}'`)
+    .split("'./hostile-phases.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/hostile-phases.js', import.meta.url), 'utf8')).toString('base64')}'`)
     .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`)
     .split("'./interaction-walls.js'").join(`'${dataUrl(read('systems/interaction-walls.js'))}'`);
 const mod = await import(dataUrl(hostileSrc));

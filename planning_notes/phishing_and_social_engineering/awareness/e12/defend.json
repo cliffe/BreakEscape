@@ -34,6 +34,7 @@
         "costBoth": "Reporting when you're unsure is never wrong, but a report on a genuine visitor takes facilities' time to check, and one turned away is left stuck at the door.",
         "costReport": "Reporting when you're unsure is never wrong, but a report on a genuine visitor takes facilities' time to check, and the visitor waits.",
         "costBin": "Turning away a genuine visitor without a way to check has a cost: a client or contractor is left stuck at the door.",
+        "trustedLead": "It worked this time, though checking the day's list first is the safer habit.",
         "whyBothHalves": "Both halves matter: stopping the wrong visitor keeps the building safe, and letting in the right ones keeps work moving. The day's list or their host is how you tell."
       },
       "criticalWhat": "letting in a visitor you hadn't checked",
@@ -137,17 +138,17 @@
             { "who": "Client", "text": "Happy to sign in and wait, no rush." },
             { "who": "Today's list", "text": "10:00, client in to see Yasmin Chaudhry. Expected." }
           ],
-          "truth": { "verdictPoints": { "trust": 60 }, "isPhish": false, "deleteLine": "That client was on the day's list to see Yasmin Chaudhry. Turning them away left a real client waiting in the lobby.", "reportReplyByVerdict": {"report": "Thanks, they were on the day's list, so no harm done. A quick check of the list is enough next time."}, "flags": [],
+          "truth": { "verdictPoints": { "trust": 60 }, "isPhish": false, "trustLine": "That client was genuine and on the day's list. Signing them in worked this time; a glance at the list first is the safer habit.", "deleteLine": "That client was on the day's list to see Yasmin Chaudhry. Turning them away left a real client waiting in the lobby.", "reportReplyByVerdict": {"report": "Thanks, they were on the day's list, so no harm done. A quick check of the list is enough next time."}, "flags": [],
             "whyFine": {
               "default": "They're on the day's list for a named meeting and happy to be signed in. Signing them in, or a glance at the list to confirm, is the right call.",
               "not_expected": "They are on today's list, which a quick glance confirms." },
             "falseAlarmCost": "Turn them away and a real client is left in the lobby and the meeting is missed." } },
         { "id": "e12_call_fire_inspector", "kind": "call", "subject": "At the desk",
-          "_note": "Item 3. Impostor: a 'fire-safety inspector' wanting the comms room, not on the list, firm name doesn't match the service contract, asks to let himself in. Ring back then Escalate. Local tells uniform_pretext + not_expected plus shared secrecy_or_bypass.",
-          "callerId": "Visitor in hi-vis, wants the comms room",
+          "_note": "Item 3. Impostor: a 'fire-safety inspector' wanting the studio, not on the list, firm name doesn't match the service contract, asks to let himself in. Ring back then Escalate. Local tells uniform_pretext + not_expected plus shared secrecy_or_bypass.",
+          "callerId": "Visitor in hi-vis, wants the studio",
           "from": { "name": "Visitor with a clipboard", "address": "At the desk" }, "time": "11:20",
           "transcript": [
-            { "who": "Inspector", "text": "Annual check, I just need five minutes in your comms room." },
+            { "who": "Inspector", "text": "Annual check, I just need five minutes in your studio." },
             { "who": "Inspector", "text": "I can let myself in, no need to trouble anyone." },
             { "who": "Today's list", "text": "No fire-safety inspection booked today. Maintenance is contracted to Thornfield Facilities; his paperwork names Redmarsh Fire Safety." }
           ],
@@ -156,9 +157,9 @@
             "perFlagNote": {
               "uniform_pretext": "A hi-vis and a clipboard are easy to get; neither proves he's expected.",
               "not_expected": "No inspection on today's list, and his paperwork names Redmarsh Fire Safety, not Thornfield Facilities who hold the maintenance contract.",
-              "no_escort": "'I can let myself in' means roaming a secure room with nobody alongside him.",
-              "secrecy_or_bypass": "'I can let myself in' asks to skip the escort into a secure room." },
-            "ifTrusted": "He'd be alone in the comms room with the building's network.",
+              "no_escort": "'I can let myself in' means roaming the studio with nobody alongside him.",
+              "secrecy_or_bypass": "'I can let myself in' asks to skip the escort." },
+            "ifTrusted": "He'd be alone in the studio, with the open screens and the building's network.",
             "reportReply": "Thanks, facilities confirmed no inspection was booked and the firm's name was wrong.", "reportReplyByVerdict": {"report": "Thanks, facilities confirmed no inspection was booked and the firm's name was wrong.", "verify": "Thanks for checking: no inspection was booked and the firm's name was wrong, so facilities have been told."} },
           "factorStrings": {
             "uniform_pretext": { "redFlag": "A hi-vis jacket, a clipboard or a job title used in place of being expected." },
@@ -198,7 +199,7 @@
             { "who": "Colleague", "text": "You can check me on the staff list, I don't mind waiting." },
             { "who": "Staff list", "text": "Back from leave today. On the staff list." }
           ],
-          "truth": { "verdictPoints": { "trust": 60 }, "isPhish": false, "deleteLine": "That was a colleague back from leave, and the staff list confirms it. Turning them away left them locked out; checking the list and issuing a day pass was the answer.", "reportReplyByVerdict": {"report": "Thanks, the staff list shows them back from leave today. A day pass would have sorted it."}, "flags": [],
+          "truth": { "verdictPoints": { "trust": 60 }, "isPhish": false, "trustLine": "That colleague was genuine, and the staff list confirms it. Going on trust worked this time; checking the list and issuing a day pass is the safer habit.", "deleteLine": "That was a colleague back from leave, and the staff list confirms it. Turning them away left them locked out; checking the list and issuing a day pass was the answer.", "reportReplyByVerdict": {"report": "Thanks, the staff list shows them back from leave today. A day pass would have sorted it."}, "flags": [],
             "whyFine": {
               "default": "A genuine colleague the desk can confirm. Check the staff list and issue a day pass, don't lend your own badge, and don't leave them stuck.",
               "tailgating": "The safe answer is a temporary pass of their own, so the record stays right." },
@@ -267,7 +268,7 @@
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e12_visitor_tailgater_defend), which has no osint, write or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (the flip strings are never shown). The defendOnly empathy string (strings.defendOnly) stands in for the flip in the defend-only debrief.",
       "brief": "You're on a training day at Merrin & Sallow Architects. You're covering the reception desk, and visitors arrive one at a time: some are expected, some are not, and one or two are trying to talk their way in. Handle each one, and check or report anyone who pushes past a check. Checking first is always safe.",
-      "scopeNote": "What's at stake: a visitor who gets past the desk can walk the studio floor, read open screens and client plans, and reach the comms room that holds the building's network."
+      "scopeNote": "What's at stake: a visitor who gets past the desk can walk the studio floor, read open screens and client plans, and get at the building's network."
     }
   }
 }

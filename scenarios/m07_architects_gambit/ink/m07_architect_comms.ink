@@ -26,6 +26,7 @@ VAR architect_t5_played = false
 VAR architect_t1_played = false
 VAR countdown_expired = false
 VAR grid_saved = false
+VAR abort_at_console = false // Blind playtest M1: the player opened the console after the abort
 VAR architect_contact = false
 VAR architect_signoff_done = false
 VAR cascade_armed = false
@@ -411,9 +412,13 @@ But the grid was never the point.
 #set_global:architect_signoff_done:true
 ~ heard_signoff = true
 {cascade_armed:
-    Narrator: The countdown on the wall stops. Your handset rings anyway.
+    Narrator: The countdown stops. Your handset rings anyway.
 - else:
-    Narrator: The console goes quiet. Your handset rings anyway.
+    Narrator: The sequence goes quiet. Your handset rings anyway.
+}
+
+{not abort_at_console:
+    That was your host, not anyone at the console. I felt it go from here.
 }
 
 {countdown_expired:

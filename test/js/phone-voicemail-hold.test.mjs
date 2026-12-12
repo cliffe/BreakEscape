@@ -3,6 +3,7 @@
 // just before it runs, then runs into the saved story and shows its toast. A held voicemail is saved in
 // the contact's slot so a reload still delivers it. Real NPCManager and ringer (harness), real ink and
 // real PhoneChatConversation (copies, as phone-voicemail-run.test.mjs), a fake open phone-chat.
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

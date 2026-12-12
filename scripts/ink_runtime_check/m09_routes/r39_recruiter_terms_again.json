@@ -1,0 +1,6 @@
+{ "steps": [
+ { "note": "R39 (m09 follow-up, blind leg 2 m8): the Recruiter's offer arrives on a timer, so the answer menu lets the player hear the terms again before choosing. Then the deal is refused as usual." },
+ { "talk": "recruiter", "knot": "call", "picks": ["Go on", "Run the terms past me again", "Run the terms past me again", "No. Keep your name"] },
+ { "said": ["I can't see which tape you pull, only that you pulled one", "[choice] Give me the name. Let the deck go.", "Then I'll tidy my own desk"] },
+ { "maxRun": 9 }
+]}

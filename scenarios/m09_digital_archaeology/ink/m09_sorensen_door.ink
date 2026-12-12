@@ -41,6 +41,18 @@ Narrator: Sorensen looks up from the feed table as the gate swings open.
     Margaret Sorensen: Your first days aren't in your file. Somebody in your outfit is careful with you.
 }
 Margaret Sorensen: You came in by the maintenance code, not my hatch. You're the one the Architect writes about.
+-> placed
+
+// Blind m09 m4: same beat as the hatch (m09_sorensen_hatch.ink); change both together.
+=== placed ===
++ [The Architect writes about me?]
+    Margaret Sorensen: In some detail. I read it before I stamp it.
+    -> after_placed
++ [Then you know who I am.]
+    Margaret Sorensen: I know what's on the page. The rest is paperwork.
+    -> after_placed
+
+=== after_placed ===
 agent_0x99: ...She's got a file on you.
 agent_0x99: One bin is Derek Lawson's file, and it isn't Derek's handwriting on it. It's the only place anyone wrote down why he did what he did.
 {m08_nightshade_tidied:

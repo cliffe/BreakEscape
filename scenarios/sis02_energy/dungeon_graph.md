@@ -8,20 +8,20 @@ Saturday 21 March 2026, 06:30. Albion Energy Storage, on the Trent near Newark: 
 
 | Metric | Value |
 |---|---|
-| Story aims | 10 |
+| Story aims | 11 |
 | Total tasks | 19 (1 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 4 |
 | AND-gate convergences | 1 |
 | Rooms | 3 |
 | Puzzle graph nodes / edges | 37 / 39 |
-| Story graph nodes / edges | 11 / 10 |
+| Story graph nodes / edges | 12 / 12 |
 
 ## Critical Path
 
 6 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-**Understand the Facility State → Battery Hall 1 Walkdown → Check the Historian → Message Marcus Webb and Investigate → Isolate the Attacker → + → Post-Incident Debrief**
+**Understand the Facility State → Battery Hall 1 Walkdown → Check the Historian → Message Marcus Webb and Investigate → Cut the Jump Server Off → + → Post-Incident Debrief**
 
 ## How to Read These Diagrams
 
@@ -187,6 +187,7 @@ flowchart TD
   aim_contact_marcus_investigate{{"Message Marcus Webb and Investigate"}}
   aim_investigate_sis{{"Investigate the SIS"}}
   aim_initiate_esd{{"Shut Down Hall 1 (ESD)"}}
+  aim_cut_jump_server{{"Cut the Jump Server Off"}}
   aim_isolate_network{{"Isolate the Attacker"}}
   aim_nis_notification{{"Send the NIS Notification"}}
   aim_trent_water_notification{{"(Optional) Warn Trent Water"}}
@@ -198,14 +199,16 @@ flowchart TD
   aim_verify_anomaly -.-> aim_contact_marcus_investigate
   aim_contact_marcus_investigate -.-> aim_investigate_sis
   aim_conduct_walkdown -.-> aim_initiate_esd
+  aim_contact_marcus_investigate -.-> aim_cut_jump_server
   aim_contact_marcus_investigate -.-> aim_isolate_network
   aim_contact_marcus_investigate -.-> aim_nis_notification
   aim_initiate_esd --> aim_andgate_post_incident_debrief
+  aim_cut_jump_server --> aim_andgate_post_incident_debrief
   aim_isolate_network --> aim_andgate_post_incident_debrief
   aim_andgate_post_incident_debrief --> aim_post_incident_debrief
 
-  class aim_assess_control_room,aim_conduct_walkdown,aim_verify_anomaly,aim_contact_marcus_investigate,aim_isolate_network,aim_post_incident_debrief,aim_andgate_post_incident_debrief critical
-  class aim_investigate_sis,aim_initiate_esd,aim_nis_notification,aim_trent_water_notification aim
+  class aim_assess_control_room,aim_conduct_walkdown,aim_verify_anomaly,aim_contact_marcus_investigate,aim_cut_jump_server,aim_post_incident_debrief,aim_andgate_post_incident_debrief critical
+  class aim_investigate_sis,aim_initiate_esd,aim_isolate_network,aim_nis_notification,aim_trent_water_notification aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -276,6 +279,7 @@ flowchart TD
   aim_contact_marcus_investigate{{"Message Marcus Webb and Investigate"}}
   aim_investigate_sis{{"Investigate the SIS"}}
   aim_initiate_esd{{"Shut Down Hall 1 (ESD)"}}
+  aim_cut_jump_server{{"Cut the Jump Server Off"}}
   aim_isolate_network{{"Isolate the Attacker"}}
   aim_nis_notification{{"Send the NIS Notification"}}
   aim_trent_water_notification{{"(Optional) Warn Trent Water"}}
@@ -326,9 +330,11 @@ flowchart TD
   aim_verify_anomaly -.-> aim_contact_marcus_investigate
   aim_contact_marcus_investigate -.-> aim_investigate_sis
   aim_conduct_walkdown -.-> aim_initiate_esd
+  aim_contact_marcus_investigate -.-> aim_cut_jump_server
   aim_contact_marcus_investigate -.-> aim_isolate_network
   aim_contact_marcus_investigate -.-> aim_nis_notification
   aim_initiate_esd --> aim_andgate_post_incident_debrief
+  aim_cut_jump_server --> aim_andgate_post_incident_debrief
   aim_isolate_network --> aim_andgate_post_incident_debrief
   aim_andgate_post_incident_debrief --> aim_post_incident_debrief
   door_battery_hall_1 -.-> aim_conduct_walkdown
@@ -344,7 +350,7 @@ flowchart TD
   local_dial_gauge_rack_a2 -.-> aim_conduct_walkdown
   esd_station_inside_battery_hall_1 -.-> aim_initiate_esd
   hmi_eng_02_engineering_workstation -.-> aim_contact_marcus_investigate
-  jump_server_ethernet_cable -.-> aim_isolate_network
+  jump_server_ethernet_cable -.-> aim_cut_jump_server
   sis_configuration_panel -.-> aim_investigate_sis
   it_ot_boundary_rules_document -.-> aim_contact_marcus_investigate
   shared_file_server_access_extract_albion_trent_water -.-> aim_trent_water_notification
@@ -355,8 +361,8 @@ flowchart TD
   class historian_trend_viewer,hmi_eng_02_engineering_workstation vm
   class engineering_workshop_rfid_key,duty_officer_desk,npc_helen_marsh,battery_hall_access_badge,npc_priya_s,npc_marcus_webb,npc_tom_hadley,filing_cabinet_key key
   class action_talk_to_helen,action_talk_to_priya_s,action_call_marcus_initial,action_contact_castletech action
-  class aim_assess_control_room,aim_conduct_walkdown,aim_verify_anomaly,aim_contact_marcus_investigate,aim_isolate_network,aim_post_incident_debrief,aim_andgate_post_incident_debrief critical
-  class aim_investigate_sis,aim_initiate_esd,aim_nis_notification,aim_trent_water_notification aim
+  class aim_assess_control_room,aim_conduct_walkdown,aim_verify_anomaly,aim_contact_marcus_investigate,aim_cut_jump_server,aim_post_incident_debrief,aim_andgate_post_incident_debrief critical
+  class aim_investigate_sis,aim_initiate_esd,aim_isolate_network,aim_nis_notification,aim_trent_water_notification aim
 
   classDef optional stroke-dasharray:5 2
   class export_plc_bms_register_table,deferred_patch_risk_assessment,it_ot_boundary_rules_document,shared_file_server_access_extract_albion_trent_water optional

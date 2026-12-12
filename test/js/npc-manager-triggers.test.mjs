@@ -5,6 +5,7 @@
 // has no "type": "module" package.json, so it and npc-los.js are copied to a temp
 // dir as .mjs and imported from there.
 
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

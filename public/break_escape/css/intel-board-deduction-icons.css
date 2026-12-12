@@ -505,3 +505,7 @@
 .ded-root .ded-hs-struck .ded-hs-cap { color: #1f0606; text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: #9a2e2e; } /* MCI B R2 m5: near-black text on pink, the red strike keeps the state */
 .ded-root .ded-hs-struck .ded-hs-icon { filter: grayscale(1); }
 .ded-root .ded-hs-struck .ded-hs-word { background: #9a2e2e; color: #fffaf0; border-top: 2px solid #9a2e2e; }
+
+/* casebook (mistakes-cost plan 8): the out-of-reach tile. The mood pip, witnesses, leads and reach line are in intel-board-deduction.css (the text view draws them too). */
+.ded-root .ded-icons .ded-cell-out { background-image: url('../assets/icons/deduction/tile-unknown.png') !important; }
+.ded-root .ded-icons .ded-cell-out::after { content: ''; position: absolute; left: 4px; right: 4px; top: calc(50% - 2px); height: 4px; pointer-events: none; background: var(--ded-accent); }

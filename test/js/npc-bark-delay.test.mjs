@@ -2,6 +2,7 @@
 // a delay that is cancelled (NPC re-registered, knocked out, moved, hidden, condition gone)
 // never shows, and one that comes due while the player talks to that NPC waits for the chat. Run with: node test/js/npc-bark-delay.test.mjs
 
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

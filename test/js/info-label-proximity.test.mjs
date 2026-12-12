@@ -4,6 +4,7 @@
 // position every 100 ms. These tests pin that down: it shows the nearest thing in reach,
 // follows the object's current observations, and clears once the player walks away.
 // Run with: node test/js/info-label-proximity.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

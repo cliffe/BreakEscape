@@ -382,5 +382,10 @@ export function createPlayerHUD(scene) {
     if (typeof document !== 'undefined' && !window.__casebookButtonDisabled) m.startCasebookButton(document, window);
   }).catch(e => console.debug('[casebook-button] not started:', e));
 
+  // The clue achievement popup (a deduction case with cluePopup: true). Dynamic, like the casebook button.
+  import('./clue-popup.js').then(m => {
+    if (typeof document !== 'undefined' && !window.__cluePopupDisabled) m.startCluePopup(document, window);
+  }).catch(e => console.debug('[clue-popup] not started:', e));
+
   return hud;
 }

@@ -958,7 +958,7 @@ export class PinMinigame extends MinigameScene {
             const remainingAttempts = this.maxAttempts - this.attemptCount;
             // An authored wrongPinHint on the keypad (opt-in, its own field; lockedHint is not used here) follows the line, on a line of its own (the message row keeps newlines), so a wrong PIN can point at where codes come from
             const lk = this.params?.lockable;
-            const hint = lk?.wrongPinHint || lk?.scenarioData?.wrongPinHint || '';
+            const hint = lk?.wrongPinHint || lk?.scenarioData?.wrongPinHint || lk?.doorProperties?.wrongPinHint || '';
             const message = (Number.isFinite(remainingAttempts)
                 ? `Incorrect PIN. ${remainingAttempts} attempt${remainingAttempts > 1 ? 's' : ''} remaining.`
                 : 'Incorrect PIN. Read the cracker\'s lights and try again.') + (typeof hint === 'string' && hint ? `\n${hint}` : '');

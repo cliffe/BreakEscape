@@ -598,7 +598,7 @@ Agent HaX: I noticed you gave Kevin a security assessment during your cover oper
 }
 
 {audit_correct_answers <= 2:
-    Agent HaX: Your security assessment was... rough. Two or fewer correct answers out of five.
+    Agent HaX: Your security assessment was... rough. I'll be honest, I winced reading it back.
     Agent HaX: Kevin was asking you about obvious vulnerabilities he'd already identified. You dismissed most of them.
     + [I was trying not to alarm him]
         Agent HaX: Understandable. But when an insider is showing you red flags, validate their concerns.

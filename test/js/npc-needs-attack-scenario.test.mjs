@@ -5,6 +5,7 @@
 // passes through the real safeEvaluateCondition (via NPCManager._mappingWouldFire), with a
 // sample payload, without throwing.
 // Run with: node test/js/npc-needs-attack-scenario.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

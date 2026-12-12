@@ -1,0 +1,13 @@
+{
+  "key": "2290bbeaa0935757a645d47deedb6bac",
+  "npc": "priya_s",
+  "text": "Patched or not, I'd put it in its own zone, with one way in and someone watching it.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T13:49:58Z"
+}

@@ -282,6 +282,46 @@ test('X closes the scene, writes nothing and leaves the stage open to restart; s
     assert.equal(failed().length, 0);
 });
 
+test('the kept hour: the scene saves its action ids through onProgress, a reload hands them back, Go again drops them, Continue clears them', () => {
+    const ep = before();
+    setup(ep, { pst_landed: false });
+    open(ep);
+    click('.epr-start');
+    click('.epr-launch');
+    assert.equal(cur().params.hourProgress, null, 'a fresh stage hands the scene nothing');
+    const ids = ['read', 'rule', 'copy', 'reply', 'reset', 'phone'];
+    cur().params.onProgress(ids);
+    assert.deepEqual(stored(ep.id).hourProgress, ids, 'kept in the episode state, ids only');
+    assert.ok(!stored(ep.id).done.includes('play'), 'saving does not advance the stage');
+    assert.equal(window.gameState.globalVariables.pst_landed, false, 'the landed global is left alone');
+    cur().requestClose();
+    reload(ep);
+    assert.equal(epState().stage, 'play');
+    click('.epr-launch');
+    assert.deepEqual(cur().params.hourProgress, ids, 'the reopened scene is handed the kept hour');
+    cur().params.onProgress(null);
+    assert.ok(!('hourProgress' in stored(ep.id)), 'Go again drops it');
+    cur().params.onProgress(ids);
+    click('.epr-pst-land');
+    assert.ok(stored(ep.id).done.includes('play'));
+    assert.ok(!('hourProgress' in stored(ep.id)), 'Continue (the stage completing) clears it');
+    assert.deepEqual(errors, []);
+});
+
+test('hourProgress: cleaned on read (small list of lowercase ids, no repeats), only for an episode with a play stage', () => {
+    const ep = before();
+    const read = (hourProgress, e = ep) => M.readState(e, { v: 1, done: ['brief'], hourProgress });
+    assert.deepEqual(read(['read', 'rule']).hourProgress, ['read', 'rule']);
+    for (const bad of [null, 'read', [], ['read', 'read'], ['Read'], ['<b>'], [1], ['aaaaaaaaaaaaa'], ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']]) {
+        assert.ok(!('hourProgress' in read(bad)), JSON.stringify(bad));
+    }
+    assert.ok(!('hourProgress' in read(['read'], { ...ep, stages: ['brief', 'defend', 'debrief'] })), 'no play stage, no field');
+    const done = M.completeStage(ep, read(['read', 'rule']), 'play', { sent: { kind: 'play' } });
+    assert.ok(!('hourProgress' in done), 'completing play clears it');
+    const kept = M.completeStage(ep, M.readState(ep, { v: 1, done: ['brief'] }), 'brief', { hourProgress: ['read'] });
+    assert.deepEqual(kept.hourProgress, ['read']);
+});
+
 test('the aftermath list shows only when the play landed, and only when the episode carries one', () => {
     for (const landed of [true, false]) {
         const ep = { ...before(), flipAftermath: { heading: 'The account was reset.', items: [{ id: 'fa_sent', kind: 'email', folder: 'sent', from: 'a@fixture.example', to: 'b@fixture.example', subject: 'Reset', time: '15:08' }] } };

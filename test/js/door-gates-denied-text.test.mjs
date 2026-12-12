@@ -2,6 +2,7 @@
 // and for the bump. The default stays the staff-only sentence; the lockedHint still follows
 // whichever line shows; the text goes to gameAlert as a plain string.
 // Run with: node test/js/door-gates-denied-text.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

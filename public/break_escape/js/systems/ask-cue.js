@@ -12,6 +12,8 @@
  * it has no static import of this file.
  */
 
+import { isGone } from '../utils/phaser-alive.js';
+
 /** Default length of the reply window (ms), written into the kit timers by office_kit.py. */
 export const DEFAULT_REPLY_MS = 45000;
 /** How long the marker stays over the colleague (the reply window). */
@@ -168,7 +170,7 @@ export class AskCue {
         for (const [bx, by, bw, bh] of bars) g.fillRect(bx, by, bw, bh);
         g.setDepth((sprite.depth || 0) + 1000);
         const place = () => {
-            if (!sprite.active || sprite.destroyed) { this.clear(npcId); return; }
+            if (!sprite.active || isGone(sprite)) { this.clear(npcId); return; }
             const bob = Math.round(Math.sin(scene.time.now / 180) * 2);
             const tm = scene.textures;
             const rows = headRowsFor(sprite, tm?.getPixelAlpha ? tm.getPixelAlpha.bind(tm) : null);

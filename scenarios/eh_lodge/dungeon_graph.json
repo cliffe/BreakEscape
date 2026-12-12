@@ -105,6 +105,12 @@
       "optional": false
     },
     {
+      "id": "lock_lodge_library_drawer",
+      "label": "Lodge Library Drawer",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "casebook",
       "label": "Casebook",
       "kind": "item",
@@ -329,6 +335,11 @@
       "soft": false
     },
     {
+      "from": "lockpick",
+      "to": "lock_lodge_library_drawer",
+      "soft": false
+    },
+    {
       "from": "lodge_quay",
       "to": "casebook",
       "soft": false
@@ -416,6 +427,11 @@
     {
       "from": "lodge_library",
       "to": "lock_lodge_hargreaves_phone",
+      "soft": false
+    },
+    {
+      "from": "lodge_library",
+      "to": "lock_lodge_library_drawer",
       "soft": false
     },
     {

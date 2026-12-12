@@ -1,0 +1,30 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {
+    "ca12d_desk_started": true
+  },
+  "steps": [
+    {
+      "note": "kiosk started, no verdict yet: Lorna does not repeat 'Start at the kiosk'"
+    },
+    {
+      "talk": "lorna",
+      "knot": "start"
+    },
+    {
+      "said": [
+        "first visitor will be along shortly"
+      ]
+    },
+    {
+      "notSaid": [
+        "Start at the kiosk",
+        "on reception with me",
+        "Carry on, I've got the log"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

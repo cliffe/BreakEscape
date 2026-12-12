@@ -1,4 +1,5 @@
 import { pixelText, setPixelText, placePixelText, pixelTextBox, PIXEL_LINE_BOX } from '../utils/pixel-text.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 /**
  * NPC needs debug overlay: a small panel above each needs NPC with one bar per need
@@ -266,7 +267,7 @@ export class NpcNeedsDebug {
         const shown = [];
         for (const [id, s] of sys.states) {
             const sprite = mgr.getBehavior?.(id)?.sprite;
-            if (!sprite || !sprite.active || sprite.destroyed || !sprite.scene) { this._destroy(id); continue; }
+            if (!sprite || !sprite.active || isGone(sprite)) { this._destroy(id); continue; }
             const fresh = !this.panels.has(id) || this.panels.get(id).sprite !== sprite;
             const p = this._panel(id, sprite);
             if (redraw || fresh) {

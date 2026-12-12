@@ -18,6 +18,8 @@ export async function run(page, bridge, mark, { narrowed = false } = {}) {
   if (narrowed) await narrow(page, '.epr-kiosk-bezel', 560);
   await openKiosk(page, bridge, mark); await sleep(900);
   await page.mouse.move(1500, 1000);
+  // r6: after 'play' the kiosk now offers the step-away panel first; skip it to reach the Defend launch panel.
+  if ((await buttons(page)).some(b => /Skip this part/.test(b))) { await pressButton(page, /Skip this part/); await sleep(1200); await page.mouse.move(1500, 1000); mark('skipped-step-away'); }
   const bt = await buttons(page);
   if (!bt.some(b => /Open the form/.test(b))) throw new Error('Open the form not shown; buttons: ' + JSON.stringify(bt));
   mark('kiosk-open', { b: bt, tabs: await tabs(page) });

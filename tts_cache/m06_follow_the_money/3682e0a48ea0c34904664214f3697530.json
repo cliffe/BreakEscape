@@ -1,0 +1,13 @@
+{
+  "key": "3682e0a48ea0c34904664214f3697530",
+  "npc": "irina_volkova",
+  "text": "Talk to me about the work first. Ask about my research or our procedures, then ask again.",
+  "voice": "Kore",
+  "style": "Brilliant academic cryptographer, mid-thirties, Moscow-educated and ten years in British academia, guarded and precise. Speak with a consistent light Russian accent in fluent English throughout — do not shift to any other accent. Low-to-mid pitch; measured pace. Dry and tightly controlled.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T23:56:14Z"
+}

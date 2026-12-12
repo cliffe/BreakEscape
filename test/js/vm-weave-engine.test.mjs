@@ -7,6 +7,7 @@
 //  R14 a conclude that never reaches the server shows a not-yet-recorded ending
 //  R29 validator: every VM flag a station accepts is load-bearing for the ending
 // Run with: node --test test/js/vm-weave-engine.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';

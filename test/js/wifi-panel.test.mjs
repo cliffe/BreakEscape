@@ -2,6 +2,7 @@
 // lock_screen actions, the inventory "Wi-Fi" entry, and the keyed path through the REAL password
 // minigame with the REAL network-links join: no network view opens for a wifiLinkItem:false access point.
 // Run with: bin/test-js test/js/wifi-panel.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';

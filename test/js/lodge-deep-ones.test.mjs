@@ -2,6 +2,7 @@
 // the backfire figures are down, and every Dagon tier stays asleep (hostile.wakeHoldGlobal = lodge_deep_hold) until each spawned
 // deep one is knocked out. No wrong call: no deep one, no hold, Dagon as before.
 // Run with: bin/test-js test/js/lodge-deep-ones.test.mjs
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,7 +15,7 @@ import { parseHostileConfig } from '../../public/break_escape/js/systems/hostile
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const erbSrc = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
 function render(src) {
-    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8' });
+    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8', env: plainRubyEnv() });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout);
 }

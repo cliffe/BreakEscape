@@ -81,7 +81,7 @@ export const RESUME_GRACE_MAX_MS = 20000;
 const BEAT_VIA = Object.freeze(['lookup', 'carry', 'resumed']);
 // Episode-state keys a beat's pickedKey must not shadow.
 const RESERVED_STATE_KEYS = Object.freeze(['v', 'variant', 'stage', 'done', 'sent', 'defend', 'mistakeChoices', 'drill', 'practice', 'concern',
-    'privacy', 'sandbox', 'assistant', 'defendProgress', 'debriefSeen']);
+    'privacy', 'sandbox', 'assistant', 'defendProgress', 'hourProgress', 'debriefSeen']);
 
 /** The roles a beat may carry: the attacker's side, a practice moment in the room, or a plain scene. */
 export const BEAT_ROLES = Object.freeze(['attack', 'practice', 'scene']);
@@ -463,6 +463,21 @@ export function cleanRecapList(raw) {
  * completes (the 'defend' summary is written). Returns null when empty, so a fresh or finished
  * round carries no such key.
  */
+/**
+ * The play stage's kept hour (ca08): the ids of the actions taken, in order. At most seven short
+ * lowercase ids, no repeats, so the record stays fixed in size. The clock is not stored: the scene
+ * replays the ids through the model, which also rejects any list the rules would not allow.
+ */
+export function cleanHourList(raw) {
+    if (!Array.isArray(raw) || raw.length === 0 || raw.length > 7) return null;
+    const out = [];
+    for (const id of raw) {
+        if (typeof id !== 'string' || !/^[a-z]{2,12}$/.test(id) || out.includes(id)) return null;
+        out.push(id);
+    }
+    return out;
+}
+
 export function cleanAnswerList(raw) {
     if (!Array.isArray(raw)) return null;
     const out = [];
@@ -747,6 +762,9 @@ export function readState(episode, raw) {
     // item 8: an in-progress triage round's per-verdict answers, so a reload resumes it.
     const defendProgress = cleanAnswerList(src.defendProgress);
     if (defendProgress) state.defendProgress = defendProgress;
+    // The play stage's finished hour, kept from the end card until Continue (a reload returns to the card).
+    const hourProgress = stages.includes('play') ? cleanHourList(src.hourProgress) : null;
+    if (hourProgress) state.hourProgress = hourProgress;
     // EC1 (d): a step-away episode's debrief was closed (any route), so the success screen may open.
     if (src.debriefSeen === true && stepAwayOn(episode)) state.debriefSeen = true;
     // r1205 m1: the furthest brief card reached, and whether the last one was seen. Kept so a reopen
@@ -783,6 +801,9 @@ export function completeStage(episode, state, stageId, patch = {}) {
         if (!(stageId === 'defend' && debriefFollows(episode, 'defend') && next.defendProgress)) delete next.defendProgress;
     }
     if ('defendProgress' in patch) { const p = cleanAnswerList(patch.defendProgress); if (p) next.defendProgress = p; else delete next.defendProgress; }
+    if ('hourProgress' in patch) { const h = cleanHourList(patch.hourProgress); if (h) next.hourProgress = h; else delete next.hourProgress; }
+    // Continue ends the play stage: the kept hour has done its job and must not resume again.
+    if (stageId === 'play') delete next.hourProgress;
     if ('drill' in patch) { const drill = cleanDrill(patch.drill); if (drill) next.drill = drill; }
     if ('practice' in patch) { const practice = cleanPractice(patch.practice); if (practice) next.practice = practice; }
     if ('concern' in patch) { const concern = cleanConcern(patch.concern); if (concern) next.concern = concern; }

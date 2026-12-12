@@ -4,6 +4,7 @@
 // fight-mode input). An immovable NPC that walks turns hostile and chases like any ordinary NPC,
 // but takes no knockback. An ordinary NPC is unchanged.
 // Run with: bin/test-js test/js/npc-punch-static-hostile.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

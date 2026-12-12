@@ -10,6 +10,7 @@
 // Real inventory-menu.js and overlay, unlock-system.js, starters, PIN pad, ApiClient.unlock, lock-step.js,
 // pane and mfa-client.js; only the network is stubbed, from the shared answer fixture.
 // Run with: bin/test-js test/js/lock-step-carried.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';

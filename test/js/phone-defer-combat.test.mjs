@@ -3,6 +3,7 @@
 // seconds, then open. The player's own phone is untouched. (m04 blind playtest: the HaX chat
 // opened during a fight and kept the world locked.)
 // Run with: node test/js/phone-defer-combat.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

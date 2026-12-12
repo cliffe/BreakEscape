@@ -7,6 +7,7 @@
 # Re-recorded again (DEDUCTION_T5_WRITE=1, DEDUCTION_W2_WRITE=1), 7 Dec 2026, after Game#mark_referenced_objects! began adding
 # `referenced: true` to room objects named elsewhere in the scenario (card 20b); that key is the only change.
 # Re-recorded (DEDUCTION_T5_WRITE=1), 10 Dec 2026, after combat Step 0 Slice 1 added `combat: {fightDifficulty: "story"}` to m01; m01 opening golden only (3 lines added).
+# m01 rooms golden hand-edited (4 numbers, not re-recorded), 11 Dec 2026, on fix/predeploy-m01: maya_chen position and needsHome (2,4) -> (1.4,3) in maya_office.
 # T5 / §11.9 goldens (P10-S1): what a scenario without `social.deduction` gets from the server, saved
 # before the deduction public view existed, so the change is proved byte-identical for it (§4.10
 # invariant 6). One game per scenario: the bootstrap and the new game's `player_state`, then, with every

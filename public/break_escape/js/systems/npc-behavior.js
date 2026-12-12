@@ -27,6 +27,7 @@ import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { parseHostileConfig } from './hostile-config.js';
 import { hostileMayChase, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN } from './npc-chase-leash.js';
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
+import { isGone } from '../utils/phaser-alive.js';
 
 // How long an NPC's "can I see the player to turn to them" answer is reused (canSeePlayerToFace)
 const FACE_SIGHT_MS = 150;
@@ -347,7 +348,7 @@ export class NPCBehaviorManager {
         let n = 0;
         for (const behavior of this.behaviors.values()) {
             const sprite = behavior?.sprite;
-            if (!sprite?.body || sprite.destroyed) continue;
+            if (!sprite?.body || isGone(sprite)) continue;
             try {
                 sprite.body.setVelocity(0, 0);
                 behavior.isMoving = false;
@@ -504,6 +505,12 @@ export class NPCBehaviorManager {
                 // all_hostiles_ko check. A never-shown initiallyHidden hostile has no record yet,
                 // so its first hide still emits.
                 if (!wasRecordedHidden) window.eventDispatcher?.emit?.('npc_hidden', { npcId, wasHostile: true });
+                // A hidden hostile's update never runs, so a wind-up it had running would land on the player from
+                // nowhere: call it off (this gives its attack token back) and let go of any hold
+                window.npcCombat?.cancelAttack?.(npcId, 'phase');
+                window.npcCombat?.clearHold?.(npcId);
+                const hidingSprite = this.behaviors.get(npcId)?.sprite;
+                if (window.npcAreaAttacks?.isWindingUp?.(npcId)) window.npcAreaAttacks.cancel(npcId, hidingSprite);
             } else if (wasHidden) {
                 hostileSys.announceRestoredHostile?.(npcId, this.behaviors.get(npcId)?.config?.hostile);
             }
@@ -696,7 +703,7 @@ export class NPCBehavior {
         if (restored) {
             // The restore built this state before any config existed: apply the NPC's own
             // combat numbers whatever its state (a KO or calm NPC is never announced)
-            window.npcHostileSystem?.applyRestoredStats?.(npcId, this.config.hostile);
+            window.npcHostileSystem?.applyRestoredStats?.(npcId, this.config.hostile, this);
             // Read the hostile system, not the saved flag: a suspect calmed after the close
             // (deduction stand-down) has live state calm, so no stale hostile flag
             const stillHostile = restored.hostile
@@ -708,7 +715,7 @@ export class NPCBehavior {
                     // (setNPCVisible), not now, or the fight music would start for nobody
                     // (or whose sprite starts hidden, a restored initiallyHidden hostile)
                     if (this.sprite?.visible !== false) {
-                        window.npcHostileSystem.announceRestoredHostile?.(npcId, this.config.hostile);
+                        window.npcHostileSystem.announceRestoredHostile?.(npcId, this.config.hostile, this);
                     } else {
                         // Counted and announced must agree: until the reveal it neither counts
                         // (anyHostilesAlive) nor cues the music (R3 m3)
@@ -785,6 +792,9 @@ export class NPCBehavior {
         merged.facePlayerDistanceSq = merged.facePlayerDistance ** 2;
         merged.personalSpace.distanceSq = merged.personalSpace.distance ** 2;
         merged.hostile.aggroDistanceSq = merged.hostile.aggroDistance ** 2;
+        // The parsed hostile block stays as the untouched base; a block with phases or byDifficulty gets a working copy
+        // installed as config.hostile by the hostile system (hostile-phases.js), so readers of config.hostile see it live
+        merged.hostileBase = merged.hostile;
 
         // Validate multi-room route if provided
         if (merged.patrol.enabled && merged.patrol.multiRoom && merged.patrol.route && merged.patrol.route.length > 0) {
@@ -1066,7 +1076,7 @@ export class NPCBehavior {
     update(time, delta, playerPos) {
         try {
             // Validate sprite
-            if (!this.sprite || !this.sprite.body || this.sprite.destroyed) {
+            if (!this.sprite || !this.sprite.body || isGone(this.sprite)) {
                 console.warn(`⚠️ Invalid sprite for ${this.npcId}, skipping update`);
                 return;
             }
@@ -3197,6 +3207,15 @@ export class NPCBehavior {
         if (window.npcCombat?.isStaggered?.(this.npcId)) {
             if (!this.sprite.knockbackTimer) this.sprite.body.setVelocity(0, 0);
             this.isMoving = false;
+            return true;
+        }
+
+        // A boss phase change holds it still for a beat (no chase, no wind-up), turned to the player
+        if (window.npcCombat?.inPhaseBeat?.(this.npcId)) {
+            if (!this.sprite.knockbackTimer) this.sprite.body.setVelocity(0, 0);
+            this.isMoving = false;
+            const { x: bx, y: by } = this.npcBodyPos();
+            this.direction = this.calculateDirection(playerPos.x - bx, playerPos.y - by);
             return true;
         }
 

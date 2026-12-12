@@ -7,6 +7,8 @@
  * This bridge is the primary interface between NPC dialogue (Ink) and game mechanics.
  */
 
+import { isGone } from '../utils/phaser-alive.js';
+
 /**
  * Every door sprite, in any loaded room, that leads to a room (the bridge's own lookup, also
  * used to write a door's NPC opener onto each of them: S8c).
@@ -927,12 +929,24 @@ export class NPCGameBridge {
 
     // Destroy sprite immediately so the NPC disappears from the world
     const sprite = npc._sprite || npc.sprite ||
-      window.rooms?.[roomId]?.npcSprites?.find(s => s.npcId === npcId);
+      Object.values(window.rooms || {}).map(r => r?.npcSprites?.find?.(s => s.npcId === npcId)).find(Boolean);
     // The fighter's attack record, token and hold go with it: a swing in progress must not keep a token for 2 s (slice 5 R2 m1)
     window.npcCombat?.cancelAttack?.(npcId, 'phase');
     window.npcCombat?.clearHold?.(npcId);
-    if (sprite && !sprite.destroyed) {
+    if (sprite && !isGone(sprite)) {
       sprite.destroy();
+    }
+    // Take the dead sprite out of every room's list, so tap collection, the player's guard and nearestHostile
+    // never see a ghost. Every room, not only npc.roomId: a walker's roomId changes as it crosses rooms, but
+    // its sprite stays in the list of the room it was created in. The npcManager record stays: ink, phone and
+    // history still read it, and a reload drops the NPC through the server's npcs_removed list. Spliced in
+    // place, because other code may hold the array.
+    for (const room of Object.values(window.rooms || {})) {
+      const list = room?.npcSprites;
+      if (!Array.isArray(list)) continue;
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i] === sprite || list[i]?.npcId === npcId) list.splice(i, 1);
+      }
     }
 
     // Persist the removal server-side so the NPC stays gone after reload

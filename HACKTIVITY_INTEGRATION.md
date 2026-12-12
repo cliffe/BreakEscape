@@ -755,9 +755,13 @@ unreleased slot this user may preview, or on no slot at all (a mission the host 
 - Some replies come before the hook is asked, so a refused caller can still tell a real game id
   from a missing one: a game id that does not exist is a 404 on every route, and an oversized
   body on `inventory`, `clone_card` and `npc_frustration` is refused (413) before the game is
-  loaded. The event check (`require_game_in_host_event`, 404 on `show`) and the format refusal
-  (409, a game stored by newer code) come after the hook, so a refused caller gets the refusal.
-  None of these replies say anything about what is in the game.
+  loaded. Under the host's alias route (`/hacktivities/:event_id/play/mission/:id`), a game
+  outside the route's event is a 404 before the hook (`require_game_in_host_event`), so a refused
+  caller can tell which event a game id belongs to (404 for the wrong event, the refusal for the
+  right one). The event is compared by its leading digits as text: `7-break-escape` is event 7,
+  `07` is a 404. The format refusal (409, a game stored by newer code) comes after the hook, so a
+  refused caller gets the refusal. Beyond a game's existence and its event, none of these replies
+  say anything about what is in the game.
 - The character picker opened for a game (`/break_escape/configuration?game_id=`) ignores a
   game the player may not play.
 - `nil` (the default) keeps the engine's own rule alone. A hook that returns `nil` (a bare

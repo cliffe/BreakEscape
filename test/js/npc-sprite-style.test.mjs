@@ -3,6 +3,7 @@
 // revealed, fades), keeps its flicker flash-safe, and lights the room map round the NPC
 // (systems/lighting.js stampNpcGlows) so a dim room doesn't darken the hologram.
 // Run with: node --test test/js/npc-sprite-style.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';

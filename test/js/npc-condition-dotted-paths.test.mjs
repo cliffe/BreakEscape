@@ -4,6 +4,7 @@
 // safeEvaluateCondition is module-private, so it is exercised through
 // NPCManager._mappingWouldFire, which runs a mapping's condition without side effects.
 
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

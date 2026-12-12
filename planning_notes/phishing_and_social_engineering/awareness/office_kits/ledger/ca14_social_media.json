@@ -12,7 +12,9 @@
    {"k": "quiet_off_debrief_seen", "h": "5936eb2d"},
    {"k": "step_away", "h": "da8f44ae"},
    {"k": "object_interacted_sets_ca14_seen", "h": "9f37714f"},
-   {"k": "object_interacted_sets_ca14_seen_2", "h": "50e8e83d"}
+   {"k": "object_interacted_sets_ca14_seen_2", "h": "50e8e83d"},
+   {"k": "defend_done_unlock_debrief_aim", "h": "6efd3f17"},
+   {"k": "state_debrief_complete_go_through_debrief", "h": "496ed666"}
   ],
   "npc:kit_delphine_arvanitis": [
    {"k": "chg_out", "h": "9c7b6927"},

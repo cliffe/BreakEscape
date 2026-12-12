@@ -159,12 +159,6 @@ They'll be a while, so finish up in there. Call me when you want the debrief.
 === support_hub ===
 #speaker:agent_0x99
 
-+ {lockpicking_guide_offered and not lockpicking_guide_hint_given} [Send me the lockpicking field guide]
-    -> request_lockpicking_guide
-+ {field_guide_offered and not field_guide_hint_given} [I'd like that ops manual]
-    -> request_field_guide
-+ {priv_esc_guide_offered and not priv_esc_guide_hint_given} [I need the privilege escalation guide]
-    -> request_priv_esc_guide
 // The debrief waits for the report: the player has to tell SAFETYNET what ENTROPY planned first.
 + {entropy_reveal_read and operation_shatter_reported and (player_aborted_attack or player_launched_attack)} [Operation Shatter resolved, I'm ready for debrief]
     #place_call:closing_debrief
@@ -175,6 +169,13 @@ They'll be a while, so finish up in there. Call me when you want the debrief.
     -> framing_evidence_briefing
 + {derek_office_locked_seen and not derek_office_entered} [Derek's office is locked, how do I get in?]
     -> event_derek_office_locked
+// Guide requests sit below the story options, so a skimming player meets the plot first.
++ {lockpicking_guide_offered and not lockpicking_guide_hint_given} [Send me the lockpicking field guide]
+    -> request_lockpicking_guide
++ {field_guide_offered and not field_guide_hint_given} [I'd like that ops manual]
+    -> request_field_guide
++ {priv_esc_guide_offered and not priv_esc_guide_hint_given} [I need the privilege escalation guide]
+    -> request_priv_esc_guide
 + {has_lockpick and not derek_office_entered and not lockpick_hint_given} [Lockpicking guidance]
     -> lockpick_help
 + {server_room_entered and not ssh_flag_submitted and not ssh_hint_given} [SSH brute force help]

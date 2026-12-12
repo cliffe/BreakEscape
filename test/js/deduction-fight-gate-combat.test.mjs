@@ -44,7 +44,7 @@ function punch(sprites) {
     const fake = {
         getCurrentModeConfig: () => ({ damage: 10 }),
         bodyOverlapsCone: () => reach,
-        stillInReach: PlayerCombat.prototype.stillInReach,
+        stillInReach: PlayerCombat.prototype.stillInReach, classifyHits: PlayerCombat.prototype.classifyHits,
         applyDamage: (id, dmg) => { damaged.push(id); sys.damageNPC(id, dmg); },
         hitboxGraphics: null
     };

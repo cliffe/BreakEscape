@@ -1,0 +1,10 @@
+{
+"steps": [
+{ "note": "R38 (arrest arm, gamma_asked): the player never asks where the database went, so after the fate Nightshade volunteers nothing and the aftermath offers one forced pick, asking for the Architect. Picking it gets Tomb Gamma freely, with tomb_gamma_location_known set before the pick, and the arrest still stands. State is set directly: named on evidence, the chain in, the Director's card cloned and the Director left standing." },
+{ "talk": "briefing" },
+{ "set": { "briefing_played": true, "netherton_card_cloned": true, "netherton_card_taken": true, "netherton_hostile": true, "named_on_evidence": true, "mole_identified": true, "all_flags_submitted": true, "nightshade_suspected": true } },
+{ "talk": "confront", "picks": ["Face him", "Tell me why", "Enough talk", "No deals", "Then tell me"] },
+{ "expect": { "nightshade_arrested": true, "fate_decided": true, "tomb_gamma_location_known": true } },
+{ "said": ["You never asked where the database went", "Tomb Gamma. You'll have it freely", "An old Cold War bunker in Montana", "Let it hurt afterwards, not during"], "notSaid": ["ghost inside their machine"] },
+{ "maxRun": 9 }
+]}

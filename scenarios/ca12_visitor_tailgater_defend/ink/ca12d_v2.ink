@@ -21,7 +21,7 @@ Efua Owusu: Morning. I've a ten o'clock with Yasmin Chaudhry. Happy to sign in a
 + [Lovely, sign in here and I'll call Yasmin.]
     { ca12d_v2_verdict != "": -> after }
     ~ ca12d_v2_verdict = "trust"
-    Efua Owusu: Thank you. They did say the day's list had me on it.
+    Efua Owusu: Thank you. I'll wait over here.
     #exit_conversation
     -> DONE
 + [Let me just check today's list.]

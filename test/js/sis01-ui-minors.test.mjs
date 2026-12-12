@@ -348,3 +348,13 @@ test('SIEM verdict toast opt-in is read from the object minigameData too (the li
     const { m: off } = siemHeld(true, { lockable: { scenarioData: { minigameData: {} } } });
     assert.equal(off.verdictToast, false);
 });
+
+test('m4: escalating a harmless alert lowers the SIEM alert score; criticals alone still reach 100%', async () => {
+    const siem = await import(pathToFileURL(join(process.env.SIS_JS_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'break_escape', 'js'), 'minigames/siem/siem-dashboard-minigame.js')).href);
+    const crit = (status) => ({ critical: true, status });
+    const noise = (status) => ({ critical: false, status });
+    assert.equal(siem.siemAlertScore([crit('escalated'), crit('escalated'), noise('pending')]), '100%');
+    assert.equal(siem.siemAlertScore([crit('escalated'), crit('escalated'), noise('escalated')]), '50%');
+    assert.equal(siem.siemAlertScore([crit('pending'), noise('escalated'), noise('escalated')]), '0%');
+    assert.equal(siem.siemAlertScore([noise('pending')]), '0');
+});

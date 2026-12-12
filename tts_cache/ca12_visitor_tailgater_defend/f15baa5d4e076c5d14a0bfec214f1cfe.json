@@ -1,0 +1,13 @@
+{
+  "key": "f15baa5d4e076c5d14a0bfec214f1cfe",
+  "npc": "ca12d_v2",
+  "text": "Printer's warm again.",
+  "voice": "Vindemiatrix",
+  "style": "A visitor in her 40s, British Ghanaian, warm and unhurried, arriving for a ten o'clock meeting. Speak with a consistent London accent with a light Ghanaian inflection throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T00:55:02Z"
+}

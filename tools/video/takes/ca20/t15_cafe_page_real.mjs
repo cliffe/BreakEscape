@@ -10,6 +10,6 @@ export async function run(page, bridge, mark, { narrowed = false } = {}) {
   await openWifiList(page, bridge, mark);
   await sleep(1200);
   await openPortal(page, 'cafe_guest_ap', mark);
-  await holdCard(page, mark, { narrowed, must: [/Accept the terms to get online\.$/, /^Accept and connect$/], mustNot: [/Work email/i, /^Password$/, /Sign in/i] });
+  await holdCard(page, mark, { narrowed, must: [/Accept the terms to get online\.$/, /^Accept and connect$/], mustNot: [/Work email/i, /^(Work )?password$/i, /Sign in/i] });
 }
 export default (page, bridge, mark) => run(page, bridge, mark, { narrowed: false });

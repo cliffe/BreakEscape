@@ -80,6 +80,7 @@
   },
 
   "osint": {
+    "pinHints": true,
     "profile": "awareness",
     "sites": [
       { "id": "quayholt_site", "name": "Quayholt Insurance", "url": "quayholt.example", "type": "company-site",

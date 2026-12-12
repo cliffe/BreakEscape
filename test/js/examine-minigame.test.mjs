@@ -2,6 +2,7 @@
 // examine view (sprite at 2x, name, observations, text); everything with an
 // action keeps it (systems/examine.js, interactions.js).
 // Run with: node --test test/js/examine-minigame.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -501,4 +502,25 @@ test('routing: a click that starts a scripted call raises no examine view in fro
 
     delete window.eventDispatcher;
     window.npcManager = { getNPC: () => ({}) };
+});
+
+// MCI slice J (item e, M1): the server sends routeHeld: true (never routeFacts); the examine line switches on that flag
+// or on the in-memory id set a claim answer fills. A tray copy never switches.
+test('examineTextFor: a routeHeld object reads the held line; an unflagged one, a tray copy and one with variants keep theirs', () => {
+    const data = { type: 'notes', id: 'route_obj', name: 'Bag', takeable: false, observations: 'A bag. It may show what someone carries.', text: 'Contents.' };
+    try {
+        assert.equal(examineTextFor(roomSprite(data)).observations, data.observations, 'not held');
+        const held = examineTextFor(roomSprite({ ...data, routeHeld: true }));
+        assert.equal(held.observations, "Nothing here you don't already have.");
+        assert.equal(held.text, 'Contents.', 'text is untouched');
+        assert.equal(examineTextFor(invImg({ ...data, routeHeld: true }), { inHand: true }).observations, data.observations, 'tray copy keeps its own text');
+        // a claim answer's ids, held in memory only
+        window.routeHeldIds = new Set(['route_obj']);
+        assert.equal(examineTextFor(roomSprite(data)).observations, "Nothing here you don't already have.", 'id set switches it');
+        assert.equal(examineTextFor(invImg(data), { inHand: true }).observations, data.observations, 'tray copy ignores the id set');
+        const withVariants = { ...data, routeHeld: true, observationVariants: [{ value: 'Variant wins.' }] };
+        assert.equal(examineTextFor(roomSprite(withVariants)).observations, 'Variant wins.', 'authored variants beat the held line');
+        window.deductionStrings = { routeHeld: 'Already have it all.' };
+        assert.equal(examineTextFor(roomSprite({ ...data, routeHeld: true })).observations, 'Already have it all.', 'overridable key');
+    } finally { delete window.routeHeldIds; delete window.deductionStrings; reset(); }
 });

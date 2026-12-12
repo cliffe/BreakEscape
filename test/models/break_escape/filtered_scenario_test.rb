@@ -114,6 +114,22 @@ module BreakEscape
       assert_not filtered["rooms"]["start"].key?("lockedHint")
     end
 
+    test 'filtered_scenario_for_bootstrap keeps a room wrongPinHint' do
+      # wrongPinHint is a PIN door's line after a wrong PIN (never the code); a door pad that
+      # opens before its room loads reads it from the bootstrap room data (m10 blind R1 m1).
+      mission = break_escape_missions(:ceo_exfil)
+      player = break_escape_demo_users(:test_user)
+      data = @scenario_data.deep_dup
+      data["rooms"]["next_room"]["wrongPinHint"] = "Not the code. Read the face plate again."
+
+      game = Game.new(mission: mission, player: player, scenario_data: data)
+      game.save(validate: false)
+
+      filtered = game.filtered_scenario_for_bootstrap
+      assert_equal "Not the code. Read the face plate again.", filtered["rooms"]["next_room"]["wrongPinHint"]
+      assert_not filtered["rooms"]["start"].key?("wrongPinHint")
+    end
+
     test 'filtered_scenario_for_bootstrap removes objects and npcs' do
       mission = break_escape_missions(:ceo_exfil)
       player = break_escape_demo_users(:test_user)

@@ -4,6 +4,7 @@
 // on the shared harness.
 // Copy list (shared with phone-ring-harness.mjs): npc-manager.js (npc-los.js, phone-chat-speaker.js),
 // phone-ringer-dom.js (phone-ringer.js, phone-ring-config.js).
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld } from './phone-ring-harness.mjs';

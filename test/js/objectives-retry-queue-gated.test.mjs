@@ -16,6 +16,7 @@
 //  - the queue is client-only (state-sync.js never reads it).
 //
 // Run with: node test/js/objectives-retry-queue-gated.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

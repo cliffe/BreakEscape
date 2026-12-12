@@ -1,0 +1,13 @@
+{
+  "key": "c8a731f06c3502802934f39146477074",
+  "npc": "agnieszka_duda",
+  "text": "Depot's heaving today.",
+  "voice": "Callirrhoe",
+  "style": "A customer waiting in the queue, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T00:56:22Z"
+}

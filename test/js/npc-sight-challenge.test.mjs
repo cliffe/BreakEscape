@@ -1,6 +1,7 @@
 // Opt-in los.challengeOnSight: a guard who reacts when the player walks into his
 // line of sight (npc-sight-challenge.js), on top of the lockpick catch.
 // Run with: node --test test/js/npc-sight-challenge.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

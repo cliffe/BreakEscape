@@ -6,6 +6,7 @@
 // The browser modules are copied to a temp dir as .mjs, as in
 // phone-reopen-and-persistence.test.mjs.
 
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

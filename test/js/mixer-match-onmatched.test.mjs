@@ -12,7 +12,7 @@ const writes = [];
 globalThis.__w = writes;
 // Load the board with stubbed imports (no DOM, no Phaser).
 let board = src('minigames/blockchain-explorer/mixer-match-board.js')
-    .replace(/import \{ writeGlobal, readGlobal \}[^\n]*\n/, 'const writeGlobal = (n, v) => globalThis.__w.push([n, v]); const readGlobal = (n) => !!globalThis.__traced && n === globalThis.__traced;\n')
+    .replace(/import \{ writeGlobal, readGlobal \}[^\n]*\n/, 'const writeGlobal = (n, v) => globalThis.__w.push([n, v]); const readGlobal = (n) => (!!globalThis.__traced && n === globalThis.__traced) || (globalThis.__on || []).includes(n);\n')
     .replace(/import \{ escapeHtml as esc \}[^\n]*\n/, 'const esc = String;\n')
     .replace(/import \{[^}]*\} from '\.\/mixer-match-model\.js';/, "import * as MM from '__MODEL__';\nconst { evaluateLink, expectedPayout, formatHold, payoutPercent, holdMinutes, requiredDeposits, reusedSlot, candidatesFor, checkCase, problemText, parseTime } = MM;");
 const modelUrl = 'data:text/javascript;base64,' + Buffer.from(src('minigames/blockchain-explorer/mixer-match-model.js')).toString('base64');
@@ -112,4 +112,27 @@ test('n1 minor 2: skipFinalTrace, split slots, no completionText: neutral line, 
     const html = k.renderMiddle();
     assert.doesNotMatch(html, /null/);
     assert.match(html, /Trace complete\./);
+});
+
+test('reload before the slot is named: links come back from the onMatched globals, with no new writes', () => {
+    globalThis.__on = ['matched_a', 'matched_b'];
+    const b = make({ onTraced: 'traced', onMatched: { a: 'matched_a', b: 'matched_b' } });
+    b.init();
+    globalThis.__on = [];
+    assert.equal(b.matches.a.id, 'a_ok');
+    assert.equal(b.matches.b.id, 'b_ok');
+    assert.equal(b.traced, false);
+    assert.deepEqual(writes, []);
+    b.nameSlot('4471');
+    assert.deepEqual(writes, [['traced', true]]);
+});
+
+test('reload with only one link made restores just that one and selects the next', () => {
+    globalThis.__on = ['matched_b'];
+    const b = make({ onTraced: 'traced', onMatched: { a: 'matched_a', b: 'matched_b' } });
+    b.init();
+    globalThis.__on = [];
+    assert.equal(b.matches.a, undefined);
+    assert.equal(b.matches.b.id, 'b_ok');
+    assert.equal(b.selected, 'a');
 });

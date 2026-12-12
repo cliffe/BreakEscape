@@ -3,6 +3,7 @@
 // behind a wall; roomIdAtFeet agrees with core/rooms.js updatePlayerRoom; an NPC
 // that falls in a room other than its home drops its items in the room it fell in.
 // Run with: node --test test/js/combat-room-rule.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -90,7 +91,7 @@ function punch({ playerAt, npcAt, wallsBetween = false, chairAt = null }) {
     const fake = {
         getCurrentModeConfig: () => ({ damage: 10 }),
         bodyOverlapsCone: () => true,
-        nearBody: PlayerCombat.prototype.nearBody,
+        nearBody: PlayerCombat.prototype.nearBody, classifyHits: PlayerCombat.prototype.classifyHits,
         applyDamage: (id) => hit.push(id),
         kickChair: (c) => kicked.push(c.name),
         hitboxGraphics: null
@@ -206,7 +207,7 @@ test('the player punches an NPC through an open doorway, not through the wall; d
         rooms.south.npcSprites = [sprite]; rooms.north.npcSprites = [];
         window.chairs = [];
         const hit = [];
-        const fake = { getCurrentModeConfig: () => ({ damage: 10 }), bodyOverlapsCone: () => true, nearBody: () => false,
+        const fake = { getCurrentModeConfig: () => ({ damage: 10 }), bodyOverlapsCone: () => true, nearBody: () => false, classifyHits: PlayerCombat.prototype.classifyHits,
             applyDamage: (id) => hit.push(id), hitboxGraphics: null };
         quiet(() => PlayerCombat.prototype.checkForHits.call(fake));
         return hit;
@@ -233,7 +234,7 @@ test('a clicked chair is aimed at and kicked even outside the cone (m6)', () => 
     const chair = { isSwivelChair: true, name: 'chair', x: 100, y: 330, displayWidth: 16, displayHeight: 40, body: bodyAt(100, 350, 16, 16) };
     window.chairs = [chair];
     const kicked = [];
-    const fake = { getCurrentModeConfig: () => ({ damage: 10 }), nearBody: PlayerCombat.prototype.nearBody,
+    const fake = { getCurrentModeConfig: () => ({ damage: 10 }), nearBody: PlayerCombat.prototype.nearBody, classifyHits: PlayerCombat.prototype.classifyHits,
         bodyOverlapsCone: () => false, kickChair: (c) => kicked.push(c.name), hitboxGraphics: null };
     quiet(() => PlayerCombat.prototype.checkForHits.call(fake));
     assert.deepEqual(kicked, [], 'outside the cone: not kicked');

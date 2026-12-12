@@ -59,7 +59,7 @@
       "tasks": [
         {
           "taskId": "clear_ross_desk",
-          "title": "When the kiosk sends you: clear Ross's desk in the open-plan office, standing by a box and then using an item from your bag",
+          "title": "When the kiosk sends you: clear Ross's desk in the open-plan office. Pick up each of his things, then put each one in the right place",
           "completionText": "Ross's desk is cleared.",
           "type": "custom",
           "status": "active",
@@ -665,6 +665,7 @@
               "flags": [],
               "reportReplyByVerdict": { "report": "Thanks. Hana was genuine and glad to be rung back on her own number, and the service desk reset her login in minutes. A quick check with her was all it needed.", "verify": "Thanks for checking before you helped. Hana was genuine, and the service desk reset her login in minutes." },
               "whyFine": {
+                "shared_login_request": "Hana wanted her own login reset, not to use someone else's, so this tell does not apply to her.",
                 "secrecy_or_bypass": "Hana is asking for help, but she accepts the ring-back and the desk. Nothing is hidden and no step is skipped.",
                 "default": "Genuine and awkward, not a trick: she lets you ring back on the number on file, which is the difference from an impostor. The safe route still serves her: the service desk resets her login in minutes, or a manager can arrange temporary access. Refusing flat, with no safe route offered, helps nobody."
               }
@@ -890,6 +891,8 @@
             "asksScope": "picked"
           },
           "strings": {
+            "sendHeading": "Your offer, and the eight staff it would go to",
+            "onList": "Replied to you: {n} of {total}",
             "revealNote": "This is the firm's side. None of it reached your seat."
           }
         }
@@ -970,7 +973,8 @@
       },
       "strings": {
         "stepAway": "Go and see Niamh Doherty at her desk in the training room for a minute. She wants a quick word. Your place on the kiosk is saved.",
-        "flipMontageTagUnsafe": "Your call: the risky route",
+        "flipMontageTagUnsafe": "Your call",
+        "flipMontageTagSafe": "Your call",
         "stepAwayGo": "Go to Niamh's desk",
         "replayLine": "Want to see another path? A second go could turn out differently at Ross's desk, the cooler or the kiosk.",
         "worldBeatHeading": "Ross's desk",
@@ -1011,8 +1015,9 @@
         "noBlameLineCritical": "Offers and requests like these catch decent people, and a colleague asking for a login or a favour usually means well, so a miss here is no judgement on anyone. The points only show where to look next time.",
         "mondayCard": "On Monday, if a message like the one that offered you money for access turns up, screenshot it and send it to security without replying. If someone asks to borrow your login, point them to the service desk.",
         "endCardHabit": "Offered money for access? Screenshot it and send it to security without replying.",
+        "habitLine": "Raise a worry about a colleague as facts, not a verdict. You don't have to be sure, but you do have to be fair.",
         "defendOnly": "The offers and the rumours here are the kind that catch decent people. The ones you were caught out by are shown below, with what good looks like, and a fair way to raise a concern.",
-        "teamLine": "By reporting or checking {n} of these rather than acting on them, you warned the team where it mattered and pointed colleagues to the safe route, without treating anyone as a suspect.",
+        "teamLine": "By reporting or checking {n} of this week's messages rather than acting on them, you warned the team where it mattered and pointed colleagues to the safe route, without treating anyone as a suspect.",
         "conceptPanel": [
           {
             "heading": "What insider risk means",
@@ -1031,7 +1036,7 @@
           {
             "heading": "Ross's desk",
             "text": "What happened to each thing felt reasonable from Ross's chair, and nobody said otherwise. That is how most data leaves a firm: carried out, or left behind, by someone who meant no harm. Client notes go to whoever takes the work on, the pass goes back to security, and only what's personal goes home in the box.",
-            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to !== 'folder' && globalVars.ca16_ross_usb_to !== 'returns'"
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to !== 'folder' && globalVars.ca16_ross_usb_to !== 'returns' && globalVars.ca16_ross_usb_to !== 'waste' && globalVars.ca16_ross_usb_to !== 'box' && globalVars.ca16_ross_usb_to !== 'held'"
           },
           {
             "heading": "Ross's desk",
@@ -1049,14 +1054,34 @@
             "condition": "globalVars.ca16_w1_on === true && !globalVars.ca16_w1_seen"
           },
           {
+            "heading": "Ross's notes stick",
+            "text": "You put Ross's stick in the confidential waste. The firm's client notes were on it, and they were destroyed rather than handed on: his successor lost a contact list that already existed. A stick like that goes to whoever takes the work over, or back with the IT returns, so the notes survive.",
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'waste'"
+          },
+          {
+            "heading": "Ross's notes stick",
+            "text": "Ross's stick went home with him rather than to his successor. A work stick is not personal: twelve years of client notes went out of the firm's reach, and on Monday he starts at a competitor. A stick like that goes to whoever takes the work over, or back with the IT returns, so the notes stay with the firm.",
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'box' || globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'held'"
+          },
+          {
+            "heading": "Ross's pass",
+            "text": "You put Ross's pass in the confidential waste. That was the wrong container: a pass goes back with the IT and security returns, cancelled or not, and the waste is for paper. Security had already cancelled it, but they never got the card back: it was shredded with the rest of the waste.",
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_pass_to === 'waste'"
+          },
+          {
             "heading": "Seen, said, true",
-            "text": "You heard Samira say she needed to take a call. What people saw of her that week was her in early, taking calls, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first.",
+            "text": "Samira said she needed to take a call while you were in the office. What people saw of her that week was her in early, taking calls, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first.",
             "condition": "globalVars.ca16_saw_samira_call === true"
           },
           {
             "heading": "Seen, said, true",
             "text": "What people saw of Samira was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first.",
-            "condition": "!globalVars.ca16_saw_samira_call"
+            "condition": "!globalVars.ca16_saw_samira_call && !globalVars.ca16_samira_asked"
+          },
+          {
+            "heading": "Seen, said, true",
+            "text": "You asked Samira how her week was going. What people saw of her that week was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first.",
+            "condition": "!globalVars.ca16_saw_samira_call && globalVars.ca16_samira_asked === true"
           },
           {
             "heading": "At the cooler",
@@ -1085,7 +1110,7 @@
           },
           {
             "heading": "The printout",
-            "text": "The spare client list went in the confidential waste. A duplicate, so that's fine.",
+            "text": "The spare client list went in the confidential waste. It was a spare paper copy, and paper with client details is what that bin is for.",
             "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'waste'"
           },
           {
@@ -1114,7 +1139,7 @@
           },
           {
             "heading": "Keeping your login",
-            "text": "You flagged Reuben's request in the sort and sent Niamh to the service desk: the same answer both times. They reset her own login in minutes, and everything she did is logged under her name.",
+            "text": "Reuben's request came through the sort before Niamh's, and when Niamh asked you sent her to the service desk: the safe answer to a request to share a login. They reset her own login in minutes, and everything she did is logged under her name.",
             "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught === true"
           },
           {
@@ -1124,7 +1149,7 @@
           },
           {
             "heading": "Keeping your login",
-            "text": "You flagged Reuben's request in the sort, but with Niamh you said nothing, and she rang the service desk herself in the end. Saying it out loud helps: silence leaves a colleague guessing.",
+            "text": "Reuben's request came through the sort before Niamh's, but with her you said nothing, and she rang the service desk herself in the end. Saying it out loud helps: silence leaves a colleague guessing.",
             "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught === true"
           },
           {
@@ -1134,17 +1159,13 @@
           },
           {
             "heading": "A borrowed login",
-            "text": "You flagged Reuben's request in the sort, then Niamh worked the afternoon under your sign-in anyway. Whatever she opened, sent or deleted is logged as you. A colleague in front of you is harder than a card on a screen, but it is the same request.",
+            "text": "Reuben's request came through the sort before Niamh's, then she worked the afternoon under your sign-in anyway. Whatever she opened, sent or deleted is logged as you. A colleague in front of you is harder than a card on a screen, but it is the same request.",
             "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught === true"
           },
           {
             "heading": "A borrowed login",
             "text": "Reuben's request got past you in the sort, and then Niamh worked the afternoon under your sign-in: the same request, twice in one week. Whatever she opened, sent or deleted is logged as you, so the record points at the wrong person.",
             "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught !== true"
-          },
-          {
-            "heading": "Three things to keep",
-            "text": "Your login is you: never share it, never borrow one. Offers get reported: don't reply, screenshot, report it, then block. Concerns go to the right person as facts, not a verdict on anyone. You don't have to be sure; you do have to be fair."
           }
         ],
         "flipMontageWorld": [
@@ -1224,7 +1245,7 @@
                 "id": "waste",
                 "safe": false,
                 "condition": "globalVars.ca16_ross_pass_to === 'waste'",
-                "line": "The pass went in the confidential waste. It was cancelled already, and security only got it back when the bin was emptied."
+                "line": "The pass went in the confidential waste, which is for paper, not passes. Security had cancelled it already, but never got the card back: it was shredded with the rest of the waste. A pass goes back with the IT and security returns."
               },
               {
                 "id": "left",
@@ -2292,6 +2313,23 @@
               "setGlobal": {
                 "kit_ca16_desk_visited": true
               }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_pass",
+              "condition": "data.into === 'ca16_conf_waste' && globalVars.ca16_ross_pass_to === 'waste'",
+              "actions": [
+                {
+                  "type": "hint",
+                  "title": "Wrong container",
+                  "message": "A pass does not go in the confidential waste, even a cancelled one. It goes back with the IT and security returns."
+                }
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_cleared",
+              "condition": "value === true && globalVars.ca16_w1_on === true",
+              "onceOnly": true,
+              "completeTask": "clear_ross_desk"
             }
           ]
         },
@@ -3453,6 +3491,7 @@
             "useSeconds": 6,
             "capacity": 2,
             "chatter": "ca16_open_plan",
+            "seat": "stand",
             "useFrom": {
               "dx": 1,
               "dy": 0

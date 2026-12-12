@@ -1,0 +1,13 @@
+{
+  "key": "4cb94dcd0615e86b690adbd3838a91b9",
+  "npc": "dr_halloran",
+  "text": "Owen's staff badge opens it. He won't lend it, and neither will I.",
+  "voice": "Erinome",
+  "style": "Cryptography research lead in her mid-forties. Speak with a consistent educated Irish (Dublin) accent throughout — do not shift to any other accent. Clear, mid-range pitch; measured, precise pace. Sharp, protective of her team and impatient with sloppy reasoning.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:33:58Z"
+}

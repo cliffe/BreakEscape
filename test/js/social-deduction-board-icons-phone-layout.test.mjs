@@ -137,3 +137,27 @@ test('bulb and count tip: the bulb box holds the icon; the tip icon is 2x on des
 });
 
 test.after(async () => { if (browser) await browser.close(); });
+
+// Slice I R1 (M4): at 390 x 844 the scroll chevron sat over the footer's "Out of reach" line. The cue is absolute at the
+// panel's bottom edge; the footer keeps clear of it on the right, and the witnesses strip and Leads list wrap inside the panel.
+const casebookPage = `<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>${css}</style></head>
+<body style="margin:0"><div class="ded-root" style="position:relative;height:844px"><div class="ded-body" style="height:844px;overflow:auto"><div class="ded-icons ded-narrow" style="min-height:844px;display:flex;flex-direction:column">
+<section class="ded-witnesses"><h4>Witnesses</h4><ul class="ded-witnesses-list"><li class="ded-witness"><span>Gwen Pritchard</span><span>Cold</span></li><li class="ded-witness"><span>Kwame Okafor-Delaney</span><span>Refuses</span></li></ul></section>
+<section class="ded-leads"><h4>Leads</h4><ul class="ded-leads-list"><li class="ded-lead"><span class="ded-lead-tag">Lead</span><span class="ded-lead-text">Prof. Quayle is enrolled on the vestry reader, and the reader keeps a log of everyone it lets in.</span></li></ul></section>
+<footer class="ded-foot" style="margin-top:auto"><p class="ded-footer-line ded-reach-line" style="margin:0 0 8px">Out of reach: 3. A clue you cannot get now cannot be found.</p></footer>
+</div></div><div class="ded-more-cue" style="position:absolute"></div></div></body></html>`;
+
+test('phone width: the witnesses strip and Leads wrap inside the panel and the chevron does not cover the reach line', { skip }, async () => {
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await p.setContent(casebookPage);
+    const r = await p.evaluate(() => {
+      const rect = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+      return { w: rect('.ded-witnesses'), l: rect('.ded-leads'), f: rect('.ded-reach-line'), cue: rect('.ded-more-cue'), sw: document.documentElement.scrollWidth };
+    });
+    assert.ok(r.sw <= 390, `scrollWidth ${r.sw}`);
+    assert.ok(r.w.r <= 390 && r.l.r <= 390, 'the strip and the leads stay inside the viewport');
+    const overlap = !(r.cue.r <= r.f.l || r.cue.l >= r.f.r || r.cue.b <= r.f.t || r.cue.t >= r.f.b);
+    assert.ok(!overlap, `the cue (${r.cue.l}-${r.cue.r}) covers the reach line (${r.f.l}-${r.f.r})`);
+  } finally { await p.close(); }
+});

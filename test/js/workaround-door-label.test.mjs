@@ -5,6 +5,7 @@
 //  n5: the proximity label (ui/info-label.js) hands the object's scenarioData.id, not the
 //      sprite's own id or name, to postitMarks.label, and shows what it returns.
 // Run with: node test/js/workaround-door-label.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

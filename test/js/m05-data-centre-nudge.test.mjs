@@ -2,6 +2,7 @@
 // looking empty, so HaX sends one in-character text. Fires once while torres_identified is
 // not true, never after, and does not touch the mapping that reveals Torres.
 // Run with: node --test test/js/m05-data-centre-nudge.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

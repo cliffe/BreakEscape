@@ -1,0 +1,13 @@
+{
+  "key": "1149f50638e8c8517a8135733dd57a8e",
+  "npc": "kit_julian_sallow",
+  "text": "Someone was wandering the studio earlier, with our screens and our network in reach.",
+  "voice": "Rasalgethi",
+  "style": "Merrin & Sallow's co-founding partner, in his mid 60s, calm, measured and a little wry; sits on planning panels. Speak with a consistent southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:55:28Z"
+}

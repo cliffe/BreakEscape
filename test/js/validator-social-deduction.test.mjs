@@ -78,6 +78,7 @@ function expectOnly(issues, n, substr, cofires = [], others = []) {
   assert.deepEqual(stray, [], `unexpected issues for DL${n}`);
 }
 
+const dl8Guilty = (issues) => issues.filter((x) => rule(x) === 8 && x.includes('guilty'));
 const B = () => load('good');
 const ded = (j) => j.social.deduction;
 const mut = (f, base = B) => { const j = base(); f(j); return j; };
@@ -1313,6 +1314,56 @@ test('DL7: a list closedBy closes on either global; each listed global needs its
   assert.deepEqual(r[2].filter((s) => rule(s) === 7), [], 'a string closedBy still works');
 });
 
+test('DL7: an npc route with a list closedBy needs each listed global tested in the ink', { skip }, () => {
+  const line = 'Tomás Rivera: Okoro keeps her own phone on the staff network. #grant_fact:b_okoro_device';
+  const closer = (...globals) => appendInk('ded_b_tomas', { after: line, add: globals.map((g) => `\n{ not ${g}:\n    Tomás Rivera: Go on.\n}`).join('') });
+  const listed = (j) => {
+    j.globalVariables.b_okoro_cold = false;
+    j.globalVariables.b_okoro_x = false;
+    j.social.intelFacts.b_okoro_device.deduction.routes.find((r) => r.via === 'npc').closedBy = ['b_okoro_cold', 'b_okoro_x'];
+  };
+  const r = lintAll([
+    { json: mut(listed), inkEdit: closer('b_okoro_cold', 'b_okoro_x') },
+    { json: mut(listed), inkEdit: closer('b_okoro_cold') },
+    { json: mut(listed) },
+  ]);
+  assert.deepEqual(r[0].filter((s) => rule(s) === 7), [], r[0].join('\n'));
+  const dl7 = (i) => r[i].filter((s) => rule(s) === 7);
+  assert.equal(dl7(1).length, 1, r[1].join('\n'));
+  assert.ok(dl7(1)[0].includes("route npc 'ded_b_tomas' of fact 'b_okoro_device' is closedBy 'b_okoro_x' but its ink tests it in no condition"), dl7(1)[0]);
+  assert.equal(dl7(2).length, 2, 'neither global is tested: one error each');
+});
+
+test('reach_room: a route with a list closedBy is closed when any listed global is a fade or set after a wrong call', { skip }, () => {
+  const j = mut((x) => {
+    x.timers = [{ id: 'b_t_wipe', delayMs: 60000, actions: [{ type: 'deduction_tamper', facts: ['b_okoro_access'] }] }];
+    x.globalVariables.deduction_faded_b_okoro_access = false;
+    x.globalVariables.b_okoro_cold = false;
+  });
+  const out = rubyEval(`
+    j = JSON.parse(${JSON.stringify(JSON.stringify(j))})
+    ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(root)}, social: j['social'], imports: [], scenario_dir: nil)
+    d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+    route = ->(cb) { { 'via' => 'trigger', 'id' => 't_b_device_list', 'closedBy' => cb } }
+    w = { set: Set['b_okoro_cold'], removed: [], gone: [], accused: nil }
+    wnone = { set: Set.new, removed: [], gone: [], accused: nil }
+    reach = ->(cb, wr) { ValidateSocial::Deduction.reach_room(d, 'b_okoro_device', route.(cb), wr, nil) }
+    puts JSON.generate([
+      reach.(['b_other', 'deduction_faded_b_okoro_access'], nil),
+      reach.('deduction_faded_b_okoro_access', nil),
+      reach.(['b_okoro_cold', 'b_other'], w),
+      reach.(['b_okoro_cold', 'b_other'], wnone),
+      reach.(['b_okoro_cold', 'b_other'], nil),
+      reach.(nil, nil)
+    ].map { |v| v.nil? ? nil : v.to_s })`);
+  assert.equal(out[0], null, 'a fade global anywhere in the list closes the route');
+  assert.equal(out[1], null, 'a string fade global still closes it');
+  assert.equal(out[2], null, 'a listed global set after a wrong call closes it');
+  assert.notEqual(out[3], null, 'no listed global set: open');
+  assert.notEqual(out[4], null, 'no wrong call: open');
+  assert.notEqual(out[5], null, 'no closedBy: open');
+});
+
 test('R1 F13: victory words in a header are caught in any case', { skip }, () => {
   const out = rubyEval(`
     V = ValidateSocial::Deduction::VICTORY_WORDS
@@ -1634,6 +1685,54 @@ test('DL8 walk (F-002): an opening fact whose onEarn opens a mailbox reaches tha
   const r = lintAll([{ json: mut(mail(true), B) }, { json: mut(mail(false), B) }]);
   assert.ok(r[0].some((x) => rule(x) === 8 && x.includes('make') && x.includes('guilty')), r[0].filter((x) => rule(x) === 8).join('\n'));
   assert.ok(!r[1].some((x) => rule(x) === 8 && x.includes('guilty')), r[1].filter((x) => rule(x) === 8).join('\n'));
+});
+
+test('DL8 walk (MCI H m1): a via mail route in an opening room is not open on its room alone; the mailbox walks decide', { skip }, () => {
+  // Okoro's two cells have a mail route placed in the opening room b_office. The mailbox is gated by acct_b_okoro,
+  // which nothing opens, so DL8 must not count the cells as held. `open` ungates it with an onEarn off an opening
+  // cell, the way the lodge's Oduya mailbox opens, and the walk then does reach them.
+  const mailRoutes = (open) => (j) => {
+    j.globalVariables.acct_b_okoro = false;
+    j.social.mailClient = { accounts: [{ id: 'b_okoro_mail', address: 'o@x.example', displayName: 'Okoro', kind: 'found', person: null, unlockedBy: 'acct_b_okoro', mailbox: 'b_okoro_box', spoofsFrom: false }],
+      mailboxes: [{ id: 'b_okoro_box' }],
+      seededMessages: [{ id: 'm1', mailbox: 'b_okoro_box', from: { name: 'A', address: 'a@x.example' }, to: 'o@x.example', subject: 's', body: 'one two', time: '09:00', unread: true, folder: 'inbox',
+        highlights: [{ id: 'h1', text: 'one', grants: 'b_okoro_access' }, { id: 'h2', text: 'two', grants: 'b_okoro_device' }] }] };
+    for (const k of ['b_okoro_access', 'b_okoro_device']) j.social.intelFacts[k].deduction.routes = [{ via: 'mail', room: 'b_office', place: 'Okoro\'s mailbox on the office PC' }];
+    if (open) ded(j).onEarn = { b_okoro_grievance: [{ type: 'set_global', key: 'acct_b_okoro', value: true }] };
+  };
+  const [shut, opened] = lintAll([{ json: mut(mailRoutes(false), B) }, { json: mut(mailRoutes(true), B) }]);
+  assert.deepEqual(dl8Guilty(shut), [], dl8Guilty(shut).join('\n'));
+  assert.ok(dl8Guilty(opened).length >= 1, opened.filter((x) => rule(x) === 8).join('\n'));
+});
+
+test('DL8 walk (MCI H R2 m3): a via mail route on an ungated given mailbox in an opening room still counts as open', { skip }, () => {
+  // Same cells and routes as the gated case above, but the account is `given` (no unlockedBy) and its terminal sits in
+  // the opening room b_office, so nobody has to open it: the walk must count the cells.
+  const mailRoutes = (j) => {
+    j.social.mailClient = { accounts: [{ id: 'b_okoro_mail', address: 'o@x.example', displayName: 'Okoro', kind: 'given', person: null, mailbox: 'b_okoro_box', spoofsFrom: false }],
+      mailboxes: [{ id: 'b_okoro_box' }],
+      seededMessages: [{ id: 'm1', mailbox: 'b_okoro_box', from: { name: 'A', address: 'a@x.example' }, to: 'o@x.example', subject: 's', body: 'one two', time: '09:00', unread: true, folder: 'inbox',
+        highlights: [{ id: 'h1', text: 'one', grants: 'b_okoro_access' }, { id: 'h2', text: 'two', grants: 'b_okoro_device' }] }] };
+    j.rooms.b_office.objects.push({ type: 'mail_terminal', id: 'b_okoro_pc', name: 'Office PC', takeable: false, observations: 'A terminal.', minigameData: { accountIds: ['b_okoro_mail'] } });
+    for (const k of ['b_okoro_access', 'b_okoro_device']) j.social.intelFacts[k].deduction.routes = [{ via: 'mail', room: 'b_office', place: 'Okoro\'s mailbox on the office PC' }];
+  };
+  const [r] = lintAll([{ json: mut(mailRoutes, B) }]);
+  assert.ok(dl8Guilty(r).length >= 1, r.filter((x) => rule(x) === 8).join('\n'));
+});
+
+test('DL8 walk (MCI H R3 m4): an ungated given mailbox whose terminal sits behind a lock does not count as open', { skip }, () => {
+  // Negative control for the test above: the same given account, but its terminal is in b_server (PIN-locked, not an
+  // opening room), so the mail routes stay shut and DL8 stays quiet.
+  const mailRoutes = (j) => {
+    j.social.mailClient = { accounts: [{ id: 'b_okoro_mail', address: 'o@x.example', displayName: 'Okoro', kind: 'given', person: null, mailbox: 'b_okoro_box', spoofsFrom: false }],
+      mailboxes: [{ id: 'b_okoro_box' }],
+      seededMessages: [{ id: 'm1', mailbox: 'b_okoro_box', from: { name: 'A', address: 'a@x.example' }, to: 'o@x.example', subject: 's', body: 'one two', time: '09:00', unread: true, folder: 'inbox',
+        highlights: [{ id: 'h1', text: 'one', grants: 'b_okoro_access' }, { id: 'h2', text: 'two', grants: 'b_okoro_device' }] }] };
+    j.rooms.b_server.objects.push({ type: 'mail_terminal', id: 'b_okoro_pc', name: 'Server PC', takeable: false, observations: 'A terminal.', minigameData: { accountIds: ['b_okoro_mail'] } });
+    for (const k of ['b_okoro_access', 'b_okoro_device']) j.social.intelFacts[k].deduction.routes = [{ via: 'mail', room: 'b_server', place: 'Okoro\'s mailbox on the server PC' }];
+  };
+  const [r] = lintAll([{ json: mut(mailRoutes, B) }]);
+  assert.deepEqual(dl8Guilty(r), [], dl8Guilty(r).join('\n'));
 });
 
 test('trust/ DL10: a markedAtLeast profile whose text the brief never explains', { skip }, () => {
@@ -2126,7 +2225,6 @@ const lureCase = (where) => (j) => {
     outcome: { setGlobal: { b_lure_landed: true }, serverGrant: [{ type: 'set_global', key: 'acct_b_okoro', value: true }] }
   }];
 };
-const dl8Guilty = (issues) => issues.filter((x) => rule(x) === 8 && x.includes('guilty'));
 
 test('LJ-D DL8 opening-intel pass: a lure whose intel is reachable from the opening rooms opens its mailbox and DL8 flags it (the Oduya case)', { skip }, () => {
   const r = lintAll([{ json: mut(lureCase('guest_mail')) }, { json: mut(lureCase('pickup')) }, { json: mut(lureCase('locked_mail')) }, { json: mut(lureCase('none')) }]);

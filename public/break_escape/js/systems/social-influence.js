@@ -669,7 +669,6 @@ class SocialInfluenceService {
         if (windowSecs) this._write(atKey, now, runCtx);
         if (onceKey) this._write(onceKey, true, runCtx);
         const result = this.setInfluence(config.id, target, reason, runCtx);
-        if ((cap || windowSecs) && target < current) this._syncAtOnce();
         return { applied: true, result };
     }
 

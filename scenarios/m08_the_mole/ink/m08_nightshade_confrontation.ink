@@ -265,11 +265,17 @@ Agent 0x47 'Nightshade': So. What does SAFETYNET do with a man who thinks he was
 }
 ->->
 
+=== gamma_asked ===
+Agent 0x47 'Nightshade': You never asked where the database went. I thought that would be your first question.
++ [Then tell me. Where is The Architect?]
+- Agent 0x47 'Nightshade': Tomb Gamma. You'll have it freely, because I'd like, just once, to be the one who tips the board over.
+Agent 0x47 'Nightshade': Forty-seven point two-three-eight-two north, one-twelve point five-one-five-six west.
+Agent 0x47 'Nightshade': An old Cold War bunker in Montana. Everything they took from us went there, and so will you.
+->->
+
 === aftermath ===
 { gamma_volunteered:
-    Agent 0x47 'Nightshade': You never asked about The Architect. I'll tell you anyway. I'd like, just once, to be the one who tips the board over.
-    Agent 0x47 'Nightshade': Tomb Gamma. Forty-seven point two-three-eight-two north, one-twelve point five-one-five-six west.
-    Agent 0x47 'Nightshade': An old Cold War bunker in Montana. Everything they took from us went there, and so will you.
+    -> gamma_asked ->
 - else:
     Agent 0x47 'Nightshade': Take the coordinates to Netherton. Tomb Gamma won't wait for you to grieve me.
 }

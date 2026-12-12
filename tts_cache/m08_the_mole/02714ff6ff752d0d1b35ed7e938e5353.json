@@ -1,0 +1,13 @@
+{
+  "key": "02714ff6ff752d0d1b35ed7e938e5353",
+  "npc": "opening_briefing_cutscene",
+  "text": "The moment they know you are hunting, they vanish, so be quiet and be quick. His office is north of this lobby.",
+  "voice": "Kore",
+  "style": "SAFETYNET's building AI, running at a heightened security posture. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, corporate-calm, faintly wrong -- a voice built to reassure, doing it in a building where nobody is reassured.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T12:53:46Z"
+}

@@ -1,5 +1,6 @@
 // Stage 2b: the engine world's knownRoomDoor, openRoomForNpc and gridSeq (plan 2.4), the open_room
 // icon (2.9) and the debug label. Run with: bin/test-js test/js/npc-needs-open-room-world.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEngineWorld } from '../../public/break_escape/js/systems/npc-needs.js';

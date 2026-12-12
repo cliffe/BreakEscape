@@ -4,6 +4,7 @@
 // turn-back fails the trip as gate_held before the 8 s cap, she passes once the player steps
 // away, and with no player near nothing changes.
 // Run with: NODE_PATH=<repo>/node_modules node test/js/door-gates-walker-stop.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -2,6 +2,7 @@
 // stub pathfinder, so it cannot catch a change in the library's semantics; this runs the vendored copy
 // of the file the game loads from the CDN (test/js/vendor/easystar-0.4.4.js).
 // Run with: node test/js/path-seated-easystar.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -41,12 +41,18 @@ test('mission_end: lore lines are reachable once lore is tracked', () => {
 test('security_audit_review: audit skipped never plays the audit lines, whatever the score', () => {
     for (const n of [0, 1, 2, 3, 5]) {
         const t = run('security_audit_review', { security_audit_completed: false, audit_correct_answers: n });
-        assert.ok(!/Two or fewer correct answers/.test(t), `rough line with audit skipped, score ${n}`);
+        assert.ok(!/assessment was\.\.\. rough/.test(t), `rough line with audit skipped, score ${n}`);
         assert.ok(!/security analysis/.test(t), `audit feedback with audit skipped, score ${n}`);
     }
 });
 
 test('security_audit_review: the rough line plays only for a completed audit scoring two or fewer', () => {
-    assert.ok(/Two or fewer correct answers/.test(run('security_audit_review', { security_audit_completed: true, audit_correct_answers: 2 })));
-    assert.ok(!/Two or fewer correct answers/.test(run('security_audit_review', { security_audit_completed: true, audit_correct_answers: 3 })));
+    assert.ok(/assessment was\.\.\. rough/.test(run('security_audit_review', { security_audit_completed: true, audit_correct_answers: 2 })));
+    assert.ok(!/assessment was\.\.\. rough/.test(run('security_audit_review', { security_audit_completed: true, audit_correct_answers: 3 })));
+});
+
+test('security_audit_review: the rough line reacts to the player and never reads the scoring rule out', () => {
+    const t = run('security_audit_review', { security_audit_completed: true, audit_correct_answers: 2 });
+    assert.ok(/winced reading it back/.test(t), 'the reaction plays');
+    assert.ok(!/out of five|or fewer/i.test(t), 'no scoring rule in the rough branch');
 });

@@ -4,6 +4,7 @@
 // npc-conversation-state.js does; without it the skip never runs.
 // Copy list: npc-manager.js (npc-los, phone-chat-speaker).
 // Run with: node --test test/js/own-ink-skip.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

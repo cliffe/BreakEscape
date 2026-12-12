@@ -72,6 +72,15 @@ module BreakEscape
       assert_not plain.key?('countsView')
     end
 
+    test 'the public view carries the casebook witnesses when set, and omits them otherwise' do
+      s = case_scenario
+      s['social']['deduction']['witnesses'] = ['witness_npc']
+      game = create(s)
+      assert_equal ['witness_npc'], game.send(:deduction_public_view, game.deduction_config)['witnesses']
+      plain = create(case_scenario).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_not plain.key?('witnesses')
+    end
+
     test 'the public view carries verdictBeat when set, and omits it otherwise' do
       s = case_scenario
       s['social']['deduction']['verdictBeat'] = 'ink'

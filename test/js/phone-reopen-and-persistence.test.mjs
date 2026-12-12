@@ -7,6 +7,7 @@
 // "type": "module"), as in npc-manager-triggers.test.mjs. ink-engine.js reads the
 // global `inkjs`, so the vendored runtime is loaded first.
 
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

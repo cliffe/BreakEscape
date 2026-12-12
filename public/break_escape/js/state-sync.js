@@ -1128,6 +1128,35 @@ export class StateSync {
   }
 
   /**
+   * MCI J (B): a sync that completed a route object lists its id in `routeHeld`, in that answer only. The ids join the
+   * in-memory set the examine text reads (window.routeHeldIds), so the held line shows with no reload. Nothing is
+   * stored or synced back.
+   */
+  _mergeRouteHeld(answer) {
+    if (!Array.isArray(answer?.routeHeld) || typeof window === 'undefined') return;
+    if (!window.routeHeldIds || typeof window.routeHeldIds.add !== 'function') window.routeHeldIds = new Set();
+    for (const id of answer.routeHeld) if (typeof id === 'string' && id) window.routeHeldIds.add(id);
+  }
+
+  /** MCI J2: the same for `routeFaded`, the route objects a tamper in this sync just destroyed (window.routeFadedIds). */
+  _mergeRouteFaded(answer) {
+    if (!Array.isArray(answer?.routeFaded) || typeof window === 'undefined') return;
+    if (!window.routeFadedIds || typeof window.routeFadedIds.add !== 'function') window.routeFadedIds = new Set();
+    for (const id of answer.routeFaded) if (typeof id === 'string' && id) window.routeFadedIds.add(id);
+  }
+
+  /**
+   * MCI J3 (J2 R1 m4): tell any open lock screen or panel showing a route line that these objects just became held or
+   * faded, so the line changes with no reopen (conditional-text.js watchRouteInfo). A window event; no import.
+   */
+  _announceRouteInfo(answer) {
+    if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function' || typeof CustomEvent !== 'function') return;
+    const ids = [...(Array.isArray(answer?.routeHeld) ? answer.routeHeld : []), ...(Array.isArray(answer?.routeFaded) ? answer.routeFaded : [])]
+      .filter((id) => typeof id === 'string' && id);
+    if (ids.length) window.dispatchEvent(new CustomEvent('break-escape:route-info', { detail: { ids } }));
+  }
+
+  /**
    * Record a 2xx answer to a sync or a full-body flush. Every part sees every 2xx
    * answer, stale or not, before the stale check (a 403 or a failure never gets
    * here, so the part's entries stay pending, SYNC_DELTAS_PLAN 2.2). A stale answer
@@ -1154,6 +1183,9 @@ export class StateSync {
     // above read only their own capture fields, never notSaved or mailTrimmed, so a stale
     // answer leaves them unaffected too.
     if (answer?.stale) return { stale: true, notSaved: [] };
+    this._mergeRouteHeld(answer);
+    this._mergeRouteFaded(answer);
+    this._announceRouteInfo(answer);
     const notSaved = Array.isArray(answer?.notSaved) ? answer.notSaved : [];
     for (const section of notSaved) {
       if (this._notSavedLogged.has(section)) continue;

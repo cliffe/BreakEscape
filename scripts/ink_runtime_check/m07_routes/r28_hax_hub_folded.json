@@ -1,6 +1,6 @@
 { "steps": [
  { "note": "R28 (Phase 4 dialogue C1, D7-5): HaX's hub in the state the review counted 15 choices in (team on Fracture, correction found after the window, Hollis talked, Elena turned, Mercer arrested, the vault searched, the echo heard, flag 3 in, a guide waiting). People, vault finds and the stuck topics are one choice each; the layout-and-clock choice is gone past the server hall. Each sub-menu's Never mind returns to the hub, and a reopen that re-runs a sub-menu lands on the hub." },
- { "talk": "briefing", "picks": ["Understood. Talk to me", "I've made the call", "Fracture"] },
+ { "talk": "briefing", "picks": ["Understood. Talk to me", "I've made the call", "Fracture", "Yes. Send them"] },
  { "talk": "phone", "picks": ["Understood. Let"] },
  { "said": ["[choice] Remind me of the layout and the clock."] },
  { "set": { "server_hall_reached": true, "inside_reached": true, "vm_terminal_used": true, "found_coordination_traffic": true, "redirect_window_closed": true, "projection_revised": true, "hollis_resolved": "talked", "elena_outcome": "turned", "mercer_fate": "arrested", "vault_entered": true, "found_tomb_gamma": true, "found_mole_evidence": true, "architect_echo_heard": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "cascade_armed": true, "privesc_guide_offered": true } },
@@ -22,7 +22,7 @@
  { "talk": "phone", "knot": "hub", "picks": ["Talk to me about the two", "Was there a right answer?"] },
  { "said": ["Not on the brief we gave you. He wrote the brief."], "notSaid": ["didn't read the briefs"] },
  { "talk": "phone", "knot": "hub", "picks": ["Where do I stand?"] },
- { "said": ["The clock's running. Fifteen minutes, from the moment you put that login through the relay.", "Root's in. Put the abort in at the console in the control room."] },
+ { "said": ["The clock's running. Fifteen minutes, from the moment you put that login through the relay.", "Root's in and the abort's through."] },
  { "note": "After the abort the closed-window question is gone (D7-5)." },
  { "set": { "grid_saved": true } },
  { "talk": "phone", "knot": "hub", "picks": [] },

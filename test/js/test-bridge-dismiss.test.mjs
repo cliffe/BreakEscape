@@ -5,6 +5,7 @@
 // This regresses that branch: state.js (detectBlockingUi) and the DOM are stubbed so the second
 // detect reports a lingering blocker, and the real index.js bridge is imported and driven.
 // Run with: bin/test-js test/js/test-bridge-dismiss.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';

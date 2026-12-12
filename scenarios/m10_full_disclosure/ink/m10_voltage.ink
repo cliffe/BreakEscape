@@ -254,7 +254,7 @@ Voltage (Critical Mass): The shutter stays live until he says otherwise. Say wha
     ~ volt_missed = true
     Voltage (Critical Mass): You came to lecture me. The lecture's over.
     -> escaped_menu
-+ [Step away from the board. Now.]
++ [Step away from the board. Now. (Fight him.)]
     -> fight
 + [Not yet.]
     Voltage (Critical Mass): Then get out of my power room. The clock doesn't care either way.

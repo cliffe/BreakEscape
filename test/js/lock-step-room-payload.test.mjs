@@ -8,6 +8,7 @@
 // gated door in exactly that shape through the real unlock-system.js, doors.js, api-client.js, lock-step.js,
 // the pane and mfa-client.js, with only the network stubbed from the shared answer fixture.
 // Run with: bin/test-js test/js/lock-step-room-payload.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadAnswer } from './helpers/lock-step-answers.mjs';
@@ -95,12 +96,12 @@ const paneState = () => window.__test.lockStep.state();
 // ---- gated doors, from the bootstrap, through the real doors.js --------------------------------
 const fakeSprite = (x, y) => {
     const s = {
-        x, y, active: true, destroyed: false,
+        x, y, active: true, scene: {}, destroyed: false,
         setFrame() { return s; }, setFlipX() { return s; }, setOrigin() { return s; }, setDepth() { return s; },
         setAlpha() { return s; }, setVisible() { return s; }, setActive(v) { s.active = v; return s; },
         play() { return s; }, setPosition() { return s; }, fillStyle() { return s; }, fillRect() { return s; },
         on() { return s; }, once() { return s; },
-        destroy() { s.destroyed = true; }
+        destroy() { s.destroyed = true; s.active = false; s.scene = undefined; }
     };
     return s;
 };

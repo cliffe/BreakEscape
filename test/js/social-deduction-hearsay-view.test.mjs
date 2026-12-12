@@ -54,6 +54,7 @@ function stubRuntime(globals, caseView = {}) {
             return { ok: true };
         },
         markDeducedSeen(sid) { rt.calls.push(['markDeducedSeen', sid]); if (globals[`ded_dseen:${sid}`] === true) return false; globals[`ded_dseen:${sid}`] = true; return true; },
+        markHearsayStruck() { rt.calls.push(['markHearsayStruck']); if (globals.ded_hs_struck === true) return false; globals.ded_hs_struck = true; return true; },
         markSeen() {}, async submitFinal() { return { ok: true }; }, async retryCall() { return { ok: true }; }, async declineRetry() { return { ok: true }; },
         finishDebrief() { return Promise.resolve(); },
         lastVerdict(s) { return rt.verdicts[s] || null; },
@@ -151,4 +152,13 @@ test('an item may carry its own debriefText for the past-tense line, read from t
     // on the fact itself (the old, leaking place): ignored
     const s2 = social((x) => { x.intelFacts[H_FALSE].debriefText = line; });
     assert.notEqual(M.buildDebriefModel(s2, g(H_FALSE), { closed: true }).lies[0].line, line);
+});
+
+// MCI L: the view no longer writes ded_hs_struck (the runtime does, wherever a cell is learned, so an unopened casebook still fires it)
+test('MCI L: drawing a struck hearsay writes no flag from the view', async () => {
+    const gl = g(H_TRUE, H_FALSE, 'mci_ben_where', 'mci_ada_sign_1');
+    const { scene, rt } = await open({ social: social(), globals: gl });
+    assert.equal(pencils(scene).find((x) => x.fact === H_FALSE).state, 'struck');
+    assert.equal(rt.calls.filter((c) => c[0] === 'markHearsayStruck').length, 0);
+    assert.equal(gl.ded_hs_struck, undefined);
 });

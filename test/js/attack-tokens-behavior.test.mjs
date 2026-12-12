@@ -2,6 +2,7 @@
 // drives the hold (waiting fighter), the real NPCCombat holds the tokens, and the real npc-hostile calm/respawn paths
 // close the record. Each test fails if its part is undone.
 // Run with: bin/test-js test/js/attack-tokens-behavior.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

@@ -28,6 +28,8 @@ export async function run(page, bridge, mark, { narrowed = false } = {}) {
   await pressButton(page, /^Next/); await sleep(1200);
   mark('c4_shown'); mark('frame:c4-unpicked'); await sleep(1500);
   await pressEl(page, /^Export the accounts to his personal email/); mark('c4_pick'); await sleep(1500); mark('frame:c4-picked'); await sleep(1900);
+  // r6: the edit uses only cards 3 and 4. The montage beats changed (no outside_offer / leaver_favour li), so the take ends here.
+  mark('end'); return;
   await pressButton(page, /^Next/); await sleep(1200);
   await pressEl(page, /^Ask her straight so she can clear it up/); mark('c5_pick'); await sleep(1000);
   // live before the montage renders: tags hidden, borders and backgrounds neutral, the three unwanted cards display:none

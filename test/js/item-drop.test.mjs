@@ -3,6 +3,7 @@
 // it is not loaded yet, and the neutral `dropped_item` picture only when its file is
 // missing; never the key. The saved drop carries no texture.
 // Run with: node test/js/item-drop.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -640,6 +641,19 @@ test('snap: a receptacle that does not accept the item is ignored', () => {
 test('snap: a receptacle with its own bigger radius still reaches further', () => {
     snapWorld({ big: recObj('big', 100, 60, { label: 'Big', radius: 6 }) });   // ~128px from the edge
     assert.equal(dropInventoryItem(passEl()).into, 'big');
+});
+
+test('snap: an explicit small radius is authoritative, so a drop 48px away stays on the floor (no near-miss widening)', () => {
+    const { w } = snapWorld({ box: recObj('box', 100, 140, { label: 'Box', radius: 1 }) });   // ~48px from the edge, radius 32px
+    const payload = dropInventoryItem(passEl());
+    assert.equal(payload.into, undefined);
+    assert.equal(w.emitted[0].into, undefined);
+    assert.equal(Object.keys(window.rooms.lab.objects).length, 2, 'the dropped item is in the room');
+});
+
+test('snap: an explicit small radius still takes a drop right beside it', () => {
+    snapWorld({ box: recObj('box', 100, 200, { label: 'Box', radius: 1 }) });
+    assert.equal(dropInventoryItem(passEl()).into, 'box');
 });
 
 // ---- F-089: opt-in doorway notice (itemDrop.doorwayNotice) ----

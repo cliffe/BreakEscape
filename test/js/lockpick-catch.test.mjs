@@ -1,6 +1,7 @@
 // lockpick_used_in_view gate shared by the direct pick path and "Switch to Lockpicking"
 // in the key minigame (m02 DESIGN_REVIEW finding 1: a player holding any key skipped it).
 // Run with: node --test test/js/lockpick-catch.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

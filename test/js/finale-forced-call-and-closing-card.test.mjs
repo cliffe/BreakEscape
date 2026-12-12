@@ -5,6 +5,7 @@
 // Browser modules with relative imports are copied to a temp dir as .mjs, as in
 // phone-reopen-and-persistence.test.mjs; import-free ones load from a data: URL.
 
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

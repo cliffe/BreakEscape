@@ -2,6 +2,7 @@
 // cone or sight circle (npc-los.js losVisualSuppressed, used by
 // npc-manager.js _updateLOSVisualizations).
 // Run with: node --test test/js/los-visual-suppressed.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -30,7 +31,7 @@ test('a hidden NPC draws nothing', () => {
     assert.equal(losVisualSuppressed({ id: 'a', isVisible: false, _sprite: sprite() }), true);
     assert.equal(losVisualSuppressed({ id: 'b', _sprite: sprite({ visible: false }) }), true);
     assert.equal(losVisualSuppressed({ id: 'c', sprite: sprite({ active: false }) }), true);
-    assert.equal(losVisualSuppressed({ id: 'd', _sprite: sprite({ destroyed: true }) }), true);
+    assert.equal(losVisualSuppressed({ id: 'd', _sprite: sprite({ visible: true, scene: undefined }) }), true);
 });
 
 test('npc-manager clears the cone of a suppressed NPC', () => {

@@ -494,6 +494,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     }
 
     cleanup() {
+        // A real close (not a child launch suspending this overlay) drops the kept compose picks.
+        if (this.params?.suspended !== true && this.episode?.id) composeDrafts.delete(this.episode.id);
         const fromDebrief = this._debriefShown;
         // r1205 m1: the last brief card was reached, then the kiosk was closed with the X. Count the
         // brief as read (write the done global) instead of discarding the place and reopening on card 1.
@@ -1609,6 +1611,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     }
 
     _complete(stageId, patch = {}) {
+        composeDrafts.delete(this.episode.id);
         this._saveState(completeStage(this.episode, this._readState(), stageId, patch));
         this.pauseAfter = this.facilitated && this.state.stage ? stageId : null;
         this._beatPanel = this._pendingBeat();
@@ -1640,12 +1643,18 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 // 2b: an empty Compose offers "Back to research". Mail closes as a normal exit; the reopened
                 // runner sees this mark and opens research on its first site.
                 // Only an episode with a research stage offers it (m6): otherwise the button would only reopen write.
-                ...(stagesFor(this.episode).includes('osint') ? { onBackToResearch: () => { researchNext.add(this.episode.id); } } : {}),
+                // The picks made so far ride back to the next compose open, in memory only (composeDrafts).
+                ...(stagesFor(this.episode).includes('osint') ? { onBackToResearch: (picks) => {
+                    researchNext.add(this.episode.id);
+                    if (picks && typeof picks === 'object') composeDrafts.set(this.episode.id, picks); else composeDrafts.delete(this.episode.id);
+                } } : {}),
+                ...(this.state.stage === 'write' && composeDrafts.has(this.episode.id) ? { initialDraft: composeDrafts.get(this.episode.id) } : {}),
                 // Record the send the moment it goes, not when the client closes: a reload with the
                 // client open would otherwise lose it and leave write open for a second send.
                 onSend: (message, composer, client, sendInfo) => {
                     const id = sendInfo?.record?.id;
                     if (sendInfo?.lockedOut || typeof id !== 'string') return;
+                    composeDrafts.delete(this.episode.id);
                     this._recordWriteSend(target, [id]);
                 },
                 onComplete: (success, result) => {
@@ -1696,6 +1705,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 ...(isStr(landedGlobal) ? { landedGlobal } : {}),
                 ...spec.params,
                 unsafeBeats: unsafeBeatsOf(this._readState()),
+                // The finished hour is kept from the end card until Continue, so a reload returns to the card.
+                hourProgress: this._readState().hourProgress || null,
+                onProgress: (ids) => this._saveHourProgress(ids),
                 onComplete: (success, result) => {
                     if (isNormal(success, result) && result?.finished === true) {
                         this._completeWhileAway('play', { sent: { kind: 'play' } });
@@ -2049,6 +2061,17 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         }
     }
 
+    /** The play stage's finished hour (action ids), or null to drop it (Go again). Does not advance the stage. */
+    _saveHourProgress(ids) {
+        try {
+            const s = { ...this._readState() };
+            if (Array.isArray(ids) && ids.length) s.hourProgress = ids; else delete s.hourProgress;
+            this._saveState(s);
+        } catch (e) {
+            console.error('[episode] saving the kept hour failed:', e);
+        }
+    }
+
     _triageDone(stage, options, holder, reopenBase, episode, set, success, result) {
         if (!isNormal(success, result)) return; // closed mid-round: the stage stays
         const readOnly = holder.launched?.readOnly === true || result?.reopened === true;
@@ -2108,6 +2131,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
 // ── the call watcher (module level: the runner is closed while the call runs) ─────
 
 const callWatches = new Map(); // episode id -> { stop }
+const composeDrafts = new Map(); // episode id -> compose picks kept across Back to research (memory only, never stored)
 const researchNext = new Set(); // 2b: episode ids whose mail asked to go back to research
 const worldAway = new Set();   // episode ids whose learner this module has moved into the world room (ENG-05a)
 const stepAwayWatches = new Map(); // E3: episode id -> { stop }, the resumeOnDone watcher
@@ -2203,6 +2227,7 @@ export function watchCall({ episode, callId, before = null, reopen = {}, handBac
             return;
         }
         if (++ticks > CALL_WAIT_LIMIT) {
+            console.warn(`[episode] ${episode.id}: call watch gave up after ${CALL_WAIT_LIMIT} ticks`);
             stopCallWatch(episode.id);
             // Only a heard call ends the hold: a learner who never finished the chat can retry and hold then.
             if (isStr(g[key]) && (heard || g[key] !== before)) endHold(g);
@@ -2224,7 +2249,7 @@ export function stopStepAwayWatch(episodeId) {
 /**
  * E3 (resumeOnDone): after Look up on a beat with a done global, wait for that global to turn
  * true. Then, once no minigame is open for the grace (RESUME_GRACE_MS, so a closing bark finishes;
- * a chat that opens restarts the grace; a beat's own resumeGraceMs replaces it, and a beat's
+ * a chat that opens, or a walk under way, restarts the grace; a beat's own resumeGraceMs replaces it, and a beat's
  * resumeAfterGlobal holds the whole return until that global is true), move the learner to the recorded spot (`returnToSpot`,
  * which also forgets it) and reopen the runner at the next stage. Another open of the runner
  * (anything but `opener`, which is still closing) ends the watch with no move. Started by Look up
@@ -2254,7 +2279,10 @@ export function watchStepAway({ episode, beat, reopen = {}, opener = null, globa
         }
         const g = globals() || {};
         const done = g[beat.doneGlobal] === true && (!beat.resumeAfterGlobal || g[beat.resumeAfterGlobal] === true);
-        if (done && !current) {
+        // A learner still walking (to a character, say) is not free: the kiosk would open over the tap
+        // that ends the walk, and the tap on the character would come back unrelated-minigame.
+        const walking = typeof w.isPlayerWalking === 'function' && w.isPlayerWalking() === true;
+        if (done && !current && !walking) {
             if (graceAt === null) graceAt = now();
             if (now() - graceAt >= (Number.isFinite(beat.resumeGraceMs) ? beat.resumeGraceMs : graceMs)) {
                 end();
@@ -2267,7 +2295,10 @@ export function watchStepAway({ episode, beat, reopen = {}, opener = null, globa
         } else {
             graceAt = null;
         }
-        if (++ticks > CALL_WAIT_LIMIT) { end(); return; }
+        if (++ticks > CALL_WAIT_LIMIT) {
+            console.warn(`[episode] step-away watch gave up after ${CALL_WAIT_LIMIT} ticks; the episode stays closed`);
+            end(); return;
+        }
         timer = schedule(tick, CALL_WAIT_MS);
     };
     stepAwayWatches.set(episode.id, { stop, tick });

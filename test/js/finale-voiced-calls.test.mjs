@@ -8,6 +8,7 @@
 // to a temp dir. The minigame's _showStoryLine/_speakCallLine are lifted out of the source
 // and run against a fake minigame, as the full class pulls in the whole game.
 
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync, existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

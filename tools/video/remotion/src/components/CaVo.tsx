@@ -22,8 +22,10 @@ export const CaVo: React.FC<{ edit: any; tl: any; frame: number; w: number; h: n
   const t = frame / fps;
   // a caption-only cue may run under a voiced cue that has caption: false (the lint allows it); take the one that is meant to be drawn
   const live = (edit.vo || []).filter((c: any) => t >= c.start - 1e-6 && t < c.end - 1e-6);
-  const cue = live.find((c: any) => c.caption !== false) ?? live[0];
+  const cue = live.find((c: any) => c.caption !== false && c.caption !== '') ?? live[0];
   if (!cue || !cue.text) return null;
+  // caption "" (cast lines heard in the game's own dialogue box): same as false, no empty plate
+  if (cue.caption === '') return null;
   // edit-level vo_captions {aspect: false}: no burned announcer text in that aspect (audio still plays; the .srt keeps the cue)
   if (edit.vo_captions?.[aspect] === false) return null;
   // vo_skin "safetynet": the announcer is drawn in the SAFETYNET caption plate at the character captions' position; caption: false hides the burned text

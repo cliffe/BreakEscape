@@ -4,6 +4,7 @@
 // `querySelector('.npc-bark')` sees the container (holding the toast) and then the toast. These
 // tests guard the real paths against a genuine second render.
 // Run with: node --test test/js/phone-text-toast-once.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

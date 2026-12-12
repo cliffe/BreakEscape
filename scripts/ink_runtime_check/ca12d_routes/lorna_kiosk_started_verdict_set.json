@@ -1,0 +1,14 @@
+{
+  "mission": "ca12_visitor_tailgater_defend",
+  "globals": {
+    "ca12d_desk_started": true,
+    "ca12d_v1_verdict": "trust"
+  },
+  "steps": [
+    {"note": "kiosk started while a visitor verdict is already set: the mid-round 'Carry on' line wins, no opening or 'first visitor' line"},
+    {"talk": "lorna", "knot": "start"},
+    {"said": ["Carry on, I've got the log"]},
+    {"notSaid": ["first visitor will be along shortly", "Start at the kiosk", "on reception with me"]},
+    {"maxRun": 9}
+  ]
+}

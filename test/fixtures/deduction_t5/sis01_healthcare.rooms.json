@@ -102,7 +102,7 @@
                   "eventPattern": "global_variable_changed:network_isolated"
                 },
                 {
-                  "bark": "That's time, and four of those were the attack. Encoded PowerShell. Something on the domain controller reading passwords out of memory. A flood of SMB writes. RDP across zones. Run it again.",
+                  "bark": "That's time, and four of those were the attack. Encoded PowerShell. Something on the domain controller reading passwords out of memory. RDP across zones. A flood of SMB writes. Run it again.",
                   "onceOnly": true,
                   "barkDelay": 0,
                   "condition": "value === true",
@@ -390,7 +390,7 @@
                 "modalConsequences": [
                   "EHR offline → paper-based prescribing",
                   "Pump console offline → no central view or library updates",
-                  "Backup access blocked → recovery delayed"
+                  "Clinical workstation remote management unavailable"
                 ],
                 "severConsequences": [
                   {
@@ -479,7 +479,7 @@
             {
               "id": "it_security_office_notes_5",
               "name": "Incident Timeline (Draft)",
-              "text": "NORTHGATE TRUST — INCIDENT TIMELINE (WORKING DRAFT)\nRavi Anand, IT Security Manager\n\nMon 2025-11-03\n  08:47 — Phishing email opened; macros enabled on FINWKS-047\n  08:52 — VPN login from Romania on the contractor account, no MFA. ACCEPTED.\n  ~15:00 — Domain admin obtained\n  22:15 — Ransomware deployed. 312 workstations, 4 servers, EHR.\n  22:38 — MAJOR INCIDENT DECLARED.\n\n[SIEM NOTE: Alerts fired Monday morning, in a queue full of migration noise. Not escalated.]",
+              "text": "NORTHGATE TRUST — INCIDENT TIMELINE (WORKING DRAFT)\nRavi Anand, IT Security Manager\n\nMon 2025-11-03\n  08:47 — Phishing email opened; macros enabled on FINWKS-047\n  08:52 — VPN login from Romania on the contractor account, no MFA. ACCEPTED.\n  ~15:00 — Domain admin obtained\n  22:15 — Ransomware deployed. 312 workstations, 4 servers, EHR.\n  22:38 — MAJOR INCIDENT DECLARED.\n\n[SIEM NOTE: Alerts fired through Monday, in a queue full of migration noise. Not escalated.]",
               "type": "notes",
               "onRead": {
                 "setVariable": {
@@ -690,6 +690,22 @@
                   "barkDelay": 500,
                   "condition": "value === true && globalVars.network_isolated !== true",
                   "eventPattern": "global_variable_changed:ncsc_notified"
+                },
+                {
+                  "bark": "The restore's been hit. They were still inside. That's five more days on paper.",
+                  "actions": [
+                    {
+                      "tone": "error",
+                      "type": "hint",
+                      "title": "Restore failed",
+                      "message": "The attacker was still inside and encrypted the restored copy. The outage runs about five days longer."
+                    }
+                  ],
+                  "onceOnly": true,
+                  "barkDelay": 500,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:backup_reinfected",
+                  "fireOnlyWhenLoaded": true
                 }
               ],
               "spriteVisemes": "assets/characters/helen_carver_visemes.png"
@@ -906,6 +922,18 @@
                     ],
                     "etaHours": 5,
                     "etaLabel": "ETA: ABOUT 5 HOURS",
+                    "variants": [
+                      {
+                        "condition": "!globalVars.network_isolated",
+                        "outcomeTone": "danger",
+                        "outcomeBullets": [
+                          "Restore started from Sunday night's snapshot, after the integrity scan.",
+                          "About 5 hours on paper, if it survives.",
+                          "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
+                          "Isolate the network before you restore: a restore started while the attacker is still inside is wasted."
+                        ]
+                      }
+                    ],
                     "bannerText": "FASTEST - BUT ONLY AS CLEAN AS THE SCAN",
                     "bannerTone": "warning",
                     "statusTone": "warning",
@@ -942,6 +970,18 @@
                     ],
                     "etaHours": 18,
                     "etaLabel": "ETA: 18 HOURS",
+                    "variants": [
+                      {
+                        "condition": "!globalVars.network_isolated",
+                        "outcomeTone": "danger",
+                        "outcomeBullets": [
+                          "Restore process initiated with the EHR cloud backup vendor.",
+                          "About 18 hours on paper, if it survives.",
+                          "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
+                          "Isolate the network before you restore: a restore started while the attacker is still inside is wasted."
+                        ]
+                      }
+                    ],
                     "bannerText": "CLEAN COPY - 18-HOUR RESTORATION WINDOW ON PAPER",
                     "bannerTone": "warning",
                     "statusTone": "success",
@@ -961,6 +1001,18 @@
                     ],
                     "etaHours": 96,
                     "etaLabel": "ETA: 3-5 DAYS",
+                    "variants": [
+                      {
+                        "condition": "!globalVars.network_isolated",
+                        "outcomeTone": "danger",
+                        "outcomeBullets": [
+                          "Catalogue rebuild started. Tapes are being read back one at a time.",
+                          "Three to five days on paper, if it survives.",
+                          "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
+                          "Isolate the network before you restore: a restore started while the attacker is still inside is wasted."
+                        ]
+                      }
+                    ],
                     "bannerText": "CLEAN BUT SLOW - CATALOGUE WIPED, SO EVERY TAPE IS READ BACK BY HAND",
                     "bannerTone": "warning",
                     "statusTone": "success",

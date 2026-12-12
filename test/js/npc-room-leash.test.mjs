@@ -1,6 +1,7 @@
 // Room leash on the walk (OFFICE_LIFE_PLAN 7.2, slice 2a; review M1): a needs move's avoidRooms
 // reach findWorldPath at the behaviour's planning points, not only the needs reachability check.
 // Run with: node test/js/npc-room-leash.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

@@ -38,7 +38,7 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
 { kit_key_caught:
     Niamh Doherty: Lovely work flagging that quick. The sooner it's reported, the sooner we're back up.
 - else:
-    Niamh Doherty: Half the floor was locked out of a system earlier. Proper pain when it happens.
+    Niamh Doherty: Half the floor was locked out of a system earlier. Proper pain when it happens. #delivery: mild, weary exasperation, a bit put out, like she's still annoyed about it
 }
 -> bye
 

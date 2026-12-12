@@ -4,6 +4,7 @@
 // override, dropped, never before Finish), the re-read showing the same debrief options with no
 // state write, no measure, no seen-mark and no Finish button, and the link after a reload.
 // Run with: node --test test/js/social-episode-reread.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
