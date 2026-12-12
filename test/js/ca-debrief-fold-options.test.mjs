@@ -2,6 +2,7 @@
 //   strings.debriefCardsFold: true      a card with a right verdict keeps its title, "You chose" line, route line and every missed "Look for:" row;
 //                                       the caught rows, the score and any why-right line sit in a closed <details> (none when nothing is left)
 //                                       wrong, missing, non-string and unknown verdicts stay fully open
+//   strings.sandboxRecap: false         the sandbox recap list is left out whole (the tally stays)
 //   strings.sandboxRecapReason: false   the sandbox recap leaves out the "where it led" line the flip already showed
 // Absent, both debriefs are drawn exactly as before (other CA episodes do not change).
 // Run with: node --test test/js/ca-debrief-fold-options.test.mjs
@@ -171,6 +172,15 @@ test('sandboxRecapReason: false drops only the reason line', () => {
     assert.match(box.textContent, /Run it/);
     assert.match(box.textContent, /Close it/);
     assert.match(draw({ sandboxRecapReason: true }).querySelector('.aw-sandbox-recap').textContent, /LED_LINE/);
+});
+
+test('sandboxRecap: false hides the whole sandbox recap but keeps the tally; absent or true draws it', () => {
+    const tally = { sandboxTally: { shut: 3, partly: 1, open: 1 } };
+    const c = draw({ sandboxRecap: false }, result, tally);
+    assert.equal(c.querySelector('.aw-sandbox-recap'), null);
+    assert.match(c.querySelector('.aw-sandbox-tally').textContent, /3 shut/);
+    assert.ok(draw({}, result, tally).querySelector('.aw-sandbox-recap'));
+    assert.ok(draw({ sandboxRecap: true }, result, tally).querySelector('.aw-sandbox-recap'));
 });
 
 test('the assistant recap ignores sandboxRecapReason', () => {
