@@ -227,9 +227,9 @@ module BreakEscape
       assert_not game.deduction_client_case.key?('quests')
     end
 
-    test 'the doom source amounts equal roleSets.rules.tide, so a retune cannot drift' do
+    test 'the doom source amounts equal roleSets.tide, so a retune cannot drift' do
       s = scenario
-      tide = s.dig('social', 'deduction', 'roleSets', 'rules', 'tide')
+      tide = s.dig('social', 'deduction', 'roleSets', 'tide')
       sources = s.dig('doom', 'sources')
       [VALE, ROSS, NKEM].each do |m|
         assert_equal tide['reveal'], sources.dig("revealed_#{m}", 'amount'), "revealed_#{m}"
