@@ -6670,6 +6670,14 @@
           "type": "boolean",
           "description": "false: this mapping's completeTask raises no task toast, no aim toast and no chime. Use it when the task closes on an outcome the player should not be told is a success (nothing synced)."
         },
+        "askCueAwayGlobal": {
+          "type": "string",
+          "description": "With askCue: a global set true, and the marker cleared, once the player has been out of the colleague's room or more than 8 tiles away for askCueAwayMs. A timer starting on this global can then lapse the choice; keep a long timer from the ask as a backstop."
+        },
+        "askCueAwayMs": {
+          "type": "number",
+          "description": "How long (ms) the player must stay away before askCueAwayGlobal is set (default 5000)."
+        },
         "askCueQuiet": {
           "type": "boolean",
           "description": "Marker only, no toast. For a reload that restores an ask already announced."
