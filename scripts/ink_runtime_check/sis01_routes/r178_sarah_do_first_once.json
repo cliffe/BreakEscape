@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "Sarah: 'What should I do first' three times in one conversation plays the full advice once, then a short repeat"
+   "note": "Sarah: 'What should I do first' on a later pass in the same conversation gives a different, useful pointer, and the Ms Okafor line plays once"
   },
   {
    "set": {
@@ -34,10 +34,10 @@
   },
   {
    "said": [
-    "Same as I said"
+    "Ravi's in the IT office"
    ],
    "notSaid": [
-    "Your pass opens the door",
+    "Same as I said",
     "Ms Okafor's bag runs out"
    ]
   },
