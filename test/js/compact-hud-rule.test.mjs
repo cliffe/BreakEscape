@@ -42,11 +42,14 @@ const COMPACT_QUERIES = [
   ['ui-themes.css', '[data-ui-theme] .objectives-panel.collapsed', `(max-width: ${W}px) and (min-height: ${HP1}px) and (orientation: portrait)`],
   ['hud.css', 'html .game-display-dialog', `(max-height: ${H}px)`],
   ['hud.css', '#combat-buttons', `(min-width: ${MINW}px), (orientation: landscape) and (max-height: ${H}px)`],
+  ['hud.css', '#scenario-timer-display', `(max-width: ${W}px), (max-height: ${H}px)`],
   ['hud.css', 'body:has(#combat-buttons) #hud-info-label', `(max-width: ${W}px) and (orientation: portrait), (max-width: ${W}px) and (min-height: ${HP002}px)`],
 ];
 // Queries that carry a compact-rule number for another reason. [file, prelude, reason]. Add here, not to
 // COMPACT_QUERIES, unless the query really is the compact layout.
-const OTHER_QUERIES = [];
+const OTHER_QUERIES = [
+  ['hud.css', '(min-width: 900px) and (max-width: 1100px) and (min-height: 501px)', 'desktop only, a band of widths where the centred timer has no room beside the folded objectives panel'],
+];
 const SCANNED = ['objectives.css', 'ui-themes.css', 'hud.css'];
 // One place decides what counts as an OTHER_QUERIES entry: it needs a reason and a scanned file. The unpinned check and the shape count both use it.
 for (const o of OTHER_QUERIES) assert.ok(o.length === 3 && SCANNED.includes(o[0]) && o[1] && typeof o[2] === 'string' && o[2].trim(), `OTHER_QUERIES entry [${o}] needs a scanned file, a prelude and a non-empty reason`);
