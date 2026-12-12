@@ -1327,15 +1327,13 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             {
               "eventPattern": "door_unlock_failed:executive_wing",
               "condition": "globalVars.irina_exec_badge_given !== true && globalVars.found_architects_fund === true && globalVars.irina_ko !== true",
-              "onceOnly": false,
-              "cooldown": 60000,
+              "onceOnly": true,
               "sendTimedMessage": { "delay": 800, "message": "That reader wants Satoshi's spare badge, and Volkova has it. Ask her on the trading floor." }
             },
             {
               "eventPattern": "door_unlock_failed:executive_wing",
               "condition": "globalVars.irina_exec_badge_given !== true && globalVars.found_architects_fund === true && globalVars.irina_ko === true",
-              "onceOnly": false,
-              "cooldown": 60000,
+              "onceOnly": true,
               "sendTimedMessage": { "delay": 800, "message": "That reader wants Satoshi's spare badge. Volkova had it on her. Check where she went down, or ask me for a copy." }
             },
             {

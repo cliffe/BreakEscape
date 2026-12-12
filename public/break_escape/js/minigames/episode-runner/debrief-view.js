@@ -774,7 +774,9 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
             tmpl.split('{shut}').join(String(sandboxTally.shut)).split('{partly}').join(String(sandboxTally.partly))
                 .split('{open}').join(String(sandboxTally.open))));
     }
-    const sandboxShown = recapSection(sandboxRecap, {
+    // ca19 (opt-in): strings.sandboxRecap: false leaves the whole "Choices worth a second look" list out,
+    // for an episode whose flip already walked every choice. The tally above still draws. Absent or true: unchanged.
+    const sandboxShown = recapSection(isObj(strings) && strings.sandboxRecap === false ? [] : sandboxRecap, {
         cls: 'aw-sandbox-recap', headingKey: 'sandboxRecapHeading', headingDefault: 'Choices worth a second look',
         moveKey: 'sandboxRecapMove', moveDefault: 'You chose ‘{chosen}’. The safer move was ‘{right}’.',
         // ca19 m3 (opt-in): strings.sandboxRecapReason: false leaves out the "where it led" line the flip already showed.

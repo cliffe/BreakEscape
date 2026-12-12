@@ -764,6 +764,7 @@ export function startSiemMinigame(lockable, callback, options = {}) {
         showCancel: true,
         cancelText: 'Close Console',
         timeLimitSec: options.timeLimitSec || scenarioData.timeLimitSec,
+        alertConfig: options.alertConfig || scenarioData.alertConfig,
         onComplete: (success, result) => {
             if (result?.aborted) {
                 callback?.(false, result);

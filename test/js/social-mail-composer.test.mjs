@@ -306,6 +306,71 @@ test('a draft with no contactId recovers its recipient from `to` (pre-fix drafts
     assert.equal(composer.choice.pretext, 'pretext_invoice', 'form kept, not reset to the default contact');
 });
 
+// ── Back to research keeps the picks (in memory, by value) ────────────────────
+
+test('a draft round-trips: the picks come back, and a newly noted contact and earned blank are live', () => {
+    const first = makeComposer(grant('hampshire_careers', 'pierce_role'), { draft: null });
+    first.composer.selectContact('pierce');
+    first.composer.chooseTemplate('pretext', 'pretext_sheet');
+    const kept = first.composer.draft();
+    assert.equal(kept.templates.pretext, 'pretext_sheet');
+    // Back from research with more noted: pierce is now a contact and a blank has more to offer.
+    const again = makeComposer(grant('hampshire_careers', 'pierce_role', 'email_pattern'), { draft: JSON.parse(JSON.stringify(kept)) });
+    assert.equal(again.composer.choice.pretext, 'pretext_sheet', 'the pretext pick came back');
+    assert.ok(again.composer.contacts.some((c) => c.id === 'pierce'), 'the newly noted contact is in To');
+    assert.deepEqual(again.composer.draft().templates, kept.templates);
+});
+
+test('a stale pick in a restored draft is dropped quietly; valid picks stay', () => {
+    const { composer, host } = makeComposer(grant('hampshire_careers', 'pierce_role'), {
+        draft: { contactId: 'pierce', to: 'm.pierce@ledgerwell.example', templates: { pretext: 'pretext_sheet', ask: 'no_such_ask' },
+                 slots: { document: 'no_such_value', ghost_slot: 'x' }, attachment: 'no_such_kit', link: 'no_such_link' }
+    });
+    assert.equal(composer.choice.pretext, 'pretext_sheet');
+    assert.equal(composer.choice.ask, undefined);
+    assert.equal(composer.slots.document, undefined);
+    assert.equal(composer.slots.ghost_slot, undefined);
+    assert.equal(composer.attachment, null);
+    assert.equal(composer.link, null);
+    assert.ok(host.querySelector('.mail-composer'), 'it still renders');
+    const gone = makeComposer(grant('hampshire_careers', 'pierce_role'), { draft: { contactId: 'nobody_here', to: 'n@x', templates: { pretext: 'pretext_sheet' } } });
+    assert.notEqual(gone.composer.contactId, 'nobody_here', 'an unknown contact is dropped');
+});
+
+test('the mail client hands Back to research the picks, and reopens Compose from params.initialDraft', () => {
+    const host = document.getElementById('host');
+    host.textContent = '';
+    const fx = fixture();
+    window.gameState = { globalVariables: grant('hampshire_careers', 'pierce_role') };
+    let handed = 'unset';
+    const mk = (extra) => {
+        const sc = new MailClientMinigame(host, {
+            social: fx, mailClient: fx.mailClient, accountIds: ['guest'],
+            mailState: data.emptyMailState(), globals: window.gameState.globalVariables, ...extra
+        });
+        window.MinigameFramework = { currentMinigame: sc, endMinigame() { sc.cleanup(); } };
+        sc.init(); sc.start();
+        return sc;
+    };
+    const a = mk({ onBackToResearch: (picks) => { handed = picks; } });
+    host.querySelector('.mail-compose-btn').click();
+    a.composer.selectContact('pierce');
+    a.composer.chooseTemplate('pretext', 'pretext_sheet');
+    a._backToResearch();
+    assert.equal(handed.templates.pretext, 'pretext_sheet');
+    a.cleanup();
+    host.textContent = '';
+    const b = mk({ initialDraft: handed });
+    host.querySelector('.mail-compose-btn').click();
+    assert.equal(b.composer.choice.pretext, 'pretext_sheet', 'a fresh client restores the kept picks');
+    b.cleanup();
+    host.textContent = '';
+    const c = mk({});
+    host.querySelector('.mail-compose-btn').click();
+    assert.equal(c.composer.choice.pretext, undefined, 'without initialDraft the form starts again');
+    c.cleanup();
+});
+
 test('the mail client Compose button opens the composer over the reader', () => {
     const host = document.getElementById('host');
     host.textContent = '';
@@ -498,6 +563,21 @@ test('E1 P4-9: with nobody to send to, the To picker says so without claiming no
     assert.doesNotMatch(to.textContent, /No contacts/);
 });
 
+test('2b: the button also shows when the lone contact is fixed (fixSingleOptions)', () => {
+    let called = 0;
+    const { host } = makeComposer({}, { contacts: [{ id: 'pierce', name: 'Pierce', role: 'Analyst' }], fixSingleOptions: true, onBackToResearch: () => { called++; } });
+    assert.ok(host.querySelector('.mail-compose-to-fixed'), 'To is fixed text');
+    host.querySelector('.mail-compose-back-research').click();
+    assert.equal(called, 1);
+});
+
+test('ca06 M1: a scenario emptyToText replaces the empty To wording; blank or absent keeps the default', () => {
+    const custom = makeComposer({}, { contacts: [], emptyToText: 'Note someone at the depot to write to.' });
+    assert.equal(custom.host.querySelector('.mail-compose-to').textContent, 'Note someone at the depot to write to.');
+    const blank = makeComposer({}, { contacts: [], emptyToText: '   ' });
+    assert.equal(blank.host.querySelector('.mail-compose-to').textContent, 'Nobody to write to yet — find who to send it to first.');
+});
+
 test('a blank with only wrong options shows its stuckUntil pointer until the right option is held (lab R16 N9)', () => {
     const contacts = [{ id: 'pierce', name: 'Melanie Pierce', role: 'Finance', addresses: ['m.pierce@ledgerwell.example'], targetId: 'pierce' }];
     const fx = fixture();
@@ -566,10 +646,16 @@ test('2b: with no contacts and a callback, the composer shows Back to research a
     assert.match(composer.evaluateGate().line, /research/);
 });
 
-test('2b: no button with contacts, or without the callback', () => {
-    const { host } = makeComposer({}, { onBackToResearch: () => {} });
+test('2b: the button stays with a recipient noted (ca06 M2), and is absent without the callback', () => {
+    let called = 0;
+    const { host } = makeComposer({}, { onBackToResearch: () => { called++; } });
     assert.ok(host.querySelector('.mail-compose-to'));
-    assert.equal(host.querySelector('.mail-compose-back-research'), null);
+    const btn = host.querySelector('.mail-compose-back-research');
+    assert.ok(btn, 'drawn with contacts too');
+    btn.click();
+    assert.equal(called, 1);
+    const plain = makeComposer({}, {});
+    assert.equal(plain.host.querySelector('.mail-compose-back-research'), null);
     const none = makeComposer({}, { contacts: [] });
     assert.equal(none.host.querySelector('.mail-compose-back-research'), null);
 });

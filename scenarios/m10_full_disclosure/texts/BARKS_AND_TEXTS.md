@@ -14,7 +14,7 @@ Speakers: `agent_0x99` (HaX, phone), `lock_guard` (Sione Fonoti), `monitor_guard
 | T-02 | `agent_0x99` | Their monitoring first. Then we go. | `door_unlock_failed:blast_tunnel` with `!globalVars.flag1_submitted` | repeats. **Fixed** (OT §4.1) |
 | T-03 | `agent_0x99` | Arakawa's still on the phone. Quintero's waiting on him. | `door_unlock_failed:blast_tunnel` with `globalVars.flag1_submitted && !globalVars.pair_back && !globalVars.arakawa_ko` | repeats. **Fixed** (OT §4.1). Netherton's and Arakawa's catch-ups hear the same event (OT §6) |
 | T-04 | `agent_0x99` | The stair's on their system. Whoever's on that handset has it. | `door_unlock_failed:workshop_floor` with `!globalVars.ghost_call_done` | repeats. **Fixed** (OT §3) |
-| T-05 | `agent_0x99` | Someone on that floor carries a card for it. Or there's the fitter's locker upstairs. | `door_unlock_failed:power_room` | **Fixed** (OT §4.8) |
+| T-05 | `agent_0x99` | Someone working this floor carries a card for it. Or there's the fitter's locker upstairs. | `door_unlock_failed:power_room` | **Fixed** (OT §4.8) |
 | T-06 | `agent_0x99` | The staging copy first. | `door_unlock_failed:gallery` with `!globalVars.flag2_submitted` | repeats. **Fixed** (OT §4.4) |
 | T-07 | `agent_0x99` | The hatch. Get under the release service. | `door_unlock_failed:gallery` with `!globalVars.flag3_submitted` | repeats. **Fixed** (OT §4.4) |
 | T-08 | `agent_0x99` | The shutter's still live. Power room. | `door_unlock_failed:gallery` with `!globalVars.gallery_shutter_cut` | repeats. **Fixed** (OT §4.4) |

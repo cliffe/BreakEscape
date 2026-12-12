@@ -37,9 +37,12 @@ test('a head_start_out mapping skips use_the_console, only if the console was ne
     const completeIdx = list.findIndex((m) => m.completeTask === 'use_the_console');
     const skipIdx = list.findIndex((m) => m.skipTask === 'use_the_console');
     assert.ok(skipIdx > completeIdx, 'skip mapping appended after the existing ones');
-    // Later appends (the m10 blind-minors blast-door text) sit after it; only appends, so saved indices hold.
-    assert.equal(skipIdx, list.length - 2, 'skip mapping stays where it was appended, followed only by the blast-door text');
-    assert.equal(list[list.length - 1].eventPattern, 'global_variable_changed:breach_open');
+    // Later appends (the m10 blind-minors blast-door text, then the decode-task close on the model terminal)
+    // sit after it; only appends, so saved indices hold.
+    assert.equal(skipIdx, list.length - 3, 'skip mapping stays where it was appended, followed only by later appends');
+    assert.equal(list[list.length - 2].eventPattern, 'global_variable_changed:breach_open');
+    assert.equal(list[list.length - 1].eventPattern, 'item_unlocked');
+    assert.equal(list[list.length - 1].completeTask, 'decode_the_margin');
     const m = list[skipIdx];
     assert.equal(m.eventPattern, 'global_variable_changed:head_start_out');
     assert.equal(m.onceOnly, true);

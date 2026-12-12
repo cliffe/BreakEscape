@@ -1845,7 +1845,7 @@ end
             { "eventPattern": "global_variable_changed:ghost_sale", "condition": "value === 'selling' && globalVars.share_resale === 'none'", "setGlobal": { "share_resale": "live" } },
             { "eventPattern": "global_variable_changed:ghost_sale", "condition": "value === 'stopped' && globalVars.share_resale === 'live'", "setGlobal": { "share_resale": "stopped" } },
 <%# --- The power-room door and the workshop (OT 4.8) ------------------------- %>
-            { "eventPattern": "door_unlock_failed:power_room", "condition": "!globalVars.hax_jammed", "onceOnly": true, "bark": "Someone on that floor carries a card for it. Or there's the fitter's locker upstairs." },
+            { "eventPattern": "door_unlock_failed:power_room", "condition": "!globalVars.hax_jammed", "onceOnly": true, "bark": "Someone working this floor carries a card for it. Or there's the fitter's locker upstairs." },
             <%# Alignment R12-m1: HaX's card_cloned mapping for Imran's own card is gone (nothing clones his card while he's unsettled); card_cloned is written by Gary's stay-at-the-bench pick. %>
             <%# Impl R1 minor 3: a knock-out after a settled outcome leaves the decision standing (06:00, close_compute and the credits read it). Protected Gary is read through gary_ko (minor 4: confirmed in m10_six_oclock and the credits). %>
             { "eventPattern": "npc_ko:imran", "condition": "globalVars.imran_outcome !== 'taken_in' && globalVars.imran_outcome !== 'talked_round'", "setGlobal": { "imran_outcome": "ko" } },
@@ -1906,8 +1906,8 @@ end
             { "eventPattern": "object_interacted", "condition": "data.objectName === 'Release Console Controls' && data.roomId === 'server_hall' && globalVars.flag2_submitted === true && !globalVars.hax_jammed && globalVars.ending === ''", "cooldown": 0, "conversationMode": "phone-chat", "targetKnot": "console" },
             { "eventPattern": "global_variable_changed:head_start_killed", "condition": "value === 'zero_day'", "setGlobal": { "share_zero_day": "stopped" } },
             { "eventPattern": "global_variable_changed:head_start_killed", "condition": "value === 'trace' && globalVars.share_zero_day === 'live'", "setGlobal": { "share_zero_day": "traced" } },
-            <%# Playtest R1 m-4: a reload still spawns at the forward post (engine); once the raid is below ground, HaX points back down. %>
-            { "eventPattern": "room_entered:forward_post", "condition": "globalVars.breach_open === true && globalVars.ending === '' && !globalVars.hax_jammed && !data.previousRoom", "cooldown": 600000, "sendTimedMessage": { "delay": 2500, "message": "Everything below is still open. Ask me where we are." } },
+            <%# Playtest R1 m-4: a reload still spawns at the forward post (engine); once the raid is below ground, HaX points back down. Blind m10 minors: once only (onceOnly persists over a reload), not on every reload spawn. %>
+            { "eventPattern": "room_entered:forward_post", "condition": "globalVars.breach_open === true && globalVars.ending === '' && !globalVars.hax_jammed && !data.previousRoom", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Everything below is still open. Ask me where we are." } },
             <%# Playtest R1 M-1: withdrawing Zero Day's order before four (Vos's secret, Victoria's picks) stops a traced share too: nothing goes, so there is nothing to follow. HaX says so (once), when she can reach the player. %>
             { "eventPattern": "global_variable_changed:share_zero_day", "condition": "value === 'stopped' && globalVars.head_start_killed === 'trace' && !globalVars.trace_loss_told && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "trace_loss_told": true }, "sendTimedMessage": { "delay": 2500, "message": "Your trace is gone. Zero Day's order was pulled before it went, so there's nothing to follow. They got nothing." } },
             { "eventPattern": "global_variable_changed:hax_jammed", "condition": "value === false && globalVars.share_zero_day === 'stopped' && globalVars.head_start_killed === 'trace' && !globalVars.trace_loss_told", "onceOnly": true, "setGlobal": { "trace_loss_told": true }, "sendTimedMessage": { "delay": 7000, "message": "Your trace is gone. Zero Day's order was pulled before it went, so there's nothing to follow. They got nothing." } },
@@ -2061,7 +2061,9 @@ end
 <%# The head start has gone and the console was never used: the console can do nothing now, so the optional task is skipped (not completed, no credit) and drops out of the ending warning. Appended last so no saved once index moves. %>
             { "eventPattern": "global_variable_changed:head_start_out", "condition": "value !== '' && !globalVars.head_start_killed", "onceOnly": true, "skipTask": "use_the_console" },
 <%# Blind m10 m1: the blast door is unlocked from the net with no sound or toast, and an unlocked door that is not yet pushed open gives no cue. HaX says so once, a beat after the breach. Appended last so no saved once index moves. %>
-            { "eventPattern": "global_variable_changed:breach_open", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "The blast door's unlocked. Go on through." } }
+            { "eventPattern": "global_variable_changed:breach_open", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "The blast door's unlocked. Go on through." } },
+<%# Blind m10 minors (p3 m): the decode task closed only when the model file was read, so a decoded strip and an unlocked terminal left it open. Password accepted on the terminal also closes it. Appended last. %>
+            { "eventPattern": "item_unlocked", "condition": "data.itemId === 'model_terminal'", "onceOnly": true, "completeTask": "decode_the_margin" }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>

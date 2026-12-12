@@ -45,7 +45,7 @@ Guard: Hold it. Post's closed till the shift changes.
     ~ grd_quiet = true
     #exit_conversation
     -> passed
-+ [Out of my way.]
++ [Out of my way. (Fight him.)]
     #hostile:tunnel_guard
     Guard: Nobody said let you through armed.
     ~ grd_quiet = true
@@ -64,7 +64,7 @@ Guard: Coffee's on. If you're my relief, you're early.
     ~ grd_quiet = true
     #exit_conversation
     -> passed
-+ [Turn around.]
++ [Turn around. (Fight him.)]
     #hostile:tunnel_guard_kettle
     Guard: Aw, come on. I just poured this.
     ~ grd_quiet = true
@@ -97,7 +97,7 @@ Guard: Step away from that locker. Last chance.
     ~ duty_warnings = duty_warnings + 1
     #exit_conversation
     -> duty_after
-+ [(Pick it anyway.)]
++ [(Pick it anyway.) (Fight him.)]
     #hostile:duty_guard
     Guard: Then come on.
     ~ grd_quiet = true
@@ -115,7 +115,7 @@ Guard: Step away from that locker. Last chance.
 // closing the chat with X or Esc changes nothing.
 === duty_final ===
 Guard: I told you. Floor, now. #hostile:duty_guard
-+ [(Stand your ground.)]
++ [(Stand your ground.) (Fight him.)]
     ~ grd_quiet = true
     #exit_conversation
     -> fight
@@ -138,7 +138,7 @@ Guard: You're on every screen in this room. You know that?
     ~ grd_quiet = true
     #exit_conversation
     -> passed
-+ [Turn the screens off.]
++ [Turn the screens off. (Fight her.)]
     #hostile:duty_guard_b
     Guard: Not a chance.
     ~ grd_quiet = true
@@ -159,7 +159,7 @@ Guard: Whoa. Hands where I can see them.
     ~ grd_quiet = true
     #exit_conversation
     -> passed
-+ [Make me.]
++ [Make me. (Fight him.)]
     #hostile:workshop_guard
     Guard: Your call.
     ~ grd_quiet = true
@@ -210,7 +210,7 @@ Guard: One more step and we put you on the floor.
     ~ hall_a_quiet = true
     #exit_conversation
     -> hall_a
-+ [(Go through him anyway.)]
++ [(Go through him anyway.) (Fight him.)]
     ~ hall_a_engaged = true
     #hostile:hall_guard_a
     Guard: Have it your way.
@@ -235,7 +235,7 @@ Guard: One more step and we put you on the floor.
 }
 + {hall_team_present} [(Wave the team up behind you.)]
     -> hall_stand_down
-+ [(Stand your ground.)]
++ [(Stand your ground.) (Fight him.)]
     ~ hall_a_engaged = true
     #hostile:hall_guard_a
     ~ grd_quiet = true
@@ -272,7 +272,7 @@ Guard: Last chance. Step away from the row.
     ~ hall_b_quiet = true
     #exit_conversation
     -> hall_b
-+ [(Go through her anyway.)]
++ [(Go through her anyway.) (Fight her.)]
     ~ hall_b_engaged = true
     #hostile:hall_guard_b
     Guard: Then come on.
@@ -292,7 +292,7 @@ Guard: Last chance. Step away from the row.
 }
 + {hall_team_present} [(Wave the team up behind you.)]
     -> hall_stand_down
-+ [(Stand your ground.)]
++ [(Stand your ground.) (Fight her.)]
     ~ hall_b_engaged = true
     #hostile:hall_guard_b
     ~ grd_quiet = true
@@ -304,13 +304,13 @@ Guard: Last chance. Step away from the row.
 // ---------------------------------------------------------------
 === monitor ===
 Guard: Shift's not over. Who let you up here?
-+ [Netherton's orders.]
++ [Netherton's orders. (Fight him.)]
     #hostile:monitor_guard
     Guard: Never heard of him.
     ~ grd_quiet = true
     #exit_conversation
     -> fight
-+ [Nobody. I let myself up.]
++ [Nobody. I let myself up. (Fight him.)]
     #hostile:monitor_guard
     Guard: Then you can let yourself down.
     ~ grd_quiet = true
@@ -319,13 +319,13 @@ Guard: Shift's not over. Who let you up here?
 
 === farah ===
 Guard: Who are you? This walkway's closed till six.
-+ [I'm going to the lock.]
++ [I'm going to the lock. (Fight her.)]
     #hostile:farah_guard
     Guard: Not on my walkway.
     ~ grd_quiet = true
     #exit_conversation
     -> fight
-+ [Stand aside.]
++ [Stand aside. (Fight her.)]
     #hostile:farah_guard
     Guard: I don't think so.
     ~ grd_quiet = true
@@ -337,7 +337,7 @@ Guard: Who are you? This walkway's closed till six.
 #hostile:reinforcement_a
 #hostile:reinforcement_b
 Guard: Alarm's up. Down on the grating, now!
-+ [(Stand your ground.)]
++ [(Stand your ground.) (Fight them.)]
     ~ grd_quiet = true
     #exit_conversation
     -> fight

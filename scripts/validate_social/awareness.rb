@@ -914,6 +914,7 @@ module ValidateSocial
     TAKEOVER_LEFT = %w[rule phone payment system contacts clients search].freeze
     TAKEOVER_MODES = %w[tell password let].freeze
     TAKEOVER_WORDS = %w[minutes done cutOff struck again locked tooLong pips backLog hanaSees].freeze
+    TAKEOVER_OPTIONAL_WORDS = %w[lockedRead hiddenByRule].freeze
     TAKEOVER_COUNT = %w[minutes messages systems records waysBack rangAt never].freeze
     TAKEOVER_END = %w[ranLength cutShort realCases again take].freeze
     TAKEOVER_TALLY = %w[minutes actions left search firstOut deskKnew never yes no].freeze
@@ -944,6 +945,14 @@ module ValidateSocial
       takeover_avatar_check(ctx, params.dig('hana', 'avatar'), issues) if params['hana'].is_a?(Hash) && params['hana'].key?('avatar')
       tc.call(%w[hana lines], %w[meeting quiet back oneSign ring])
       tc.call(%w[words], TAKEOVER_WORDS)
+      if params['words'].is_a?(Hash)
+        TAKEOVER_OPTIONAL_WORDS.each do |k|
+          next unless params['words'].key?(k)
+
+          v = params['words'][k]
+          issues << err("awarenessEpisode.play.params.words.#{k} must be a non-blank string, or left out") if !v.is_a?(String) || Mail.blank?(v)
+        end
+      end
       tc.call(%w[end], TAKEOVER_END)
       tc.call(%w[count], TAKEOVER_COUNT)
       tc.call(%w[replay], TAKEOVER_REPLAY)

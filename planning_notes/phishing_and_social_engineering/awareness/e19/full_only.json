@@ -198,16 +198,16 @@
     },
     {
       "heading": "Allow this app?",
-      "text": "A link or an app asking to read your mail or your files is asking for your access without a password. Only approve something you, or IT, set up and trust. If you didn't start it, deny it and report it."
+      "text": "A link or an app asking to read your mail or your files is asking for your access without a password. Only approve something you, or IT, set up and trust. If you didn't start it, deny it and report it.\n\nTo a real attacker, a click on Allow or Enable content is the way in."
     },
     {
       "heading": "Darren's restart",
-      "text": "Darren's laptop still said \"Restart pending\" when you left it. Until it restarts, it is missing the update that closes the hole, and a laptop waiting for Monday is the one an attacker looks for. Saving the work and restarting takes a few minutes, so do it the same day.",
+      "text": "Darren's laptop still said \"Restart pending\" when you left it. Saving the work and restarting takes a few minutes, so do it the same day.",
       "condition": "globalVars.kit_ca19_restart_choice === 'monday' || globalVars.kit_ca19_restart_choice === 'silent'"
     },
     {
       "heading": "Darren's restart",
-      "text": "Darren saved his claims and restarted, and his laptop came back with the updates installed. That hole was shut the same afternoon, and it cost him a few minutes.",
+      "text": "Darren saved his claims and restarted, and his laptop came back with the updates installed. It cost him a few minutes.",
       "condition": "globalVars.kit_ca19_restart_choice === 'now'"
     },
     {
@@ -217,12 +217,12 @@
     },
     {
       "heading": "Leo's laptop",
-      "text": "You flagged the locked screen instead of trying to handle it yourself. That is what let IT catch Leo's laptop and pull it off the network before whatever was on it could spread to other desks. Reporting fast is the part only you can do.",
+      "text": "You flagged the locked screen instead of trying to handle it yourself. That is what let IT catch Leo's laptop and pull it off the network before whatever was on it could spread to other desks.",
       "condition": "globalVars.kit_key_caught === true"
     }
   ],
   "sandbox": {
-    "intro": "Five ordinary calls from Thursday afternoon. After each one you'll see what it does, and the debrief comes back to them. Choose what you would really do.",
+    "intro": "Five ordinary calls from Thursday afternoon. After each one you'll see what it does. Choose what you would really do.",
     "check": "Check",
     "better": "Better: {label}",
     "next": "Next choice",

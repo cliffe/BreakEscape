@@ -32,9 +32,11 @@ function choicesAt(json, knot, setup = () => {}) {
     return s.currentChoices.map((c) => c.text);
 }
 
-test('m1: HaX says the blast door is unlocked, as the last mapping on her list (append-only)', () => {
+test('m1: HaX says the blast door is unlocked, as a late appended mapping on her list (append-only)', () => {
     const maps = npcMappings('agent_0x99');
-    const last = maps[maps.length - 1];
+    // Leg-2 minors appended the decode-task mapping after it (item_unlocked model_terminal).
+    assert.match(maps[maps.length - 1], /item_unlocked/);
+    const last = maps[maps.length - 2];
     assert.match(last, /global_variable_changed:breach_open/);
     assert.match(last, /"onceOnly": true/);
     assert.match(last, /The blast door's unlocked\. Go on through\./);

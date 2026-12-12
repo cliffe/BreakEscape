@@ -235,6 +235,10 @@
 .ob-post-date { color: #4a4f5c; font-size: 16px; }
 .ob-post-author { display: flex; align-items: center; gap: 8px; font-weight: bold; }
 .ob-post-author .ob-headshot { width: 32px; height: 32px; }
+/* A staff row with a face: 32px headshot left, the name/role/address lines right (rows without one are unchanged) */
+.ob-staff-row { display: flex; align-items: center; gap: 8px; }
+.ob-staff-row .ob-staff-face { width: 32px; height: 32px; }
+.ob-staff-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 /* C3: a thread of replies under a feed post, indented, oldest first */
 .ob-thread { margin: -4px 0 10px 24px; padding-left: 10px; border-left: 2px solid #c9ccd4; display: flex; flex-direction: column; gap: 6px; }
 .ob-reply .ob-text { margin: 4px 0 0; }
@@ -308,7 +312,7 @@
 .ob-handle { color: #4a4f5c; font-size: 16px; }
 .ob-headshot { width: 64px; height: 64px; image-rendering: pixelated; background: #d8d2c2; flex: 0 0 auto; }
 /* The portrait sits in a 2px frame (no radius); content-box keeps the art at a whole 2x (32 -> 64) or 1x (32) */
-.ob-profile-head .ob-headshot, .ob-profile-link .ob-headshot, .ob-post-author .ob-headshot { box-sizing: content-box; border: 2px solid #1f2430; }
+.ob-profile-head .ob-headshot, .ob-profile-link .ob-headshot, .ob-post-author .ob-headshot, .ob-staff-row .ob-headshot { box-sizing: content-box; border: 2px solid #1f2430; }
 .ob-profile-head { display: flex; align-items: center; gap: 14px; }
 .ob-profile-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 @media (max-width: 420px) { .ob-profile-head { align-items: flex-start; gap: 10px; } }
