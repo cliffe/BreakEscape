@@ -26,9 +26,9 @@ VAR greeted = false
         Anjali Rao: That's you set. Start your first episode whenever you're ready, and report anything that doesn't sit right.
     - else:
         { greeted:
-            Anjali Rao: Take your time. Say hello to one of the team, then open the kiosk when you're ready.
+            Anjali Rao: Take your time. The kiosk is ready when you are.
         - else:
-            Anjali Rao: Welcome. I'm Anjali, I look after security here. Say hello to one of the team before you sit down, then open the kiosk for a quick brief.
+            Anjali Rao: Welcome. I'm Anjali, I look after security here. The kiosk has a quick brief, and the team here are friendly if you want to say hello first.
             ~ greeted = true
         }
     }
