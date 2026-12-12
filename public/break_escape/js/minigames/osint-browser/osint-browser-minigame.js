@@ -960,7 +960,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 }
             } else if (isHeld(this.globals, fact)) {
                 outcome = 'already';
-                text = `Already noted: ${factText}`;
+                // A second block for the same fact (`alsoAwards`, e.g. another staff address that shows the
+                // email pattern) just read the line under the first: say so without repeating it.
+                text = block.alsoAwards === true ? 'Already noted.' : `Already noted: ${factText}`;
             } else {
                 outcome = 'nothing';
                 text = NOTHING;
