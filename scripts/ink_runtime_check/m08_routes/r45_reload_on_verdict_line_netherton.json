@@ -29,7 +29,7 @@
 {"talk": "phone", "picks": ["What does the Director need", "Nothing right now"]},
 {"said": ["Take it to him"]},
 {"set": {"deduction_outcome_agent_nightshade": "right_guilty", "deduction_closed": true}},
-{"talk": "netherton", "reload": "page", "picks": ["I can name the leak", "10:38", "I'm ready"]},
+{"talk": "netherton", "reload": "page", "picks": ["I can name the leak", "Nightshade.", "10:38", "I'm ready"]},
 {"expect": {"named_on_evidence": true, "mole_identified": true, "audit_misread": false}},
 {"tasks": {"name_the_mole": "completed"}},
 {"said": ["When was the plan opened?", "Get root on the box and bring me its logs"]}

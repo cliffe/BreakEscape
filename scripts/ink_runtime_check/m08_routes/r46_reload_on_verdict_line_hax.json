@@ -31,7 +31,7 @@
 {"talk": "netherton", "picks": ["I can name the leak", "Vector.", "I can name the leak", "Phantom.", "I'm ready"]},
 {"ko": "director_netherton"},
 {"set": {"deduction_outcome_agent_nightshade": "right_guilty", "deduction_closed": true}},
-{"talk": "phone", "picks": ["I can name the leak", "Nothing right now"]},
+{"talk": "phone", "picks": ["I can name the leak", "Nightshade.", "Nothing right now"]},
 {"expect": {"mole_identified": true, "named_by_hax": true}},
 {"tasks": {"name_the_mole": "completed"}}
 ]
