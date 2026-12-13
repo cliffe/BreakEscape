@@ -127,7 +127,12 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     const card = el('div', 'rite-card');
     card.tabIndex = -1;
     const openedAt = Date.now();
-    const tooSoon = () => Date.now() - openedAt < armMs;
+    // An early press is ignored and hands the focus back to the card, so a later Enter cannot finish it
+    const tooSoon = () => {
+        if (Date.now() - openedAt >= armMs) return false;
+        try { card.focus(); } catch (e) { /* not focusable in a test DOM */ }
+        return true;
+    };
     overlay.appendChild(card);
 
     let open = true;

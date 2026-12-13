@@ -256,5 +256,8 @@ test('a press in the first moment after the rite opens does nothing, and GO BELO
   await tick();
   assert.equal(calls, 0);
   assert.ok(doc.querySelector('.rite-overlay'));
+  doc.querySelector('.rite-go').focus();
+  doc.querySelector('.rite-go').click();
+  assert.notEqual(doc.activeElement, doc.querySelector('.rite-go'), 'an early press hands the focus back to the card');
   handle.close();
 });
