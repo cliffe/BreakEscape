@@ -72,6 +72,13 @@ for (const [k, c] of Object.entries(SHELLS)) {
         for (const m of barks) assert.match(m.condition, c.slipBarks.includes(m.bark) ? /kit_key_caught !== true/ : /kit_key_caught === true/, m.bark);
         for (const x of c.slipBarks) assert.equal(barks.filter((m) => m.bark === x).length, 1, `a reload twin for: ${x}`);
         for (const m of cues) assert.doesNotMatch(m.condition, /kit_key_caught/);
+        // A3 genrearm: the slip call's reload copy has no `asked` clause (a reload in the lead-in finds it already set), but still
+        // needs the choice empty and the chat not closed with X
+        for (const m of barks.filter((x) => c.slipBarks.includes(x.bark))) {
+            assert.doesNotMatch(m.condition, /_asked !== true/, `${k}: no asked clause on the slip call's reload copy`);
+            assert.match(m.condition, /_choice === ''/);
+            assert.match(m.condition, /_talked !== true/);
+        }
     });
 
     test(`${k}: Lorna's PC text changes on a slip, after the later-state variants`, { skip }, () => {

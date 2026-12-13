@@ -111,7 +111,8 @@
     "se_intel_quayholt_other_staff_number": false,
     "kit_ca03_asked": false,
     "kit_ca03_choice": "",
-    "kit_ca03_talked": false
+    "kit_ca03_talked": false,
+    "kit_ca03_called": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -1442,7 +1443,10 @@
               "delayMs": 4000,
               "bark": "There's a caller saying he's from IT. He wants me to read him the number on this sign-in prompt, to clear the error. Should I?",
               "targetKnot": "ca03_ask",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca03_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca03_done",
@@ -1473,7 +1477,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca03_there === true && globalVars.kit_ca03_out === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_asked !== true && globalVars.kit_ca03_talked !== true",
+              "condition": "globalVars.kit_ca03_there === true && globalVars.kit_ca03_out === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_called !== true && globalVars.kit_ca03_talked !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "There's a caller saying he's from IT. He wants me to read him the number on this sign-in prompt, to clear the error. Should I?",

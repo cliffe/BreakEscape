@@ -119,7 +119,8 @@
     "kit_ca07_vm_caught": false,
     "kit_ca07_vm_trusted": false,
     "kit_ca07_wire_sent": false,
-    "kit_ca07_call_talked": false
+    "kit_ca07_call_talked": false,
+    "kit_ca07_called": false
   },
   "chatter": {
     "kit_brightwell": {
@@ -1233,7 +1234,10 @@
               "delayMs": 5500,
               "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
               "targetKnot": "ca07_call",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca07_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_there",
@@ -1296,7 +1300,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca07_there === true && globalVars.kit_ca07_out === true && !globalVars.kit_ca07_done && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_asked !== true && globalVars.kit_ca07_call_talked !== true",
+              "condition": "globalVars.kit_ca07_there === true && globalVars.kit_ca07_out === true && !globalVars.kit_ca07_done && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_called !== true && globalVars.kit_ca07_call_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
@@ -1341,7 +1345,10 @@
               "delayMs": 9000,
               "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
               "targetKnot": "ca07_call",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca07_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_there",
