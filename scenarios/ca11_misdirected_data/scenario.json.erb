@@ -105,6 +105,35 @@
     "ca11_victim_start": ""
   },
   "ttsPregenerateChatter": true,
+  "timers": [
+    {
+      "id": "kit_ca11_t_done",
+      "startOnGlobal": "kit_ca11_at_tray",
+      "delayMs": 85000,
+      "condition": "!globalVars.kit_ca11_done",
+      "setGlobal": {
+        "kit_ca11_done": true
+      }
+    },
+    {
+      "id": "kit_ca11_t_done_out",
+      "startOnGlobal": "kit_ca11_out",
+      "delayMs": 145000,
+      "condition": "!globalVars.kit_ca11_done && globalVars.kit_ca11_at_tray !== true",
+      "setGlobal": {
+        "kit_ca11_done": true
+      }
+    },
+    {
+      "id": "kit_ca11_t_done_late",
+      "startOnGlobal": "kit_ca11_out",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca11_done",
+      "setGlobal": {
+        "kit_ca11_done": true
+      }
+    }
+  ],
   "social": {
     "triageSets": [
       {
@@ -471,6 +500,9 @@
       "strings": {
         "stepAway": "Go to the photocopier by the back wall. Yusuf's found something in the tray and wants a word. Your place at the kiosk is saved.",
         "stepAwayGo": "Check the printer tray",
+        "stepAwaySlipHeading": "Yusuf needs you at the copier",
+        "stepAwaySlip": "Yusuf's at the photocopier by the back wall and wants a word about Monday's file. Go over and see. Your place at the kiosk is saved.",
+        "stepAwaySlipGo": "Check the printer tray",
         "weakestTells": "The reasons most often missed: {names} ({counts} each).",
         "weakestTell": "The reason most often missed: {names} ({counts}).",
         "brief": "You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a care home that sends Carrholme its laundry, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
@@ -568,7 +600,20 @@
           }
         }
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca11_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "awareness": {
       "ruleOfThumb": {
@@ -741,6 +786,19 @@
               "condition": "data.value.done.includes('debrief') && globalVars.kit_ca11_out === true && globalVars.kit_ca11_done !== true",
               "onceOnly": true,
               "skipTask": "see_printer_tray"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca11_out",
+              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 7.2,
+                  "y": 3.0
+                },
+                "speed": 90
+              }
             }
           ]
         },
