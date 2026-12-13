@@ -41,6 +41,16 @@ test('the leash: inside the range and the room, the NPC chases', () => {
     assert.equal(hostileMayChase({ playerPos: { x: 100, y: 0 }, playerRoomId: 'office', anchor: post, chaseRange: 400 }), true);
 });
 
+test('the leash: a player in a room joined to the post room by an open outdoor join does not count as having left it', () => {
+    const joined = (a, b) => (a === 'quay_w' && b === 'office') || (a === 'office' && b === 'quay_w');
+    const args = { playerPos: { x: 100, y: 0 }, anchor: post, chaseRange: 400 };
+    assert.equal(hostileMayChase({ ...args, playerRoomId: 'quay_w' }), false);
+    assert.equal(hostileMayChase({ ...args, playerRoomId: 'quay_w', roomsJoined: joined }), true);
+    assert.equal(hostileMayChase({ ...args, playerRoomId: 'cliff', roomsJoined: joined }), false);
+    // the range still applies across the join
+    assert.equal(hostileMayChase({ ...args, playerPos: { x: 500, y: 0 }, playerRoomId: 'quay_w', roomsJoined: joined }), false);
+});
+
 test('the leash: past the range, it gives up', () => {
     assert.equal(hostileMayChase({ playerPos: { x: 401, y: 0 }, playerRoomId: 'office', anchor: post, chaseRange: 400 }), false);
     assert.equal(hostileMayChase({ playerPos: { x: 150, y: 0 }, playerRoomId: 'office', anchor: post, chaseRange: 128 }), false);
