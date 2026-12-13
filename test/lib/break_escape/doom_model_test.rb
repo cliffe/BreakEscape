@@ -104,5 +104,24 @@ module BreakEscape
       assert_equal 'Tide: 10. Next: the circle stirs at 50.',
                    DoomModel.aria_value_text(view.merge('hideLabelsUntilNear' => false), 10)
     end
+
+    test 'the model names the rite action and threshold' do
+      assert_equal 'open_rite', DoomModel::RITE_ACTION
+      assert_equal 'rite', DoomModel::RITE_THRESHOLD
+    end
+
+    test 'rite_view lists only the sources applied, with amount and reason, and the drift apart' do
+      config = { 'start' => 20, 'max' => 100, 'drift' => nil, 'thresholds' => [['rite', 100]], 'serverOnly' => [],
+                 'sources' => { 'a' => { 'amount' => 5, 'reason' => 'You rang the bell', 'repeat' => 2 },
+                                'b' => [8, 1, 'A friend was wronged'], 'c' => { 'amount' => 9, 'reason' => 'Never happened' } } }
+      state = DoomModel.fresh_state
+      %w[b a a].each { |id| DoomModel.apply_source(config, state, id) }
+      view = DoomModel.rite_view(config, state)
+      assert_equal [{ 'amount' => 8, 'reason' => 'A friend was wronged', 'count' => 1 },
+                    { 'amount' => 10, 'reason' => 'You rang the bell', 'count' => 2 }], view['causes']
+      assert_equal 38, view['level']
+      assert_equal 0, view['drift']
+      assert_not_includes view.to_json, 'Never happened'
+    end
   end
 end

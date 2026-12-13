@@ -516,7 +516,22 @@
 .lpb-stale-note { margin: 8px 0 0; color: var(--ui-accent, #ffcc44); font-weight: 700; }
 
 /* ── actions ── */
-.lpb-actions { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; }
+/* Pinned to the bottom of the scrolling choice panel (.lpb-panel, padding 14px) so Score and
+   Put-the-page-live are on screen however long the option list is. The negative margins run the
+   bar edge to edge over the panel padding; opaque fill and a 3px rule keep scrolled options from
+   showing through. Flat, square, no shadow. */
+.lpb-actions {
+    position: sticky;
+    bottom: -14px;
+    z-index: 2;
+    margin: 14px -14px -14px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: var(--ui-surface-opaque, rgb(24, 30, 48));
+    border-top: 3px solid var(--ui-line, #4c5b80);
+}
 
 .lpb-attach-btn { border-color: var(--ui-accent, #ffcc44); }
 

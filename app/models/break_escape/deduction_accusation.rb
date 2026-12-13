@@ -111,6 +111,19 @@ module BreakEscape
       end
     end
 
+    # POST deduction/rite. Read-only (plan 1.6): the tide, the drift and the causes the rite screen lists, from the doom
+    # record. Nothing about a role: every cause is a source the player's own act applied, and a source never applied has
+    # no line. No count of members, cultists or anything unrevealed. Does not save and takes no lock.
+    def do_deduction_rite!(_params = {})
+      return deduction_no_case unless deduction_quests_case?
+
+      view = doom_rite_view
+      return { status: :ok, body: { ok: true, level: nil, causes: [], drift: 0, finale: deduction_finale? } } unless view
+
+      { status: :ok, body: { ok: true, level: view['level'], max: view['max'], drift: view['drift'], causes: view['causes'],
+                             finale: deduction_finale? } }
+    end
+
     # POST deduction/go_below. Stamps the finale once a trigger is true; one-way, and it freezes the case.
     def do_deduction_go_below!(_params = {})
       return deduction_no_case unless deduction_quests_case?

@@ -354,6 +354,10 @@ app/models/break_escape/ops_log.rb#collect_authored_collisions:
   action: keep
   why: reads accounts or an authored record; an account-only account is an account
     holder and stays
+app/models/break_escape/quest_evidence.rb#scenario_item_type:
+  action: keep
+  why: walks objects or items held, not people; an account holds none that a player
+    can reach
 app/models/break_escape/social_feed.rb#declared_friendface_phones:
   action: keep
   why: reads or edits a record by id from a room answer that already left the account

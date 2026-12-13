@@ -13,6 +13,11 @@ module BreakEscape
     GRACE_MS = 90_000
     SANITY_MS = 300_000
     NEXT_DEFAULT = 'Next: {threshold} at {at}'
+    # The threshold action that opens the rite screen (personal quests S6c). It is a client action: the server hands it
+    # to the browser in the threshold's effect list like any other it does not run itself. The validator accepts it
+    # only on the `rite` threshold of a case with `quests`.
+    RITE_ACTION = 'open_rite'
+    RITE_THRESHOLD = 'rite'
 
     module_function
 
@@ -91,6 +96,23 @@ module BreakEscape
       state['recent'] << entry
       state['recent'].shift while state['recent'].length > 3
       { applied: true, reason: nil, newly_crossed: crossings(config, state) }
+    end
+
+    # What the rite screen shows as "why the tide is here" (plan 1.6): one line per source the player has applied, in the
+    # order of the stored `applied` hash (jsonb re-sorts its keys, so this is not the order they happened), from `applied` (source id to count) and the memo's amount and reason, plus the
+    # drift as its own figure. No new storage; a source never applied has no line, and no source config is returned
+    # beyond the amount and reason of what already happened. Bounded by the number of declared sources.
+    def rite_view(config, state)
+      causes = []
+      (state['applied'] || {}).each do |id, count|
+        raw = (config['sources'] || {})[id]
+        n = count.to_i
+        next unless raw && n.positive?
+
+        src = source_parts(raw)
+        causes << { 'amount' => src[:amount] * n, 'reason' => src[:reason].to_s, 'count' => n }
+      end
+      { 'level' => level_of(config, state), 'max' => config['max'], 'drift' => drift_of(config, state), 'causes' => causes }
     end
 
     def refusal(reason)

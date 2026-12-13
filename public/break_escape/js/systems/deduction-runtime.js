@@ -1319,7 +1319,8 @@ export function installDeductionRuntime({
                 if (wait > 0) await sleep(wait + 100);
                 const out = await doSettle(s);
                 if (out.ok) { settleDone(s); return; }
-                if (out.error !== 'too_soon' && out.error !== 'not_defeated') { settleDone(s); return; }
+                // a network blip ('request') is retried too; after the last try the entry stays and the next reload's sweep settles it
+                if (out.error !== 'too_soon' && out.error !== 'not_defeated' && out.error !== 'request') { settleDone(s); return; }
                 await sleep(1000);
             }
         } finally { settleBusy.delete(s); }
@@ -1330,14 +1331,20 @@ export function installDeductionRuntime({
             if (!installed || settleBusy.has(s) || !hostileNow(s)) continue;
             if (koNow(s)) { settleAfterKo(s); continue; }
             settleBusy.add(s);
+            let koLanded = false;
             try {
                 await koSyncConfirmed();
                 const out = await doSettle(s, { lost: true });
                 if (out.ok) {
                     settleDone(s);
                     try { window.npcHostileSystem?.setNPCHostile?.(s, false); } catch (e) { /* calm is best effort */ }
+                } else if (out.error === 'too_soon') {
+                    // The member's own KO landed during the sync above, so the server read this as a settle that came
+                    // early. Keep the entry and let the KO settle it, after the 4 s.
+                    koLanded = true;
                 } else if (out.error !== 'request' && out.error !== 'busy') settleDone(s);
             } finally { settleBusy.delete(s); }
+            if (koLanded && koNow(s)) settleAfterKo(s);
         }
     }
     /** Quests cases: confirm, then POST /deduction/accuse. { started: true } only when the server answered ok. */
@@ -1381,6 +1388,7 @@ export function installDeductionRuntime({
         return (async () => {
             const { answer, error } = await queued('go_below', {});
             if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
+            if (answer.ok === true) kase.finale = true; // the rite is entered: a late openRite must not reopen it (S6c R2 m2)
             return { ok: answer.ok === true, trigger: answer.trigger };
         })();
     }
@@ -1684,7 +1692,67 @@ export function installDeductionRuntime({
         } catch (e) { return null; }
     }
 
+    /** Default restart for the rite screen: a fresh game with new suspects (POST new_session), then the new game's page. */
+    async function defaultRestart() {
+        const cfg = window.breakEscapeConfig || {};
+        const res = await fetch(`${cfg.apiBasePath || ''}/new_session`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': cfg.csrfToken || '' },
+            credentials: 'same-origin'
+        });
+        const body = await res.json();
+        if (!res.ok || !body || body.success === false || typeof body.redirect_url !== 'string') throw new Error('new_session failed');
+        window.location.href = body.redirect_url;
+    }
+
+    /** Open the rite screen (personal quests S6c). `trigger` decides whether it has an X (rite-screen.js). Resolves the handle or null. */
+    let riteHandle = null;   // the open screen, so a second call returns it instead of stacking another
+    let riteOpening = null;  // the open in flight, same reason
+    function openRite(opts = {}) {
+        if (kase.finale === true) return Promise.resolve(null);
+        if (riteHandle && riteHandle.isOpen()) return Promise.resolve(riteHandle);
+        if (riteOpening) return riteOpening;
+        riteOpening = openRiteOnce(opts).then((h) => { riteHandle = h; return h; }).finally(() => { riteOpening = null; });
+        return riteOpening;
+    }
+    /** The tide standing opened the screen (a no-X trigger) and it did not come up: let a reload offer the effect again. */
+    function unmarkTideEffect(trigger) {
+        if (trigger === 'tide' && readG('doom_ran:doom:rite') === true) writeState('doom_ran:doom:rite', null);
+    }
+    /** On install: a reload with the tide standing and no finale lands back on the no-X screen, never past it. */
+    function reopenRiteIfStanding() {
+        if (!isObj(deduction.quests) || !Object.keys(deduction.quests).length) return;
+        if (readG('doom_threshold_rite') !== true || kase.finale === true) return;
+        openRite({ trigger: 'tide' });
+    }
+    async function openRiteOnce({ trigger = 'tide', restart = defaultRestart, doc } = {}) {
+        if (!installed || !isObj(deduction.quests) || !Object.keys(deduction.quests).length) return null;
+        try {
+            const { openRiteScreen, riteView } = await import('../ui/rite-screen.js');
+            const { answer } = await queued('rite', {});
+            const g = {};
+            for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
+            const atRite = Object.keys(deduction.quests).filter((s) => g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true).map(nameOf);
+            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, atRite, ...questActCounts(deduction, g) });
+            return openRiteScreen({
+                doc: doc || document,
+                view,
+                onGoBelow: async () => {
+                    try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* the server answers either way */ }
+                    return doGoBelow();
+                },
+                onRestart: restart,
+                confirm: window.gameConfirm
+            });
+        } catch (e) {
+            console.warn('[deduction] rite screen failed:', e);
+            unmarkTideEffect(trigger);
+            return null;
+        }
+    }
+
     const runtime = {
+        openRite,
         refreshQuestSteps,
         questSteps: () => questStepsCache,
         belowNow,
@@ -1753,6 +1821,7 @@ export function installDeductionRuntime({
     };
     Object.defineProperty(runtime, 'case', { get: () => clone(kase) });
     window.deductionRuntime = runtime;
+    try { Promise.resolve(loadSettledPromise).then(() => { if (installed) reopenRiteIfStanding(); }); } catch (e) { /* no reopen */ }
     if (isObj(scenario.deductionCase)) clearDeducedSeen(); // the bootstrap adopts a case too (a retry done elsewhere); no case at all adopts nothing, so no mark goes
     syncPoll();
     return runtime;

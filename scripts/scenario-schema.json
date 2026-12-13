@@ -998,7 +998,7 @@
         "triageSets": {"type": "array", "items": {"$ref": "#/definitions/socialTriageSet"}},
         "exercises": {"type": "array", "description": "Named exercise configs an exercise-station object (or an ink tag, or an event mapping) opens by id: each { id, scene, config }. Linted by scripts/validate_social/exercises.rb.", "items": {"$ref": "#/definitions/socialExercise"}},
         "pretextNpcs": {"type": "array", "items": {"$ref": "#/definitions/socialPretextCall"}},
-        "trackLogReads": {"type": "boolean", "description": "Personal quests (slice 2): true makes an ops_log_terminal tell the server when its rows were served, so a log_read quest step can tick (POST /log_read). Public and the same in every deal; a case with deduction.quests or roleSets tracks reads without it. Absent leaves the log terminal exactly as before (the live lodge until slice 7)."},
+        "trackLogReads": {"type": "boolean", "description": "Personal quests (slice 2): true makes an ops_log_terminal tell the server when its rows were served, so a log_read quest step can tick (POST /log_read). Public and the same in every deal. The server also logs reads for a case with deduction.quests or roleSets, but the browser posts only when this flag is true, so a log_read quest step needs it set. Absent leaves the log terminal exactly as before (the live lodge until slice 7)."},
         "awarenessEpisode": {"$ref": "#/definitions/socialAwarenessEpisode"},
         "deduction": {"$ref": "#/definitions/socialDeduction"},
         "awareness": {
@@ -1716,7 +1716,7 @@
         "revealsOutcome": {"type": "boolean", "description": "doom_add: the author accepts that this rise's timing gives away a hidden outcome (turns DB10's error into a warning). The server and browser ignore it."},
         "type": {
           "type": "string",
-          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "quest_reveal", "influence", "open_wifi_panel", "lock_screen", "doom_add", "start_patrol", "resume_patrol"]
+          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "quest_reveal", "influence", "open_wifi_panel", "lock_screen", "doom_add", "start_patrol", "resume_patrol", "open_rite"]
         },
         "pc": { "type": "string", "description": "grant_foothold (slice 9.3b I): the sign-in PC whose own network the implant foothold reaches. Never the sign-in PC's own actions (it sits on a separate prop or a timer)." },
         "needsDropped": { "type": "string", "description": "grant_foothold dropped shape: the item id the player must have dropped (an NPC then uses it). One of needsDropped or needsSession, never both." },
@@ -3107,6 +3107,11 @@
         "sentLines": {
           "type": "object",
           "description": "batch-5 (E13 F-2): the send-result banner by the sent template id, a fallback for when the replies.byChoice entry is a plain-string reply with no room for a sentLine. A plain string overrides the landing banner only; { landed, missed } picks by whether the send landed.",
+          "additionalProperties": {"oneOf": [{"type": "string"}, {"type": "object", "properties": {"landed": {"type": "string"}, "missed": {"type": "string"}}, "patternProperties": {"^_": {}}, "additionalProperties": false}]}
+        },
+        "sentLinesByHost": {
+          "type": "object",
+          "description": "The send-result banner by the page host id the learner chose (check.hosts[].id, or the look-alike domain option id). Wins over replies.byChoice sentLine and sentLines; a host with no entry falls through. A plain string overrides the landing banner only; { landed, missed } picks by whether the send landed.",
           "additionalProperties": {"oneOf": [{"type": "string"}, {"type": "object", "properties": {"landed": {"type": "string"}, "missed": {"type": "string"}}, "patternProperties": {"^_": {}}, "additionalProperties": false}]}
         },
         "outcome": {
@@ -7455,6 +7460,10 @@
         "launchedText": {
           "type": "string",
           "description": "launch-device: the status line shown after the player launches (plain words: what is now happening). A neutral default is used when absent"
+        },
+        "promptText": {
+          "type": "string",
+          "description": "launch-device: the status line under the code prompt (where the code comes from; never the code). A neutral default is used when absent"
         },
         "itemsHeld": {
           "type": "array",

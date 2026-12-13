@@ -437,3 +437,14 @@ test('6a: the facts a claim answer grants (source deduction_claim) toast nothing
     assert.equal(window.__grants.length, 2, 'both facts are granted');
     assert.deepEqual(toasts, []);
 });
+
+test('open_rite calls the runtime openRite with the tide trigger and the source, and warns when there is no runtime', () => {
+    reset();
+    window.deductionRuntime.openRite = (...a) => { calls.push(['openRite', ...a]); return Promise.resolve(null); };
+    applyActions([{ type: 'open_rite' }], { source: 'deduction_server' });
+    assert.deepEqual(named('openRite'), [['openRite', { trigger: 'tide', source: 'deduction_server' }]]);
+    reset({ runtime: false });
+    assert.doesNotThrow(() => applyActions([{ type: 'open_rite' }]));
+    const table = JSON.parse(readFileSync(join(here, '../../scripts/action_key_table.json'), 'utf8')).actions;
+    assert.ok(table.open_rite && !table.open_rite.tableOnly);
+});

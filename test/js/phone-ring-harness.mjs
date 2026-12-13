@@ -70,7 +70,11 @@ export function makeWorld({ npcs = [] } = {}) {
     win.breakEscapeSessionOverlayShowing = false;
     win.playerIsKnockedOut = () => false;
     delete win.phoneRinger;
-    delete win.lastPlayerHitAt;   // A2c: the hit stamp is per world
+    // The hit stamp and every other global player-damage-interrupt.js publishes are per world. Left behind,
+    // win.playerInCombat reads the real performance clock against a hit stamped on this fake one, and
+    // holds the next test's call as 'queued' whenever the process uptime falls within COMBAT_QUIET_MS of it.
+    for (const k of ['minigameClosedByDamage', 'lastPlayerHitAt', 'lastPlayerHitAtWall', 'playerHitWithin', 'playerInCombat',
+        'playerHasChaser', 'playerInFight', 'closeMinigameForKnockout', 'dismissPhoneHitNotice']) delete win[k];
     for (const k of ['closeLaptop', 'closeLabWorkstation', 'openCryptoWorkstation', 'openLabWorkstation']) delete win[k];
 
     const calls = { started: [], ended: [] };

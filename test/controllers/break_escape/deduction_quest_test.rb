@@ -360,6 +360,19 @@ module BreakEscape
       assert_equal [false, false], steps[NKEM]
     end
 
+    test 'quest_steps on another player\'s game is refused like the other per-game routes, and writes nothing' do
+      theirs = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), break_escape_demo_users(:other_user),
+                                            state: { 'encounteredNPCs' => [VALE, ROSS, NKEM] }, scenario: scenario)
+      before = theirs.reload.player_state.to_json
+      post deduction_quest_game_url(theirs), params: { suspect: VALE }, as: :json
+      refusal = [response.status, response.body]
+      assert_not_equal 200, response.status, 'the existing quest route refuses a non-owner'
+      post deduction_quest_steps_game_url(theirs), params: {}, as: :json
+      assert_equal refusal, [response.status, response.body], 'quest_steps refuses the same way'
+      assert_no_match(/steps/, response.body)
+      assert_equal before, theirs.reload.player_state.to_json
+    end
+
     test 'quest_steps is a 404 for a case without quests' do
       s = DeductionCaseScenario.scenario
       assert_nil s.dig('social', 'deduction', 'quests')

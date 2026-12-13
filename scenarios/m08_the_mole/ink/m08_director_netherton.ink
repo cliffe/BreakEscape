@@ -145,7 +145,7 @@ Director Magnus Netherton: Ask me what you need. Then go and prove something.
 + { not netherton_card_taken and not badge_cloned and not access_offered } [I'll need access.] -> access_request
 // Blind m08 M1: once the three interviews are done the clone is offered at once,
 // without the "I'll need access" step (clone_card sets access_offered itself).
-+ { (access_offered or (interviews_done() and not badge_cloned)) and not netherton_card_taken } [Step up beside him and let the cloner read his card.] -> clone_card
++ { (access_offered or (interviews_done() and not badge_cloned)) and not netherton_card_taken } [Step up beside him and let the cloner read his keycard.] -> clone_card
 + { interviews_done() and (suspect_theory == "") and not mole_identified } [I have a name forming.] -> name_forming
 // PASS 5 (B1): the naming. The root logs no longer name anyone, so the old
 // "[It's Nightshade, sir. The root logs name his account.]" is gone; the name
@@ -267,7 +267,7 @@ Director Magnus Netherton: Whatever you are carrying, Agent, I did not see it.
 Director Magnus Netherton: Then don't give me a suspect. Give me a reading.
 // The box's minute stands in for the timeline (step 1).
 { not (found_timeline or found_access_logs_hint or found_access_logs):
-    Director Magnus Netherton: You've brought me a door. Bring me a clock. When was the plan opened? Somebody in this building has written it down.
+    Director Magnus Netherton: You've brought me a door. Bring me a clock. When was the plan opened? Agent HaX is keeping a timeline in the break room.
     -> back
 }
 ~ audit_skip_step4 = false

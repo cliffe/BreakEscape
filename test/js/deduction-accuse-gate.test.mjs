@@ -55,6 +55,7 @@ function setup({ accuseAnswer = { ok: true }, quests = ['ded_x'], settleAnswers 
         if (route === 'settle' && settleAnswers.length) {
             const a = settleAnswers.shift();
             if (a.ok === false) { const e = new Error('refused'); e.body = a; throw e; }
+            if (a.network) throw new Error('network down');
             return a;
         }
         return { ok: true };
@@ -135,6 +136,19 @@ test('a member KO settles after the KO sync is confirmed, and retries on too_soo
     t.rt.uninstall();
 });
 
+test('a member KO settle survives a network blip: it is retried, not dropped', async () => {
+    const t = setup({ settleAnswers: [{ network: true }, { ok: true, settled: true }] });
+    confirmWith([true]);
+    await t.rt.startFight('ded_x');
+    t.hostile.add('ded_x');
+    later(5000);
+    window.eventDispatcher.emit('npc_ko', { npcId: 'ded_x' });
+    await new Promise((r) => setTimeout(r, 1300));
+    restoreNow();
+    assert.equal(t.log.filter((l) => l.route === 'settle').length, 2);
+    t.rt.uninstall();
+});
+
 test('the player going down posts lost after the member KO sync, and calms the member', async () => {
     const t = setup();
     confirmWith([true]);
@@ -150,6 +164,24 @@ test('the player going down posts lost after the member KO sync, and calms the m
     const settles = t.log.filter((l) => l.route === 'settle');
     assert.deepEqual(settles.map((l) => l.body), [{ suspect: 'ded_x', lost: true }]);
     assert.deepEqual(t.calmed, ['ded_x']);
+    t.rt.uninstall();
+});
+
+test('a lost settle that comes back too_soon because the member\'s KO landed hands over to the KO settle', async () => {
+    const t = setup({ settleAnswers: [{ ok: false, reason: 'too_soon' }, { ok: true, settled: true }] });
+    confirmWith([true]);
+    await t.rt.startFight('ded_x');
+    t.hostile.add('ded_x');
+    // the member goes down while the sync before the lost settle is in flight
+    t.setKoSync(async () => { t.ko.add('ded_x'); });
+    later(5000);
+    window.eventDispatcher.emit('player_ko', {});
+    await new Promise((r) => setTimeout(r, 1300));
+    restoreNow();
+    const settles = t.log.filter((l) => l.route === 'settle');
+    assert.deepEqual(settles.map((l) => l.body), [{ suspect: 'ded_x', lost: true }, { suspect: 'ded_x' }],
+        'the lost settle is refused as early, then the KO settle goes without the lost flag');
+    assert.deepEqual(t.calmed, [], 'a refused lost settle does not calm the member');
     t.rt.uninstall();
 });
 
