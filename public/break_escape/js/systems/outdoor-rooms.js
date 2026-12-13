@@ -257,6 +257,30 @@ export function joinCrossRect(rectA, rectB, side, span, pad = 16) {
         : { left: lo, right: hi, top: span.from, bottom: span.to };
 }
 
+/**
+ * Corner caps. Removing an open side's wall tiles also removes the collision that the perpendicular
+ * closed wall's last tile relied on (the closed wall's boxes stop short of the corner), which left a
+ * 16 px gap at the corner that a diagonal push could slip through, into the strip behind the back
+ * wall and off the map (live proof 5). One small box per closed side next to an open side keeps it shut.
+ * `rect` is { x, y, w, h } in world px; `open` a Set of sides.
+ */
+export function cornerCapRects(rect, open) {
+    const caps = [];
+    if (!open || !open.size) return caps;
+    const { x, y, w, h } = rect;
+    const horizontal = (closed, yy, hh) => ['west', 'east'].forEach(o => {
+        if (open.has(o) && !open.has(closed)) caps.push({ x: o === 'west' ? x : x + w - 32, y: yy, w: 32, h: hh, side: closed });
+    });
+    horizontal('north', y + 56, 8);
+    horizontal('south', y + h - 8, 8);
+    const vertical = (closed, xx) => ['north', 'south'].forEach(o => {
+        if (open.has(o) && !open.has(closed)) caps.push({ x: xx, y: o === 'north' ? y : y + h - 32, w: 8, h: o === 'north' ? 64 : 32, side: closed });  // short, so a door near the corner stays clear
+    });
+    vertical('west', x + 28);
+    vertical('east', x + w - 28);
+    return caps;
+}
+
 /** A bump-triggered (immediate) retry is ignored when the last attempt for the same join started under this many ms ago. */
 export const MIN_IMMEDIATE_GAP_MS = 2000;
 /** Give up the timed retries after this many tries (a later bump on the guard retries again). */

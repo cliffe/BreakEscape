@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
     openSidesOf, backdropOf, isOpenSideWallTile, removeOpenSideTiles, sharedSpan, openJoinPair,
-    openJoins, voidGuardRects, joinGuardRect, backdropRect, doorGapSpans, joinSideBetween, joinCrossRect, retryDelay, immediateRetryAllowed, roomGridDistance, shouldStopRetrying, MIN_IMMEDIATE_GAP_MS, MAX_RETRY_ATTEMPTS
+    openJoins, voidGuardRects, joinGuardRect, backdropRect, doorGapSpans, joinSideBetween, joinCrossRect, retryDelay, immediateRetryAllowed, roomGridDistance, shouldStopRetrying, MIN_IMMEDIATE_GAP_MS, MAX_RETRY_ATTEMPTS, cornerCapRects
 } from '../../public/break_escape/js/systems/outdoor-rooms.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -269,4 +269,16 @@ test('shouldStopRetrying: more than one room away, or after the attempt cap (R2 
     assert.equal(shouldStopRetrying(0, 2), true);
     assert.equal(shouldStopRetrying(MAX_RETRY_ATTEMPTS - 2, 0), false);
     assert.equal(shouldStopRetrying(MAX_RETRY_ATTEMPTS - 1, 0), true);
+});
+
+test('cornerCapRects: a closed wall next to an open side gets a cap at that corner (live proof 5)', () => {
+    const r = { x: 0, y: 0, w: 320, h: 320 };
+    // quay_w: open east and south; north and west are closed
+    const caps = cornerCapRects(r, new Set(['east', 'south']));
+    assert.deepEqual(caps.filter(c => c.side === 'north'), [{ x: 288, y: 56, w: 32, h: 8, side: 'north' }]);
+    assert.deepEqual(caps.filter(c => c.side === 'west'), [{ x: 28, y: 288, w: 8, h: 32, side: 'west' }]);
+    assert.equal(caps.some(c => c.side === 'east' || c.side === 'south'), false);
+    assert.deepEqual(cornerCapRects(r, new Set()), []);
+    // a fully closed room needs none
+    assert.deepEqual(cornerCapRects(r, null), []);
 });

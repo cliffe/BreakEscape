@@ -2116,6 +2116,7 @@ function buildOutdoorGuards(roomId, position) {
     } catch (e) { console.warn(`Outdoor room ${roomId}: door gaps not computed`, e); }
     const guards = outdoorRoomsLib.voidGuardRects(rect, cfg.open, cfg.joins, gaps);
     guards.forEach(g => room.wallCollisionBoxes.push(makeOutdoorGuardBox(roomId, g)));
+    outdoorRoomsLib.cornerCapRects(rect, cfg.open).forEach(g => room.wallCollisionBoxes.push(makeOutdoorGuardBox(roomId, g)));
     cfg.joins.forEach(join => {
         if (rooms[join.to]?.buildComplete) return;
         const g = outdoorRoomsLib.joinGuardRect(rect, join);
