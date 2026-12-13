@@ -158,7 +158,7 @@ Darren Price: Password's in, and now my phone wants me to approve it. Fine to sa
     ~ kit_ca10_check_choice = "asked"
     Darren Price: Someone on the floor got one of those verify boxes this morning. Pressed the keys and pasted the line it gave them.
     Darren Price: That line ran the attacker's program, with nothing on screen. IT have carried the machine off to rebuild it.
-    Darren Price: Now one's come up on mine. Mind you, it's a supplier site I use every week.
+    Darren Price: Now one's come up on mine, on a supplier site I use every week.
 }
 -> ca10_check
 

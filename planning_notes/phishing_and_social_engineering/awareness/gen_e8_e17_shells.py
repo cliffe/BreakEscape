@@ -1030,7 +1030,7 @@ EPISODES = {
             'display': 'Fake downloads and checks: spot it',
             'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. A morning of web pages at Quayholt Insurance: fake checks, fake updates, fake alarms, extension prompts and dangerous downloads, with the genuine ones mixed in. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 8,
-            'defendIntro': "Go through the morning's web pages and decide what to do with each one: carry on, close and report, or go the trusted way. The rule holds as you go: a page that springs a command to paste, a file to run or a number to call on you, when you did not go looking for one, is the attack. Take them at your own pace.",
+            'defendIntro': "Go through the morning's web pages and decide what to do with each one: carry on, close and report, or go the trusted way. The rule holds as you go: a check or pop-up that tells you to paste a command, run a file you did not ask for, or ring a number is the attack, even on a site you use every week. Take them at your own pace.",
             'conclusion': ('Web pages done', "That's the morning's web pages finished. The debrief goes through each one."),
         },
     },
