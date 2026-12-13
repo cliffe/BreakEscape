@@ -508,6 +508,38 @@ test('fog alpha is a ceiling for three overlapping wisps at their brightest', ()
   assert.ok(fogSpriteAlpha(0.5, 1) < 0.3, 'a single wisp is faint even at the cap');
 });
 
+test('fog alpha is a ceiling for three wisps under ADD blending too (above: true)', () => {
+  for (const alpha of [0.05, 0.18, 0.3, 0.5, 9]) {
+    const one = fogSpriteAlpha(alpha, 1, true) * 0.93;
+    const capped = Math.min(alpha, 0.5);
+    assert.ok(3 * one <= capped + 1e-9, `three added wisps at alpha ${alpha}: ${3 * one}`);
+    assert.ok(Math.abs(3 * one - capped) < 1e-9, 'and it is reached, not undershot');
+  }
+  assert.equal(fogSpriteAlpha(0.3, 0, true), 0);
+  assert.ok(fogSpriteAlpha(0.5, 1, true) < fogSpriteAlpha(0.5, 1, false), 'ADD stacks harder, so each wisp is fainter');
+});
+
+test('an above:true fog sprite takes the ADD alpha, a normal one the normal alpha', () => {
+  const room = fakeRoom();
+  window.rooms = { r: room };
+  const s = system();
+  const st = { roomId: 'r' };
+  const cfg = above => ({ fog: { alpha: 0.5, speed: 0, above, rects: [[0, 0, 14, 10]] } });
+  s.buildAtmosphere(st, room, cfg(true));
+  s.rooms.set('r', st);
+  s.scene.cameras.main.worldView = { x: 0, y: 0, right: 1000, bottom: 1000 };
+  s.updateAtmosphere(0);
+  const addMax = Math.max(...st.atmo.fog[0].items.map(i => i.img.alpha));
+  assert.ok(addMax > 0 && addMax <= fogSpriteAlpha(0.5, 1, true) + 1e-9, `ADD sprite alpha ${addMax}`);
+  const st2 = { roomId: 'r' };
+  s.buildAtmosphere(st2, room, cfg(false));
+  s.rooms.set('r', st2);
+  s.updateAtmosphere(0);
+  const normMax = Math.max(...st2.atmo.fog[0].items.map(i => i.img.alpha));
+  assert.ok(normMax > addMax, 'a normal-blend sprite is brighter than an ADD one');
+  assert.ok(normMax <= fogSpriteAlpha(0.5, 1, false) + 1e-9);
+});
+
 test('glowCrop keeps a glow inside its room', () => {
   const room = { x: 0, y: 0, w: 320, h: 320 };
   assert.equal(glowCrop(160, 160, 40, room), null, 'fully inside');
