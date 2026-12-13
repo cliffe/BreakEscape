@@ -347,3 +347,32 @@ test('a minigame that is mid-close (_ending) does not hold a waitUntilIdle timer
     delete window.MinigameFramework.currentMinigame;
     idle();
 });
+
+test('the rite screen holds a waitUntilIdle timer until it closes', () => {
+    idle();
+    let riteUp = true;
+    globalThis.document = { querySelector: (sel) => (sel === '.rite-overlay' && riteUp ? {} : null) };
+    const d = make([{ id: 'r', delayMs: 1000, waitUntilIdle: true, setGlobal: { r: true } }]);
+    quiet(() => d.update(d.startTime + 2000));
+    assert.deepEqual(d.fired, [], 'held under the rite screen');
+    riteUp = false;
+    quiet(() => d.update(d.startTime + 3000));
+    assert.deepEqual(d.fired, ['r']);
+    delete globalThis.document;
+});
+
+test('shiftTimers pushes every start time on, so paused time never counts towards a timer', () => {
+    idle();
+    const d = make([{ id: 'late', delayMs: 1000, setGlobal: { late: true } },
+        { id: 'bell', delayMs: 1000, startOnGlobal: 'go', setGlobal: { bell: true } }]);
+    const t0 = d.startTime;
+    d._timerStartTimes.set('bell', t0);
+    quiet(() => d.update(t0 + 600));
+    d.shiftTimers(600); // 600 ms spent under a paused modal
+    quiet(() => d.update(t0 + 1100));
+    assert.deepEqual(d.fired, [], 'the pause is not counted: only 500 ms have run');
+    quiet(() => d.update(t0 + 1700));
+    assert.deepEqual(d.fired.sort(), ['bell', 'late']);
+    d.shiftTimers(-5); d.shiftTimers(NaN); // nothing
+    assert.equal(d.exportState(t0 + 1700).elapsedMs, 1100);
+});

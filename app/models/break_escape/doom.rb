@@ -191,6 +191,16 @@ module BreakEscape
       config && rec ? DoomModel.level_of(config, rec) : nil
     end
 
+    # The rite screen's data (personal quests S6c), read-only: { level, max, drift, causes } from `DoomModel.rite_view`.
+    # nil without a doom record.
+    def doom_rite_view
+      rec = doom_record
+      config = doom_model_config
+      return nil unless rec && config
+
+      DoomModel.rite_view(config, rec)
+    end
+
     # --- the apply -------------------------------------------------------------------------------
 
     # A rise or fall by a named source. server: true is a server-run list (no `n`); otherwise `n` is the

@@ -190,7 +190,7 @@ export function installDoomBar({
 
     // ---- effects: mark, then run, at most once (section 3.4) ---------------------------------------
     const waitingTokens = new Set(); // effects holding for an idle player (not marked yet), so a replay never queues a second wait
-    const hasConfirm = (actions) => actions.some((a) => isObj(a) && a.type === 'confirm_action');
+    const hasConfirm = (actions) => actions.some((a) => isObj(a) && (a.type === 'confirm_action' || a.type === 'open_rite'));
     const playerIdle = () => !playerBusy({ minigame: framework(), confirms: true, fights: true, combat: true });
     /** Resolves true after idleMs of continuous idle, false if the bar is uninstalled first. */
     function idleWait() {

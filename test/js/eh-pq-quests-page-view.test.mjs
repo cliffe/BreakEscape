@@ -144,8 +144,14 @@ test('the Quests page: key as two plain lines, a row per taken quest, no verdict
     const tg = q.querySelector('[data-control="quests-toggle"]');
     assert.ok(tg);
     assert.equal(tg.getAttribute('aria-expanded'), 'false');
+    assert.equal(tg.textContent, 'Quests (2 open)'); // the folded button still says how many are waiting
     click(tg);
     assert.equal(scene.container.querySelector('.ded-quests').classList.contains('is-open'), true);
+    // the choice survives a re-render, and a second click folds it again
+    scene._deduction.render();
+    assert.equal(scene.container.querySelector('.ded-quests').classList.contains('is-open'), true);
+    click(scene.container.querySelector('[data-control="quests-toggle"]'));
+    assert.equal(scene.container.querySelector('.ded-quests').classList.contains('is-open'), false);
     assert.ok(rt);
 });
 

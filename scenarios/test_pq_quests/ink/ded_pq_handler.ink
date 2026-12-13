@@ -1,12 +1,13 @@
 // Stub for the dealt-case test: the handler's opening line and report hub.
 VAR deduction_closed = false
 VAR pq_ded_pq_handler_taken = false
+VAR eh_briefing_done = false
 
 === start ===
 { deduction_closed:
     -> after_close
 }
-One of the three is a cultist. Message me when you're ready to report. Name anyone the evidence supports. #set_global:pq_ded_pq_handler_taken:true
+One of the three is a cultist. Message me when you're ready to report. Name anyone the evidence supports. #set_global:pq_ded_pq_handler_taken:true #set_global:eh_briefing_done:true
 -> report_hub
 
 === report_hub ===

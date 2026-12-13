@@ -989,7 +989,7 @@ export default class NPCManager {
   static opensNothing(config) {
     if (!config) return false;
     if (config.conversationMode || config.ring || config.openMinigame || config.endingCheck === true) return false;
-    const opening = ['confirm_action', 'open_wifi_panel', 'show_end_screen'];
+    const opening = ['confirm_action', 'open_wifi_panel', 'show_end_screen', 'open_rite'];
     if (Array.isArray(config.actions) && config.actions.some(a => a && opening.includes(a.type))) return false;
     return true;
   }

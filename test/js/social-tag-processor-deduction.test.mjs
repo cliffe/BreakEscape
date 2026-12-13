@@ -292,6 +292,13 @@ test('a refused #quest reports failure without throwing; without the runtime it 
     assert.notEqual(none[0].success, true);
 });
 
+test('a #quest with no board to run it writes pq_<s>_refused = ignored, so the ink never plays the success line', async () => {
+    setup({ runtime: false });
+    const results = await run(['quest:s3']);
+    assert.notEqual(results[0].success, true);
+    assert.equal(window.gameState.globalVariables.pq_s3_refused, 'ignored');
+});
+
 test('isVerdictTag matches #quest: so the ink waits for the answer like a verdict', () => {
     assert.equal(isVerdictTag('quest:ded_pq_ross'), true);
     assert.equal(isVerdictTag('verdict:accuse:s'), true);
@@ -333,6 +340,26 @@ test('quest_reveal holds the walk-out until the reveal chat closes; lose_ally do
     assert.deepEqual(walked, ['ded_hold_a'], 'she leaves when the chat closes');
     handlers.minigame_ended && handlers.minigame_ended({ npcId: 'ded_hold_a', closedByPlayer: true });
     assert.deepEqual(walked, ['ded_hold_a'], 'once');
+});
+
+test('the lose_ally toast waits for the reveal chat to close; without a reveal it shows at once', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    const a = setup();
+    const handlers = {};
+    window.eventDispatcher = { emit() {}, on: (n, f) => { handlers[n] = f; }, off: (n) => { delete handlers[n]; } };
+    window.npcManager = { getNPC: () => ({}) };
+    window.npcBehaviorManager = { walkNPCOut() {}, setNPCVisible() {} };
+    window.MinigameFramework = { currentMinigame: { npcId: 'ded_toast_npc' } };
+    await applyActions([{ type: 'quest_reveal', npc: 'ded_toast_npc', quest: 'ded_toast_q' },
+        { type: 'lose_ally', npc: 'ded_toast_npc', leave: true, text: 'She is gone.' }]);
+    assert.deepEqual(a.alerts, [], 'her lines are still on screen: no toast yet');
+    window.MinigameFramework.currentMinigame = null;
+    handlers.minigame_ended({ npcId: 'ded_toast_npc', closedByPlayer: true });
+    assert.deepEqual(a.alerts.map((x) => x[0]), ['She is gone.'], 'the toast lands on the close');
+    handlers.minigame_ended && handlers.minigame_ended({ npcId: 'ded_toast_npc', closedByPlayer: true });
+    assert.equal(a.alerts.length, 1, 'once');
+    await applyActions([{ type: 'lose_ally', npc: 'ded_plain_npc', text: 'Plain.' }]);
+    assert.deepEqual(a.alerts.map((x) => x[0]), ['She is gone.', 'Plain.'], 'a lose_ally with no reveal toasts at once');
 });
 
 test('a replayed quest_reveal with no chat to open still lets her leave after the wait', async () => {
@@ -485,4 +512,68 @@ test('a reveal chat the player closes (X / Esc) is seen and she walks out; the l
     ended({ npcId: 'ded_end_npc', success: true, conversationEnded: true });
     assert.equal(r.g.pq_ded_end_q_seen, true);
     assert.deepEqual(r.walked, ['ded_own_npc', 'ded_end_npc'], 'once');
+});
+
+test('the 4 s fallback walks her out without setting seen, so a reload replays the reveal', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    const t = fakeTimers();
+    try {
+        const { emitted, walked, g } = revealSetup('ded_fb_npc', 'ded_fb_q');
+        await applyActions([{ type: 'quest_reveal', npc: 'ded_fb_npc', quest: 'ded_fb_q' }]);
+        assert.deepEqual(emitted, ['quest_reveal:ded_fb_npc', 'quest_reveal']);
+        t.fire(); // nothing opened and nothing blocks: the fallback
+        assert.deepEqual(walked, ['ded_fb_npc']);
+        assert.notEqual(g.pq_ded_fb_q_seen, true);
+    } finally { t.restore(); }
+});
+
+test('the 4 s fallback gives up on the third try for the same member and counts the reveal as seen', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    const t = fakeTimers();
+    try {
+        const { emitted, walked, g } = revealSetup('ded_cap_npc', 'ded_cap_q');
+        for (let i = 1; i <= 2; i++) {
+            await applyActions([{ type: 'quest_reveal', npc: 'ded_cap_npc', quest: 'ded_cap_q' }]);
+            t.fire();
+            assert.notEqual(g.pq_ded_cap_q_seen, true, `fallback ${i}: a reload still replays`);
+            assert.equal(g.pq_ded_cap_q_reveal_tries, i);
+        }
+        await applyActions([{ type: 'quest_reveal', npc: 'ded_cap_npc', quest: 'ded_cap_q' }]);
+        t.fire();
+        assert.equal(g.pq_ded_cap_q_seen, true, 'the third fallback marks it seen');
+        assert.equal(g.pq_ded_cap_q_reveal_tries, 2, 'the count stops growing at the cap');
+        assert.equal(walked.length, 3);
+        assert.equal(emitted.length, 9, "three rounds of emits");
+    } finally { t.restore(); }
+});
+
+test('a re-emit clears the onceOnly count for that member\'s reveal mapping only', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    const t = fakeTimers();
+    try {
+        revealSetup('ded_once_npc', 'ded_once_q');
+        window.npcManager.triggeredEvents = new Map([
+            ['ded_once_npc:quest_reveal:ded_once_npc:3', { count: 1, lastTime: 1 }],
+            ['ded_once_npc:minigame_completed:x:1', { count: 1, lastTime: 1 }],
+            ['ded_other:quest_reveal:ded_other:0', { count: 1, lastTime: 1 }]
+        ]);
+        await applyActions([{ type: 'quest_reveal', npc: 'ded_once_npc', quest: 'ded_once_q' }]);
+        assert.deepEqual([...window.npcManager.triggeredEvents.keys()].sort(),
+            ['ded_once_npc:minigame_completed:x:1', 'ded_other:quest_reveal:ded_other:0']);
+    } finally { t.restore(); }
+});
+
+test('a second quest_reveal for the same member while held adds no listeners and no second request', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    const t = fakeTimers();
+    try {
+        const { emitted } = revealSetup('ded_dup_npc', 'ded_dup_q');
+        let ons = 0;
+        const base = window.eventDispatcher.on;
+        window.eventDispatcher.on = (n, f) => { ons++; base(n, f); };
+        await applyActions([{ type: 'quest_reveal', npc: 'ded_dup_npc', quest: 'ded_dup_q' }]);
+        await applyActions([{ type: 'quest_reveal', npc: 'ded_dup_npc', quest: 'ded_dup_q' }]);
+        assert.equal(ons, 1);
+        assert.equal(emitted.length, 2, 'one emit pair, not two');
+    } finally { t.restore(); }
 });

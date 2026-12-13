@@ -129,8 +129,16 @@ module BreakEscape
       return found if found
 
       Array(scenario_data['rooms']&.values).each do |room|
-        found = room.is_a?(Hash) ? walk.call(room['objects']) : nil
+        next unless room.is_a?(Hash)
+
+        found = walk.call(room['objects'])
         return found if found
+
+        # A device an NPC hands over (itemsHeld) counts too.
+        Array(room['npcs']).each do |npc|
+          found = npc.is_a?(Hash) ? walk.call(npc['itemsHeld']) : nil
+          return found if found
+        end
       end
       nil
     end

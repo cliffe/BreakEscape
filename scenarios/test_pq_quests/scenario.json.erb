@@ -35,13 +35,15 @@
     }
   ],
   "policies": {
-    "pq_default": { "autoLockMin": null, "maxAttempts": 5, "usb": "allowed", "social": "allowed" }
+    "pq_default": { "autoLockMin": null, "maxAttempts": null, "usb": "allowed", "social": "allowed" }
   },
   "globalVariables": {
     "doom_level": 23,
     "doom_threshold_waking": false,
     "doom_threshold_risen": false,
-    "doom_threshold_stands": false,
+    "doom_threshold_rite": false,
+    "eh_briefing_done": false,
+    "pq_last_bell": false,
     "pq_ded_pq_vale_handed": false,
     "pq_ded_pq_vale_revealed": false,
     "pq_ded_pq_vale_seen": false,
@@ -56,8 +58,8 @@
     "pq_ded_pq_nkem_revealed": false,
     "pq_ded_pq_nkem_seen": false,
     "pq_ded_pq_nkem_taken": false,
-    "pq_ded_pq_handler_taken": false,
     "pq_ded_pq_nkem_refused": "",
+    "pq_ded_pq_handler_taken": false,
     "pq_ross_talked": false,
     "se_intel_pq_vale_w": false,
     "se_intel_pq_vale_o": false,
@@ -1754,7 +1756,10 @@
     "thresholds": [
       { "id": "waking", "at": 50, "label": "Waking", "actions": [] },
       { "id": "risen", "at": 70, "label": "Risen", "actions": [] },
-      { "id": "stands", "at": 100, "label": "Stands", "actions": [] }
+      { "id": "rite", "at": 100, "label": "The rite", "actions": [ { "type": "open_rite" } ] }
     ]
-  }
+  },
+  "timers": [
+    { "_why": "TEST ONLY: 90 s so a proof reaches the last bell quickly; the plan's real last bell is 60 minutes (T14). Do not copy this delay into eh_lodge.", "id": "pq_last_bell_t", "startOnGlobal": "eh_briefing_done", "delayMs": 90000, "setGlobal": { "pq_last_bell": true } }
+  ]
 }

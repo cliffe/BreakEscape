@@ -1,0 +1,206 @@
+// The rite screen (ui/rite-screen.js, personal quests S6c): the causes from the doom `applied` list, the fixed sentence,
+// X per trigger, Go below and Restart, and that nothing counts or names what the player has not unmasked.
+// Real source against jsdom. Run with: bin/test-js test/js/rite-screen.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+
+const dom = new JSDOM('<!doctype html><body></body>');
+globalThis.document = dom.window.document;
+globalThis.window = dom.window;
+const { riteView, openRiteScreen, triggerHasX, RITE_STRINGS } = await import('../../public/break_escape/js/ui/rite-screen.js');
+
+const doc = dom.window.document;
+const tiers = [{ at: 0, label: 'Quiet' }, { at: 50, label: 'Roused' }, { at: 80, label: 'Furious' }];
+const data = { ok: true, level: 62, max: 100, drift: 4, causes: [{ amount: 8, reason: 'A friend was wronged', count: 1 }, { amount: 10, reason: 'You rang the bell', count: 2 }] };
+const make = (trigger, extra = {}) => riteView({ trigger, data, tiers, atRite: ['Ngozi Okoro'], wronged: 1, helped: 0, ...extra });
+const open = (trigger, hooks = {}) => openRiteScreen({ doc, view: make(trigger), ...hooks });
+const text = () => doc.querySelector('.rite-overlay')?.textContent || '';
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+test('the causes come from the applied list as signed lines, with the drift apart and the tier named', () => {
+  const v = make('seal');
+  assert.deepEqual(v.causes.map((c) => c.line), ['+8 A friend was wronged', '+10 (2 times) You rang the bell']);
+  assert.equal(v.driftLine, `+4 ${RITE_STRINGS.drift}`);
+  assert.equal(v.tierLabel, 'ROUSED');
+  assert.equal(v.belowLine, 'Below: Dagon ROUSED.');
+  assert.ok(v.because.includes('1 innocent knocked out'));
+  assert.deepEqual(v.atRite, ['Ngozi Okoro is at the rite.']);
+});
+
+test('a fall is shown with a minus sign, and no drift line appears at zero drift', () => {
+  const v = riteView({ trigger: 'seal', data: { level: 10, max: 100, drift: 0, causes: [{ amount: -5, reason: 'You calmed the room', count: 1 }] }, tiers });
+  assert.equal(v.causes[0].line, '-5 You calmed the room');
+  assert.equal(v.driftLine, '');
+});
+
+test('the fixed sentence is the same in every deal and every trigger, and no count of the hidden appears', () => {
+  const sentences = new Set();
+  for (const trigger of ['all_revealed', 'tide', 'seal', 'last_bell', 'wrong_ko']) {
+    for (const atRite of [[], ['A'], ['A', 'B', 'C']]) {
+      const v = riteView({ trigger, data, tiers, atRite });
+      sentences.add(v.sentence);
+      assert.ok(!/\b(of|out of|remaining|left|still)\b.*\b(cultists?|hidden|unrevealed|unmasked)\b/i.test(JSON.stringify(v).replace(RITE_STRINGS.unmasked, '')), JSON.stringify(v));
+    }
+  }
+  assert.deepEqual([...sentences], ['Anyone you have not unmasked may be there too.']);
+  const handle = open('seal');
+  const shown = text();
+  handle.close();
+  assert.ok(shown.includes('Anyone you have not unmasked may be there too.'));
+  assert.ok(!/\d+\s*(more|cultists?|hidden|unrevealed|left|remain)/i.test(shown.replace(/Tide \d+ of \d+/, '')), shown);
+});
+
+test('only members the caller passes are named, and the names come in as text, not markup', () => {
+  const handle = openRiteScreen({ doc, view: make('seal', { atRite: ['<img src=x onerror=alert(1)>'] }) });
+  assert.equal(doc.querySelectorAll('.rite-overlay img').length, 0);
+  assert.ok(text().includes('<img src=x onerror=alert(1)> is at the rite.'));
+  handle.close();
+  const none = openRiteScreen({ doc, view: make('seal', { atRite: [] }) });
+  assert.equal(doc.querySelectorAll('.rite-member').length, 0);
+  none.close();
+});
+
+test('X appears for seal, last bell and a wrong KO, and not when the tide stands or all are unmasked', () => {
+  for (const [trigger, hasX] of [['all_revealed', false], ['tide', false], ['seal', true], ['last_bell', true], ['wrong_ko', true]]) {
+    assert.equal(triggerHasX(trigger), hasX, trigger);
+    const handle = open(trigger);
+    assert.equal(!!doc.querySelector('.rite-close'), hasX, trigger);
+    if (hasX) { doc.querySelector('.rite-close').click(); assert.equal(handle.isOpen(), false); assert.equal(doc.querySelector('.rite-overlay'), null); }
+    else handle.close();
+  }
+});
+
+test('Esc closes a screen with an X and is swallowed by one without', () => {
+  const esc = () => doc.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  const withX = open('last_bell');
+  esc();
+  assert.equal(withX.isOpen(), false);
+  const noX = open('tide');
+  esc();
+  assert.equal(noX.isOpen(), true);
+  noX.close();
+});
+
+test('Go below posts once, closes on ok, and shows "Not yet." and re-enables on a refusal', async () => {
+  let calls = 0;
+  let answer = { ok: false };
+  const handle = open('seal', { onGoBelow: async () => { calls++; return answer; } });
+  doc.querySelector('.rite-go').click();
+  await tick();
+  assert.equal(calls, 1);
+  assert.equal(doc.querySelector('.rite-note').textContent, RITE_STRINGS.notYet);
+  assert.equal(doc.querySelector('.rite-go').disabled, false);
+  answer = { ok: true, trigger: 'seal' };
+  doc.querySelector('.rite-go').click();
+  await tick();
+  assert.equal(calls, 2);
+  assert.equal(handle.isOpen(), false);
+});
+
+test('Restart asks first with an X-only confirm, and runs only on a yes', async () => {
+  const asked = [];
+  let restarts = 0;
+  let yes = false;
+  const handle = open('tide', { confirm: async (msg, label, cancel, opts) => { asked.push([msg, label, cancel, opts]); return yes; }, onRestart: async () => { restarts++; } });
+  doc.querySelector('.rite-restart').click();
+  await tick();
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0][0], 'Start again with new suspects?');
+  assert.equal(asked[0][3].closeX, true);
+  assert.equal(restarts, 0);
+  yes = true;
+  doc.querySelector('.rite-restart').click();
+  await tick();
+  assert.equal(restarts, 1);
+  handle.close();
+});
+
+test('a missing level draws no tide bar and no tier, and the screen still opens', () => {
+  const v = riteView({ trigger: 'tide', data: {}, tiers });
+  assert.equal(v.level, null);
+  const handle = openRiteScreen({ doc, view: v });
+  assert.equal(doc.querySelector('.rite-bar'), null);
+  assert.ok(text().includes(RITE_STRINGS.noCauses));
+  handle.close();
+});
+
+test('an unreadable tide shows a neutral line, not "Nothing you did pushed it."', () => {
+  const v = riteView({ trigger: 'tide', data: {}, tiers, unavailable: true });
+  const handle = openRiteScreen({ doc, view: v });
+  assert.ok(text().includes(RITE_STRINGS.unreadable));
+  assert.ok(!text().includes(RITE_STRINGS.noCauses));
+  handle.close();
+});
+
+test('Go below shows busy text while it waits, "No signal" on a network error and "Not yet." on a refusal', async () => {
+  let release;
+  const handle = open('seal', { onGoBelow: () => new Promise((r) => { release = r; }) });
+  const goBtn = doc.querySelector('.rite-go');
+  goBtn.click();
+  await tick();
+  assert.equal(doc.querySelector('.rite-note').textContent, RITE_STRINGS.going);
+  assert.ok(goBtn.disabled);
+  release({ ok: false, error: 'request' });
+  await tick(); await tick();
+  assert.equal(doc.querySelector('.rite-note').textContent, RITE_STRINGS.offline);
+  handle.close();
+});
+
+test('a failed restart shows its own line, not "No signal" or "Not yet."', async () => {
+  const handle = open('seal', { confirm: async () => true, onRestart: async () => { throw new Error('new_session failed'); } });
+  doc.querySelector('.rite-restart').click();
+  await tick(); await tick(); await tick();
+  assert.equal(doc.querySelector('.rite-note').textContent, RITE_STRINGS.restartFailed);
+  handle.close();
+});
+
+test('the tier is named once, on the Below line, not in the tide row', () => {
+  const handle = open('seal');
+  assert.equal(doc.querySelectorAll('.rite-tier').length, 0);
+  assert.equal((text().match(/ROUSED/g) || []).length, 1);
+  handle.close();
+});
+
+// ---- the game pauses under the screen (plan 1.6), the way the game menu pauses it ----
+const fakeScene = (paused = false) => {
+  const calls = [];
+  return { calls, scene: { isPaused: () => paused, pause: () => { paused = true; calls.push('pause'); }, resume: () => { paused = false; calls.push('resume'); } } };
+};
+
+test('the game pauses while the rite is up and resumes on close, once', () => {
+  const hud = fakeScene();
+  const keys = [];
+  const shifts = [];
+  const win = { playerHUD: { scene: hud }, pauseKeyboardInput: () => keys.push('pause'), resumeKeyboardInput: () => keys.push('resume'),
+    scenarioTimerDispatcher: { shiftTimers: (ms) => shifts.push(ms) } };
+  const handle = openRiteScreen({ doc, view: make('seal'), win });
+  assert.deepEqual(hud.calls, ['pause']);
+  assert.deepEqual(keys, ['pause']);
+  handle.close();
+  handle.close();
+  assert.deepEqual(hud.calls, ['pause', 'resume']);
+  assert.deepEqual(keys, ['pause', 'resume']);
+  assert.equal(shifts.length, 1, 'the time spent paused is handed back to the timers once');
+  assert.ok(shifts[0] >= 0);
+});
+
+test('Go below closing the screen resumes the game too', async () => {
+  const hud = fakeScene();
+  const win = { playerHUD: { scene: hud } };
+  const handle = openRiteScreen({ doc, view: make('tide'), win, onGoBelow: async () => ({ ok: true }) });
+  doc.querySelector('.rite-go').click();
+  await tick(); await tick();
+  assert.equal(handle.isOpen(), false);
+  assert.deepEqual(hud.calls, ['pause', 'resume']);
+});
+
+test('a game something else already paused is left paused', () => {
+  const hud = fakeScene(true);
+  const shifts = [];
+  const win = { playerHUD: { scene: hud }, scenarioTimerDispatcher: { shiftTimers: (ms) => shifts.push(ms) } };
+  const handle = openRiteScreen({ doc, view: make('seal'), win });
+  handle.close();
+  assert.deepEqual(hud.calls, []);
+  assert.deepEqual(shifts, []);
+});
