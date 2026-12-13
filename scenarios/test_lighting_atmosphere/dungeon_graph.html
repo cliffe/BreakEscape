@@ -293,16 +293,18 @@
   culvert("Culvert")
   undercroft("Undercroft")
   rc_terrace_note_1{"Tide card"}
-  rc_culvert_grille_2{"Rusted grille"}
+  rc_steps_note_2{"Scratched tally"}
+  rc_culvert_grille_3{"Rusted grille"}
 
   terrace --> sea_steps
   sea_steps --> culvert
   culvert --> undercroft
   terrace --> rc_terrace_note_1
-  culvert --> rc_culvert_grille_2
+  sea_steps --> rc_steps_note_2
+  culvert --> rc_culvert_grille_3
 
   class terrace,sea_steps,culvert,undercroft room
-  class rc_terrace_note_1,rc_culvert_grille_2 item
+  class rc_terrace_note_1,rc_steps_note_2,rc_culvert_grille_3 item
   class node_start start`
     };
     const rendered = {};

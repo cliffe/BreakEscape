@@ -2,7 +2,7 @@
 
 # test_lighting_atmosphere — Scenario Graph Reference
 
-TEST: the opt-in room lighting effects used by the Eldritch Hacker lodge. Terrace (start, outdoors at night): carried lantern and drifting fog. Sea steps (east): fog and shimmer over the sea, lantern. Culvert (north of the steps, a dark room): emissive glows that stay visible above the dark. Undercroft (west of the culvert): the font's glow and runes in a dim lit room. Set the global atmosphere_off to true to switch every effect off (the rooms then look as they did before). See the config docs at the top of public/break_escape/js/systems/lighting.js.
+TEST: the opt-in room lighting effects used by the Eldritch Hacker lodge. Terrace (start, outdoors at night): carried lantern and drifting fog. Sea steps (east): fog and shimmer over the sea, lantern. Culvert (north of the steps, a dark room): emissive glows that stay visible above the dark. Undercroft (west of the culvert): the font's glow and runes in a dim lit room, plus a big glow against the east wall that must not light the dark culvert. A glow in the sea steps' back wall rows fades when the player walks behind that wall (from the culvert's bottom rows). Both notes sit under fog and must stay readable. Set the global atmosphere_off to true to switch every effect off (the rooms then look as they did before). See the config docs at the top of public/break_escape/js/systems/lighting.js.
 
 ## Scenario Statistics
 
@@ -219,15 +219,17 @@ flowchart TD
   culvert("Culvert")
   undercroft("Undercroft")
   rc_terrace_note_1{"Tide card"}
-  rc_culvert_grille_2{"Rusted grille"}
+  rc_steps_note_2{"Scratched tally"}
+  rc_culvert_grille_3{"Rusted grille"}
 
   terrace --> sea_steps
   sea_steps --> culvert
   culvert --> undercroft
   terrace --> rc_terrace_note_1
-  culvert --> rc_culvert_grille_2
+  sea_steps --> rc_steps_note_2
+  culvert --> rc_culvert_grille_3
 
   class terrace,sea_steps,culvert,undercroft room
-  class rc_terrace_note_1,rc_culvert_grille_2 item
+  class rc_terrace_note_1,rc_steps_note_2,rc_culvert_grille_3 item
   class node_start start
 ```
