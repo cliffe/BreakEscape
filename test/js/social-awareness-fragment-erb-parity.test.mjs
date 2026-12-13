@@ -96,7 +96,9 @@ const STRINGS_ERB_ONLY_OK = new Set(['conceptPanel', 'flipCallIntro', 'flipPageI
     'flipPlay', 'flipHaulHeading', 'allRight',
     // ca03 R5 C13: stepLabels relabels the red-team "write" stage to "Call" (the defend-only twin has no write stage,
     // like `stages`).
-    'stepLabels']);
+    'stepLabels',
+    // A3a: slip-scene strings (ca08, ca16, ca19 shells only; no fragment mirrors them).
+    'stepAwaySlipHeading', 'stepAwaySlip', 'stepAwaySlipGo', 'stepAwaySaving']);
 // triage-set-level keys allowed to exist only in the erb.
 const SET_ERB_ONLY_OK = new Set(['playerSentAuth']);
 

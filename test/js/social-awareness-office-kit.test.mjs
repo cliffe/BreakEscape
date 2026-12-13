@@ -506,13 +506,14 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // ca17 names Fatima Begum and Chidi Okeke on purpose (CA0 R5 C7 F4, 4 Dec): both are genuine Tarrowby colleagues
     //   whose everyday asks are the unsafe ones (the personal lookup and the shared login), which is the acceptable-use
     //   lesson, and Chidi's two o'clock run is the desk call the learner sets, so the episode names the people it is about)
+    // ca08's and ca19's slip cards name Darren and Niamh, whom the learner is sent to (A3a copy, CA0 decisions): A3a, 13 Dec
     // ca14's step-away cue names Lorna, whose PC the learner is sent to, so the HUD task and the cue agree: CA engine Lane A, 5 Dec
     // ca18's step-away card names Lorna, whom the learner is sent to at reception for the password-reset beat, so the card points to the right person: persona R1205 m2, 5 Dec
     // ca09's step-away cue names Chidi Okeke, whose screen the learner is sent to read, so the HUD task and the cue agree: CA0 R5 C7c, 5 Dec
     // ca12's step-away prompt and its screen-choice debrief panel name Thandiwe Moyo, whose unlocked screen the learner is sent to watch and then sees paid off: CA R5 C2 R2, 4 Dec;
     // ca07's step-away sends the learner to hear the call at Graham Whitfield's desk, so its stepAway waiting card and its debrief (which narrate what happened at his desk) name him on purpose: ca07 R1205, 5 Dec
     // ca13's step-away sends the learner to Graham Whitfield's PC to read the summary and have a word with him, so its stepAway strings name him on purpose too: R1205 persona fix, 5 Dec
-    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_fatima_begum') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_chidi_okeke') && !(name === 'ca09_passwords' && x.id === 'kit_chidi_okeke') && !(name.startsWith('ca16_insider_risk') && x.id === 'kit_niamh_doherty') && !(name === 'ca10_downloads_and_fake_checks' && x.id === 'kit_darren_price') && !(name === 'ca12_visitor_tailgater' && x.id === 'kit_thandiwe_moyo') && !(name === 'ca14_social_media' && x.id === 'kit_lorna_easton') && !(name === 'ca13_ai_assistant' && x.id === 'kit_graham_whitfield') && !(name === 'ca07_voice_ceo' && x.id === 'kit_graham_whitfield') && !(name === 'ca18_credential_attacks_at_scale' && x.id === 'kit_lorna_easton'))) {
+    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_fatima_begum') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_chidi_okeke') && !(name === 'ca09_passwords' && x.id === 'kit_chidi_okeke') && !(name.startsWith('ca16_insider_risk') && x.id === 'kit_niamh_doherty') && !(name === 'ca10_downloads_and_fake_checks' && x.id === 'kit_darren_price') && !(name === 'ca08_after_the_click' && x.id === 'kit_darren_price') && !(name === 'ca19_malware_and_updates' && x.id === 'kit_niamh_doherty') && !(name === 'ca12_visitor_tailgater' && x.id === 'kit_thandiwe_moyo') && !(name === 'ca14_social_media' && x.id === 'kit_lorna_easton') && !(name === 'ca13_ai_assistant' && x.id === 'kit_graham_whitfield') && !(name === 'ca07_voice_ceo' && x.id === 'kit_graham_whitfield') && !(name === 'ca18_credential_attacks_at_scale' && x.id === 'kit_lorna_easton'))) {
       assert.deepEqual(nameOffenders(sc.social, [n.displayName]), [], where(`${n.displayName} appears in social`));
     }
     // the shared stub diverts on kit_defend_done and kit_ep
@@ -954,7 +955,7 @@ const W4 = {
   ca06_texts_and_qr: { ep: 'ca06', company: 'tarrowby_logistics', setPiece: 'ca06_notice', walker: 'kit_zainab_hussain', partner: 'kit_fatima_begum', hostId: 'chidi_okeke', there: 'kit_ca06_there', choice: 'kit_ca06_notice_choice', silent: 'silent', knot: 'ca06_notice', stub: 'zainab_hussain', staffBarks: 2, verdicts: ['report', 'verify'], values: ['check', 'fine', 'silent'], panelEntries: 4, extraReads: ['kit_key_caught', 'kit_ca06_out'], arrayWrap: true },
   ca09_passwords: { ep: 'ca09', company: 'tarrowby_logistics', setPiece: 'ca09_note_on_screen', walker: 'kit_chidi_okeke', partner: 'kit_fatima_begum', hostId: 'nilesh_solanki', there: 'kit_ca09_note_up', choice: 'kit_ca09_note_choice', silent: 'silent', knot: 'ca09_note', stub: 'chidi_okeke', staffBarks: 2, verdicts: undefined, values: ['mention', 'fine', 'silent'], panelEntries: 2, arrayWrap: false },
   ca15_shadow_it: { ep: 'ca15', company: 'tarrowby_logistics', setPiece: 'ca15_found_stick', walker: 'kit_fatima_begum', partner: 'kit_chidi_okeke', hostId: 'nilesh_solanki', there: 'kit_ca15_there', choice: 'kit_ca15_stick_choice', silent: 'leave', knot: 'ca15_stick', stub: 'fatima_begum', staffBarks: 3, verdicts: ['report', 'verify'], values: ['handin', 'lost', 'leave'], panelEntries: 3, arrayWrap: true },
-  ca16_insider_risk: { ep: 'ca16', company: 'quayholt_insurance', setPiece: 'ca16_borrowed_login', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca16_there', choice: 'kit_ca16_signin_choice', silent: 'silent', knot: 'ca16_signin', stub: 'niamh_doherty', staffBarks: 2, verdicts: ['report', 'verify'], values: ['desk', 'lend', 'silent'], panelEntries: 6, extraReads: ['kit_key_caught'], arrayWrap: false },
+  ca16_insider_risk: { ep: 'ca16', company: 'quayholt_insurance', setPiece: 'ca16_borrowed_login', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca16_there', choice: 'kit_ca16_signin_choice', silent: 'silent', knot: 'ca16_signin', entry: 'ca16_visit', stub: 'niamh_doherty', staffBarks: 2, verdicts: ['report', 'verify'], values: ['desk', 'lend', 'silent'], panelEntries: 6, extraReads: ['kit_key_caught'], arrayWrap: false },
 };
 const W34 = { ...W3, ...W4 };
 // Wave 5 (WAVE5_BUILD.md s12): ca13, ca14, ca05 and ca02 are colleague requests with a follow-through. The map is EMPTY
@@ -1147,7 +1148,7 @@ test('wave 3: chain barks, the walk, the partner and the timer have the shape th
       // fallback timer exists; the debrief-done backstop skips the optional task instead.
       assert.equal(t, undefined, `${name}: no fallback timer, the beat is chat-driven`);
     } else {
-      assert.ok(t && t.startOnGlobal === out && t.setGlobal[done] === true && t.condition === `!globalVars.${done}` && t.delayMs >= 10000, `${name}: fallback timer`);
+      assert.ok(t && t.startOnGlobal === out && t.setGlobal[done] === true && (t.condition === `!globalVars.${done}` || (w.ep === 'ca08' && t.condition === `!globalVars.${done} && globalVars.kit_key_caught === true`)) && t.delayMs >= 10000, `${name}: fallback timer`);
     }
     // partner: suspend then resume
     if (w.partner) {
@@ -1575,7 +1576,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     const col = (sc.rooms.training_room.npcs.find((n) => n.id === `kit_${w.stub}`) || {});
     const cm = col.eventMappings || [];
     const reqTrigger = `global_variable_changed:${w.there}`;
-    const req = cm.find((m) => m.eventPattern === reqTrigger && m.bark && m.targetKnot === w.knot);
+    const req = cm.find((m) => m.eventPattern === reqTrigger && m.bark && m.targetKnot === (w.entry || w.knot));
     const ask = cm.find((m) => m.eventPattern === reqTrigger && m.setGlobal && m.setGlobal[asked] === true);
     assert.ok(req && ask && req.delayMs === ask.delayMs && req.delayMs >= 2000, `${name}: request bark and asked on the same trigger and delay`);
     assert.ok(new RegExp(`${ch} === ''`).test(req.condition), `${name}: request only while the choice is empty`);
@@ -1741,14 +1742,14 @@ test('wave 4: each request knot guards itself, offers only allowed values, and t
     // start diverts on asked into the knot, before any kit_defend_done divert
     const startBody = ink.match(/=== start ===([\s\S]*?)(?=\n=== )/)[1].split('\n').filter((l) => l.trim() && !l.trim().startsWith('//'));
     // the divert may also fire on an early click: asked || (out && not done) (social-early-click-request.test.mjs)
-    assert.ok(/^\{\s*(?:not kit_\w+_debriefed && \()?kit_\w+_asked(\s*\|\|\s*\(kit_\w+_out && (not kit_\w+_done|\(kit_\w+_notice_choice == \"\" \|\| kit_\w+_notice_choice == \"asked\"\))\))?\)?\s*:\s*$/.test(startBody[0]) && startBody[0].includes(`kit_${w.ep}_asked`) && startBody[1].trim() === `-> ${w.knot}`, `${name}: start's first statement diverts on asked into ${w.knot}`);
+    assert.ok(/^\{\s*(?:not kit_\w+_debriefed && \()?kit_\w+_asked(\s*\|\|\s*\(kit_\w+_out && (not kit_\w+_done|\(kit_\w+_notice_choice == \"\" \|\| kit_\w+_notice_choice == \"asked\"\))\))?\)?\s*:\s*$/.test(startBody[0]) && startBody[0].includes(`kit_${w.ep}_asked`) && startBody[1].trim() === `-> ${w.entry || w.knot}`, `${name}: start's first statement diverts on asked into ${w.knot}`);
     assert.ok(startBody.findIndex((l) => l.includes('kit_defend_done')) > 1, `${name}: the asked divert comes before the kit_defend_done divert`);
     // one + option writes each value, and the first spoken line is the request bark
     for (const v of w.values) {
       const n = body.split(/\n(?=\+ )/).filter((blk) => /^\+ /.test(blk) && new RegExp(`~ ${w.choice} = "${v}"`).test(blk)).length;
       assert.ok(n >= 1, `${name}: an option writes ${v}`);
     }
-    const reqBark = (w4Shell(name).rooms.training_room.npcs.find((n) => n.id === `kit_${w.stub}`).eventMappings.find((m) => m.targetKnot === w.knot) || {}).bark;
+    const reqBark = (w4Shell(name).rooms.training_room.npcs.find((n) => n.id === `kit_${w.stub}`).eventMappings.find((m) => m.targetKnot === (w.entry || w.knot)) || {}).bark;
     const firstSpoken = lines.find((l) => /^[A-Z][A-Za-z ]+: /.test(l));
     assert.equal(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: first spoken line is the request bark`);
     assert.ok(/~ kit_\w+_choice = "asked"|~ [a-z0-9_]+ = "asked"/.test(body), `${name}: knot writes "asked"`);

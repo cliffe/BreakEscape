@@ -33,6 +33,7 @@ const KNOTS = [
   ['ca14', 'lorna_easton_ambient.json', 'ca14_photo', 'kit_ca14_photo_choice', 'silent'],
   ['ca15', 'fatima_begum_ambient.json', 'ca15_stick', 'kit_ca15_stick_choice', 'leave'],
   ['ca16', 'niamh_doherty_ambient.json', 'ca16_signin', 'kit_ca16_signin_choice', 'silent'],
+  ['ca16 visit', 'niamh_doherty_ambient.json', 'ca16_visit', 'kit_ca16_signin_choice', 'silent'],
   ['ca18', 'lorna_easton_ambient.json', 'ca18_reset', 'kit_ca18_reset_choice', 'silent'],
   ['ca19', 'darren_price_ambient.json', 'ca19_restart', 'kit_ca19_restart_choice', 'silent'],
 ];
