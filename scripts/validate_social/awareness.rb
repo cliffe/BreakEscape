@@ -717,7 +717,27 @@ module ValidateSocial
       key_ids = slip_beat?(ep) ? key_message_ids(ctx) : []
       issues = []
       budget_walk(ctx.social, 'social', nil, key_ids, issues)
+      issues.concat(end_card_next_checks(ctx, ep))
       issues
+    end
+
+    # Slice E: a combined shell (variant full, in a ca<NN>_ folder that is not a _defend twin; ca00 is
+    # exempt) should carry strings.endCardNext, the end card's last line. WARN only. The 20-word budget
+    # for the line is TEXT_BUDGETS above.
+    COMBINED_DIR_RE = /\Aca(?!00_)\d\d_(?!.*_defend\z)/
+
+    def self.combined_shell?(ctx, ep)
+      dir = ctx.respond_to?(:scenario_dir) && ctx.scenario_dir ? File.basename(ctx.scenario_dir.to_s) : ''
+      full?(ep) && dir.match?(COMBINED_DIR_RE)
+    end
+
+    def self.end_card_next_checks(ctx, ep)
+      return [] unless combined_shell?(ctx, ep)
+
+      line = ep.dig('strings', 'endCardNext')
+      return [] if line.is_a?(String) && !line.strip.empty?
+
+      [warn_('strings.endCardNext is missing; the end card would give no reason to play on (one line, 20 words or fewer, from the attacker side, back to the course list)')]
     end
 
     def self.budget_walk(node, path, msg_id, key_ids, issues)
