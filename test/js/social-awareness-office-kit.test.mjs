@@ -202,7 +202,7 @@ test('kit: every non-fixture kit row has its shell, and the shell holds exactly 
     for (const k of Object.keys(got)) {
       // A3d: ca14 and ca18 tail keys (slip barks) sit after the reminder mappings in the shell (ledger merge appends) but before
       // them in the no-ledger export, so Lorna's mapping list is compared as a set there (the order is pinned by mapdrift and the ledger)
-      const slipOrder = ['ca07_voice_ceo', 'ca07_voice_ceo_defend', 'ca14_social_media', 'ca18_credential_attacks_at_scale'].includes(r.id) && k === 'npcs';   // ca07: its Trust mappings are lateKeys too
+      const slipOrder = ['ca07_voice_ceo', 'ca07_voice_ceo_defend', 'ca13_ai_assistant', 'ca14_social_media', 'ca18_credential_attacks_at_scale'].includes(r.id) && k === 'npcs';   // ca07: its Trust mappings are lateKeys too
       const norm = (v) => (k === 'timers' ? [...v].sort((a, b) => (a.id < b.id ? -1 : 1))   // timers are keyed by id: a timer added after the shell shipped (ca10 t_tail_slip) is merged last
         : slipOrder ? v.map((n) => ({ ...n, eventMappings: (n.eventMappings || []).map(canon).sort() })) : v);
       assert.ok(canon(norm(got[k])) === canon(norm(want[k])), `${r.id}: ${k} differs from the tool's export`);
@@ -1663,12 +1663,15 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     // re-arms come after every mapping that existed before the tail keys were added; only ca07's late Trust mappings (its Trust
     // bark, added after the re-arms were shipped, so no earlier mapping's index moves) may follow them, and none of those is a re-arm
     // ca07's Trust mappings are lateKeys now (the generator has one late option; ca07 does have a reminder, and its ledger keeps the landed order, so the shell is unchanged while a no-ledger export orders it differently: the export test compares ca07's mappings as a set, the order is pinned by the ledger and mapdrift)
-    const tailN = ep === 'ca07' ? (readKit(`${w.company}.json`).setPieces[w.setPiece].lateKeys || []).length : 0;
+    // the done-after-X-close mapping (chg_ca07_done_slip_silent) is a late key too, but it is counted apart (isDoneSilent below)
+    const tailN = ep === 'ca07' ? (readKit(`${w.company}.json`).setPieces[w.setPiece].lateKeys || []).filter((k) => !/_done_slip_silent$/.test(k)).length : 0;
     // the second ask cue (the reminder) is the newest mapping, after the tail keys: it comes off first
     const isSlipWalk = (m) => !!m.patrolOverride && String(m.condition || '').includes('kit_key_caught');
     // ca14/ca18 slip mappings are the piece's lateKeys (13 Dec, they were tailKeys with a per-shell exemption here): they
     // come after the reminder with the other late keys
-    const isLateSlip = (m) => (ep === 'ca14' || ep === 'ca18') && (isSlipMap(m) || isSlipReload(m));
+    // ca07/ca13: the done-after-X-close mapping (done writes silent for a player who X-closed and walked off) is the very last mapping
+    const isDoneSilent = (m) => (ep === 'ca07' || ep === 'ca13') && /^global_variable_changed:kit_ca\d+_done$/.test(m.eventPattern || '') && Object.values(m.setGlobal || {}).includes('silent') && /_talked === true/.test(m.condition || '');
+    const isLateSlip = (m) => ((ep === 'ca14' || ep === 'ca18') && (isSlipMap(m) || isSlipReload(m))) || isDoneSilent(m);
     const cmR = cm.filter((m) => !isReminderMap(m) && !isSlipWalk(m) && !isLateSlip(m));
     assert.ok(cm.slice(cmR.length).every((m) => isReminderMap(m) || isSlipWalk(m) || isLateSlip(m)), `${name}: only reminder cues, the A3a slip walk and the late slip keys follow the tail keys`);
     assert.ok(cmR.slice(cmR.length - tailN).every((m) => m.eventPattern !== 'game_loaded' || isSlipReload(m)), `${name}: the ${tailN} tail mapping(s) are not re-arms`);
