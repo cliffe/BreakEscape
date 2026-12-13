@@ -25,7 +25,7 @@
 { "talk": "netherton", "picks": ["I can name the leak", "10:38", "Nightshade.", "out of the lab at 10:32", "quotes a manifest on file", "I'm ready"] },
 { "expect": { "mole_identified": true, "named_on_evidence": true } },
 { "enter": "interrogation_room" },
-{ "talk": "confront", "picks": ["Face him", "Tell me why", "What happens to you now", "No deals"] },
+{ "talk": "confront", "picks": ["Face him", "Say nothing", "Say nothing", "Tell me why", "What happens to you now", "No deals"] },
 { "expect": { "fate_decided": true } },
 { "talk": "debrief", "picks": ["He's the crime", "It was wrong", "Nothing more"] },
 { "said": ["You hit Vector on my floor. An innocent man."], "notSaid": ["Vector and Phantom"] },

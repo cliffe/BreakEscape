@@ -47,7 +47,7 @@
 { "read": "nightshade_personnel_record" },
 { "read": "interrogation_suite_code" },
 { "enter": "interrogation_room" },
-{ "talk": "confront", "picks": ["Face him", "Tell me why", "What happens to you now", "No deals"] },
+{ "talk": "confront", "picks": ["Face him", "Say nothing", "Say nothing", "Tell me why", "What happens to you now", "No deals"] },
 { "said": ["You put it on Phantom in front of the floor"] },
 { "talk": "debrief", "picks": ["He's the crime", "It was the job", "Nothing more"] },
 { "said": ["Someone taught us both", "My jaw is fine", "You read the door audit to HaX while I was on my office floor", "You accused Phantom to his face", "He knew we were coming"] },
