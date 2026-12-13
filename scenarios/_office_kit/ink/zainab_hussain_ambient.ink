@@ -15,7 +15,7 @@ VAR kit_ca02_moved = false
 // "asked" is the transient marker ca06_notice sets on first entry and still counts as unresolved.
 // Once the debrief has been seen the question is over, whatever the player did.
 { not kit_ca06_debriefed && (kit_ca06_asked || (kit_ca06_out && (kit_ca06_notice_choice == "" || kit_ca06_notice_choice == "asked"))):
-    -> ca06_notice
+    -> ca06_visit
 }
 { kit_defend_done:
     { kit_ep == "ca02": -> ca02 }
@@ -42,6 +42,14 @@ Zainab Hussain: Hiya. Your spot's the training kiosk over there when you're read
     Zainab Hussain: I'm forever scanning codes out at the depots. One day one of them won't be what it says.
 }
 -> bye
+
+=== ca06_visit ===
+{ not kit_key_caught && (kit_ca06_notice_choice == "" || kit_ca06_notice_choice == "asked"):
+    Zainab Hussain: That car-park notice stayed up all week. Nobody warned Facilities, so one of the depot lads scanned the barrier code on his way in. #delivery: steady, serious
+    Zainab Hussain: His card was charged twice by lunchtime, and the bank's had to cancel it.
+    Zainab Hussain: One report would have had that notice down before he ever saw it.
+}
+-> ca06_notice
 
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is resolved (a real choice was made) a late click gets the stub, so no answer
@@ -85,7 +93,7 @@ Zainab Hussain: This one says my parking permit needs renewing. Is it one of our
 // kit_ca06_asked alone does not qualify: ca06_notice sends a final choice back here via ca06.
 === bye ===
 { not kit_ca06_debriefed && (kit_ca06_asked || kit_ca06_out) && (kit_ca06_notice_choice == "" || kit_ca06_notice_choice == "asked"):
-    -> ca06_notice
+    -> ca06_visit
 }
 + [See you later.]
     #exit_conversation

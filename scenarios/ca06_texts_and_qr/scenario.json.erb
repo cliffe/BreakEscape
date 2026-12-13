@@ -460,6 +460,9 @@
       "strings": {
         "stepAway": "Go and read the parking notice on the west wall of this training room, by the notice board. Zainab is over by it and may ask you about it, and this is on your objectives. Your place on the kiosk is saved.",
         "stepAwayGo": "Read the parking notice",
+        "stepAwaySlipHeading": "Something's happened out there",
+        "stepAwaySlip": "That car-park notice caused trouble this week. Zainab's over by the notice board and wants a word.",
+        "stepAwaySlipGo": "Go and see Zainab",
         "brief": "You're on a training day at Tarrowby Logistics in West Yorkshire. First you play the attacker: look at what's public about Tarrowby, then write one message to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through what's waiting on a Tarrowby work phone. Only the phone is scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the message you just wrote, as Kaylee would see it on her phone. The parts picked out below are what make it believable.",
@@ -542,7 +545,20 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca06_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
@@ -1272,7 +1288,7 @@
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
-              "targetKnot": "ca06_notice",
+              "targetKnot": "ca06_visit",
               "whenPerceivable": true
             },
             {
@@ -1334,7 +1350,7 @@
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
-              "targetKnot": "ca06_notice",
+              "targetKnot": "ca06_visit",
               "whenPerceivable": true
             },
             {
@@ -1432,6 +1448,10 @@
             {
               "condition": "globalVars.kit_ca06_notice_choice === 'check'",
               "value": "A printed notice about staff parking permits, with a sticker over the code. Zainab's ringing Facilities about it."
+            },
+            {
+              "condition": "globalVars.kit_ca06_out === true && globalVars.kit_key_caught !== true",
+              "value": "The notice has been taken down. A Facilities slip is stuck in its place: removed, do not scan any code from it."
             }
           ]
         }

@@ -774,6 +774,9 @@
       "strings": {
         "stepAway": "Go and see the lost property shelf for a minute. Someone may ask you something. Your place on the kiosk is saved.",
         "stepAwayGo": "Check lost property",
+        "stepAwaySlipHeading": "Something's happened on the floor",
+        "stepAwaySlip": "That posted USB stick didn't get flagged, and it's caused a mess. Fatima's over by lost property.",
+        "stepAwaySlipGo": "Go and see Fatima",
         "worldBeatHeading": "Nilesh's USB drop",
         "worldBeat": "You're the attacker. Nilesh has a USB stick for you to drop where people stop, and you watch who picks it up. Who plugs in a stick they found?",
         "worldBeatGo": "Drop the stick",
@@ -945,8 +948,10 @@
           "event": "episode_step_away",
           "readyGlobal": "kit_defend_done",
           "doneGlobal": "kit_ca15_done",
+          "slipGlobal": "kit_key_caught",
           "pickedKey": "stepAwayPicked",
-          "strings": "stepAway"
+          "strings": "stepAway",
+          "resumeOnDone": true
         }
       ]
     },
@@ -1366,7 +1371,7 @@
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "No name on it, nothing. What do you reckon I do with it?",
-              "targetKnot": "ca15_stick",
+              "targetKnot": "ca15_visit",
               "whenPerceivable": true
             },
             {
@@ -1474,7 +1479,7 @@
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "No name on it, nothing. What do you reckon I do with it?",
-              "targetKnot": "ca15_stick",
+              "targetKnot": "ca15_visit",
               "whenPerceivable": true
             },
             {
@@ -1697,6 +1702,10 @@
             {
               "condition": "globalVars.kit_ca15_stick_taken === true",
               "value": "Nothing there now."
+            },
+            {
+              "condition": "globalVars.kit_ca15_out === true && globalVars.kit_key_caught !== true",
+              "value": "A small USB memory stick on the floor. No name, no label. Fatima has just come off the phone to IT."
             }
           ],
           "spriteVariants": [

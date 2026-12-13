@@ -10,7 +10,7 @@ VAR kit_ca15_done = false
 === start ===
 // A click before the request bark lands (or the ask flag is set) still opens the request, so an early click never strands it.
 { kit_ca15_asked || (kit_ca15_out && not kit_ca15_done):
-    -> ca15_stick
+    -> ca15_visit
 }
 { kit_defend_done:
     { kit_ep == "ca06": -> ca06 }
@@ -69,6 +69,14 @@ Fatima Begum: Morning. Grab a cold drink from the machine if you're parched.
 }
 -> bye
 
+=== ca15_visit ===
+{ not kit_key_caught && (kit_ca15_stick_choice == "" || kit_ca15_stick_choice == "asked"):
+    Fatima Begum: That stick that came in the post never got flagged, so when Joanne found one by her desk she thought nothing of plugging it in. #delivery: friendly, serious
+    Fatima Begum: IT are rebuilding her machine and chasing which client files were touched.
+    Fatima Begum: One report would have warned the floor before she went near it.
+}
+-> ca15_stick
+
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.
 === ca15_stick ===
@@ -110,7 +118,7 @@ Fatima Begum: No name on it, nothing. What do you reckon I do with it?
 // meet her old line once kit_ca15_asked or kit_ca15_out is set. Route that reopen to the stick question.
 // Departs from the plan on purpose: `not kit_ca15_done` covers the whole guard, else asked+done loops (bye -> ca15_stick -> ca15 -> bye).
 { (kit_ca15_asked || kit_ca15_out) && not kit_ca15_done && kit_ca15_stick_choice == "":
-    -> ca15_stick
+    -> ca15_visit
 }
 + [See you later.]
     #exit_conversation
