@@ -105,20 +105,20 @@
    {"k": "chg_ca16_signin_failed", "h": "ba7e2a19"},
    {"k": "chg_ca16_signin_failed_2", "h": "187fb870"},
    {"k": "npc_arrived_niamh_doherty_sets_ca16_there", "h": "dfe63d21"},
-   {"k": "chg_ca16_there_knot_ca16_signin", "h": "74f79842"},
+   {"k": "chg_ca16_there_knot_ca16_signin", "h": "ee38522f"},
    {"k": "chg_ca16_there_sets_ca16_asked", "h": "5c1fc22f"},
-   {"k": "conversation_closed_niamh_doherty_sets_ca16_signin_choice", "h": "61ee037f"},
+   {"k": "conversation_closed_niamh_doherty_sets_ca16_signin_choice", "h": "ea080b4f"},
    {"k": "chg_ca16_signin_choice", "h": "9a3832f5"},
    {"k": "chg_ca16_signin_choice_sets_ca16_done", "h": "ea189adf"},
    {"k": "chg_ca16_done_sets_ca16_signin_choice", "h": "478231f8"},
    {"k": "chg_ca16_done", "h": "97ad334b"},
    {"k": "chg_ca16_done_2", "h": "d678f211"},
-   {"k": "chg_ca16_there_knot_ca16_signin~rearm", "h": "0f55f67f"},
+   {"k": "chg_ca16_there_knot_ca16_signin~rearm", "h": "07bcdf4f"},
    {"k": "chg_ca16_there_sets_ca16_asked~rearm", "h": "f015ec94"},
    {"k": "chg_ca16_there_sets_ca16_asked~rearm_cue", "h": "343a42cf"},
    {"k": "chg_ca16_there_sets_ca16_asked~reminder", "h": "1543dbe9"},
-   {"k": "chg_ca16_there_knot_ca16_signin_slip", "h": "4826f5e4"},
-   {"k": "chg_ca16_there_knot_ca16_signin_slip~rearm", "h": "8ea0696b"}
+   {"k": "chg_ca16_there_knot_ca16_signin_slip", "h": "6cc9e2a6"},
+   {"k": "chg_ca16_there_knot_ca16_signin_slip~rearm", "h": "505fd011"}
   ]
  }
 }

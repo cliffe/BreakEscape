@@ -244,6 +244,36 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_
     return out
 
 
+def _is_x_close(m, choice_key):
+    """The mapping that puts the choice back to '' when the colleague's chat closes with the question open."""
+    return str(m.get('eventPattern', '')).startswith('conversation_closed:') and (m.get('setGlobal') or {}).get(choice_key) == ''
+
+
+def _talked_key(choice_key):
+    """The global a colleague's chat sets once the chat has been closed with the question open:
+    `kit_ca03_choice` -> `kit_ca03_talked`. The X-close mapping sets it as it puts the choice back to '', and
+    nothing resets it."""
+    return choice_key[:-len('_choice')] + '_talked'
+
+
+def _guard_spoken_lines(maps, choice_key, talked_key):
+    """A line the colleague speaks aloud (bark or knot bark) while the choice is still empty is also held when the
+    player opens her chat over it, and played again when the chat closes if the choice reads '' then. X puts the
+    choice back to '' (the colleague asks again on reopen), so the line came back right after X, the same words a
+    third time. Once the chat has been opened (`talked`) none of these plays again: the chat has said it."""
+    guard = f'globalVars.{talked_key} !== true'
+    for m in maps:
+        if str(m.get('eventPattern', '')).startswith('conversation_closed'):
+            continue
+        if not (m.get('bark') or (m.get('targetKnot') and not m.get('conversationMode'))):
+            continue
+        cond = str(m.get('condition') or '')
+        if f"globalVars.{choice_key} === ''" not in cond and f'!globalVars.{choice_key}' not in cond:
+            continue
+        if guard not in cond:
+            m['condition'] = f'{cond} && {guard}'
+
+
 def _window_ms(piece, done_key=None):
     """The window the ask cue reminds about. Normally the reply window. A `tailFromChoice` piece (ca06) has no
     reply window until the question is put in the chat, but its beat still closes at `_t_done` after the ask,
@@ -425,6 +455,11 @@ def step_away_defaults(piece):
         piece['timers'] = [t for t in piece.get('timers', []) if t['id'] not in {e['id'] for e in extra}] + extra
     if lapse:
         piece['timers'] = piece['timers'] + [lapse]   # last: a new timer is merged after the shipped ones
+    talked_key = _talked_key(choice_key) if choice_key else None
+    x_present = bool(done_key and choice_key) and any(_is_x_close(m, choice_key) for r in piece.get('staff', {}).values()
+                                         for m in r.get('eventMappings', []))
+    if x_present:
+        piece.setdefault('globals', {})[talked_key] = False
     for rec in piece.get('staff', {}).values():
         maps = _ensure_keys(rec.get('eventMappings', []), 'set piece staff eventMappings')
         rearm = []
@@ -481,6 +516,13 @@ def step_away_defaults(piece):
         maps.extend(_reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key))
         maps.extend(late)
         maps.extend(late_rearm)
+        if done_key and choice_key and x_present:
+            # a spoken line is not replayed after the chat it led to has been closed with X (_guard_spoken_lines)
+            _guard_spoken_lines(maps, choice_key, talked_key)
+            for m in maps:
+                if _is_x_close(m, choice_key):
+                    # first in the dict, so it is already set when the choice change re-evaluates held barks
+                    m['setGlobal'] = {talked_key: True, **m['setGlobal']}
     if done_key and choice_key:
         # a follow-through spoken by the host (ca02, ca07, ca18: the piece's own `mappings`) gets the same treatment
         for m in piece.get('mappings', []):

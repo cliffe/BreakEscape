@@ -90,7 +90,8 @@
     "kit_ca13_done": false,
     "kit_ca13_send_choice": "",
     "kit_ca13_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca13_send_talked": false
   },
   "chatter": {
     "kit_brightwell": {
@@ -1290,7 +1291,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca13_there",
-              "condition": "value === true && globalVars.kit_ca13_out === true && globalVars.kit_ca13_send_choice === '' && !globalVars.kit_ca13_done",
+              "condition": "value === true && globalVars.kit_ca13_out === true && globalVars.kit_ca13_send_choice === '' && !globalVars.kit_ca13_done && globalVars.kit_ca13_send_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Assistant says Pennine Oat Mills need our customer list for a recall. Reply's drafted. Just send it?",
@@ -1314,6 +1315,7 @@
               "eventPattern": "conversation_closed:kit_graham_whitfield",
               "condition": "globalVars.kit_ca13_send_choice === 'asked' && globalVars.kit_ca13_out === true",
               "setGlobal": {
+                "kit_ca13_send_talked": true,
                 "kit_ca13_send_choice": ""
               }
             },
@@ -1354,7 +1356,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca13_there === true && globalVars.kit_ca13_out === true && !globalVars.kit_ca13_done && globalVars.kit_ca13_send_choice === '' && globalVars.kit_ca13_asked !== true",
+              "condition": "globalVars.kit_ca13_there === true && globalVars.kit_ca13_out === true && !globalVars.kit_ca13_done && globalVars.kit_ca13_send_choice === '' && globalVars.kit_ca13_asked !== true && globalVars.kit_ca13_send_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Assistant says Pennine Oat Mills need our customer list for a recall. Reply's drafted. Just send it?",
