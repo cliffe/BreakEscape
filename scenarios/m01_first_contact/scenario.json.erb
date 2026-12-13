@@ -290,7 +290,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "targetCount": 2,
           "currentCount": 0,
           "status": "active",
-          "showProgress": true
+          "showProgress": true,
+          "optional": true
         },
         {
           "taskId": "decode_derek_notes",
@@ -1550,7 +1551,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "puzzle_graph_unlocks": "it_room",
               "puzzle_graph_optional": true,
               "puzzle_graph_reveals": "it_room_pin",
-              "text": "VIRAL DYNAMICS - MAINTENANCE LOG\n\nIT Room Access:\nKevin keeps forgetting the code. He said he'd leave\na voicemail for Sarah with the updated PIN after the\naudit, check the reception desk phone if you need it.\n\nLast updated: 2 weeks ago",
+              "text": "VIRAL DYNAMICS - MAINTENANCE LOG\n\nIT Room Access:\nKevin keeps forgetting the code. He left the\nupdated PIN as a voicemail on the reception desk phone\n(Sarah's phone, the one with the blinking light). Listen\nto it there if you need it.\n\nLast updated: 2 weeks ago",
               "observations": "Discarded maintenance checklist with access codes scrawled on it"
             }
           ]
@@ -1682,6 +1683,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "operationName": "OPERATION SHATTER",
               "takeable": true,
               "observations": "A ruggedised tactical device. Screen: OPERATION SHATTER: ARMED. T-72 HOURS TO LAUNCH WINDOW.",
+              "promptText": "This device is armed. The authorisation code is held on the ENTROPY attack server. Submit it here once you have it.",
               "acceptsVms": ["shatter_server"],
               "acceptsVmLabels": { "shatter_server": "ENTROPY attack server (172.16.0.2)" },
               "flags": ["shatter_server:flag_3"],

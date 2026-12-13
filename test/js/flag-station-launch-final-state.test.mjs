@@ -117,6 +117,13 @@ test('code prompt: heading from operationName, UK spelling, no dashes', () => {
     assert.ok(!/[—–]|AUTHORIZ/.test(panelText()));
 });
 
+test('promptText replaces the code prompt status line, only in the prompt state', () => {
+    build({}, { promptText: 'The code is held on the attack server.' });
+    assert.equal(status(), 'The code is held on the attack server.');
+    build({ launch_code_submitted: true }, { promptText: 'The code is held on the attack server.' });
+    assert.ok(!/attack server/.test(status()));
+});
+
 test('a reopen while armed shows the armed header', () => {
     build({ launch_code_submitted: true });
     assert.equal(heading(), 'OPERATION TEST: CODE ACCEPTED');

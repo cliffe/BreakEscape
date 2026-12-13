@@ -31,7 +31,7 @@ import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from './mail-reader.js';
 import { MailComposer } from './mail-composer.js';
 import { registerOpenClient, notifyAccountCreated } from './mail-notification.js';
-import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf } from './mail-bridge.js';
+import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf, sentHostIdWithFallback } from './mail-bridge.js';
 import { evaluateMessage } from '../../systems/phish-rules.js';
 import { writeGlobal } from '../../systems/global-writer.js';
 import { contactMode, isPlainThreadKey, parsePlainThreadKey, contactForNpc, plainLabels } from '../../systems/mail-ink.js';
@@ -252,6 +252,9 @@ export class MailClientMinigame extends SocialOverlayScene {
     }
 
     start() {
+        // The episode's flipPage, loaded lazily (keeps the runner off the shell's static graph). It
+        // names the page host for a send whose email carries no link; absent, the banner reads as before.
+        import('../episode-runner/episode-model.js').then((m) => { this._flipPage = m.flipPage; }).catch(() => {});
         super.start();
         this._unregister = registerOpenClient(this);
         // A delivery job that finishes while the client is open (a reply, or a silent job that
@@ -1053,6 +1056,8 @@ export class MailClientMinigame extends SocialOverlayScene {
             // The banner may read per the pretext the learner sent (E13 F-2), matching the
             // immediate reply's byChoice branch (sentTemplateIdOf resolves the same pick).
             sentTemplateId: sentTemplateIdOf(sendInfo.record || this.lastComposed),
+            // The page host the learner chose, so sentLinesByHost can match the flip's per-host line.
+            hostId: sentHostIdWithFallback([this.lastComposed, sendInfo.record], this.social, this.globals, this._flipPage),
             onEdit: () => {
                 this._dismissChecklist();
                 const landed = !!(sendInfo.result && sendInfo.result.landed);

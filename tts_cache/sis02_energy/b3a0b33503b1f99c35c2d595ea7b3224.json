@@ -8,6 +8,6 @@
   "model": "gemini-3.8-flash-tts",
   "scenario": "sis02_energy",
   "source": "generate",
-  "generated": "2026-10-09",
-  "recorded_at": "2026-10-09T12:10:10Z"
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T11:02:18Z"
 }

@@ -36,7 +36,7 @@ try {
         const c = document.querySelector('.mail-composer');
         for (const s of c.querySelectorAll('select')) if (s.value === '' && !s.classList.contains('mail-compose-to')) {
           const o = [...s.options].find(x => !x.disabled && x.value); if (o) { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); return 'select'; } }
-        const b = [...c.querySelectorAll('.mail-blank')].find(x => !x.disabled && !x.dataset.chosen);
+        const b = [...c.querySelectorAll('.mail-blank')].find(x => !x.disabled && x.getAttribute('aria-disabled') !== 'true' && !x.dataset.chosen);
         if (b) { b.click(); return 'blank'; }
         return null; });
       if (!did) break;

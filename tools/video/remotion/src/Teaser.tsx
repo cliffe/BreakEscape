@@ -22,6 +22,7 @@ import { FlipTransition } from './components/FlipTransition';
 import { CcOpen } from './components/CcOpen';
 import { CcClose } from './components/CcClose';
 import { CcCard } from './components/CcCard';
+import { CcTags } from './components/CcTags';
 import { CaVo } from './components/CaVo';
 import { CaTitlePlate } from './components/CaTitlePlate';
 
@@ -104,7 +105,8 @@ const ShotView: React.FC<any> = ({ shot, w, h, aspect, fps, available, source })
   const gp = <Gameplay shot={shot} w={w} h={h} aspect={aspect} frame={frame} frames={shot.frames} fps={fps} available={available} source={source} />;
   const gl = shot.lower_third ? <>{gp}<LabsLowerThird shot={shot} w={w} h={h} frame={frame} fps={fps} /></> : gp; // Labs lower-third over footage (opt-in)
   const gt = shot.title_plate ? <>{gl}<CaTitlePlate shot={shot} w={w} h={h} localSec={frame / fps} /></> : gl; // title over footage (product trailer), inside the seat frame
-  const g = seatOf(shot) ? <CaSeats shot={shot} w={w} h={h} localSec={frame / fps}>{gt}</CaSeats> : gt;
+  const gc = shot.cc_tags?.length ? <>{gt}<CcTags shot={shot} w={w} h={h} localSec={frame / fps} /></> : gt; // Critical Cases name plates, place tags and montage labels
+  const g = seatOf(shot) ? <CaSeats shot={shot} w={w} h={h} localSec={frame / fps}>{gt}</CaSeats> : gc;
   // shot.hit = { frames: 3, k, ... }: a 2-3 frame glitch on the shot's first frames (an impact on a hard cut), same engine as the joins
   const hit = shot.hit;
   if (hit && frame < (hit.frames ?? 3)) {

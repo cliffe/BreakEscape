@@ -1,0 +1,15 @@
+1
+00:00:03,500 --> 00:00:11,700
+Ransomware went through the Trust's network at quarter past ten last night. Up on Ward 7, the charge nurse is waiting for you.
+
+2
+00:00:11,767 --> 00:00:19,667
+That screen behind me's been showing a ransom note since half ten last night. It should be showing six patients' hearts.
+
+3
+00:00:32,700 --> 00:00:38,900
+I can't sign that alone. Cut the wrong link and we take down systems the wards are still using.
+
+4
+00:00:41,533 --> 00:00:50,183
+Fifty-one on the dial. Twenty-eight on my screen. One of them's lying to us. Which would you bet the hall on?
