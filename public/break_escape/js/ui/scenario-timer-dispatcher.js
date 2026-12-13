@@ -54,6 +54,8 @@ class ScenarioTimerDispatcher {
     // `idleForMs` timers: when the player last became not busy (null while busy, or before the first update).
     // The idle run restarts from every close of a chat, phone chat or notes screen, and after a reload.
     this._idleSince = null;
+    // Same, but only for a chat or phone chat (where a choice is recorded); memory only, never stored or synced.
+    this._chatIdleSince = null;
 
     // Saved at the last sync (exportState): timers already fired or cancelled, and how
     // long each started startOnGlobal timer had been running.
@@ -193,6 +195,7 @@ class ScenarioTimerDispatcher {
     if (!Number.isFinite(ms) || ms <= 0) return;
     if (Number.isFinite(this.startTime)) this.startTime += ms;
     if (Number.isFinite(this._idleSince)) this._idleSince += ms;
+    if (Number.isFinite(this._chatIdleSince)) this._chatIdleSince += ms;
     // A save made during the pause read the clock ahead; take the pause off this tab's high-water mark too. The server
     // keeps the larger value, so a save that already went out still restores slightly ahead after a reload
     if (Number.isFinite(this._exportedMs)) this._exportedMs = Math.max(0, this._exportedMs - ms);
@@ -275,14 +278,18 @@ class ScenarioTimerDispatcher {
         // quiet spell, min(idleForMs, 30 s), counted from the last time the player was busy. Never on the frame a chat,
         // phone, notes screen, VM or modal closes: a lapse right after a close would be unfair (the player was busy
         // through the cap and never had a chance). The spell restarts if they become busy again. So a player who keeps
-        // reopening a screen is not held off for good, the spell is dropped once the timer has been due two caps; it
-        // then fires on the first frame the player is not busy. A backstop still arrives.
+        // reopening notes or a modal is not held off for good, once the timer has been due two caps the spell is
+        // dropped for those; it then fires on the first frame the player is not busy. A chat or phone chat is where a
+        // choice is recorded, so the spell still counts from its last close however late it is (a player who keeps
+        // reopening chats is engaged, not stuck).
         const cap = Number(timer.idleMaxWaitMs) > 0 ? Number(timer.idleMaxWaitMs) : 0;
         const capped = cap > 0 && elapsedMs >= timer.delayMs + cap;
         if (idleFor) {
           const hardBound = cap > 0 && elapsedMs >= timer.delayMs + 2 * cap;
           const need = capped ? Math.min(idleFor, ScenarioTimerDispatcher.CAP_GRACE_MS) : idleFor;
-          if (!hardBound && (this._idleSince === null || currentTimeMs - this._idleSince < need)) continue;
+          if (hardBound) {
+            if (this._chatIdleSince === null || currentTimeMs - this._chatIdleSince < need) continue;
+          } else if (this._idleSince === null || currentTimeMs - this._idleSince < need) continue;
         }
         this._fireTimer(timer);
       }
@@ -296,9 +303,31 @@ class ScenarioTimerDispatcher {
    */
   _trackIdle(currentTimeMs) {
     const waiting = this.timers.some(t => Number(t.idleForMs) > 0 && !this.firedTimers.has(t.id) && !this._cancelledTimers.has(t.id));
-    if (!waiting) { this._idleSince = null; return; }
+    if (!waiting) { this._idleSince = null; this._chatIdleSince = null; return; }
+    if (this._chatOpen()) this._chatIdleSince = null;
+    else if (this._chatIdleSince === null) this._chatIdleSince = currentTimeMs;
     if (this._playerBusy()) this._idleSince = null;
     else if (this._idleSince === null) this._idleSince = currentTimeMs;
+  }
+
+  /**
+   * True while a person chat or phone chat is open (or a child screen opened from one): the screens where a
+   * choice is recorded. A subset of `_playerBusy`.
+   * @returns {boolean}
+   */
+  _chatOpen() {
+    try {
+      const fw = window.MinigameFramework;
+      const chats = ['person-chat', 'phone-chat'];
+      const cur = fw?.currentMinigame;
+      if (fw?.isOpen) {
+        for (const scene of chats) {
+          if (fw.isOpen(scene) && !(cur && cur._ending)) return true;
+        }
+      }
+      if (cur && !cur._ending && chats.includes(cur.params?.returnTo?.sceneType)) return true;
+    } catch (error) { /* read as not open */ }
+    return false;
   }
 
   /**

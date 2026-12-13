@@ -549,7 +549,7 @@ def _idle_defaults(piece):
         `idleForMs` = the longest lapse delay in the piece (`_t_unseen` included), so done cannot silence the choice
         sooner than that after the last close. `idleMaxWaitMs` caps the wait (the same value; at most 30 s for
         `_t_done_late`, which is a fallback), so a stuck player who keeps asking for help still reaches done no later
-        than the old backstop time plus one tail. A cap never fires under an open chat.
+        than the old backstop time plus the cap. A cap never fires under an open chat.
       * `_t_done_out` (it runs only when the colleague never spoke, so no choice can lapse), `_t_away` and any other
         timer that sets a `*_done` flag (ca15's walk and Chidi timers): `waitUntilIdle`, so done is not set under an
         open chat but needs no quiet spell.

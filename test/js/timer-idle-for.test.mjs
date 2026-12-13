@@ -204,10 +204,12 @@ test('idleMaxWaitMs: a backstop fires once due that long even if chats keep rest
     openScene = null;
     T(d, 30100);
     assert.deepEqual(d.fired, [], 'not on the close: the quiet spell starts there');
-    T(d, 49999);
-    assert.deepEqual(d.fired, [], 'the 30 s quiet spell would end at 60.1 s');
     T(d, 50000);
-    assert.deepEqual(d.fired, ['a'], 'the bound (delay + two caps) comes first here');
+    assert.deepEqual(d.fired, [], 'the bound (50 s) has passed, the chat closed 19.9 s ago');
+    T(d, 60099);
+    assert.deepEqual(d.fired, [], 'a chat close always gets its 30 s, bound or not');
+    T(d, 60100);
+    assert.deepEqual(d.fired, ['a']);
 });
 
 test('idleMaxWaitMs: a close right after the cap ran out waits the grace (min(idleForMs, 30 s)), then fires', () => {
@@ -270,15 +272,69 @@ test('idleMaxWaitMs: the grace applies to a modal close too', () => {
     delete window.openModalCount;
 });
 
-test('idleMaxWaitMs: the bound. Two caps after due, the grace is dropped and it fires on the first not-busy frame', () => {
+test('idleMaxWaitMs: after the bound a notes close fires at once (a stuck player reaches done)', () => {
+    idle();
+    const d = make([timer({ delayMs: 10000, idleForMs: 45000, idleMaxWaitMs: 45000 })]);
+    T(d, 0);
+    openScene = 'notes'; T(d, 20000);
+    T(d, 99999);
+    openScene = null; T(d, 99999);     // close, 1 ms short of delay + 2 caps = 100 s
+    T(d, 100000);
+    assert.deepEqual(d.fired, ['a'], 'a player who keeps reopening the notes is never held off for good');
+});
+
+test('idleMaxWaitMs: after the bound a modal close fires at once', () => {
+    idle();
+    const d = make([timer({ delayMs: 10000, idleForMs: 45000, idleMaxWaitMs: 45000 })]);
+    T(d, 0);
+    window.openModalCount = () => 1; T(d, 100500);
+    window.openModalCount = () => 0; T(d, 100600);
+    assert.deepEqual(d.fired, ['a']);
+    delete window.openModalCount;
+});
+
+test('idleMaxWaitMs: after the bound a chat close still waits the 30 s spell (never a lapse right after a close)', () => {
     idle();
     const d = make([timer({ delayMs: 10000, idleForMs: 45000, idleMaxWaitMs: 45000 })]);
     T(d, 0);
     openScene = 'person-chat'; T(d, 20000);
     T(d, 99999);
-    openScene = null; T(d, 99999);     // close, 1 ms short of delay + 2 caps = 100 s
+    openScene = null; T(d, 99999);     // close 1 ms before the bound
     T(d, 100000);
-    assert.deepEqual(d.fired, ['a'], 'a stuck player is never held off for good');
+    T(d, 110000);
+    assert.deepEqual(d.fired, [], 'the old bound fired here, 1 ms after the close');
+    T(d, 129998);
+    assert.deepEqual(d.fired, []);
+    T(d, 129999);
+    assert.deepEqual(d.fired, ['a']);
+});
+
+test('idleMaxWaitMs: after the bound a phone chat close waits too, and a reopened chat restarts the spell', () => {
+    idle();
+    const d = make([timer({ delayMs: 10000, idleForMs: 45000, idleMaxWaitMs: 45000 })]);
+    T(d, 0);
+    openScene = 'phone-chat'; T(d, 150000);
+    openScene = null; T(d, 150000);
+    openScene = 'person-chat'; T(d, 170000);
+    openScene = null; T(d, 171000);
+    T(d, 200999);
+    assert.deepEqual(d.fired, []);
+    T(d, 201000);
+    assert.deepEqual(d.fired, ['a']);
+});
+
+test('idleMaxWaitMs: after the bound a notes close within 30 s of an earlier chat close still waits for that chat', () => {
+    idle();
+    const d = make([timer({ delayMs: 10000, idleForMs: 45000, idleMaxWaitMs: 45000 })]);
+    T(d, 0);
+    openScene = 'person-chat'; T(d, 90000);
+    openScene = 'notes'; T(d, 105000);   // chat closed into notes, notes still busy
+    openScene = null; T(d, 110000);
+    assert.deepEqual(d.fired, [], 'the chat closed at about 105 s');
+    T(d, 134999);
+    assert.deepEqual(d.fired, []);
+    T(d, 135000);
+    assert.deepEqual(d.fired, ['a']);
 });
 
 test('idleMaxWaitMs: a player who closes just before the bound still waits the grace', () => {
@@ -293,33 +349,33 @@ test('idleMaxWaitMs: a player who closes just before the bound still waits the g
     assert.deepEqual(d.fired, ['a']);
 });
 
-test('idleMaxWaitMs with a small cap: the bound (delay + two caps) ends the wait before the quiet spell would', () => {
+test('idleMaxWaitMs with a small cap and no chat ever opened: the 30 s quiet spell since the first frame still applies past the bound', () => {
     idle();
     const d = make([timer({ delayMs: 10000, idleForMs: 30000, idleMaxWaitMs: 5000 })]);
     T(d, 0);
-    T(d, 19999);
-    assert.deepEqual(d.fired, [], 'past the cap at 15 s but not the bound or the quiet spell');
-    T(d, 20000);
+    T(d, 29999);
+    assert.deepEqual(d.fired, [], 'past the cap (15 s) and the bound (20 s), not 30 s since the first frame');
+    T(d, 30000);
     assert.deepEqual(d.fired, ['a']);
 });
 
 // A stuck player who keeps opening a chat, the brief or the notes screen must still reach done (BE0, M2): no later than
-// the old backstop time plus one more tail (the bound), on the real shipped timers.
+// the old backstop time plus the cap (the bound), on the real shipped timers.
 import { existsSync } from 'node:fs';
 const shellTimers = (n) => JSON.parse(readFileSync(join(js, `../../../scenarios/${n}/scenario.json.erb`), 'utf8').replace(/<%[\s\S]*?%>/g, '0')).timers;
 for (const [shell, kit] of [['ca05_signin_pages', 'ca05'], ['ca06_texts_and_qr', 'ca06'], ['ca02_cv_lures', 'ca02'], ['ca14_social_media', 'ca14']]) {
     for (const suffix of ['t_done', 't_done_late']) {
         const t = shellTimers(shell).find((x) => x.id === `kit_${kit}_${suffix}`);
         if (!t) continue;
-        test(`${shell} ${suffix}: a player who keeps opening the notes or a chat still reaches done by delay + two tails`, () => {
+        test(`${shell} ${suffix}: a player who keeps opening the notes still reaches done by delay + two tails`, () => {
             idle();
             const d = make([{ ...t, startOnGlobal: undefined }]);
             const limit = t.delayMs + 2 * t.idleMaxWaitMs;   // the bound: two caps after due
             T(d, 0);
-            // a chat or the brief is open for 4 s out of every 10 s, for the whole run
+            // the notes screen (the brief) is open for 4 s out of every 10 s, for the whole run
             let at = 0;
             while (at < limit - 10000 && !d.fired.length) {
-                openScene = at % 20000 === 0 ? 'notes' : 'person-chat'; T(d, at + 1000);
+                openScene = 'notes'; T(d, at + 1000);
                 openScene = null; T(d, at + 5000);
                 at += 10000;
             }
