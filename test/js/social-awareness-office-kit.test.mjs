@@ -364,7 +364,9 @@ const chainShells = () => kitShellNames().filter((n) => stepAwayOn(readShell(n).
 const SLIP_ONLY = / && globalVars\.kit_key_caught !== true/;
 const CAUGHT_CLAUSE = ' && globalVars.kit_key_caught === true';
 const isSlipMap = (m) => SLIP_ONLY.test(String(m.condition || ''));
-const practiceMaps = (list) => (list || []).filter((m) => !isSlipMap(m)).map((m) => (String(m.condition || '').endsWith(CAUGHT_CLAUSE) ? { ...m, condition: m.condition.slice(0, -CAUGHT_CLAUSE.length) } : m));
+// ca14 and ca18 (A3d) keep their slip mappings in view: their chain rules below assert the slip gates themselves
+const isSlipEp = (list) => (list || []).some((m) => /kit_ca1[48]_/.test(`${m.condition || ''} ${m.eventPattern || ''}`));
+const practiceMaps = (list) => isSlipEp(list) ? (list || []) : (list || []).filter((m) => !isSlipMap(m)).map((m) => (String(m.condition || '').endsWith(CAUGHT_CLAUSE) ? { ...m, condition: m.condition.slice(0, -CAUGHT_CLAUSE.length) } : m));
 const allKitMappings = (sc) => {
   const tr = sc.rooms.training_room;
   const host = (hostOf(sc).eventMappings || []).filter(isKitMapping).map((m) => ({ m, who: 'host', host: true }));
@@ -1716,7 +1718,7 @@ test('wave 4: PC text order matches the sprite order; text objects are interacta
     for (const o of sc.rooms.training_room.objects.filter((x) => x.id.startsWith(`kit_${w.ep}_`))) {
       if (o.requiresItemHintVariants) {
         // A3 slip scenes: hint variants gated on kit_key_caught only add text (the sprite stays); every other hint is one per sprite variant
-        const hv = o.requiresItemHintVariants.filter((v) => !/kit_key_caught/.test(v.condition));
+        const hv = o.requiresItemHintVariants.filter((v) => /^kit_ca1[48]_/.test(o.id) || !/kit_key_caught/.test(v.condition));   // ca14 and ca18 (A3d) list their slip hint among the sprite variants
         assert.equal(hv.length, (o.spriteVariants || []).length, `${o.id}: one hint per sprite variant`);
         hv.forEach((v, i) => assert.equal(v.condition, o.spriteVariants[i].condition, `${o.id}: hint ${i} in sprite order`));
       }
@@ -2159,7 +2161,7 @@ test('wave 5: PC: three mirrored literal variant entries (moved, right answer, o
     if (w.ep === 'ca14') conds.splice(2, 0, `globalVars.kit_ca14_out === true && globalVars.kit_key_caught !== true && globalVars.${w.choice} === 'asked' && !globalVars.kit_ca14_done`);
     assert.deepEqual((pc.spriteVariants || []).map((v) => v.condition), conds, `${name}: spriteVariants conditions, in order`);
     assert.deepEqual((pc.spriteVariants || []).map((v) => v.value), conds.map((c, i) => (i === 0 ? w.movedSprite : 'pc1')), `${name}: spriteVariants values`);
-    assert.deepEqual((pc.requiresItemHintVariants || []).filter((v) => !/kit_key_caught/.test(v.condition)).map((v) => v.condition), conds, `${name}: hint variants mirror the sprite variants`);
+    assert.deepEqual((pc.requiresItemHintVariants || []).filter((v) => /^ca1[48]_/.test(name) || !/kit_key_caught/.test(v.condition)).map((v) => v.condition), conds, `${name}: hint variants mirror the sprite variants`);
     for (const v of pc.requiresItemHintVariants) assert.ok(typeof v.value === 'string' && v.value.startsWith(w.pcName), `${name}: hint variant text names the PC`);
     assert.equal(w.movedSprite, w.ep === 'ca02' ? 'pc1_locked_isolated' : 'pc1', `${name}: moved sprite`);
   });
