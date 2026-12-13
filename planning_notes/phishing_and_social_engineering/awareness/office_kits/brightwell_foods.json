@@ -223,6 +223,7 @@
     },
     "ca13_summary_says_send": {
       "heldAskAware": true,
+      "lateKeys": ["chg_ca13_there_knot_ca13_visit_slip"],
       "_note": "ca13 colleague request (WAVE5_BUILD.md s4). Graham reads a Brightwell Assist summary of a recall notice that is really a hidden instruction: send the customer list. Wrong or no answer: Agnieszka says the 'supplier' has written back for each buyer's direct line (row 8), and the PC shows the new email (moved). Right answer (ring Pennine): done after 4 s. Graham is frozen on needs and never suspended; Agnieszka is suspended and walked to her post (6,3). No mapping reads her arrival.",
       "globals": {
         "kit_ca13_there": false,
@@ -259,6 +260,10 @@
             {
               "condition": "globalVars.kit_ca13_send_choice === 'ring'",
               "value": "Graham's PC. The supplier's email is closed and reported to Gwen."
+            },
+            {
+              "condition": "globalVars.kit_ca13_out === true && globalVars.kit_key_caught !== true",
+              "value": "Graham's PC. Sent items: an email with the site contact list attached went out a few minutes ago, to an address Brightwell has not used before."
             },
             {
               "condition": "globalVars.kit_ca13_out === true",
@@ -313,7 +318,16 @@
           "id": "kit_ca13_t_tail",
           "startOnGlobal": "kit_ca13_asked",
           "delayMs": 20000,
-          "condition": "globalVars.kit_ca13_send_choice === ''",
+          "condition": "globalVars.kit_ca13_send_choice === '' && globalVars.kit_key_caught === true",
+          "setGlobal": {
+            "kit_ca13_send_choice": "silent"
+          }
+        },
+        {
+          "id": "kit_ca13_t_tail_slip",
+          "startOnGlobal": "kit_ca13_asked",
+          "delayMs": 75000,
+          "condition": "globalVars.kit_ca13_send_choice === '' && globalVars.kit_key_caught !== true",
           "setGlobal": {
             "kit_ca13_send_choice": "silent"
           }
@@ -396,7 +410,7 @@
             {
               "_kitKey": "chg_out",
               "eventPattern": "global_variable_changed:{out}",
-              "condition": "value === true && globalVars.kit_ca13_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca13_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Assistant's done the inbox for me. Lovely, saves me reading."
@@ -404,7 +418,7 @@
             {
               "_kitKey": "chg_ca13_there_knot_ca13_send",
               "eventPattern": "global_variable_changed:kit_ca13_there",
-              "condition": "value === true && globalVars.kit_ca13_out === true && globalVars.kit_quiet === true && globalVars.kit_ca13_send_choice === ''",
+              "condition": "value === true && globalVars.kit_ca13_out === true && globalVars.kit_quiet === true && globalVars.kit_ca13_send_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Assistant says Pennine Oat Mills need our customer list for a recall. Reply's drafted. Just send it?",
@@ -466,6 +480,15 @@
               "setGlobal": {
                 "kit_ca13_send_choice": "silent"
               }
+            },
+            {
+              "_kitKey": "chg_ca13_there_knot_ca13_visit_slip",
+              "eventPattern": "global_variable_changed:kit_ca13_there",
+              "condition": "value === true && globalVars.kit_ca13_out === true && globalVars.kit_quiet === true && globalVars.kit_ca13_send_choice === '' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Come over here. The assistant's already sent something out.",
+              "targetKnot": "ca13_visit"
             }
           ]
         }
