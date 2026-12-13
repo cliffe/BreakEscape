@@ -14,8 +14,8 @@ module BreakEscape
   #
   # R3 (steps) and R6 (effects) are derived from `social.deduction.quests` (slice 4): a member's steps are the slots each
   # step's `cells` entry reaches, and its effects are the targets of its `reward` and `onReveal` actions. The lists R10
-  # (hearsay) is a hand-written mirror. R12 (requiredLocks) is derived by the validator from the lock graph and passed to `run(locks:)`; the hand-written list is the fallback. A
-  # missing list is a failure, never a pass.
+  # (hearsay) is a hand-written mirror. R12 (requiredLocks) is derived by the validator from the lock graph and passed to `run(locks:)`; the hand-written list is the fallback.
+  # An empty list passes R12 with nothing to check, so the validator warns when a case with quests derives none.
   #
   # A *deal* is a Hash:
   #   'seed'    Integer or nil (a fixture)
@@ -464,6 +464,7 @@ module BreakEscape
       f.concat(r9_static(m))
       f.concat(r10_static(m))
       f.concat(r11_static(m))
+      f.concat(r11_logs(scenario, m))
       f.concat(r12_static(m))
       f
     end
@@ -933,6 +934,20 @@ module BreakEscape
           end
         end
         r11_variants(m, id, d)
+      end
+    end
+
+    # R11 (static) An authored log row never names a suspect: a hand-written row holds in every deal, so a member's name on
+    # it would state or imply a mark across deals. Rows that carry a member are the dealer's own (`{member}` rows).
+    def r11_logs(scenario, m)
+      sources = scenario.is_a?(Hash) && scenario['logSources'].is_a?(Hash) ? scenario['logSources'] : {}
+      sources.flat_map do |id, src|
+        rows = src.is_a?(Hash) && src['seedRows'].is_a?(Array) ? src['seedRows'] : []
+        rows.filter_map do |row|
+          next unless row.is_a?(Hash) && m.members.include?(row['as'])
+
+          fail_('R11', "log source #{id} row #{row['id']} names #{row['as']}: an authored log row must not name a member")
+        end
       end
     end
 

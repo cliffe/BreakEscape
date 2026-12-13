@@ -74,8 +74,7 @@ module BreakEscape
     test 'eh_lodge passes every dealer rule over its enumerated deals' do
       scenario = JSON.parse(ERB.new(Engine.root.join('scenarios/eh_lodge/scenario.json.erb').read).result)
       r = DeductionDealer.run(scenario, locks: {})
-      assert_empty(r[:failures].map { |f| "#{f.rule}: #{f.message}" }.reject { |m| m.match?(/ink|no route/) },
-                   'only the 7c/7d owned route and ink gaps may be open')
+      assert_empty(r[:failures].map { |f| "#{f.rule}: #{f.message}" }, 'the dealer rules hold over every enumerated deal')
       assert_operator r[:deals], :>, 1000
     end
 

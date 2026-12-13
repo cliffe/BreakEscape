@@ -83,3 +83,17 @@ test('an opening room that gives cells settles members (R4 reads the validator o
   const out = validate((s) => { delete s.rooms.pq_archive.locked; });
   assert.match(out, /ERROR[^\n]*DL50: R4:/);
 });
+
+// DL51 (PQ 7b R1 B2): an object's readable text holds in every deal, so it may not state a mark.
+test('an object whose text states a mark is a DL51 error', { skip }, () => {
+  const out = validate((s) => {
+    const room = Object.values(s.rooms)[0];
+    room.objects = room.objects || [];
+    room.objects.push({ type: 'notes', id: 'dl51_probe', name: 'Probe', takeable: true, readable: true, text: 'A Codex leaf, folded small.' });
+  });
+  assert.match(out, /ERROR[^\n]*DL51[^\n]*dl51_probe/);
+});
+
+test('test_pq_deal raises no DL51 error', { skip }, () => {
+  assert.doesNotMatch(validate(), /DL51/);
+});

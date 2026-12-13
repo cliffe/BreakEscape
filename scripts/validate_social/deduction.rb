@@ -4445,6 +4445,10 @@ module ValidateSocial
       derived = derived_required_locks(d)
       hand = d.json.dig('social', 'deduction', 'roleSets', 'requiredLocks')
       locks = derived.empty? && hand.is_a?(Hash) && !hand.empty? ? nil : derived
+      if derived.empty? && !(hand.is_a?(Hash) && !hand.empty?) && d.ded['quests'].is_a?(Hash) && !d.ded['quests'].empty?
+        issues << warn_('R12 has no locks to check: this case has quests but no lock is gated by a quest tool, so a member\'s tool could be the only way in and nothing would say so. Gate a lock by a pq_<member>_tool global.')
+      end
+      issues.concat(dl51_route_text(d))
       result = dealer.run(d.json, opening: opening, locks: locks)
       result[:failures].each { |f| issues << err("DL50: #{f.rule}: #{f.message}") }
       counts = result[:counts].map { |r, n| "#{n} for #{r}" }.join(', ')
@@ -4484,6 +4488,33 @@ module ValidateSocial
         each_hash(room) { |h| add.call(h['id'], h, nil) if h['id'].is_a?(String) && h.key?('locked') }
       end
       out
+    end
+
+    # Words a role-neutral object must not carry. A readable object in a dealt case holds in every deal, so its text may not
+    # state a mark or a clean value (the deal's templates and the cell text say those). DL51.
+    ROUTE_TEXT_BANNED = [
+      'codex leaf', 'leaf 213', 'below board', 'hidden board', 'deepone', 'hip flask', 'wave tattoo', 'proxy link',
+      'no account', 'administrator login', 'seen 21:20', 'at the vestry reader'
+    ].freeze
+
+    def self.dl51_route_text(d)
+      return [] unless d.ded['roleSets'].is_a?(Hash)
+
+      issues = []
+      ValidateSocial.rooms(d.json).each do |rid, room|
+        each_hash(room) do |h|
+          next unless h['type'].is_a?(String)
+
+          %w[text observations].each do |k|
+            s = h[k]
+            next unless s.is_a?(String)
+
+            hit = ROUTE_TEXT_BANNED.find { |w| s.downcase.include?(w) }
+            issues << err("DL51: object '#{h['id'] || h['name']}' in room '#{rid}' says '#{hit}' in its #{k}: an object's text holds in every deal, so it may not state or imply a mark or a clean value") if hit
+          end
+        end
+      end
+      issues
     end
 
     # The casebook Quests page (PQ S6b): every quest needs a `pq_<id>_taken` global that some story's ink sets (otherwise

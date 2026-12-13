@@ -203,6 +203,15 @@ module BreakEscape
       assert_not_includes rules_failing(own), 'R11'
     end
 
+    test 'R11 fails a hand-written log row that names a member, and passes an anonymous one' do
+      src = base['logSources'].keys.first
+      named = mutated { |rs, _d, s| s['logSources'][src]['seedRows'] = [{ 'id' => 'x1', 'at' => '21:00', 'event' => 'badge_swipe', 'as' => rs['documents'].values.first['member'] || 'ded_pq_vale', 'result' => 'ok' }] }
+      hits = D.run(named)[:failures].select { |f| f.rule == 'R11' && f.message.include?('x1') }
+      assert_not_empty hits
+      anon = mutated { |_rs, _d, s| s['logSources'][src]['seedRows'] = [{ 'id' => 'x1', 'at' => '21:00', 'event' => 'badge_swipe', 'result' => 'ok' }] }
+      assert_empty D.run(anon)[:failures].select { |f| f.rule == 'R11' && f.message.include?('x1') }
+    end
+
     test 'a member who can never be a cultist, and herringMarks 0, are static failures' do
       stuck = mutated { |rs, _d, _s| rs['questOnly']['ded_pq_vale'] = [] }
       r = D.run(stuck)
