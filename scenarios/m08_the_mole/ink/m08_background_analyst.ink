@@ -22,9 +22,6 @@ Junior Analyst: I've read the same threat feed six times tonight and couldn't te
     Junior Analyst: {&Still here. Still reading the same paragraph.|Yes?}
 }
 ~ hub_quiet = false
-+ [Get some air. You've earned it.]
-    Junior Analyst: If I leave this desk, somebody writes down that I left this desk. I'll stay.
-    -> back
 + [I'll leave you to it.]
     Junior Analyst: Close the door behind you. Please.
     #exit_conversation

@@ -1,0 +1,13 @@
+{
+  "key": "d2779a0fbfa66d35a1ac0b521cae2b77",
+  "npc": "receptionist_ai",
+  "text": "I may not read a passphrase aloud on Level Red. Facilities keep theirs on a note on the break-room coffee machine.",
+  "voice": "Kore",
+  "style": "SAFETYNET's building AI at reception. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, corporate-calm, unnervingly helpful.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T20:13:55Z"
+}

@@ -1,0 +1,45 @@
+{
+ "steps": [
+  {
+   "note": "draft done: the first hub entry is the send/hold question"
+  },
+  {
+   "set": {
+    "historian_flatline_found": true,
+    "incident_aware": true,
+    "marcus_webb_contacted": true,
+    "nis_form_read": true,
+    "nis_report_done": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "said": [
+    "Before I sign it",
+    "[choice] Send it now"
+   ],
+   "notSaid": [
+    "[choice] The draft's ready to go"
+   ]
+  },
+  {
+   "talk": "marcus",
+   "knot": "nis_send_or_hold",
+   "picks": [
+    "Send it now"
+   ]
+  },
+  {
+   "expect": {
+    "nis_notified": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

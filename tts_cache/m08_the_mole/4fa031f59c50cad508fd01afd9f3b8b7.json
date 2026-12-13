@@ -1,0 +1,13 @@
+{
+  "key": "4fa031f59c50cad508fd01afd9f3b8b7",
+  "npc": "julian_sallow",
+  "text": "Long enough. Tonight's the quietest floor I've seen, and I don't like it.",
+  "voice": "Rasalgethi",
+  "style": "SAFETYNET's senior night-duty officer, in his mid 60s, calm, measured and a little wry. Speak with a consistent southern English accent throughout -- do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T20:15:58Z"
+}

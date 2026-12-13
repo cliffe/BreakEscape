@@ -1,0 +1,34 @@
+{
+ "steps": [
+  {
+   "note": "an open safety item comes before the question"
+  },
+  {
+   "set": {
+    "historian_flatline_found": true,
+    "incident_aware": true,
+    "marcus_webb_contacted": true,
+    "nis_form_read": true,
+    "nis_report_done": true,
+    "anomaly_detected": true,
+    "topic_shutdown_argued": false
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "said": [
+    "[choice] I think Hall 1 should come off now."
+   ],
+   "notSaid": [
+    "Before I sign it"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

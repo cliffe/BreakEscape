@@ -403,13 +403,13 @@ In the Engineering Workshop, find the `sis_config_panel` (`type: sis_config_pane
 
 The minigame shows a table of SIS setpoints with deviation status:
 
-| Parameter | Current Value | Certified | Status |
-|-----------|--------------|-----------|--------|
-| THERMAL_RUNAWAY_THRESHOLD | 85C | 55C | AMBER |
-| H2_ALARM_THRESHOLD | 3.8% vol | 1.0% vol | AMBER |
-| CHARGE_INHIBIT_TEMP | 45C | 45C | GREEN |
+| Parameter | Current Value | Status |
+|-----------|--------------|--------|
+| THERMAL_RUNAWAY_THRESHOLD | 85C | AMBER |
+| H2_ALARM_THRESHOLD | 3.8% vol | AMBER |
+| CHARGE_INHIBIT_TEMP | 45C | GREEN |
 
-Clicking an AMBER row shows the detail text. The certified values appear in the table data, but the **Compare with Certification Document** button is disabled until `sis_certification_seen = true`, and so is **Confirm SIS Tamper - Report to Security**. A "[!] Certification document needed to confirm tampering" line says why.
+Clicking an AMBER row shows the detail text. Each row shows when it was last changed and by what. Certified values are not shown here: they appear only after **Compare with Certification Document**, which stays disabled until `sis_certification_seen = true`, and so is **Confirm SIS Tamper - Report to Security**. A "[!] Certification document needed to confirm tampering" line says why.
 
 **Verify**:
 - `sis_config_seen` = `true` (set when the minigame opens)
@@ -439,7 +439,7 @@ Shows certified setpoints: thermal trip 55°C, hydrogen alarm 1.0% by volume, ch
 
 Return to the `sis_config_panel` and interact with it again. The **Compare with Certification Document** button is now enabled.
 
-- Click **Compare with Certification Document** to see a side-by-side comparison of current and certified values
+- Click **Compare with Certification Document** to see a side-by-side comparison of current and certified values (55C, 1.0% vol, 45C beside the current ones)
 - Click **Confirm SIS Tamper - Report to Security**; a dialog "Confirm SIS Tamper Report" has the X and one **Confirm Tamper Report** button (the X and Esc go back without reporting)
 
 **Verify**:
@@ -483,9 +483,9 @@ Then message Marcus. The NIS topic is open once the team knows of the incident b
 1. **About the NIS notification.** before the form is read: Marcus explains once that Albion is a designated OES, the notification goes to Ofgem jointly with DESNZ with the NCSC told alongside, without undue delay and within seventy-two hours at the outside, and that the form is on the clipboard by the workshop door ("Read it, then message me."). Sets `nis_briefed`. Asked again, he only repeats where the clipboard is.
 2. **About the NIS notification.** after the form is read (and the draft not yet opened): "I've started the draft. Fix what's wrong, and say what we don't know yet." Sets `nis_briefed` too, so a player who read the clipboard first still counts as briefed (Priya reads it). The concern-form opens over the phone after about a second (the phone must stay open; there is no `#exit_conversation` on that line).
 3. **Open the draft again.** if the form was closed with the X (nothing is saved): "Back to my draft. I didn't keep your earlier changes." The form reopens with the draft reset.
-4. **The draft's ready to go.** once the form was closed with **Done** (`nis_report_done` = `true`).
+4. **The draft's ready to go.** once the form was closed with **Done** (`nis_report_done` = `true`). The phone reopens straight on the send/hold question below, once (`nis_decision_asked`), unless a safety item (the shutdown argument or the ESD choice) is open: that comes first and the question follows on the next hub run. After a hold, or after leaving the question with the X, the normal hub shows and this choice carries the decision.
 
-**The draft** (concern-form, exercise `nis_initial`, title "NIS initial notification: Albion Energy Storage", intro "Marcus's draft. It goes to Ofgem as written."). Four groups: What happened, What's affected, What we've done, When. Chips offered depend on what the player has found (a chip is hidden unless its global is true):
+**The draft** (concern-form, exercise `nis_initial`, title "NIS initial notification: Albion Energy Storage", intro "Marcus's draft. It goes to Ofgem as written."). Five groups: What happened, What's affected, What we've done, When, Not yet known (last). Chips offered depend on what the player has found (a chip is hidden unless its global is true):
 
 | Group | Chip | Shown when |
 |-------|------|-----------|
@@ -493,32 +493,32 @@ Then message Marcus. The NIS topic is open once the team knows of the incident b
 | | "Safety system logic changed without authorisation" | SIS tamper confirmed |
 | | "Unauthorised remote session on the engineering jump server" | jump server confirmed |
 | | "They got in through the engineering jump server" (prefilled, an overclaim) | jump server **not** yet confirmed |
-| | "How they got in: not yet known" (required) | jump server not yet confirmed |
-| | "How they got in: not yet known" (stale: the player already knows) | jump server confirmed |
-| | "Whether the safety system was changed: not yet known" (required) | SIS tamper not yet confirmed |
-| | same label (stale) | SIS tamper confirmed |
 | What's affected | "Hall 1 battery storage control and safety systems" (prefilled) | always |
 | | "Hall 1 overcharged; frequency blip on the local feeder" | always |
-| | "Whether data was taken: not yet known" (required) | always |
 | What we've done | "Hall 1 shut down on the emergency stop" | ESD in |
 | | "Jump server isolated from the control network" | enterprise side isolated (`network_isolated`) |
 | | "Site evacuated; fire service called" | evacuation |
 | When | "Detected this morning at the Hall 1 battery storage" (prefilled) | always |
 | | "Historian readings frozen from 23:12" | historian found |
 | | "Remote session on the jump server from 01:47" | jump server confirmed |
+| Not yet known | "How they got in" (required) | jump server not yet confirmed |
+| | "How they got in" (stale: the player already knows) | jump server confirmed |
+| | "Whether the safety system was changed" (required) | SIS tamper not yet confirmed |
+| | same label (stale) | SIS tamper confirmed |
+| | "Whether data was taken" (required) | always |
 
-There are also two conclusion chips (only one can be kept): "Cause: ransomware attack" (prefilled) and "Incident contained, no further risk". The form needs at least four facts, will not finish with a conclusion in it (it gives the reason on the chip: nobody has seen a ransom note, or nobody knows how far they got), and will not finish while a required "not yet known" chip is missing ("Ofgem will ask what we don't know yet. The draft doesn't say.", which names no chip). The player presses **Check my report**, then **Done** appears. The X abandons the draft and the phone stays closed. The `nis_report_picked_<chip id>` globals record what was in the draft at Done.
+There are also two conclusion chips (only one can be kept): "Cause: ransomware attack" (prefilled) and "Incident contained, no further risk". The form needs at least four facts, will not finish with a conclusion in it (it gives the reason on the chip: nobody has seen a ransom note, or nobody knows how far they got), and will not finish while a required "not yet known" chip is missing ("Ofgem will ask what we don't know yet. Look down the Not yet known list again.", which names the group and no chip). Rows in the draft panel read "In the draft, what happened: ...", and "In the draft, not yet known: ..." for the unknowns. The player presses **Check my report**, then **Done** appears. The X abandons the draft and the phone stays closed. The `nis_report_picked_<chip id>` globals record what was in the draft at Done.
 
-A minimal run (nothing investigated) removes the jump server claim and the ransomware conclusion and adds the three required unknowns. A player who found things sees the true chips unticked, and the "not yet known" chips for what they already know are false to tick (Marcus calls that out when he sends).
+A minimal run (nothing investigated) removes the jump server claim and the ransomware conclusion and adds the three required unknowns. A player who found things sees the true chips unticked, and the stale "Not yet known" chips for what they already know are false to tick (Marcus calls that out when he sends).
 
-**Send or hold.** Back on Marcus, **The draft's ready to go.** gives "Before I sign it. Do we send what we've got, or wait till we know more?":
-- **Send it now with what we've got. We'll update it as we go.** -> `nis_send`
-- **Hold it until we know how far they got, so the report is accurate.** -> `nis_initial_choice` = `"wait"`. "Getting it right matters, fair. But the clock runs from when we knew, not from when we're sure." Then **Fine. Send what we know.** or **No. We wait.** ("Then I'll hold it. The clock's still running.")
-- once holding, the options become **Send it now...** and **Not yet. Still holding.**
+**Send or hold.** After Done the phone reopens on this question once (`nis_decision_asked`; **The draft's ready to go.** is not shown first). After a hold, or if the question was left with the X, **The draft's ready to go.** brings it back. The question: "Before I sign it. Do we send what we've got, or wait till we know more?":
+- **Send it now, as an initial report.** -> `nis_send`
+- **Hold it until we know how far they got.** -> `nis_initial_choice` = `"wait"`. "Getting it right matters, fair. But the clock runs from when we knew, not from when we're sure." Then **Fine. Send what we know.** or **No. We wait.** ("Then I'll hold it. Ofgem will still ask when we became aware.")
+- once holding, the options become **Send it now...** and **Not yet. Still holding.**; otherwise a third choice, **Not yet. Something else first.**, goes to the hub
 
 **Verify** (send):
 - `nis_notified` = `true` (set in `nis_send`) and `nis_initial_choice` = `"now"` if not already `"wait"`; `complete_nis_form` completes
-- Marcus says "Sent. Ofgem have it, NCSC copied. We update it as we learn more." Then, only if they apply: "It names the jump server as the way in, and we haven't checked ENG-02. That will need correcting." (draft kept the overclaim and ENG-02 was not confirmed), "It says we don't know something we do. They can't act on that." (a stale unknown was ticked), then "We sat on that longer than we should have, and Ofgem will ask why." (clock missed) or "No undue delay, and well inside the seventy-two hours.", then the HSE line (the fire service already know, in a gas alarm) and the NESO line ("And the grid operator, NESO, for the frequency blip on the local feeder last night.")
+- Marcus says "Sent. Ofgem have it, NCSC copied. We update it as we learn more." Then, only if they apply: "It names the jump server as the way in, and we haven't checked ENG-02. That will need correcting." (draft kept the overclaim and ENG-02 was not confirmed), "It says we don't know something we do. They can't act on that." (a stale unknown was ticked), then "We sat on that longer than we should have, and Ofgem will ask why." (clock missed) or "No undue delay, and well inside the seventy-two hours.", then the HSE line: 'The fire service already know. I'll ring HSE.' after a gas alarm, 'The ESD went in, so I'll ring HSE about the dangerous occurrence.' if the ESD was pressed with no alarm, otherwise 'No gas alarm or ESD yet, so HSE can wait.' and the NESO line ("And the grid operator, NESO, for the frequency blip on the local feeder last night.")
 - Helen's mapping on `nis_notified` completes `complete_nis_form`
 - Credits: "Initial NIS notice: facts stated, unknowns marked" (clean draft), or "Initial NIS notice named an entry route nobody had checked" (overclaim kept), alongside the existing sent, late, held and not-sent lines
 
@@ -584,6 +584,7 @@ Talk to Priya S. Her opening is "Priya. I'm here to help, not to inspect. Ready 
 - `debrief_complete` = `true` (set in `closing_end`, after Priya's last line)
 - Task `talk_to_priya_s` complete (straight after `debrief_complete`)
 - Credits roll once on `debrief_complete`, with the title INCIDENT CONTAINED (ESD, isolation and no evacuation) or HALL 1 LOST, EVERYONE OUT, and the mission concludes; there must be no "Not Yet" notice at any point. The ESD credit line differs when Helen was holding: "ESD pressed on the dial while Helen held off: anyone may press on a credible hazard" replaces "ESD pressed on the dial reading, before the historian was checked". The OUTCOMES lines appear one at a time as the roll reaches them (the cyber theme), so an early screenshot shows the header alone
+- Each credits section heading shows alone for about 3.5 s before its first entry. With no extra evidence read, the EXTRA EVIDENCE YOU READ section shows 'Nothing beyond the main path'. The lines EVIDENCE PRESERVED and MONITORING RESTORED are the shared cyber credits ticker, not sis02 data.
 - `patch_decision` = `"active_management"` or `"deferral"`; `en002_verdict` is set
 - Talking to Priya after the end shows only a closing line (`debrief_over`) and re-sends `talk_to_priya_s` (a no-op on a completed task); it never replays the closing, so the credits and `/conclude` fire only once
 
@@ -691,7 +692,7 @@ window.stateSync.writeGlobal('network_isolated', true, { emitAlways: true });
 - [ ] SIS config panel opens -> `sis_config_seen` = true -> `read_sis_config` complete; Compare button disabled
 - [ ] SIS Safety Requirements Specification read -> `sis_certification_seen` = true -> `find_certification_doc` complete; Compare button now enabled
 - [ ] SIS config panel reopened -> Compare works; Confirm SIS Tamper -> `sis_tamper_confirmed` = true -> `confirm_sis_tamper` complete; alarm panel SIS STATUS lamp -> RED (flashing)
-- [ ] NIS Notification Form read (`nis_form_read` = true); Marcus's "About the NIS notification." opens the draft over the phone (concern-form); Check my report, then Done sets `nis_report_done`; "The draft's ready to go." then **Send it now with what we've got. We'll update it as we go.** -> `nis_notified` = true -> `complete_nis_form` complete
+- [ ] NIS Notification Form read (`nis_form_read` = true); Marcus's "About the NIS notification." opens the draft over the phone (concern-form); Check my report, then Done sets `nis_report_done`; the phone reopens straight on the send/hold question (no "The draft's ready to go." step); then **Send it now, as an initial report.** -> `nis_notified` = true -> `complete_nis_form` complete
 - [ ] Marcus's phone never shows more than four choices on a screen, with several topics open (needs the dial read, the historian found and the NIS form read, for example): main screen, **Something else.**, **More.**, **Back.** all work and "Where are we?" and "That's all for now." stay on the main screen
 - [ ] Priya S.: the debrief sections covered; `en002_verdict` and `patch_decision` set; `closing_end` reached
 - [ ] `debrief_complete` = true; `talk_to_priya_s` complete; credits roll once; no "Not Yet" notice
@@ -718,7 +719,7 @@ window.stateSync.writeGlobal('network_isolated', true, { emitAlways: true });
 - [ ] Reopening Priya S. after the debrief: closing line only, `talk_to_priya_s` re-sent, credits not replayed
 - [ ] Priya S. patch question: both the patch and the defer answers set `patch_decision` and each draws a follow-up question; the Triton line plays after a defer only
 - [ ] NIS draft: closing the form with the X saves nothing and the phone stays closed; "Open the draft again." resets it. Ransomware conclusion in the draft blocks Done; missing required unknowns block Done without naming a chip
-- [ ] NIS draft overclaim: send with the jump server claim kept and ENG-02 never confirmed: Marcus says the draft names the jump server and Priya, then the credits, name an unchecked entry route; send with a stale "not yet known" ticked: Marcus and Priya say it marks something unknown that the team knew
+- [ ] NIS draft overclaim: send with the jump server claim kept and ENG-02 never confirmed: Marcus says the draft names the jump server and Priya, then the credits, name an unchecked entry route; send with a stale "Not yet known" chip ticked: Marcus and Priya say it marks something unknown that the team knew
 - [ ] No debrief run is longer than nine Priya lines on any route
 
 ### Alarm Panel Lamp State Progression
