@@ -4498,7 +4498,7 @@ module ValidateSocial
       'codex', 'leaf', 'leaves', 'flask', 'tattoo', 'proxy', 'reading glasses', 'glasses case', 'below board',
       'hidden board', 'deepone', 'rite moved', '21:40', 'administrator login', 'seen 21:20', 'at the vestry reader',
       'no account', 'not on the forum', 'own name', 'real name', 'hall door', 'never opened', 'deleted',
-      'unopened', 'below board'
+      'unopened'
     ].freeze
     # A mail that is itself the lure (it reaches every member the same way) may carry its own subject words; the lectern is
     # the Codex prop itself, the same in every deal.
