@@ -54,10 +54,14 @@ VAR athena_ko = false
 // Design C2 (N3): an innocent suspect punched (knocked out or left standing:
 // a KO latches the hostile global too). Synced scenario globals.
 VAR vector_hostile = false
+VAR deduction_closed = false
 VAR phantom_hostile = false
 
 === start ===
 #set_global:debrief_played:true
+// Case board: a silent backstop. A route where the name came another way (the KO safety net, a
+// name the Director read) closes the case here; nothing is shown, the debrief speaks the outcome.
+{ not deduction_closed: #verdict_close }
 // PASS 5 (round 1 browser N2): HaX's "Same classroom" text used to arrive as a
 // phone text 2.5 s into this scene, which blocks the phone, and went unseen. It
 // is read here, before Netherton speaks (M5, U4: a hedge, never a name).
@@ -158,7 +162,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     Director Magnus Netherton: {netherton_ko:You read the door audit to HaX while I was on my office floor.|You read the door audit to HaX, because after you struck me I would not have you in the room.} The name reached me secondhand.
     Director Magnus Netherton: Next time, bring the reading to me yourself.
 - audit_closed:
-    Director Magnus Netherton: You read me that door log three ways. In the end I read it myself.
+    Director Magnus Netherton: You gave me two wrong names. In the end I read the door myself.
     Director Magnus Netherton: Next time, read it once, and read it right.
 - suspect_theory == "vector" || suspect_theory == "phantom":
     Director Magnus Netherton: Your first name for me was the wrong one. You came back and corrected it, which is worth more than being right first.

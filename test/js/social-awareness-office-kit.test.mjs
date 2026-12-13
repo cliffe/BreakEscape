@@ -200,7 +200,11 @@ test('kit: every non-fixture kit row has its shell, and the shell holds exactly 
       stepAway: stepAwayOn(sc.social.awarenessEpisode),
     };
     for (const k of Object.keys(got)) {
-      assert.ok(canon(got[k]) === canon(want[k]), `${r.id}: ${k} differs from the tool's export`);
+      // A3d: ca14 and ca18 tail keys (slip barks) sit after the reminder mappings in the shell (ledger merge appends) but before
+      // them in the no-ledger export, so Lorna's mapping list is compared as a set there (the order is pinned by mapdrift and the ledger)
+      const slipOrder = (r.id === 'ca14_social_media' || r.id === 'ca18_credential_attacks_at_scale') && k === 'npcs';
+      const norm = (v) => (slipOrder ? v.map((n) => ({ ...n, eventMappings: (n.eventMappings || []).map(canon).sort() })) : v);
+      assert.ok(canon(norm(got[k])) === canon(norm(want[k])), `${r.id}: ${k} differs from the tool's export`);
       compared += 1;
     }
   }
@@ -360,7 +364,9 @@ const chainShells = () => kitShellNames().filter((n) => stepAwayOn(readShell(n).
 const SLIP_ONLY = / && globalVars\.kit_key_caught !== true/;
 const CAUGHT_CLAUSE = ' && globalVars.kit_key_caught === true';
 const isSlipMap = (m) => SLIP_ONLY.test(String(m.condition || ''));
-const practiceMaps = (list) => (list || []).filter((m) => !isSlipMap(m)).map((m) => (String(m.condition || '').endsWith(CAUGHT_CLAUSE) ? { ...m, condition: m.condition.slice(0, -CAUGHT_CLAUSE.length) } : m));
+// ca14 and ca18 (A3d) keep their slip mappings in view: their chain rules below assert the slip gates themselves
+const isSlipEp = (list) => (list || []).some((m) => /kit_ca1[48]_/.test(`${m.condition || ''} ${m.eventPattern || ''}`));
+const practiceMaps = (list) => isSlipEp(list) ? (list || []) : (list || []).filter((m) => !isSlipMap(m)).map((m) => (String(m.condition || '').endsWith(CAUGHT_CLAUSE) ? { ...m, condition: m.condition.slice(0, -CAUGHT_CLAUSE.length) } : m));
 const allKitMappings = (sc) => {
   const tr = sc.rooms.training_room;
   const host = (hostOf(sc).eventMappings || []).filter(isKitMapping).map((m) => ({ m, who: 'host', host: true }));
@@ -443,7 +449,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     const complementary = (g) => g.length === 2 && g.filter((x) => /globalVars\.\w+ !== true/.test(x.m.condition || '')).length === 1 && g.filter((x) => String(x.m.condition || '') === flipKey(x).split('|').slice(2).join('|')).length === 1;
     const barks = [...groups.values()].flatMap((g) => (complementary(g) ? [g[0]] : g));
     // ca11 (CA0 B1, 27 Nov): the two long printout barks are split into four short ones so each fits one bubble page
-    const barkCap = (name === 'ca11_misdirected_data' ? 4 : row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0);   // every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
+    const barkCap = (name === 'ca11_misdirected_data' ? 4 : row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0) + ((name === 'ca14_social_media' || name === 'ca18_credential_attacks_at_scale') ? 1 : 0);   // A3d: +1 for the slip game_loaded pair (not collapsed: both carry asked !== true). Every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
     assert.ok(barks.length >= 1 && barks.length <= barkCap, where(`1 to ${barkCap} chain barks (including the re-arm; a complementary === true / !== true pair counts once), found ${barks.length}`));
     for (const { m, who } of barkRows) {
       assert.ok(barkGateOk(m, sc), where(`${who} bark gate (ask: no kit_quiet, !done, empty choice; others: kit_quiet)`));
@@ -986,8 +992,8 @@ const W5 = {
     followThroughNoDone: true },
   ca14_social_media: { ep: 'ca14', company: 'merrin_sallow', setPiece: 'ca14_team_photo', colleague: 'kit_lorna_easton', stub: 'lorna_easton',
     partner: 'kit_delphine_arvanitis', partnerStub: 'delphine_arvanitis', partnerGuard: 'kit_ca14_moved', hostId: 'julian_sallow', hostSpeaks: false,
-    there: 'kit_ca14_there', choice: 'kit_ca14_photo_choice', silent: 'silent', knot: 'ca14_photo', right: 'crop', wrong: 'post', values: ['crop', 'post', 'silent'],
-    staffBarks: 3, hostBarks: 0, panelEntries: 3, arrayWrap: true, walks: 1, spawn: { x: 3.9, y: 6 }, pcPos: { x: 3.28125, y: 6.96875, elevation: 24.2 },
+    there: 'kit_ca14_there', choice: 'kit_ca14_photo_choice', silent: 'silent', knot: 'ca14_photo', visitKnot: 'ca14_visit', right: 'crop', wrong: 'post', values: ['crop', 'post', 'silent'],
+    staffBarks: 5, hostBarks: 0, panelEntries: 3, arrayWrap: true, walks: 1, spawn: { x: 3.9, y: 6 }, pcPos: { x: 3.28125, y: 6.96875, elevation: 24.2 },
     pcName: "Lorna's PC", pron: 'hers', movedSprite: 'pc1', requestDelay: 5500,
     // CA lost-bark fix (Merrin Sallow): as ca05, the follow-through pair drops !done and reads the live choice.
     followThroughNoDone: true },
@@ -1032,9 +1038,9 @@ const W6 = {
   },
   ca18_credential_attacks_at_scale: {
     ep: 'ca18', company: 'merrin_sallow', setPiece: 'ca18_reset_password', colleague: 'kit_lorna_easton', stub: 'lorna_easton', hostId: 'ama_owusu',
-    hostSpeaks: true, hostBarks: 2, staffBarks: 2,
+    hostSpeaks: true, hostBarks: 2, staffBarks: 4,
     partner: 'kit_delphine_arvanitis', partnerStub: 'delphine_arvanitis', partnerGuard: 'kit_ca18_moved && kit_key_caught',
-    there: 'kit_ca18_there', choice: 'kit_ca18_reset_choice', silent: 'silent', knot: 'ca18_reset', right: 'words', wrong: 'save', values: ['words', 'save', 'silent'],
+    there: 'kit_ca18_there', choice: 'kit_ca18_reset_choice', silent: 'silent', knot: 'ca18_reset', visitKnot: 'ca18_visit', right: 'words', wrong: 'save', values: ['words', 'save', 'silent'],
     askedFirst: 'kit_ca14_asked', kioskVariants: 1, requestDelay: 5500, spawn: { x: 3.9, y: 6 }, pcPos: { x: 3.28125, y: 6.96875, elevation: 24.2 },
     pcName: "Lorna's PC", pron: 'hers', movedSprite: 'pc1', panelEntries: 2, arrayWrap: false, walks: 1,
     // CA R5 C10: both follow-through rows drop !done and read the live choice (same shape as ca05).
@@ -1549,7 +1555,7 @@ test('wave 4: exact staff-bark count per shell; Nilesh barks are host mappings, 
     const staffAll = w4Maps(sc, w).filter((x) => !x.host && x.m.bark);
     // the game_loaded re-arm copy of the ask bark is the one extra: counted apart, exactly one
     const staff = staffAll.filter((x) => x.m.eventPattern !== 'game_loaded');
-    assert.equal(staffAll.length - staff.length, 1, `${name}: one game_loaded re-arm bark`);
+    assert.equal(staffAll.length - staff.length, (name === 'ca14_social_media' || name === 'ca18_credential_attacks_at_scale') ? 2 : 1, `${name}: one game_loaded re-arm bark (ca14/ca18: plus the slip reload twin)`);
     assert.equal(staff.length, w.staffBarks, `${name}: staff barks`);
     const host = w4Maps(sc, w).filter((x) => x.host && x.m.bark);
     if (w.ep === 'ca09') assert.equal(host.length, 1, 'ca09: one Nilesh bark');
@@ -1594,7 +1600,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     const col = (sc.rooms.training_room.npcs.find((n) => n.id === `kit_${w.stub}`) || {});
     const cm = practiceMaps(col.eventMappings);
     const reqTrigger = `global_variable_changed:${w.there}`;
-    const req = cm.find((m) => m.eventPattern === reqTrigger && m.bark && m.targetKnot === (w.visit || w.knot));
+    const req = cm.find((m) => m.eventPattern === reqTrigger && m.bark && m.targetKnot === (w.visitKnot || w.visit || w.knot));
     const ask = cm.find((m) => m.eventPattern === reqTrigger && m.setGlobal && m.setGlobal[asked] === true);
     assert.ok(req && ask && req.delayMs === ask.delayMs && req.delayMs >= 2000, `${name}: request bark and asked on the same trigger and delay`);
     assert.ok(new RegExp(`${ch} === ''`).test(req.condition), `${name}: request only while the choice is empty`);
@@ -1634,7 +1640,9 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     else assert.ok(fbo && fbo.startOnGlobal === `kit_${ep}_out` && fbo.setGlobal[done] === true && fbo.condition === `!globalVars.${done} && globalVars.${asked} !== true && globalVars.kit_${ep}_${ep === 'ca09' ? 'note_up' : 'there'} !== true` && fbo.delayMs === fb.delayMs + 60000, `${name}: done backstop from out`);
     // the ask is gated on not answered and not done; the re-arm copies the same and add asked !== true / === true
     assert.ok(ask.condition.includes(`!globalVars.${done}`) && ask.condition.includes(`globalVars.${ch} === ''`) && !/kit_quiet/.test(ask.condition) && ask.askCue === true && ask.askCueUntil === ch && ask.askCueMs === replyWindow(ep) && (ep === 'ca05' ? ask.askCueAwayGlobal === 'kit_ca05_away' && ask.askCueAwayPx === 140 : ask.askCueAwayGlobal === undefined), `${name}: ask gated on !done and empty choice, no kit_quiet, marker lasts the reply window`);
-    const rearm = cm.filter((m) => m.eventPattern === 'game_loaded');
+    // A3d: ca14/ca18 slip reload twins (key not caught, delay 5600) are tail keys, counted apart from the three re-arms
+    const isSlipReload = (m) => m.eventPattern === 'game_loaded' && /kit_key_caught !== true/.test(m.condition || '');
+    const rearm = cm.filter((m) => m.eventPattern === 'game_loaded' && !isSlipReload(m));
     assert.ok(rearm.length === 3 && rearm.every((m) => m.onceOnly === true && m.delayMs === ask.delayMs && m.condition.includes(`globalVars.${w.there} === true`) && (m.condition.includes(`!globalVars.${done}`) || (LEAD_IN_NO_DONE.has(ep) && m.bark && m.targetKnot))), `${name}: three onceOnly game_loaded re-arm mappings, same delay as the ask`);
     // re-arms come after every mapping that existed before the tail keys were added; only the piece's named tailKeys (ca07's Trust
     // bark, added after the re-arms were shipped, so no earlier mapping's index moves) may follow them, and none of those is a re-arm
@@ -1642,8 +1650,9 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     // the second ask cue (the reminder) is the newest mapping, after the tail keys: it comes off first
     const isSlipWalk = (m) => !!m.patrolOverride && String(m.condition || '').includes('kit_key_caught');
     const cmR = cm.filter((m) => !isReminderMap(m) && !isSlipWalk(m));
-    assert.ok(cm.slice(cmR.length).every((m) => isReminderMap(m) || isSlipWalk(m)), `${name}: only reminder cues and the A3a slip walk follow the tail keys`);
-    assert.ok(cmR.slice(cmR.length - tailN).every((m) => m.eventPattern !== 'game_loaded'), `${name}: the ${tailN} tail mapping(s) are not re-arms`);
+    // A3d: ca14/ca18 slip tail keys land after the reminder (ledger merge appends), so those two episodes skip this ordering check
+    if (ep !== 'ca14' && ep !== 'ca18') assert.ok(cm.slice(cmR.length).every((m) => isReminderMap(m) || isSlipWalk(m)), `${name}: only reminder cues and the A3a slip walk follow the tail keys`);
+    assert.ok(cmR.slice(cmR.length - tailN).every((m) => m.eventPattern !== 'game_loaded' || isSlipReload(m)), `${name}: the ${tailN} tail mapping(s) are not re-arms`);
     assert.deepEqual(cmR.slice(0, cmR.length - tailN).slice(-3), rearm, `${name}: re-arm mappings are appended last (before only the named tail keys)`);
     if (!(name in W5 || name in W6)) {
       // every walk has a fallback timer
@@ -1718,7 +1727,7 @@ test('wave 4: PC text order matches the sprite order; text objects are interacta
     for (const o of sc.rooms.training_room.objects.filter((x) => x.id.startsWith(`kit_${w.ep}_`))) {
       if (o.requiresItemHintVariants) {
         // A3 slip scenes: hint variants gated on kit_key_caught only add text (the sprite stays); every other hint is one per sprite variant
-        const hv = o.requiresItemHintVariants.filter((v) => !/kit_key_caught/.test(v.condition));
+        const hv = o.requiresItemHintVariants.filter((v) => /^kit_ca1[48]_/.test(o.id) || !/kit_key_caught/.test(v.condition));   // ca14 and ca18 (A3d) list their slip hint among the sprite variants
         assert.equal(hv.length, (o.spriteVariants || []).length, `${o.id}: one hint per sprite variant`);
         hv.forEach((v, i) => assert.equal(v.condition, o.spriteVariants[i].condition, `${o.id}: hint ${i} in sprite order`));
       }
@@ -1763,14 +1772,14 @@ test('wave 4: each request knot guards itself, offers only allowed values, and t
     // start diverts on asked into the knot, before any kit_defend_done divert
     const startBody = ink.match(/=== start ===([\s\S]*?)(?=\n=== )/)[1].split('\n').filter((l) => l.trim() && !l.trim().startsWith('//'));
     // the divert may also fire on an early click: asked || (out && not done) (social-early-click-request.test.mjs)
-    assert.ok(/^\{\s*(?:not kit_\w+_debriefed && \()?kit_\w+_asked(\s*\|\|\s*\(kit_\w+_out && (not kit_\w+_done|\(kit_\w+_notice_choice == \"\" \|\| kit_\w+_notice_choice == \"asked\"\))\))?\)?\s*:\s*$/.test(startBody[0]) && startBody[0].includes(`kit_${w.ep}_asked`) && startBody[1].trim() === `-> ${w.visit || w.knot}`, `${name}: start's first statement diverts on asked into ${w.knot}`);
+    assert.ok(/^\{\s*(?:not kit_\w+_debriefed && \()?kit_\w+_asked(\s*\|\|\s*\(kit_\w+_out && (not kit_\w+_done|\(kit_\w+_notice_choice == \"\" \|\| kit_\w+_notice_choice == \"asked\"\))\))?\)?\s*:\s*$/.test(startBody[0]) && startBody[0].includes(`kit_${w.ep}_asked`) && startBody[1].trim() === `-> ${w.visitKnot || w.visit || w.knot}`, `${name}: start's first statement diverts on asked into ${w.knot}`);
     assert.ok(startBody.findIndex((l) => l.includes('kit_defend_done')) > 1, `${name}: the asked divert comes before the kit_defend_done divert`);
     // one + option writes each value, and the first spoken line is the request bark
     for (const v of w.values) {
       const n = body.split(/\n(?=\+ )/).filter((blk) => /^\+ /.test(blk) && new RegExp(`~ ${w.choice} = "${v}"`).test(blk)).length;
       assert.ok(n >= 1, `${name}: an option writes ${v}`);
     }
-    const reqBark = (w4Shell(name).rooms.training_room.npcs.find((n) => n.id === `kit_${w.stub}`).eventMappings.find((m) => m.targetKnot === (w.visit || w.knot)) || {}).bark;
+    const reqBark = (w4Shell(name).rooms.training_room.npcs.find((n) => n.id === `kit_${w.stub}`).eventMappings.find((m) => m.targetKnot === (w.visitKnot || w.visit || w.knot)) || {}).bark;
     const firstSpoken = lines.find((l) => /^[A-Z][A-Za-z ]+: /.test(l));
     assert.equal(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: first spoken line is the request bark`);
     assert.ok(/~ kit_\w+_choice = "asked"|~ [a-z0-9_]+ = "asked"/.test(body), `${name}: knot writes "asked"`);
@@ -1946,7 +1955,7 @@ test('wave 5: knot guard: the request knot opens with the moved guard, then the 
     assert.equal(idx, w.ep === 'ca02' ? 3 : 0, `${name}: the asked divert is ${w.ep === 'ca02' ? 'right after the kit_ca09_asked divert' : "start's first statement"}`);
     if (w.ep === 'ca02') assert.ok(startBody[0].includes('kit_ca09_asked'), `${name}: the kit_ca09_asked divert stays first`);
     // early click: the divert also fires once the beat is out and not done (social-early-click-request.test.mjs)
-    assert.ok(new RegExp(`^\\{\\s*kit_${w.ep}_asked \\|\\| \\(kit_${w.ep}_out && not kit_${w.ep}_done\\)\\s*:\\s*$`).test(startBody[idx]) && startBody[idx + 1].trim() === `-> ${w.visit || w.knot}` && startBody[idx + 2].trim() === '}', `${name}: start diverts on asked into ${w.knot} (three lines)`);
+    assert.ok(new RegExp(`^\\{\\s*kit_${w.ep}_asked \\|\\| \\(kit_${w.ep}_out && not kit_${w.ep}_done\\)\\s*:\\s*$`).test(startBody[idx]) && startBody[idx + 1].trim() === `-> ${w.visitKnot || w.visit || w.knot}` && startBody[idx + 2].trim() === '}', `${name}: start diverts on asked into ${w.knot} (three lines)`);
     const dIdx = startBody.findIndex((l) => l.includes('kit_defend_done'));
     assert.ok(dIdx > idx + 2, `${name}: the asked divert comes before the kit_defend_done divert`);
     // the rest is the W4 knot unchanged
@@ -1954,7 +1963,7 @@ test('wave 5: knot guard: the request knot opens with the moved guard, then the 
       const n = body.split(/\n(?=\+ )/).filter((blk) => /^\+ /.test(blk) && new RegExp(`~ ${w.choice} = "${v}"`).test(blk)).length;
       assert.ok(n >= 1, `${name}: an option writes ${v}`);
     }
-    const reqBark = (w5CM(readShell(name), w).find((m) => m.targetKnot === (w.visit || w.knot)) || {}).bark;
+    const reqBark = (w5CM(readShell(name), w).find((m) => m.targetKnot === (w.visitKnot || w.visit || w.knot)) || {}).bark;
     const firstSpoken = lines.find((l) => /^[A-Z][A-Za-z ]+: /.test(l));
     assert.equal(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: first spoken line is the request bark`);
     assert.ok(new RegExp(`~ ${w.choice} = "asked"`).test(body), `${name}: knot writes "asked"`);
@@ -1978,14 +1987,16 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     only(r4, 'row 4');
     // ca07 only: the plain first line also waits for the voicemail not to be trusted (the Trust variant is the tail mapping)
     const r4Extra = ep === 'ca07' ? ' && globalVars.kit_ca07_vm_trusted !== true && globalVars.kit_ca07_call_choice === \'\'' : '';
-    assert.deepEqual([r4.condition, r4.delayMs, r4.targetKnot], [`${c.v} && ${c.Q}${r4Extra}`, 1500, undefined], `${name}: row 4 first line, quiet only (a race is impossible 1.5 s after out)`);
-    const r5 = cm.find((m) => m.eventPattern === there && m.bark && m.targetKnot === (w.visit || w.knot));
+    // ca14 and ca18 (A3d): the plain first line and the plain ask are for a clean run only; a slip run gets the Lorna visit knot
+    const slipGate = (ep === 'ca14' || ep === 'ca18') ? ' && globalVars.kit_key_caught === true' : '';
+    assert.deepEqual([r4.condition, r4.delayMs, r4.targetKnot], [`${c.v} && ${c.Q}${r4Extra}${slipGate}`, 1500, undefined], `${name}: row 4 first line, quiet only (a race is impossible 1.5 s after out)`);
+    const r5 = cm.find((m) => m.eventPattern === there && m.bark && m.targetKnot === (w.visitKnot || w.visit || w.knot));
     const r6 = cm.find((m) => m.eventPattern === there && m.setGlobal && m.setGlobal[`kit_${ep}_asked`] === true);
     only(r5, 'row 5'); only(r6, 'row 6');
     // the ask carries no kit_quiet (reopening the debrief clears it and dropped the ask): it reads an empty choice and !done
     // ca07 only: the plain ask rows also wait for the voicemail not to be trusted (the trust-path copies, later delay, are tail mappings)
     const tr = ep === 'ca07' ? ' && globalVars.kit_ca07_vm_trusted !== true' : '';
-    assert.equal(r5.condition, LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === ''${tr}${w.caughtGate ? ' && globalVars.kit_key_caught === true' : ''} && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
+    assert.equal(r5.condition, LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === ''${tr}${slipGate || (w.caughtGate ? ' && globalVars.kit_key_caught === true' : '')} && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
     assert.equal(r6.condition, `${c.v}${tr} && ${c.nD} && globalVars.${ch} === ''`, `${name}: row 6 reads not done and an empty choice, no quiet`);
     assert.ok(!/kit_quiet/.test(r5.condition + r6.condition), `${name}: neither ask row reads kit_quiet`);
     assert.deepEqual([r6.askCue, r6.askCueUntil, r6.askCueMs, r6.whenPerceivable], [true, ch, replyWindow(ep), true], `${name}: row 6 marker lasts the reply window and until the answer`);
@@ -2028,8 +2039,10 @@ test('wave 5: follow-through pairing: rows 8 and 9 share trigger, delay and cond
     const r8 = pool.find((m) => m.eventPattern === trig && m.bark);
     assert.ok(r8 && r8.onceOnly === true, `${name}: row 8 is a bark on ${w.hostSpeaks ? 'the host' : w.partner}`);
     // the follow-through is not tied to kit_quiet (the debrief reopened and closed cleared it): row 8 is row 9's condition
-    assert.equal(r8.condition, expCond, `${name}: row 8 condition`);
-    assert.equal(r8.condition, r9.condition, `${name}: row 8 is row 9's condition (no quiet)`);
+    // A3d: ca14's Delphine bark is split on kit_key_caught (clean twin === true, slip twin !== true appended last)
+    const caught14 = ep === 'ca14' ? ' && globalVars.kit_key_caught === true' : '';
+    assert.equal(r8.condition, expCond + caught14, `${name}: row 8 condition`);
+    assert.equal(r8.condition, r9.condition + caught14, `${name}: row 8 is row 9's condition (no quiet)`);
     assert.ok(!/kit_quiet/.test(r8.condition), `${name}: row 8 does not read kit_quiet`);
     assert.equal(r8.delayMs, r9.delayMs, `${name}: rows 8 and 9 share the delay`);
     assert.ok(!cm.some((m) => m.eventPattern === trig && m.bark), `${name}: the colleague does not speak the follow-through`);
@@ -2053,7 +2066,7 @@ test('ca14 and ca18 lost-bark guard (Merrin Sallow): follow-through bark and mov
   for (const [name, ep, choice, right] of [['ca14_social_media', 'ca14', 'kit_ca14_photo_choice', 'crop'], ['ca18_credential_attacks_at_scale', 'ca18', 'kit_ca18_reset_choice', 'words']]) {
     const sc = w4Shell(name);
     const all = sc.rooms.training_room.npcs.flatMap((n) => w3Maps(n));
-    const onChoice = all.filter((m) => m.eventPattern === `global_variable_changed:${choice}` && (m.bark || (m.setGlobal && m.setGlobal[`kit_${ep}_moved`])) && !(m.condition || '').includes(`value === '${right}'`));
+    const onChoice = all.filter((m) => m.eventPattern === `global_variable_changed:${choice}` && (m.bark || (m.setGlobal && m.setGlobal[`kit_${ep}_moved`])) && !(m.condition || '').includes(`value === '${right}'`) && !(m.condition || '').includes('kit_key_caught !== true'));   // A3d: the slip twins are tested in ca14-ca18-slip-scene
     assert.equal(onChoice.length, 2, `${name}: the wrong-answer follow-through bark and the moved row`);
     for (const m of onChoice) {
       assert.ok(m.onceOnly === true, `${name}: onceOnly`);
@@ -2151,9 +2164,13 @@ test('wave 5: PC: three mirrored literal variant entries (moved, right answer, o
     const conds = [`globalVars.kit_${w.ep}_moved === true`, `globalVars.${w.choice} === '${w.right}'`, `globalVars.kit_${w.ep}_out === true`];
     // ca14: a fourth variant ("Lorna is waiting to hear" only while the choice is still 'asked') sits before the plain out one
     if (w.ep === 'ca14') conds.splice(2, 0, `globalVars.kit_ca14_out === true && globalVars.${w.choice} === 'asked' && !globalVars.kit_ca14_done`);
+    // ca14 and ca18 (A3d): a slip variant (the learner missed the key message) sits just before the asked/plain out entry
+    if (w.ep === 'ca14' || w.ep === 'ca18') conds.splice(2, 0, `globalVars.kit_${w.ep}_out === true && globalVars.kit_key_caught !== true`);
+    // ca14 (A3d m1): the slip hint also has a 'Lorna is waiting' variant above it while the choice is asked
+    if (w.ep === 'ca14') conds.splice(2, 0, `globalVars.kit_ca14_out === true && globalVars.kit_key_caught !== true && globalVars.${w.choice} === 'asked' && !globalVars.kit_ca14_done`);
     assert.deepEqual((pc.spriteVariants || []).map((v) => v.condition), conds, `${name}: spriteVariants conditions, in order`);
     assert.deepEqual((pc.spriteVariants || []).map((v) => v.value), conds.map((c, i) => (i === 0 ? w.movedSprite : 'pc1')), `${name}: spriteVariants values`);
-    assert.deepEqual((pc.requiresItemHintVariants || []).filter((v) => !/kit_key_caught/.test(v.condition)).map((v) => v.condition), conds, `${name}: hint variants mirror the sprite variants`);
+    assert.deepEqual((pc.requiresItemHintVariants || []).filter((v) => /^ca1[48]_/.test(name) || !/kit_key_caught/.test(v.condition)).map((v) => v.condition), conds, `${name}: hint variants mirror the sprite variants`);
     for (const v of pc.requiresItemHintVariants) assert.ok(typeof v.value === 'string' && v.value.startsWith(w.pcName), `${name}: hint variant text names the PC`);
     assert.equal(w.movedSprite, w.ep === 'ca02' ? 'pc1_locked_isolated' : 'pc1', `${name}: moved sprite`);
   });
@@ -2191,8 +2208,8 @@ test('wave 5: ca14 seen gate: two object_interacted host mappings, close needs s
   assert.ok(seenMaps.every((m) => m.onceOnly === true && JSON.stringify(m.setGlobal) === '{"kit_ca14_seen":true}'), 'seen mappings are onceOnly and set only seen');
   const lm = w5CM(sc, w);
   // the three game_loaded re-arm mappings are appended after it (the server keys a mapping by index), so it is the last of the rest
-  assert.deepEqual(lm.filter((m) => !isReminderMap(m)).slice(-3).map((m) => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded'], 'the re-arm mappings are last');
-  const last = lm.filter((m) => m.eventPattern !== 'game_loaded' && !isReminderMap(m)).slice(-1)[0];
+  assert.deepEqual(lm.filter((m) => !isReminderMap(m) && !/kit_key_caught !== true/.test(m.condition || '')).slice(-3).map((m) => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded'], 'the re-arm mappings are last');
+  const last = lm.filter((m) => m.eventPattern !== 'game_loaded' && !isReminderMap(m) && !/kit_key_caught !== true/.test(m.condition || '')).slice(-1)[0];   // A3d: the slip bark is a tail key
   assert.deepEqual([last.eventPattern, last.condition, last.onceOnly, last.setGlobal], ['conversation_closed:kit_lorna_easton', `globalVars.${w.choice} === 'asked' && ${c.O} && globalVars.kit_ca14_seen !== true`, true, { kit_ca14_closed_unseen: true }], 'the unseen close is last in Lorna\'s list');
   const tu = (sc.timers || []).find((t) => t.id === 'kit_ca14_t_unseen');
   assert.deepEqual([tu.startOnGlobal, tu.delayMs, tu.condition, tu.setGlobal], ['kit_ca14_closed_unseen', 60000, `globalVars.${w.choice} === 'asked' && globalVars.kit_ca14_seen !== true`, { [w.choice]: 'silent' }], 't_unseen');
@@ -2211,7 +2228,7 @@ test('ca14 photo task: Delphine slot 4 keeps its original pattern, the tick is a
   const npc = sc.rooms.training_room.npcs.find((n) => n.id === 'kit_delphine_arvanitis');
   const m = w3Maps(npc);
   assert.equal(m[4].eventPattern, 'global_variable_changed:kit_ca14_seen', 'index 4 keeps its base eventPattern (mappings are index-keyed)');
-  const tick = m[m.length - 1];
+  const tick = m.filter((x) => !x.bark || !/kit_key_caught !== true/.test(x.condition || '')).slice(-1)[0];   // A3d: the slip twin bark is appended after the tick
   assert.equal(tick.eventPattern, 'global_variable_changed:kit_ca14_photo_choice');
   assert.equal(tick.completeTask, 'look_at_team_photo');
   const skip = m.find((x) => x.skipTask === 'look_at_team_photo');
@@ -2352,14 +2369,14 @@ test('wave 6: knot guard: the request knot opens with the moved guard, then the 
     assert.equal(idx, 3, `${name}: the asked divert is start's fourth statement`);
     assert.ok(startBody[0].includes(w.askedFirst), `${name}: startBody[0] names ${w.askedFirst}`);
     // The early-click clause (out && not done) lets a click before the request lands still open it.
-    assert.ok(/^\{\s*kit_(\w+)_asked(\s*\|\|\s*\(kit_\1_out && not kit_\1_done\))?\s*:\s*$/.test(startBody[idx]) && startBody[idx + 1].trim() === `-> ${w.visit || w.knot}` && startBody[idx + 2].trim() === '}', `${name}: start diverts on asked into ${w.knot} (three lines)`);
+    assert.ok(/^\{\s*kit_(\w+)_asked(\s*\|\|\s*\(kit_\1_out && not kit_\1_done\))?\s*:\s*$/.test(startBody[idx]) && startBody[idx + 1].trim() === `-> ${w.visitKnot || w.visit || w.knot}` && startBody[idx + 2].trim() === '}', `${name}: start diverts on asked into ${w.knot} (three lines)`);
     const dIdx = startBody.findIndex((l) => l.includes('kit_defend_done'));
     assert.ok(dIdx > idx + 2, `${name}: the asked divert comes before the kit_defend_done divert`);
     for (const v of w.values) {
       const n = body.split(/\n(?=\+ )/).filter((blk) => /^\+ /.test(blk) && new RegExp(`~ ${w.choice} = "${v}"`).test(blk)).length;
       assert.ok(n >= 1, `${name}: an option writes ${v}`);
     }
-    const reqBark = (w5CM(sc, w).find((m) => m.targetKnot === (w.visit || w.knot)) || {}).bark;
+    const reqBark = (w5CM(sc, w).find((m) => m.targetKnot === (w.visitKnot || w.visit || w.knot)) || {}).bark;
     const firstSpoken = lines.find((l) => /^[A-Z][A-Za-z ]+: /.test(l));
     assert.equal(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: first spoken line is the request bark`);
     assert.ok(new RegExp(`~ ${w.choice} = "asked"`).test(body), `${name}: knot writes "asked"`);
@@ -2511,13 +2528,13 @@ test('wave 5: each silent-keyed debrief entry says the player said nothing and n
 test('wave 5: ca14 PC "Lorna is waiting to hear" only while the photo choice is asked; the plain out hint drops it', () => {
   const sc = readShell('ca14_social_media');
   const pc = w3Obj(sc, 'kit_ca14_pc');
-  const out = pc.requiresItemHintVariants.filter((v) => v.condition.startsWith('globalVars.kit_ca14_out === true'));
+  const out = pc.requiresItemHintVariants.filter((v) => v.condition.startsWith('globalVars.kit_ca14_out === true') && !v.condition.includes('kit_key_caught'));   // A3d: the slip variant is tested in ca14-ca18-slip-scene
   assert.equal(out.length, 2, 'asked variant then plain out variant');
   assert.ok(out[0].condition.includes("kit_ca14_photo_choice === 'asked'") && out[0].value.includes('Lorna is waiting to hear'), 'asked variant keeps the sentence');
   assert.ok(out[1].condition === 'globalVars.kit_ca14_out === true' && !out[1].value.includes('waiting to hear'), 'plain variant has no waiting sentence');
   // R3 m1: once the task is done or skipped (kit_ca14_done) the asked variant must not match, in the hint and the mirrored sprite list
   assert.ok(out[0].condition.includes('!globalVars.kit_ca14_done'), 'hint asked variant is off once the task is done');
-  const spr = pc.spriteVariants.filter((v) => v.condition.includes("kit_ca14_photo_choice === 'asked'"));
+  const spr = pc.spriteVariants.filter((v) => v.condition.includes("kit_ca14_photo_choice === 'asked'") && !v.condition.includes('kit_key_caught'));
   assert.equal(spr.length, 1);
   assert.ok(spr[0].condition.includes('!globalVars.kit_ca14_done'), 'sprite asked variant mirrors the done guard');
 });
@@ -2526,7 +2543,7 @@ test('Tarrowby lost-bark fix: ca02, ca06 and ca15 lead-in barks (and their reloa
   for (const name of ['ca02_cv_lures', 'ca06_texts_and_qr', 'ca15_shadow_it']) {
     const w = W456[name], sc = w4Shell(name), ep = w.ep, ch = w.choice;
     const all = [];
-    for (const n of sc.rooms.training_room.npcs) for (const m of n.eventMappings || []) if (m.bark && m.targetKnot === (w.visit || w.knot)) all.push(m);
+    for (const n of sc.rooms.training_room.npcs) for (const m of n.eventMappings || []) if (m.bark && m.targetKnot === (w.visitKnot || w.visit || w.knot)) all.push(m);
     assert.ok(all.length >= 2, `${name}: the lead-in bark and its game_loaded twin exist`);
     for (const m of all) {
       assert.ok(!m.condition.includes(`kit_${ep}_done`), `${name} ${m.eventPattern}: lead-in bark does not read done`);

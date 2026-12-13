@@ -1,0 +1,32 @@
+{
+  "mission": "ca04_exec_whaling",
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca04",
+    "kit_key_caught": false
+  },
+  "steps": [
+    {
+      "note": "Lorna in ca04: this shell's visit knot is not reachable"
+    },
+    {
+      "talk": "lorna",
+      "knot": "start"
+    },
+    {
+      "said": [
+        "The partner came back knowing nothing"
+      ]
+    },
+    {
+      "notSaid": [
+        "account locked",
+        "nearly tapped Approve",
+        "IT could have pulled it"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

@@ -59,7 +59,7 @@ test('the table covers every ink knot that sets "asked"', () => {
     n += (src.match(/~ \w+ = "asked"/g) || []).length;
     visits += (src.match(/^=== ca\d+_visit ===/gm) || []).length;
   }
-  // A3 slip scenes: each caNN_visit knot (ca02, ca09, ca05, ca10 so far; ca14 and ca18 when they land) sets "asked" a second time, as the
+  // A3 slip scenes: each caNN_visit knot (ca02, ca09, ca05, ca10, ca14, ca18) sets "asked" a second time, as the
   // first line of the slip block, so the 45 s tail timer cannot cut the visit lines off (the same choice is already in the table once,
   // through its clean block). The count is therefore the table plus the visit knots actually present.
   assert.equal(n - visits, KNOTS.length);

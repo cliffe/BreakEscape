@@ -3,7 +3,7 @@
 { "note": "R34 (blind m08 M1, m1): after the three interviews the clone is offered at once, without 'I'll need access', and its first reply still gives the access lines. An instinct accusation of Nightshade points at the door audit once it is held (and at the door's records before)." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm ready"] },
+{ "talk": "netherton", "picks": ["Say it", "I'm ready"] },
 { "talk": "vector", "picks": ["Where were you", "That's all"] },
 { "talk": "phantom", "picks": ["Where were you", "We'll talk"] },
 { "talk": "nightshade", "picks": ["Where were you", "We're done"] },
