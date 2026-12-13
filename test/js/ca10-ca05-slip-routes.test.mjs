@@ -307,6 +307,12 @@ for (const sh of SHELLS) {
         // a slip hears no practice cue on the out key: every Darren bark on out reads the clean flag
         const onOut = list.filter((x) => x.bark && x.eventPattern === `global_variable_changed:kit_ca${sh.n}_out`);
         assert.ok(onOut.length >= 1 && onOut.every((x) => /kit_key_caught === true/.test(x.condition)), 'the out-key practice cue is clean-run only');
+        // A3 genrearm: a reload in the lead-in finds `asked` already set; the slip call must still play, once (not after the choice
+        // is 'asked' mid-chat, not after an X close sets `talked`)
+        const slipReload = slipBarks.find((x) => x.eventPattern === 'game_loaded');
+        assert.equal(fires(slipReload, { ...live, [`kit_ca${sh.n}_asked`]: true, kit_key_caught: false }), true, 'the slip call re-arms with asked already set');
+        assert.equal(fires(slipReload, { ...live, [`kit_ca${sh.n}_asked`]: true, kit_key_caught: false, [sh.choice]: 'asked' }), false, 'not mid-chat');
+        assert.equal(fires(slipReload, { ...live, [`kit_ca${sh.n}_asked`]: true, kit_key_caught: false, [sh.choice.replace(/_choice$/, '_talked')]: true }), false, 'not after the chat was closed with X');
         const last = list[list.length - 1];
         assert.deepEqual([last.eventPattern, last.targetKnot, last.delayMs, last.whenPerceivable], ['game_loaded', `ca${sh.n}_visit`, 5500, true], 'the slip bark and its reload copy go last');
         assert.equal(list[list.length - 2].eventPattern, `global_variable_changed:kit_ca${sh.n}_there`);
@@ -319,6 +325,16 @@ for (const sh of SHELLS) {
         const piece = { timers };
         const tail = (piece.timers || []).find((t) => t.id === `kit_ca${sh.n}_t_tail`);
         assert.ok(tail, 'the tail timer exists');
+        if (sh.n === '10') {
+            // A3 genrearm: a slip player who ignores the bark keeps the scene for 75 s, as in ca02 and ca09 (the clean tail stays 45 s)
+            const slipTail = timers.find((t) => t.id === 'kit_ca10_t_tail_slip');
+            assert.ok(slipTail, 'ca10 has a longer slip tail');
+            assert.equal(slipTail.delayMs, 75000);
+            assert.equal(new Function('globalVars', `return ${slipTail.condition}`)({ [sh.choice]: '', kit_key_caught: false }), true);
+            assert.equal(new Function('globalVars', `return ${slipTail.condition}`)({ [sh.choice]: '', kit_key_caught: true }), false);
+            assert.equal(new Function('globalVars', `return ${tail.condition}`)({ [sh.choice]: '', kit_key_caught: false }), false, 'the 45 s tail is clean-run only');
+            assert.equal(new Function('globalVars', `return ${tail.condition}`)({ [sh.choice]: '', kit_key_caught: true }), true);
+        }
         const s = new Story(darrenJson);
         s.variablesState[`kit_ca${sh.n}_out`] = true;
         s.variablesState[`kit_ca${sh.n}_asked`] = true;
