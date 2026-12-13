@@ -38,7 +38,7 @@
 { "flag": 1 }, { "flag": 2 }, { "flag": 3 }, { "flag": 4 },
 { "enter": "interrogation_room" },
 { "said": ["[opens nightshade_confrontation"] },
-{ "talk": "confront", "picks": ["Read the wall", "Turn back", "Say nothing", "Say nothing", "Tell me why", "What happens to you now", "No deals"] },
+{ "talk": "confront", "picks": ["Read the wall", "Turn back", "Say nothing", "Hold his gaze", "Tell me why", "What happens to you now", "No deals"] },
 { "said": ["Behind him the evidence wall is lit", "forty-seven minutes on the Portland plan", "Okafor's evaluation, with the Director's seal", "One row ringed in red", "You found it"] },
 { "expect": { "nightshade_arrested": true, "fate_decided": true } },
 { "maxRun": 9 }

@@ -7,7 +7,8 @@
 // PASS 2: debrief_played is set on the first line (reload guard, lesson 42);
 // take_the_debrief completes on the LAST line (lesson 46); the handover wording
 // follows canon (lesson 39); the debrief reads accusations, a KO'd Director and
-// the no-coordinates case (only reachable through the KO safety net).
+// the no-coordinates case (the KO safety net, or an arrest where the player
+// never asked "Where's The Architect?").
 // ================================================
 
 VAR player_name = "Agent 0x00"
