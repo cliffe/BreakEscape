@@ -67,6 +67,7 @@ export class FlagStationMinigame extends MinigameScene {
         // Optional scenario line under the code prompt: where the code comes from.
         this.promptText       = (typeof params.promptText === 'string' && params.promptText.trim()) || null;
         this.choiceMade       = false;
+        this.choicePending    = false;
         // The device's own flagRewards (the server leaves them on the client copy). Its
         // set_global reward with value true is the "launch code accepted" marker, so the
         // choice can be restored on reopen without naming a mission's global here.
@@ -708,19 +709,35 @@ export class FlagStationMinigame extends MinigameScene {
     }
 
     handleAbort() {
-        if (this.choiceMade) return;
-        if (!confirm(this.abortConfirmText)) return;
-        this.choiceMade = true;
-        this.applyChoiceConfig(this.onAbortConfig);
-        this.showFinalState('aborted');
+        this.askChoice(this.abortConfirmText, 'Abort', this.onAbortConfig, 'aborted');
     }
 
     handleLaunch() {
-        if (this.choiceMade) return;
-        if (!confirm(this.launchConfirmText)) return;
-        this.choiceMade = true;
-        this.applyChoiceConfig(this.onLaunchConfig);
-        this.showFinalState('launched');
+        this.askChoice(this.launchConfirmText, 'Launch', this.onLaunchConfig, 'launched');
+    }
+
+    // Ask through the game's own confirm (pixel-art dialog, X closes it), not a native
+    // browser dialog. choiceMade stops a second choice; choicePending stops a second click
+    // while the dialog is open, and is cleared when the player closes it with the X.
+    askChoice(text, label, config, outcome) {
+        if (this.choiceMade || this.choicePending) return;
+        const apply = () => {
+            this.choicePending = false;
+            if (this.choiceMade) return;
+            this.choiceMade = true;
+            this.applyChoiceConfig(config);
+            this.showFinalState(outcome);
+        };
+        if (typeof window.gameConfirm !== 'function') {
+            // No game dialog available (tests, odd embeds): fall back to the native one.
+            if (confirm(text)) apply();
+            return;
+        }
+        this.choicePending = true;
+        window.gameConfirm(text, label, 'Cancel', { closeX: true }).then(
+            yes => { if (yes) apply(); else this.choicePending = false; },
+            () => { this.choicePending = false; }
+        );
     }
 
     applyChoiceConfig(config) {
