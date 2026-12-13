@@ -602,6 +602,26 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
         this.panel.appendChild(this._scorePanel());
         this.panel.appendChild(this._actionBar());
         this._restoreFocus(keep);
+        if (this._revealScoreNext) {
+            this._revealScoreNext = false;
+            this._revealScore();
+        }
+    }
+
+    /** After a Score press, bring the result (meter, verdict, checklist) into view above the sticky
+     *  action bar. Scrolls the choice panel only, never the window, with no smooth animation. A
+     *  choice change before scoring never sets the flag, so the scroll position stays where it is. */
+    _revealScore() {
+        const panel = this.panel;
+        const result = panel?.querySelector?.('.lpb-score');
+        const bar = panel?.querySelector?.('.lpb-actions');
+        if (!result || !bar) return;
+        const gap = 8;
+        const r = result.getBoundingClientRect();
+        const over = r.bottom - bar.getBoundingClientRect().top + gap;
+        // Never scroll past the result's own top: a block taller than the space shows its top first.
+        const maxDown = r.top - panel.getBoundingClientRect().top;
+        if (over > 0) panel.scrollTop += Math.min(over, Math.max(maxDown, 0));
     }
 
     _focusKey() {
@@ -971,6 +991,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
 
     score() {
         this._runScore({ persist: true });
+        this._revealScoreNext = true;
         this._announce(this.scored ? this.scored.verdict : (this.scoreBlock || 'This page cannot be scored.'));
         this._renderAll();
     }
