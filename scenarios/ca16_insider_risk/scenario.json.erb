@@ -976,6 +976,9 @@
         "flipMontageTagUnsafe": "Your call",
         "flipMontageTagSafe": "Your call",
         "stepAwayGo": "Go to Niamh's desk",
+        "stepAwaySlipHeading": "Niamh wants a word",
+        "stepAwaySlip": "Niamh's caught your eye from her desk in the training room. Something's come up on the floor. Go over before you finish at the kiosk.",
+        "stepAwaySaving": "Saving your result. The next step opens in a moment.",
         "replayLine": "Want to see another path? A second go could turn out differently at Ross's desk, the cooler or the kiosk.",
         "worldBeatHeading": "Ross's desk",
         "worldBeat": "Go to the open-plan office next door and clear Ross's desk. It's Friday afternoon and you're Ross for a minute: twelve years here, and HR at four.",
@@ -1341,6 +1344,7 @@
           "event": "episode_step_away",
           "readyGlobal": "kit_defend_done",
           "doneGlobal": "kit_ca16_done",
+          "slipGlobal": "kit_key_caught",
           "pickedKey": "stepAwayPicked",
           "strings": "stepAway",
           "resumeOnDone": true
@@ -2509,7 +2513,7 @@
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
-              "targetKnot": "ca16_signin",
+              "targetKnot": "ca16_visit",
               "whenPerceivable": true
             },
             {
@@ -2579,7 +2583,7 @@
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
-              "targetKnot": "ca16_signin",
+              "targetKnot": "ca16_visit",
               "whenPerceivable": true
             },
             {

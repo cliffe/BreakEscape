@@ -406,7 +406,16 @@
           "id": "kit_ca08_t_done",
           "startOnGlobal": "kit_ca08_out",
           "delayMs": 12000,
-          "condition": "!globalVars.kit_ca08_done",
+          "condition": "!globalVars.kit_ca08_done && globalVars.kit_key_caught === true",
+          "setGlobal": {
+            "kit_ca08_done": true
+          }
+        },
+        {
+          "id": "kit_ca08_t_done_slip",
+          "startOnGlobal": "kit_ca08_out",
+          "delayMs": 90000,
+          "condition": "!globalVars.kit_ca08_done && globalVars.kit_key_caught !== true",
           "setGlobal": {
             "kit_ca08_done": true
           }
@@ -456,7 +465,7 @@
             {
               "_kitKey": "chg_ca08_there",
               "eventPattern": "global_variable_changed:kit_ca08_there",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "needs": "resume",
               "delayMs": 3000
@@ -467,6 +476,16 @@
               "condition": "value === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "_kitKey": "conversation_closed_darren_price_slip_done",
+              "eventPattern": "conversation_closed:kit_darren_price",
+              "condition": "globalVars.kit_ca08_there === true && globalVars.kit_ca08_out === true && globalVars.kit_key_caught !== true && !globalVars.kit_ca08_done",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "setGlobal": {
+                "kit_ca08_done": true
+              }
             }
           ]
         },
@@ -493,7 +512,7 @@
         {
           "_kitKey": "chg_ca08_there_sets_ca08_done",
           "eventPattern": "global_variable_changed:kit_ca08_there",
-          "condition": "value === true && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true",
+          "condition": "value === true && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
           "onceOnly": true,
           "delayMs": 4500,
           "setGlobal": {
@@ -1054,7 +1073,7 @@
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
-              "targetKnot": "ca16_signin"
+              "targetKnot": "ca16_visit"
             },
             {
               "_kitKey": "chg_ca16_there_sets_ca16_asked",
@@ -1935,7 +1954,7 @@
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
-              "targetKnot": "ca16_signin"
+              "targetKnot": "ca16_visit"
             },
             {
               "_kitKey": "chg_ca16_there_sets_ca16_asked",
