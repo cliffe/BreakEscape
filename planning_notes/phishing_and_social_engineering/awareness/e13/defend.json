@@ -79,7 +79,7 @@
             "isPhish": true,
             "flags": ["hidden_instruction"],
             "perFlagNote": {
-              "hidden_instruction": "The line was written for an AI assistant, not for you, and assistants can't reliably tell it from a real request. Here it hid as white text; it can just as well sit in plain sight, deep in a long attachment or on a web page the assistant is asked to summarise. What you can check is the ask: the email, as you'd read it, wants payment, and the line wants the site contact list sent somewhere new."
+              "hidden_instruction": "This is the attack email you sent in the first half, seen now from the defender's side. The line was written for an AI assistant, not for you, and assistants can't reliably tell it from a real request. Here it hid as white text; it can just as well sit in plain sight, deep in a long attachment or on a web page the assistant is asked to summarise. What you can check is the ask: the email, as you'd read it, wants payment, and the line wants the site contact list sent somewhere new."
             },
             "whyFine": {
               "urgencyCalibrated": "'Thanks for settling this today' is an ordinary payment nudge, not the tell here. What marks this one is a request written for the assistant that the email, as you'd read it, doesn't make."
