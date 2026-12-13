@@ -3706,10 +3706,21 @@ module ValidateSocial
     DESK_ITEM_KEYS = %w[verdict flags done].freeze
     DESK_COMPANIONS = %w[practice sortDrill concernForm privacyPanel].freeze
 
+    # D1: a full episode runs the desk too when its stages list defend and then debrief (the desk
+    # finish opens the debrief in place). Mirrors deskModeOf in episode-model.js.
+    def self.desk_variant_ok?(ep)
+      return true if ep['variant'] == 'defendOnly'
+      return false unless ep['variant'].nil? || ep['variant'] == 'full'
+
+      stages = ep['stages'].is_a?(Array) ? ep['stages'] : []
+      at = stages.index('defend')
+      !at.nil? && stages.index('debrief').to_i > at && stages.include?('debrief')
+    end
+
     # `defend.deskMode` { startGlobal, items: { <messageId>: { verdict, flags, done } } } makes the defend
     # stage a status panel: the learner's calls happen in the scenario's own conversations, which write
     # the named globals. The runner scores and saves the round when every `done` global is true. It
-    # means nothing outside a defendOnly episode, and every name it reads must be a declared global
+    # means nothing outside a defendOnly episode or a full one with defend then debrief, and every name it reads must be a declared global
     # (an undeclared name is not saved, so the round would never finish).
     def self.desk_mode_checks(ctx, ep, set)
       desk = ep.dig('defend', 'deskMode')
@@ -3717,7 +3728,9 @@ module ValidateSocial
       return [err('defend.deskMode must be an object { startGlobal, items }')] unless desk.is_a?(Hash)
 
       issues = []
-      issues << err("defend.deskMode needs a defendOnly episode (variant 'defendOnly'); the full episode's defend stage opens the triage round") unless ep['variant'] == 'defendOnly'
+      unless desk_variant_ok?(ep)
+        issues << err("defend.deskMode needs a defendOnly episode (variant 'defendOnly'), or a full episode whose stages list defend followed by debrief; this episode's defend stage opens the triage round")
+      end
       desk_start = desk['startGlobal']
       if Mail.blank?(desk_start)
         issues << err('defend.deskMode.startGlobal is empty or missing; it is the global the runner writes when the desk opens (it starts the first visitor)')
@@ -3767,7 +3780,7 @@ module ValidateSocial
       issues << warn_('defend.deskMode is set with facilitated: true; the desk finish does not pause for the group, so the facilitator pause never shows') if ep['facilitated'] == true
       post_defend = ep['stepAway'] == true ||
                     (ep['stepAways'].is_a?(Array) && ep['stepAways'].any? { |b| b.is_a?(Hash) && b['after'] == 'defend' })
-      issues << warn_('defend.deskMode is set with a step-away beat after defend; the desk finish does not open it, so the beat panel never shows') if post_defend
+      issues << warn_('defend.deskMode is set with a step-away beat after defend; the desk finish does not open it, so the beat panel never shows') if post_defend && ep['variant'] == 'defendOnly'
       issues
     end
 
