@@ -1,0 +1,9 @@
+{
+  "mission": "ca02_cv_lures",
+  "globals": { "kit_defend_done": true, "kit_key_caught": false, "kit_ca02_out": true, "kit_ca02_asked": true },
+  "steps": [
+    { "note": "the ca09 knot never fires in the ca02 shell, and the ca02 knot never fires in ca09" },
+    { "talk": "chidi", "knot": "ca09_visit" },
+    { "notSaid": ["IT rang round just now"] }
+  ]
+}

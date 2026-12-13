@@ -1,0 +1,9 @@
+{
+  "mission": "ca09_passwords",
+  "globals": { "kit_defend_done": true, "kit_key_caught": false, "kit_ca09_out": true, "kit_ca09_note_up": true, "kit_ep": "ca09" },
+  "steps": [
+    { "note": "slip: the proactive bark's targetKnot (ca09_visit) plays the scene before the question" },
+    { "talk": "chidi", "knot": "ca09_visit" },
+    { "said": ["IT rang round just now", "Owt I should flag"] }
+  ]
+}
