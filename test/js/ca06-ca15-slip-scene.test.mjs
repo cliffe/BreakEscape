@@ -9,7 +9,7 @@ import { isCaughtVerdict } from '../../public/break_escape/js/minigames/inbox-tr
 import { renderScenario, npcsOf } from './helpers/mapping-sim.mjs';
 
 const SHELLS = {
-    ca06_texts_and_qr: { ep: 'ca06', done: 'kit_ca06_done', out: 'kit_ca06_out', npc: 'kit_zainab_hussain', visit: 'ca06_visit', old: 'ca06_notice', obj: 'kit_ca06_notice', msg: 'e6_parking_permit', phone: "Cancelled it? Right. Poor lad, I'll tell him.", slipBark: "Got a minute? There's been bother with that car-park barrier code.", goLabel: 'Read the parking notice', slipGo: 'Go and see Zainab' },
+    ca06_texts_and_qr: { ep: 'ca06', done: 'kit_ca06_done', out: 'kit_ca06_out', npc: 'kit_zainab_hussain', visit: 'ca06_visit', old: 'ca06_notice', obj: 'kit_ca06_notice', msg: 'e6_parking_permit', phone: "His card's been stopped? Right. Poor lad, I'll go and tell him.", slipBark: "Got a minute? There's been bother with that car-park barrier code.", goLabel: 'Read the parking notice', slipGo: 'Go and see Zainab' },
     ca15_shadow_it: { ep: 'ca15', done: 'kit_ca15_done', out: 'kit_ca15_out', npc: 'kit_fatima_begum', visit: 'ca15_visit', old: 'ca15_stick', obj: 'kit_ca15_stick', msg: 'e15_posted_stick', phone: "Rebuilding it? Right. I'll let him know.", slipBark: "Got a minute? IT have just rung about that posted stick.", goLabel: 'Check lost property', slipGo: 'Go and see Fatima' },
 };
 

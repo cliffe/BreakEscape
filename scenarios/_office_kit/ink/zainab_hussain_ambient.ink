@@ -39,7 +39,7 @@ Zainab Hussain: Hiya. Your spot's the training kiosk over there when you're read
 { kit_key_caught:
     Zainab Hussain: Nice one. Out on the road you'd scan that barrier code in a heartbeat, so glad you clocked it.
 - else:
-    Zainab Hussain: I'm forever scanning codes out at the depots. One day one of them won't be what it says.
+    Zainab Hussain: After that barrier code, I'm opening the parking app myself from now on.
 }
 -> bye
 
@@ -47,7 +47,7 @@ Zainab Hussain: Hiya. Your spot's the training kiosk over there when you're read
 { not kit_key_caught && (kit_ca06_notice_choice == "" || kit_ca06_notice_choice == "asked"):
     ~ kit_ca06_notice_choice = "asked"
     Zainab Hussain: That barrier code in the car park is still up. Nobody reported it, so one of the depot lads scanned it on his break and put his card in. #delivery: steady, serious
-    Zainab Hussain: A renewal charge came off his card within the hour, and the bank's had to cancel it.
+    Zainab Hussain: Within the hour there were payments on his card he never made, and the bank's had to stop the card.
     Zainab Hussain: And now there's a parking notice gone up in here and all.
 }
 -> ca06_notice

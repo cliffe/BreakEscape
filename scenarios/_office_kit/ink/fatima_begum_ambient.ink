@@ -72,7 +72,7 @@ Fatima Begum: Morning. Grab a cold drink from the machine if you're parched.
 === ca15_visit ===
 { not kit_key_caught && (kit_ca15_stick_choice == "" || kit_ca15_stick_choice == "asked"):
     ~ kit_ca15_stick_choice = "asked"
-    Fatima Begum: Nobody flagged that stick posted in for you, so Reception passed it up to the client files team, and one of the lads there loaded it on like the note asked. #delivery: friendly, serious
+    Fatima Begum: Nobody flagged that stick posted in for you, so Reception passed it to the client files team, and one of the lads there plugged it in like the note asked. #delivery: friendly, serious
     Fatima Begum: IT are rebuilding his machine and chasing which client files on the share it reached.
     Fatima Begum: And now there's this one, lying on the floor here.
 }

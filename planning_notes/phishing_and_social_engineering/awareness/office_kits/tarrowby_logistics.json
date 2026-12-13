@@ -420,7 +420,7 @@
               "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 3000,
-              "bark": "Cancelled it? Right. Poor lad, I'll tell him."
+              "bark": "His card's been stopped? Right. Poor lad, I'll go and tell him."
             }
           ]
         }
