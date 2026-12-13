@@ -4,6 +4,6 @@
   "steps": [
     { "note": "A3b: once the practice choice is made the scene does not play again; the recap does." },
     { "talk": "zainab", "knot": "start" },
-    { "notSaid": ["barrier code in the car park is still up", "renewal charge came off his card", "parking notice gone up in here and all"] }
+    { "notSaid": ["barrier code in the car park is still up", "payments on his card he never made", "parking notice gone up in here and all"] }
   ]
 }

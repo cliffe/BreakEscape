@@ -4,7 +4,7 @@
   "steps": [
     { "note": "A3b clean Go run (key message caught, Go pressed, back at the notice): no consequence lines, straight to the permit question." },
     { "talk": "zainab", "knot": "start" },
-    { "said": ["is it one of ours"], "notSaid": ["barrier code in the car park is still up", "renewal charge came off his card", "parking notice gone up in here and all"] },
+    { "said": ["is it one of ours"], "notSaid": ["barrier code in the car park is still up", "payments on his card he never made", "parking notice gone up in here and all"] },
     { "choices": { "has": ["Check it with Facilities", "Looks like ours", "Say nothing"], "count": 3 } }
   ]
 }

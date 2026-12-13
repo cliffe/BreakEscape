@@ -43,7 +43,7 @@ const { default: manager } = await imp('systems/npc-conversation-state.js');
 const zainabJson = JSON.parse(readFileSync(join(root, 'scenarios/_office_kit/ink/zainab_hussain_ambient.json'), 'utf8').replace(/^﻿/, ''));
 const ID = 'kit_zainab_hussain';
 const QUESTION = /This one says my parking permit needs renewing\. Is it one of ours\?/;
-const OLD_LINE = /forever scanning codes/;
+const OLD_LINE = /After that barrier code, I.m opening the parking app myself/;
 const REACT = /A code on a proper-looking notice/;
 
 // The ca06 globals Zainab's ink reads (scenario globalVariables), after the defend stage

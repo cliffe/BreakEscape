@@ -4,6 +4,6 @@
   "steps": [
     { "note": "Beat resolved (a choice was made): a later talk gets the ca06 recap, never the question again." },
     { "talk": "zainab", "knot": "start" },
-    { "said": ["scanning codes"], "notSaid": ["is it one of ours"] }
+    { "said": ["opening the parking app myself"], "notSaid": ["is it one of ours"] }
   ]
 }

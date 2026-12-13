@@ -4,7 +4,7 @@
   "steps": [
     { "note": "A3b slip run (key message trusted, or deleted without a report: both leave kit_key_caught false). The barrier code is still up and a card has been charged: the three consequence lines play, then her own permit question with its three options." },
     { "talk": "zainab", "knot": "start" },
-    { "said": ["barrier code in the car park is still up", "renewal charge came off his card", "parking notice gone up in here and all", "is it one of ours"] },
+    { "said": ["barrier code in the car park is still up", "payments on his card he never made", "parking notice gone up in here and all", "is it one of ours"] },
     { "choices": { "has": ["Check it with Facilities", "Looks like ours", "Say nothing"], "count": 3 } },
     { "expect": { "kit_ca06_notice_choice": "asked" } }
   ]
