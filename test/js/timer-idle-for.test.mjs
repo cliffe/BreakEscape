@@ -359,6 +359,31 @@ test('idleMaxWaitMs with a small cap and no chat ever opened: the 30 s quiet spe
     assert.deepEqual(d.fired, ['a']);
 });
 
+test('shiftTimers moves the last chat close too: past the bound, a pause after a chat close delays the fire by the pause', () => {
+    idle();
+    const d = make([timer({ delayMs: 10000, idleForMs: 45000, idleMaxWaitMs: 45000 })]);
+    T(d, 0);
+    openScene = 'person-chat'; T(d, 20000);
+    openScene = null; T(d, 105000);    // chat closed at 105 s, past the bound (100 s): only a chat close's 30 s spell counts
+    d.shiftTimers(10000);              // a 10 s modal pause: the close is now 10 s further back on the shifted clock
+    T(d, 124999);
+    assert.deepEqual(d.fired, [], 'unshifted, the 30 s spell would already be over');
+    T(d, 134999);
+    assert.deepEqual(d.fired, [], 'the pause is not quiet time: the spell ends 10 s of real time later');
+    T(d, 135000);
+    assert.deepEqual(d.fired, ['a']);
+});
+
+test('idleMaxWaitMs without idleForMs is ignored: the timer fires at its delay, a chat close changes nothing', () => {
+    idle();
+    const d = make([timer({ delayMs: 10000, idleForMs: undefined, idleMaxWaitMs: 5000 })]);
+    T(d, 0);
+    T(d, 9999);
+    assert.deepEqual(d.fired, []);
+    T(d, 10000);
+    assert.deepEqual(d.fired, ['a']);
+});
+
 // A stuck player who keeps opening a chat, the brief or the notes screen must still reach done (BE0, M2): no later than
 // the old backstop time plus the cap (the bound), on the real shipped timers.
 import { existsSync } from 'node:fs';
