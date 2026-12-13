@@ -416,7 +416,7 @@ for (const sh of SHELLS) {
         const again = runInk({ ...base, kit_key_caught: false, kit_ca13_send_choice: 'asked' });
         assert.equal(again.lines.length, 1, 'no replay once asked');
         // after an X-close the choice is "" and talked is set: reopening replays the visit, then the question
-        const reopen = runInk({ ...base, kit_key_caught: false, kit_ca13_send_choice: '', kit_ca13_send_talked: true });
+        const reopen = runInk({ ...base, kit_key_caught: false, kit_ca13_send_choice: '' });   // talked is a JS global, the ink guard reads only the choice
         assert.equal(reopen.lines.length, 4, 'visit lines replay after an X-close');
         assert.match(reopen.lines[0], /hidden in it/);
         assert.match(reopen.lines[3], /Just send it\?/);
