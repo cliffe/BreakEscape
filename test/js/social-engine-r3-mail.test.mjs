@@ -252,3 +252,35 @@ test('P3 N15: a subject with `requires` is offered only once its intel facts are
     assert.deepEqual(run({ se_intel_hampshire_careers: true }), ['s_hello']);
     assert.deepEqual(run({ se_intel_hampshire_careers: true, se_intel_hampshire_cv_backlog: true }), ['s_invoice', 's_hello']);
 });
+
+test('sentResultLine: target.sentLinesByHost[hostId] wins, falls through on miss, unchanged without hostId', () => {
+    const landed = { landed: true };
+    const missed = { landed: false };
+    const def = 'It landed. They acted on it.';
+    const t = {
+        id: 't',
+        sentLinesByHost: { lookalike: { landed: 'lookalike landed', missed: 'Your page never reached him.' }, genuine: 'genuine host line' },
+        sentLines: { tpl: 'map line' },
+        replies: { byChoice: { tpl: { sentLine: 'byChoice line' } } }
+    };
+    // host hit: string form (landing only) and { landed, missed } form
+    assert.equal(bridge.sentResultLine(t, landed, null, 'genuine'), 'genuine host line');
+    assert.equal(bridge.sentResultLine(t, landed, null, 'lookalike'), 'lookalike landed');
+    assert.equal(bridge.sentResultLine(t, missed, null, 'lookalike'), 'Your page never reached him.');
+    // host miss falls through to byChoice, then sentLines, then the default
+    assert.equal(bridge.sentResultLine(t, landed, 'tpl', 'other'), 'byChoice line');
+    assert.equal(bridge.sentResultLine({ ...t, replies: {} }, landed, 'tpl', 'other'), 'map line');
+    assert.equal(bridge.sentResultLine(t, landed, null, 'other'), def);
+    // a string entry does not override the miss banner: falls through to the default
+    assert.equal(bridge.sentResultLine(t, missed, null, 'genuine'), 'It did not land.');
+    // no hostId, or no map: behaviour unchanged
+    assert.equal(bridge.sentResultLine(t, landed, 'tpl'), 'byChoice line');
+    assert.equal(bridge.sentResultLine({ id: 't' }, landed, null, 'genuine'), def);
+    // precedence over byChoice when both match
+    assert.equal(bridge.sentResultLine(t, landed, 'tpl', 'genuine'), 'genuine host line');
+    // host id comes from linkInfo.hostId, then domainId, else null
+    assert.equal(bridge.sentHostIdOf({ linkInfo: { hostId: 'h1', domainId: 'd1' } }), 'h1');
+    assert.equal(bridge.sentHostIdOf({ linkInfo: { domainId: 'd1' } }), 'd1');
+    assert.equal(bridge.sentHostIdOf({ pendingMessage: { linkInfo: { hostId: 'h2' } } }), 'h2');
+    assert.equal(bridge.sentHostIdOf({}), null);
+});
