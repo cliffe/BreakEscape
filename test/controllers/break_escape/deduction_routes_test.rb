@@ -140,7 +140,7 @@ module BreakEscape
     end
 
     # ded_a is guilty (holds the motive clue), ded_b is clear.
-    def case_config(verdict_when: 'anytime', reveal: 'end', retries: 0, extra_profile: false)
+    def case_config(verdict_when: 'anytime', reveal: 'end', retries: 0, extra_profile: false, knockouts: nil)
       {
         'title' => 'Who', 'suspects' => %w[ded_a ded_b],
         'slots' => DeductionCaseScenario::SLOTS.map { |id| { 'id' => id, 'label' => id.capitalize, 'perSuspect' => 'oneOrMore' } },
@@ -150,7 +150,7 @@ module BreakEscape
         ),
         'profiles' => [{ 'id' => 'insider', 'label' => 'Insider', 'text' => 'Has a motive.', 'rule' => { 'has' => 'clue_motive' } }] +
                       (extra_profile ? [{ 'id' => 'other', 'label' => 'Other', 'text' => 'Has an office.', 'rule' => { 'has' => 'clue_office' } }] : []),
-        'verdicts' => { 'allowed' => %w[accuse report trust ko final], 'when' => verdict_when, 'reveal' => reveal },
+        'verdicts' => { 'allowed' => %w[accuse report trust ko final], 'when' => verdict_when, 'reveal' => reveal }.merge(knockouts ? { 'knockouts' => knockouts } : {}),
         'stakes' => {
           'retry' => retries, 'solvedTask' => 'solve_it',
           'onRightGuilty' => [sg('right_a')],
@@ -516,6 +516,20 @@ module BreakEscape
       assert_equal %w[n_lost], body.dig('reveal', 'notes').map { |n| n['text'] }
     end
 
+    test 'verdicts.knockouts "fight": a ko verdict is refused and the close sweep skips the KO; "verdict" and an absent key are unchanged' do
+      fight = ko_ded_game(verdict_when: 'final', knockouts: 'fight')
+      assert_equal 'kind not allowed', ded(fight, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'ko')['reason']
+      body = ded(fight, 'close', ko: ['ded_b'])
+      assert_equal({ 'value' => 'clear', 'kind' => 'none' }, body.dig('case', 'verdicts', 'ded_b'), 'a KO no longer counts as a verdict')
+      assert_equal 1, ko_ded_game(verdict_when: 'final', knockouts: 'verdict').then { |g| ded(g, 'close', ko: ['ded_b']).dig('case', 'verdicts').values.count { |v| v['kind'] == 'ko' } }
+      plain = ko_ded_game(verdict_when: 'final')
+      assert ded(plain, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'ko')['recorded']
+      keyed = ko_ded_game(verdict_when: 'final', knockouts: 'verdict')
+      assert ded(keyed, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'ko')['recorded']
+      odd = ko_ded_game(verdict_when: 'final', knockouts: 'sideways')
+      assert ded(odd, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'ko')['recorded'], 'an unknown value reads as the default'
+    end
+
     test 'F8: close ignores a ko the server has no record of' do
       game = ded_game(verdict_when: 'final')
       body = ded(game, 'close', ko: %w[ded_a ded_b nobody])
@@ -752,12 +766,34 @@ module BreakEscape
       assert_includes off.player_state.dig('deduction', 'ran'), 'g:c_a_item'
     end
 
+    test 'verdicts.knockouts "fight": a knocked-out suspect no longer blocks an onEarn cell, and a quests case ignores the key' do
+      fight = ded_game(state: { 'encounteredNPCs' => ['ded_a'] })
+      fight.scenario_data['social']['deduction']['verdicts']['knockouts'] = 'fight'
+      fight.define_singleton_method(:npc_defeated?) { |id| id == 'ded_a' }
+      fight.earn_cells!(['c_a_motive'])
+      assert_equal true, fight.player_state.dig('globalVariables', 'a_sighted'), 'a KO is only a fight under "fight"'
+      assert_equal false, fight.send(:ko_verdicts?)
+      fight.scenario_data['social']['deduction']['quests'] = { 'ded_a' => {} }
+      assert_equal true, fight.send(:ko_verdicts?), 'a quests case ignores the opt-out'
+      assert_equal 'verdict', fight.send(:deduction_knockouts)
+    end
+
     test 'a knocked-out suspect: the earn records g:<cell> and writes nothing' do
       game = ded_game(state: { 'encounteredNPCs' => ['ded_a'] })
       game.define_singleton_method(:npc_defeated?) { |id| id == 'ded_a' }
       game.earn_cells!(['c_a_motive'])
       assert_includes game.player_state.dig('deduction', 'ran'), 'g:c_a_motive'
       assert_nil game.player_state.dig('globalVariables', 'a_sighted')
+    end
+
+    test 'attacks off with no knockouts key: a knocked-out suspect still skips onEarn, as before the key existed' do
+      game = ded_game(state: { 'encounteredNPCs' => ['ded_a'] })
+      game.scenario_data['disableAttacks'] = true
+      game.define_singleton_method(:npc_defeated?) { |id| id == 'ded_a' }
+      game.earn_cells!(['c_a_motive'])
+      assert_includes game.player_state.dig('deduction', 'ran'), 'g:c_a_motive'
+      assert_nil game.player_state.dig('globalVariables', 'a_sighted')
+      assert_equal false, game.send(:ko_verdicts?), 'no ko verdicts with attacks off'
     end
 
     test 'a flag reward onEarn global arrives on the submit_flag and the flag lock /unlock answers' do

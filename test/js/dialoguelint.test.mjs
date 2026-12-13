@@ -508,6 +508,7 @@ test('delivery-note: warns for a tag inside {cond: text #tag}, quiet for the for
     '}',
     '{~Kevin Park: One. #delivery: x|Kevin Park: Two.}',   // 9: warns (sequence)
     'Kevin Park: Plain. #delivery: ok',                    // 10
+    '{ not on: #verdict_close }',                          // 11: a guard and tags only, nothing to voice: quiet
     '-> END',
   ].join('\n') + '\n';
   for (const opts of [{}, { channel: 'phone' }]) {
