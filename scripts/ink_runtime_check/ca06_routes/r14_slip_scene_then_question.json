@@ -1,0 +1,11 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_defend_done": true, "kit_ep": "ca06", "kit_ca06_out": true, "kit_ca06_there": true, "kit_key_caught": false },
+  "steps": [
+    { "note": "A3b slip run (key message trusted, or deleted without a report: both leave kit_key_caught false). The notice has been up all week: the three consequence lines play, then her own permit question with its three options." },
+    { "talk": "zainab", "knot": "start" },
+    { "said": ["stayed up all week", "charged twice by lunchtime", "One report would have had that notice down", "is it one of ours"] },
+    { "choices": { "has": ["Check it with Facilities", "Looks like ours", "Say nothing"], "count": 3 } },
+    { "expect": { "kit_ca06_notice_choice": "asked" } }
+  ]
+}

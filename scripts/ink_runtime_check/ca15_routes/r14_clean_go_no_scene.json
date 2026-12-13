@@ -1,0 +1,10 @@
+{
+  "mission": "ca15_shadow_it",
+  "globals": { "kit_defend_done": true, "kit_ep": "ca15", "kit_ca15_out": true, "kit_ca15_there": true, "kit_key_caught": true },
+  "steps": [
+    { "note": "A3b clean Go run (key message caught, Go pressed, back at lost property): no consequence lines, straight to the stick question." },
+    { "talk": "fatima", "knot": "start" },
+    { "said": ["What do you reckon I do with it"], "notSaid": ["never got flagged", "rebuilding her machine", "One report would have"] },
+    { "choices": { "has": ["Give it to Nilesh", "Put it in lost property", "Leave it where it is"], "count": 4 } }
+  ]
+}

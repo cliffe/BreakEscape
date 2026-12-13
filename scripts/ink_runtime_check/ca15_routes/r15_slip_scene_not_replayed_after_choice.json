@@ -1,0 +1,9 @@
+{
+  "mission": "ca15_shadow_it",
+  "globals": { "kit_defend_done": true, "kit_ep": "ca15", "kit_ca15_out": true, "kit_ca15_there": true, "kit_key_caught": false, "kit_ca15_stick_choice": "handin", "kit_ca15_done": true },
+  "steps": [
+    { "note": "A3b: once the practice choice is made the scene does not play again." },
+    { "talk": "fatima", "knot": "start" },
+    { "notSaid": ["never got flagged", "rebuilding her machine", "One report would have"] }
+  ]
+}

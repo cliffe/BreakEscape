@@ -241,6 +241,10 @@
             {
               "condition": "globalVars.kit_ca06_notice_choice === 'check'",
               "value": "A printed notice about staff parking permits, with a sticker over the code. Zainab's ringing Facilities about it."
+            },
+            {
+              "condition": "globalVars.kit_ca06_out === true && globalVars.kit_key_caught !== true",
+              "value": "The notice has been taken down. A Facilities slip is stuck in its place: removed, do not scan any code from it."
             }
           ]
         }
@@ -347,7 +351,7 @@
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
-              "targetKnot": "ca06_notice"
+              "targetKnot": "ca06_visit"
             },
             {
               "_kitKey": "chg_ca06_there_sets_ca06_asked",
@@ -835,6 +839,10 @@
             {
               "condition": "globalVars.kit_ca15_stick_taken === true",
               "value": "Nothing there now."
+            },
+            {
+              "condition": "globalVars.kit_ca15_out === true && globalVars.kit_key_caught !== true",
+              "value": "A small USB memory stick on the floor. No name, no label. Fatima has just come off the phone to IT."
             }
           ],
           "spriteVariants": [
@@ -1028,7 +1036,7 @@
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "No name on it, nothing. What do you reckon I do with it?",
-              "targetKnot": "ca15_stick"
+              "targetKnot": "ca15_visit"
             },
             {
               "_kitKey": "chg_ca15_there_sets_ca15_asked",

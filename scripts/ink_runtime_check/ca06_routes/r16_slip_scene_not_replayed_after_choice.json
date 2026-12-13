@@ -1,0 +1,9 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_defend_done": true, "kit_ep": "ca06", "kit_ca06_out": true, "kit_ca06_there": true, "kit_key_caught": false, "kit_ca06_notice_choice": "check" },
+  "steps": [
+    { "note": "A3b: once the practice choice is made the scene does not play again; the recap does." },
+    { "talk": "zainab", "knot": "start" },
+    { "notSaid": ["stayed up all week", "charged twice", "One report would have"] }
+  ]
+}

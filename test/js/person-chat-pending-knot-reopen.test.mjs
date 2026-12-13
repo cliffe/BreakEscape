@@ -126,7 +126,8 @@ test('ca06 pre-bark window: closed with X, notice read, talked before the bark (
     setGlobals({});
     const npc = { id: ID, currentKnot: 'start', storyJSON: zainabJson };
     await talkThenCloseWithX(npc);
-    setGlobals({ kit_ca06_out: true });
+    // the key message caught: the slip scene (ca06_visit) is skipped, so the question comes first
+    setGlobals({ kit_ca06_out: true, kit_key_caught: true });
     const second = chat(npc);
     await second.mg.startConversation();
     assert.match(text(second.shown), QUESTION, text(second.shown));
@@ -178,7 +179,7 @@ test('engine: entered at ca06_react, X-closed at bye, reopened with nothing chan
 test('engine: owner guard: a story resting on the knot\'s own choices is not re-entered (question not replayed) (m1)', async () => {
     // Saved at the ca06_notice choices (lastEnteredKnot start, as when the bye guard diverted there
     // from start): currentKnot is now ca06_notice, but the story already rests on that knot's choices.
-    setGlobals({ kit_ca06_out: true, kit_ca06_asked: true });
+    setGlobals({ kit_ca06_out: true, kit_ca06_asked: true, kit_key_caught: true });
     const npc = { id: ID, currentKnot: 'start', storyJSON: zainabJson };
     manager.clearNPCState(ID);
     const first = chat(npc);
