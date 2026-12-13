@@ -51,7 +51,7 @@ if (doSend === '1') {
           const o = [...s.options].find((x) => !x.disabled && x.value); if (o) { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); return 'select ' + (s.dataset.part || ''); }
         }
       }
-      const b = [...c.querySelectorAll('.mail-blank')].find((x) => !x.disabled && !x.dataset.chosen);
+      const b = [...c.querySelectorAll('.mail-blank')].find((x) => !x.disabled && x.getAttribute('aria-disabled') !== 'true' && !x.dataset.chosen);
       if (b) { b.click(); return 'blank'; }
       return null;
     });
