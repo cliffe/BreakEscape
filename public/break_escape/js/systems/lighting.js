@@ -1279,7 +1279,8 @@ export class LightingSystem {
         intensity: l.intensity ?? 0.8,
       })),
     });
-    this.buildAtmosphere(state, room, cfg);
+    // Only rooms that ask for it (or had it before a variant change) build any atmosphere.
+    if (cfg.playerLantern || cfg.fog || cfg.shimmer || cfg.glow || state.atmo || state.lantern) this.buildAtmosphere(state, room, cfg);
     if (cfg.flicker && state.panels.length) {
       const faulty = state.panels[Math.floor(Math.random() * state.panels.length)];
       faulty.faulty = true;
