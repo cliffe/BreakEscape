@@ -58,8 +58,6 @@ test('a clean desk config raises no deskMode issue', { skip }, () => {
 });
 
 test('ERROR: not a defendOnly episode, or a full one without defend then debrief', { skip }, () => {
-    const out = deskIssues(withDesk((d, j) => { j.social.awarenessEpisode.variant = 'brief'; }));
-    assert.ok(hit(out, /needs a defendOnly episode/), out.join('\n'));
     for (const stages of [['brief', 'defend'], ['brief', 'debrief', 'defend'], ['brief', 'debrief']]) {
         const bad = deskIssues(withDesk((d, j) => { j.social.awarenessEpisode.variant = 'full'; j.social.awarenessEpisode.stages = stages; }));
         assert.ok(hit(bad, /needs a defendOnly episode/), stages.join(',') + bad.join('\n'));

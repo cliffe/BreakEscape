@@ -3683,11 +3683,6 @@ module ValidateSocial
     DESK_ITEM_KEYS = %w[verdict flags done].freeze
     DESK_COMPANIONS = %w[practice sortDrill concernForm privacyPanel].freeze
 
-    # `defend.deskMode` { startGlobal, items: { <messageId>: { verdict, flags, done } } } makes the defend
-    # stage a status panel: the learner's calls happen in the scenario's own conversations, which write
-    # the named globals. The runner scores and saves the round when every `done` global is true. It
-    # means nothing outside a defendOnly episode, and every name it reads must be a declared global
-    # (an undeclared name is not saved, so the round would never finish).
     # D1: a full episode runs the desk too when its stages list defend and then debrief (the desk
     # finish opens the debrief in place). Mirrors deskModeOf in episode-model.js.
     def self.desk_variant_ok?(ep)
@@ -3699,6 +3694,11 @@ module ValidateSocial
       !at.nil? && stages.index('debrief').to_i > at && stages.include?('debrief')
     end
 
+    # `defend.deskMode` { startGlobal, items: { <messageId>: { verdict, flags, done } } } makes the defend
+    # stage a status panel: the learner's calls happen in the scenario's own conversations, which write
+    # the named globals. The runner scores and saves the round when every `done` global is true. It
+    # means nothing outside a defendOnly episode or a full one with defend then debrief, and every name it reads must be a declared global
+    # (an undeclared name is not saved, so the round would never finish).
     def self.desk_mode_checks(ctx, ep, set)
       desk = ep.dig('defend', 'deskMode')
       return [] if desk.nil?
