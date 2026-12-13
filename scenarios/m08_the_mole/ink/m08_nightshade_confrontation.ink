@@ -109,7 +109,7 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
     Agent 0x47 'Nightshade': You're wondering why I didn't. Some part of me wanted to be caught by someone who'd understand. I misjudged that, I think.
     Agent 0x47 'Nightshade': You look at me like a stranger. Fair enough.
 }
-+ [(Say nothing.)]
++ [(Hold his gaze.)]
 -
 // PASS 3 (impl review M2): after his answer to "Why didn't you?", so the
 // question keeps its meaning.
