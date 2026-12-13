@@ -978,6 +978,7 @@
         "stepAwayGo": "Go to Niamh's desk",
         "stepAwaySlipHeading": "Niamh wants a word",
         "stepAwaySlip": "Niamh's caught your eye from her desk in the training room. Something's come up on the floor. Go over before you finish at the kiosk.",
+        "stepAwaySlipGo": "Go to Niamh's desk",
         "stepAwaySaving": "Saving your result. The next step opens in a moment.",
         "replayLine": "Want to see another path? A second go could turn out differently at Ross's desk, the cooler or the kiosk.",
         "worldBeatHeading": "Ross's desk",
@@ -2509,7 +2510,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca16_there",
-              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_choice === '' && !globalVars.kit_ca16_done",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca16_done",
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
@@ -2579,7 +2580,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca16_there === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_asked !== true",
+              "condition": "globalVars.kit_ca16_there === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_asked !== true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
@@ -2620,6 +2621,24 @@
               "whenInView": true,
               "askCueUntil": "kit_ca16_signin_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_there",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca16_done",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Got a minute? Something's happened with a borrowed login.",
+              "targetKnot": "ca16_visit",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca16_there === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_asked !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Got a minute? Something's happened with a borrowed login.",
+              "targetKnot": "ca16_visit",
+              "whenPerceivable": true
             }
           ]
         },

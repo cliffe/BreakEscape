@@ -64,9 +64,9 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
 === ca16_visit ===
 { not kit_key_caught && kit_ca16_signin_choice == "":
     ~ kit_ca16_signin_choice = "asked"
-    Niamh Doherty: Somebody two rows over lent their login to a leaver last week. Just for an hour, to be kind.
-    Niamh Doherty: The leaver copied a stack of client files out, all under her name. She's answering for it now.
-    Niamh Doherty: A login's yours alone. Flagging that request would've warned the rest of us.
+    Niamh Doherty: Reuben's email asking to borrow a login went round the floor. Nobody flagged it, and someone on claims said yes.
+    Niamh Doherty: He opened a client file his team can't normally see, and it's logged under her name. She's spent the afternoon explaining that to IT.
+    Niamh Doherty: Daft thing is, now mine's playing up as well, and I've a client call at four.
 }
 -> ca16_signin
 

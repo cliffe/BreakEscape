@@ -201,12 +201,12 @@ function playDefend(ep, globals = {}, opts = {}) {
 
 // ── the real shells ──────────────────────────────────────────────────────────
 const SHELLS = [
-    { dir: 'ca16_insider_risk', n: '16', heading: 'Niamh wants a word', goField: false,
+    { dir: 'ca16_insider_risk', n: '16', heading: 'Niamh wants a word', go: "Go to Niamh's desk",
       slip: "Niamh's caught your eye from her desk in the training room. Something's come up on the floor. Go over before you finish at the kiosk." },
     { dir: 'ca08_after_the_click', n: '08', heading: "A colleague's locked out", go: 'Go and talk to him',
       slip: "Darren's come over from his desk, locked out of his own screen. Go and talk to him before you finish at the kiosk." },
     { dir: 'ca19_malware_and_updates', n: '19', heading: 'The workstations are down', go: 'Check the workstations',
-      slip: 'IT are working on the two workstations on the left of the room, and Niamh\'s beside them. Go and see before you finish at the kiosk.' }
+      slip: "Niamh's workstation, on the left of the room, has been taken off the network. Go and see before you finish at the kiosk." }
 ];
 const inkRoot = join(here, '../../scenarios/_office_kit/ink');
 const { Story } = createRequire(import.meta.url)(join(here, '../../public/break_escape/assets/vendor/ink.js'));
@@ -261,8 +261,7 @@ for (const sh of SHELLS) {
         assert.equal(raw.strings.stepAwaySlipHeading, sh.heading);
         assert.equal(raw.strings.stepAwaySlip, sh.slip);
         assert.ok(raw.strings.stepAwaySaving);
-        if (sh.dir === 'ca16_insider_risk') assert.equal(raw.strings.stepAwaySlipGo, undefined, 'ca16 falls back to stepAwayGo');
-        else assert.equal(raw.strings.stepAwaySlipGo, sh.go);
+        assert.equal(raw.strings.stepAwaySlipGo, sh.go);
     });
 
     test(`${sh.dir}: a slip run shows the slip card (Go only), Go, the hold card, then the debrief`, { skip }, () => {
@@ -316,7 +315,9 @@ for (const sh of SHELLS) {
     test('ca16: the visit plays three lines once on a slip, sets "asked" first, then the practice question', { skip }, () => {
         const slip = runInk(niamhJson, { ...base, kit_key_caught: false });
         assert.equal(said(slip.text, 'Niamh Doherty').length, 4, 'three consequence lines, then the sign-in question');
-        assert.ok(slip.text.indexOf("Somebody two rows over") < slip.text.indexOf('borrow your login'));
+        assert.ok(slip.text.indexOf("Reuben's email asking to borrow a login") < slip.text.indexOf('borrow your login'));
+        assert.ok(slip.text.includes("now mine's playing up as well, and I've a client call at four."));
+        assert.ok(!slip.text.includes('Flagging that request'), 'the consequence lines do not give the answer away');
         assert.equal(slip.s.variablesState.kit_ca16_signin_choice, 'asked');
         assert.ok(slip.s.currentChoices.length >= 3);
         const again = runInk(niamhJson, { ...base, kit_key_caught: false, kit_ca16_signin_choice: 'asked' });
@@ -345,14 +346,32 @@ for (const sh of SHELLS) {
         assert.ok(!text.includes('borrow your login'), 'no practice question after silent');
         assert.equal(s.variablesState.kit_ca16_signin_choice, 'silent');
     });
-    test('ca16: the out-key cue bark is clean-run only; the slip run hears the request bark first', { skip }, () => {
+    const evalC = (c, globalVars) => new Function('value', 'globalVars', 'data', `return ${c}`)(true, globalVars, {});
+    test('ca16: the out-key cue bark is clean-run only; a slip run hears only the slip request bark', { skip }, () => {
         for (const dir of ['ca16_insider_risk', 'ca16_insider_risk_defend']) {
             const r = dir === 'ca16_insider_risk' ? { scenario } : renderScenario(dir);
             const n = npcsOf(r.scenario).find((x) => x.id === 'kit_niamh_doherty');
             const cue = n.eventMappings.find((m) => m.bark === "Hang on, my screen's thrown me out.");
             assert.ok(cue && /kit_quiet === true && globalVars.kit_key_caught === true/.test(cue.condition), dir);
             const req = n.eventMappings.find((m) => m.targetKnot === 'ca16_visit' && m.eventPattern.endsWith('kit_ca16_there'));
-            assert.ok(req && !/kit_key_caught/.test(req.condition), 'the request bark plays on both routes');
+            assert.ok(req && /kit_key_caught === true/.test(req.condition), 'the clean request bark is gated to a clean run');
+            const reqs = n.eventMappings.filter((m) => m.targetKnot === 'ca16_visit' && /kit_ca16_there/.test(m.eventPattern + m.condition));
+            const clean = reqs.filter((m) => m.bark === 'It won\'t take my password at all. Could I borrow your login for an hour?');
+            const slipB = reqs.filter((m) => m.bark === "Got a minute? Something's happened with a borrowed login.");
+            assert.equal(clean.length, 2, 'there+2 s and the game_loaded re-arm');
+            assert.equal(slipB.length, 2, 'slip twin and its game_loaded re-arm');
+            for (const m of clean) assert.ok(/kit_key_caught === true/.test(m.condition) && !/kit_key_caught !== true/.test(m.condition), m.eventPattern);
+            for (const m of slipB) {
+                assert.ok(/kit_key_caught !== true/.test(m.condition) && !/kit_key_caught === true/.test(m.condition), m.eventPattern);
+                assert.equal(m.delayMs, 2000); assert.equal(m.whenPerceivable, true);
+            }
+            const ms = n.eventMappings;
+            const lastTwo = ms.slice(-2);
+            assert.deepEqual(lastTwo.map((m) => m.bark), [slipB[0].bark, slipB[1].bark], 'slip twins are appended last');
+            assert.equal(evalC(clean[0].condition, { kit_ca16_out: true, kit_ca16_signin_choice: '', kit_key_caught: true }), true);
+            assert.equal(evalC(clean[0].condition, { kit_ca16_out: true, kit_ca16_signin_choice: '', kit_key_caught: false }), false);
+            assert.equal(evalC(slipB[0].condition, { kit_ca16_out: true, kit_ca16_signin_choice: '', kit_key_caught: false }), true);
+            assert.equal(evalC(slipB[0].condition, { kit_ca16_out: true, kit_ca16_signin_choice: '', kit_key_caught: true }), false);
         }
     });
     test('ca16: a click first cannot skip the scene (start routes to the visit only while the choice is empty)', { skip }, () => {
@@ -371,7 +390,7 @@ for (const sh of SHELLS) {
     const evalCond = (c, globalVars, value = true) => new Function('value', 'globalVars', 'data', `return ${c}`)(value, globalVars, {});
     test('ca08: on a slip Darren plays the else line, and no practice choice follows', { skip }, () => {
         const slip = runInk(darrenJson, { kit_ep: 'ca08', kit_defend_done: true, kit_key_caught: false });
-        assert.ok(slip.text.includes('My account had someone else in it after a click. The first odd sign is the one to report'));
+        assert.ok(slip.text.includes("A message from Ayaan's account had a sign-in link, so I used it. Now someone else is in my account and I can't get back in."));
         const clean = runInk(darrenJson, { kit_ep: 'ca08', kit_defend_done: true, kit_key_caught: true });
         assert.ok(clean.text.includes('flagged it fast'));
     });
@@ -394,13 +413,19 @@ for (const sh of SHELLS) {
         const g = { kit_ca08_there: true, kit_ca08_out: true, kit_key_caught: false, kit_ca08_done: false };
         assert.equal(evalCond(last.condition, g), true);
         assert.equal(evalCond(last.condition, { ...g, kit_key_caught: true }), false);
-        assert.equal(evalCond(last.condition, { ...g, kit_ca08_there: false }), false, 'a click before he arrives does not end the scene');
+        assert.ok(!/kit_ca08_there/.test(last.condition), 'the close-done mapping has no there check');
+        assert.equal(evalCond(last.condition, { ...g, kit_ca08_there: false }), true, 'a slip-run close ends the scene even before he has arrived');
+        assert.equal(evalCond(last.condition, { ...g, kit_ca08_done: true }), false);
+        assert.equal(evalCond(ts.condition, { kit_key_caught: false, kit_ca08_done: false }), true, 'the 90 s backstop still holds');
+        assert.equal(ts.delayMs, 90000);
         // Practice-cue bark on arrival is caught-only; the slip run gets a silent twin that still sets there (appended last).
         const arrive = ms.filter((m) => m.eventPattern === 'npc_arrived:kit_darren_price' && m.setGlobal?.kit_ca08_there === true);
         assert.equal(arrive.length, 2);
         const [cueM, silentM] = arrive;
         assert.ok(cueM.bark && /kit_key_caught === true/.test(cueM.condition), 'cue bark only on a clean run');
-        assert.ok(!silentM.bark && /kit_key_caught !== true/.test(silentM.condition), 'slip run: no cue bark, still sets there');
+        assert.equal(silentM.bark, "I can't get back into my account. Someone's changed my password.", 'slip run: the arrival bark, still sets there');
+        assert.ok(/kit_key_caught !== true/.test(silentM.condition));
+        assert.ok(!/kit_key_caught/.test(cueM.bark || '') && cueM.bark !== silentM.bark);
         assert.equal(ms[ms.length - 1], silentM, 'appended last, so no earlier index moves');
         const resume = ms.find((m) => m.eventPattern === 'global_variable_changed:kit_ca08_there' && m.needs === 'resume');
         assert.ok(resume && /kit_key_caught === true/.test(resume.condition), 'on a slip Darren stays put until done');

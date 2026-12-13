@@ -1032,7 +1032,7 @@
             },
             {
               "eventPattern": "conversation_closed:kit_darren_price",
-              "condition": "globalVars.kit_ca08_there === true && globalVars.kit_ca08_out === true && globalVars.kit_key_caught !== true && !globalVars.kit_ca08_done",
+              "condition": "globalVars.kit_ca08_out === true && globalVars.kit_key_caught !== true && !globalVars.kit_ca08_done",
               "onceOnly": true,
               "delayMs": 3000,
               "setGlobal": {
@@ -1043,6 +1043,7 @@
               "eventPattern": "npc_arrived:kit_darren_price",
               "condition": "data.owner !== 'needs' && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught !== true",
               "onceOnly": true,
+              "bark": "I can't get back into my account. Someone's changed my password.",
               "setGlobal": {
                 "kit_ca08_there": true
               }

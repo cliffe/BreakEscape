@@ -23,8 +23,8 @@
    {"k": "npc_arrived_darren_price_sets_ca08_there", "h": "838e10b2"},
    {"k": "chg_ca08_there", "h": "a185e957"},
    {"k": "chg_ca08_done", "h": "507e0424"},
-   {"k": "conversation_closed_darren_price_slip_done", "h": "9c8b0859"},
-   {"k": "npc_arrived_darren_price_slip_sets_ca08_there", "h": "3caa5f16"}
+   {"k": "conversation_closed_darren_price_slip_done", "h": "355720da"},
+   {"k": "npc_arrived_darren_price_slip_sets_ca08_there", "h": "6df212e3"}
   ],
   "npc:kit_niamh_doherty": [
    {"k": "chg_ca08_out", "h": "92954cda"},

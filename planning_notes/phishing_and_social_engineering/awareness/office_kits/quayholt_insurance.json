@@ -480,7 +480,7 @@
             {
               "_kitKey": "conversation_closed_darren_price_slip_done",
               "eventPattern": "conversation_closed:kit_darren_price",
-              "condition": "globalVars.kit_ca08_there === true && globalVars.kit_ca08_out === true && globalVars.kit_key_caught !== true && !globalVars.kit_ca08_done",
+              "condition": "globalVars.kit_ca08_out === true && globalVars.kit_key_caught !== true && !globalVars.kit_ca08_done",
               "onceOnly": true,
               "delayMs": 3000,
               "setGlobal": {
@@ -492,6 +492,7 @@
               "eventPattern": "npc_arrived:kit_darren_price",
               "condition": "data.owner !== 'needs' && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught !== true",
               "onceOnly": true,
+              "bark": "I can't get back into my account. Someone's changed my password.",
               "setGlobal": {
                 "kit_ca08_there": true
               }
@@ -862,6 +863,7 @@
       }
     },
     "ca16_borrowed_login": {
+      "lateKeys": ["chg_ca16_there_knot_ca16_signin_slip"],
       "heldAskAware": true,
       "globals": {
         "kit_ca16_signin_failed": false,
@@ -1078,10 +1080,19 @@
             {
               "_kitKey": "chg_ca16_there_knot_ca16_signin",
               "eventPattern": "global_variable_changed:kit_ca16_there",
-              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_ca16_signin_choice === ''",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
+              "targetKnot": "ca16_visit"
+            },
+            {
+              "_kitKey": "chg_ca16_there_knot_ca16_signin_slip",
+              "eventPattern": "global_variable_changed:kit_ca16_there",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Got a minute? Something's happened with a borrowed login.",
               "targetKnot": "ca16_visit"
             },
             {
@@ -1735,6 +1746,7 @@
       }
     },
     "ca16_defend_signin": {
+      "lateKeys": ["chg_ca16_there_knot_ca16_signin_slip"],
       "heldAskAware": true,
       "_note": "ca16 defend twin: Niamh's in-room login ask after the sort (a copy of ca16_borrowed_login with the ca16_defend_react Darren mapping FIRST so the twin's existing Darren mapping stays index 0). The chain starts on episode_step_away (stepAway: true on the twin row).",
       "globals": {
@@ -1959,10 +1971,19 @@
             {
               "_kitKey": "chg_ca16_there_knot_ca16_signin",
               "eventPattern": "global_variable_changed:kit_ca16_there",
-              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_ca16_signin_choice === ''",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
+              "targetKnot": "ca16_visit"
+            },
+            {
+              "_kitKey": "chg_ca16_there_knot_ca16_signin_slip",
+              "eventPattern": "global_variable_changed:kit_ca16_there",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Got a minute? Something's happened with a borrowed login.",
               "targetKnot": "ca16_visit"
             },
             {
