@@ -1670,7 +1670,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             child = this.launchChild(spec.sceneType, socialOverlayParams({
                 ...spec.params,
                 onComplete: (success, result) => {
-                    if (isNormal(success, result)) this._completeWhileAway('build');
+                    // Closing the builder without attaching a page leaves Build open: an unscored page
+                    // is not built, so Write would get no link. Reopening resumes the builder.
+                    if (isNormal(success, result) && this._pageBuilt(result)) this._completeWhileAway('build');
                 }
             }));
         } else if (spec.kind === 'mfa') {
@@ -1981,6 +1983,15 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             try { this.deps.write(name, value, { openChat: false }); } catch (e) { console.error('[episode] could not write a record global:', e); }
         }
         win().stateSync?.sync?.();
+    }
+
+    /** True when the episode's landing page is attached: the builder said so, or its stored record is built. */
+    _pageBuilt(result) {
+        if (result?.saved === true) return true;
+        const pageId = this.episode?.attack?.landingPageId;
+        if (typeof pageId !== 'string') return false;
+        const rec = this.globals?.se_landing_pages?.[pageId];
+        return !!rec && typeof rec === 'object' && rec.built === true;
     }
 
     /** A child's onComplete runs after this overlay has closed: save from the stored state. */

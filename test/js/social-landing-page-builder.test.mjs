@@ -265,6 +265,14 @@ test('reload after a stale change restores the changed choices but no panel', ()
     assert.equal(b.scored, null, 'an unscored change does not restore a panel');
 });
 
+test('the empty pretext line points to research when the page sets pretextEmpty; {firstName} is filled in', () => {
+    setGlobals();
+    social.landingPages[0].strings = { pretextEmpty: 'Pin what {firstName} was told on the company site to see this.' };
+    const s = open();
+    assert.equal(s.container.querySelector('.lpb-pretext-empty').textContent,
+        'Pin what Sofia was told on the company site to see this.');
+});
+
 test('the pretext card lists a held fact, else offers the Case file nested launch', () => {
     // nothing held → the empty line and the Case file button
     setGlobals();

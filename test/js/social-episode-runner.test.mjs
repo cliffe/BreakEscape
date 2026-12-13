@@ -1024,6 +1024,14 @@ test('E5: build opens the page builder with the page id and target, between osin
     assert.equal(cur().params.landingPageId, 'sso_login');
     assert.equal(cur().params.targetId, 'sso_staff');
     assert.equal(cur().params.disableClose, true);
+    // An unattached close (the page was never built) keeps Build open; the launch button resumes it.
+    closeChild();
+    assert.equal(scene(), 'episode-runner');
+    assert.equal(epState().stage, 'build', 'closing the builder without attaching leaves Build open');
+    click('.epr-launch');
+    assert.equal(scene(), 'landing-page-builder', 'reopening resumes the builder');
+    // The page attached (its record is built): the next normal close completes Build.
+    window.gameState.globalVariables.se_landing_pages = { sso_login: { pageId: 'sso_login', built: true, choices: {} } };
     closeChild();
     assert.equal(scene(), 'episode-runner');
     assert.equal(epState().stage, 'write');
