@@ -179,7 +179,8 @@
         "lodge_hargreaves_tote",
         "lodge_library_drawer",
         "wrona_tablet_case",
-        "lodge_relay_cabinet"
+        "lodge_relay_cabinet",
+        "lectern_laptop"
       ],
       "observations": "A slim set of picks, tucked into your cuff."
     },
@@ -1477,6 +1478,7 @@
             "y": 3.96
           },
           "observations": "The AV laptop on Menon's desk.",
+          "routeFacts": ["lodge_menon_o"],
           "sprite": "laptop1",
           "locked": true,
           "lockType": "password",
@@ -1555,6 +1557,7 @@
             "y": 4.1
           },
           "observations": "A laptop bag under the AV desk.",
+          "routeFacts": ["lodge_menon_b"],
           "sprite": "bag3",
           "locked": true,
           "lockType": "key",
@@ -2611,27 +2614,25 @@
       ],
       "objects": [
         {
-          "type": "pc",
+          "type": "suitcase",
           "id": "lectern_laptop",
-          "name": "Lectern laptop",
-          "sprite": "laptop1",
+          "name": "Lectern cupboard",
+          "sprite": "bag5",
           "takeable": false,
           "position": {
             "x": 3.4,
             "y": 2.3
           },
-          "observations": "The laptop on the lectern, signed out. It is Prof. Quayle's.",
+          "observations": "A small cupboard under the lectern, with a brass lock. A laptop is shut in it, still awake.",
           "routeFacts": [
             "lodge_quayle_w",
             "lodge_quayle_m"
           ],
           "locked": true,
-          "lockType": "login",
-          "access": {
-            "people": [
-              "ded_l_quayle"
-            ]
-          },
+          "lockType": "key",
+          "requires": "lectern_laptop_lock",
+          "keyPins": [40, 55, 30, 45],
+          "difficulty": "easy",
           "contents": [
             {
               "type": "notes",
@@ -5730,7 +5731,7 @@ CREDITS
               "id": "hquayle"
             },
             {
-              "kind": "signed_in",
+              "kind": "unlocked",
               "id": "lectern_laptop"
             }
           ],
