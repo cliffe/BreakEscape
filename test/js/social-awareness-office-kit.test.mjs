@@ -366,7 +366,13 @@ const CAUGHT_CLAUSE = ' && globalVars.kit_key_caught === true';
 const isSlipMap = (m) => SLIP_ONLY.test(String(m.condition || ''));
 // ca14 and ca18 (A3d) keep their slip mappings in view: their chain rules below assert the slip gates themselves
 const isSlipEp = (list) => (list || []).some((m) => /kit_ca1[48]_/.test(`${m.condition || ''} ${m.eventPattern || ''}`));
-const practiceMaps = (list) => isSlipEp(list) ? (list || []) : (list || []).filter((m) => !isSlipMap(m)).map((m) => (String(m.condition || '').endsWith(CAUGHT_CLAUSE) ? { ...m, condition: m.condition.slice(0, -CAUGHT_CLAUSE.length) } : m));
+// the X-close replay guard (` && globalVars.<prefix>_talked !== true`) is appended after the caught clause: look past it, keep it
+const TALKED_TAIL = / && globalVars\.\w+_talked !== true$/;
+const stripCaught = (m) => {
+  const c = String(m.condition || ''), tail = (c.match(TALKED_TAIL) || [''])[0], head = c.slice(0, c.length - tail.length);
+  return head.endsWith(CAUGHT_CLAUSE) ? { ...m, condition: head.slice(0, -CAUGHT_CLAUSE.length) + tail } : m;
+};
+const practiceMaps = (list) => isSlipEp(list) ? (list || []) : (list || []).filter((m) => !isSlipMap(m)).map((m) => stripCaught(m));
 const allKitMappings = (sc) => {
   const tr = sc.rooms.training_room;
   const host = (hostOf(sc).eventMappings || []).filter(isKitMapping).map((m) => ({ m, who: 'host', host: true }));
@@ -1996,7 +2002,7 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     const r4Extra = ep === 'ca07' ? ' && globalVars.kit_ca07_vm_trusted !== true && globalVars.kit_ca07_call_choice === \'\'' : '';
     // ca14 and ca18 (A3d): the plain first line and the plain ask are for a clean run only; a slip run gets the Lorna visit knot
     const slipGate = (ep === 'ca14' || ep === 'ca18') ? ' && globalVars.kit_key_caught === true' : '';
-    assert.deepEqual([r4.condition, r4.delayMs, r4.targetKnot], [`${c.v} && ${c.Q}${r4Extra}${slipGate}`, 1500, undefined], `${name}: row 4 first line, quiet only (a race is impossible 1.5 s after out)`);
+    assert.deepEqual([r4.condition.replace(TALKED_TAIL, ''), r4.delayMs, r4.targetKnot], [`${c.v} && ${c.Q}${r4Extra}${slipGate}`, 1500, undefined], `${name}: row 4 first line, quiet only (a race is impossible 1.5 s after out)`);
     const r5 = cm.find((m) => m.eventPattern === there && m.bark && m.targetKnot === (w.visitKnot || w.visit || w.knot));
     const r6 = cm.find((m) => m.eventPattern === there && m.setGlobal && m.setGlobal[`kit_${ep}_asked`] === true);
     only(r5, 'row 5'); only(r6, 'row 6');
