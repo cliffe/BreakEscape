@@ -68,7 +68,12 @@ for (const [name, w] of Object.entries(SHELLS)) {
         const obj = Object.values(scenario.rooms).flatMap((r) => r.objects || []).find((o) => o.id === w.obj);
         assert.ok(!JSON.stringify(obj.observationVariants || []).includes('kit_key_caught'), 'the practice answer is not given away');
         const npc = npcsOf(scenario).find((n) => n.id === w.npc);
-        const last = npc.eventMappings[npc.eventMappings.length - 1];
+        const maps = npc.eventMappings;
+        const last = maps.find((m) => m.bark === w.phone);
+        assert.ok(last, 'the phone bark is there');
+        // appended last: it and the slip bark's reload copy are the only mappings after the practice chain
+        assert.ok(maps.slice(maps.indexOf(last)).every((m) => /kit_key_caught !== true/.test(m.condition)), 'only slip mappings follow the phone bark');
+        assert.ok(maps.indexOf(last) >= maps.length - 3, 'at the tail, so no landed index moves');
         assert.equal(last.bark, w.phone);
         assert.equal(last.eventPattern, `global_variable_changed:${w.out}`);
         assert.ok(last.condition.includes('kit_key_caught !== true'));
