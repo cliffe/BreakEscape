@@ -634,7 +634,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
             card.appendChild(ul);
         } else {
             card.appendChild(h('p', { class: 'lpb-pretext-empty',
-                text: 'You haven’t found out what ' + this._firstName() + ' would expect to see yet.' }));
+                text: pageString(this.pageDef, 'pretextEmpty').replace(/\{firstName\}/g, this._firstName()) }));
             if (this.social.intelBoard) {
                 const caseLabel = this.social.intelBoard.labels?.caseButton || 'Case file';
                 const caseBtn = h('button', { type: 'button', class: 'lpb-case minigame-button',

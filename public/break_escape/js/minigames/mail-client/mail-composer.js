@@ -1205,7 +1205,7 @@ export class MailComposer {
         if (!this.contacts.length) {
             // A scenario may say what to note: mailClient.emptyToText (optional plain text).
             const custom = typeof this.opts.emptyToText === 'string' ? this.opts.emptyToText.trim() : '';
-            const opt = el('option', null, custom || 'Nobody to write to yet — find who to send it to first.');
+            const opt = el('option', null, custom || 'Nobody to write to yet: find who to send it to first.');
             opt.value = '';
             select.append(opt);
             select.disabled = true;
