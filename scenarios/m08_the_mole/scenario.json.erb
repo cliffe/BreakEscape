@@ -1611,7 +1611,8 @@ CREDITS
           "lockType": "pin",
           "requires": "<%= safe_pin %>",
           "difficulty": "medium",
-          "observations": "A biometric safe under the desk with a keypad fallback. The keypad is the way in tonight: biometrics are logged, and the Director would rather this particular errand were not. The keypad's label reads SVC NO.",
+          "observations": "A biometric safe under the desk with a keypad fallback. The keypad is the way in tonight: biometrics are logged, and the Director would rather this particular errand were not.",
+          "lockedHint": "The keypad's label reads SVC NO.",
           <%# PASS 4 (fix 20): keeps its graph role. Without puzzle_graph_unlocks
               here the validator doesn't read the code card inside, and the suite
               door shows as unmapped; the printer's duplicate node was removed. %>
