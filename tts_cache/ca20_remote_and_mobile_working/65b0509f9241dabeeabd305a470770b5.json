@@ -1,0 +1,13 @@
+{
+  "key": "65b0509f9241dabeeabd305a470770b5",
+  "npc": "kit_chidi_okeke",
+  "text": "And there's another CV just landed on my screen for the driver job.",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T20:00:47Z"
+}

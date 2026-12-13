@@ -1,0 +1,14 @@
+{
+  "key": "2e797626027b4d3bdcf4dc2878eda3cb",
+  "npc": "kit_fatima_begum",
+  "text": "Nobody flagged that stick posted in for you, so Reception passed it to the client files team, and one of the lads there plugged it in like the note asked.",
+  "delivery": "friendly, serious",
+  "voice": "Vindemiatrix",
+  "style": "Tarrowby's recruitment lead and owner of the recruitment inbox, in her 30s, friendly and organised. Speak with a consistent Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca09_passwords_defend",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:46:58Z"
+}

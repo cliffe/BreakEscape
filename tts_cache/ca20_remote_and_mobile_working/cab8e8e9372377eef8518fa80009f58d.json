@@ -1,0 +1,13 @@
+{
+  "key": "cab8e8e9372377eef8518fa80009f58d",
+  "npc": "kit_fatima_begum",
+  "text": "IT are rebuilding his machine and chasing which client files on the share it reached.",
+  "voice": "Vindemiatrix",
+  "style": "Tarrowby's recruitment lead and owner of the recruitment inbox, in her 30s, friendly and organised. Speak with a consistent Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T20:00:20Z"
+}

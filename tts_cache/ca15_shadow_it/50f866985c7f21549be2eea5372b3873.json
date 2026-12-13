@@ -1,0 +1,14 @@
+{
+  "key": "50f866985c7f21549be2eea5372b3873",
+  "npc": "kit_chidi_okeke",
+  "text": "IT rang round just now. That sign-in message was a fake, and someone's used your account this morning to get into the shared fleet login.",
+  "delivery": "easy-going, serious",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca15_shadow_it",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:52:30Z"
+}

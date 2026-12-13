@@ -1,0 +1,14 @@
+{
+  "key": "3e935a8604b807c15bb814c3901789ec",
+  "npc": "kit_chidi_okeke",
+  "text": "That was IT on the phone. That protected CV from the recruitment inbox was opened, and it's let someone onto Fatima's machine.",
+  "delivery": "easy-going, serious",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca17_acceptable_use_defend",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:56:32Z"
+}

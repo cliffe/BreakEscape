@@ -1,0 +1,13 @@
+{
+  "key": "c8901d5a3dfba330128a2e74b87a4f2f",
+  "npc": "kit_darren_price",
+  "text": "A colleague signed in on one of those copied sign-in pages earlier this week.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk_defend",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:55:11Z"
+}
