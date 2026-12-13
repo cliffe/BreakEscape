@@ -4,7 +4,7 @@
 // Masks in the take: the Wallet and Support (onion) lines are removed from the <pre> text once the panel is up (before the first frame check).
 // The panel never prints the group name (groupName is data only); the organisation line says "Northgate General Hospital NHS Trust" (kept).
 // Marks: panel-open, mask-applied (what was removed), rects (panel, pre, amount-line, timer), frame:t+N, timer-values, end.
-// Hold 4 s after the mask. The countdown ticks (TIME REMAINING hh:mm:ss) so the edit can use any 2 s inside the hold.
+// Hold 6.5 s after the mask. The countdown ticks (TIME REMAINING hh:mm:ss) so the edit can use any 2 s inside the hold.
 import { sleep, prepare, sprite, interact, rectOf, frame } from './_sis01.mjs';
 
 export const MASK = () => {
@@ -35,7 +35,7 @@ export default async (page, bridge, mark) => {
   const rects = { panel: await rectOf(page, '.ransomware-display-game-container'), pre: await rectOf(page, '.ransomware-display-body'), title: await rectOf(page, '.ransomware-display-title'), timer: await rectOf(page, '.ransomware-display-timer-row'), amount: await page.evaluate(AMOUNT_RECT) };
   mark('rects', rects); mark('amount-rect', rects.amount);
   const t0 = Date.now(); const vals = [];
-  for (const t of [1, 2, 3, 3.9]) { await sleep(Math.max(0, t * 1000 - (Date.now() - t0))); frame(mark, 't+' + t); vals.push(await page.evaluate(() => (document.getElementById('ransomware-timer-value') || {}).textContent)); }
+  for (const t of [1, 2, 3, 4, 5, 6.4]) { await sleep(Math.max(0, t * 1000 - (Date.now() - t0))); frame(mark, 't+' + t); vals.push(await page.evaluate(() => (document.getElementById('ransomware-timer-value') || {}).textContent)); }
   mark('timer-values', vals);
   mark('text-check', await page.evaluate(() => { const t = document.body.innerText; return { wallet: /wallet|bc1q/i.test(t), onion: /onion/i.test(t), darkvault: /darkvault/i.test(t), safetynet: /safetynet|cyber aware|break escape/i.test(t) }; }));
   mark('end');

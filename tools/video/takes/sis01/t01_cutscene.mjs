@@ -1,5 +1,5 @@
 // t01_cutscene: the opening cutscene on a FRESH game (arrival_briefing, timedConversation on game_loaded; skipped when briefing_played is set).
-// Feeds: hook (Sarah line 5, 024fc8), ahmed (line 7, 7ddd76), end_wide / end_close (line 9, 498a90; the 3x close-up is an integer crop of this take in the edit).
+// Feeds: hook (Sarah line 5, 024fc8), ahmed (line 7, 7ddd76), (the end line is no longer line 9: 498a90 left the game; the end shot is take t01h_sarah_hub).
 // Entry state: a fresh game, no flags:  tools/video/takes/run-take.sh sis01 t01_cutscene "" "--hide-hud --zoom-step 1"
 // The nine lines in order (dry run, 23 Nov): Narrator x3 (exterior background), then Background[room] and Sarah x6:
 //   4 "You're the incident response team?..."  5 "That screen behind me's been showing a ransom note..." (HOOK)  6 "So we're on paper..."
@@ -14,7 +14,6 @@ import { CHAT_CSS } from './_sis01.mjs';
 const TARGETS = [
   { name: 'hook', re: /ransom note since half ten/i, frames: [0.8, 2.7, 4.5, 6.5] },
   { name: 'ahmed', re: /Mr Ahmed in Bed 4 is two days/i, frames: [1.0, 3.0, 5.0, 7.0] },
-  { name: 'end', re: /Whatever you decide up there lands down here/i, frames: [0.6, 1.8, 3.2, 4.0] },
 ];
 
 export default async (page, bridge, mark) => {
@@ -56,8 +55,8 @@ export default async (page, bridge, mark) => {
         return null;
       })();
       mark(tgt.name + '_end', { durMs: end && end.durMs, toastVisibleAt: toastWatch.slice(0, 5) });
-      await sleep(tgt.name === 'end' ? 1600 : 900);
-      if (tgt.name === 'end') { mark('toast-check', { visibleSamples: toastWatch.length }); break; }
+      await sleep(tgt.name === 'ahmed' ? 1600 : 900);
+      if (tgt.name === 'ahmed') { mark('toast-check', { visibleSamples: toastWatch.length }); break; }
       if (d.canContinue) await bridge.minigame.continue_().catch(() => {});
     } else if (d.canContinue) { await sleep(450); await bridge.minigame.continue_().catch(() => {}); }
     await sleep(100);

@@ -6,6 +6,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } fro
 import { fileURLToPath } from 'node:url';
 import { takesDirFor } from './mission.mjs';
 import { loadEdit } from './load-edit.mjs';
+import { ccTagProblems } from '../src/ccTags.js';
 import { buildTimeline, framingAt, visibleRect, ASPECTS, JOIN_FRAMES, CA_ONLY_JOINS, CA_BANNED_JOINS, isCardLike, sourceRef, freezeSec, closeFrames, closeStages } from '../src/timeline.js';
 import { closeLayoutC, minClearance, captionLinesDuring, LAYOUT_C } from '../src/closeLayout.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -38,6 +39,16 @@ else if (!music.track) E('music', 'track missing');
 else if (!fs.existsSync(path.join(repo, 'public/break_escape/assets/music', music.track))) E('music', `track file not found: ${music.track}`);
 if (!music.none && (music.start == null || music.length == null)) E('music', 'start/length missing');
 const total = tl.totalFrames / fps;
+if (music.then != null) { // second music track (mix-audio): {track, start, at, xfade?}
+  const t = music.then;
+  if (music.none) E('music', 'music.then with music.none');
+  if (!t.track) E('music', 'music.then.track missing');
+  else if (!fs.existsSync(path.join(repo, 'public/break_escape/assets/music', t.track))) E('music', `music.then track file not found: ${t.track}`);
+  if (typeof t.start !== 'number' || t.start < 0) E('music', 'music.then.start must be a number of seconds >= 0 (the position in the second track that plays at `at`)');
+  const xfd = t.xfade ?? 0.25;
+  if (typeof xfd !== 'number' || !(xfd > 0 && xfd <= 2)) E('music', 'music.then.xfade must be a number of seconds, 0 < xfade <= 2');
+  if (typeof t.at !== 'number' || !(t.at > xfd / 2 && t.at < total)) E('music', `music.then.at must lie inside the edit (${(xfd / 2).toFixed(2)} to ${total.toFixed(2)} s)`);
+}
 if (music.length != null && Math.abs(total - music.length) > 1 / fps + 1e-6) E('music', `shots total ${total.toFixed(3)} s but music window is ${music.length} s`);
 if (!music.none && music.start != null && music.start + music.length > 0) {
   const an = music.analysis && path.join(repo, 'tools/video/edits/music', music.analysis);
@@ -323,6 +334,18 @@ tl.shots.forEach((s, i) => {
     }
     if (s.placeholder === true) { placeholders.push(`${id}${src?.type === 'clip' ? ` (clip ${src.file} ${src.in}-${src.out})` : src?.file ? ` (take ${src.file})` : ' (no footage yet)'}${s.placeholder_note ? ': ' + s.placeholder_note : ''}`); if (final) E(id, 'placeholder shot (--final)'); }
     if (!s.audio || typeof s.audio.gain_db !== 'number') E(id, 'audio.gain_db missing');
+    // audio.source {file, in}: the sound comes from another take than the picture (mix-audio), seeking to `in` at the shot's start
+    if (s.audio?.source != null) {
+      const as = s.audio.source;
+      if (!as.file || typeof as.file !== 'string') E(id, 'audio.source.file missing');
+      else if (!takeFiles.has(as.file)) ((final || s.placeholder === false) ? E : W)(id, `audio.source take not found${s.placeholder === false ? '' : ' yet'} (${as.file})`);
+      if (typeof as.in !== 'number' || as.in < 0) E(id, 'audio.source.in must be a number of seconds >= 0');
+    }
+    // cc_tags [{kind: plate|place|label, text, sub?, from?, to?, accent?}]: name plates, place tags and montage labels (Critical Cases; no Break Escape or Hacktivity Labs branding)
+    if (s.cc_tags != null) {
+      if (!cc) E(id, 'cc_tags is for Critical Cases edits (set "theme": "cc")');
+      for (const m of ccTagProblems(s.cc_tags, s.duration)) E(id, m);
+    }
     if (s.seat != null) {
       const st = typeof s.seat === 'string' ? s.seat : s.seat?.seat;
       if (!ca) E(id, 'seat is for Cyber Aware edits only (set "theme": "ca")');
