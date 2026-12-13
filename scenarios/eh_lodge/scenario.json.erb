@@ -127,7 +127,7 @@
   fedcond = lambda { |cond| (c = fedgate.call(cond)) ? %Q(, "condition": "#{c}") : '' }
 %>
 {
-  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.\n\nThe key on your board: a member belongs to the circle with two marks of: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four marks is enough. One mark proves nothing, and three clean cells clear them.\n\nStakes: Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in even faster. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Vouch for one of the circle, or do one of them a favour, and they will be stronger below. Get every call wrong and you may not stop Dagon. Watch the tide.",
+  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.\n\nThe key on your board: a member belongs to the circle with two marks of: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four marks is enough. One mark proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.",
   "ttsNarrateUnvoicedStories": true,
   "narrator": {
     "id": "narrator",
@@ -728,7 +728,7 @@
             "y": 6.66
           },
           "observations": "The lodge's guest terminal, signed out. Members' mail can be read here once you have a way in. It may show how they post online, or what they have with them.",
-          "routeFacts": ["lodge_menon_o", "lodge_oduya_b", "lodge_forum_host", "lodge_oduya_trade"],
+          "routeFacts": ["lodge_forum_host", "lodge_oduya_trade"],
           "routeKeepsText": true,
           "minigameData": {
             "accountIds": [
@@ -750,7 +750,7 @@
           },
           "sprite": "pc4",
           "observations": "A PC that signs in to the Society's members' portal. A member's own name and password open their profile. A profile there shows how that member appears online.",
-          "routeFacts": ["lodge_quayle_o", "lodge_menon_o", "lodge_oduya_o", "lodge_wrona_o", "lodge_hargreaves_o"],
+          "routeFacts": ["lodge_quayle_o", "lodge_wrona_o"],
           "locked": true,
           "lockType": "login",
           "access": {
@@ -813,7 +813,7 @@
             "x": 7.1,
             "y": 0.8
           },
-          "observations": "The lodge notice board. The photos pinned here may show what members have with them.",
+          "observations": "The lodge notice board.",
           "triggerOnInteract": [
             {"type": "set_global", "key": "lodge_alarm_firm_seen", "value": true},
             {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line."}
@@ -1379,7 +1379,6 @@
             "y": 3.96
           },
           "observations": "The AV laptop on Menon's desk. Its recordings or logs may show where people were, or what they have with them.",
-          "routeFacts": ["lodge_menon_w", "lodge_menon_b"],
           "sprite": "laptop1",
           "locked": true,
           "lockType": "password",
@@ -1399,7 +1398,7 @@
               "name": "Recording",
               "takeable": true,
               "readable": true,
-              "text": "A screen recording of the hall: the AV desk, the clock in the corner at 21:13, and Ravi sat at it."
+              "text": "A screen recording of the hall from the AV desk: the lecture, the clock in the corner, a lot of empty chairs."
             }
           ]
         },
@@ -1450,8 +1449,6 @@
             "y": 4.1
           },
           "observations": "A laptop bag under the AV desk. What he keeps in it may show what he has with him, or what another member has.",
-          "routeFacts": ["lodge_quayle_m", "lodge_menon_b"],
-          "routeKeepsText": true,
           "sprite": "bag3",
           "locked": true,
           "lockType": "key",
@@ -1951,7 +1948,7 @@
             "y": 6.19
           },
           "observations": "A briefcase on a bar stool. What she keeps in it may show what she has with her, or how another member appears online.",
-          "routeFacts": ["lodge_oduya_b", "lodge_hargreaves_o"],
+          "routeFacts": ["lodge_oduya_b"],
           "sprite": "briefcase3",
           "locked": true,
           "lockType": "key",
@@ -1983,10 +1980,10 @@
             {
               "type": "notes",
               "id": "lodge_item_13",
-              "name": "Brittle sheet",
+              "name": "Folder",
               "takeable": true,
               "readable": true,
-              "text": "A single brittle leaf of handwriting, much stained: a leaf of the Codex, with a dealer's pencil number in the corner."
+              "text": "A card folder tied with ribbon, a dealer's pencil number in the corner."
             },
             {
               "type": "notes",
@@ -2008,7 +2005,7 @@
             "y": 6.63
           },
           "observations": "A phone on charge on the shelf beside her stool. Its photos and messages may show where she was, or what she has with her.",
-          "routeFacts": ["lodge_oduya_w", "lodge_oduya_b"],
+          "routeFacts": ["lodge_oduya_b"],
           "sprite": "phone2",
           "locked": true,
           "lockType": "pin",
@@ -2021,7 +2018,7 @@
               "name": "Selfie",
               "takeable": true,
               "readable": true,
-              "text": "A front-row selfie at the lecture, stamped 21:13."
+              "text": "A front-row selfie at the lecture, stamped 20:40."
             },
             {
               "type": "notes",
@@ -2029,7 +2026,7 @@
               "name": "Note",
               "takeable": true,
               "readable": true,
-              "text": "Insurer: leaf 213 travels with you tonight. Do not leave it in the van."
+              "text": "Insurer: cover for tonight's stock is confirmed. Do not leave the stock in the van."
             }
           ]
         },
@@ -2043,7 +2040,6 @@
             "y": 6.25
           },
           "observations": "A duffel beside a bar stool. What he keeps in it may show what he has with him, or where he has been.",
-          "routeFacts": ["lodge_wrona_w", "lodge_wrona_m"],
           "sprite": "bag7",
           "locked": true,
           "lockType": "key",
@@ -2067,10 +2063,10 @@
             {
               "type": "notes",
               "id": "lodge_item_11",
-              "name": "Flask",
+              "name": "Thermos",
               "takeable": true,
               "readable": true,
-              "text": "A spare steel hip flask, T.W. scratched on the cap, empty."
+              "text": "A spare steel thermos, T.W. scratched on the cap, empty."
             },
             {
               "type": "notes",
@@ -2078,7 +2074,7 @@
               "name": "Bar receipt",
               "takeable": true,
               "readable": true,
-              "text": "A bar receipt: one pint of bitter, paid by T. Wrona, 21:14. Table: terrace."
+              "text": "A bar receipt: one pint of bitter, paid by T. Wrona, 20:05."
             }
           ]
         },
@@ -2159,11 +2155,10 @@
           "type": "notes",
           "id": "lodge_item_12",
           "observations": "Left out on the bench.",
-          "routeFacts": ["lodge_wrona_m"],
-          "name": "Flask",
+          "name": "Tobacco tin",
           "takeable": true,
           "readable": true,
-          "text": "A hip flask set down on the end of the bench, T.W. scratched on the cap.",
+          "text": "A pipe-tobacco tin set down on the end of the bench.",
           "position": {
             "x": 4.95,
             "y": 5.56
@@ -2444,7 +2439,7 @@
             "y": 2.2
           },
           "observations": "The library's catalogue terminal. Tidings is where members post their special dates. It reaches the forum, where members post as themselves or under a handle.",
-          "routeFacts": ["lodge_quayle_o", "lodge_oduya_o", "lodge_wrona_o", "lodge_hargreaves_o", "lodge_oduya_date", "lodge_hargreaves_date"],
+          "routeFacts": ["lodge_quayle_o", "lodge_wrona_o", "lodge_oduya_date", "lodge_hargreaves_date"],
           "routeKeepsText": true,
           "minigameData": {}
         },
@@ -2458,7 +2453,7 @@
             "y": 5.2
           },
           "observations": "A handbag beside the armchair. What she keeps in it may show what she has with her.",
-          "routeFacts": ["lodge_quayle_m", "lodge_quayle_have_3"],
+          "routeFacts": ["lodge_quayle_b", "lodge_quayle_have_3"],
           "sprite": "bag5",
           "locked": true,
           "lockType": "key",
@@ -2507,7 +2502,7 @@
             "y": 6.44
           },
           "observations": "A canvas tote beside the desk. What she keeps in it may show what she has with her, or what another member has.",
-          "routeFacts": ["lodge_hargreaves_b", "lodge_oduya_m", "lodge_hargreaves_m"],
+          "routeFacts": ["lodge_hargreaves_b"],
           "sprite": "bag11",
           "locked": true,
           "lockType": "key",
@@ -2542,7 +2537,7 @@
               "name": "Photocopy",
               "takeable": true,
               "readable": true,
-              "text": "A photocopy of a leaf of the Codex, the margins marked in highlighter."
+              "text": "A sheaf of photocopied notes, the margins marked in highlighter."
             },
             {
               "type": "notes",
@@ -2550,7 +2545,7 @@
               "name": "Loan slip",
               "takeable": true,
               "readable": true,
-              "text": "RESTRICTED SHELF, LOAN SLIP. Item: Codex, reference leaves. Borrower: M. L. Hargreaves. Returned 11 Nov. Issued next to: D. Oduya, 12 Nov, leaf 213."
+              "text": "RESTRICTED SHELF, LOAN SLIP. Item: Codex, reference leaves. Borrower: M. L. Hargreaves. Returned 11 Nov."
             }
           ]
         },
@@ -2564,7 +2559,7 @@
             "y": 6.44
           },
           "observations": "A phone on charge on her desk. Its photos and messages may show who was where, or what she has with her.",
-          "routeFacts": ["lodge_quayle_w", "lodge_hargreaves_w", "lodge_hargreaves_b"],
+          "routeFacts": ["lodge_hargreaves_m"],
           "sprite": "phone3",
           "locked": true,
           "lockType": "pin",
@@ -2577,7 +2572,7 @@
               "name": "Photo",
               "takeable": true,
               "readable": true,
-              "text": "\"creepy door!!\" A dark door with a brass plate, stamped 21:13."
+              "text": "\"creepy door!!\" A dark door with a brass plate, stamped 20:30."
             },
             {
               "type": "notes",
@@ -2585,15 +2580,15 @@
               "name": "Photo, zoomed",
               "takeable": true,
               "readable": true,
-              "text": "Photo info, zoomed: her one shot of the door, stamped 21:13. In the glass of the framed notice beside it, reflected clearly enough to know her: Prof. Quayle, with her hand on the vestry door's reader. Hargreaves has said nothing about seeing anyone there."
+              "text": "Photo info, zoomed: her one shot of the door, stamped 20:30. Nothing else is in the frame."
             },
             {
               "type": "notes",
               "id": "lodge_item_16",
-              "name": "Picture",
+              "name": "Message thread",
               "takeable": true,
               "readable": true,
-              "text": "A photo of a photocopied leaf, held up to the light."
+              "text": "Committee message: tonight's late item is on the members' page. Check it before the lecture ends."
             }
           ]
         },
@@ -2630,7 +2625,6 @@
             "y": 8.5
           },
           "observations": "A locked pedestal cabinet beside the library desk, where the restricted shelf's loan register is kept. The register shows who borrowed what, and when.",
-          "routeFacts": ["lodge_oduya_m", "lodge_hargreaves_m"],
           "sprite": "lodge_gb_pedestal1",
           "locked": true,
           "lockType": "key",
@@ -2649,7 +2643,7 @@
               "name": "Loan register",
               "takeable": true,
               "readable": true,
-              "text": "RESTRICTED SHELF, LOAN REGISTER. Codex reference leaves: 3 Oct, M. L. Hargreaves, for her thesis, returned. 12 Nov, D. Oduya, leaf 213 for a valuation, extended. Nothing else has left the shelf this term."
+              "text": "RESTRICTED SHELF, LOAN REGISTER. Codex reference leaves: 3 Oct, M. L. Hargreaves, for her thesis, returned. Nothing else has left the shelf this term."
             }
           ]
         },
@@ -2664,9 +2658,8 @@
             "x": 2.4,
             "y": 6.44
           },
-          "text": "FORUM MODERATION LOG, printed from the admin page. Administrator: R. Menon.\n\n21:02 pinned by DeepOne (administrator login): Members' Night thread.\n21:30 posted by DeepOne from DELPHINE-PHONE: antiquarian stock, first editions and leaves.",
+          "text": "FORUM MODERATION LOG, printed from the admin page.\n\n21:02 pinned: Members' Night thread.\n21:30 posted: antiquarian stock, first editions and leaves.",
           "observations": "A page on the copier tray.",
-          "routeFacts": ["lodge_menon_o", "lodge_oduya_o"],
           "outputOf": "lodge_copier",
           "revealOnGlobal": "lodge_printout_shown"
         }
@@ -2824,7 +2817,7 @@
             "y": 2.06
           },
           "observations": "Siobhan's PC, holding the membership roll. Members' files on it may show how they appear online, or what they have with them.",
-          "routeFacts": ["lodge_quayle_o", "lodge_wrona_o", "lodge_hargreaves_o", "lodge_quayle_have_3", "oduya_address"],
+          "routeFacts": ["lodge_quayle_have_3", "oduya_address"],
           "routeKeepsText": true,
           "locked": true,
           "lockType": "password",
@@ -2836,7 +2829,7 @@
               "name": "Membership roll",
               "takeable": true,
               "readable": true,
-              "text": "Membership roll. Quayle, H.: online as Prof. H. Quayle; private address on file. Menon, R.: online, handle not listed; private address on file. Oduya, D.: online, handle not listed; private address on file. Wrona, T.: online none; private address on file. Hargreaves, M. L.: online as Mei Lin Hargreaves; private address on file."
+              "text": "Membership roll. Quayle, H.; Menon, R.; Oduya, D.; Wrona, T.; Hargreaves, M. L.: a private address is on file for each. Forum accounts are kept by the moderators, not on this roll."
             },
             {
               "type": "notes",
@@ -2961,7 +2954,7 @@
           "takeable": false,
           "position": "as-type:m09_door_controller",
           "observations": "The door controller's log panel. Readers: hall, terrace and vestry take members' cards; the sea steps have no cards enrolled. It logs which cards opened which doors, and when.",
-          "routeFacts": ["lodge_quayle_w", "lodge_menon_w", "lodge_oduya_w", "lodge_wrona_w"],
+          "routeFacts": ["lodge_menon_w", "lodge_oduya_w"],
           "minigameData": {
             "logSource": "door_controller",
             "anomaly": {"rowId": "s7"},
@@ -3171,7 +3164,7 @@
           "takeable": false,
           "position": "as-type:pc",
           "observations": "The vestry reader's log panel. It logs which prints opened the vestry door, and when.",
-          "routeFacts": ["lodge_quayle_w"],
+          "routeFacts": ["lodge_menon_w", "lodge_oduya_w"],
           "sprite": "lodge_log_terminal1",
           "minigameData": {
             "logSource": "vestry_reader",
@@ -3221,7 +3214,6 @@
           "takeable": false,
           "position": "as-type:lodge_robing_chest",
           "observations": "A chest of officers' robes. What officers keep with their robes may show what they have with them.",
-          "routeFacts": ["lodge_quayle_m"],
           "sprite": "lodge_robing_chest1",
           "locked": false,
           "contents": [
@@ -3995,8 +3987,7 @@ CREDITS
                   "id": "lodge_post_hargreaves",
                   "kind": "field",
                   "label": "Signed",
-                  "value": "Mei Lin Hargreaves",
-                  "fact": "lodge_hargreaves_o"
+                  "value": "Mei Lin Hargreaves"
                 },
                 {
                   "id": "lodge_post_c",
@@ -4006,8 +3997,7 @@ CREDITS
                   "id": "lodge_post_meta",
                   "kind": "field",
                   "label": "Posted from",
-                  "value": "DELPHINE-PHONE",
-                  "fact": "lodge_oduya_o"
+                  "value": "the forum web client"
                 }
               ]
             },
@@ -4023,7 +4013,7 @@ CREDITS
                 },
                 {
                   "id": "lodge_dir_note",
-                  "text": "Accounts: Prof. H. Quayle, R. Menon (moderator), D. Oduya, M. L. Hargreaves. No account is held in the name of T. Wrona.",
+                  "text": "Forum directory. Sign-in records for every account, public and hidden board, are kept by the moderators.",
                   "fact": "lodge_wrona_o"
                 }
               ]
@@ -4237,12 +4227,6 @@ CREDITS
             },
             {
               "via": "trigger",
-              "id": "t_lodge_19",
-              "place": "the membership roll on Siobhan's PC",
-              "room": "lodge_office"
-            },
-            {
-              "via": "trigger",
               "id": "t_lodge_20",
               "place": "Prof. Quayle's profile on the members' portal PC, after a raffle card is scanned",
               "room": "lodge_foyer"
@@ -4259,6 +4243,12 @@ CREDITS
           "suspect": "ded_l_quayle",
           "clue": "b_glasses",
           "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_31",
+              "place": "the zipped pocket in Prof. Quayle's handbag",
+              "room": "lodge_library"
+            },
             {
               "via": "npc",
               "id": "ded_l_quayle",
@@ -4299,9 +4289,9 @@ CREDITS
             },
             {
               "via": "trigger",
-              "id": "t_lodge_17",
-              "place": "the recording on the AV laptop",
-              "room": "lodge_hall"
+              "id": "t_lodge_05",
+              "place": "the vestry reader's panel",
+              "room": "lodge_vestry"
             }
           ]
         }
@@ -4403,12 +4393,6 @@ CREDITS
               "id": "t_lodge_14",
               "place": "Oduya's phone, charging by her stool",
               "room": "lodge_bar"
-            },
-            {
-              "via": "mail",
-              "room": "lodge_foyer",
-              "place": "Oduya's mailbox on the foyer guest PC, which opens once you know where she was at 21:13",
-              "_why": "the mailbox is read on the foyer guest PC (lodge_guest_pc), with no sign-in; it opens when lodge_oduya_w is held (onEarn sets acct_lodge_oduya). DL8 reaches it through the mailbox walks, which honour that gate, so the room can be the true one (MCI H R1 m1)"
             }
           ]
         }
@@ -4440,12 +4424,6 @@ CREDITS
             },
             {
               "via": "trigger",
-              "id": "t_lodge_19",
-              "place": "the membership roll on Siobhan's PC",
-              "room": "lodge_office"
-            },
-            {
-              "via": "trigger",
               "id": "t_lodge_23",
               "place": "Tomasz Wrona's profile on the members' portal PC, after a raffle card is scanned",
               "room": "lodge_foyer"
@@ -4473,12 +4451,6 @@ CREDITS
           "suspect": "ded_l_wrona",
           "clue": "m_unopened",
           "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_12",
-              "place": "the smokers' bench on the terrace",
-              "room": "lodge_terrace"
-            }
           ]
         }
       },
@@ -4522,8 +4494,8 @@ CREDITS
             },
             {
               "via": "trigger",
-              "id": "t_lodge_16",
-              "place": "Hargreaves's phone, charging on her desk",
+              "id": "t_lodge_33",
+              "place": "the loan slip in Hargreaves's own tote",
               "room": "lodge_library"
             },
             {
@@ -4566,15 +4538,8 @@ CREDITS
           "routes": [
             {
               "via": "trigger",
-              "id": "t_lodge_28",
-              "place": "the restricted-shelf loan register at the library desk",
-              "room": "lodge_library",
-              "_why": "slice D second clue (rule 1a): she holds half of Scribe, which keeps the red-herring parity. Duplication kept on purpose (H R1 m6): the register and the slip in Hargreaves's tote both pay both loan cells; the register is a separate object so Oduya's Scribe call keeps a second independent set, not a payoff of its own."
-            },
-            {
-              "via": "trigger",
-              "id": "t_lodge_29",
-              "place": "the loan slip in her own tote",
+              "id": "t_lodge_16",
+              "place": "Hargreaves's phone, charging on her desk",
               "room": "lodge_library"
             }
           ]
@@ -5103,22 +5068,22 @@ CREDITS
             "mark": {
               "clue": "o_mark",
               "lines": [
-                "BELOW BOARD  sign-ins",
-                "{NAME}  seen 21:20"
+                "FORUM RECORD",
+                "{NAME}  on the Below board, 21:20"
               ]
             },
             "clean": {
               "own_name": {
                 "clue": "o_own",
                 "lines": [
-                  "PUBLIC BOARD",
+                  "FORUM RECORD",
                   "{NAME}  own name only"
                 ]
               },
               "not_on_forum": {
                 "clue": "o_none",
                 "lines": [
-                  "FORUM SIGN-INS",
+                  "FORUM RECORD",
                   "no account for {NAME}"
                 ]
               }
@@ -5153,7 +5118,7 @@ CREDITS
             "mark": {
               "clue": "m_mark",
               "lines": [
-                "PROXY LOG",
+                "LINK LOG",
                 "{NAME}  opened 'Rite moved to 21:40'"
               ]
             },
@@ -5161,14 +5126,14 @@ CREDITS
               "not_opened": {
                 "clue": "m_unopened",
                 "lines": [
-                  "PROXY LOG",
+                  "LINK LOG",
                   "{NAME}  never opened the link"
                 ]
               },
               "deleted": {
                 "clue": "m_deleted",
                 "lines": [
-                  "PROXY LOG",
+                  "LINK LOG",
                   "{NAME}  deleted the link unread"
                 ]
               }
@@ -5196,8 +5161,7 @@ CREDITS
               "hall_door"
             ],
             "O": [
-              "own_name",
-              "not_on_forum"
+              "own_name"
             ],
             "B": [
               "hip_flask"
@@ -6074,7 +6038,7 @@ CREDITS
         "rigidity": "costly",
         "wrongNameClosesTalk": true,
         "disclosure": "brief",
-        "briefText": "Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in even faster. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Vouch for one of the circle, or do one of them a favour, and they will be stronger below. Get every call wrong and you may not stop Dagon. Watch the tide.",
+        "briefText": "Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.",
         "_L6": "The tide (plan 10.1): each shared outcome list holds one server-run doom_add with the close guard (plan 8.2, condition 18). R2-m8 (orchestrator): a right vouch lowers the tide by 3 (right_clear). The close grades unnamed members too, which the guard skips at Finish.",
         "onRightGuilty": [<% unless cp_fed %>
           { "type": "doom_add", "source": "right_call", "condition": "globalVars.deduction_closed !== true" }
@@ -6358,14 +6322,13 @@ CREDITS
       },
       "tamperText": "Someone has been at the evidence. Your board shows what was lost.",
       "nudge": false,
-      "countTip": true,
+      "countTip": false,
       "witnesses": ["ded_l_barman"],
       "strings": {
         "keyHeading": "The circle's signs",
         "clueAlreadyHeld": "Nothing here you don't already have.",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
         "notesHow": "Marks on your board are only notes. To name someone, tell them to their face or report them to your handler.",
-        "countTip": "Full rows have no room left, so a missing sign sits in a row with room. If only one row can hold it, name that person: it's stamped Deduced.",
         "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
         "truthGuiltyCount": "The evidence says: <noun>. When you named them, no sign on your board was whole yet. At best, it could be settled by count.",
@@ -6373,7 +6336,7 @@ CREDITS
         "heldNone": "Not a scrap on <name>."
       },
       "debrief": {
-        "closingLine": "One sigil, one shared login, one tattoo too many. The sigil damned on its own. A handle, a tattoo, a degree, a leaf or a library loan alone proved nothing.",
+        "closingLine": "Two marks damned them. A handle, a degree, a leaf or a library loan alone proved nothing.",
         "finishGoesOnLine": "Finish closes your case file. The way below opens; the night isn't over."
       }
     },
@@ -6495,7 +6458,7 @@ CREDITS
           },
           "to": "webmaster@rlyeh-society.example",
           "subject": "Reader enrolment confirmed",
-          "body": "Hello,\n\nThe vestry door reader now has three prints enrolled: H. Quayle, R. Menon and S. Doyle. Anyone else must use the keypad.\n\nTideline Access Systems",
+          "body": "Hello,\n\nThe vestry door reader now has three members' prints enrolled. Anyone else must use the keypad.\n\nTideline Access Systems",
           "time": "17:40",
           "unread": false,
           "folder": "inbox"
@@ -6529,8 +6492,8 @@ CREDITS
             "address": "noreply@rlyeh-forum.example"
           },
           "to": "webmaster@rlyeh-society.example",
-          "subject": "Weekly digest for the administrator",
-          "body": "Weekly digest.\n\nThis week 14 posts went out under the DeepOne handle, the administrator login. Two threads are awaiting moderation.\n\nForum software",
+          "subject": "Weekly digest for the moderators",
+          "body": "Weekly digest.\n\nThis week 14 posts went out. Two threads are awaiting moderation.\n\nForum software",
           "time": "08:00",
           "unread": false,
           "folder": "inbox"
@@ -6544,17 +6507,10 @@ CREDITS
           },
           "to": "delphine@oduya-rare-books.example",
           "subject": "Cover note for tonight",
-          "body": "Dear Ms Oduya,\n\nYour cover applies while the item is in transit. Leaf 213 of the Codex is covered while it travels with you tonight.\n\nHarbour and Fenn",
+          "body": "Dear Ms Oduya,\n\nYour cover applies while stock is in transit. Tonight's stock is covered while it travels with you.\n\nHarbour and Fenn",
           "time": "16:10",
           "unread": false,
-          "folder": "inbox",
-          "highlights": [
-            {
-              "id": "lodge_h_cover",
-              "text": "Leaf 213 of the Codex is covered while it travels with you tonight",
-              "grants": "lodge_oduya_b"
-            }
-          ]
+          "folder": "inbox"
         }
       ],
       "payloadKit": [],
@@ -8335,20 +8291,10 @@ CREDITS
         {
           "type": "grant_fact",
           "fact": "lodge_oduya_w"
-        }
-      ]
-    },
-    {
-      "id": "t_lodge_12",
-      "on": "item_picked_up:notes",
-      "where": {
-        "itemId": "lodge_item_12"
-      },
-      "once": true,
-      "actions": [
+        },
         {
           "type": "grant_fact",
-          "fact": "lodge_wrona_m"
+          "fact": "lodge_menon_w"
         }
       ]
     },
@@ -8382,6 +8328,21 @@ CREDITS
       ]
     },
     {
+      "id": "t_lodge_33",
+      "_why": "Second route for Hargreaves's B cell (DL7, so no fade): the loan slip in her tote. The slip text is role-neutral; the cell text carries the meaning.",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_38"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_hargreaves_b"
+        }
+      ]
+    },
+    {
       "id": "t_lodge_15",
       "on": "item_picked_up:notes",
       "where": {
@@ -8406,21 +8367,7 @@ CREDITS
       "actions": [
         {
           "type": "grant_fact",
-          "fact": "lodge_hargreaves_b"
-        }
-      ]
-    },
-    {
-      "id": "t_lodge_17",
-      "on": "item_picked_up:notes",
-      "where": {
-        "itemId": "lodge_item_17"
-      },
-      "once": true,
-      "actions": [
-        {
-          "type": "grant_fact",
-          "fact": "lodge_menon_w"
+          "fact": "lodge_hargreaves_m"
         }
       ]
     },
@@ -8433,14 +8380,6 @@ CREDITS
       },
       "once": true,
       "actions": [
-        {
-          "type": "grant_fact",
-          "fact": "lodge_quayle_o"
-        },
-        {
-          "type": "grant_fact",
-          "fact": "lodge_wrona_o"
-        },
         {
           "type": "grant_fact",
           "fact": "oduya_address"
@@ -8491,32 +8430,17 @@ CREDITS
       ]
     },
     {
-      "id": "t_lodge_28",
-      "_why": "Slice D second clue: the restricted-shelf loan register at the library desk lists Hargreaves and Oduya.",
+      "id": "t_lodge_31",
+      "_why": "Quayle's handbag inner pocket: the second route (after her NPC show-me) for the general B cell. The object text stays role-neutral; the fact text carries the meaning.",
       "on": "item_picked_up:notes",
       "where": {
-        "itemId": "lodge_item_37"
+        "itemId": "lodge_item_20"
       },
       "once": true,
       "actions": [
         {
           "type": "grant_fact",
-          "fact": "lodge_hargreaves_m"
-        }
-      ]
-    },
-    {
-      "id": "t_lodge_29",
-      "_why": "Slice D second clue: the loan slip in Hargreaves's tote, countersigned by Oduya as next borrower. A second route on both loan cells, behind a different object.",
-      "on": "item_picked_up:notes",
-      "where": {
-        "itemId": "lodge_item_38"
-      },
-      "once": true,
-      "actions": [
-        {
-          "type": "grant_fact",
-          "fact": "lodge_hargreaves_m"
+          "fact": "lodge_quayle_b"
         }
       ]
     },
