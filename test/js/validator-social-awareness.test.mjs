@@ -1228,3 +1228,30 @@ test('living office: stepAway in a kit shell with no mapping that sets kit_defen
   k.globalVariables = { ...(k.globalVariables || {}), kit_defend_done: false };
   assert.ok(hits(lint(k), lookUp) === 0);
 });
+
+test('social.awareness.checkedFirstWording (slice C): true and false pass, anything else errors', { skip }, () => {
+  for (const v of [true, false]) {
+    const j = fx('clean_full.json');
+    j.social.awareness = { checkedFirstWording: v, teamSize: 12 };
+    assert.deepEqual(lint(j), []);
+  }
+  for (const v of ['yes', 1, null]) {
+    const j = fx('clean_full.json');
+    j.social.awareness = { checkedFirstWording: v };
+    expectIn(lint(j), /social\.awareness\.checkedFirstWording is /);
+  }
+});
+
+test('the schema lists checkedFirstWording as a boolean in the closed social.awareness block', () => {
+  const s = JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8'));
+  const find = (o) => {
+    if (!o || typeof o !== 'object') return null;
+    if (o.properties?.checkedFirstWording && o.properties?.teamSize) return o;
+    for (const v of Object.values(o)) { const r = find(v); if (r) return r; }
+    return null;
+  };
+  const block = find(s);
+  assert.ok(block, 'social.awareness block found');
+  assert.equal(block.properties.checkedFirstWording.type, 'boolean');
+  assert.equal(block.additionalProperties, false);
+});
