@@ -202,9 +202,9 @@ function playDefend(ep, globals = {}, opts = {}) {
 // ── the real shells ──────────────────────────────────────────────────────────
 const SHELLS = [
     { dir: 'ca10_downloads_and_fake_checks', n: '10', heading: "Something's happened on the floor", go: 'Go and see Darren',
-      slip: 'A workstation near Darren has just been carried off to IT. Go and see him before you finish up at the kiosk.', choice: 'kit_ca10_check_choice', check: 'ca10_check' },
+      slip: "IT have just taken a machine off the floor, and Darren's coming over about it. See him before you finish up at the kiosk.", choice: 'kit_ca10_check_choice', check: 'ca10_check' },
     { dir: 'ca05_signin_pages', n: '05', heading: 'Darren needs a word', go: 'Go and see Darren',
-      slip: "Darren's waving you over from his workstation. A colleague's account has been caught out this week. Go and hear it before you finish at the kiosk.", choice: 'kit_ca05_prompt_choice', check: 'ca05_prompt' }
+      slip: "Darren's heading your way. A colleague's account was taken over this week. Hear him out before you finish at the kiosk.", choice: 'kit_ca05_prompt_choice', check: 'ca05_prompt' }
 ];
 const inkRoot = join(here, '../../scenarios/_office_kit/ink');
 const { Story } = createRequire(import.meta.url)(join(here, '../../public/break_escape/assets/vendor/ink.js'));
@@ -276,17 +276,62 @@ for (const sh of SHELLS) {
         assert.ok(q('.epr-debrief-hold') === null);
     });
 
-    test(`${sh.dir}: Darren's walk-over mapping is last, once, and fires on a slip only`, { skip }, () => {
+    test(`${sh.dir}: Darren's walk-over and slip bark are the last mappings, once each, and fire on a slip only`, { skip }, () => {
         const list = darren().eventMappings;
-        const m = list[list.length - 1];
+        const m = list[list.length - 3];
         assert.equal(m.eventPattern, `global_variable_changed:kit_ca${sh.n}_out`);
         assert.equal(m.onceOnly, true);
         assert.ok(m.patrolOverride && Number.isFinite(m.patrolOverride.targetTile.x));
-        const fires = (g, v = true) => new Function('value', 'globalVars', `return ${m.condition}`)(v, g);
-        assert.equal(fires({ [`kit_ca${sh.n}_out`]: true, kit_key_caught: false }), true);
-        assert.equal(fires({ [`kit_ca${sh.n}_out`]: true, kit_key_caught: true }), false, 'clean run: Darren stays at his desk');
+        const fires = (x, g, v = true) => new Function('value', 'globalVars', `return ${x.condition}`)(v, g);
+        assert.equal(fires(m, { [`kit_ca${sh.n}_out`]: true, kit_key_caught: false }), true);
+        assert.equal(fires(m, { [`kit_ca${sh.n}_out`]: true, kit_key_caught: true }), false, 'clean run: Darren stays at his desk');
         const own = list.filter((x) => x.targetKnot);
-        assert.ok(own.length >= 2 && own.every((x) => x.targetKnot === `ca${sh.n}_visit`), 'the request barks open the visit knot');
+        assert.ok(own.length >= 4 && own.every((x) => x.targetKnot === `ca${sh.n}_visit`), 'the request barks open the visit knot');
+        // slip-only barks: the practice bark and its reload copy fire on a clean run, the slip twins on a slip
+        const live = { [`kit_ca${sh.n}_there`]: true, [`kit_ca${sh.n}_out`]: true, [sh.choice]: '', [`kit_ca${sh.n}_done`]: false };
+        const barks = own.filter((x) => /^(global_variable_changed|game_loaded)/.test(x.eventPattern));
+        const slipBarks = barks.filter((x) => /kit_key_caught !== true/.test(x.condition));
+        const cleanBarks = barks.filter((x) => /kit_key_caught === true/.test(x.condition));
+        assert.equal(slipBarks.length, 2, 'slip bark and its game_loaded copy');
+        assert.equal(cleanBarks.length, 2, 'practice bark and its game_loaded copy keep the clean clause');
+        assert.deepEqual(barks.map((x) => x.eventPattern).sort(), ['game_loaded', 'game_loaded', `global_variable_changed:kit_ca${sh.n}_there`, `global_variable_changed:kit_ca${sh.n}_there`]);
+        for (const b of slipBarks) {
+            assert.equal(b.bark, sh.n === '10' ? 'Got a minute? IT have just taken a machine off the floor.' : "Got a minute? Someone's account got taken over this week.");
+            assert.equal(fires(b, { ...live, kit_key_caught: false }), true, 'a slip hears the slip bark');
+            assert.equal(fires(b, { ...live, kit_key_caught: true }), false, 'a clean run never does');
+        }
+        for (const b of cleanBarks) {
+            assert.equal(fires(b, { ...live, kit_key_caught: true }), true);
+            assert.equal(fires(b, { ...live, kit_key_caught: false }), false, 'a slip never hears the practice bark');
+        }
+        // a slip hears no practice cue on the out key: every Darren bark on out reads the clean flag
+        const onOut = list.filter((x) => x.bark && x.eventPattern === `global_variable_changed:kit_ca${sh.n}_out`);
+        assert.ok(onOut.length >= 1 && onOut.every((x) => /kit_key_caught === true/.test(x.condition)), 'the out-key practice cue is clean-run only');
+        const last = list[list.length - 1];
+        assert.deepEqual([last.eventPattern, last.targetKnot, last.delayMs, last.whenPerceivable], ['game_loaded', `ca${sh.n}_visit`, 5500, true], 'the slip bark and its reload copy go last');
+        assert.equal(list[list.length - 2].eventPattern, `global_variable_changed:kit_ca${sh.n}_there`);
+    });
+
+    test(`${sh.dir}: the tail timer cannot cut the slip scene short`, { skip }, () => {
+        const timers = [];
+        const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (typeof o.id === 'string' && o.startOnGlobal) timers.push(o); Object.values(o).forEach(walk); } };
+        walk(scenario);
+        const piece = { timers };
+        const tail = (piece.timers || []).find((t) => t.id === `kit_ca${sh.n}_t_tail`);
+        assert.ok(tail, 'the tail timer exists');
+        const s = new Story(darrenJson);
+        s.variablesState[`kit_ca${sh.n}_out`] = true;
+        s.variablesState[`kit_ca${sh.n}_asked`] = true;
+        s.variablesState.kit_key_caught = false;
+        s.ChoosePathString(`ca${sh.n}_visit`);
+        s.Continue();   // first consequence line is on screen
+        assert.equal(s.variablesState[sh.choice], 'asked', 'the scene marks the question as put before any line is spoken');
+        const globals = { [sh.choice]: s.variablesState[sh.choice] };
+        assert.equal(new Function('globalVars', `return ${tail.condition}`)(globals), false, 'the tail timer finds the choice already "asked"');
+        // even if "silent" lands mid-scene, the scene plays out and the practice choice is not skipped by the knot itself
+        let text = '';
+        while (s.canContinue) text += s.Continue();
+        assert.ok(s.currentChoices.length >= 3, 'the practice choices still follow');
     });
 
     test(`${sh.dir}: the visit scene plays once on a slip and is skipped on a clean run`, { skip }, () => {

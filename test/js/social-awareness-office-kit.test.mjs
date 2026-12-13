@@ -401,7 +401,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     const outG = out[0];
     const where = (m) => `${name}: ${m}`;
     const maps = allKitMappings(sc);
-    const staffMaps = maps.filter((x) => !x.host);
+    const staffMaps = maps.filter((x) => !x.host && !isSlipTwin(x.m));
     // allow-list of fields, kit_ writes only, knot only beside bark, setVisible only on a kit_ NPC
     for (const { m, who } of maps) {
       const extra = Object.keys(m).filter((k) => !ALLOWED_MAPPING_FIELDS.includes(k));
@@ -1439,9 +1439,11 @@ test('wave 3 fixture: test_ca_office_kit has the done fallback, the resume liste
 // ---------------------------------------------------------------------------------------------------
 const OUT = (w) => `globalVars.kit_${w.ep}_out === true`;
 const w4Shell = (name) => readShell(name);
+// A3a: the slip-only twin of the request bark (and its reload copy) is counted apart from the practice chain
+const isSlipTwin = (m) => !!m.bark && !!m.targetKnot && /kit_key_caught !== true/.test(m.condition || '');
 const w4Maps = (sc, w) => {   // every staff patch mapping, in order, plus the host's kit mappings
   const tr = sc.rooms.training_room;
-  return [...tr.npcs.filter((n) => n.id.startsWith('kit_')).flatMap((n) => (n.eventMappings || []).map((m) => ({ m, who: n.id, host: false }))),
+  return [...tr.npcs.filter((n) => n.id.startsWith('kit_')).flatMap((n) => (n.eventMappings || []).filter((m) => !isSlipTwin(m)).map((m) => ({ m, who: n.id, host: false }))),
     ...(hostOf(sc).eventMappings || []).filter(isKitMapping).map((m) => ({ m, who: 'host', host: true }))];
 };
 // the host's chain mappings only (not the generator's quiet / step-away mappings)
@@ -1573,7 +1575,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     const sc = w4Shell(name);
     const ch = w.choice, ep = w.ep, done = `kit_${ep}_done`, asked = `kit_${ep}_asked`;
     const col = (sc.rooms.training_room.npcs.find((n) => n.id === `kit_${w.stub}`) || {});
-    const cm = col.eventMappings || [];
+    const cm = (col.eventMappings || []).filter((m) => !isSlipTwin(m));
     const reqTrigger = `global_variable_changed:${w.there}`;
     const req = cm.find((m) => m.eventPattern === reqTrigger && m.bark && m.targetKnot === (w.entry || w.knot));
     const ask = cm.find((m) => m.eventPattern === reqTrigger && m.setGlobal && m.setGlobal[asked] === true);
@@ -1880,7 +1882,7 @@ const W5_WALK = { ca13: { x: 6, y: 3 }, ca14: { x: 7, y: 4.5 }, ca05: { x: 7.4, 
 const w5Each = (fn) => { for (const [name, w] of Object.entries(W5)) fn(name, w, readShell(name)); };
 const w56Each = (fn) => { for (const [name, w] of Object.entries(W56)) fn(name, w, readShell(name)); };
 const w6Each = (fn) => { for (const [name, w] of Object.entries(W6)) fn(name, w, readShell(name)); };
-const w5CM = (sc, w) => w3Maps(w3Npc(sc, w.colleague));
+const w5CM = (sc, w) => w3Maps(w3Npc(sc, w.colleague)).filter((m) => !isSlipTwin(m));
 const w5PM = (sc, w) => w3Maps(w3Npc(sc, w.partner));
 const w5Ink = (stub) => readFileSync(join(root, 'scenarios/_office_kit/ink', `${stub}_ambient.ink`), 'utf8');
 const w5Knot = (ink, knot) => { const m = ink.match(new RegExp(`=== ${knot} ===([\\s\\S]*?)(?=\\n=== |$)`)); return m ? m[1] : null; };
@@ -1957,14 +1959,14 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     only(r4, 'row 4');
     // ca07 only: the plain first line also waits for the voicemail not to be trusted (the Trust variant is the tail mapping)
     const r4Extra = ep === 'ca07' ? ' && globalVars.kit_ca07_vm_trusted !== true && globalVars.kit_ca07_call_choice === \'\'' : '';
-    assert.deepEqual([r4.condition, r4.delayMs, r4.targetKnot], [`${c.v} && ${c.Q}${r4Extra}`, 1500, undefined], `${name}: row 4 first line, quiet only (a race is impossible 1.5 s after out)`);
+    assert.deepEqual([r4.condition, r4.delayMs, r4.targetKnot], [`${c.v} && ${c.Q}${r4Extra}${w.entry ? ' && globalVars.kit_key_caught === true' : ''}`, 1500, undefined], `${name}: row 4 first line, quiet only (a race is impossible 1.5 s after out)`);
     const r5 = cm.find((m) => m.eventPattern === there && m.bark && m.targetKnot === (w.entry || w.knot));
     const r6 = cm.find((m) => m.eventPattern === there && m.setGlobal && m.setGlobal[`kit_${ep}_asked`] === true);
     only(r5, 'row 5'); only(r6, 'row 6');
     // the ask carries no kit_quiet (reopening the debrief clears it and dropped the ask): it reads an empty choice and !done
     // ca07 only: the plain ask rows also wait for the voicemail not to be trusted (the trust-path copies, later delay, are tail mappings)
     const tr = ep === 'ca07' ? ' && globalVars.kit_ca07_vm_trusted !== true' : '';
-    assert.equal(r5.condition, LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === ''${tr} && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
+    assert.equal(r5.condition, LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === ''${tr}${w.entry ? ' && globalVars.kit_key_caught === true' : ''} && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
     assert.equal(r6.condition, `${c.v}${tr} && ${c.nD} && globalVars.${ch} === ''`, `${name}: row 6 reads not done and an empty choice, no quiet`);
     assert.ok(!/kit_quiet/.test(r5.condition + r6.condition), `${name}: neither ask row reads kit_quiet`);
     assert.deepEqual([r6.askCue, r6.askCueUntil, r6.askCueMs, r6.whenPerceivable], [true, ch, replyWindow(ep), true], `${name}: row 6 marker lasts the reply window and until the answer`);

@@ -23,19 +23,21 @@
   ],
   "npc:kit_darren_price": [
    {"k": "chg_out_sets_ca05_there", "h": "12c41dad"},
-   {"k": "chg_out", "h": "4d744e9d"},
-   {"k": "chg_ca05_there_knot_ca05_prompt", "h": "cfeac82c"},
+   {"k": "chg_out", "h": "ff47150d"},
+   {"k": "chg_ca05_there_knot_ca05_prompt", "h": "92b21d0d"},
    {"k": "chg_ca05_there_sets_ca05_asked", "h": "4ac7377c"},
    {"k": "conversation_closed_darren_price_sets_ca05_prompt_choice", "h": "c871caaf"},
    {"k": "chg_ca05_prompt_choice_sets_ca05_moved", "h": "e685013e"},
    {"k": "chg_ca05_prompt_choice_sets_ca05_done", "h": "856dab7d"},
    {"k": "chg_ca05_moved_sets_ca05_done", "h": "3586d873"},
    {"k": "chg_ca05_done_sets_ca05_prompt_choice", "h": "123a4324"},
-   {"k": "chg_ca05_there_knot_ca05_prompt~rearm", "h": "4f33e020"},
+   {"k": "chg_ca05_there_knot_ca05_prompt~rearm", "h": "e64dafe8"},
    {"k": "chg_ca05_there_sets_ca05_asked~rearm", "h": "451c5dbb"},
    {"k": "chg_ca05_there_sets_ca05_asked~rearm_cue", "h": "6beb87b3"},
    {"k": "chg_ca05_there_sets_ca05_asked~reminder", "h": "5668d3af"},
-   {"k": "chg_out_slip_walk", "h": "f16c42b4"}
+   {"k": "chg_out_slip_walk", "h": "f16c42b4"},
+   {"k": "chg_ca05_there_knot_ca05_visit_slip", "h": "1df341eb"},
+   {"k": "chg_ca05_there_knot_ca05_visit_slip~rearm", "h": "7d20413d"}
   ]
  }
 }

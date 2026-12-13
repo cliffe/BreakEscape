@@ -224,6 +224,10 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_
         m['eventPattern'] = 'game_loaded'
         lv = live.replace(f' && !globalVars.{done_key}', '') if (twins_no_done and src is not ask) else live
         m['condition'] = f'{lv} && globalVars.{asked_key} !== true'
+        # A3 slip scenes: a bark that reads the slip flag keeps that clause on its re-arm copy
+        slip = re.search(r'globalVars\.kit_key_caught (?:===|!==) true', str(src.get('condition', '')))
+        if slip:
+            m['condition'] += f' && {slip.group(0)}'
         m['onceOnly'] = True
         m[KEY] = f'{src[KEY]}~rearm'
         out.append(m)
@@ -463,13 +467,17 @@ def step_away_defaults(piece):
         late_keys = set(piece.get('afterReminderKeys') or [])
         tail = [m for m in maps if m.get(KEY) in tail_keys]
         late = [m for m in maps if m.get(KEY) in late_keys]
+        # re-arm copies of a late mapping (`<key>~rearm`) go after it, so a reload's copy keeps the late slot
+        late_rearm = [m for m in rearm if str(m.get(KEY, '')).split('~')[0] in late_keys]
         if tail or late:
             maps[:] = [m for m in maps if m.get(KEY) not in tail_keys and m.get(KEY) not in late_keys]
+        rearm = [m for m in rearm if m not in late_rearm]
         maps.extend(rearm)
         maps.extend(tail)
         # the second ask cue (Option B, ca05 persona B2): appended after everything else, so no landed index moves
         maps.extend(_reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key))
         maps.extend(late)
+        maps.extend(late_rearm)
     if done_key and choice_key:
         # a follow-through spoken by the host (ca02, ca07, ca18: the piece's own `mappings`) gets the same treatment
         for m in piece.get('mappings', []):

@@ -47,7 +47,7 @@ Darren Price: Welcome aboard. Good to have you on the floor with us.
 { kit_key_caught:
     Darren Price: Nice catch on that fake sign-in page. Looked just like the real portal, didn't it.
 - else:
-    Darren Price: Seen a few lookalike login pages doing the rounds. Hard to tell from the real thing now.
+    Darren Price: That colleague's account is locked down now. IT are still pulling the link out of people's inboxes.
 }
 -> bye
 
@@ -76,7 +76,7 @@ Darren Price: Welcome aboard. Good to have you on the floor with us.
 { kit_key_caught:
     Darren Price: Those fake device-check prompts catch people out all the time, careful people included.
 - else:
-    Darren Price: Had a laptop out of action this week. Dodgy download, by the looks of it.
+    Darren Price: That machine's still with IT. They reckon it'll be the afternoon before it's back.
 }
 -> bye
 
@@ -112,9 +112,10 @@ Darren Price: Welcome aboard. Good to have you on the floor with us.
 // Reached only through the ca05 branch of start or the ca05 request bark, so it never fires in another shell.
 === ca05_visit ===
 { not kit_key_caught && kit_ca05_prompt_choice == "":
-    Darren Price: A colleague typed her password into one of those copied sign-in pages last week.
-    Darren Price: By the afternoon her account was firing off the same link to half her contacts.
-    Darren Price: The address was one letter out. Spotting that before you type is the whole game.
+    ~ kit_ca05_prompt_choice = "asked"
+    Darren Price: A colleague signed in on one of those copied sign-in pages earlier this week.
+    Darren Price: By the afternoon the attacker was using her account to send the same link to half her contacts.
+    Darren Price: Anyway. I've a voicemail waiting, and the email took me straight to our sign-in page.
 }
 -> ca05_prompt
 
@@ -154,9 +155,10 @@ Darren Price: Password's in, and now my phone wants me to approve it. Fine to sa
 // Reached only through the ca10 branch of start or the ca10 request bark, so it never fires in another shell.
 === ca10_visit ===
 { not kit_key_caught && kit_ca10_check_choice == "":
-    Darren Price: Someone on the floor followed that same verify box this morning. Pressed the keys, pasted the line it gave them.
-    Darren Price: Something ran that nobody could see. IT have carried the machine off to rebuild it.
-    Darren Price: A real check never asks you to press keys and paste. That's the tell.
+    ~ kit_ca10_check_choice = "asked"
+    Darren Price: Someone on the floor got one of those verify boxes this morning. Pressed the keys and pasted the line it gave them.
+    Darren Price: That line ran the attacker's program, with nothing on screen. IT have carried the machine off to rebuild it.
+    Darren Price: Now one's come up on mine. Mind you, it's a supplier site I use every week.
 }
 -> ca10_check
 
