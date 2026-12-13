@@ -1,0 +1,80 @@
+{
+  "scenario": "test_eh_art_skeleton",
+  "start_room": "lib_orig",
+  "nodes": [
+    {
+      "id": "lib_orig",
+      "label": "Library (original)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lib_skel",
+      "label": "Library (new)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lib_chunky",
+      "label": "Library (chunky)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "vest_orig",
+      "label": "Vestry (original)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "vest_skel",
+      "label": "Vestry (new)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office_orig",
+      "label": "Office (original)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office_skel",
+      "label": "Office (new)",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "lib_orig",
+      "to": "lib_skel",
+      "soft": false
+    },
+    {
+      "from": "lib_skel",
+      "to": "lib_chunky",
+      "soft": false
+    },
+    {
+      "from": "lib_chunky",
+      "to": "vest_orig",
+      "soft": false
+    },
+    {
+      "from": "vest_orig",
+      "to": "vest_skel",
+      "soft": false
+    },
+    {
+      "from": "vest_skel",
+      "to": "office_orig",
+      "soft": false
+    },
+    {
+      "from": "office_orig",
+      "to": "office_skel",
+      "soft": false
+    }
+  ]
+}

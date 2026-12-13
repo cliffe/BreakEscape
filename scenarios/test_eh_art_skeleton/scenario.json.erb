@@ -1,0 +1,43 @@
+{
+  "scenario_id": "test_eh_art_skeleton",
+  "scenario_name": "Test: EH art skeleton-dressed rooms",
+  "scenario_brief": "TEST: room sheets dressed on the existing wall skeleton. Walk east through the rooms in order: lib_orig (original lodge library), lib_skel (new library sheet), lib_chunky (library, chunkier 2 px pixels), vest_orig (original vestry), vest_skel (new vestry sheet), office_orig (m01 office, original), office_skel (m01 office, new sheet). Furniture and props are the rooms' own.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "lib_orig",
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Investigator",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "test",
+      "title": "Compare the rooms",
+      "description": "Walk east through every room and compare the original with the new sheet.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "reach_end", "title": "Reach the last office", "type": "enter_room", "targetRoom": "office_skel", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "lib_orig":   { "type": "room_lodge_library",        "door_sign": "Library (original)",  "lighting": { "mode": "on", "panels": false }, "connections": { "east": "lib_skel" },                       "objects": [] },
+    "lib_skel":   { "type": "room_eh_skel_library",      "door_sign": "Library (new)",       "lighting": { "mode": "on", "panels": false }, "connections": { "west": "lib_orig", "east": "lib_chunky" },   "objects": [] },
+    "lib_chunky": { "type": "room_eh_skel_library_chunky", "door_sign": "Library (chunky)",  "lighting": { "mode": "on", "panels": false }, "connections": { "west": "lib_skel", "east": "vest_orig" },    "objects": [] },
+    "vest_orig":  { "type": "room_lodge_vestry",         "door_sign": "Vestry (original)",   "lighting": { "mode": "on", "panels": false }, "connections": { "west": "lib_chunky", "east": "vest_skel" },  "objects": [] },
+    "vest_skel":  { "type": "room_eh_skel_vestry",       "door_sign": "Vestry (new)",        "lighting": { "mode": "on", "panels": false }, "connections": { "west": "vest_orig", "east": "office_orig" }, "objects": [] },
+    "office_orig": { "type": "room_office",              "door_sign": "Office (original)",   "lighting": { "mode": "on", "panels": false }, "connections": { "west": "vest_skel", "east": "office_skel" }, "objects": [] },
+    "office_skel": { "type": "room_eh_skel_office",      "door_sign": "Office (new)",        "lighting": { "mode": "on", "panels": false }, "connections": { "west": "office_orig" },                    "objects": [] }
+  }
+}

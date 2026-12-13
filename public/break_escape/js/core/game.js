@@ -267,6 +267,10 @@ export function preload() {
     this.load.tilemapTiledJSON('room_lodge_culvert', 'rooms/room_lodge_culvert.json'); // eh_lodge: the culvert: wet cave rock, the sea's channel (lore only, 10x10)
     this.load.tilemapTiledJSON('room_lodge_cloakroom', 'rooms/room_lodge_cloakroom.json'); // eh_lodge: the cloakroom: coats on hooks, stick stand, bench, credenza (10x6)
     this.load.tilemapTiledJSON('room_lodge_vestry', 'rooms/room_lodge_vestry.json'); // eh_lodge: the vestry: cold flags, robing press, lectern and candles, reader desk (10x10)
+    this.load.tilemapTiledJSON('room_eh_skel_library', 'rooms/room_eh_skel_library.json'); // test_eh_art_skeleton: library sheet on the existing wall skeleton
+    this.load.tilemapTiledJSON('room_eh_skel_vestry', 'rooms/room_eh_skel_vestry.json'); // test_eh_art_skeleton: vestry sheet on the existing wall skeleton
+    this.load.tilemapTiledJSON('room_eh_skel_library_chunky', 'rooms/room_eh_skel_library_chunky.json'); // test_eh_art_skeleton: library_chunky sheet on the existing wall skeleton
+    this.load.tilemapTiledJSON('room_eh_skel_office', 'rooms/room_eh_skel_office.json'); // test_eh_art_skeleton: office sheet on the existing wall skeleton
     this.load.tilemapTiledJSON('room_lodge_sea_steps', 'rooms/room_lodge_sea_steps.json'); // eh_lodge: the sea steps: a narrow wet stair down to a landing at the sea's edge (10x10)
     this.load.tilemapTiledJSON('room_se_engagement', 'rooms/room_se_engagement.json'); // lab_social_engineering hub: Tarnside logo, boards, meeting table, report desk (2x2 GU; from room_zds_conference)
     this.load.tilemapTiledJSON('room_se_recon', 'rooms/room_se_recon.json'); // lab_social_engineering recon room: two research desks, org chart, notice board (2x2 GU; from room_zds_office)
@@ -408,6 +412,10 @@ export function preload() {
     this.load.image('room_lodge_culvert', 'tiles/rooms/room_lodge_culvert.png'); // eh_lodge sheet
     this.load.image('room_lodge_cloakroom', 'tiles/rooms/room_lodge_cloakroom.png'); // eh_lodge sheet
     this.load.image('room_lodge_vestry', 'tiles/rooms/room_lodge_vestry.png'); // eh_lodge sheet
+    this.load.image('room_eh_skel_library', 'tiles/rooms/room_eh_skel_library.png'); // test_eh_art_skeleton sheet (library)
+    this.load.image('room_eh_skel_vestry', 'tiles/rooms/room_eh_skel_vestry.png'); // test_eh_art_skeleton sheet (vestry)
+    this.load.image('room_eh_skel_library_chunky', 'tiles/rooms/room_eh_skel_library_chunky.png'); // test_eh_art_skeleton sheet (library_chunky)
+    this.load.image('room_eh_skel_office', 'tiles/rooms/room_eh_skel_office.png'); // test_eh_art_skeleton sheet (office)
     this.load.image('room_lodge_sea_steps', 'tiles/rooms/room_lodge_sea_steps.png'); // eh_lodge sheet
     this.load.image('room_se_boardroom', 'tiles/rooms/room_se_boardroom.png'); // lab_social_engineering: Tarnside teal wall line, carpet with the meeting-table rug
     this.load.image('room_se_carpet', 'tiles/rooms/room_se_carpet.png'); // lab_social_engineering: Tarnside teal wall line, slate-blue carpet (recon, operations)
