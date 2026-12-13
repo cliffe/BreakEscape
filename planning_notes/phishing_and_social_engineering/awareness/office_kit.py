@@ -207,7 +207,7 @@ def _ask_condition(cond, done_key, choice_key, with_done=True):
     return cond
 
 
-def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_no_done=False, guard=None, away_key=None, away_px=None):
+def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_no_done=False, guard=None, away_key=None, away_px=None, bark_guard=None):
     """Re-arm after a reload. Pending and held mappings live in memory only, so a player who reloaded while
     the ask waited (its trigger already true, so it never fires again) would never be asked. On `game_loaded`:
     ask now if the beat is live, nobody has been asked and it is not over; or, if the ask was made and not
@@ -228,6 +228,8 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_
         slip = re.search(r'globalVars\.kit_key_caught (?:===|!==) true', str(src.get('condition', '')))
         if slip:
             m['condition'] += f' && {slip.group(0)}'
+        if bark_guard and m.get('bark') and bark_guard not in m['condition']:
+            m['condition'] += f' && {bark_guard}'   # a piece's `rearmBarkGuard` gates the re-asked bark only, never the cue
         m['onceOnly'] = True
         m[KEY] = f'{src[KEY]}~rearm'
         out.append(m)
@@ -326,7 +328,7 @@ def step_away_defaults(piece):
     `whenPerceivable` (it waits until no minigame is open and the colleague is on camera or in the
     player's room, so the clock starts when the ask can be noticed); the colleague's ask bark
     mapping on the same event waits with it. Both need a delayMs to wait on, so at least 1 ms.
-    Optional piece keys: `heldAskAware` (true, or the name of the global that arms the ask; the backstop also needs `there` not true, and an unconditional `_t_done_late` follows HELD_ASK_FALLBACK_MS after out), `noBackstop` (no `_t_done_out`: the beat ends only from the ask), `tailKeys` (keys of mappings kept after the re-arms), `noRearmKeys` (ask mappings that get no game_loaded re-arm: ca07's trust-path copy, whose reload ask is the plain one's), `leadInNoDone`, `tailFromChoice`, and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
+    Optional piece keys: `heldAskAware` (true, or the name of the global that arms the ask; the backstop also needs `there` not true, and an unconditional `_t_done_late` follows HELD_ASK_FALLBACK_MS after out), `noBackstop` (no `_t_done_out`: the beat ends only from the ask), `tailKeys` (keys of mappings kept after the re-arms), `noRearmKeys` (ask mappings that get no game_loaded re-arm: ca07's trust-path copy, whose reload ask is the plain one's), `leadInNoDone`, `tailFromChoice`, and `rearmBarkGuard` (ANDed onto the game_loaded re-asked mappings that carry a bark, not the asked setter or the cue; ca14 and ca18 use it so the clean bark is not re-spoken in a slip run), and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
     stop re-asking after the debrief), and `holdUntilAway` (true, or {"px": N} for the walk-away range in px; ca05: the reply window is `replyMs`, a long backstop, and the
     ask's marker stays until the player answers or has walked away from the colleague; the engine then sets the
     piece's `*_away` global and a `_t_away` timer lapses the choice 1.5 s later, so a slow reader is never cut off at 45 s).
@@ -454,7 +456,7 @@ def step_away_defaults(piece):
                     for x in [m] + twins:
                         x['condition'] = _ask_condition(x.get('condition'), done_key, choice_key, x_done(x))
                     if m.get(KEY) not in set(piece.get('noRearmKeys') or []):
-                        rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key, no_done, piece.get('rearmGuard'), away_key, _away_px(piece))
+                        rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key, no_done, piece.get('rearmGuard'), away_key, _away_px(piece), piece.get('rearmBarkGuard'))
         if done_key and choice_key:
             # the follow-through (a witness reacts to the colleague's answer) is not tied to the quiet flag either
             for m in maps:
@@ -464,16 +466,14 @@ def step_away_defaults(piece):
         # `tailKeys` (ca07 Trust bark): a mapping added after the re-arms were already in a shipped scenario
         # stays after them, so no earlier mapping's index moves
         tail_keys = set(piece.get('tailKeys') or [])
-        tail = [m for m in maps if m.get(KEY) in tail_keys]
-        if tail:
-            maps[:] = [m for m in maps if m.get(KEY) not in tail_keys]
-        # `lateKeys` (A3 slip scenes): mappings added after the reminders were shipped; they and their re-arm copies
-        # (`<key>~rearm`) go after everything, reminders included, so no landed index moves
         late_keys = set(piece.get('lateKeys') or [])
+        tail = [m for m in maps if m.get(KEY) in tail_keys]
+        # `lateKeys` (A3 slip scenes, ca02+ca09, ca05+ca10): mappings added after the reminders were shipped; they
+        # and their re-arm copies (`<key>~rearm`) go after everything, reminders included, so no landed index moves
         late = [m for m in maps if m.get(KEY) in late_keys]
         late_rearm = [m for m in rearm if str(m.get(KEY, '')).split('~')[0] in late_keys]
-        if late:
-            maps[:] = [m for m in maps if m.get(KEY) not in late_keys]
+        if tail or late:
+            maps[:] = [m for m in maps if m.get(KEY) not in tail_keys and m.get(KEY) not in late_keys]
         rearm = [m for m in rearm if m not in late_rearm]
         maps.extend(rearm)
         maps.extend(tail)

@@ -174,7 +174,7 @@
       "checkedFirstWording": true,
       "ruleOfThumb": {
         "heading": "The habit to keep",
-        "text": "No honest web page ever needs you to paste, run, install or call. Start software and sites from a place you trust (Quayholt Apps, a bookmark, an address you typed), and if a page tells you to act on your own computer, close it and report it."
+        "text": "If a check or pop-up tells you to paste a command, run a file you did not ask for, or ring a number, treat it as an attack, even on a site you use every week. Start software and sites from a place you trust (Quayholt Apps, a bookmark, an address you typed), and if a page tells you to act on your own computer, close it and report it."
       }
     },
     "triageSets": [
@@ -204,7 +204,7 @@
         },
         "id": "e10_browser_morning",
         "title": "A morning of Quayholt web pages",
-        "brief": "The kiosk has a morning's worth of web pages open, the kind that turn up while you're trying to work: fake downloads, 'verify you are human' boxes, pop-ups that want you to call. For each one, decide whether you'd carry on, close and report it, or go the trusted way, then tick what you noticed. The rule holds every time: no honest web page ever needs you to paste, run, install or call. Reporting when you're unsure is always fine and never marked down, and reporting fast after you've clicked or pasted is what limits the damage.",
+        "brief": "The kiosk has a morning's worth of web pages open, the kind that turn up while you're trying to work: fake downloads, 'verify you are human' boxes, pop-ups that want you to call. For each one, decide whether you'd carry on, close and report it, or go the trusted way, then tick what you noticed. The rule holds every time: a check or pop-up that tells you to paste a command, run a file you did not ask for, or ring a number is the attack, even on a site you use every week. Reporting when you're unsure is always fine and never marked down, and reporting fast after you've clicked or pasted is what limits the damage.",
         "scoringProfile": "awareness",
         "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
         "verifyVerdict": false,
@@ -583,6 +583,10 @@
       "strings": {
         "stepAway": "Go and see Darren at his workstation for a minute. He may ask you something about a supplier page. Your place on the kiosk is saved.",
         "stepAwayGo": "See Darren at his desk",
+        "stepAwaySlipHeading": "Something's happened on the floor",
+        "stepAwaySlip": "IT have just taken a machine off the floor, and Darren's coming over about it. See him before you finish up at the kiosk.",
+        "stepAwaySlipGo": "Go and see Darren",
+        "stepAwaySaving": "Saving your result. The next step opens in a moment.",
         "teamLine": "By reporting or avoiding {n} of these pages rather than carrying on, you kept a fake page away from the rest of your team.",
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
@@ -601,12 +605,12 @@
         "flipLandedNoTells": "The page passed without a slip this time, but the paste-and-run step is always there to catch. Next, the same kind of page turns up in a morning's browsing, and you're the one deciding what to do with it.",
         "allPhishRight": "Every fake page was caught, with every tell named.",
         "noBlameLine": "These pages are built to look ordinary, and a familiar site that has been hacked is the hardest of all. A miss here just shows what to look for; reporting fast, even after you've clicked or pasted, is what limits the damage, and nobody is in trouble for it.",
-        "mondayCard": "On Monday: get software from Quayholt Apps, not from adverts or search results; read the address before you sign in; and if a page ever tells you to paste, run, install, update, call or allow, close it. If you did any of those, report it straight away using the route in the box below, and don't restart or clear anything.",
-        "endCardHabit": "Close and report any web page that tells you to paste, run, install or call.",
+        "mondayCard": "On Monday: get software from Quayholt Apps, not from adverts or search results; read the address before you sign in; and if a check or pop-up tells you to paste a command, run a file you did not ask for, install or update something, or ring a number, close it, even on a site you trust; get updates from Quayholt Apps or your device's own settings, not from a page. If you did any of those, report it straight away using the route in the box below, and leave the computer as it is (don't restart or clear anything) until they tell you what to do.",
+        "endCardHabit": "Close and report any check or pop-up that tells you to paste a command, run a file you did not ask for, or ring a number.",
         "endCardResearch": "Look up where your organisation says to get approved software, and who to ask before installing anything.",
         "endCardNext": "A fake check, a real install. Your other episodes have more attackers dressing traps as routine. Slow down and look.",
         "defendOnly": "These pages are built to look like an ordinary morning's browsing, and anyone can be caught by one, a familiar site that has been hacked most of all. Any you were caught out by are shown below, with what gave each one away and the safe way through.",
-        "defendIntro": "Now you swap seats. The kiosk has a morning of web pages open, each the kind that turns up while you work. For each one, decide whether to carry on, close and report, or go the trusted way. The rule holds as you go: no honest web page ever needs you to paste, run, install or call.",
+        "defendIntro": "Now you swap seats. The kiosk has a morning of web pages open, each the kind that turns up while you work. For each one, decide whether to carry on, close and report, or go the trusted way. The rule holds as you go: a check or pop-up that tells you to paste a command, run a file you did not ask for, or ring a number is the attack, even on a site you use every week.",
         "conceptPanel": [
           {
             "heading": "Where software comes from",
@@ -656,7 +660,20 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca10_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
@@ -1442,18 +1459,18 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca10_out",
-              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Supplier portal's asking me to prove I'm human now."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca10_there",
-              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_ca10_check_choice === '' && !globalVars.kit_ca10_done",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_ca10_check_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca10_done",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "It says press Windows and R, then paste and press Enter. It's off my bookmarks. Shall I?",
-              "targetKnot": "ca10_check",
+              "targetKnot": "ca10_visit",
               "whenPerceivable": true
             },
             {
@@ -1514,11 +1531,11 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca10_there === true && globalVars.kit_ca10_out === true && !globalVars.kit_ca10_done && globalVars.kit_ca10_check_choice === '' && globalVars.kit_ca10_asked !== true",
+              "condition": "globalVars.kit_ca10_there === true && globalVars.kit_ca10_out === true && !globalVars.kit_ca10_done && globalVars.kit_ca10_check_choice === '' && globalVars.kit_ca10_asked !== true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "It says press Windows and R, then paste and press Enter. It's off my bookmarks. Shall I?",
-              "targetKnot": "ca10_check",
+              "targetKnot": "ca10_visit",
               "whenPerceivable": true
             },
             {
@@ -1555,6 +1572,37 @@
               "whenInView": true,
               "askCueUntil": "kit_ca10_check_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca10_out",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 6.4,
+                  "y": 5.4
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca10_there",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_ca10_check_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca10_done",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Got a minute? IT have just taken a machine off the floor.",
+              "targetKnot": "ca10_visit",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca10_there === true && globalVars.kit_ca10_out === true && !globalVars.kit_ca10_done && globalVars.kit_ca10_check_choice === '' && globalVars.kit_ca10_asked !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Got a minute? IT have just taken a machine off the floor.",
+              "targetKnot": "ca10_visit",
+              "whenPerceivable": true
             }
           ]
         }

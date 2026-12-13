@@ -318,3 +318,23 @@ See `DESIGN_REVIEW.md`, "Changes made (pass 4 design)".
 - **Exported globals (D151b):** `julian_ko` and `agnieszka_ko` are in `exportGlobals`, so the officers' knock-downs carry into m10. Both are bounded booleans, set only by `globalVarOnKO`, never cleared. m10 imports them (`m10_imports`, m08 row) and counts them in its bystander knock-down tally.
 - **Not required:** no objective, task, lock, key or VM flag reads an office-life global. Julian's and Agnieszka's lines are optional.
 - **Change log:** 2026-11-18, `julian_ko` and `agnieszka_ko` added to the m08 exports and to the m10 imports (this contract and the m10 contract updated together).
+
+---
+
+## SLICE 3 amendments (case board verdicts, supersede the audit entries above)
+
+- **Removed:** Netherton `audit_c1`-`audit_c4`, the four-question check and the local VAR `audit_misreads`.
+  The `audit_misread` global stays only as a legacy flag; wrong calls now read from `deduction_wrong_calls`.
+- **Added:** `audit_report` (name choice; Nightshade is followed by one minute question, the HaX phone
+  naming has no time). Reports use `#verdict:report:<npc>`; the engine refuses a second report on the same
+  name (it replays the stored verdict).
+- **Ladder:** the first wrong name gets a warning, the second closes the board. Both read
+  `deduction_wrong_calls`. Declared in `scenario.json.erb` as `deduction_wrong_calls: 0`.
+- **Closes:** `#verdict_close` on the unconditional question line in Netherton `audit_right`; HaX
+  `hax_read_right` (knots `hax_read_1` with stitch `names`, `hax_read_miss`, `hax_read_right`); the Director
+  trigger `t_m08_named_by_director` (Nightshade right_guilty, board closed); and the debrief backstop in
+  `m08_closing_debrief` (closes only if no close happened earlier).
+- **Unreported suspects:** a close with nobody reported grades Vector and Phantom `right_clear` and
+  Nightshade `missed_guilty`.
+- **Item:** Netherton gives `m08_leak_inquiry` once (`#give_item:case-file:m08_leak_inquiry`).
+- **Route driver:** `maxRun` is 10 because Netherton's `start` now runs ten lines before the first choice.

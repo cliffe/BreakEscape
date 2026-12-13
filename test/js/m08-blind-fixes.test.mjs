@@ -114,6 +114,11 @@ function runAuditRight(vars) {
     s.ChoosePathString('audit_right');
     const out = [];
     while (s.canContinue) out.push(s.Continue().trim());
+    // Slice 3: the reading follows the minute question; pick the right minute to reach it.
+    const right = s.currentChoices.findIndex(c => /^10:38/.test(c.text));
+    assert.ok(right >= 0, 'the minute question offers the right minute');
+    s.ChooseChoiceIndex(right);
+    while (s.canContinue) out.push(s.Continue().trim());
     return out.join('\n');
 }
 
@@ -140,7 +145,7 @@ test('Director does not repeat the suite code or the Okafor evaluation once the 
 test('Director reads-it-himself branch gates the same repeats', () => {
     const run = (vars) => {
         const s = new Story(DIR);
-        Object.assign(s.variablesState, { suite_code: '5386', found_access_logs: true, audit_misreads: 2, audit_reply: 3, ...vars });
+        Object.assign(s.variablesState, { suite_code: '5386', found_access_logs: true, deduction_wrong_calls: 2, audit_reply: 3, ...vars });
         s.ChoosePathString('audit_wrong');
         const out = [];
         while (s.canContinue) out.push(s.Continue().trim());

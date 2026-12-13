@@ -205,7 +205,7 @@ function realRig(globals, { perceivable = () => true, inView = () => true } = {}
         restore() { globalThis.setTimeout = realSet; globalThis.clearTimeout = realClear;
             for (const k of ['eventDispatcher', 'gameState', 'askCue', 'MinigameFramework']) delete window[k]; } };
 }
-const live = { kit_ca05_out: true, kit_quiet: true, kit_ca05_prompt_choice: '', kit_ca05_done: false };
+const live = { kit_key_caught: true, kit_ca05_out: true, kit_quiet: true, kit_ca05_prompt_choice: '', kit_ca05_done: false };
 
 test('kit_quiet race: Look up, reopen the kiosk, close it (kit_quiet false) while the ask is held: the ask still fires and starts the reply clock', () => {
     let seen = false;
@@ -596,7 +596,7 @@ test('reminder: every step-away shell has exactly one per ask, appended last, 2/
                 const done = sc.timers.find(x => /_t_done$/.test(x.id) && x.startOnGlobal === asked);
                 assert.equal(rem.length, 1, `${name}: one reminder, keyed on the done timer`);
                 const r = rem[0];
-                assert.equal(maps[maps.length - 1], r, `${name}: appended last`);
+                assert.equal(maps.filter((m) => !(String(m.condition || '').includes('kit_key_caught !== true') && (m.patrolOverride || m.targetKnot))).slice(-1)[0], r, `${name}: appended last`);
                 assert.equal(r.delayMs, Math.floor(done.delayMs * 2 / 3));
                 assert.equal(r.askCueMs, done.delayMs - r.delayMs);
                 assert.equal(r.askCueUntil, choice);
@@ -613,7 +613,7 @@ test('reminder: every step-away shell has exactly one per ask, appended last, 2/
             assert.ok(!r0(rem).whenPerceivable, `${name}: whenPerceivable would block it behind the popup`);
             assert.equal(rem.length, 1, `${name}: one reminder`);
             const r = rem[0];
-            assert.equal(maps[maps.length - 1], r, `${name}: appended last`);
+            assert.equal(maps.filter((m) => !(String(m.condition || '').includes('kit_key_caught !== true') && (m.patrolOverride || m.targetKnot))).slice(-1)[0], r, `${name}: appended last (the A3a slip walk may follow)`);
             assert.equal(r.delayMs, /^ca05_/.test(name) ? 30000 : Math.floor(t.delayMs * 2 / 3), `${name}: 2/3 of the window (ca05 holds its ask 5 minutes: 30 s)`);
             assert.equal(r.askCueMs, t.delayMs - r.delayMs);
             assert.equal(r.onceOnly, true);

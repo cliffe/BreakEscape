@@ -23,18 +23,21 @@
   ],
   "npc:kit_darren_price": [
    {"k": "chg_out_sets_ca10_there", "h": "525541b4"},
-   {"k": "chg_out", "h": "fca61793"},
-   {"k": "chg_ca10_there_knot_ca10_check", "h": "0d35b1a9"},
+   {"k": "chg_out", "h": "1e640b36"},
+   {"k": "chg_ca10_there_knot_ca10_check", "h": "e8b00cfa"},
    {"k": "chg_ca10_there_sets_ca10_asked", "h": "b9e72f3a"},
    {"k": "conversation_closed_darren_price_sets_ca10_check_choice", "h": "70ccecb1"},
    {"k": "chg_ca10_check_choice_sets_ca10_moved", "h": "d5bbbc46"},
    {"k": "chg_ca10_check_choice_sets_ca10_done", "h": "f6f859fd"},
    {"k": "chg_ca10_moved_sets_ca10_done", "h": "566627d2"},
    {"k": "chg_ca10_done_sets_ca10_check_choice", "h": "6044c2fb"},
-   {"k": "chg_ca10_there_knot_ca10_check~rearm", "h": "4d5ef0c3"},
+   {"k": "chg_ca10_there_knot_ca10_check~rearm", "h": "e3d82367"},
    {"k": "chg_ca10_there_sets_ca10_asked~rearm", "h": "c07a147d"},
    {"k": "chg_ca10_there_sets_ca10_asked~rearm_cue", "h": "f2b1aae0"},
-   {"k": "chg_ca10_there_sets_ca10_asked~reminder", "h": "04d008da"}
+   {"k": "chg_ca10_there_sets_ca10_asked~reminder", "h": "04d008da"},
+   {"k": "chg_out_slip_walk", "h": "80a3e60d"},
+   {"k": "chg_ca10_there_knot_ca10_visit_slip", "h": "d8bd26d1"},
+   {"k": "chg_ca10_there_knot_ca10_visit_slip~rearm", "h": "4aaca312"}
   ]
  }
 }

@@ -135,7 +135,7 @@ drop_seal = "candle-in-a-hurricane"
 backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Package delivered: deployment, timeline, agent ID, all confirmed. Your coordination held. They spent the night choosing which fire to fight and never saw the vault open behind them. I know what the unanswered sites cost. You do not need to tell me the number. I made the trade with my eyes open. Order is a candle in a hurricane; I would rather help the wind than keep relighting the wick. Awaiting next tasking. -- N"
 %>
 {
-  "scenario_brief": "Nine days ago four ENTROPY operations went live inside the same minute, and the ones nobody could reach cost lives. Since that night you have known why. An intercept pulled off the wire was timestamped before the deployment order was ever written, which means ENTROPY did not guess where SAFETYNET would send you. Somebody told them. The leak was not the operation. The leak was the agent. Director Netherton has pulled you back to the Citadel, SAFETYNET's own headquarters, and has a short list. One person on it has been feeding the people who got your colleagues killed. Find the mole. Do it quietly: the moment they know you are looking, they are gone.",
+  "scenario_brief": "Nine days ago four ENTROPY operations went live inside the same minute, and the ones nobody could reach cost lives. Since that night you have known why. An intercept pulled off the wire was timestamped before the deployment order was ever written, which means ENTROPY did not guess where SAFETYNET would send you. Somebody told them. The leak was not the operation. The leak was the agent. Director Netherton has pulled you back to the Citadel, SAFETYNET's own headquarters, and has a short list. One person on it has been feeding the people who got your colleagues killed. Whoever it is was behind the Crypto Lab door for the whole time the plan file was open. Find the mole. Do it quietly: the moment they know you are looking, they are gone.",
 
   "show_scenario_brief": "on_resume",
 
@@ -251,7 +251,7 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "THE CASE: Named from the door audit, before the root logs", "style": "entry", "condition": "globalVars.named_on_evidence && globalVars.named_before_box && !globalVars.audit_misread" },
           { "text": "THE CASE: Named from the door audit and the root logs", "style": "entry", "condition": "globalVars.named_on_evidence && !globalVars.named_before_box && !globalVars.audit_misread" },
           { "text": "THE CASE: Named from the door audit, not on the first reading", "style": "entry", "condition": "globalVars.named_on_evidence && globalVars.audit_misread" },
-          { "text": "THE CASE: The door audit, misread three times. The Director read it himself.", "style": "warning", "condition": "globalVars.audit_closed && !globalVars.named_by_hax" },
+          { "text": "THE CASE: Two wrong names. The Director read the door audit himself.", "style": "warning", "condition": "globalVars.audit_closed && !globalVars.named_by_hax" },
           { "text": "THE CASE: The door audit read to HaX, with the Director on his floor", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.netherton_ko" },
           { "text": "THE CASE: The door audit read to HaX. The Director would not have you in the room.", "style": "warning", "condition": "globalVars.named_by_hax && !globalVars.netherton_ko" },
           { "text": "THE LOCKERS: Seen picking one. The off-duty agent told the floor.", "style": "warning", "condition": "globalVars.locker_seen_picked" },
@@ -308,6 +308,7 @@ CREDITS
         "autoStop": true,
         "disableClose": true,
         "fade": true,
+        "headerText": "THE LEAK: NAMED",
         "credits": [
 <%= m08_credits.rstrip %>
         ]
@@ -442,7 +443,7 @@ CREDITS
             correct reading of the door audit.
             PASS 5 (alignment B1, Option B): REQUIRED. The box gives a terminal
             and a time, never a name; this is where the name comes from. The
-            fallbacks also complete it, at a visible cost: three misreads
+            fallbacks also complete it, at a visible cost: two wrong names
             (audit_closed, the Director reads it himself; named on flag 4 or in
             his ink) or a KO'd Director (named_by_hax, HaX reads it). Confront
             The Mole waits for this aim as well as the box. %>
@@ -573,7 +574,7 @@ CREDITS
           "escalate_to_root"
         ]
       },
-      "conclusionScreen": { "type": "bond_visualiser" },
+      "conclusionScreen": { "type": "bond_visualiser", "bondVisualiserOpts": { "headerText": "THE LEAK: NAMED" } },
       "unlockCondition": { "aimCompleted": "confront_the_mole" },
       <%# PASS 2: decide_the_fate completes from the confrontation ink at the
           choice (#complete_task), or from HaX's npc_ko mapping if the
@@ -844,7 +845,7 @@ CREDITS
     (named_on_evidence, his ink), so mole_identified moved off this mapping
     except on the two fallbacks, which name him at a cost:
       A  already named on evidence: the box agrees (no change in story).
-      B  three misreads closed the check (audit_closed) before flag 4: the
+      B  two wrong names closed the check (audit_closed) before flag 4: the
          Director reads the audit against the box himself (named_by_director).
       C  the Director is down: HaX reads it (named_by_hax).
       D  not named, check open, Director up: terminal and time only.
@@ -1578,6 +1579,17 @@ CREDITS
               "puzzle_graph_role": "key",
               "puzzle_graph_unlocks": "server_room",
               "puzzle_graph_optional": true
+            },
+            {
+              "type": "case-file",
+              "id": "m08_leak_inquiry",
+              "name": "Leak Inquiry file",
+              "sprite": "casebook",
+              "takeable": true,
+              "observations": "The Director's inquiry file: the three names on his short list, and what you have found on each.",
+              "minigameData": {
+                "mode": "deduction"
+              }
             }
           ]
         }
@@ -2221,6 +2233,7 @@ CREDITS
           "observationDisplay": "gameDisplay",
           "text": "BADGE AUDIT -- QUERY RESULTS (all times UTC)\nRun by: 0x88 (PHANTOM). Printed. Not collected.\nWindow: D-2 07:00 to 13:00 (D-2 = two days before the Portland order)\n\nCL-1 -- Crypto Lab door. The only way into the lab, the break room\n        and the interrogation suite.\n  07:52  IN   0x3C  OFF-SHIFT (break room; no planning clearance)\n  08:12  IN   0x61  FACILITIES\n  08:58  OUT  0x61\n  10:15  IN   0x47  NIGHTSHADE\n  10:24  IN   0x23  VECTOR\n  10:32  OUT  0x23  VECTOR\n  11:43  OUT  0x47  NIGHTSHADE\n  (next event: 13:10 OUT 0x3C)\n\nLIB-2 -- Crypto library door\n  10:35  IN   0x23  VECTOR\n  (next event: 13:40 OUT 0x23)\n\nTRAVEL DESK\n  0x88  PHANTOM  Zurich handover. Wheels up 10:09, down 11:54. Manifest on file.",
           "onRead": { "setVariable": { "found_badge_audit": true } },
+          "revealsFacts": ["m08_door_vector", "m08_door_phantom", "m08_door_nightshade"],
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "who_was_behind_the_lab_door",
           "puzzle_graph_links": [
@@ -2884,6 +2897,133 @@ CREDITS
                     "julian_ko", "agnieszka_ko"],
 
 <%# ---------------------------------------------------------------------------
+    CASE BOARD (m08 slice 2, PLAN 2.1-2.7). One slot, the door audit. The board
+    shows raw door times and never the minute the plan opened or a conclusion:
+    the player holds each row against the clock from the timeline or the server
+    log. The cells arrive together from the badge audit printout (server-earned
+    at pickup, or read in place by the trigger below).
+%>
+  "triggers": [
+    {
+      "id": "t_m08_door_audit",
+      "on": "global_variable_changed:found_badge_audit",
+      "where": { "value": true },
+      "once": true,
+      "actions": [
+        { "type": "grant_facts", "facts": ["m08_door_vector", "m08_door_phantom", "m08_door_nightshade"], "place": "the badge audit printout" }
+      ]
+    },
+    {
+      "id": "t_m08_named_by_director",
+      "on": "global_variable_changed:named_by_director",
+      "where": { "value": true },
+      "once": true,
+      "_why": "Both Director routes (his own read after flag 4, and flag-4 mapping B) set named_by_director. He reads Nightshade; record it as the report and close the case so the reveal shows. Not a player verdict, so closeBeat story lets DL12 accept the close.",
+      "actions": [
+        { "type": "verdict", "suspect": "agent_nightshade", "value": "guilty", "kind": "report" },
+        { "type": "verdict_close" }
+      ]
+    }
+  ],
+
+  "social": {
+    "people": [
+      { "id": "agent_vector", "name": "Agent 0x23 'Vector'", "role": "Field agent" },
+      { "id": "agent_phantom", "name": "Agent 0x88 'Phantom'", "role": "Field agent" },
+      { "id": "agent_nightshade", "name": "Agent 0x47 'Nightshade'", "role": "Field agent" }
+    ],
+    "intelFacts": {
+      "m08_door_vector": {
+        "text": "Door audit: Vector went in at 10:24, out at 10:32, and the crypto library door logged him at 10:35.",
+        "label": "Vector: lab door 10:24 to 10:32",
+        "subject": "agent_vector",
+        "source": "badge_audit_printout",
+        "deduction": {
+          "suspect": "agent_vector",
+          "clue": "lab_1024_1032",
+          "routes": [
+            { "via": "trigger", "id": "t_m08_door_audit", "room": "security_archives", "place": "the badge audit printout, read in place" }
+          ]
+        }
+      },
+      "m08_door_phantom": {
+        "text": "Door audit: Phantom is not on the lab door. The travel desk has him on a flight, wheels up 10:09, down 11:54.",
+        "label": "Phantom: flight 10:09 to 11:54",
+        "subject": "agent_phantom",
+        "source": "badge_audit_printout",
+        "deduction": {
+          "suspect": "agent_phantom",
+          "clue": "flight_1009_1154",
+          "routes": [
+            { "via": "trigger", "id": "t_m08_door_audit", "room": "security_archives", "place": "the badge audit printout, read in place" }
+          ]
+        }
+      },
+      "m08_door_nightshade": {
+        "text": "Door audit: Nightshade went in at 10:15 and out at 11:43.",
+        "label": "Nightshade: lab door 10:15 to 11:43",
+        "subject": "agent_nightshade",
+        "source": "badge_audit_printout",
+        "deduction": {
+          "suspect": "agent_nightshade",
+          "clue": "lab_1015_1143",
+          "routes": [
+            { "via": "trigger", "id": "t_m08_door_audit", "room": "security_archives", "place": "the badge audit printout, read in place" }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "Leak Inquiry: Portland",
+      "skin": "safetynet",
+      "verdictBeat": "ink",
+      "verdictNoun": { "guilty": "The leak", "clear": "Cleared" },
+      "boardView": "text",
+      "guiltyCount": 1,
+      "earlyCollapse": { "maxGuilty": 1, "minOpen": 0, "_why": "The door audit is in the open Security Archives, so the opening rooms hold all three rows by design. The rows are raw times: the case is decided only by holding them against the minute the plan opened, which comes from the timeline or the server log and is never on the board." },
+      "suspects": ["agent_vector", "agent_phantom", "agent_nightshade"],
+      "slots": [
+        { "id": "door", "label": "Crypto Lab door, D-2 morning", "perSuspect": "exactlyOne", "short": "Lab door" }
+      ],
+      "clues": {
+        "lab_1015_1143": { "slot": "door", "label": "In 10:15, out 11:43", "count": 1, "short": "10:15 to 11:43" },
+        "lab_1024_1032": { "slot": "door", "label": "In 10:24, out 10:32, library 10:35", "count": 1, "short": "10:24 to 10:32" },
+        "flight_1009_1154": { "slot": "door", "label": "On a flight, wheels up 10:09, down 11:54", "count": 1, "short": "Flight" }
+      },
+      "profiles": [
+        {
+          "id": "in_the_window",
+          "label": "The leak",
+          "text": "Behind the Crypto Lab door for the whole time the plan file was open.",
+          "rule": { "has": "lab_1015_1143" }
+        }
+      ],
+      "solution": {
+        "agent_vector": null,
+        "agent_phantom": null,
+        "agent_nightshade": "in_the_window"
+      },
+      "brief": { "source": "scenario_brief" },
+      "verdicts": {
+        "allowed": ["report"],
+        "when": "anytime",
+        "reveal": "now",
+        "knockouts": "fight",
+        "closeBeat": "story"
+      },
+      "stakes": {
+        "rigidity": "costly",
+        "disclosure": "brief",
+        "retry": 0,
+        "briefText": "Do it quietly: the moment they know you are looking, they are gone."
+      },
+      "closeHint": "When you are sure, tell the Director who the leak is.",
+      "closeRoute": "How this case closes: report your call to Director Netherton, or to HaX on the phone if he is out of action. Anyone you do not name is cleared.",
+      "nudge": false
+    }
+  },
+
+<%# ---------------------------------------------------------------------------
     STATE CONTRACT. CONTRACT.md (WP2) is the authority; this block must match it.
     Every ink file VAR-declares what it reads and writes it back with #set_global.
 %>
@@ -2977,7 +3117,9 @@ CREDITS
     "suite_code_found": false,
     "found_badge_audit": false,
     "named_on_evidence": false,
+    "heard_reading": false,
     "audit_misread": false,
+    "deduction_wrong_calls": 0,
     "audit_closed": false,
     "vector_audit_confirmed": false,
     "nightshade_audit_confirmed": false,
@@ -3032,6 +3174,18 @@ CREDITS
     "vector_hostile": false,
     "phantom_hostile": false,
     "nightshade_hostile": false,
-    "offduty_agent_hostile": false
+    "offduty_agent_hostile": false,
+
+<%# Case board (slice 2): the deduction runtime writes these; DL13 wants them declared. %>
+    "deduction_closed": false,
+    "deduction_verdict_agent_vector": "",
+    "deduction_verdict_agent_phantom": "",
+    "deduction_verdict_agent_nightshade": "",
+    "deduction_outcome_agent_vector": "",
+    "deduction_outcome_agent_phantom": "",
+    "deduction_outcome_agent_nightshade": "",
+    "se_intel_m08_door_vector": false,
+    "se_intel_m08_door_phantom": false,
+    "se_intel_m08_door_nightshade": false
   }
 }

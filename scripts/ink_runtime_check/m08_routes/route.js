@@ -118,6 +118,9 @@ function emit(pattern, ctx = {}) {
 function setGlobal(k, v, always) {
   if (IMPORTED.has(k)) { out(`   [FAIL: write to imported read-only global ${k}=${JSON.stringify(v)}]`); fail(); return; }
   const old = G[k]; G[k] = v;
+  // Slice 3: trigger t_m08_named_by_director (scenario social.triggers): the Director's own read records Nightshade
+  // as the report (right_guilty, no wrong call) and closes the board, once.
+  if (k === 'named_by_director' && v === true && old !== true && !G.deduction_closed) { G.deduction_outcome_agent_nightshade = G.deduction_outcome_agent_nightshade || 'right_guilty'; G.deduction_closed = true; out('      [trigger: Director named Nightshade, board closed]'); }
   if (old !== v || always) emit(`global_variable_changed:${k}`, { value: v, data: { name: k, value: v } });
 }
 function act(npcId, m) {
@@ -158,6 +161,7 @@ function syncOut(s) {  // ink assignments to synced globals raise global_variabl
     if (G[k] !== v && IMPORTED.has(k)) { out(`   [FAIL: ink wrote imported read-only global ${k}=${JSON.stringify(v)}]`); fail(); continue; }
     if (G[k] !== v) { G[k] = v; changed.push(k); out(`      [ink: ${k}=${JSON.stringify(v)}]`); }
   }
+  if (changed.includes('named_by_director') && G.named_by_director === true && !G.deduction_closed) { G.deduction_outcome_agent_nightshade = G.deduction_outcome_agent_nightshade || 'right_guilty'; G.deduction_closed = true; changed.push('deduction_closed'); out('      [trigger: Director named Nightshade, board closed]'); syncIn(s); }
   for (const k of changed) emit(`global_variable_changed:${k}`, { value: G[k], data: { name: k, value: G[k] } });
   if (changed.length) syncIn(s);
 }
@@ -291,6 +295,16 @@ for (const step of route.steps) {
       for (const tg of tags) {
         if (tg.startsWith('set_global:')) { const [, k, v] = tg.split(':'); const val = v === 'true' ? true : v === 'false' ? false : (/^-?\d+$/.test(v) ? +v : v); out(`      [set_global ${k}=${v}]`); setGlobal(k, val, true); syncIn(s); }
         if (tg === 'exit_conversation') exited = true;
+        // Slice 3: the case-board verdict tags, as the engine's deduction manager applies them (server-checked there).
+        // #verdict:report:<npc> sets deduction_outcome_<npc> (right_guilty for Nightshade, wrong_guilty otherwise)
+        // and counts a wrong call; the engine refuses a second report on the same name. #verdict_close closes the board.
+        if (tg.startsWith('verdict:report:')) {
+          const npcId = tg.split(':')[2]; const key = `deduction_outcome_${npcId}`;
+          if (G.deduction_closed) { out(`      [verdict: board already closed, ${npcId} ignored]`); }
+          else if (G[key]) { out(`      [verdict: ${npcId} already reported, refused]`); }
+          else { const right = npcId === 'agent_nightshade'; out(`      [verdict: ${npcId} ${right ? 'right_guilty' : 'wrong_guilty'}]`); setGlobal(key, right ? 'right_guilty' : 'wrong_guilty', true); if (!right) setGlobal('deduction_wrong_calls', (G.deduction_wrong_calls || 0) + 1, true); syncIn(s); }
+        }
+        if (tg === 'verdict_close') { if (!G.deduction_closed) out('      [verdict: board closed]'); setGlobal('deduction_closed', true); syncIn(s); }
         if (tg.startsWith('place_call:')) pendingCall = tg.split(':')[1];  // a hub choice rings a call knot (phone calls plan)
         if (tg === 'hostile' || tg.startsWith('hostile:')) { out(`      [engine: ${tg.includes(':') ? tg.split(':')[1] : NPC_OF[name]} hostile]`); emit('npc_hostile_state_changed', { isHostile: true }); }
         if (tg.startsWith('complete_task:')) { const id = tg.split(':')[1]; TASKS[id] = 'completed'; out(`      [task: ${id}]`); }

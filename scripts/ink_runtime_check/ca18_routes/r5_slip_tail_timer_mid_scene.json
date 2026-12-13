@@ -1,0 +1,56 @@
+{
+  "mission": "ca18_credential_attacks_at_scale",
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca18",
+    "kit_key_caught": false,
+    "kit_ca18_out": true,
+    "kit_ca18_asked": true
+  },
+  "steps": [
+    {
+      "note": "Slip, and the 45 s tail timer fires in the middle of the scene: the choice is already 'asked', so the timer does nothing and the practice still runs"
+    },
+    {
+      "talk": "lorna",
+      "knot": "start"
+    },
+    {
+      "said": [
+        "IT could have pulled it from every inbox",
+        "I've just done mine",
+        "Kept my old one, changed the season"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca18_reset_choice": "asked"
+      }
+    },
+    {
+      "tailTimer": {
+        "key": "kit_ca18_reset_choice",
+        "to": "silent"
+      }
+    },
+    {
+      "expect": {
+        "kit_ca18_reset_choice": "asked"
+      }
+    },
+    {
+      "talk": "lorna",
+      "picks": [
+        "three words"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca18_reset_choice": "words"
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

@@ -1157,6 +1157,7 @@
       ]
     },
     "ca05_signin_prompt": {
+      "lateKeys": ["chg_out_slip_walk", "chg_ca05_there_knot_ca05_visit_slip"],
       "heldAskAware": true,
       "replyMs": 300000,
       "holdUntilAway": {"px": 140},
@@ -1356,7 +1357,7 @@
             {
               "_kitKey": "chg_out",
               "eventPattern": "global_variable_changed:{out}",
-              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Voicemail's come through by email. Signing in to hear it."
@@ -1364,11 +1365,11 @@
             {
               "_kitKey": "chg_ca05_there_knot_ca05_prompt",
               "eventPattern": "global_variable_changed:kit_ca05_there",
-              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true && globalVars.kit_ca05_prompt_choice === ''",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Password's in, and now my phone wants me to approve it. Fine to say yes?",
-              "targetKnot": "ca05_prompt"
+              "targetKnot": "ca05_visit"
             },
             {
               "_kitKey": "chg_ca05_there_sets_ca05_asked",
@@ -1427,12 +1428,36 @@
               "setGlobal": {
                 "kit_ca05_prompt_choice": "silent"
               }
+            },
+            {
+              "_kitKey": "chg_out_slip_walk",
+              "eventPattern": "global_variable_changed:{out}",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 6.4,
+                  "y": 5.4
+                },
+                "speed": 90
+              }
+            },
+            {
+              "_kitKey": "chg_ca05_there_knot_ca05_visit_slip",
+              "eventPattern": "global_variable_changed:kit_ca05_there",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Got a minute? Someone's account got taken over this week.",
+              "targetKnot": "ca05_visit"
             }
           ]
         }
       }
     },
     "ca10_paste_check": {
+      "lateKeys": ["chg_out_slip_walk", "chg_ca10_there_knot_ca10_visit_slip"],
       "heldAskAware": true,
       "_note": "ca10 colleague request (WAVE6_BUILD.md s4). Darren, the service desk lead, has opened the Fernside supplier portal from his bookmarks and it shows a 'Verify you are human' box that wants Windows and R, a paste and Enter. The line would fetch a stealer that copies the browser's saved passwords and signed-in sessions. Wrong or no answer: Anjali says Darren's account is being used from somewhere nobody has seen (row 8), and the PC shows nothing wrong (moved). Right answer (close): done after 4 s. Darren is frozen on needs and never suspended; Anjali is suspended and walked to her post (7.4, 8.3), her kit needsHome. No mapping reads her arrival. The three see_darren_desk host mappings (CA0 R5 C5): the step-away names Darren as the colleague to visit (unlockTask), kit_ca10_done ticks it, and a debrief reached without the beat skips it so it never dangles.",
       "mappings": [
@@ -1630,7 +1655,7 @@
             {
               "_kitKey": "chg_out",
               "eventPattern": "global_variable_changed:{out}",
-              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Supplier portal's asking me to prove I'm human now."
@@ -1638,11 +1663,11 @@
             {
               "_kitKey": "chg_ca10_there_knot_ca10_check",
               "eventPattern": "global_variable_changed:kit_ca10_there",
-              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true && globalVars.kit_ca10_check_choice === ''",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true && globalVars.kit_ca10_check_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "It says press Windows and R, then paste and press Enter. It's off my bookmarks. Shall I?",
-              "targetKnot": "ca10_check"
+              "targetKnot": "ca10_visit"
             },
             {
               "_kitKey": "chg_ca10_there_sets_ca10_asked",
@@ -1701,6 +1726,29 @@
               "setGlobal": {
                 "kit_ca10_check_choice": "silent"
               }
+            },
+            {
+              "_kitKey": "chg_out_slip_walk",
+              "eventPattern": "global_variable_changed:{out}",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 6.4,
+                  "y": 5.4
+                },
+                "speed": 90
+              }
+            },
+            {
+              "_kitKey": "chg_ca10_there_knot_ca10_visit_slip",
+              "eventPattern": "global_variable_changed:kit_ca10_there",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true && globalVars.kit_ca10_check_choice === '' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Got a minute? IT have just taken a machine off the floor.",
+              "targetKnot": "ca10_visit"
             }
           ]
         }
