@@ -122,6 +122,16 @@ module BreakEscape
       assert_includes DeductionCase::PUBLIC_KEYS, 'countTip'
     end
 
+    # Board skin (m08 E2): a colour choice for the client, so it joins PUBLIC_KEYS like boardView.
+    test 'the public view carries skin when set and omits it when absent' do
+      s = case_scenario
+      s['social']['deduction']['skin'] = 'safetynet'
+      view = create(s).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_equal 'safetynet', view['skin']
+      plain = create(case_scenario).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_not plain.key?('skin')
+    end
+
     test 'icon, short and the new nudge value ride along in the public view, and the sources stay withheld' do
       s = case_scenario
       d = s['social']['deduction']
