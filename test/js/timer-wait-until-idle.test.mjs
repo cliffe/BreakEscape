@@ -376,3 +376,18 @@ test('shiftTimers pushes every start time on, so paused time never counts toward
     d.shiftTimers(-5); d.shiftTimers(NaN); // nothing
     assert.equal(d.exportState(t0 + 1700).elapsedMs, 1100);
 });
+
+test('shiftTimers lowers the saved high-water mark and the game clock\'s, so a save during a pause does not restore ahead', () => {
+    idle();
+    const d = make([]);
+    const t0 = d.startTime;
+    const clock = { startTime: t0, _exportedMs: 4000 };
+    globalThis.window = { ...(globalThis.window || {}), gameClock: clock };
+    try {
+        assert.equal(d.exportState(t0 + 5000).elapsedMs, 5000, 'a save while the rite is up');
+        d.shiftTimers(3000);
+        assert.equal(d.exportState(t0 + 5000).elapsedMs, 2000, 'the pause is off the saved mark');
+        assert.equal(clock._exportedMs, 1000, 'and off the clock\'s');
+        assert.equal(clock.startTime, t0 + 3000);
+    } finally { delete globalThis.window.gameClock; }
+});

@@ -105,7 +105,7 @@ export function pauseGameUnderRite(win = typeof window !== 'undefined' ? window 
 
 /**
  * Open the screen. opts: { doc, view (riteView), onGoBelow() -> { ok }, onRestart(), confirm (gameConfirm), onClose }.
- * Returns { el, close, isOpen }.
+ * Returns { el, close, isOpen, hasX, dropX }.
  */
 export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, confirm, onClose, win } = {}) {
     const R = RITE_STRINGS;
@@ -137,8 +137,10 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         if (typeof onClose === 'function') { try { onClose(); } catch (e) { /* never block the close */ } }
     };
 
+    let xButton = null;
     if (view.hasX) {
         const x = el('button', 'rite-close', '×');
+        xButton = x;
         x.type = 'button';
         x.setAttribute('aria-label', R.close);
         x.addEventListener('click', close);
@@ -232,5 +234,13 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     // Esc closes only where an X does; otherwise it is swallowed so it never reaches the game underneath.
     unregister = registerModal(() => { if (view.hasX) close(); });
     try { go.focus(); } catch (e) { /* not focusable in a test DOM */ }
-    return { el: overlay, close, isOpen: () => open };
+    // A no-X trigger (the tide) arriving while this screen is up takes the X and the Esc close away; the screen stays open
+    const dropX = () => {
+        if (!open || !view.hasX) return false;
+        view.hasX = false;
+        if (xButton) { try { xButton.remove(); } catch (e) { /* best effort */ } xButton = null; }
+        overlay.dataset.trigger = 'tide';
+        return true;
+    };
+    return { el: overlay, close, isOpen: () => open, hasX: () => open && view.hasX === true, dropX };
 }

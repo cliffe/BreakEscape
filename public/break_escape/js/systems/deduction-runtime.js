@@ -1786,9 +1786,15 @@ export function installDeductionRuntime({
     // Every trigger asked for while one open is in flight. A trigger with no X (the tide, all unmasked) outranks one with an X,
     // so a wrong-KO open waiting its turn is upgraded when the tide crosses before it shows, and the player cannot close it
     let riteWants = [];
+    let riteNoXFn = null; // set once rite-screen.js has loaded (the first openRiteOnce); a handle exists only after that
+    const riteNoX = (t) => (typeof riteNoXFn === 'function' ? riteNoXFn(t) === false : false);
     function openRite(opts = {}) {
         if (kase.finale === true) return Promise.resolve(null);
-        if (riteHandle && riteHandle.isOpen()) return Promise.resolve(riteHandle);
+        if (riteHandle && riteHandle.isOpen()) {
+            // A screen already up with an X loses it when a no-X trigger (the tide, all unmasked) arrives
+            if (typeof riteHandle.hasX === 'function' && riteHandle.hasX() && riteNoX(opts.trigger || 'tide')) riteHandle.dropX();
+            return Promise.resolve(riteHandle);
+        }
         if (riteOpening) { riteWants.push(opts.trigger || 'tide'); return riteOpening; }
         riteWants = [opts.trigger || 'tide'];
         riteOpening = openRiteOnce(opts).then((h) => { riteHandle = h; return h; }).finally(() => { riteOpening = null; riteWants = []; });
@@ -1802,6 +1808,7 @@ export function installDeductionRuntime({
     const RITE_HUD_WAIT_MS = 10000;
     const RITE_SETTLE_MS = 300;
     const RITE_RETRY_MS = 250;
+    const RITE_REFETCH_MS = 2000; // a wait longer than this after the fetch means the tide level may be stale
     const holdSize = () => { try { return typeof window.questLeaveHoldSize === 'function' ? window.questLeaveHoldSize() : 0; } catch (e) { return 0; } };
     // Never dropped, cap or no cap: a no-X modal over a brief, an overlay, the game menu or a half-played chat is the failure to avoid
     const riteBlockedForGood = () => !!currentMinigame() || window.missionBriefPending === true
@@ -1857,6 +1864,7 @@ export function installDeductionRuntime({
         try {
             const riteMod = await import('../ui/rite-screen.js');
             const { openRiteScreen, riteView } = riteMod;
+            riteNoXFn = (t) => (typeof riteMod.triggerHasX === 'function' ? riteMod.triggerHasX(t) === true : false);
             const xOf = (t) => (typeof riteMod.triggerHasX === 'function' ? riteMod.triggerHasX(t) === true : false);
             // The strongest trigger asked for so far: the first one with no X, else the one that started the open
             const strongest = () => riteWants.find((t) => !xOf(t)) || trigger;
@@ -1864,11 +1872,17 @@ export function installDeductionRuntime({
             const mayOpen = () => whenRiteMayOpen({ x: () => xOf(strongest()) });
             if (!(await mayOpen())) { giveUp(); return null; }
             if (kase.finale === true) return null; // stamped while it waited
-            const { answer } = await queued('rite', {});
+            let { answer } = await queued('rite', {});
             // The fetch is a round trip: a minigame, brief or overlay opened during it blocks the open again
             if (riteBlockedForGood()) {
+                const waitFrom = Date.now();
                 if (!(await mayOpen())) { giveUp(); return null; }
                 if (kase.finale === true) return null;
+                // A long wait leaves the tide level fetched before it out of date: ask again
+                if (Date.now() - waitFrom > (isObj(riteTimings) && Number.isFinite(riteTimings.refetchMs) ? riteTimings.refetchMs : RITE_REFETCH_MS)) {
+                    try { ({ answer } = await queued('rite', {})); } catch (e) { /* keep the earlier answer */ }
+                    if (kase.finale === true) return null;
+                }
             }
             trigger = strongest();
             const g = {};

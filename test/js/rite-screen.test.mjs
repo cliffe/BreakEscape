@@ -86,6 +86,23 @@ test('Esc closes a screen with an X and is swallowed by one without', () => {
   noX.close();
 });
 
+test('dropX takes the X and the Esc close from an open screen, which then closes only on its own paths', async () => {
+  const esc = () => doc.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  const handle = open('wrong_ko', { onGoBelow: async () => ({ ok: true }) });
+  assert.ok(doc.querySelector('.rite-close'));
+  assert.equal(handle.hasX(), true);
+  assert.equal(handle.dropX(), true);
+  assert.equal(doc.querySelector('.rite-close'), null, 'the X is gone');
+  assert.equal(handle.hasX(), false);
+  assert.equal(handle.dropX(), false, 'a second drop does nothing');
+  esc();
+  assert.ok(doc.querySelector('.rite-overlay'), 'Esc is swallowed');
+  doc.querySelector('.rite-go').click();
+  await tick(); await tick();
+  assert.equal(doc.querySelector('.rite-overlay'), null, 'Go below still closes it');
+  assert.equal(handle.dropX(), false, 'nothing to drop once closed');
+});
+
 test('Go below posts once, closes on ok, and shows "Not yet." and re-enables on a refusal', async () => {
   let calls = 0;
   let answer = { ok: false };

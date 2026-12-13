@@ -189,12 +189,15 @@ class ScenarioTimerDispatcher {
   shiftTimers(ms) {
     if (!Number.isFinite(ms) || ms <= 0) return;
     if (Number.isFinite(this.startTime)) this.startTime += ms;
+    // A save made during the pause read the clock ahead; take the pause off the saved high-water mark too
+    if (Number.isFinite(this._exportedMs)) this._exportedMs = Math.max(0, this._exportedMs - ms);
     for (const [id, startedAt] of this._timerStartTimes) {
       if (typeof startedAt === 'number') this._timerStartTimes.set(id, startedAt + ms);
     }
     // The game clock counts wall time too: one call moves both, so there is no second path to forget
     const clock = typeof window !== 'undefined' ? window.gameClock : null;
     if (clock && Number.isFinite(clock.startTime)) clock.startTime += ms;
+    if (clock && Number.isFinite(clock._exportedMs)) clock._exportedMs = Math.max(0, clock._exportedMs - ms);
   }
 
   /** True once a timer has fired (or was skipped by its condition) or was cancelled. */

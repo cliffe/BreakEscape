@@ -194,6 +194,9 @@ module BreakEscape
         assert_response :forbidden, "#{route} must refuse a player who does not own the game"
       end
       assert_equal before, g.reload.player_state, 'a refused call writes nothing'
+      @player.update!(role: 'admin')
+      call(g, :report_in)
+      assert_response :success, 'an admin is allowed on a game they do not own'
     end
 
     test 'the altar is fed only when nobody but a cultist was rewarded, staff included' do
