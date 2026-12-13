@@ -1,0 +1,50 @@
+{
+  "mission": "ca02_cv_lures",
+  "globals": {
+    "kit_defend_done": true,
+    "kit_key_caught": false,
+    "kit_ca02_out": true,
+    "kit_ca02_there": true,
+    "kit_ca02_asked": true
+  },
+  "steps": [
+    {
+      "note": "timer race: the tail timer fires 'silent' after the first slip line, only while the choice is still empty (as its mapping condition says); the scene and the practice still run"
+    },
+    {
+      "talk": "chidi",
+      "knot": "start",
+      "interrupt": {
+        "afterLine": 1,
+        "set": {
+          "kit_ca02_cv_choice": "silent"
+        },
+        "onlyIfEmpty": "kit_ca02_cv_choice"
+      }
+    },
+    {
+      "said": [
+        "That was IT on the phone",
+        "the candidate records on it have to be treated as exposed",
+        "Microsoft's blocked it",
+        "[choice] Report it and tell Fatima."
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca02_cv_choice": "asked"
+      }
+    },
+    {
+      "talk": "chidi",
+      "picks": [
+        "Report it"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca02_cv_choice": "report"
+      }
+    }
+  ]
+}

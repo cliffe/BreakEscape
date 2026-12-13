@@ -205,7 +205,7 @@ const SHELLS = [
       slip: "Niamh's caught your eye from her desk in the training room. Something's come up on the floor. Go over before you finish at the kiosk." },
     { dir: 'ca08_after_the_click', n: '08', heading: "A colleague's locked out", go: 'Go and talk to him',
       slip: "Darren's come over from his desk, locked out of his own account. Go and talk to him before you finish at the kiosk." },
-    { dir: 'ca19_malware_and_updates', n: '19', heading: 'Niamh's machine is down', go: 'Go and see Niamh',
+    { dir: 'ca19_malware_and_updates', n: '19', heading: "Niamh's machine is down", go: 'Go and see Niamh',
       slip: "Niamh's machine, on the left of the room, has been taken off the network. Go and see before you finish at the kiosk." }
 ];
 const inkRoot = join(here, '../../scenarios/_office_kit/ink');

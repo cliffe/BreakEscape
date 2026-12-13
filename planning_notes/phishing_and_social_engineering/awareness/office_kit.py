@@ -338,6 +338,8 @@ def step_away_defaults(piece):
     old_reply = None
     for t in piece.get('timers', []):
         sg = t.get('setGlobal') or {}
+        if str(t.get('id', '')).endswith('_t_tail_slip'):
+            continue   # A3 slip scenes: the longer tail used when the key was not caught keeps its own delay
         if str(t.get('startOnGlobal', '')).endswith('_asked') and any(str(k).endswith('_choice') for k in sg):
             old_reply = t['delayMs'] if old_reply is None else old_reply
             t['delayMs'] = piece.get('replyMs', REPLY_MS)
