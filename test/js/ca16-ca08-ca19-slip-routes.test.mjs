@@ -410,6 +410,10 @@ for (const sh of SHELLS) {
         assert.ok(last, 'the slip done mapping exists');
         assert.equal(last.delayMs, 3000);
         assert.deepEqual(last.setGlobal, { kit_ca08_done: true });
+        // A3 genrearm: a player who opens the kiosk inside the 3 s delay used to hold this mapping (a delayed mapping waits for an
+        // open minigame) until the 90 s backstop. It only writes a global, so it may fire with the kiosk open.
+        assert.equal(last.fireDuringMinigame, true, 'the close-done mapping fires with the kiosk open');
+        assert.ok(!last.conversationMode && !last.openMinigame && !last.ring && !last.endingCheck && !last.actions, 'and opens nothing, which the engine requires of fireDuringMinigame');
         const g = { kit_ca08_there: true, kit_ca08_out: true, kit_key_caught: false, kit_ca08_done: false };
         assert.equal(evalCond(last.condition, g), true);
         assert.equal(evalCond(last.condition, { ...g, kit_key_caught: true }), false);
