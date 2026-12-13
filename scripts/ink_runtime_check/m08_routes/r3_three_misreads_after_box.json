@@ -33,7 +33,7 @@
 { "enter": "interrogation_room" },
 { "talk": "confront", "picks": ["Face him", "Tell me why", "What happens to you now", "No deals"] },
 { "notSaid": ["The door log. I walked past"] },
-{ "talk": "debrief", "picks": ["Okafor warned you", "code server", "Nothing more"] },
+{ "talk": "debrief", "picks": ["Okafor warned you", "Nothing more"] },
 { "said": ["In the end I read it myself", "read it once, and read it right"] },
 { "credits": true },
 { "said": ["misread three times. The Director read it himself.", "SEALED PSYCH EVALUATION"], "notSaid": ["Named from the door audit"] },

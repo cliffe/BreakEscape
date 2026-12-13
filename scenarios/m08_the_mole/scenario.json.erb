@@ -249,29 +249,29 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "PHANTOM: Cleared. Innocent, and running his own hunt the whole time.", "style": "entry", "condition": "!globalVars.accused_phantom && !globalVars.phantom_ko && !globalVars.phantom_hostile && !globalVars.found_phantom_lead" },
           { "text": "YOUR FIRST CALL TO THE DIRECTOR: Nightshade", "style": "entry", "condition": "globalVars.suspect_theory === 'nightshade' && !globalVars.named_on_evidence" },
           { "text": "THE CASE: Named from the door audit, before the root logs", "style": "entry", "condition": "globalVars.named_on_evidence && globalVars.named_before_box && !globalVars.audit_misread" },
-          { "text": "THE CASE: Named from the door audit, against the box's minute", "style": "entry", "condition": "globalVars.named_on_evidence && !globalVars.named_before_box && !globalVars.audit_misread" },
+          { "text": "THE CASE: Named from the door audit and the root logs", "style": "entry", "condition": "globalVars.named_on_evidence && !globalVars.named_before_box && !globalVars.audit_misread" },
           { "text": "THE CASE: Named from the door audit, not on the first reading", "style": "entry", "condition": "globalVars.named_on_evidence && globalVars.audit_misread" },
           { "text": "THE CASE: The door audit, misread three times. The Director read it himself.", "style": "warning", "condition": "globalVars.audit_closed && !globalVars.named_by_hax" },
           { "text": "THE CASE: The door audit read to HaX, with the Director on his floor", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.netherton_ko" },
           { "text": "THE CASE: The door audit read to HaX. The Director would not have you in the room.", "style": "warning", "condition": "globalVars.named_by_hax && !globalVars.netherton_ko" },
-          { "text": "THE LOCKERS: Seen picking one by an off-duty agent who saw nothing", "style": "warning", "condition": "globalVars.locker_seen_picked" },
+          { "text": "THE LOCKERS: Seen picking one. The off-duty agent told the floor.", "style": "warning", "condition": "globalVars.locker_seen_picked" },
           { "text": "NIGHTSHADE: Tipped off before he was named", "style": "warning", "condition": "globalVars.nightshade_tipped_off" },
           { "text": "YOUR FIRST CALL TO THE DIRECTOR: Vector (wrong, and corrected)", "style": "warning", "condition": "globalVars.suspect_theory === 'vector'" },
           { "text": "YOUR FIRST CALL TO THE DIRECTOR: Phantom (wrong, and corrected)", "style": "warning", "condition": "globalVars.suspect_theory === 'phantom'" },
-          { "text": "THE SUSPECTS: Vector, Phantom and Nightshade, the three names you were given.", "style": "entry" },
+          { "text": "THE SUSPECTS: Vector, Phantom and Nightshade.", "style": "entry" },
           { "text": "" },
           { "text": "── RECOVERED ──", "style": "section-header" },
           { "text": "SEALED PSYCH EVALUATION: Read. The warning was in writing a year ago.", "style": "entry", "condition": "globalVars.found_nightshade_profile" },
           { "text": "'DEEP STATE' RECRUITMENT BRIEF: Recovered from his locker", "style": "entry", "condition": "globalVars.found_deep_state_manual" },
           { "text": "GO-BAG: Packed nine days ago. Never used.", "style": "entry", "condition": "globalVars.go_bag_lining_known && !globalVars.nightshade_tidied" },
-          { "text": "GO-BAG: Gone from his locker the night you tipped him off", "style": "warning", "condition": "globalVars.found_go_bag && globalVars.nightshade_tidied" },
+          { "text": "GO-BAG: Emptied the night you tipped him off", "style": "warning", "condition": "globalVars.found_go_bag && globalVars.nightshade_tidied" },
           { "text": "THE USB STICK: His thumbprint on the casing. Nobody planted the mail.", "style": "entry", "condition": "globalVars.nightshade_print_lifted && !globalVars.nightshade_tidied" },
           { "text": "THE USB STICK: Wiped after you tipped him off. His thumbprint survived it.", "style": "warning", "condition": "globalVars.nightshade_print_lifted && globalVars.nightshade_tidied" },
           { "text": "THE SERVER ROOM: The Director's card, cloned off his lanyard while he watched the window", "style": "entry", "condition": "globalVars.netherton_card_cloned" },
           { "text": "THE SERVER ROOM: A badge off SAFETYNET's own visitor printer", "style": "entry", "condition": "globalVars.badge_cloned" },
           { "text": "THE SERVER ROOM: The Director's own card, picked up off his office floor", "style": "warning", "condition": "globalVars.netherton_card_taken && !globalVars.netherton_card_cloned" },
           { "text": "GLOBAL THREAT DATABASE: Confirmed stolen during the four-site night", "style": "warning", "condition": "globalVars.database_theft_understood" },
-          { "text": "THE ARCHIVE: Whatever you brought out of the Citadel is in the case file.", "style": "entry" },
+          { "text": "THE ARCHIVE: In the case file.", "style": "entry" },
           { "text": "" },
           { "text": "── THE BOX ──", "style": "section-header" },
           { "text": "THE REPOSITORY BROWSER: Ours, never patched, open without a password", "style": "entry" },
@@ -464,7 +464,7 @@ CREDITS
       "tasks": [
         {
           "taskId": "breach_server_room",
-          "title": "Get through the server-room badge reader",
+          "title": "Get a card the server-room reader will take",
           "type": "custom",
           "status": "active"
         },
@@ -735,7 +735,8 @@ CREDITS
     whatever the player has not already taken. The locker keeps its contents
     (containers cannot change contents on a global); textVariants and
     observationVariants on the stick, the brief and the go-bag show them
-    wiped and gone, and the credits, HaX and the confrontation read
+    wiped (stick) and emptied (holdall: no engine route drops a container item
+    on a global), and the credits, HaX and the confrontation read
     nightshade_tidied.
     PASS 5 (alignment C2, n6): the tidy takes him time. It latches on the
     player's next entry into a room other than the Crypto Lab and the break
@@ -810,7 +811,7 @@ CREDITS
               "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "found_gitlist_vuln": true, "gitsecrets_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Our code server's repo is open to anyone: a report nobody will enjoy. The credential's gone from the files, not the history. Break in and read it. Git secrets guide?" }
+              "sendTimedMessage": { "delay": 1500, "message": "Our code server's repo is open to anyone: a report nobody will enjoy. Ask me if you want the next step." }
             },
             {
               "_comment": "Flag 2 -- the break-in and the stashed credentials. GitList remote command execution with no login gives the foothold; the mole's opsec failure (creds committed to the repo, removed, never rotated) is in its history. PASS 4 (fix 19): its guide is now offered at flag 1.",
@@ -826,7 +827,7 @@ CREDITS
               "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "found_architect_comms": true, "privesc_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "The seal opened their drop: mail to architect@entropy.onion, from the intercept's sender. The logs need root, which this account lacks; your web foothold has a sudo rule. Privesc guide?" }
+              "sendTimedMessage": { "delay": 1500, "message": "The seal opened their drop: mail to architect@entropy.onion, from the intercept's sender. Ask me if you want the next step." }
             },
 <%# Flag 4 -- root. Access logs become readable: a terminal and a time (PASS 5,
     Option B; see below for the fallbacks that still set mole_identified).
@@ -948,14 +949,14 @@ CREDITS
               "eventPattern": "global_variable_changed:all_flags_submitted",
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "Whole chain's in: a terminal, a time, an account. The Director won't walk anyone anywhere on a login. Give him the person. Door audit." }
+              "sendTimedMessage": { "delay": 6000, "message": "Door audit next. Give the Director the person." }
             },
 <% ["globalVars.netherton_ko === true", "globalVars.netherton_hostile === true && globalVars.netherton_ko !== true"].each do |who| %>
             {
               "eventPattern": "global_variable_changed:all_flags_submitted",
               "condition": "value === true && globalVars.mole_identified !== true && <%= who %>",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "Whole chain's in: a terminal, a time, an account. Nobody walks anyone anywhere on a login. Read me the door audit and give me the person." }
+              "sendTimedMessage": { "delay": 6000, "message": "Door audit next. Read it to me and give me the person." }
             },
 <% end %>
             {
@@ -1055,7 +1056,7 @@ CREDITS
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'director_netherton' && data.isHostile === true && data.restored !== true && globalVars.mole_identified === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5500, "message": "He won't talk like this. Floor him for his card, or click open floor and walk out: he's slower and stays put. Get clear before reading your phone." }
+              "sendTimedMessage": { "delay": 5500, "message": "He won't talk like this. Walk out: he's slower than you and stays in his office. Get clear before you read your phone." }
             },
 <% else %>
             {
@@ -1100,7 +1101,7 @@ CREDITS
             {
               "_comment": "PASS 2 playtest D1 found End Conversation closing the confrontation despite disableClose. PASS 4: that engine gap is fixed (base-minigame.js hides cancel when disableClose is set), so this now only covers a reload mid-scene: the room-entry mapping reopens the scene from the start. Not onceOnly, so it repeats each time.",
               "eventPattern": "conversation_closed:nightshade_confrontation",
-              "condition": "!globalVars.fate_decided",
+              "condition": "!globalVars.fate_decided && !globalVars.held_at_choice",
               "sendTimedMessage": { "delay": 3000, "message": "You walked out on him before it was entered. He hasn't moved. Step out and back in to finish it. Nothing goes to the Director until you do." }
             },
             {
@@ -1118,7 +1119,7 @@ CREDITS
               "condition": "data.itemId === 'printed_server_badge'",
               "onceOnly": true,
               "setGlobal": { "badge_cloned": true },
-              "sendTimedMessage": { "delay": 1500, "message": "A server-zone badge off our own printer, PIN on a post-it by the kettle. Everything we tell clients not to do. Server room's east of the ops floor." }
+              "sendTimedMessage": { "delay": 1500, "message": "A server-zone badge off our own printer, PIN on a post-it on the coffee machine. Everything we tell clients not to do. Server room's east of the ops floor." }
             },
             {
               "_comment": "PASS 4 (fix 1, clone rule): the Director's card counts only when the clone is saved (card_cloned fires on Save, rfid-minigame.js). netherton_card_taken is the hub gate in his ink; the pickup of his dropped card sets it too (closing_debrief). No parentheses or apostrophes in the card name. Pays off Nightshade's m03 line about cloning ('one day it'll be our badge').",
@@ -1282,6 +1283,36 @@ CREDITS
               "onceOnly": true,
               "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "watch" },
               "sendTimedMessage": { "delay": 2000, "message": "You've put a duty officer down on the ops floor. The watch log will have it before she wakes. If the mole reads it, he knows we're looking." }
+            },
+<%# M8-1 (owner pick a, 12 Dec; R1 fix M2/M3): the quiet path is not free. ATHENA
+    logs the route into the server room, and anyone with planning access can
+    read it. Two mappings, both last in HaX's list so no existing index moves.
+    The first warns as the player walks in (it follows server_room_entered,
+    which the recon-guide mapping sets, so no two onceOnly handlers share
+    room_entered:server_room) and latches breach_logged. The second waits four
+    minutes from that latch; if nobody has tipped him off, nothing of his is
+    out of the locker and he is not down, he knows (tipoff_source "breach").
+    The existing tidy then latches on the player's next room entry. The warning
+    names no locker and no evidence. Reachability: the picks are start kit, so
+    server room to break room is four room changes (ops floor, lobby, crypto
+    lab) plus a pick; a player caught picking at 0x47 who picks again at once
+    still beats the tidy. delayMs re-checks the whole condition when the delay
+    is up, less this mapping's own setGlobal keys. %>
+            {
+              "_comment": "M8-1: the server-room breach is logged. The warning comes on entry.",
+              "eventPattern": "global_variable_changed:server_room_entered",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true",
+              "onceOnly": true,
+              "setGlobal": { "breach_logged": true },
+              "sendTimedMessage": { "delay": 7000, "message": "ATHENA logged your route into the server room, and half this building reads her logs. If the mole sees it, he'll start clearing up." }
+            },
+            {
+              "_comment": "M8-1: four minutes after the logged breach he knows, unless the player got to his things first.",
+              "eventPattern": "global_variable_changed:breach_logged",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true",
+              "delayMs": 240000,
+              "onceOnly": true,
+              "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "breach" }
             }
           ],
           "itemsHeld": [
@@ -1444,7 +1475,7 @@ CREDITS
           "requires": "<%= badge_pin %>",
           "dispenses": true,
           "difficulty": "easy",
-          "observations": "The visitor badge printer behind reception, still logged in from the day shift. It wants a four-digit facilities PIN before it will encode anything, and there is a server-zone badge sitting in the output tray, printed and never collected.",
+          "observations": "The visitor badge printer behind reception, still logged in from the day shift. It wants a four-digit facilities PIN before it will print. The last job in its queue is a server-zone badge, never collected.",
           "observationVariants": [
             { "condition": "globalVars.badge_cloned", "value": "The visitor badge printer behind reception, still logged in from the day shift. The output tray is empty now. The server-zone badge it printed is in your pocket." }
           ],
@@ -1557,7 +1588,7 @@ CREDITS
             { "from": "fingerprint_kit", "to": "usb_stick_personal_backup_enc", "dashed": true }
           ],
           "observationDisplay": "gameDisplay",
-          "text": "INTERNAL INVESTIGATION -- PERSONS OF INTEREST\n\nAgent 0x23 'VECTOR' -- Intelligence Analyst\n  Access: signals intelligence, cryptography, mission planning (crypto annex).\n  Service: eleven years.\n  Flag: works odd hours, secretive about a personal project. Withdrawn.\n\nAgent 0x47 'NIGHTSHADE' -- Cryptographic-Hardware Analyst (seconded to mission planning)\n  Access: mission planning, operational security.\n  Service: fifteen years. Taught tradecraft to Agent 0x00's intake.\n  Flag: a PIN device signed out since St. Catherine's, never returned. In the lab most nights, alone.\n\nAgent 0x88 'PHANTOM' -- Field Coordinator\n  Access: team movements, tactical planning, mission planning.\n  Service: sixteen years.\n  Flag: asking questions outside remit. Unlogged absences, including the morning of D-2.\n\nNetherton, handwritten: 'All three had the plan. I need the one who had the room, at the minute.'"
+          "text": "INTERNAL INVESTIGATION -- PERSONS OF INTEREST\n\nAgent 0x23 'VECTOR' -- Intelligence Analyst\n  Access: signals intelligence, cryptography, mission planning (crypto annex).\n  Service: eleven years.\n  Flag: works odd hours, secretive about a personal project. Withdrawn.\n\nAgent 0x47 'NIGHTSHADE' -- Cryptographic-Hardware Analyst (seconded to mission planning)\n  Access: mission planning, operational security.\n  Service: fifteen years.\n  Flag: a PIN device signed out since St. Catherine's, never returned. In the lab most nights, alone.\n\nAgent 0x88 'PHANTOM' -- Field Coordinator\n  Access: team movements, tactical planning, mission planning.\n  Service: sixteen years.\n  Flag: asking questions outside remit. Absent the morning of D-2, unlogged.\n\nNetherton, handwritten: 'All three had the plan. I need the one who had the room, at the minute.'"
         },
         {
           "_comment": "Biometric safe. PIN is the Director's own service number, printed in the Requested-by line of the ops-floor personnel printout; ATHENA and HaX point at the printout (neither reads it out). PASS 3 (P4): holds the interrogation-suite code card (the suite is now a keypad, so the start-kit picks can't skip this chain) and Okafor's evaluation. Netherton also gives the code aloud after a correct reading of the door audit (P6).",
@@ -1594,7 +1625,7 @@ CREDITS
               "readable": true,
               "observations": "The Director's own copy of the intercept that started all this, with the routing layer the field printout left off.",
               "observationDisplay": "gameDisplay",
-              "text": "PORTLAND INTERCEPT -- FULL DECRYPT\nDirector's copy. Not for circulation.\n\nFrom:    [REDACTED]@safetynet.gov  (relay alias: deep_state_drop)\nTo:      architect@entropy.onion\nDate:    D-0 09:50 UTC\nSubject: Deployment confirmed\n\n\"Four targets, simultaneous. 0x00 to Portland. One team uncommitted --\nthey'll have to choose. Window: forty minutes.\"\n\nROUTING TRAILER (ENTROPY drop protocol):\n  Full package left in the drop.\n  Drop sealed under: <%= drop_seal %>\n\nNetherton, in the margin: 'Nine days holding the key to a drop we cannot find. Whoever sent this never left the building, so neither did the drop. Find the lock.'",
+              "text": "PORTLAND INTERCEPT -- FULL DECRYPT\nDirector's copy. Not for circulation.\n\nFrom:    [REDACTED]@safetynet.gov  (relay alias: deep_state_drop)\nTo:      architect@entropy.onion\nDate:    D-0 09:50 UTC\nSubject: Deployment confirmed\n\n\"Four targets, simultaneous. 0x00 to Portland. One team uncommitted --\nthey'll have to choose. Window: forty minutes.\"\n\nROUTING TRAILER (ENTROPY drop protocol):\n  Full package left in the drop.\n  Drop sealed under: <%= drop_seal %>\n\nNetherton, in the margin: 'Nine days holding the key to a drop we cannot find. It was sent from inside, so the drop is on one of our own systems.'",
               "onRead": { "setVariable": { "found_drop_seal": true } },
               "puzzle_graph_role": "key",
               "puzzle_graph_reveals": "the_seal_on_the_dead_drop"
@@ -1605,7 +1636,7 @@ CREDITS
               "name": "Interrogation Suite Code Card",
               "takeable": true,
               "readable": true,
-              "observations": "A card in the Director's hand. Netherton keeps it in the safe so that using it is a decision, not a habit.",
+              "observations": "The Director's card, with the suite door code on it.",
               "text": "INTERROGATION SUITE -- DOOR CODE\n<%= suite_code %>\n\nChanged after every use. Kept here so that using it is a decision, not a habit. -- M.N.",
               "onRead": { "setVariable": { "suite_code_found": true } },
               "puzzle_graph_role": "key",
@@ -1634,7 +1665,7 @@ CREDITS
               "readable": true,
               "observations": "A vetting query, sealed by the Director's own order.",
               "observationDisplay": "gameDisplay",
-              "text": "CLASSIFIED -- VETTING QUERY\nSubject: Agent 0x23 'Vector'\nRaised by: Security Vetting Office\n\nSubject holds a crypto annex badge issued outside this office's chain; the issuing authority will not confirm it. Signs hardware tokens out of the annex cabinet at night, alone. Declined to explain either to two reviewers.\n\nRECOMMENDATION: suspend annex access pending interview.\nACTION TAKEN: [DEFERRED BY ORDER OF THE DIRECTOR -- M.N.]\n\nNetherton, appended: 'The annex says he is theirs. I have asked twice.'",
+              "text": "CLASSIFIED -- VETTING QUERY\nSubject: Agent 0x23 'Vector'\nRaised by: Security Vetting Office\n\nSubject holds a crypto annex badge issued outside this office's chain; the issuing authority will not confirm it. Signs hardware tokens out of the annex cabinet at night, alone. Declined to explain either to two reviewers.\n\nRECOMMENDATION: suspend annex access pending interview.\nACTION TAKEN: [DEFERRED BY ORDER OF THE DIRECTOR -- M.N.]\n\nNetherton, appended: 'The crypto annex says he works for them. I have asked them twice what he does.'",
               "puzzle_graph_role": "clue"
             },
             {
@@ -1756,7 +1787,7 @@ CREDITS
           "eventMappings": [
             { "eventPattern": "room_entered:operations_floor", "condition": "!globalVars.analyst_ko", "onceOnly": true, "delayMs": 3500, "bark": "Nobody's said a word on this floor for an hour. I counted." }
           ],
-          "observations": "A junior analyst monitoring threat feeds she has read four times without seeing."
+          "observations": "A junior analyst monitoring threat feeds she has read six times without seeing."
         },
         {
           "_comment": "Relief watch (slice 3): senior night-duty officer. Ambient: holds nothing, no clue, no task. Appears when the badge audit is read (found_badge_audit); thirst reset at the reveal so the first cooler trip comes later. Lines, pools and exchanges arrive in slice 5.",
@@ -1786,7 +1817,7 @@ CREDITS
           "exchanges": [
             {"with": "agnieszka_duda", "knot": "ex_relief_handover", "topic": "cooler", "requireGlobal": {"ops_watch_upset": false, "julian_ko": false, "agnieszka_ko": false}},
             {"with": "agnieszka_duda", "knot": "ex_lock_it", "topic": "cooler", "requireGlobal": {"ops_watch_upset": false, "julian_ko": false, "agnieszka_ko": false, "flag4_submitted": true}},
-            {"with": "agnieszka_duda", "knot": "ex_the_suite", "topic": "cooler", "requireGlobal": {"ops_watch_upset": false, "julian_ko": false, "agnieszka_ko": false, "mole_identified": true}}
+            {"with": "agnieszka_duda", "knot": "ex_the_suite", "topic": "cooler", "requireGlobal": {"ops_watch_upset": false, "julian_ko": false, "agnieszka_ko": false, "mole_identified": true, "all_flags_submitted": true}}
           ],
           "habits": { "screen": { "lockChance": 0.25 } },
           "needs": { "thirst": { "initial": 100, "decayPerMin": 7, "urgentAt": 40, "jitterPct": 20 } },
@@ -1855,7 +1886,7 @@ CREDITS
           "readDisplay": "gameDisplay",
           "addToNotes": false,
           "observations": "The duty desk's console.",
-          "text": "The duty officer's console. He angles it away from you without looking up.",
+          "text": "The duty officer's console, locked to the watch log.",
           "textVariants": [
             { "condition": "globalVars.ops_watch_upset && !globalVars.julian_console_owner_away", "value": "The console has been snapped to the lock screen." },
             { "condition": "globalVars.julian_console_screen_locked", "value": "J. SALLOW -- SESSION LOCKED.\nRe-authentication required (Level Red)." },
@@ -1871,12 +1902,12 @@ CREDITS
           "name": "Personnel Print Job -- Director's Investigation Request",
           "takeable": true,
           "readable": true,
-          "observations": "A personnel printout left in the ops-floor tray, the kind nobody reads. It is a copy the Director pulled for his investigation, and it has more service numbers on it than he probably meant to share.",
+          "observations": "A personnel printout left in the ops-floor tray, the kind nobody reads. It is the copy the Director pulled for his investigation, his own service number at the top.",
           "observationDisplay": "gameDisplay",
           <%# PASS 5 (alignment M1): an investigation copy of all three, so the
               Director hasn't visibly singled one out. The safe deduction is
               unchanged: the Requested-by line plus the margin note. %>
-          "text": "SAFETYNET PERSONNEL SUMMARY -- INVESTIGATION COPY (3 RECORDS)\nRequested by: Director M. Netherton (svc no. <%= safe_pin %>)\n\nAgent 0x23 'Vector' -- Intelligence Analyst\n  Service number: <%= vector_service_no %>. Commissioned eleven years ago. Clearance: planning\n\nAgent 0x47 'Nightshade' -- Cryptographic-Hardware Analyst\n  Service number: <%= nightshade_service_no %>. Commissioned fifteen years ago. Clearance: planning\n\nAgent 0x88 'Phantom' -- Field Coordinator\n  Service number: <%= phantom_service_no %>. Commissioned sixteen years ago. Clearance: planning\n\nPersonal safe codes: service number, all three (POLICY VIOLATION -- flagged, never changed)\n\nNote in the margin, facilities' handwriting: 'Every safe in this building opens on its owner's service number. Nobody has ever made anyone fix it.'",
+          "text": "SAFETYNET PERSONNEL SUMMARY -- INVESTIGATION COPY (3 RECORDS)\nRequested by: Director M. Netherton (svc no. <%= safe_pin %>)\n\nAgent 0x23 'Vector' -- Intelligence Analyst\n  Service number: <%= vector_service_no %>. Commissioned eleven years ago. Clearance: planning\n\nAgent 0x47 'Nightshade' -- Cryptographic-Hardware Analyst\n  Service number: <%= nightshade_service_no %>. Commissioned fifteen years ago. Clearance: planning\n\nAgent 0x88 'Phantom' -- Field Coordinator\n  Service number: <%= phantom_service_no %>. Commissioned sixteen years ago. Clearance: planning",
           "puzzle_graph_role": "clue",
           "puzzle_graph_unlocks": "director_safe"
         },
@@ -2013,7 +2044,7 @@ CREDITS
           "readable": true,
           "observations": "The tactical board from the night of the four attacks, still up. Somebody could not bring themselves to take it down.",
           "observationDisplay": "gameDisplay",
-          "text": "FOUR SITES, ONE TEAM -- AFTERMATH\n\nFour simultaneous operations. One agent on the ground at Portland, one tactical team for the other three. Every crisis it could not reach went unanswered. ENTROPY knew in advance where our agent would be, and that one team could not be everywhere.\n\nAT THE UNANSWERED SITES:\n  - Confirmed dead: 2 SAFETYNET field agents, plus civilians.\n  - The agent on the ground was compromised before deployment.\n\nENTROPY did not out-think us. They were told. Everything on this board (the deployment, the timing, the agent) was in the leak.\n\nHandwritten, Phantom's pen: 'Two of ours. HOW DID THEY KNOW.'",
+          "text": "FOUR SITES, ONE TEAM -- AFTERMATH\n\nFour simultaneous operations. One agent on the ground at Portland, one tactical team for the other three. Every crisis it could not reach went unanswered. ENTROPY knew in advance where our agent would be, and that one team could not be everywhere.\n\nAT THE UNANSWERED SITES:\n  - Confirmed dead: 2 SAFETYNET field agents, plus civilians.\n  - The agent on the ground was compromised before deployment.\n\nEverything on this board (the deployment, the timing, the agent) was in the leak.\n\nHandwritten, Phantom's pen: 'Two of ours. HOW DID THEY KNOW.'",
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "the_leak_got_people_killed"
         },
@@ -2060,7 +2091,7 @@ CREDITS
           "id": "vm_launcher_gitlist",
           "name": "Field Console (Kali)",
           "takeable": false,
-          "observations": "A field console racked beside SAFETYNET's internal code server, which hums in the corner and hosts the org's source and, it turns out, a great deal that was never meant to be source. Agent HaX has set it up as a Kali box on a quiet network of her own, so you can work the server without a single query reaching the floor upstairs. The address on the console is this Kali box's own; the repository server is elsewhere on the network, so find it first.",
+          "observations": "A field console racked beside SAFETYNET's internal code server, which hums in the corner and hosts the org's source and, it turns out, a great deal that was never meant to be source. Agent HaX has set it up as a Kali box on a quiet network of her own, so you can work the server without a single query reaching the operations floor. The address on the console is this Kali box's own; the repository server is elsewhere on the network, so find it first.",
           "hacktivityMode": <%= vm_context && vm_context['hacktivity_mode'] ? 'true' : 'false' %>,
           "vm": <%= vm_object('attack_vm', {"id":1,"title":"kali","ip":"172.16.0.3","enable_console":true}) %>,
           "showPostit": true,
@@ -2089,7 +2120,7 @@ CREDITS
             { "type": "set_global", "key": "flag1_submitted", "value": true, "label": "The code server's repository: exposed, no password needed", "description": "SAFETYNET's own GitList repo browser shows the repository to anyone, no login: the README names the ops account and a credential that was never rotated" },
             { "type": "set_global", "key": "flag2_submitted", "value": true, "label": "Broke in: credentials recovered from the repo history", "description": "GitList remote command execution, no login, then credentials dug out of the repository's deleted history" },
             { "type": "set_global", "key": "flag3_submitted", "value": true, "label": "Logged in: the Architect's mail is in their home directory", "description": "Logged in properly: home directory holds the ENTROPY correspondence" },
-            { "type": "set_global", "key": "flag4_submitted", "value": true, "label": "Root: the access logs name the account", "description": "Root via sudo apt-get: access logs place the mole" }
+            { "type": "set_global", "key": "flag4_submitted", "value": true, "label": "Root: the access logs name the account", "description": "Root via sudo apt-get: the access logs show the account and terminal that opened the plan" }
           ]
         },
         {
@@ -2105,8 +2136,8 @@ CREDITS
           "observations": "A printout tray on the floor at the relay. It prints a copy of whatever you send back through it.",
           "text": "RELAY PRINTOUT\n\nThe relay prints a copy of whatever goes back through it. Tray's empty so far. Nothing has gone through.",
           "textVariants": [
-            { "condition": "globalVars.flag4_submitted", "value": "RELAY PRINTOUT -- full chain\n\nFrom the drop in the account's home (opened with the intercept's seal):\n  To:   architect@entropy.onion\n  From: deep_state_drop\n  'Package delivered.'\n\nFrom the auth log (root dropped the redaction):\n  USER svc-planning  OPEN pnw_contingency.enc  DURATION 00:47:00\n  SOURCE Cryptography Lab terminal 03\n\nThe outbox and the log are the one account: svc-planning. Root put a name to the login. A name is still not a face." },
-            { "condition": "globalVars.flag3_submitted", "value": "RELAY PRINTOUT -- so far\n\nFrom the drop in the account's home (opened with the intercept's seal):\n  To:   architect@entropy.onion\n  From: deep_state_drop\n  'Package delivered.'\n\nThat sender is the handle ENTROPY stripped off the Portland intercept. Whose login sends as 'deep_state_drop'? The outbox will not say. Root on the box will." }
+            { "condition": "globalVars.flag4_submitted", "value": "RELAY PRINTOUT -- full chain\n\nFrom the drop in the account's home (opened with the intercept's seal):\n  To:   architect@entropy.onion\n  From: deep_state_drop\n  'Package delivered.'\n\nFrom the auth log (root dropped the redaction):\n  USER svc-planning  OPEN pnw_contingency.enc  DURATION 00:47:00\n  SOURCE Cryptography Lab terminal 03\n\nThe outbox and the log are the one account: svc-planning. Send log: sender login identified. See root logs." },
+            { "condition": "globalVars.flag3_submitted", "value": "RELAY PRINTOUT -- so far\n\nFrom the drop in the account's home (opened with the intercept's seal):\n  To:   architect@entropy.onion\n  From: deep_state_drop\n  'Package delivered.'\n\nThat sender is the handle ENTROPY stripped off the Portland intercept. Sender login not shown in the outbox. Root needed to read the send log." }
           ],
           "puzzle_graph_role": "clue"
         },
@@ -2116,9 +2147,9 @@ CREDITS
           "name": "Server Access Log (excerpt)",
           "takeable": true,
           "readable": true,
-          "observations": "A printed excerpt of the auth log, left by the rack. Whoever printed it ran it through the redaction filter first. Only root on the box will show the account behind it, and an account is not a person.",
+          "observations": "A printed excerpt of the auth log, left by the rack. Whoever printed it ran it through the redaction filter first. Only root on the box will show the account behind it.",
           "observationDisplay": "gameDisplay",
-          "text": "AUTH LOG -- mission_planning share (UTC)\n\n... routine ...\nUSER [REDACTED]  D-2 10:38 UTC (T-48h)  SOURCE Cryptography Lab terminal 03  OPEN pnw_contingency.enc  DURATION 00:47:00\n... routine ...\n\nPencilled underneath: '47 minutes on a file you read in five. Same window ENTROPY started coordinating. Whoever this is, they weren't reading the plan. They were copying it. Root for the account. The doors for the person.'",
+          "text": "AUTH LOG -- mission_planning share (UTC)\n\n... routine ...\nUSER [REDACTED]  D-2 10:38 UTC (T-48h)  SOURCE Cryptography Lab terminal 03  OPEN pnw_contingency.enc  DURATION 00:47:00\n... routine ...\n\nPencilled underneath: '47 minutes on a file you read in five. Same window ENTROPY started coordinating. Whoever this is, they weren't reading the plan. They were copying it.'",
           "onRead": { "setVariable": { "found_access_logs_hint": true } },
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "when_the_plan_was_opened",
@@ -2151,7 +2182,7 @@ CREDITS
           "readable": true,
           "observations": "The index to SAFETYNET's crown jewels. The status line at the bottom is new, and it is red.",
           "observationDisplay": "gameDisplay",
-          "text": "SAFETYNET GLOBAL THREAT DATABASE -- CATALOGUE\nCLASSIFICATION: TOP SECRET\n\nEvery known vulnerability, worldwide, in one place:\n  47,239 zero-days\n  12,847 unpatched criticals\n  8,923 infrastructure weaknesses\n  23,451 supply-chain vectors\n\nSTATUS: COMPROMISED.\n\nThe four-site night was never really about the attacks. While we spent the night choosing which crisis to answer, the database was exfiltrated through a backdoor nobody was watching. ENTROPY now holds every weakness we have ever catalogued.\n\nThe attacks were the noise. This was the theft.",
+          "text": "SAFETYNET GLOBAL THREAT DATABASE -- CATALOGUE\nCLASSIFICATION: TOP SECRET\n\nCatalogued across SAFETYNET's systems:\n  312 unpatched findings\n  1,940 catalogued weaknesses\n  8,923 infrastructure weaknesses\n  23,451 supply-chain vectors\n\nSTATUS: COMPROMISED -- bulk export logged D-0, during the four-site response. Export route not yet traced.",
           "onRead": { "setVariable": { "database_theft_understood": true } },
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "m7_true_objective_was_the_database"
@@ -2163,7 +2194,7 @@ CREDITS
           "takeable": false,
           "readable": true,
           "observations": "The archive's index of previous internal breaches. This one does not fit the pattern.",
-          "text": "PRIOR LEAK INVESTIGATIONS\n2023 -- contractor, financial data (accident)\n2024 -- phishing, mission timeline (external)\n2025 -- accidental disclosure (minor)\n\n2026 -- PORTLAND DEPLOYMENT -- ACTIVE\nEvery prior leak was an accident or an outsider. This one is a trusted insider with planning access and a reason they believe in. Nothing in the archive matches it."
+          "text": "PRIOR LEAK INVESTIGATIONS\n2023 -- contractor, financial data (accident)\n2024 -- phishing, mission timeline (external)\n2025 -- accidental disclosure (minor)\n\n2026 -- PORTLAND DEPLOYMENT -- ACTIVE\nSuspected insider with planning access. Nothing in the archive matches it."
         },
         <%# PASS 3 (P5): the door audit. Phantom ran the query and was walked out
             before it printed. Times are UTC (the Citadel keeps UTC). It says who
@@ -2177,7 +2208,7 @@ CREDITS
           "readable": true,
                     "observations": "A door-audit query, printed and never collected, slid off the desk onto the floor. The header carries Phantom's account.",
           "observationDisplay": "gameDisplay",
-          "text": "BADGE AUDIT -- QUERY RESULTS (all times UTC)\nRun by: 0x88 (PHANTOM). Printed. Not collected.\nWindow: D-2 07:00 to 13:00 (D-2 = two days before the Portland order)\n\nCL-1 -- Crypto Lab door. The only way into the lab, the break room\n        and the interrogation suite.\n  07:52  IN   0x3C  OFF-SHIFT (break room; no planning clearance)\n  08:12  IN   0x61  FACILITIES (clean)\n  08:58  OUT  0x61\n  10:15  IN   0x47  NIGHTSHADE\n  10:24  IN   0x23  VECTOR\n  10:32  OUT  0x23  VECTOR\n  11:43  OUT  0x47  NIGHTSHADE\n  (next event: 13:10 OUT 0x3C)\n\nLIB-2 -- Crypto library door\n  10:35  IN   0x23  VECTOR\n  (next event: 13:40 OUT 0x23)\n\nTRAVEL DESK\n  0x88  PHANTOM  Zurich handover. Wheels up 10:09, down 11:54. Manifest on file.",
+          "text": "BADGE AUDIT -- QUERY RESULTS (all times UTC)\nRun by: 0x88 (PHANTOM). Printed. Not collected.\nWindow: D-2 07:00 to 13:00 (D-2 = two days before the Portland order)\n\nCL-1 -- Crypto Lab door. The only way into the lab, the break room\n        and the interrogation suite.\n  07:52  IN   0x3C  OFF-SHIFT (break room; no planning clearance)\n  08:12  IN   0x61  FACILITIES\n  08:58  OUT  0x61\n  10:15  IN   0x47  NIGHTSHADE\n  10:24  IN   0x23  VECTOR\n  10:32  OUT  0x23  VECTOR\n  11:43  OUT  0x47  NIGHTSHADE\n  (next event: 13:10 OUT 0x3C)\n\nLIB-2 -- Crypto library door\n  10:35  IN   0x23  VECTOR\n  (next event: 13:40 OUT 0x23)\n\nTRAVEL DESK\n  0x88  PHANTOM  Zurich handover. Wheels up 10:09, down 11:54. Manifest on file.",
           "onRead": { "setVariable": { "found_badge_audit": true } },
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "who_was_behind_the_lab_door",
@@ -2444,7 +2475,7 @@ CREDITS
           "textVariants": [
             { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified && globalVars.found_nightshade_profile", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\n1. GitList RCE -- SAFETYNET's own repo, exploited without credentials.\n2. Credentials -- committed to the repository history. They open one account.\n3. Home directory -- ENTROPY's dead drop, opened with the seal off the Portland intercept. Inside: the mail to architect@entropy.onion.\n4. Root -- access logs: operations plan open 47 min, T-48h, Cryptography Lab terminal 03.\n5. Psych eval -- ideological drift flagged a year ago. Sealed by the Director.\n\nVERDICT: conclusive." },
             { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\n1. GitList RCE -- SAFETYNET's own repo, exploited without credentials.\n2. Credentials -- committed to the repository history. They open one account.\n3. Home directory -- ENTROPY's dead drop, opened with the seal off the Portland intercept. Inside: the mail to architect@entropy.onion.\n4. Root -- access logs: operations plan open 47 min, T-48h, Cryptography Lab terminal 03.\n\nVERDICT: conclusive." },
-            { "condition": "globalVars.all_flags_submitted", "value": "CASE FILE -- PERSONS OF INTEREST (3)\n\nThe chain is in: Cryptography Lab terminal 03, D-2 10:38 UTC, plan open 47 min, one account. An account is not yet a person.\n\nVERDICT: pending, awaiting a name the Director can act on." },
+            { "condition": "globalVars.all_flags_submitted", "value": "CASE FILE -- PERSONS OF INTEREST (3)\n\nThe chain is in: Cryptography Lab terminal 03, D-2 10:38 UTC, plan open 47 min, one account.\n\nVERDICT: pending, awaiting a name the Director can act on." },
             { "condition": "globalVars.mole_identified", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\nNamed on the door audit. The rest of the chain has not yet come through the relay.\n\nVERDICT: pending." }
           ]
         },
@@ -2588,7 +2619,7 @@ CREDITS
           "takeable": true,
           "readable": true,
           "observations": "A yellow sticky note stuck to the coffee machine, exactly where the security posters say it should never be.",
-          "text": "FACILITIES -- do not remove\nArchives backup pw: <%= archives_password %>\nVisitor badge printer PIN: <%= badge_pin %>\n\n(In a building called the Citadel, on a Level Red posture, both are on a post-it by the kettle.)",
+          "text": "FACILITIES -- do not remove\nArchives backup pw: <%= archives_password %>\nVisitor badge printer PIN: <%= badge_pin %>",
           "puzzle_graph_role": "clue",
           "puzzle_graph_unlocks": ["security_archives", "badge_printer"]
         },
@@ -2599,9 +2630,9 @@ CREDITS
           "position": "as-type:notes_legalpad",
           "takeable": true,
           "readable": true,
-          "observations": "Someone has been reconstructing the leak timeline on a legal pad. It matches the server logs exactly.",
+          "observations": "Someone has been reconstructing the leak timeline on a legal pad.",
           "observationDisplay": "gameDisplay",
-          "text": "LEAK TIMELINE (all times UTC; T-0 = deployment order, 10:41)\nT-72h  Pacific Northwest contingency plan finalised\nT-68h  Agent 0x00 pre-positioned, Pacific Northwest\nT-48h  (D-2 10:38-11:25) ANOMALY: operations plan opened, 47 min, Cryptography Lab terminal 03\nT-47h  ENTROPY coordination chatter begins\nT-24h  ENTROPY fully prepared for our response\nT-51m  (09:50) Deployment confirmed to ENTROPY (intercept)\nT-0    Four sites go live. They were already waiting.\n\nThe leak went out just before the 48-hour mark. Full planning access and a terminal in the Cryptography Lab. Find out who could get through the lab door. Get the door logs.",
+          "text": "LEAK TIMELINE (all times UTC; T-0 = deployment order, 10:41)\nT-72h  Pacific Northwest contingency plan finalised\nT-68h  Agent 0x00 pre-positioned, Pacific Northwest\nT-48h  (D-2 10:38-11:25) ANOMALY: operations plan opened, 47 min, Cryptography Lab terminal 03\nT-47h  ENTROPY coordination chatter begins\nT-24h  ENTROPY fully prepared for our response\nT-51m  (09:50) Deployment confirmed to ENTROPY (intercept)\nT-0    Four sites go live. They were already waiting.\n\nThe leak went out just before the 48-hour mark. Full planning access and a terminal in the Cryptography Lab.",
           "onPickup": { "setVariable": { "found_timeline": true } },
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "when_the_plan_was_opened",
@@ -2695,10 +2726,10 @@ CREDITS
                     runs out of the dusting frame. Wrapped at 48 characters for
                     the file viewer; CyberChef's From Base64 drops the newlines
                     by default. %>
-                "observations": "A black gloss USB stick in an envelope marked 0x47. There is a clean thumbprint on the casing, worth checking against the locker's owner.",
+                "observations": "A black gloss USB stick in an envelope marked 0x47. There is a clean thumbprint on the casing.",
                 "observationVariants": [
                   { "condition": "globalVars.nightshade_tidied", "value": "A black gloss USB stick in an envelope marked 0x47. One file on it, PERSONAL_BACKUP.enc, and the file is empty: written over tonight. There is still a clean thumbprint on the casing. He wiped the file, not the stick." },
-                  { "condition": "!globalVars.nightshade_tidied", "value": "A black gloss USB stick in an envelope marked 0x47. One file on it, PERSONAL_BACKUP.enc. Lazy, for a cryptographer. Almost as if he wanted it found eventually. There is a clean thumbprint on the casing, worth checking against the locker's owner." }
+                  { "condition": "!globalVars.nightshade_tidied", "value": "A black gloss USB stick in an envelope marked 0x47. One file on it, PERSONAL_BACKUP.enc. Lazy, for a cryptographer. Almost as if he wanted it found eventually. There is a clean thumbprint on the casing." }
                 ],
                 "text": "PERSONAL_BACKUP.enc. One file on the stick.",
                 "textVariants": [
@@ -2761,13 +2792,14 @@ CREDITS
               "readable": true,
               "observations": "A packed holdall on the top shelf.",
               "observationDisplay": "gameDisplay",
-              "text": "A packed holdall on the top shelf. Nothing in it is his.\n - A passport in a name you have never heard, with his photograph, sewn into the lining.\n - An e-ticket, one way, economy, to Helena, Montana, for the morning after Portland. Not used.\n - A change of clothes. No cash. No photographs.\n\nHe packed to leave nine days ago, and he is still at his desk.",
+              "text": "A packed holdall on the top shelf. Nothing in it has his name on it.\n - A passport in a name you have never heard, with his photograph, sewn into the lining.\n - An e-ticket, one way, economy, to Helena, Montana, for the morning after Portland. Not used.\n - A change of clothes. No cash. No photographs.\n\nHe packed to leave nine days ago, and he is still at his desk.",
               "textVariants": [
-                { "condition": "globalVars.nightshade_tidied", "value": "Fresh scratches round the lock on the inside of the door. The top shelf is empty: a clean rectangle in the dust where a holdall stood until tonight.\n\nWhatever he packed, he has taken it somewhere you will not find it." },
+                { "condition": "globalVars.nightshade_tidied && !globalVars.mole_identified", "value": "The holdall is on the top shelf, unzipped and empty. A clean outline in the dust where the contents sat.\n\nFresh scratches round the lock on the inside of the door. Someone got here before you." },
+                { "condition": "globalVars.nightshade_tidied", "value": "The holdall is on the top shelf, unzipped and empty. No passport, no ticket, no change of clothes. A clean outline in the dust where the contents sat.\n\nFresh scratches round the lock on the inside of the door. He got here before you." },
                 { "condition": "!globalVars.mole_identified", "value": "A packed holdall on the top shelf. A change of clothes, a wash bag, a paperback with an uncracked spine. Nothing with a name on it.\n\nHalf the agents on this floor keep a bag like this ready. You keep one yourself." }
               ],
               "observationVariants": [
-                { "condition": "globalVars.nightshade_tidied", "value": "The top shelf, where something stood until tonight." }
+                { "condition": "globalVars.nightshade_tidied", "value": "A holdall on the top shelf, unzipped. It looks empty." }
               ],
               "onRead": { "setVariable": { "found_go_bag": true } },
               "puzzle_graph_role": "clue",
@@ -2799,6 +2831,7 @@ CREDITS
               "observations": "Half a boarding pass, torn across the middle.",
               "observationDisplay": "gameDisplay",
               "text": "Half a boarding pass. Destination ZRH, seat 14C. The date and the departure time were on the half somebody tore off.\n\nOn the back, in his hand: \"Usual place. Bring the list.\"",
+              "onRead": { "setVariable": { "read_phantom_stub": true } },
               "puzzle_graph_role": "clue",
               "puzzle_graph_optional": true
             },
@@ -2938,6 +2971,7 @@ CREDITS
     "vector_audit_confirmed": false,
     "nightshade_audit_confirmed": false,
     "found_go_bag": false,
+    "read_phantom_stub": false,
     "hax_ko": false,
     "hax_person_met": false,
     "netherton_card_taken": false,
@@ -2957,6 +2991,8 @@ CREDITS
     "named_by_director": false,
     "named_by_hax": false,
     "nightshade_tipped_off": false,
+    "breach_logged": false,
+    "asked_recruit": false,
     "tipoff_source": "",
     "locker_seen_picked": false,
     "offduty_agent_ko": false,

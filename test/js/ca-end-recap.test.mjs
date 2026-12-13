@@ -36,6 +36,8 @@ function setup({ ep = episode(), pct = 87, awareness = null, social = {}, noStat
     window.player = { disableMovement: false };
     window.objectivesManager = { aims: [], listeners: [], addListener() {}, notifyListeners() {} };
     window.stateSync = { sync: async () => {} };
+    window.episodeEndRecap = () => ST.episodeEndRecap(window);
+    window.episodeHasDebrief = () => ST.episodeHasDebriefNow(window);
     window.gameAlert = () => {};
     window.modalDialogOpened = () => {};
     window.modalDialogClosed = () => {};
@@ -131,4 +133,45 @@ test('a non-CA success screen draws as before', async () => {
     await tick();
     assert.ok(document.getElementById('scenario-success-screen'));
     assert.equal(document.querySelector('.ca-end-recap'), null);
+});
+
+test('endCardResearch: shown after the habit line under a This week label, as text', async () => {
+    setup({ ep: episode({ strings: { endCardHabit: 'Check by phone.', endCardResearch: 'your bank\'s callback number <b>x</b>' } }) });
+    const o = await endCard();
+    assert.deepEqual(recapText(o), ['Sharp eyes.', 'How much you read right: 87%', 'Check by phone.', 'This week: your bank\'s callback number <b>x</b>']);
+    const p = o.querySelector('.ca-end-recap p.ca-end-recap-research');
+    assert.ok(p);
+    assert.equal(p.querySelector('b'), null, 'scenario text is never parsed as markup');
+    assert.equal(p, o.querySelector('.ca-end-recap').lastElementChild);
+});
+
+test('no endCardResearch: no research element, recap unchanged', async () => {
+    setup({ ep: episode({ strings: { endCardHabit: 'Check by phone.' } }) });
+    const o = await endCard();
+    assert.equal(o.querySelector('.ca-end-recap-research'), null);
+    assert.deepEqual(recapText(o), ['Sharp eyes.', 'How much you read right: 87%', 'Check by phone.']);
+});
+
+test('episodeEndRecap: research with and without a defend percent', () => {
+    setup({ ep: episode({ strings: { endCardResearch: ' Find your reporting address. ' } }) });
+    assert.equal(ST.episodeEndRecap(window).research, 'Find your reporting address.');
+    setup({ ep: episode({ strings: { endCardResearch: 'R' } }), noState: true });
+    assert.deepEqual(ST.episodeEndRecap(window), { headline: '', percent: null, habit: '', research: 'R' });
+    setup({ ep: episode({ strings: { endCardHabit: 'H' } }), noState: true });
+    assert.deepEqual(ST.episodeEndRecap(window), { headline: '', percent: null, habit: 'H' });
+    setup({ noState: true });
+    assert.equal(ST.episodeEndRecap(window), null);
+    setup({ ep: episode({ strings: { endCardHabit: 'H' } }) });
+    assert.ok(!('research' in ST.episodeEndRecap(window)), 'key absent when the field is');
+});
+
+test('a no-debrief episode with a research cue keeps its body and shows habit + research, no score', async () => {
+    setup({ ep: { id: 'ca_nd', variant: 'defendOnly', stages: ['brief', 'defend'], strings: { habitLine: 'Pause.', endCardResearch: 'Find the policy.' } }, noState: true });
+    E.noteCaConcluded?.({ ...SCREEN });
+    E.showCaEnd({ ...SCREEN }, syncDeps());
+    await tick();
+    const o = document.getElementById('ending-check-overlay');
+    assert.deepEqual(recapText(o), ['Pause.', 'This week: Find the policy.']);
+    assert.equal(o.querySelector('.ending-check-intro').textContent, SCREEN.body);
+    assert.equal(o.querySelector('.ca-end-recap-score'), null);
 });

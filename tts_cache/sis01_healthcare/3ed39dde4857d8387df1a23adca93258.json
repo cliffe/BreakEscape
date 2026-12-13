@@ -1,0 +1,13 @@
+{
+  "key": "3ed39dde4857d8387df1a23adca93258",
+  "npc": "helen_carver",
+  "text": "RPO is the recovery point objective. Everything after that point is lost, or keyed back in by hand.",
+  "voice": "Pulcherrima",
+  "style": "NHS chief information officer in her mid-fifties, decisive and under pressure, clipped and authoritative. Speak with a consistent well-spoken North Yorkshire (Harrogate) accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T21:43:28Z"
+}
