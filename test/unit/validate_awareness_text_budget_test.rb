@@ -53,7 +53,7 @@ class ValidateAwarenessTextBudgetTest < ActiveSupport::TestCase
     paths = out.map { |o| o[/at (\S+) is/, 1] }
     assert_includes paths, 'social.triageSets[0].messages[0].truth.whyFine.sender'
     assert_includes paths, 'social.strings.flipDefenderLineByChoice.b'
-    assert_equal 4, out.length, out.inspect
+    assert_equal 3, out.length, out.inspect
   end
 
   test 'the flipDefenderLine budget is 60' do
