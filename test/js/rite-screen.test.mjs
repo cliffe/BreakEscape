@@ -14,7 +14,7 @@ const doc = dom.window.document;
 const tiers = [{ at: 0, label: 'Quiet' }, { at: 50, label: 'Roused' }, { at: 80, label: 'Furious' }];
 const data = { ok: true, level: 62, max: 100, drift: 4, causes: [{ amount: 8, reason: 'A friend was wronged', count: 1 }, { amount: 10, reason: 'You rang the bell', count: 2 }] };
 const make = (trigger, extra = {}) => riteView({ trigger, data, tiers, atRite: ['Ngozi Okoro'], wronged: 1, helped: 0, ...extra });
-const open = (trigger, hooks = {}) => openRiteScreen({ doc, view: make(trigger), ...hooks });
+const open = (trigger, hooks = {}) => openRiteScreen({ doc, view: make(trigger), armMs: 0, ...hooks });
 const text = () => doc.querySelector('.rite-overlay')?.textContent || '';
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -209,7 +209,7 @@ test('the game pauses while the rite is up and resumes on close, once', () => {
 test('Go below closing the screen resumes the game too', async () => {
   const hud = fakeScene();
   const win = { playerHUD: { scene: hud } };
-  const handle = openRiteScreen({ doc, view: make('tide'), win, onGoBelow: async () => ({ ok: true }) });
+  const handle = openRiteScreen({ doc, view: make('tide'), win, armMs: 0, onGoBelow: async () => ({ ok: true }) });
   doc.querySelector('.rite-go').click();
   await tick(); await tick();
   assert.equal(handle.isOpen(), false);
@@ -220,7 +220,7 @@ test('a game something else already paused is left paused', () => {
   const hud = fakeScene(true);
   const shifts = [];
   const win = { playerHUD: { scene: hud }, scenarioTimerDispatcher: { shiftTimers: (ms) => shifts.push(ms) } };
-  const handle = openRiteScreen({ doc, view: make('seal'), win });
+  const handle = openRiteScreen({ doc, view: make('seal'), win, armMs: 0 });
   handle.close();
   assert.deepEqual(hud.calls, []);
   assert.deepEqual(shifts, []);
@@ -228,11 +228,11 @@ test('a game something else already paused is left paused', () => {
 
 test('window.riteScreenOpen is true while the screen is up and false after any close', async () => {
   const win = {};
-  const a = openRiteScreen({ doc, view: make('seal'), win });
+  const a = openRiteScreen({ doc, view: make('seal'), win, armMs: 0 });
   assert.equal(win.riteScreenOpen, true);
   a.close();
   assert.equal(win.riteScreenOpen, false);
-  const b = openRiteScreen({ doc, view: make('tide'), win, onGoBelow: async () => ({ ok: true }) });
+  const b = openRiteScreen({ doc, view: make('tide'), win, armMs: 0, onGoBelow: async () => ({ ok: true }) });
   assert.equal(win.riteScreenOpen, true);
   doc.querySelector('.rite-go').click();
   await tick(); await tick();
@@ -243,7 +243,18 @@ test('window.riteScreenOpen is true while the screen is up and false after any c
 test('an open game menu owns the keys: the rite neither pauses nor resumes them', () => {
   const keys = [];
   const win = { gameMenuOpen: true, pauseKeyboardInput: () => keys.push('pause'), resumeKeyboardInput: () => keys.push('resume') };
-  const handle = openRiteScreen({ doc, view: make('seal'), win });
+  const handle = openRiteScreen({ doc, view: make('seal'), win, armMs: 0 });
   handle.close();
   assert.deepEqual(keys, []);
+});
+
+test('a press in the first moment after the rite opens does nothing, and GO BELOW does not take the focus', async () => {
+  let calls = 0;
+  const handle = openRiteScreen({ doc, view: make('all_revealed'), onGoBelow: async () => { calls += 1; return { ok: true }; } });
+  assert.notEqual(doc.activeElement, doc.querySelector('.rite-go'));
+  doc.querySelector('.rite-go').click();
+  await tick();
+  assert.equal(calls, 0);
+  assert.ok(doc.querySelector('.rite-overlay'));
+  handle.close();
 });

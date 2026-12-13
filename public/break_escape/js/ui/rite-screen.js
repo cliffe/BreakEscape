@@ -107,7 +107,10 @@ export function pauseGameUnderRite(win = typeof window !== 'undefined' ? window 
  * Open the screen. opts: { doc, view (riteView), onGoBelow() -> { ok }, onRestart(), confirm (gameConfirm), onClose }.
  * Returns { el, close, isOpen, hasX, dropX }.
  */
-export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, confirm, onClose, win } = {}) {
+// A press this soon after the screen opens is a click or key meant for whatever was under it: Go below cannot be undone
+export const RITE_ARM_MS = 600;
+
+export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, confirm, onClose, win, armMs = RITE_ARM_MS } = {}) {
     const R = RITE_STRINGS;
     const flagWin = win || (typeof window !== 'undefined' ? window : null);
     const el = (tag, cls, text) => {
@@ -122,6 +125,9 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     overlay.setAttribute('aria-label', R.title);
     overlay.dataset.trigger = String(view.trigger || '');
     const card = el('div', 'rite-card');
+    card.tabIndex = -1;
+    const openedAt = Date.now();
+    const tooSoon = () => Date.now() - openedAt < armMs;
     overlay.appendChild(card);
 
     let open = true;
@@ -207,7 +213,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     let busy = false;
     const setBusy = (b) => { busy = b; go.disabled = b; restart.disabled = b; };
     go.addEventListener('click', async () => {
-        if (busy || !open) return;
+        if (busy || !open || tooSoon()) return;
         setBusy(true);
         note.textContent = R.going;
         let res = null;
@@ -217,7 +223,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         setBusy(false);
     });
     restart.addEventListener('click', async () => {
-        if (busy || !open) return;
+        if (busy || !open || tooSoon()) return;
         setBusy(true);
         note.textContent = '';
         let yes = false;
@@ -233,7 +239,8 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     resumeGame = pauseGameUnderRite(win);
     // Esc closes only where an X does; otherwise it is swallowed so it never reaches the game underneath.
     unregister = registerModal(() => { if (view.hasX) close(); });
-    try { go.focus(); } catch (e) { /* not focusable in a test DOM */ }
+    // Focus the card, not GO BELOW: an Enter or Space meant for the dialogue must not commit the descent
+    try { card.focus(); } catch (e) { /* not focusable in a test DOM */ }
     // A no-X trigger (the tide) arriving while this screen is up takes the X and the Esc close away; the screen stays open
     const dropX = () => {
         if (!open || !view.hasX) return false;
