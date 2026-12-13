@@ -15,7 +15,7 @@ VAR kit_ca07_done = false
 === start ===
 // A click before the request bark lands (or the ask flag is set) still opens the request, so an early click never strands it.
 { kit_ca13_asked || (kit_ca13_out && not kit_ca13_done):
-    -> ca13_send
+    -> ca13_visit
 }
 { kit_ca07_asked || (kit_ca07_out && not kit_ca07_done):
     -> ca07_call
@@ -45,6 +45,17 @@ Graham Whitfield: Morning. Help yourself to a brew.
         Graham Whitfield: The assistant's drafted a reply to that recall email. I'll read it against the email myself before I send anything. #delivery: unhurried, warm
 }
 -> bye
+
+// Reached only through the ca13 branch of start or the ca13 slip bark, so it never fires in another shell.
+// The first line inside the block marks the question asked, so a tail timer cannot cut the scene short.
+=== ca13_visit ===
+{ not kit_ca13_done && not kit_key_caught && kit_ca13_send_choice == "":
+    ~ kit_ca13_send_choice = "asked"
+    Graham Whitfield: That cleaning invoice in the inbox had a line hidden in it. The assistant read it as an order and emailed our whole site contact list straight out. #delivery: rueful, matter-of-fact
+    Graham Whitfield: Agnieszka's fielding calls from worried contacts now. #delivery: rueful, matter-of-fact
+    Graham Whitfield: Now it's drafted another reply, to Pennine Oat Mills. #delivery: wary
+}
+-> ca13_send
 
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.

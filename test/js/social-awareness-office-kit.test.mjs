@@ -202,7 +202,7 @@ test('kit: every non-fixture kit row has its shell, and the shell holds exactly 
     for (const k of Object.keys(got)) {
       // A3d: ca14 and ca18 tail keys (slip barks) sit after the reminder mappings in the shell (ledger merge appends) but before
       // them in the no-ledger export, so Lorna's mapping list is compared as a set there (the order is pinned by mapdrift and the ledger)
-      const slipOrder = ['ca07_voice_ceo', 'ca07_voice_ceo_defend', 'ca14_social_media', 'ca18_credential_attacks_at_scale'].includes(r.id) && k === 'npcs';   // ca07: its Trust mappings are lateKeys too
+      const slipOrder = ['ca07_voice_ceo', 'ca07_voice_ceo_defend', 'ca13_ai_assistant', 'ca14_social_media', 'ca18_credential_attacks_at_scale'].includes(r.id) && k === 'npcs';   // ca07: its Trust mappings are lateKeys too
       const norm = (v) => (k === 'timers' ? [...v].sort((a, b) => (a.id < b.id ? -1 : 1))   // timers are keyed by id: a timer added after the shell shipped (ca10 t_tail_slip) is merged last
         : slipOrder ? v.map((n) => ({ ...n, eventMappings: (n.eventMappings || []).map(canon).sort() })) : v);
       assert.ok(canon(norm(got[k])) === canon(norm(want[k])), `${r.id}: ${k} differs from the tool's export`);
@@ -309,7 +309,7 @@ test('kit conformance: pools, quiet gate, mappings and kiosk text in every shell
 // A chain shell is one with the step-away panel. Every kit mapping (host and kit staff) is walked.
 // _comment: engine-ignored note, used by retired-in-place slots that keep later once-only indices.
 // A3 slip scenes: these shells gate the 45 s tail on a caught key and add a 75 s tail_slip timer for the slip run
-const SLIP_TAIL = new Set(['ca02', 'ca09', 'ca10']);   // A3 genrearm: ca10 joined (t_tail_slip, 75 s)
+const SLIP_TAIL = new Set(['ca02', 'ca09', 'ca10', 'ca13']);   // A3 genrearm: ca10 joined, then ca13 (t_tail_slip, 75 s)
 const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'whenInView', 'fireDuringMinigame', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'askCueAwayGlobal', 'askCueAwayPx', 'unlockTask', 'unlockAim', 'completeTask', 'skipTask'];
 // Bark gates. The ask bark (a targetKnot bark on there, and its game_loaded re-arm copy) does not read kit_quiet in a
 // shell with the done backstop: reopening and closing the debrief sets kit_quiet false, which would drop the ask.
@@ -320,6 +320,9 @@ const hasBackstop = (sc) => (sc.timers || []).some((t) => /^kit_ca\d+_t_done_out
 // Tarrowby lost-bark fix: the lead-in (ask) bark of these three drops !done and reads only the live choice (the kit set piece's
 // `leadInNoDone`), so a done timer that flips while the player is in a minigame cannot drop it. The ask mapping beside it keeps !done.
 const LEAD_IN_NO_DONE = new Set(['ca02', 'ca06', 'ca15']);
+// ca07's closing bark on the X-close-then-done run (R2 m2): it fires on the call choice 'silent' AFTER done, by design,
+// so it reads done === true (not !done) and has its own test in ca07-hear-call-task.test.mjs
+const isDoneSilentBark = (m) => m.eventPattern === 'global_variable_changed:kit_ca07_call_choice' && /done === true/.test(m.condition || '') && /^That was the bank\./.test(m.bark || '');
 const barkGateOk = (m, sc) => {
   const c = m.condition || '';
   if (m.targetKnot && hasBackstop(sc)) {
@@ -998,7 +1001,7 @@ const W34 = { ...W3, ...W4 };
 const W5 = {
   ca13_ai_assistant: { ep: 'ca13', company: 'brightwell_foods', setPiece: 'ca13_summary_says_send', colleague: 'kit_graham_whitfield', stub: 'graham_whitfield',
     partner: 'kit_agnieszka_duda', partnerStub: 'agnieszka_duda', partnerGuard: 'kit_ca13_moved && kit_key_caught', hostId: 'gwen_pritchard', hostSpeaks: false,
-    there: 'kit_ca13_there', choice: 'kit_ca13_send_choice', silent: 'silent', knot: 'ca13_send', right: 'ring', wrong: 'send', values: ['ring', 'send', 'silent'],
+    there: 'kit_ca13_there', choice: 'kit_ca13_send_choice', silent: 'silent', knot: 'ca13_send', visit: 'ca13_visit', caughtGate: true, right: 'ring', wrong: 'send', values: ['ring', 'send', 'silent'],
     staffBarks: 3, hostBarks: 0, panelEntries: 5, extraReads: ['phish_assist_reader_landed', 'phish_assist_reader_plain_sent'], arrayWrap: true, walks: 1, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
     pcName: "Graham's PC", pron: 'his', movedSprite: 'pc1', requestDelay: 5500,
     // CA lost-bark fix (Brightwell): as ca05, the follow-through pair drops !done and reads the live choice.
@@ -1557,7 +1560,7 @@ test('wave 4: no || in any kit mapping, timer or variant of the four shells; eve
       const keepsTrustFlag = who === 'host' && m.eventPattern === 'global_variable_changed:kit_ca07_vm_caught' && Object.keys(m.setGlobal || {}).join() === 'kit_ca07_vm_trusted' && m.setGlobal.kit_ca07_vm_trusted === false;
       if (!m.completeTask && !m.skipTask && !keepsTrustFlag) assert.ok(globalsRead(m.condition).includes(`kit_${w.ep}_out`), `${name} ${who}: ${m.eventPattern} reads the out global`);
       if (/^npc_arrived/.test(m.eventPattern)) assert.ok(/data\.owner !== 'needs'/.test(m.condition), `${name} ${who}: arrival filters needs walks`);
-      if (m.bark) assert.ok(barkGateOk(m, sc), `${name} ${who}: bark gate on ${m.eventPattern}`);
+      if (m.bark && !isDoneSilentBark(m)) assert.ok(barkGateOk(m, sc), `${name} ${who}: bark gate on ${m.eventPattern}`);
       if (m.patrolOverride) assert.ok(m.patrolOverride.speed === 90 && Number.isFinite(m.patrolOverride.targetTile.x), `${name} ${who}: walk speed 90`);
       assert.ok(!/kit_attack_done/.test(JSON.stringify(m)), `${name} ${who}: no kit_attack_done`);
     }
@@ -1573,7 +1576,7 @@ test('wave 4: exact staff-bark count per shell; Nilesh barks are host mappings, 
     const staff = staffAll.filter((x) => x.m.eventPattern !== 'game_loaded');
     assert.equal(staffAll.length - staff.length, (name === 'ca14_social_media' || name === 'ca18_credential_attacks_at_scale') ? 2 : 1, `${name}: one game_loaded re-arm bark (ca14/ca18: plus the slip reload twin)`);
     assert.equal(staff.length, w.staffBarks, `${name}: staff barks`);
-    const host = w4Maps(sc, w).filter((x) => x.host && x.m.bark);
+    const host = w4Maps(sc, w).filter((x) => x.host && x.m.bark && !isDoneSilentBark(x.m));
     if (w.ep === 'ca09') assert.equal(host.length, 1, 'ca09: one Nilesh bark');
     if (w.ep === 'ca15') assert.equal(host.length, 2, 'ca15: two Nilesh barks');
     for (const { m } of [...staffAll, ...host]) {
@@ -1663,12 +1666,15 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     // re-arms come after every mapping that existed before the tail keys were added; only ca07's late Trust mappings (its Trust
     // bark, added after the re-arms were shipped, so no earlier mapping's index moves) may follow them, and none of those is a re-arm
     // ca07's Trust mappings are lateKeys now (the generator has one late option; ca07 does have a reminder, and its ledger keeps the landed order, so the shell is unchanged while a no-ledger export orders it differently: the export test compares ca07's mappings as a set, the order is pinned by the ledger and mapdrift)
-    const tailN = ep === 'ca07' ? (readKit(`${w.company}.json`).setPieces[w.setPiece].lateKeys || []).length : 0;
+    // the done-after-X-close mapping (chg_ca07_done_slip_silent) is a late key too, but it is counted apart (isDoneSilent below)
+    const tailN = ep === 'ca07' ? (readKit(`${w.company}.json`).setPieces[w.setPiece].lateKeys || []).filter((k) => !/_done_slip_silent$/.test(k)).length : 0;
     // the second ask cue (the reminder) is the newest mapping, after the tail keys: it comes off first
     const isSlipWalk = (m) => !!m.patrolOverride && String(m.condition || '').includes('kit_key_caught');
     // ca14/ca18 slip mappings are the piece's lateKeys (13 Dec, they were tailKeys with a per-shell exemption here): they
     // come after the reminder with the other late keys
-    const isLateSlip = (m) => (ep === 'ca14' || ep === 'ca18') && (isSlipMap(m) || isSlipReload(m));
+    // ca07/ca13: the done-after-X-close mapping (done writes silent for a player who X-closed and walked off) is the very last mapping
+    const isDoneSilent = (m) => (ep === 'ca07' || ep === 'ca13') && /^global_variable_changed:kit_ca\d+_done$/.test(m.eventPattern || '') && Object.values(m.setGlobal || {}).includes('silent') && /_talked === true/.test(m.condition || '');
+    const isLateSlip = (m) => ((ep === 'ca14' || ep === 'ca18') && (isSlipMap(m) || isSlipReload(m))) || isDoneSilent(m);
     const cmR = cm.filter((m) => !isReminderMap(m) && !isSlipWalk(m) && !isLateSlip(m));
     assert.ok(cm.slice(cmR.length).every((m) => isReminderMap(m) || isSlipWalk(m) || isLateSlip(m)), `${name}: only reminder cues, the A3a slip walk and the late slip keys follow the tail keys`);
     assert.ok(cmR.slice(cmR.length - tailN).every((m) => m.eventPattern !== 'game_loaded' || isSlipReload(m)), `${name}: the ${tailN} tail mapping(s) are not re-arms`);
@@ -2461,7 +2467,7 @@ test('wave 6: host and speaker inks: out/done/moved VARs, the recap branches in 
     assert.ok(new RegExp(`^VAR kit_${ep}_moved = false\\s*$`, 'm').test(p), `${name}: ${w.partnerStub} declares VAR kit_${ep}_moved = false`);
     assert.ok(new RegExp(`^VAR kit_${ep}_moved\\b`, 'm').test(ck), `${name}: ${w.stub} declares VAR kit_${ep}_moved`);
     // host barks: exactly w.hostBarks, each gated on out and !done (not quiet)
-    const c = w5Conds(w), hb = w3Maps(hostOf(sc)).filter((m) => m.bark && m.eventPattern === `global_variable_changed:${w.choice}`);
+    const c = w5Conds(w), hb = w3Maps(hostOf(sc)).filter((m) => m.bark && !isDoneSilentBark(m) && m.eventPattern === `global_variable_changed:${w.choice}`);
     assert.equal(hb.length, w.hostBarks, `${name}: host barks`);
     // no kit_quiet: reopening and closing the debrief clears it, and the follow-through must not depend on it
     for (const m of hb) assert.ok([c.O, ...(w.followThroughNoDone ? [] : [c.nD])].every((t) => m.condition.includes(t)) && !m.condition.includes(c.Q), `${name}: host bark reads out and !done, not quiet`);
@@ -2629,7 +2635,7 @@ test('A3b slip scenes: ca02 and ca09 have a slip bark and its reload copy last o
 // stops after done, keeps the live choice, the `talked` guard and, in a slip shell, the slip clause. The copy never
 // writes `called` itself (a bark's condition is read again while it waits). `called` is one boolean per piece.
 test('R1 M1 / m5: every lead-in bark writes the piece\'s called flag; its game_loaded copy reads it, not asked, and stops after done', () => {
-  const SLIP = ['ca02_cv_lures', 'ca03_helpdesk_reset', 'ca05_signin_pages', 'ca06_texts_and_qr', 'ca09_passwords', 'ca10_downloads_and_fake_checks',
+  const SLIP = ['ca02_cv_lures', 'ca03_helpdesk_reset', 'ca05_signin_pages', 'ca06_texts_and_qr', 'ca09_passwords', 'ca10_downloads_and_fake_checks', 'ca13_ai_assistant',
     'ca14_social_media', 'ca15_shadow_it', 'ca16_insider_risk', 'ca16_insider_risk_defend', 'ca18_credential_attacks_at_scale'];
   const seenSlip = new Set();
   let copies = 0;
@@ -2666,6 +2672,6 @@ test('R1 M1 / m5: every lead-in bark writes the piece\'s called flag; its game_l
       if (slip) seenSlip.add(name);
     }
   }
-  assert.deepEqual([...seenSlip].sort(), SLIP.slice().sort(), 'all 11 slip shells have a reload copy and were checked');
+  assert.deepEqual([...seenSlip].sort(), SLIP.slice().sort(), 'all 12 slip shells have a reload copy and were checked');
   assert.ok(copies >= 10, 'compared the copies');
 });

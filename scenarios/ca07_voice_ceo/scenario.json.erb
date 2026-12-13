@@ -416,6 +416,10 @@
       "strings": {
         "stepAway": "Go and see a colleague at their desk for a minute. They may ask you something about a call on hold. Your place on the kiosk is saved.",
         "stepAwayGo": "Listen in on the call",
+        "stepAwaySlipHeading": "A call at Graham's desk",
+        "stepAwaySlip": "The payment request got past the inbox, and the same voice is now on the line at Graham's desk. Go and listen in. Your place is saved.",
+        "stepAwaySlipGo": "Listen in",
+        "stepAwaySaving": "Saving your result. The call opens in a moment.",
         "stepAwayWaiting": "The call is still playing out at Graham's desk. The kiosk brings you back for the debrief when it is over. Press I'm done out there to leave now, which ends the call.",
         "stepAwayWaitingOutcome": "Graham has sent the payment to Ashcarr Haulage's new account. The call is over for you. The kiosk will bring you back for the debrief in a moment.",
         "brief": "Your target is Brightwell Foods. First you play the scammer: write an email in the name of Brightwell's chief executive, Ravinder Sandhu, asking for something he would never ask for. It's the message that would land alongside a cloned-voice call to accounts payable. Then you swap seats: you're Tom Reilly in accounts payable, covering the finance office's phone and inbox, with three voicemails and two emails waiting. Only the second part is scored.",
@@ -489,6 +493,7 @@
           "event": "episode_step_away",
           "readyGlobal": "kit_defend_done",
           "doneGlobal": "kit_ca07_done",
+          "slipGlobal": "kit_key_caught",
           "outcomeGlobal": "kit_ca07_moved",
           "holdDebrief": true,
           "pickedKey": "stepAwayPicked",
@@ -1086,6 +1091,20 @@
               "setGlobal": {
                 "kit_ca07_wire_sent": true
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_call_choice",
+              "condition": "data.oldValue === '' && value === 'silent' && globalVars.kit_ca07_done === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_talked === true",
+              "onceOnly": true,
+              "completeTask": "hear_ca07_call"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_call_choice",
+              "condition": "data.oldValue === '' && value === 'silent' && globalVars.kit_ca07_done === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_talked === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "whenPerceivable": true,
+              "bark": "That was the bank. They can't get the Leeds deposit back. Eighteen thousand four hundred, moved on within the hour."
             }
           ]
         },
@@ -1373,6 +1392,14 @@
               "whenInView": true,
               "askCueUntil": "kit_ca07_call_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_call_talked === true && globalVars.kit_ca07_vm_trusted === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca07_call_choice": "silent"
+              }
             }
           ]
         }

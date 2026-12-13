@@ -590,7 +590,7 @@ test('reminder: every step-away shell has exactly one per ask, appended last, 2/
             const asked = t.id.replace(/_t_tail$/, '_asked');
             const npc = Object.values(sc.rooms).flatMap(r => r.npcs || []).find(x => (x.eventMappings || []).some(m => m.setGlobal && asked in m.setGlobal && m.askCue));
             // A3a slip scenes: the slip request twins (gated on kit_key_caught !== true) are late mappings after the reminder
-            const maps = npc.eventMappings.filter(m => !(/kit_key_caught !== true/.test(m.condition || '') && (m.targetKnot || m.patrolOverride || m.bark)));
+            const maps = npc.eventMappings.filter(m => !(/kit_key_caught !== true/.test(m.condition || '') && (m.targetKnot || m.patrolOverride || m.bark)) && !(m.setGlobal && Object.values(m.setGlobal).includes('silent') && /_talked === true/.test(m.condition || '')));
             const rem = reminderOf(maps, asked);
             if (/ca06_/.test(name)) {
                 // ca06 counts its reply window from the question being put, but the beat still closes at _t_done after the ask
