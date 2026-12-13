@@ -202,7 +202,7 @@ test('kit: every non-fixture kit row has its shell, and the shell holds exactly 
     for (const k of Object.keys(got)) {
       // A3d: ca14 and ca18 tail keys (slip barks) sit after the reminder mappings in the shell (ledger merge appends) but before
       // them in the no-ledger export, so Lorna's mapping list is compared as a set there (the order is pinned by mapdrift and the ledger)
-      const slipOrder = (r.id === 'ca14_social_media' || r.id === 'ca18_credential_attacks_at_scale') && k === 'npcs';
+      const slipOrder = ['ca07_voice_ceo', 'ca07_voice_ceo_defend', 'ca14_social_media', 'ca18_credential_attacks_at_scale'].includes(r.id) && k === 'npcs';   // ca07: its Trust mappings are lateKeys too
       const norm = (v) => (k === 'timers' ? [...v].sort((a, b) => (a.id < b.id ? -1 : 1))   // timers are keyed by id: a timer added after the shell shipped (ca10 t_tail_slip) is merged last
         : slipOrder ? v.map((n) => ({ ...n, eventMappings: (n.eventMappings || []).map(canon).sort() })) : v);
       assert.ok(canon(norm(got[k])) === canon(norm(want[k])), `${r.id}: ${k} differs from the tool's export`);
@@ -1658,9 +1658,10 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     const isSlipReload = (m) => m.eventPattern === 'game_loaded' && /kit_key_caught !== true/.test(m.condition || '');
     const rearm = cm.filter((m) => m.eventPattern === 'game_loaded' && !isSlipReload(m));
     assert.ok(rearm.length === 3 && rearm.every((m) => m.onceOnly === true && m.delayMs === ask.delayMs && m.condition.includes(`globalVars.${w.there} === true`) && (m.condition.includes(`!globalVars.${done}`) || (LEAD_IN_NO_DONE.has(ep) && m.bark && m.targetKnot))), `${name}: three onceOnly game_loaded re-arm mappings, same delay as the ask`);
-    // re-arms come after every mapping that existed before the tail keys were added; only the piece's named tailKeys (ca07's Trust
+    // re-arms come after every mapping that existed before the tail keys were added; only ca07's late Trust mappings (its Trust
     // bark, added after the re-arms were shipped, so no earlier mapping's index moves) may follow them, and none of those is a re-arm
-    const tailN = (readKit(`${w.company}.json`).setPieces[w.setPiece].tailKeys || []).length;
+    // ca07's Trust mappings are lateKeys now (the generator has one late option; no ca07 reminder exists, so the layout is unchanged)
+    const tailN = ep === 'ca07' ? (readKit(`${w.company}.json`).setPieces[w.setPiece].lateKeys || []).length : 0;
     // the second ask cue (the reminder) is the newest mapping, after the tail keys: it comes off first
     const isSlipWalk = (m) => !!m.patrolOverride && String(m.condition || '').includes('kit_key_caught');
     // ca14/ca18 slip mappings are the piece's lateKeys (13 Dec, they were tailKeys with a per-shell exemption here): they

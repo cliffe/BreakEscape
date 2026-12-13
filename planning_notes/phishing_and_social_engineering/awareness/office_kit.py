@@ -363,7 +363,7 @@ def step_away_defaults(piece):
     `whenPerceivable` (it waits until no minigame is open and the colleague is on camera or in the
     player's room, so the clock starts when the ask can be noticed); the colleague's ask bark
     mapping on the same event waits with it. Both need a delayMs to wait on, so at least 1 ms.
-    Optional piece keys: `heldAskAware` (true, or the name of the global that arms the ask; the backstop also needs `there` not true, and an unconditional `_t_done_late` follows HELD_ASK_FALLBACK_MS after out), `noBackstop` (no `_t_done_out`: the beat ends only from the ask), `tailKeys` (keys of mappings kept after the re-arms), `noRearmKeys` (ask mappings that get no game_loaded re-arm: ca07's trust-path copy, whose reload ask is the plain one's), `leadInNoDone`, `tailFromChoice`, and `rearmBarkGuard` (ANDed onto the game_loaded re-asked mappings that carry a bark, not the asked setter or the cue; ca14 and ca18 use it so the clean bark is not re-spoken in a slip run), and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
+    Optional piece keys: `heldAskAware` (true, or the name of the global that arms the ask; the backstop also needs `there` not true, and an unconditional `_t_done_late` follows HELD_ASK_FALLBACK_MS after out), `noBackstop` (no `_t_done_out`: the beat ends only from the ask), `lateKeys` (keys of mappings added after the shell shipped: they and their re-arm copies go after everything, reminders included, so no landed index moves), `noRearmKeys` (ask mappings that get no game_loaded re-arm: ca07's trust-path copy, whose reload ask is the plain one's), `leadInNoDone`, `tailFromChoice`, and `rearmBarkGuard` (ANDed onto the game_loaded re-asked mappings that carry a bark, not the asked setter or the cue; ca14 and ca18 use it so the clean bark is not re-spoken in a slip run), and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
     stop re-asking after the debrief), and `holdUntilAway` (true, or {"px": N} for the walk-away range in px; ca05: the reply window is `replyMs`, a long backstop, and the
     ask's marker stays until the player answers or has walked away from the colleague; the engine then sets the
     piece's `*_away` global and a `_t_away` timer lapses the choice 1.5 s later, so a slow reader is never cut off at 45 s).
@@ -503,20 +503,16 @@ def step_away_defaults(piece):
                 if str(m.get('eventPattern', '')).endswith(f':{choice_key}'):
                     m['condition'] = _strip_quiet(m.get('condition'))
         # appended last: the server keys a mapping by its index
-        # `tailKeys` (ca07 Trust bark): a mapping added after the re-arms were already in a shipped scenario
-        # stays after them, so no earlier mapping's index moves
-        tail_keys = set(piece.get('tailKeys') or [])
+        # `lateKeys` (ca07 Trust bark; A3 slip scenes ca02+ca09, ca05+ca10, ca14+ca18): mappings added after the re-arms or
+        # reminders were shipped; they and their re-arm copies (`<key>~rearm`) go after everything, reminders included, so
+        # no landed index moves (a piece with no reminder, ca07, keeps the same layout). The one late-keys option.
         late_keys = set(piece.get('lateKeys') or [])
-        tail = [m for m in maps if m.get(KEY) in tail_keys]
-        # `lateKeys` (A3 slip scenes, ca02+ca09, ca05+ca10): mappings added after the reminders were shipped; they
-        # and their re-arm copies (`<key>~rearm`) go after everything, reminders included, so no landed index moves
         late = [m for m in maps if m.get(KEY) in late_keys]
         late_rearm = [m for m in rearm if str(m.get(KEY, '')).split('~')[0] in late_keys]
-        if tail or late:
-            maps[:] = [m for m in maps if m.get(KEY) not in tail_keys and m.get(KEY) not in late_keys]
+        if late:
+            maps[:] = [m for m in maps if m.get(KEY) not in late_keys]
         rearm = [m for m in rearm if m not in late_rearm]
         maps.extend(rearm)
-        maps.extend(tail)
         # the second ask cue (Option B, ca05 persona B2): appended after everything else, so no landed index moves
         maps.extend(_reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key))
         maps.extend(late)
