@@ -201,7 +201,7 @@ test('kit: every non-fixture kit row has its shell, and the shell holds exactly 
     };
     for (const k of Object.keys(got)) {
       // A3d: ca14 and ca18 tail keys (slip barks) sit after the reminder mappings in the shell (ledger merge appends) but before
-      // them in the no-ledger export, so Lorna's mapping list is compared as a set there (the order is pinned by the route tests)
+      // them in the no-ledger export, so Lorna's mapping list is compared as a set there (the order is pinned by mapdrift and the ledger)
       const slipOrder = (r.id === 'ca14_social_media' || r.id === 'ca18_credential_attacks_at_scale') && k === 'npcs';
       const norm = (v) => (slipOrder ? v.map((n) => ({ ...n, eventMappings: (n.eventMappings || []).map(canon).sort() })) : v);
       assert.ok(canon(norm(got[k])) === canon(norm(want[k])), `${r.id}: ${k} differs from the tool's export`);
