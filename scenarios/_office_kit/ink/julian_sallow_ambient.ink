@@ -36,12 +36,22 @@ Julian Sallow: Someone followed a colleague in through the badge door without ba
     -> DONE
 
 === ca12 ===
-// The hi-vis "inspector" (kit_ca12_hivis_caught, written when the round is saved): let in, the cost shows here.
-// The let-in lines play only once the round is saved (kit_defend_done); before that the answer is unset, not "let in".
-{ kit_defend_done && not kit_ca12_hivis_caught:
-    Julian Sallow: Someone was wandering the studio earlier, with our screens and our network in reach.
+// The let-in cost shows here, once the round is saved (kit_defend_done); before that the answers are unset, not "let in".
+// kit_key_caught is the tailgater (followed a colleague through the badge door); kit_ca12_hivis_caught is the hi-vis
+// "inspector". A2: the tailgater branch replaces the old "Kettle's calling" line, and when both got in one line covers both.
+// Priority: tailgater in (with a line for both-in and tailgater-only), then hi-vis only, then the clean/pre-save fallback.
+{ kit_defend_done && not kit_key_caught:
+    { not kit_ca12_hivis_caught:
+        Julian Sallow: Two strangers reached the floor. One followed a colleague through the badge door, one wore hi-vis. Facilities are walking them out. A pass check would have stopped it.
+    - else:
+        Julian Sallow: The visitor who followed a colleague through the badge door ended up at a spare desk. Facilities are walking them out. A pass check would have stopped it.
+    }
 - else:
-    Julian Sallow: {kit_key_caught: Glad the gate held. Most of what's on my desk is client work.|Kettle's calling. Time for a brew, I think.}
+    { kit_defend_done && not kit_ca12_hivis_caught:
+        Julian Sallow: Someone was wandering the studio earlier, with our screens and our network in reach.
+    - else:
+        Julian Sallow: {kit_key_caught: Glad the gate held. Most of what's on my desk is client work.|Kettle's calling. Time for a brew, I think.}
+    }
 }
 -> bye
 
