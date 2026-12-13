@@ -441,7 +441,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // Thandiwe's departure bark), each gated on kit_quiet and on the out global, at least 4 s apart is a timing proof
     // the game_loaded re-arm copy of the ask bark is counted apart: exactly one, onceOnly, the same knot as the ask bark
     const rearmBarks = staffMaps.filter((x) => x.m.bark && x.m.eventPattern === 'game_loaded');
-    // (a shell with an ask has exactly one; ca03 has no ask and no re-arm)
+    // (a shell with an ask has exactly one; ca03 has an ask and, from A3, a slip visit knot, but no re-arm)
     // (ca11's timers are the A3d slip backstops on the tray arrival, not an ask: Yusuf has no targetKnot ask bark)
     const hasAsk = hasBackstop(sc) && name !== 'ca11_misdirected_data';
     assert.ok(rearmBarks.length === (hasAsk ? 1 : 0) && rearmBarks.every((x) => x.m.onceOnly === true && x.m.targetKnot), where('one onceOnly game_loaded re-arm bark when there is an ask'));
@@ -1172,7 +1172,7 @@ test('wave 3: chain barks, the walk, the partner and the timer have the shape th
       const T = (id) => (sc.timers || []).find((x) => x.id === `kit_ca03_t_${id}`);
       assert.deepEqual([t.startOnGlobal, t.delayMs, t.condition, t.setGlobal], ['kit_ca03_asked', 65000, `!globalVars.${done}`, { [done]: true }], `${name}: t_done starts on the ask`);
       assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [out, 125000, `!globalVars.${done} && globalVars.kit_ca03_asked !== true && globalVars.kit_ca03_there !== true`, { [done]: true }], `${name}: t_done_out backstop`);
-      assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal], ['kit_ca03_asked', 45000, "globalVars.kit_ca03_choice === ''", { kit_ca03_choice: 'silent' }], `${name}: t_tail`);
+      assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal], ['kit_ca03_asked', 45000, "globalVars.kit_ca03_choice === '' && globalVars.kit_key_caught === true", { kit_ca03_choice: 'silent' }], `${name}: t_tail`);
     } else if (w.ep === 'ca11') {
       // ca11 (room-beat fix, 2026-12-05): the tray beat is chat-driven; Yusuf's tray_done sets the done global.
       // A3d (13 Dec) adds the slip-scene backstops: done 85 s after Yusuf is at the tray, 145 s after out if he never is,
@@ -2629,7 +2629,7 @@ test('A3b slip scenes: ca02 and ca09 have a slip bark and its reload copy last o
 // stops after done, keeps the live choice, the `talked` guard and, in a slip shell, the slip clause. The copy never
 // writes `called` itself (a bark's condition is read again while it waits). `called` is one boolean per piece.
 test('R1 M1 / m5: every lead-in bark writes the piece\'s called flag; its game_loaded copy reads it, not asked, and stops after done', () => {
-  const SLIP = ['ca02_cv_lures', 'ca05_signin_pages', 'ca06_texts_and_qr', 'ca09_passwords', 'ca10_downloads_and_fake_checks',
+  const SLIP = ['ca02_cv_lures', 'ca03_helpdesk_reset', 'ca05_signin_pages', 'ca06_texts_and_qr', 'ca09_passwords', 'ca10_downloads_and_fake_checks',
     'ca14_social_media', 'ca15_shadow_it', 'ca16_insider_risk', 'ca16_insider_risk_defend', 'ca18_credential_attacks_at_scale'];
   const seenSlip = new Set();
   let copies = 0;
@@ -2666,6 +2666,6 @@ test('R1 M1 / m5: every lead-in bark writes the piece\'s called flag; its game_l
       if (slip) seenSlip.add(name);
     }
   }
-  assert.deepEqual([...seenSlip].sort(), SLIP.slice().sort(), 'all 10 slip shells have a reload copy and were checked');
+  assert.deepEqual([...seenSlip].sort(), SLIP.slice().sort(), 'all 11 slip shells have a reload copy and were checked');
   assert.ok(copies >= 10, 'compared the copies');
 });
