@@ -18,9 +18,9 @@ const { scenario, error } = renderScenario('ca11_misdirected_data');
 const skip = error || false;
 
 const SLIP = [
-  'That file I sent the wrong Sam on Monday? Nobody flagged it, so it never reached Tomasz.',
-  "By the time he heard, the window to report a breach had closed, and he's explaining to the regulator why we were late.",
-  'One report the same day would have started the clock in our favour.',
+  'That file I sent the wrong Sam on Monday? Nobody flagged it, so Tomasz only found out when Hollinsbrook rang him.',
+  "He's on the phone to the regulator now, explaining why we heard about our own breach from someone else.",
+  "If someone had flagged it straight away, he'd have had days to do it properly.",
 ];
 const TRAY = "While you're here. Gwen's left a note asking me to resend Monday's figures to a new payroll address.";
 
@@ -68,7 +68,7 @@ test('the beat is explicit and carries the slip global, done global and resume',
   assert.ok(ways);
   const find = (o) => { if (o && typeof o === 'object') { if (Array.isArray(o.stepAways)) return o.stepAways; for (const v of Object.values(o)) { const r = find(v); if (r) return r; } } return null; };
   const [beat] = find(scenario);
-  assert.equal(beat.id, 'found_stick');
+  assert.equal(beat.id, 'yusuf_tray');
   assert.equal(beat.doneGlobal, 'kit_ca11_done');
   assert.equal(beat.slipGlobal, 'kit_key_caught');
   assert.equal(beat.resumeOnDone, true);
@@ -94,7 +94,7 @@ test('slip strings are present and the Tomasz step-aside mapping is last and gat
   const find = (o) => { if (o && typeof o === 'object') { if (o.stepAwaySlip) return o; for (const v of Object.values(o)) { const r = find(v); if (r) return r; } } return null; };
   const s = find(scenario);
   assert.equal(s.stepAwaySlipHeading, 'Yusuf needs you at the copier');
-  assert.equal(s.stepAwaySlipGo, 'Check the printer tray');
+  assert.equal(s.stepAwaySlipGo, undefined, 'the Go label falls back to stepAwayGo');
   const toms = JSON.stringify(scenario).includes('kit_key_caught !== true');
   assert.ok(toms);
 });

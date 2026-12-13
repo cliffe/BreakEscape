@@ -23,9 +23,9 @@ VAR kit_quiet = false
     -> tray_done
 - kit_ca11_at_tray && not kit_ca11_done && kit_ca11_room_choice == "":
     { not kit_key_caught:
-        Yusuf Demir: That file I sent the wrong Sam on Monday? Nobody flagged it, so it never reached Tomasz.
-        Yusuf Demir: By the time he heard, the window to report a breach had closed, and he's explaining to the regulator why we were late.
-        Yusuf Demir: One report the same day would have started the clock in our favour.
+        Yusuf Demir: That file I sent the wrong Sam on Monday? Nobody flagged it, so Tomasz only found out when Hollinsbrook rang him. #delivery: quiet, rueful
+        Yusuf Demir: He's on the phone to the regulator now, explaining why we heard about our own breach from someone else.
+        Yusuf Demir: If someone had flagged it straight away, he'd have had days to do it properly.
     }
     Yusuf Demir: While you're here. Gwen's left a note asking me to resend Monday's figures to a new payroll address. I was about to do it. Do we send them?
     + [Check who really asked first.]
