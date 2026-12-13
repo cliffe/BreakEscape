@@ -44,11 +44,15 @@ test('slip: the three consequence lines play before the tray line, then the two 
   assert.ok(!/you clicked|you opened|you fell/i.test(SLIP.join(' ')));
 });
 
-test('slip: a tray choice still sets the done global after the scene', () => {
+test('slip: a tray choice still sets the choice and done globals after the scene', () => {
   const { story } = open({ ...atTray, kit_key_caught: false });
   story.ChooseChoiceIndex(0);
-  while (story.canContinue) story.Continue();
-  assert.equal(story.variablesState.kit_ca11_room_choice, 'check');
+  const tags = [];
+  while (story.canContinue) { story.Continue(); tags.push(...(story.currentTags || [])); }
+  assert.ok(tags.includes('set_global:kit_ca11_room_choice:check'));
+  story.ChooseChoiceIndex(0);
+  while (story.canContinue) { story.Continue(); tags.push(...(story.currentTags || [])); }
+  assert.ok(tags.includes('set_global:kit_ca11_done:true'));
 });
 
 test('clean: no consequence, straight to the tray line and choices', () => {
