@@ -67,8 +67,8 @@ const STANDALONE_SHELLS = [
 // the episode's own habit (awareness_deploy.py AWARENESS_RULE_OF_THUMB_OVERRIDES). Both ids carry the
 // same text, which must name the episode's topic.
 const RULE_OVERRIDES = {
-  ca10_downloads_and_fake_checks: /paste a command, run a file it just handed you, or call a number/,
-  ca10_downloads_and_fake_checks_defend: /paste a command, run a file it just handed you, or call a number/,
+  ca10_downloads_and_fake_checks: /paste a command, run a file it just handed you, or call a number from a pop-up, treat it as an attack/,
+  ca10_downloads_and_fake_checks_defend: /paste a command, run a file it just handed you, or call a number from a pop-up, treat it as an attack/,
   ca15_shadow_it: /IT hasn't approved/,
   ca15_shadow_it_defend: /IT hasn't approved/,
   ca19_malware_and_updates: /restart the same day/,
