@@ -351,10 +351,17 @@ const isReminderMap = (m) => m.askCue === true && !m.setGlobal && /^global_varia
 const globalsRead = (cond) => [...String(cond || '').matchAll(/globalVars\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
 // the gate A fixture (test_ca_office_kit) is a hand-built probe with its own targetKnot chain: not held to the generated-chain rules
 const chainShells = () => kitShellNames().filter((n) => stepAwayOn(readShell(n).social.awarenessEpisode) && !kitRows.find((r) => r.id === n)?.fixture);
+// A3a slip scenes (ca16): the request bark has a slip twin (and its game_loaded copy), appended last and gated on
+// kit_key_caught !== true, and the practice request bark and its copy also read kit_key_caught === true. The chain rules
+// describe the practice chain, so they see it without the slip twins and without the caught clause.
+const SLIP_ONLY = / && globalVars\.kit_key_caught !== true/;
+const CAUGHT_CLAUSE = ' && globalVars.kit_key_caught === true';
+const isSlipMap = (m) => !!m.targetKnot && SLIP_ONLY.test(String(m.condition || ''));
+const practiceMaps = (list) => (list || []).filter((m) => !isSlipMap(m)).map((m) => (m.targetKnot && String(m.condition || '').includes(CAUGHT_CLAUSE) ? { ...m, condition: m.condition.replace(CAUGHT_CLAUSE, '') } : m));
 const allKitMappings = (sc) => {
   const tr = sc.rooms.training_room;
   const host = (hostOf(sc).eventMappings || []).filter(isKitMapping).map((m) => ({ m, who: 'host', host: true }));
-  const staff = tr.npcs.filter((n) => n.id.startsWith('kit_')).flatMap((n) => (n.eventMappings || []).map((m) => ({ m, who: n.id, host: false })));
+  const staff = tr.npcs.filter((n) => n.id.startsWith('kit_')).flatMap((n) => practiceMaps(n.eventMappings).map((m) => ({ m, who: n.id, host: false })));
   return [...host, ...staff];
 };
 
@@ -1044,7 +1051,7 @@ const KIOSK_FINISHED = 'globalVars.kit_defend_done === true && globalVars.kit_qu
 const w3Kiosk = (sc) => sc.rooms.training_room.objects.find((o) => o.type === 'kiosk');
 const w3Npc = (sc, id) => sc.rooms.training_room.npcs.find((n) => n.id === id);
 const w3Obj = (sc, id) => sc.rooms.training_room.objects.find((o) => o.id === id);
-const w3Maps = (n) => (n && n.eventMappings) || [];
+const w3Maps = (n) => practiceMaps(n && n.eventMappings);
 
 test('wave 3: each shell has its set piece, a stepAway row that matches the shell, and the out/there/done globals at false', () => {
   for (const [name, w] of Object.entries(W3)) {
@@ -1442,7 +1449,7 @@ const OUT = (w) => `globalVars.kit_${w.ep}_out === true`;
 const w4Shell = (name) => readShell(name);
 const w4Maps = (sc, w) => {   // every staff patch mapping, in order, plus the host's kit mappings
   const tr = sc.rooms.training_room;
-  return [...tr.npcs.filter((n) => n.id.startsWith('kit_')).flatMap((n) => (n.eventMappings || []).map((m) => ({ m, who: n.id, host: false }))),
+  return [...tr.npcs.filter((n) => n.id.startsWith('kit_')).flatMap((n) => practiceMaps(n.eventMappings).map((m) => ({ m, who: n.id, host: false }))),
     ...(hostOf(sc).eventMappings || []).filter(isKitMapping).map((m) => ({ m, who: 'host', host: true }))];
 };
 // the host's chain mappings only (not the generator's quiet / step-away mappings)
@@ -1574,7 +1581,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     const sc = w4Shell(name);
     const ch = w.choice, ep = w.ep, done = `kit_${ep}_done`, asked = `kit_${ep}_asked`;
     const col = (sc.rooms.training_room.npcs.find((n) => n.id === `kit_${w.stub}`) || {});
-    const cm = col.eventMappings || [];
+    const cm = practiceMaps(col.eventMappings);
     const reqTrigger = `global_variable_changed:${w.there}`;
     const req = cm.find((m) => m.eventPattern === reqTrigger && m.bark && m.targetKnot === (w.entry || w.knot));
     const ask = cm.find((m) => m.eventPattern === reqTrigger && m.setGlobal && m.setGlobal[asked] === true);
