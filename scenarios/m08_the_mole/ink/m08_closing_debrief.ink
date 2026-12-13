@@ -195,12 +195,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
         Director Magnus Netherton: And you put him on the floor before he finished.
         Director Magnus Netherton: So he goes to the police with the case file, and without a word of his own on the record.
     - else:
-        Director Magnus Netherton: No deal, then. The court has him, and we have no claim on him after that.
-    }
-    { tomb_gamma_location_known:
-        Director Magnus Netherton: Beyond what he gave freely tonight, it buys us nothing, and I do not care.
-    - else:
-        Director Magnus Netherton: It buys us not one scrap of intelligence, and I do not care.
+        Director Magnus Netherton: The court has him, and we have no claim on him after that. I do not care.
     }
 }
 Director Magnus Netherton: One more for the report. My own code server let you in without a password.
@@ -219,7 +214,7 @@ Director Magnus Netherton: One more for the report. My own code server let you i
     Director Magnus Netherton: Nine days ago we handed the enemy the map to every battle still coming.
     -> hub
 // PASS 5 (alignment M5, U4): a hedge, never a name. The M9 reveal stays intact.
-+ { not nightshade_ko_before_fate and not asked_line } [He used HaX's line. "Let it hurt afterwards, not during."]
++ { not nightshade_ko_before_fate and not asked_line } [He said something to me down there. It sounded like HaX.]
     ~ asked_line = true
     Narrator: He is quiet for a moment.
     Director Magnus Netherton: Then whoever taught her taught him. There are not many people left who could have done both, and I do not like any of the names.
