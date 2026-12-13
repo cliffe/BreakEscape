@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "ff6cf51dd19da5785db6df78c747c511ada219e0ecceaea431152a8c3c30a289",
+      "sourceHash": "43da1c0c45824d9dc12c974e10f24ec28c2eb83fe5c97477f6e0eb9164d1feb7",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -3110,7 +3110,7 @@
       "graphHtmlHash": "de715f00a2bfcb71533e240d359f2f47dbf7e7cb6e96da0aeeec42cdbd0a2ff9"
     },
     "ca03_helpdesk_reset": {
-      "sourceHash": "4d7c3170dc776b03c96d5bc55d0ec453f3311fb7b202db49ff99e6a66456a8ec",
+      "sourceHash": "b756a5bdd30ee8750ae3e0364a9dd26c02ce4615700a99ae7ce79be3e5bd617c",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca03_helpdesk_reset/scenario.json.erb",
@@ -3225,7 +3225,7 @@
       "graphHtmlHash": "651a960a79a052f66b24188b7dca91baa70f5625b8d23b66739d843b6ab389b2"
     },
     "ca12_visitor_tailgater": {
-      "sourceHash": "9af0ebcfc43af5b102fa10f989e7f64fa6ef8d4677d3dbb0c55268e05b567a4b",
+      "sourceHash": "393c614e9600568013e3dfa2baf40cc9e3374a63ae2681fe73de8a7d5f9ab097",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca12_visitor_tailgater/scenario.json.erb",
@@ -7404,6 +7404,15 @@
         "ca20_remote_and_mobile_working"
       ],
       "reason": "E end-card next line (134a55858e)",
+      "date": "2026-12-13"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "E end-card next line names Courses (BE0)",
       "date": "2026-12-13"
     }
   ]
