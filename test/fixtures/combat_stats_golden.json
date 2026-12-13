@@ -5030,6 +5030,13 @@
     "lorna_easton"
    ]
   },
+  "test_ca_desk_full": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ep_host"
+   ]
+  },
   "test_ca_end_route": {
    "fightDifficulty": "story",
    "hostile": {},
