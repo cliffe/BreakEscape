@@ -320,6 +320,9 @@ const hasBackstop = (sc) => (sc.timers || []).some((t) => /^kit_ca\d+_t_done_out
 // Tarrowby lost-bark fix: the lead-in (ask) bark of these three drops !done and reads only the live choice (the kit set piece's
 // `leadInNoDone`), so a done timer that flips while the player is in a minigame cannot drop it. The ask mapping beside it keeps !done.
 const LEAD_IN_NO_DONE = new Set(['ca02', 'ca06', 'ca15']);
+// ca07's closing bark on the X-close-then-done run (R2 m2): it fires on the call choice 'silent' AFTER done, by design,
+// so it reads done === true (not !done) and has its own test in ca07-hear-call-task.test.mjs
+const isDoneSilentBark = (m) => m.eventPattern === 'global_variable_changed:kit_ca07_call_choice' && /done === true/.test(m.condition || '') && /^That was the bank\./.test(m.bark || '');
 const barkGateOk = (m, sc) => {
   const c = m.condition || '';
   if (m.targetKnot && hasBackstop(sc)) {
@@ -1557,7 +1560,7 @@ test('wave 4: no || in any kit mapping, timer or variant of the four shells; eve
       const keepsTrustFlag = who === 'host' && m.eventPattern === 'global_variable_changed:kit_ca07_vm_caught' && Object.keys(m.setGlobal || {}).join() === 'kit_ca07_vm_trusted' && m.setGlobal.kit_ca07_vm_trusted === false;
       if (!m.completeTask && !m.skipTask && !keepsTrustFlag) assert.ok(globalsRead(m.condition).includes(`kit_${w.ep}_out`), `${name} ${who}: ${m.eventPattern} reads the out global`);
       if (/^npc_arrived/.test(m.eventPattern)) assert.ok(/data\.owner !== 'needs'/.test(m.condition), `${name} ${who}: arrival filters needs walks`);
-      if (m.bark) assert.ok(barkGateOk(m, sc), `${name} ${who}: bark gate on ${m.eventPattern}`);
+      if (m.bark && !isDoneSilentBark(m)) assert.ok(barkGateOk(m, sc), `${name} ${who}: bark gate on ${m.eventPattern}`);
       if (m.patrolOverride) assert.ok(m.patrolOverride.speed === 90 && Number.isFinite(m.patrolOverride.targetTile.x), `${name} ${who}: walk speed 90`);
       assert.ok(!/kit_attack_done/.test(JSON.stringify(m)), `${name} ${who}: no kit_attack_done`);
     }
@@ -1573,7 +1576,7 @@ test('wave 4: exact staff-bark count per shell; Nilesh barks are host mappings, 
     const staff = staffAll.filter((x) => x.m.eventPattern !== 'game_loaded');
     assert.equal(staffAll.length - staff.length, (name === 'ca14_social_media' || name === 'ca18_credential_attacks_at_scale') ? 2 : 1, `${name}: one game_loaded re-arm bark (ca14/ca18: plus the slip reload twin)`);
     assert.equal(staff.length, w.staffBarks, `${name}: staff barks`);
-    const host = w4Maps(sc, w).filter((x) => x.host && x.m.bark);
+    const host = w4Maps(sc, w).filter((x) => x.host && x.m.bark && !isDoneSilentBark(x.m));
     if (w.ep === 'ca09') assert.equal(host.length, 1, 'ca09: one Nilesh bark');
     if (w.ep === 'ca15') assert.equal(host.length, 2, 'ca15: two Nilesh barks');
     for (const { m } of [...staffAll, ...host]) {
@@ -2464,7 +2467,7 @@ test('wave 6: host and speaker inks: out/done/moved VARs, the recap branches in 
     assert.ok(new RegExp(`^VAR kit_${ep}_moved = false\\s*$`, 'm').test(p), `${name}: ${w.partnerStub} declares VAR kit_${ep}_moved = false`);
     assert.ok(new RegExp(`^VAR kit_${ep}_moved\\b`, 'm').test(ck), `${name}: ${w.stub} declares VAR kit_${ep}_moved`);
     // host barks: exactly w.hostBarks, each gated on out and !done (not quiet)
-    const c = w5Conds(w), hb = w3Maps(hostOf(sc)).filter((m) => m.bark && m.eventPattern === `global_variable_changed:${w.choice}`);
+    const c = w5Conds(w), hb = w3Maps(hostOf(sc)).filter((m) => m.bark && !isDoneSilentBark(m) && m.eventPattern === `global_variable_changed:${w.choice}`);
     assert.equal(hb.length, w.hostBarks, `${name}: host barks`);
     // no kit_quiet: reopening and closing the debrief clears it, and the follow-through must not depend on it
     for (const m of hb) assert.ok([c.O, ...(w.followThroughNoDone ? [] : [c.nD])].every((t) => m.condition.includes(t)) && !m.condition.includes(c.Q), `${name}: host bark reads out and !done, not quiet`);
