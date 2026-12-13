@@ -22,11 +22,11 @@
    {"k": "chg_ca03_out", "h": "6fe4d521"},
    {"k": "chg_ca03_out_2", "h": "f5cf5dae"},
    {"k": "npc_arrived_anjali_rao_sets_ca03_there", "h": "2567b1f8"},
-   {"k": "chg_ca03_there", "h": "2b46982d"},
+   {"k": "chg_ca03_there", "h": "dd846446"},
    {"k": "chg_ca03_done", "h": "390ed806"},
    {"k": "chg_ca03_there_sets_asked", "h": "2f8e5970"},
    {"k": "conversation_closed_anjali_rao_sets_ca03_choice", "h": "ec2ca073"},
-   {"k": "chg_ca03_there~rearm", "h": "eefc87cb"},
+   {"k": "chg_ca03_there~rearm", "h": "61596d82"},
    {"k": "chg_ca03_there_sets_asked~rearm", "h": "454b2f1d"},
    {"k": "chg_ca03_there_sets_asked~rearm_cue", "h": "6f20b684"},
    {"k": "chg_ca03_there_sets_asked~reminder", "h": "68779877"}

@@ -122,7 +122,8 @@
     "kit_ca06_host_said": false,
     "kit_key_caught": false,
     "kit_ca06_debriefed": false,
-    "kit_ca06_notice_talked": false
+    "kit_ca06_notice_talked": false,
+    "kit_ca06_called": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -1298,7 +1299,10 @@
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
               "targetKnot": "ca06_visit",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca06_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_there",
@@ -1355,12 +1359,15 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked !== true && globalVars.kit_key_caught === true && globalVars.kit_ca06_notice_talked !== true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && !globalVars.kit_ca06_done && globalVars.kit_ca06_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca06_notice_talked !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
               "targetKnot": "ca06_visit",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca06_called": true
+              }
             },
             {
               "eventPattern": "game_loaded",
@@ -1404,7 +1411,10 @@
               "delayMs": 4000,
               "bark": "Got a minute? There's been bother with that car-park barrier code.",
               "targetKnot": "ca06_visit",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca06_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_out",
@@ -1415,12 +1425,15 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca06_notice_talked !== true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && !globalVars.kit_ca06_done && globalVars.kit_ca06_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca06_notice_talked !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "Got a minute? There's been bother with that car-park barrier code.",
               "targetKnot": "ca06_visit",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca06_called": true
+              }
             }
           ]
         }

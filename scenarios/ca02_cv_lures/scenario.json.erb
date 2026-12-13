@@ -124,7 +124,8 @@
     "kit_ca02_portal_caught": false,
     "kit_ca02_host_said": false,
     "kit_key_caught": false,
-    "kit_ca02_cv_talked": false
+    "kit_ca02_cv_talked": false,
+    "kit_ca02_called": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -1325,7 +1326,10 @@
               "delayMs": 5500,
               "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
               "targetKnot": "ca02_visit",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca02_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_there",
@@ -1385,12 +1389,15 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_ca02_asked !== true && globalVars.kit_key_caught === true && globalVars.kit_ca02_cv_talked !== true",
+              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done && globalVars.kit_ca02_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca02_cv_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
               "targetKnot": "ca02_visit",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca02_called": true
+              }
             },
             {
               "eventPattern": "game_loaded",
@@ -1434,7 +1441,10 @@
               "delayMs": 5500,
               "bark": "Got a minute? IT have just been on the phone about Fatima's machine.",
               "targetKnot": "ca02_visit",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca02_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_out",
@@ -1445,12 +1455,15 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca02_cv_talked !== true",
+              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done && globalVars.kit_ca02_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca02_cv_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Got a minute? IT have just been on the phone about Fatima's machine.",
               "targetKnot": "ca02_visit",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca02_called": true
+              }
             }
           ]
         },

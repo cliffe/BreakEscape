@@ -219,18 +219,25 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_
     if guard:
         live += f' && {guard}'   # a piece's `rearmGuard` (ca06: not after the debrief) stays on every re-arm
     out = []
+    called_key = _called_key(asked_key)
     for src in twins + [ask]:
+        # A spoken lead-in bark (the ask's twin) writes `<ep>_called` the moment it plays, live or on a reload. Its
+        # re-arm copy reads that global instead of `asked`: the ask sets `asked` in the same beat as the bark, so a
+        # reload between the two found `asked` true and lost the bark (the slip call "Got a minute?", and the clean
+        # ask bark alike), while a copy with no guard at all would replay it on every reload. `called` makes it play
+        # exactly once per game, and never after the beat is done.
+        is_call = bool(src is not ask and src.get('bark'))
+        if is_call:
+            src.setdefault('setGlobal', {})[called_key] = True
         m = copy.deepcopy(src)
         m['eventPattern'] = 'game_loaded'
         lv = live.replace(f' && !globalVars.{done_key}', '') if (twins_no_done and src is not ask) else live
         # A3 slip scenes: a bark that reads the slip flag keeps that clause on its re-arm copy
         slip = re.search(r'globalVars\.kit_key_caught (?:===|!==) true', str(src.get('condition', '')))
-        # The slip bark ("Got a minute?") is the colleague calling the player over, and the ask sets `asked` in the same
-        # beat, so a reload during the lead-in finds `asked` already true and the call would never play. Its re-arm
-        # copy therefore has no `asked` clause. It still plays once per load at most: it needs the choice to be empty
-        # (the chat sets it to "asked" on its first line) and, in every slip piece, `talked` not set (an X close).
-        slip_call = bool(slip and src is not ask and src.get('bark') and slip.group(0).endswith('!== true'))
-        m['condition'] = lv if slip_call else f'{lv} && globalVars.{asked_key} !== true'
+        if is_call:
+            m['condition'] = f'{lv} && !globalVars.{done_key} && globalVars.{called_key} !== true' if twins_no_done else f'{lv} && globalVars.{called_key} !== true'
+        else:
+            m['condition'] = f'{lv} && globalVars.{asked_key} !== true'
         if slip:
             m['condition'] += f' && {slip.group(0)}'
         if bark_guard and m.get('bark') and bark_guard not in m['condition']:
@@ -247,6 +254,11 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_
             cue['askCueAwayPx'] = away_px
     out.append(cue)
     return out
+
+
+def _called_key(asked_key):
+    """The global a lead-in bark sets when it plays: `kit_ca06_asked` -> `kit_ca06_called` (one boolean per piece)."""
+    return asked_key[:-len('_asked')] + '_called' if asked_key.endswith('_asked') else asked_key + '_called'
 
 
 def _is_x_close(m, choice_key):
@@ -497,6 +509,8 @@ def step_away_defaults(piece):
                         x['condition'] = _ask_condition(x.get('condition'), done_key, choice_key, x_done(x))
                     if m.get(KEY) not in set(piece.get('noRearmKeys') or []):
                         rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key, no_done, piece.get('rearmGuard'), away_key, _away_px(piece), piece.get('rearmBarkGuard'))
+                        if twins:
+                            piece.setdefault('globals', {})[_called_key(ask)] = False
         if done_key and choice_key:
             # the follow-through (a witness reacts to the colleague's answer) is not tied to the quiet flag either
             for m in maps:
