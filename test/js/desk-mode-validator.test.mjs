@@ -57,9 +57,28 @@ test('a clean desk config raises no deskMode issue', { skip }, () => {
     assert.deepEqual(schemaErrors(withDesk()).filter((s) => /deskMode/.test(s)), []);
 });
 
-test('ERROR: not a defendOnly episode', { skip }, () => {
-    const out = deskIssues(withDesk((d, j) => { j.social.awarenessEpisode.variant = 'full'; }));
+test('ERROR: not a defendOnly episode, or a full one without defend then debrief', { skip }, () => {
+    const out = deskIssues(withDesk((d, j) => { j.social.awarenessEpisode.variant = 'brief'; }));
     assert.ok(hit(out, /needs a defendOnly episode/), out.join('\n'));
+    for (const stages of [['brief', 'defend'], ['brief', 'debrief', 'defend'], ['brief', 'debrief']]) {
+        const bad = deskIssues(withDesk((d, j) => { j.social.awarenessEpisode.variant = 'full'; j.social.awarenessEpisode.stages = stages; }));
+        assert.ok(hit(bad, /needs a defendOnly episode/), stages.join(',') + bad.join('\n'));
+    }
+});
+
+test('D1: a full episode whose stages list defend then debrief takes deskMode with no deskMode issue', { skip }, () => {
+    const full = withDesk((d, j) => { const ep = j.social.awarenessEpisode; ep.variant = 'full'; ep.stages = ['brief', 'osint', 'write', 'flip', 'defend', 'debrief']; });
+    assert.deepEqual(deskIssues(full), []);
+    // the other desk checks still apply on the full variant
+    const bad = deskIssues(withDesk((d, j) => {
+        const ep = j.social.awarenessEpisode; ep.variant = 'full'; ep.stages = ['brief', 'osint', 'write', 'flip', 'defend', 'debrief']; d.startGlobal = 'nope';
+    }));
+    assert.ok(hit(bad, /startGlobal 'nope' is not declared/), bad.join('\n'));
+    // a step-away beat after defend is legitimate in a full episode (the runner opens it after the desk)
+    const beat = deskIssues(withDesk((d, j) => {
+        const ep = j.social.awarenessEpisode; ep.variant = 'full'; ep.stages = ['brief', 'osint', 'write', 'flip', 'defend', 'debrief']; ep.stepAways = [{ id: 'b1', after: 'defend' }];
+    }));
+    assert.ok(!hit(beat, /step-away beat/), beat.join('\n'));
 });
 
 test('ERROR: startGlobal missing, blank or undeclared', { skip }, () => {
