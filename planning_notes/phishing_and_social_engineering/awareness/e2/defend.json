@@ -213,7 +213,7 @@
             "whyFine": {
               "addressedTo": "It names Fatima and the night supervisor role, so it reads like a real applicant. The tell is the zip and its password, not the greeting.",
               "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here, but anyone can set one up in a minute, so the domain tells you nothing either way; what matters is what the message asks you to do.",
-              "pretextRelevant": "A CV for a role Tarrowby really advertised is exactly what this inbox expects."
+              "pretextRelevant": "A CV for a role Tarrowby really advertised is exactly what this inbox expects. The tell is the password-protected zip, not that a CV arrived."
             }
           }
         },
