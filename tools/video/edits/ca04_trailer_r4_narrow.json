@@ -6,7 +6,7 @@
   "script": {
     "heading": "ca04 trailer script (Executive impersonation)",
     "owner_card": "none yet",
-    "brief": "See docs/video/scripts/ca04_trailer_script_r4.md (round 1 after review) and docs/video/takes_ca04.md (recorded 23 Nov, commit 9f3f93264). Model ca01 (attack-first). Marks-based windows from the recorded takes; Sulafat VO; PeaceFolk Guitar Motif window from 55.126 s. Round 4: hook cut to 3.73 s with a narrator line over the reply (h1); everything after shifts 1.2667 s earlier and the music start moves with it."
+    "brief": "See docs/video/scripts/ca04_trailer_script_r4.md (round 1 after review) and docs/video/takes_ca04.md (recorded 23 Nov, commit 9f3f93264). Model ca01 (attack-first). Marks-based windows from the recorded takes; Sulafat VO; PeaceFolk Guitar Motif window from 56.3927 s. Round 4: hook cut to 3.73 s with a narrator line over the reply (h1); everything after shifts 1.2667 s earlier and the music start moves with it."
   },
   "fps": 30,
   "length": 70.5333,
@@ -75,7 +75,7 @@
         },
         "9:16": {
           "cx": 0.49,
-          "cy": 0.5,
+          "cy": 0.47,
           "zoom": 1.125
         },
         "1:1": {
@@ -684,10 +684,10 @@
     {
       "id": "h1",
       "start": 0.4,
-      "end": 3.3,
-      "text": "One fake email, and he's paying.",
-      "caption": "One fake email,\nand he's paying.",
-      "file": "/home/cliffe/video-takes-local/ca04/vo/Sulafat_v2/trim/h1.mp3"
+      "end": 3.064,
+      "text": "A fake email, and Tomás is paying.",
+      "caption": "A fake email,\nand Tomás is paying.",
+      "file": "/home/cliffe/video-takes-local/ca04/vo/Sulafat_h1_v2/trim/h1.mp3"
     },
     {
       "id": "v1",
