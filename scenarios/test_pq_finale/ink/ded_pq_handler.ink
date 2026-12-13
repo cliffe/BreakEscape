@@ -1,4 +1,5 @@
-// PQ S7a test handler: Report in, the seal and bell calls, Go below. Draft lines, to be rewritten in slice 9.
+// PQ S7a test handler: Report in, Go below. Draft lines, to be rewritten in slice 9.
+// The seal and the last bell open the rite themselves (a quests trigger, open_rite auto); this menu's Go below reopens it after its X.
 VAR pq_ded_pq_handler_taken = false
 VAR eh_briefing_done = false
 VAR pq_report_failed = false
@@ -7,25 +8,32 @@ VAR pq_finale = false
 VAR pq_seal = false
 VAR pq_last_bell = false
 VAR rite_call = 0
+VAR pq_wrong_ko_finale = false
+VAR pq_ded_pq_vale_handed = false
+VAR pq_ded_pq_vale_revealed = false
+VAR pq_ded_pq_ross_handed = false
+VAR pq_ded_pq_ross_revealed = false
+VAR pq_ded_pq_nkem_handed = false
+VAR pq_ded_pq_nkem_revealed = false
 
 === start ===
 { pq_finale:
     -> END
 }
-The circle has people in it who are not what they seem. Help the honest ones. #set_global:pq_ded_pq_handler_taken:true #set_global:eh_briefing_done:true
+Priya Nair: The circle has people in it who are not what they seem. Help the honest ones. #set_global:pq_ded_pq_handler_taken:true #set_global:eh_briefing_done:true
 -> menu
 
 === menu ===
 { pq_finale:
     -> END
 }
-+ [Report in] -> report_in
-+ { pq_seal or pq_last_bell } [Go below] -> go_below
++ { pq_ded_pq_vale_handed or pq_ded_pq_vale_revealed or pq_ded_pq_ross_handed or pq_ded_pq_ross_revealed or pq_ded_pq_nkem_handed or pq_ded_pq_nkem_revealed } [Report in] -> report_in
++ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
 + [Report someone by name] -> report_hub
 + [Not now] -> END
 
 === report_in ===
-Narrator: You report in. #report_in:
+Priya Nair: Hold on, I will check the board. #report_in:
 { pq_report_failed:
     Priya Nair: The line is down. Try again.
     -> menu
@@ -35,17 +43,7 @@ Narrator: You report in. #report_in:
     ~ rite_call = rite_call + 1
     -> END
 }
-Keep at it.
--> END
-
-=== seal_call ===
-The circle is sealed. Go below when you are ready.
-~ rite_call = rite_call + 1
--> END
-
-=== bell_call ===
-That is the last bell. Go below.
-~ rite_call = rite_call + 1
+Priya Nair: Keep at it.
 -> END
 
 === go_below ===

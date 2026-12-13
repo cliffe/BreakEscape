@@ -2130,7 +2130,7 @@
             "bossPerWrongKo": {"type": "number", "minimum": 0},
             "onGoBelow": {"type": "object", "x-free-data": true, "description": "S7 finale action lists: always, byTier (tier label or index), perStanding and perAltar ({s} is the member). Checked by DL52."},
             "finaleGlobals": {"type": "object", "additionalProperties": {"type": "string"}, "description": "S7 finale: global name to kind (tier_index, tier_index_ge_1, standing, wronged, altar, none_standing, fed). Checked by DL52."},
-            "credits": {"type": "object", "x-free-data": true, "description": "S7 finale credits text per member and outcome, plus reportWhy."}
+            "credits": {"type": "object", "x-free-data": true, "description": "S7 finale credits text per member and outcome (beaten, wronged, handed_cultist, helped_innocent, standing, untouched)."}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false

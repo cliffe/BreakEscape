@@ -181,8 +181,9 @@ module BreakEscape
       beaten = deduction_accusations.select { |_s, a| a.is_a?(Hash) && a['result'] == 'beaten' }.keys
       wronged = deduction_accusations.select { |_s, a| a.is_a?(Hash) && a['result'] == 'wronged' }.keys.sort
       standing = (cultists - altar - beaten).sort
-      fed = cultists.any? && (cultists - altar).empty? && (handed & deduction_suspects).all? { |s| cultists.include?(s) } &&
-            wronged.empty?
+      # Every cultist is on the altar and nobody else was rewarded: `handed` holds staff ids as well as members, so a staff
+      # reward taken from an innocent breaks it too
+      fed = cultists.any? && (cultists - altar).empty? && handed.all? { |s| cultists.include?(s) } && wronged.empty?
       rec = { 'at' => accusation_now_ms, 'trigger' => trigger, 'tier' => tiers.dig(idx, 'label').to_s, 'tierIndex' => idx,
               'altar' => altar.sort, 'wronged' => wronged, 'standing' => standing, 'fed' => fed }
       rec['credits'] = deduction_finale_credits(rec, beaten, handed, cultists)

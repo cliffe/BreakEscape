@@ -185,6 +185,46 @@ module BreakEscape
       assert_empty departed.keys & rec['altar'], 'a member at the altar is not sent upstairs'
     end
 
+    test 'a player who does not own the game is refused on report in, go below, accuse and settle, and nothing is written' do
+      g = game_for(extra: revealed_extra)
+      g.update!(player: break_escape_demo_users(:other_user))
+      before = g.reload.player_state.deep_dup
+      %i[report_in go_below accuse settle].each do |route|
+        call(g, route, { suspect: VALE })
+        assert_response :forbidden, "#{route} must refuse a player who does not own the game"
+      end
+      assert_equal before, g.reload.player_state, 'a refused call writes nothing'
+    end
+
+    test 'the altar is fed only when nobody but a cultist was rewarded, staff included' do
+      g = game_for(extra: revealed_extra)
+      call(g, :report_in)
+      call(g, :go_below)
+      assert_equal true, finale(g)['fed'], 'the cultist alone at the altar is a fed altar'
+      h = game_for(extra: revealed_extra(VALE, 'deduction' => { 'v' => 1, 'earned' => [], 'quests' => [VALE, HANDLER] }))
+      call(h, :report_in)
+      call(h, :go_below)
+      assert_equal false, finale(h)['fed'], 'a staff reward handed to an innocent stops the altar being fed'
+    end
+
+    %w[test_pq_finale test_pq_finale_wrongko].each do |name|
+      test "#{name}: the seal and the last bell open the rite by themselves, and the handler offers Go below after a wrong call" do
+        dir = Engine.root.join('scenarios', name)
+        data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(dir.join('scenario.json.erb'))))
+        trig = data['triggers'].index_by { |t| t['id'] }
+        { 't_pq_seal' => 'pq_seal', 't_pq_last_bell' => 'pq_last_bell' }.each do |id, var|
+          t = trig.fetch(id)
+          assert_equal "global_variable_changed:#{var}", t['on']
+          assert_not t['once'], "#{id} fires every time, so a reopened rite after a close still opens"
+          action = t['actions'].find { |a| a['type'] == 'open_rite' }
+          assert_equal 'auto', action['trigger']
+        end
+        ink = File.read(dir.join('ink/ded_pq_handler.ink'))
+        assert_match(/pq_seal or pq_last_bell or pq_wrong_ko_finale/, ink)
+        assert_no_match(/seal_call|bell_call/, ink, 'the rite opens by trigger now, not by a handler knot')
+      end
+    end
+
     test 'report in is routed and listed with the other deduction actions' do
       assert_includes BreakEscape::GamesController.instance_method(:deduction_report_in).owner.name, 'GamesController'
       assert_equal '/break_escape/games/1/deduction/report_in'.sub('/break_escape', ''),

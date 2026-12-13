@@ -247,6 +247,32 @@
           "trigger": "auto"
         }
       ]
+    },
+    {
+      "id": "t_pq_seal",
+      "on": "global_variable_changed:pq_seal",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "open_rite",
+          "trigger": "auto"
+        }
+      ]
+    },
+    {
+      "id": "t_pq_last_bell",
+      "on": "global_variable_changed:pq_last_bell",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "open_rite",
+          "trigger": "auto"
+        }
+      ]
     }
   ],
   "rooms": {
@@ -1863,6 +1889,13 @@
             {
               "type": "reveal_hostiles",
               "npcs": [
+                "ded_pq_wave_2"
+              ],
+              "condition": "globalVars.pq_finale_tier >= 1 && globalVars.pq_altar_waves >= 1"
+            },
+            {
+              "type": "reveal_hostiles",
+              "npcs": [
                 "ded_pq_wave_3"
               ],
               "condition": "globalVars.pq_finale_tier >= 3"
@@ -1873,6 +1906,20 @@
                 "ded_pq_wave_3"
               ],
               "condition": "globalVars.pq_altar_waves >= 3"
+            },
+            {
+              "type": "reveal_hostiles",
+              "npcs": [
+                "ded_pq_wave_3"
+              ],
+              "condition": "globalVars.pq_finale_tier >= 2 && globalVars.pq_altar_waves >= 1"
+            },
+            {
+              "type": "reveal_hostiles",
+              "npcs": [
+                "ded_pq_wave_3"
+              ],
+              "condition": "globalVars.pq_finale_tier >= 1 && globalVars.pq_altar_waves >= 2"
             }
           ],
           "byTier": {
@@ -1975,13 +2022,6 @@
             "helped_innocent": "Ife Nkem got home with the slides.",
             "standing": "Ife Nkem stood in the circle.",
             "untouched": "Ife Nkem was not troubled."
-          },
-          "reportWhy": {
-            "all_revealed": "You reported in.",
-            "tide": "The tide stood.",
-            "seal": "You went below at the seal.",
-            "last_bell": "The last bell rang.",
-            "wrong_ko": "A wrong call."
           }
         }
       },
