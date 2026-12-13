@@ -398,8 +398,8 @@ for (const sh of SHELLS) {
         const SENT = first({ kit_ca13_out: true, kit_key_caught: false });
         assert.match(SENT, /Pennine Oat Mills need the customer list/, 'the slip keeps the Pennine draft text');
         assert.match(SENT, /address Brightwell has not used before/, 'and its unused-address clue');
-        assert.match(SENT, /Sent items: that reply went out a few minutes ago/, 'and adds the sent-items text');
-        assert.ok(!/waiting for Graham to press Send/.test(SENT), 'a slip reply is no longer waiting');
+        assert.match(SENT, /waiting for Graham to press Send/, 'the Pennine reply is still a draft on a slip');
+        assert.match(SENT, /Sent items: an email with the site contact list attached went out a few minutes ago/, 'and adds the sent-items text for the list that went out');
         assert.match(first({ kit_ca13_out: true, kit_key_caught: true }), /waiting for Graham to press Send/, 'the clean run keeps today\'s text');
         assert.match(first({ kit_ca13_out: true, kit_key_caught: false, kit_ca13_moved: true }), /direct line/, 'moved wins');
         assert.match(first({ kit_ca13_out: true, kit_key_caught: false, kit_ca13_send_choice: 'ring' }), /reported to Gwen/, 'ring wins');
