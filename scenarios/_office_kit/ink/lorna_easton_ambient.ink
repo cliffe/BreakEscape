@@ -18,10 +18,10 @@ VAR kit_ca18_done = false
 === start ===
 // A click before the request bark lands (or the ask flag is set) still opens the request, so an early click never strands it.
 { kit_ca14_asked || (kit_ca14_out && not kit_ca14_done):
-    -> ca14_photo
+    -> ca14_visit
 }
 { kit_ca18_asked || (kit_ca18_out && not kit_ca18_done):
-    -> ca18_reset
+    -> ca18_visit
 }
 { kit_defend_done:
     { kit_ep == "ca04": -> ca04 }
@@ -51,7 +51,7 @@ Lorna Easton: Hiya. Grab five on the sofa if you need it.
 { kit_key_caught:
     Lorna Easton: Good shout. A new account with a familiar name is worth a second look.
 - else:
-    Lorna Easton: Turns out there's a fake account in a partner's name. Everyone's comparing notes.
+    Lorna Easton: Everyone's still comparing notes about that fake Catherine account.
 }
 -> bye
 
@@ -62,6 +62,20 @@ Lorna Easton: Hiya. Grab five on the sofa if you need it.
     Lorna Easton: The provider's resetting logins after sign-ins from somewhere odd. Big clean-up.
 }
 -> bye
+
+// Slip consequence, played once before the photo practice. Gated on the key
+// message being missed AND the photo not yet asked, so a re-talk (person-chat
+// re-navigation) does not replay it, and a clean run never sees it. kit_ca14_out
+// is declared only in ca14_social_media, so no other shell reaches this knot.
+=== ca14_visit ===
+{ kit_ca14_out && not kit_key_caught && kit_ca14_photo_choice == "":
+    ~ kit_ca14_photo_choice = "asked"
+    Lorna Easton: Seen this? That new Catherine Merrin account's been asking everyone to connect, and nobody flagged it.
+    Lorna Easton: It messaged Dani as Catherine, and he gave it a security answer. IT are resetting that now.
+    Lorna Easton: If someone had reported it the day it appeared, IT could have warned us all before Dani answered.
+    Lorna Easton: Right. I've got a team photo for the studio page.
+}
+-> ca14_photo
 
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.
@@ -97,6 +111,20 @@ Lorna Easton: It's all of us at our desks. Fine to post?
     ~ kit_ca14_photo_choice = "silent"
     #exit_conversation
     -> DONE
+
+// Slip consequence, played once before the password-reset practice. Gated on the
+// key message being missed AND the reset not yet discussed, so a re-talk does not
+// replay it and a clean run never sees it. kit_ca18_out is declared only in
+// ca18_credential_attacks_at_scale, so no other shell reaches this knot.
+=== ca18_visit ===
+{ kit_ca18_out && not kit_key_caught && kit_ca18_reset_choice == "":
+    ~ kit_ca18_reset_choice = "asked"
+    Lorna Easton: There you are. That "account locked" email got someone's password and sign-in approval, and now it's going round from their account.
+    Lorna Easton: My phone keeps buzzing with sign-in prompts I never started. I nearly tapped Approve.
+    Lorna Easton: One report of the first email, and IT could have pulled it from every inbox before anyone signed in.
+    Lorna Easton: Fenlow have made us all reset, so I've just done mine.
+}
+-> ca18_reset
 
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.

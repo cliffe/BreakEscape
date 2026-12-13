@@ -54,9 +54,9 @@ test('the table covers every ink knot that sets "asked"', () => {
     'thandiwe_moyo_ambient', 'camila_ospina_ca12', 'lorna_easton_ambient', 'fatima_begum_ambient', 'niamh_doherty_ambient'];
   let n = 0;
   for (const f of inks) n += (readFileSync(join(inkDir, f + '.ink'), 'utf8').match(/~ \w+ = "asked"/g) || []).length;
-  // A3d: ca14_visit and ca18_visit set "asked" a second time, as the first line of the slip block, so the 45 s tail timer cannot cut the
-  // visit lines off (the same knot is already in the table once, through its clean block)
-  assert.equal(n - 2, KNOTS.length);
+  // A3b and A3d: the slip visit knots (ca02_visit, ca09_visit, ca14_visit, ca18_visit) set "asked" a second time, as the first line of the
+  // slip block, so the 45 s tail timer cannot cut the visit lines off (the same knot is already in the table once, through its clean block)
+  assert.equal(n - 4, KNOTS.length);
 });
 
 for (const [ep, file, knot, v, lapsed] of KNOTS) {

@@ -1,0 +1,39 @@
+{
+  "mission": "ca18_credential_attacks_at_scale",
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca18",
+    "kit_key_caught": false,
+    "kit_ca18_out": true,
+    "kit_ca18_asked": true
+  },
+  "steps": [
+    {
+      "note": "Missed the key message: the consequence plays once, then the practice question, then the choice"
+    },
+    {
+      "talk": "lorna",
+      "knot": "start",
+      "picks": [
+        "three words"
+      ]
+    },
+    {
+      "said": [
+        "going round from their account",
+        "sign-in prompts I never started",
+        "IT could have pulled it from every inbox",
+        "I've just done mine",
+        "Kept my old one, changed the season"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca18_reset_choice": "words"
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

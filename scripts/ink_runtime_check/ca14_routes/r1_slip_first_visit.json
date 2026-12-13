@@ -1,0 +1,39 @@
+{
+  "mission": "ca14_social_media",
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca14",
+    "kit_key_caught": false,
+    "kit_ca14_out": true,
+    "kit_ca14_asked": true
+  },
+  "steps": [
+    {
+      "note": "Missed the key message: the consequence plays once, then the practice question, then the choice"
+    },
+    {
+      "talk": "lorna",
+      "knot": "start",
+      "picks": [
+        "Post it"
+      ]
+    },
+    {
+      "said": [
+        "asking everyone to connect",
+        "gave it a security answer",
+        "IT could have warned us all",
+        "Right. I've got a team photo",
+        "It's all of us at our desks"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca14_photo_choice": "post"
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}
