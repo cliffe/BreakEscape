@@ -1,0 +1,9 @@
+{
+  "mission": "ca02_cv_lures",
+  "globals": { "kit_defend_done": true, "kit_key_caught": false, "kit_ca02_out": true, "kit_ca02_there": true },
+  "steps": [
+    { "note": "slip: the proactive bark's targetKnot (ca02_visit) plays the scene before the question" },
+    { "talk": "chidi", "knot": "ca02_visit" },
+    { "said": ["That was IT on the phone", "Microsoft's blocked it"] }
+  ]
+}

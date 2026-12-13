@@ -2280,6 +2280,11 @@ If every suspect now has a verdict and the case is open, the runtime shows `clos
 and waits. It never closes by itself (§3.8). A strict case is always `when: "final"` (DL9), so no single
 verdict can end it.
 
+**Knockouts opt-out (`verdicts.knockouts: "fight"`, m08 slice 1).** The default, `"verdict"` (also an absent key), is the rule below. With
+`"fight"` the runtime's `koVerdicts()` is false: `reconcileKOs`, `onKO` and `onFirstPunch` do nothing, `fightGate` passes,
+`standDownHostiles` returns at once, and the server's `ko_verdicts?` refuses a `ko` verdict and skips the close sweep. DL11 errors if `ko`
+is in `allowed`. `verdicts.closeBeat: "story"` (validator only) exempts two story closes from DL12; see README_scenario_design.md. The guarded `#verdict_close` goes on its own line after the spoken line. Known limit: a confirm choice that diverts to a knot whose first line is the guarded close passes as a story close; authors must not do that.
+
 **Knockouts.** The runtime listens to `npc_ko` (emitted in `systems/npc-hostile.js` with
 `CombatEvents.NPC_KO`; payload `{ npcId }`).
 For a suspect: `recordVerdict(npcId, 'guilty', 'ko')` whenever attacks are on, whatever `allowed` says

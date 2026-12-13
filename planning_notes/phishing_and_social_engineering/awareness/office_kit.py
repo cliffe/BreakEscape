@@ -338,6 +338,8 @@ def step_away_defaults(piece):
     old_reply = None
     for t in piece.get('timers', []):
         sg = t.get('setGlobal') or {}
+        if str(t.get('id', '')).endswith('_t_tail_slip'):
+            continue   # A3 slip scenes: the longer tail used when the key was not caught keeps its own delay
         if str(t.get('startOnGlobal', '')).endswith('_asked') and any(str(k).endswith('_choice') for k in sg):
             old_reply = t['delayMs'] if old_reply is None else old_reply
             t['delayMs'] = piece.get('replyMs', REPLY_MS)
@@ -461,13 +463,12 @@ def step_away_defaults(piece):
         # appended last: the server keys a mapping by its index
         # `tailKeys` (ca07 Trust bark): a mapping added after the re-arms were already in a shipped scenario
         # stays after them, so no earlier mapping's index moves
-        # `afterReminderKeys` (A3a slip walk, ca05/ca10): a mapping added after the second ask cue was already
-        # shipped, so it goes after the reminder and no landed index moves
         tail_keys = set(piece.get('tailKeys') or [])
-        late_keys = set(piece.get('afterReminderKeys') or [])
+        late_keys = set(piece.get('lateKeys') or [])
         tail = [m for m in maps if m.get(KEY) in tail_keys]
+        # `lateKeys` (A3 slip scenes, ca02+ca09, ca05+ca10): mappings added after the reminders were shipped; they
+        # and their re-arm copies (`<key>~rearm`) go after everything, reminders included, so no landed index moves
         late = [m for m in maps if m.get(KEY) in late_keys]
-        # re-arm copies of a late mapping (`<key>~rearm`) go after it, so a reload's copy keeps the late slot
         late_rearm = [m for m in rearm if str(m.get(KEY, '')).split('~')[0] in late_keys]
         if tail or late:
             maps[:] = [m for m in maps if m.get(KEY) not in tail_keys and m.get(KEY) not in late_keys]

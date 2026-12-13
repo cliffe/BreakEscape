@@ -1157,7 +1157,7 @@
       ]
     },
     "ca05_signin_prompt": {
-      "afterReminderKeys": ["chg_out_slip_walk", "chg_ca05_there_knot_ca05_visit_slip"],
+      "lateKeys": ["chg_out_slip_walk", "chg_ca05_there_knot_ca05_visit_slip"],
       "heldAskAware": true,
       "replyMs": 300000,
       "holdUntilAway": {"px": 140},
@@ -1457,7 +1457,7 @@
       }
     },
     "ca10_paste_check": {
-      "afterReminderKeys": ["chg_out_slip_walk", "chg_ca10_there_knot_ca10_visit_slip"],
+      "lateKeys": ["chg_out_slip_walk", "chg_ca10_there_knot_ca10_visit_slip"],
       "heldAskAware": true,
       "_note": "ca10 colleague request (WAVE6_BUILD.md s4). Darren, the service desk lead, has opened the Fernside supplier portal from his bookmarks and it shows a 'Verify you are human' box that wants Windows and R, a paste and Enter. The line would fetch a stealer that copies the browser's saved passwords and signed-in sessions. Wrong or no answer: Anjali says Darren's account is being used from somewhere nobody has seen (row 8), and the PC shows nothing wrong (moved). Right answer (close): done after 4 s. Darren is frozen on needs and never suspended; Anjali is suspended and walked to her post (7.4, 8.3), her kit needsHome. No mapping reads her arrival. The three see_darren_desk host mappings (CA0 R5 C5): the step-away names Darren as the colleague to visit (unlockTask), kit_ca10_done ticks it, and a debrief reached without the beat skips it so it never dangles.",
       "mappings": [
