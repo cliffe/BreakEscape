@@ -88,17 +88,19 @@ const STRINGS_VALUE_EXEMPT = new Set(['defendIntro', 'conceptPanel']);
 //     list; only the full shell has the beat, the defend-only fragment has none.
 //   - worldBeatCorner, worldBeatCornerHeading, worldBeatCornerWaiting, flipMontageWorld (ca16): the second world beat (the corner, W2) and the
 //     montage lines gated on what the learner did in the room; the defend twin has no world and no beat.
-const STRINGS_ERB_ONLY_OK = new Set(['conceptPanel', 'flipCallIntro', 'flipPageIntro', 'flipPageHeading', 'voicePanel', 'defendIntro', 'flipDefenderLineByChoice', 'flipMontageByChoice', 'flipMontageIntro', 'flipMontageUnplayed', 'finished', 'replayLine', 'sandbox', 'stages',
+//   - endCardNext (E): the end card's line sending the learner back to their episodes; only the 19 full shells carry it,
+//     E scoped it to the full shells, so the defend-only fragments do not have it.
+const STRINGS_ERB_ONLY_OK = new Set(['endCardNext', 'conceptPanel', 'flipCallIntro', 'flipPageIntro', 'flipPageHeading', 'voicePanel', 'defendIntro', 'flipDefenderLineByChoice', 'flipMontageByChoice', 'flipMontageIntro', 'flipMontageUnplayed', 'finished', 'replayLine', 'sandbox', 'stages',
     'sandboxRecapHeading', 'sandboxRecapMove', 'sandboxTallyLine', 'assistantRecapHeading', 'assistantRecapMove', 'stepAwayHeading', 'stepAway', 'stepAwayGo', 'stepAwayWaiting', 'stepAwayWaitingOutcome', 'worldBeat', 'worldBeatGo', 'worldBeatHeading', 'worldBeatWaiting', 'worldBeatCorner', 'worldBeatCornerGo', 'worldBeatCornerHeading', 'worldBeatCornerWaiting', 'flipMontageWorld',
     'worldBeatTrap', 'worldBeatTrapHeading', 'worldBeatTrapWaiting', 'worldBeatCafe', 'worldBeatCafeHeading', 'worldBeatCafeWaiting',
     'worldBeatSkip', 'worldBeatBack', 'worldBeatTime', 'worldBeatTag', 'worldBeatCornerSkip', 'worldBeatCornerTime', 'worldBeatTrapGo', 'worldBeatTrapSkip', 'worldBeatTrapBack', 'worldBeatTrapTime', 'worldBeatCafeGo', 'worldBeatCafeSkip', 'worldBeatCafeBack', 'worldBeatCafeTime',
     'flipGuessIntroNoSpray', 'flipDefenderLineNoSpray', 'flipPageIntroByHost', 'flipDefenderLineByHost', 'flipDefenderLineByGlobal', 'debriefHostLineByHost',
     'flipPlay', 'flipHaulHeading', 'allRight',
-    // A3b: the slip card (a slipGlobal step-away beat's heading, line and Go label); the defend-only fragment has no step-away.
-    'stepAwaySlipHeading', 'stepAwaySlip', 'stepAwaySlipGo',
     // ca03 R5 C13: stepLabels relabels the red-team "write" stage to "Call" (the defend-only twin has no write stage,
     // like `stages`).
     'stepLabels']);
+// A3 (slip scenes): the slip card copy of a post-defend beat. Only the full shell has the beat; the defend-only twin has none.
+for (const k of ['stepAwaySlipHeading', 'stepAwaySlip', 'stepAwaySlipGo', 'stepAwaySaving']) STRINGS_ERB_ONLY_OK.add(k);
 // triage-set-level keys allowed to exist only in the erb.
 const SET_ERB_ONLY_OK = new Set(['playerSentAuth']);
 

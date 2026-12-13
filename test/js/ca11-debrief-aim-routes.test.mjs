@@ -17,9 +17,11 @@ test('debrief aim exists, locked at spawn, one custom task', { skip }, () => {
 });
 
 test('the debrief mappings are the last two before the skip backstop on Tomasz and use no ||', { skip }, () => {
-    const m = npcsOf(scenario).find((x) => x.id === 'tomasz_wisniewski').eventMappings;
+    let m = npcsOf(scenario).find((x) => x.id === 'tomasz_wisniewski').eventMappings;
     // The room-beat fix appended a debrief-done skip of see_printer_tray as the very last mapping (new mappings go last,
     // the server keys them by index), so the two debrief mappings now sit just before it.
+    // A3d appended Tomasz's slip-only step-aside (patrolOverride) after it; ignore that trailing mapping here.
+    if (m[m.length - 1].patrolOverride) m = m.slice(0, -1);
     const last = m[m.length - 1];
     assert.equal(last.skipTask, 'see_printer_tray');
     // The skip is guarded on kit_ca11_out so a learner who finished the debrief without ever

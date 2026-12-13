@@ -303,14 +303,8 @@ test('kit conformance: pools, quiet gate, mappings and kiosk text in every shell
 // ---- plan 4.5 chain rules ----------------------------------------------------------------------
 // A chain shell is one with the step-away panel. Every kit mapping (host and kit staff) is walked.
 // _comment: engine-ignored note, used by retired-in-place slots that keep later once-only indices.
-// A3 slip scenes (ca06, ca15): the slip bark, its game_loaded copy and the phone-call bark are extra mappings gated on
-// kit_key_caught !== true, and the practice bark (and its copy) also reads kit_key_caught === true. The chain rules below
-// describe the practice chain, so they see it without the slip extras and without the caught clause; the slip mappings
-// have their own test ("A3b slip scenes").
-const SLIP_ONLY = / && globalVars\.kit_key_caught !== true/;
-const CAUGHT_CLAUSE = ' && globalVars.kit_key_caught === true';
-const isSlipMap = (m) => SLIP_ONLY.test(String(m.condition || ''));
-const practiceMaps = (list) => (list || []).filter((m) => !isSlipMap(m)).map((m) => (String(m.condition || '').endsWith(CAUGHT_CLAUSE) ? { ...m, condition: m.condition.slice(0, -CAUGHT_CLAUSE.length) } : m));
+// A3 slip scenes: these shells gate the 45 s tail on a caught key and add a 75 s tail_slip timer for the slip run
+const SLIP_TAIL = new Set(['ca02', 'ca09']);
 const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'whenInView', 'fireDuringMinigame', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'askCueAwayGlobal', 'askCueAwayPx', 'unlockTask', 'unlockAim', 'completeTask', 'skipTask'];
 // Bark gates. The ask bark (a targetKnot bark on there, and its game_loaded re-arm copy) does not read kit_quiet in a
 // shell with the done backstop: reopening and closing the debrief sets kit_quiet false, which would drop the ask.
@@ -359,6 +353,14 @@ const isReminderMap = (m) => m.askCue === true && !m.setGlobal && /^global_varia
 const globalsRead = (cond) => [...String(cond || '').matchAll(/globalVars\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
 // the gate A fixture (test_ca_office_kit) is a hand-built probe with its own targetKnot chain: not held to the generated-chain rules
 const chainShells = () => kitShellNames().filter((n) => stepAwayOn(readShell(n).social.awarenessEpisode) && !kitRows.find((r) => r.id === n)?.fixture);
+// A3 slip scenes (ca02, ca06, ca09, ca15): the slip bark, its game_loaded copy and the phone-call bark (ca02, ca06) are extra mappings gated on
+// kit_key_caught !== true, and the practice bark (and its copy) also reads kit_key_caught === true. The chain rules below
+// describe the practice chain, so they see it without the slip extras and without the caught clause; the slip mappings
+// have their own test ("A3b slip scenes").
+const SLIP_ONLY = / && globalVars\.kit_key_caught !== true/;
+const CAUGHT_CLAUSE = ' && globalVars.kit_key_caught === true';
+const isSlipMap = (m) => SLIP_ONLY.test(String(m.condition || ''));
+const practiceMaps = (list) => (list || []).filter((m) => !isSlipMap(m)).map((m) => (String(m.condition || '').endsWith(CAUGHT_CLAUSE) ? { ...m, condition: m.condition.slice(0, -CAUGHT_CLAUSE.length) } : m));
 const allKitMappings = (sc) => {
   const tr = sc.rooms.training_room;
   const host = (hostOf(sc).eventMappings || []).filter(isKitMapping).map((m) => ({ m, who: 'host', host: true }));
@@ -425,7 +427,8 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // the game_loaded re-arm copy of the ask bark is counted apart: exactly one, onceOnly, the same knot as the ask bark
     const rearmBarks = staffMaps.filter((x) => x.m.bark && x.m.eventPattern === 'game_loaded');
     // (a shell with an ask has exactly one; ca03 has no ask and no re-arm)
-    const hasAsk = hasBackstop(sc);
+    // (ca11's timers are the A3d slip backstops on the tray arrival, not an ask: Yusuf has no targetKnot ask bark)
+    const hasAsk = hasBackstop(sc) && name !== 'ca11_misdirected_data';
     assert.ok(rearmBarks.length === (hasAsk ? 1 : 0) && rearmBarks.every((x) => x.m.onceOnly === true && x.m.targetKnot), where('one onceOnly game_loaded re-arm bark when there is an ask'));
     // ca11's Yusuf also has four episode barks (defend lead-in, practice done, reported, not reported): they follow the
     // episode state and the kit verdict globals, not the printout chain, so they are not chain barks
@@ -516,12 +519,13 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     //   lesson, and Chidi's two o'clock run is the desk call the learner sets, so the episode names the people it is about)
     // ca14's step-away cue names Lorna, whose PC the learner is sent to, so the HUD task and the cue agree: CA engine Lane A, 5 Dec
     // ca18's step-away card names Lorna, whom the learner is sent to at reception for the password-reset beat, so the card points to the right person: persona R1205 m2, 5 Dec
+    // ca02's slip card names Chidi ("Go and see Chidi"), who is waiting at his desk with the news of what the click cost: A3b, 13 Dec
     // ca09's step-away cue names Chidi Okeke, whose screen the learner is sent to read, so the HUD task and the cue agree: CA0 R5 C7c, 5 Dec
     // ca12's step-away prompt and its screen-choice debrief panel name Thandiwe Moyo, whose unlocked screen the learner is sent to watch and then sees paid off: CA R5 C2 R2, 4 Dec;
     // ca07's step-away sends the learner to hear the call at Graham Whitfield's desk, so its stepAway waiting card and its debrief (which narrate what happened at his desk) name him on purpose: ca07 R1205, 5 Dec
     // ca15's slip card names Fatima, who is at lost property with the second stick, so the card points to the right person: A3b, 13 Dec
     // ca13's step-away sends the learner to Graham Whitfield's PC to read the summary and have a word with him, so its stepAway strings name him on purpose too: R1205 persona fix, 5 Dec
-    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca15_shadow_it' && x.id === 'kit_fatima_begum') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_fatima_begum') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_chidi_okeke') && !(name === 'ca09_passwords' && x.id === 'kit_chidi_okeke') && !(name.startsWith('ca16_insider_risk') && x.id === 'kit_niamh_doherty') && !(name === 'ca10_downloads_and_fake_checks' && x.id === 'kit_darren_price') && !(name === 'ca12_visitor_tailgater' && x.id === 'kit_thandiwe_moyo') && !(name === 'ca14_social_media' && x.id === 'kit_lorna_easton') && !(name === 'ca13_ai_assistant' && x.id === 'kit_graham_whitfield') && !(name === 'ca07_voice_ceo' && x.id === 'kit_graham_whitfield') && !(name === 'ca18_credential_attacks_at_scale' && x.id === 'kit_lorna_easton'))) {
+    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca15_shadow_it' && x.id === 'kit_fatima_begum') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_fatima_begum') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_chidi_okeke') && !(name === 'ca09_passwords' && x.id === 'kit_chidi_okeke') && !(name === 'ca02_cv_lures' && x.id === 'kit_chidi_okeke') && !(name.startsWith('ca16_insider_risk') && x.id === 'kit_niamh_doherty') && !(name === 'ca10_downloads_and_fake_checks' && x.id === 'kit_darren_price') && !(name === 'ca12_visitor_tailgater' && x.id === 'kit_thandiwe_moyo') && !(name === 'ca14_social_media' && x.id === 'kit_lorna_easton') && !(name === 'ca13_ai_assistant' && x.id === 'kit_graham_whitfield') && !(name === 'ca07_voice_ceo' && x.id === 'kit_graham_whitfield') && !(name === 'ca18_credential_attacks_at_scale' && x.id === 'kit_lorna_easton'))) {
       assert.deepEqual(nameOffenders(sc.social, [n.displayName]), [], where(`${n.displayName} appears in social`));
     }
     // the shared stub diverts on kit_defend_done and kit_ep
@@ -961,7 +965,7 @@ const W3 = {
 };
 const W4 = {
   ca06_texts_and_qr: { ep: 'ca06', company: 'tarrowby_logistics', setPiece: 'ca06_notice', visit: 'ca06_visit', walker: 'kit_zainab_hussain', partner: 'kit_fatima_begum', hostId: 'chidi_okeke', there: 'kit_ca06_there', choice: 'kit_ca06_notice_choice', silent: 'silent', knot: 'ca06_notice', stub: 'zainab_hussain', staffBarks: 2, verdicts: ['report', 'verify'], values: ['check', 'fine', 'silent'], panelEntries: 4, extraReads: ['kit_key_caught', 'kit_ca06_out'], arrayWrap: true },
-  ca09_passwords: { ep: 'ca09', company: 'tarrowby_logistics', setPiece: 'ca09_note_on_screen', walker: 'kit_chidi_okeke', partner: 'kit_fatima_begum', hostId: 'nilesh_solanki', there: 'kit_ca09_note_up', choice: 'kit_ca09_note_choice', silent: 'silent', knot: 'ca09_note', stub: 'chidi_okeke', staffBarks: 2, verdicts: undefined, values: ['mention', 'fine', 'silent'], panelEntries: 2, arrayWrap: false },
+  ca09_passwords: { ep: 'ca09', company: 'tarrowby_logistics', setPiece: 'ca09_note_on_screen', walker: 'kit_chidi_okeke', partner: 'kit_fatima_begum', hostId: 'nilesh_solanki', there: 'kit_ca09_note_up', choice: 'kit_ca09_note_choice', silent: 'silent', knot: 'ca09_note', visit: 'ca09_visit', stub: 'chidi_okeke', staffBarks: 2, verdicts: undefined, values: ['mention', 'fine', 'silent'], panelEntries: 2, arrayWrap: false },
   ca15_shadow_it: { ep: 'ca15', company: 'tarrowby_logistics', setPiece: 'ca15_found_stick', visit: 'ca15_visit', walker: 'kit_fatima_begum', partner: 'kit_chidi_okeke', hostId: 'nilesh_solanki', there: 'kit_ca15_there', choice: 'kit_ca15_stick_choice', silent: 'leave', knot: 'ca15_stick', stub: 'fatima_begum', staffBarks: 3, verdicts: ['report', 'verify'], values: ['handin', 'lost', 'leave'], panelEntries: 3, arrayWrap: true },
   ca16_insider_risk: { ep: 'ca16', company: 'quayholt_insurance', setPiece: 'ca16_borrowed_login', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca16_there', choice: 'kit_ca16_signin_choice', silent: 'silent', knot: 'ca16_signin', stub: 'niamh_doherty', staffBarks: 2, verdicts: ['report', 'verify'], values: ['desk', 'lend', 'silent'], panelEntries: 6, extraReads: ['kit_key_caught'], arrayWrap: false },
 };
@@ -998,7 +1002,7 @@ const W5 = {
     followThroughNoDone: true },
   ca02_cv_lures: { ep: 'ca02', company: 'tarrowby_logistics', setPiece: 'ca02_enable_editing', colleague: 'kit_chidi_okeke', stub: 'chidi_okeke',
     partner: 'kit_zainab_hussain', partnerStub: 'zainab_hussain', partnerGuard: 'kit_ca02_moved', hostId: 'fatima_begum', hostSpeaks: true,
-    there: 'kit_ca02_there', choice: 'kit_ca02_cv_choice', silent: 'silent', knot: 'ca02_cv', right: 'report', wrong: 'enable', values: ['report', 'enable', 'silent'],
+    there: 'kit_ca02_there', choice: 'kit_ca02_cv_choice', silent: 'silent', knot: 'ca02_cv', visit: 'ca02_visit', right: 'report', wrong: 'enable', values: ['report', 'enable', 'silent'],
     staffBarks: 2, hostBarks: 1, panelEntries: 3, arrayWrap: true, walks: 0, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
     pcName: "Chidi's PC", pron: 'his', movedSprite: 'pc1_locked_isolated', requestDelay: 5500,
     // CA lost-bark fix (Tarrowby): as ca05, the follow-through pair drops !done and reads the live choice.
@@ -1152,9 +1156,13 @@ test('wave 3: chain barks, the walk, the partner and the timer have the shape th
       assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [out, 125000, `!globalVars.${done} && globalVars.kit_ca03_asked !== true && globalVars.kit_ca03_there !== true`, { [done]: true }], `${name}: t_done_out backstop`);
       assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal], ['kit_ca03_asked', 45000, "globalVars.kit_ca03_choice === ''", { kit_ca03_choice: 'silent' }], `${name}: t_tail`);
     } else if (w.ep === 'ca11') {
-      // ca11 (room-beat fix, 2026-12-05): the tray beat is chat-driven. Yusuf's tray_done sets the done global, so no
-      // fallback timer exists; the debrief-done backstop skips the optional task instead.
-      assert.equal(t, undefined, `${name}: no fallback timer, the beat is chat-driven`);
+      // ca11 (room-beat fix, 2026-12-05): the tray beat is chat-driven; Yusuf's tray_done sets the done global.
+      // A3d (13 Dec) adds the slip-scene backstops: done 85 s after Yusuf is at the tray, 145 s after out if he never is,
+      // 300 s late, so a slipped player who never walks over is not stranded.
+      assert.deepEqual([t.startOnGlobal, t.delayMs, t.condition, t.setGlobal], ['kit_ca11_at_tray', 85000, `!globalVars.${done}`, { [done]: true }], `${name}: t_done starts on the tray arrival`);
+      const T11 = (id) => (sc.timers || []).find((x) => x.id === `kit_ca11_t_${id}`);
+      assert.deepEqual([T11('done_out').startOnGlobal, T11('done_out').delayMs, T11('done_out').condition], [out, 145000, `!globalVars.${done} && globalVars.kit_ca11_at_tray !== true`], `${name}: t_done_out backstop`);
+      assert.deepEqual([T11('done_late').startOnGlobal, T11('done_late').delayMs, T11('done_late').condition], [out, 300000, `!globalVars.${done}`], `${name}: t_done_late`);
     } else {
       assert.ok(t && t.startOnGlobal === out && t.setGlobal[done] === true && t.condition === `!globalVars.${done}` && t.delayMs >= 10000, `${name}: fallback timer`);
     }
@@ -1223,7 +1231,8 @@ test('wave 3: ca11 walks twice off one arrival, ca11 line 2 routes through kit_c
   assert.ok(!maps.some((m) => m.setGlobal && m.setGlobal.kit_ca11_done === true), 'no Yusuf mapping sets kit_ca11_done');
   assert.ok(l2.delayMs === 10500, `the last line waits 10500 ms after the tray arrival (got ${l2.delayMs})`);
   const timer = (sc.rooms.training_room.timers || sc.timers || []).find((t) => t.id === 'kit_ca11_t_done');
-  assert.ok(!timer || timer.delayMs === 145000, 'the fallback timer waits 145 s');
+  assert.ok(timer && timer.startOnGlobal === 'kit_ca11_at_tray' && timer.delayMs === 85000, 'the done timer waits 85 s from the tray arrival (A3d); the 145 s one is kit_ca11_t_done_out');
+  assert.equal((sc.timers || []).find((t) => t.id === 'kit_ca11_t_done_out').delayMs, 145000, 'the out-based backstop waits 145 s');
   assert.ok(maps.some((m) => m.needs === 'resume' && m.eventPattern === 'global_variable_changed:kit_ca11_done'), 'Yusuf resumes on done');
   assert.ok(sc.rooms.training_room.npcs.filter((n) => n.id.startsWith('kit_') && n.person).length === 1, 'Yusuf is the only kit colleague');
   // the host does carry the tray task's own bookkeeping now (complete on kit_ca11_done); it never replies to the tray
@@ -1611,7 +1620,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     else assert.ok(dm && dm.condition.includes(`${ch} === 'asked'`), `${name}: done turns asked into ${w.silent}`);
     const tail = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_tail`);
     // ca06 (2026-12-05): the tail counts from the question being put (ink writes 'asked'), not from the notice read
-    const tailStart = ep === 'ca06' ? ch : asked, tailCond = ep === 'ca06' ? `globalVars.${ch} === 'asked'` : `globalVars.${ch} === ''`;
+    const tailStart = ep === 'ca06' ? ch : asked, tailCond = ep === 'ca06' ? `globalVars.${ch} === 'asked'` : SLIP_TAIL.has(ep) ? `globalVars.${ch} === '' && globalVars.kit_key_caught === true` : `globalVars.${ch} === ''`;
     // ca15 R1205 (2026-12-05): ca15's reply window is 90 s (persona run: too short to answer Fatima), so its tail and ask cue
     // are 90000 and its done fallback moves 45 s later to 160000
     assert.ok(tail && tail.startOnGlobal === tailStart && tail.delayMs === replyWindow(ep) && tail.condition === tailCond && tail.setGlobal[ch] === w.silent, `${name}: tail timer`);
@@ -1636,7 +1645,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     assert.deepEqual(cmR.slice(0, cmR.length - tailN).slice(-3), rearm, `${name}: re-arm mappings are appended last (before only the named tail keys)`);
     if (!(name in W5 || name in W6)) {
       // every walk has a fallback timer
-      const walkTimers = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${ep}_t_`) && !['tail', 'done', 'done_out', 'done_late'].includes(t.id.split('_t_')[1]));
+      const walkTimers = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${ep}_t_`) && !['tail', 'tail_slip', 'done', 'done_out', 'done_late'].includes(t.id.split('_t_')[1]));
       assert.ok(walkTimers.length >= 1, `${name}: a walk fallback timer`);
       // R1205: ca09 kit_ca09_t_unseen is a settle timer (30 s), not a walk fallback; its own 6-30 s bound is asserted in the ca09 block above.
       assert.ok(walkTimers.filter((t) => t.id !== 'kit_ca09_t_unseen').every((t) => t.delayMs >= 6000 && t.delayMs <= 20000), `${name}: walk fallbacks 6-20 s`);
@@ -1706,8 +1715,10 @@ test('wave 4: PC text order matches the sprite order; text objects are interacta
     const sc = w4Shell(name);
     for (const o of sc.rooms.training_room.objects.filter((x) => x.id.startsWith(`kit_${w.ep}_`))) {
       if (o.requiresItemHintVariants) {
-        assert.equal(o.requiresItemHintVariants.length, (o.spriteVariants || []).length, `${o.id}: one hint per sprite variant`);
-        o.requiresItemHintVariants.forEach((v, i) => assert.equal(v.condition, o.spriteVariants[i].condition, `${o.id}: hint ${i} in sprite order`));
+        // A3 slip scenes: hint variants gated on kit_key_caught only add text (the sprite stays); every other hint is one per sprite variant
+        const hv = o.requiresItemHintVariants.filter((v) => !/kit_key_caught/.test(v.condition));
+        assert.equal(hv.length, (o.spriteVariants || []).length, `${o.id}: one hint per sprite variant`);
+        hv.forEach((v, i) => assert.equal(v.condition, o.spriteVariants[i].condition, `${o.id}: hint ${i} in sprite order`));
       }
       if (o.observations && o.type !== 'pc' && o.type !== 'binders' && o.type !== 'aes_clipboard' && o.type !== 'journal_stack' && o.type !== 'm09_folder') {
         assert.ok(o.interactable === true && o.takeable === false, `${o.id}: text object is interactable, not takeable`);
@@ -1933,7 +1944,7 @@ test('wave 5: knot guard: the request knot opens with the moved guard, then the 
     assert.equal(idx, w.ep === 'ca02' ? 3 : 0, `${name}: the asked divert is ${w.ep === 'ca02' ? 'right after the kit_ca09_asked divert' : "start's first statement"}`);
     if (w.ep === 'ca02') assert.ok(startBody[0].includes('kit_ca09_asked'), `${name}: the kit_ca09_asked divert stays first`);
     // early click: the divert also fires once the beat is out and not done (social-early-click-request.test.mjs)
-    assert.ok(new RegExp(`^\\{\\s*kit_${w.ep}_asked \\|\\| \\(kit_${w.ep}_out && not kit_${w.ep}_done\\)\\s*:\\s*$`).test(startBody[idx]) && startBody[idx + 1].trim() === `-> ${w.knot}` && startBody[idx + 2].trim() === '}', `${name}: start diverts on asked into ${w.knot} (three lines)`);
+    assert.ok(new RegExp(`^\\{\\s*kit_${w.ep}_asked \\|\\| \\(kit_${w.ep}_out && not kit_${w.ep}_done\\)\\s*:\\s*$`).test(startBody[idx]) && startBody[idx + 1].trim() === `-> ${w.visit || w.knot}` && startBody[idx + 2].trim() === '}', `${name}: start diverts on asked into ${w.knot} (three lines)`);
     const dIdx = startBody.findIndex((l) => l.includes('kit_defend_done'));
     assert.ok(dIdx > idx + 2, `${name}: the asked divert comes before the kit_defend_done divert`);
     // the rest is the W4 knot unchanged
@@ -1992,7 +2003,7 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     const T = (id) => (sc.timers || []).find((t) => t.id === `kit_${ep}_t_${id}`);
     assert.deepEqual([T('there').startOnGlobal, T('there').delayMs, T('there').condition, T('there').setGlobal], [`kit_${ep}_out`, 4000, `!globalVars.${w.there}`, { [w.there]: true }], `${name}: t_there`);
     assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal],
-      ep === 'ca06' ? [ch, 45000, `globalVars.${ch} === 'asked'`, { [ch]: w.silent }] : [`kit_${ep}_asked`, replyWindow(ep), `globalVars.${ch} === ''`, { [ch]: w.silent }], `${name}: t_tail`);
+      ep === 'ca06' ? [ch, 45000, `globalVars.${ch} === 'asked'`, { [ch]: w.silent }] : [`kit_${ep}_asked`, replyWindow(ep), SLIP_TAIL.has(ep) ? `globalVars.${ch} === '' && globalVars.kit_key_caught === true` : `globalVars.${ch} === ''`, { [ch]: w.silent }], `${name}: t_tail`);
     assert.deepEqual([T('done').startOnGlobal, T('done').delayMs, T('done').condition, T('done').setGlobal], [`kit_${ep}_asked`, replyWindow(ep) + 40000, c.nD, { [`kit_${ep}_done`]: true }], `${name}: t_done`);
     // the backstop: started from out alone, 60 s after t_done would have fired
     if (ep === 'ca07') assert.equal(T('done_out'), undefined, `${name}: ca07 has no t_done_out (noBackstop)`);
@@ -2060,7 +2071,7 @@ test('wave 5: replacement for the fallback-timer case: no mapping reads npc_arri
     const mappings = [...sc.rooms.training_room.npcs.filter((n) => n.id.startsWith('kit_')).flatMap((n) => w3Maps(n)), ...w3Maps(hostOf(sc))];
     assert.ok(!mappings.some((m) => /^npc_arrived/.test(m.eventPattern)), `${name}: no mapping reads npc_arrived`);
     const ids = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${w.ep}_t_`)).map((t) => t.id.split('_t_')[1]).filter((i) => i !== 'done_late').sort();   // done_late: the heldAskAware 300 s fallback
-    assert.deepEqual(ids, (w.ep === 'ca14' ? ['done', 'done_out', 'tail', 'there', 'unseen'] : w.ep === 'ca07' ? ['done', 'tail', 'there'] : w.ep === 'ca05' ? ['away', 'done', 'done_out', 'tail', 'there'] : ['done', 'done_out', 'tail', 'there']), `${name}: the timers`);
+    assert.deepEqual(ids, (w.ep === 'ca14' ? ['done', 'done_out', 'tail', 'there', 'unseen'] : w.ep === 'ca07' ? ['done', 'tail', 'there'] : w.ep === 'ca05' ? ['away', 'done', 'done_out', 'tail', 'there'] : ['done', 'done_out', 'tail', 'there']).concat(SLIP_TAIL.has(w.ep) ? ['tail_slip'] : []).sort(), `${name}: the timers`);
   });
 });
 
@@ -2140,7 +2151,7 @@ test('wave 5: PC: three mirrored literal variant entries (moved, right answer, o
     if (w.ep === 'ca14') conds.splice(2, 0, `globalVars.kit_ca14_out === true && globalVars.${w.choice} === 'asked' && !globalVars.kit_ca14_done`);
     assert.deepEqual((pc.spriteVariants || []).map((v) => v.condition), conds, `${name}: spriteVariants conditions, in order`);
     assert.deepEqual((pc.spriteVariants || []).map((v) => v.value), conds.map((c, i) => (i === 0 ? w.movedSprite : 'pc1')), `${name}: spriteVariants values`);
-    assert.deepEqual((pc.requiresItemHintVariants || []).map((v) => v.condition), conds, `${name}: hint variants mirror the sprite variants`);
+    assert.deepEqual((pc.requiresItemHintVariants || []).filter((v) => !/kit_key_caught/.test(v.condition)).map((v) => v.condition), conds, `${name}: hint variants mirror the sprite variants`);
     for (const v of pc.requiresItemHintVariants) assert.ok(typeof v.value === 'string' && v.value.startsWith(w.pcName), `${name}: hint variant text names the PC`);
     assert.equal(w.movedSprite, w.ep === 'ca02' ? 'pc1_locked_isolated' : 'pc1', `${name}: moved sprite`);
   });
@@ -2339,7 +2350,7 @@ test('wave 6: knot guard: the request knot opens with the moved guard, then the 
     assert.equal(idx, 3, `${name}: the asked divert is start's fourth statement`);
     assert.ok(startBody[0].includes(w.askedFirst), `${name}: startBody[0] names ${w.askedFirst}`);
     // The early-click clause (out && not done) lets a click before the request lands still open it.
-    assert.ok(/^\{\s*kit_(\w+)_asked(\s*\|\|\s*\(kit_\1_out && not kit_\1_done\))?\s*:\s*$/.test(startBody[idx]) && startBody[idx + 1].trim() === `-> ${w.knot}` && startBody[idx + 2].trim() === '}', `${name}: start diverts on asked into ${w.knot} (three lines)`);
+    assert.ok(/^\{\s*kit_(\w+)_asked(\s*\|\|\s*\(kit_\1_out && not kit_\1_done\))?\s*:\s*$/.test(startBody[idx]) && startBody[idx + 1].trim() === `-> ${w.visit || w.knot}` && startBody[idx + 2].trim() === '}', `${name}: start diverts on asked into ${w.knot} (three lines)`);
     const dIdx = startBody.findIndex((l) => l.includes('kit_defend_done'));
     assert.ok(dIdx > idx + 2, `${name}: the asked divert comes before the kit_defend_done divert`);
     for (const v of w.values) {
@@ -2545,4 +2556,30 @@ test('ca06: the notice skip needs the learner to have gone out; the complete map
   // the 145 s timer after Finish cannot complete the skipped task
   assert.strictEqual(run(complete.condition, { kit_ca06_out: true, kit_ca06_debriefed: true }, {}, true), false);
   assert.strictEqual(run(complete.condition, { kit_ca06_out: true, kit_ca06_debriefed: false }, {}, true), true);
+});
+
+test('A3b slip scenes: ca02 and ca09 have a slip bark and its reload copy last on Chidi, the practice barks read the caught key, ca02 has the phone call', () => {
+  const want = {
+    ca02_cv_lures: { ep: 'ca02', slip: "Got a minute? IT have just been on the phone about Fatima's machine.", knot: 'ca02_visit', phone: "Aye. Right. Off the network, I'll tell her." },
+    ca09_passwords: { ep: 'ca09', slip: 'Got a minute? IT have just rung round about that sign-in message.', knot: 'ca09_visit' },
+  };
+  for (const [name, w] of Object.entries(want)) {
+    const sc = readShell(name);
+    const chidi = sc.rooms.training_room.npcs.find((n) => n.id === 'kit_chidi_okeke');
+    const all = chidi.eventMappings;
+    const slipBarks = all.filter((m) => m.bark === w.slip);
+    assert.equal(slipBarks.length, 2, `${name}: slip bark and its game_loaded copy`);
+    assert.ok(slipBarks.every((m) => m.targetKnot === w.knot && m.onceOnly === true && /kit_key_caught !== true/.test(m.condition)), `${name}: slip barks target the visit knot and read the slip flag`);
+    assert.deepEqual(slipBarks.map((m) => m.eventPattern === 'game_loaded'), [false, true], `${name}: the changed trigger comes before its reload copy`);
+    const practice = all.filter((m) => m.targetKnot === w.knot && m.bark && m.bark !== w.slip);
+    assert.equal(practice.length, 2, `${name}: practice bark and its copy`);
+    assert.ok(practice.every((m) => m.condition.includes('globalVars.kit_key_caught === true')), `${name}: practice barks read the caught key`);
+    const tailStart = all.findIndex((m) => m === slipBarks[0]);
+    assert.ok(all.slice(tailStart).every((m) => isSlipMap(m)), `${name}: slip mappings are last, so no landed index moves`);
+    if (w.phone) {
+      const ph = all.filter((m) => m.bark === w.phone);
+      assert.equal(ph.length, 1, `${name}: one phone-call bark`);
+      assert.ok(ph[0].eventPattern === 'global_variable_changed:kit_ca02_out' && ph[0].onceOnly && !ph[0].targetKnot && ph[0].delayMs < slipBarks[0].delayMs + 1500 + 6000, `${name}: the phone call is on out, once, and plays before the slip bark`);
+    }
+  }
 });

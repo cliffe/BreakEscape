@@ -162,6 +162,11 @@ export function installDeductionRuntime({
     // 'final' is final; anything else, a missing value included, is 'anytime' (milestone R1 F4).
     const when = verdictsCfg.when === 'final' ? 'final' : 'anytime';
     const revealMode = verdictsCfg.reveal === 'now' ? 'now' : 'end';
+    // The one default for `verdicts.knockouts`, shared with the server (deduction_case.rb `deduction_knockouts`): only
+    // 'fight' opts out; anything else, a missing value included, is 'verdict' (a suspect's KO is a verdict).
+    const knockouts = verdictsCfg.knockouts === 'fight' ? 'fight' : 'verdict';
+    // A quests case ignores the opt-out (its KO is a fight's end, never a verdict), so the key is a no-op there.
+    const fightOptOut = () => knockouts === 'fight' && !Array.isArray(kase.quests);
 
     let kase = Object.assign(emptyCaseView(), clone(isObj(scenario.deductionCase) ? scenario.deductionCase : {}));
     // Whether Finish reaches the ending: from the close answer; on a reload, from the bootstrap when it
@@ -393,6 +398,7 @@ export function installDeductionRuntime({
     function localRefusal(s, value, kind, { fromClose = false } = {}) {
         if (!suspects.includes(s)) return 'unknown suspect';
         if (kind === 'none' && !fromClose) return 'kind';
+        if (kind === 'ko' && !koVerdicts()) return 'kind'; // knockouts "fight" (or attacks off): the server refuses it too
         if (kind !== 'ko' && kind !== 'none' && !allowed.includes(kind)) return 'kind';
         if (when === 'final' && ['accuse', 'act', 'trust'].includes(kind)) return 'kind';
         if (value !== 'guilty' && value !== 'clear') return 'value';
@@ -528,7 +534,7 @@ export function installDeductionRuntime({
     // ---- knockouts (§5.5 "Knockouts"): the sweep; U2 wires its listeners --------------------------
     function reconcileKOs() {
         const hostile = window.npcHostileSystem;
-        if (!hostile || typeof hostile.isNPCKO !== 'function' || kase.closed || !attacksOn()) return [];
+        if (!hostile || typeof hostile.isNPCKO !== 'function' || kase.closed || !koVerdicts()) return [];
         const out = [];
         for (const s of suspects) {
             let ko = false;
@@ -706,7 +712,7 @@ export function installDeductionRuntime({
      *  boss suspect must not rely on a suspect staying hostile across a reload). A fight-verdict suspect also walks out
      *  at the close (the calm clears her ded_fl pending), accepted: CONTRACT.md section 8. */
     function standDownHostiles() {
-        if (!kase.closed) return [];
+        if (!kase.closed || fightOptOut()) return []; // knockouts "fight": fights are not the case's business
         const out = [];
         for (const s of suspects) {
             if (!hostileNow(s) || koNow(s)) continue;
@@ -779,7 +785,7 @@ export function installDeductionRuntime({
         const open = suspects.filter((s) => !kase.verdicts?.[s]);
         // A KO'd or pending suspect gets its verdict from the KO or the queue, not from a mark
         const koNow = (s) => { try { return window.npcHostileSystem?.isNPCKO?.(s) === true; } catch (e) { return false; } };
-        if (fc.requiresAll === true && open.some((s) => !isLocked(s) && !koNow(s) && markOf(s).mark === 'undecided')) return { ok: false, reason: 'requiresAll' };
+        if (fc.requiresAll === true && open.some((s) => !isLocked(s) && !(!fightOptOut() && koNow(s)) && markOf(s).mark === 'undecided')) return { ok: false, reason: 'requiresAll' };
         const ko = reconcileKOs();
         const verdicts = open.filter((s) => !ko.includes(s))
             .map((s) => {
@@ -1200,12 +1206,14 @@ export function installDeductionRuntime({
     const DECIDABLE = 'deduction_decidable_';
     const bareId = (id) => (typeof id === 'string' && id.startsWith('se_intel_') ? id.slice('se_intel_'.length) : id);
     const attacksOn = () => (window.gameScenario || scenario)?.disableAttacks !== true;
+    /** Whether a suspect's KO is a verdict: attacks on and the case has not opted out with `knockouts: "fight"`. */
+    const koVerdicts = () => attacksOn() && !fightOptOut();
     const isChat = (m) => !!m && CHAT_SCENES.includes(m._sceneType);
     // A favour's removal waits for any open minigame except the chat it was asked in (F2: remove_item
     // with a chat open removes at once and the chat stays open)
     const minigameBlocks = () => { const m = currentMinigame(); return !!m && !isChat(m); };
     const koNow = (s) => { try { return window.npcHostileSystem?.isNPCKO?.(s) === true; } catch (e) { return false; } };
-    const judged = (s) => !!kase.verdicts?.[s] || readG(`${PREFIX.pv}${s}`) !== undefined || koNow(s);
+    const judged = (s) => !!kase.verdicts?.[s] || readG(`${PREFIX.pv}${s}`) !== undefined || (!fightOptOut() && koNow(s));
     const truthy = (name) => readG(name) === true;
     /** Several writes, one sync, so they travel in one delta (§4.5). */
     function writeTogether(pairs) {
@@ -1216,13 +1224,13 @@ export function installDeductionRuntime({
     // Knockouts: a suspect's KO is a `ko` verdict whatever `allowed` and `when` say, with attacks on.
     function onKO(data) {
         const s = data && data.npcId;
-        if (!installed || !suspects.includes(s) || !attacksOn()) return;
+        if (!installed || !suspects.includes(s) || !koVerdicts()) return;
         if (Array.isArray(kase.quests)) { settleAfterKo(s); return; } // a fight, not a verdict (S5)
         recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
     }
     /** The first punch on a calm suspect: one warning per suspect (`ded_kow:<s>`), alert node, 10 s. */
     function onFirstPunch(s, data) {
-        if (!installed || !data || data.wasFriendly !== true || !attacksOn()) return;
+        if (!installed || !data || data.wasFriendly !== true || !koVerdicts()) return;
         if (kase.closed || kase.verdicts?.[s]) return;
         const key = `${PREFIX.kow}${s}`;
         if (truthy(key)) return;
@@ -1281,6 +1289,7 @@ export function installDeductionRuntime({
     /** "confirm" for a calm case suspect with no verdict while the case is open and attacks are on; "hold" while
      *  that suspect's fight request is still pending (combat drops them from the swing and lands the rest); else "pass". */
     function fightGate(s) {
+        if (fightOptOut()) return 'pass';
         if (!installed || !suspects.includes(s) || !attacksOn() || kase.closed) return 'pass';
         if (isLocked(s) || hostileNow(s) || koNow(s)) return 'pass';
         return fightPending.has(s) ? 'hold' : 'confirm';

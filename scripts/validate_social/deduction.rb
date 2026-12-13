@@ -561,12 +561,29 @@ module ValidateSocial
 
     # ---- DL11: KO ------------------------------------------------------------------------------------------
 
+    # verdicts.knockouts (m08 case-board slice 1): "verdict" (the default) or "fight". The runtime and the server
+    # read anything but "fight" as "verdict" (deduction-runtime.js `knockouts`, deduction_case.rb `deduction_knockouts`).
+    KNOCKOUTS = %w[verdict fight].freeze
+    CLOSE_BEATS = %w[player story].freeze
+
+    def self.knockouts_fight?(d)
+      d.hash_at('verdicts')['knockouts'] == 'fight'
+    end
+
     def self.dl11(d)
       issues = []
       attacks_off = d.json['disableAttacks'] == true
+      ko_mode = d.hash_at('verdicts')['knockouts']
+      quests = d.ded['quests'].is_a?(Hash) && d.ded['quests'].any?
+      if d.hash_at('verdicts').key?('knockouts') && !KNOCKOUTS.include?(ko_mode)
+        issues << err("DL11: verdicts.knockouts is #{ko_mode.inspect}: use \"verdict\" (the default) or \"fight\"")
+      end
+      issues << warn_('DL11: note: verdicts.knockouts has no effect on a quests case (a knockout there only ends a fight)') if quests && KNOCKOUTS.include?(ko_mode)
       if d.allowed.include?('ko') && attacks_off
         issues << err("DL11: verdict kind 'ko' is allowed but disableAttacks is true: nobody can be knocked out")
-      elsif !attacks_off && !d.allowed.include?('ko') && !(d.ded['quests'].is_a?(Hash) && d.ded['quests'].any?)
+      elsif d.allowed.include?('ko') && knockouts_fight?(d)
+        issues << err("DL11: verdicts.knockouts is \"fight\", so a knockout is never a verdict: remove 'ko' from verdicts.allowed")
+      elsif !attacks_off && !knockouts_fight?(d) && !d.allowed.include?('ko') && !quests
         # (a quests case ends a fight with settle, never a ko verdict: the server answers a ko verdict not_available)
         issues << err("DL11: attacks are on, so a knockout counts as a verdict: add 'ko' to verdicts.allowed")
       end
@@ -3789,7 +3806,9 @@ module ValidateSocial
       issues << err('DL12: the case has no close route: add #verdict_close, a verdict_close action or the final call') if routes.empty?
       routes.select { |r| r[:line] }.each do |r|
         l = r[:line]
-        issues << err("DL12: #verdict_close in knot '#{l[:knot]}' has no 'Not yet' choice beside it") unless close_warned?(r[:story], l)
+        unless close_warned?(r[:story], l) || story_close_line?(d, l)
+          issues << err("DL12: #verdict_close in knot '#{l[:knot]}' has no 'Not yet' choice beside it")
+        end
         after = l[:text].split(CLOSE_TAG, 2)[1].to_s.scan(/#\s*([\w-]+(?::[^#]*)?)/).flatten.map(&:strip)
         after.reject { |t| t == 'exit_conversation' }.first(1).each do |t|
           issues << warn_("DL12: tag '##{t}' follows #verdict_close in knot '#{l[:knot]}': put it first")
@@ -3799,9 +3818,56 @@ module ValidateSocial
         end
       end
       issues.concat(dl12_confirms(d))
+      issues.concat(dl12_close_beat(d))
       issues.concat(dl12_ending(d, routes))
       issues.concat(dl12_close_calls(d))
       issues.concat(dl12_nudge_reads(d))
+    end
+
+    # verdicts.closeBeat "story" (m08 case-board slice 1): the story closes the case, not a player's verdict, so
+    # two shapes are exempt from the "warned close" checks of DL12 and nothing else is. (1) A verdict_close action in
+    # a top-level trigger whose `on` is global_variable_changed:<key>. (2) A #verdict_close ink line wrapped, on the
+    # same line, in a block guarded on deduction_closed being false: { not deduction_closed: ... #verdict_close }, on a
+    # plain line (outside any choice, no '|' else branch before the tag, no #verdict: tag).
+    # Put the guard on its own line after the spoken line ({ not deduction_closed: #verdict_close } alone), so the
+    # voiced line keeps its text and tags. Known limit: the check reads the shape, not who reaches it. A confirm
+    # choice that diverts to a knot whose first line is the guarded close passes as a story close; authors must not
+    # do that (the story close must not hang off a player's confirm).
+    STORY_CLOSE_EVENT = /\Aglobal_variable_changed:\w+\z/.freeze
+    STORY_CLOSE_INK = /\{\s*(?:not\s+deduction_closed|!\s*deduction_closed|deduction_closed\s*==\s*false)\s*:[^{}|]*#\s*verdict_close\b[^{}]*\}/.freeze
+
+    def self.close_beat_story?(d)
+      d.hash_at('verdicts')['closeBeat'] == 'story'
+    end
+
+    # object_ids of the verdict_close actions the story-close exemption covers (empty unless closeBeat is "story")
+    def self.story_close_actions(d)
+      out = Set.new
+      return out unless close_beat_story?(d)
+
+      Array(d.json['triggers']).grep(Hash).each do |t|
+        next unless t['on'].to_s.match?(STORY_CLOSE_EVENT)
+
+        each_hash(t['actions']) { |h| out.add(h.object_id) if h['type'] == 'verdict_close' }
+      end
+      out
+    end
+
+    def self.story_close_line?(d, line)
+      return false unless close_beat_story?(d) && line[:text].match?(STORY_CLOSE_INK)
+
+      # A story close is a plain line: not inside a choice, not a choice line, and no player verdict tag on it.
+      line[:open].empty? && !line[:text].match?(/\A\s*[*+]/) && !line[:text].match?(/#\s*verdict\s*:/)
+    end
+
+    def self.dl12_close_beat(d)
+      v = d.hash_at('verdicts')
+      return [] unless v.key?('closeBeat')
+      return [err("DL12: verdicts.closeBeat is #{v['closeBeat'].inspect}: use \"player\" (the default) or \"story\"")] unless CLOSE_BEATS.include?(v['closeBeat'])
+      return [] unless close_beat_story?(d)
+
+      used = story_close_actions(d).any? || close_routes(d).any? { |r| r[:line] && story_close_line?(d, r[:line]) }
+      used ? [] : [warn_('DL12: verdicts.closeBeat is "story" but no close is a story close (a verdict_close in a global_variable_changed trigger, or a #verdict_close line inside { not deduction_closed: ... }): the opt-in does nothing')]
     end
 
     # A verdict_close action sits in a confirm_action's onConfirm; a confirm that also runs a verdict names the suspect
@@ -3820,8 +3886,9 @@ module ValidateSocial
           issues << warn_("DL12: confirm_action closing on a verdict for '#{a['suspect']}' does not name #{name} in its text")
         end
       end
+      story = story_close_actions(d)
       each_hash(d.json) do |h|
-        next unless h['type'] == 'verdict_close' && !inside.include?(h.object_id)
+        next unless h['type'] == 'verdict_close' && !inside.include?(h.object_id) && !story.include?(h.object_id)
 
         issues << err('DL12: a verdict_close action must sit in a confirm_action\'s onConfirm')
       end

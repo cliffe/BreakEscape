@@ -874,7 +874,7 @@ function openModal(open, done, copy = null) {
         content.appendChild(p);
     }
 
-    // The CA recap (a debrief episode's end card): band headline, the score row, one habit line, an optional research cue. textContent only.
+    // The CA recap (a debrief episode's end card): band headline, the score row, one habit line, an optional research cue and an optional next line. textContent only.
     if (copy?.recap) {
         const r = copy.recap;
         const box = doc.createElement('div');
@@ -890,6 +890,7 @@ function openModal(open, done, copy = null) {
         if (Number.isFinite(r.percent)) add('ca-end-recap-score', `How much you read right: ${r.percent}%`);
         add('ca-end-recap-habit', r.habit);
         if (r.research) add('ca-end-recap-research', `This week: ${r.research}`);
+        add('ca-end-recap-next', r.next);
         if (box.childNodes.length) content.appendChild(box);
     }
 

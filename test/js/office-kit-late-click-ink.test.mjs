@@ -53,8 +53,8 @@ test('the table covers every ink knot that sets "asked"', () => {
   const inks = ['chidi_okeke_ambient', 'anjali_rao_ambient', 'darren_price_ambient', 'zainab_hussain_ambient', 'graham_whitfield_ambient',
     'thandiwe_moyo_ambient', 'camila_ospina_ca12', 'lorna_easton_ambient', 'fatima_begum_ambient', 'niamh_doherty_ambient'];
   let n = 0;
-  // A3 slip scenes: a `<ep>_visit` knot sets "asked" on its first line (timer race rule) but does not put the question
-  // itself; the question knot it falls into does, so the visit knots are left out of the count.
+  // A3 slip scenes (ca06, ca15) and A3d (ca14, ca18): a `<ep>_visit` knot sets "asked" on its first line (timer race rule, so the 45 s tail timer
+  // cannot cut the visit lines off) but does not put the question itself; the question knot it falls into does, so the visit knots are left out of the count.
   for (const f of inks) {
     const src = readFileSync(join(inkDir, f + '.ink'), 'utf8').replace(/=== \w+_visit ===[\s\S]*?(?=\n===|$)/g, '');
     n += (src.match(/~ \w+ = "asked"/g) || []).length;

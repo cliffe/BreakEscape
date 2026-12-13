@@ -15,7 +15,8 @@
    {"k": "state_debrief_skip_see_printer_tray", "h": "1ccd4786"},
    {"k": "defend_done_unlock_debrief_aim", "h": "610eac8c"},
    {"k": "state_debrief_complete_go_through_debrief", "h": "43979b7f"},
-   {"k": "state_debrief_done_skip_see_printer_tray", "h": "357610fd"}
+   {"k": "state_debrief_done_skip_see_printer_tray", "h": "357610fd"},
+   {"k": "slip_tomasz_steps_aside_ca11", "h": "17b5a803"}
   ],
   "npc:kit_yusuf_demir": [
    {"k": "chg_ca11_out", "h": "5b35cf64"},

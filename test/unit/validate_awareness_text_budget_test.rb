@@ -88,4 +88,30 @@ class ValidateAwarenessTextBudgetTest < ActiveSupport::TestCase
     out = run_check('strings' => { 'mondayCard' => words(200) })
     assert(out.none? { |o| ValidateSocial.error?(o) }, out.inspect)
   end
+
+  # Slice E: endCardNext on the combined shells.
+  def next_check(ep, dir)
+    A.text_budget_checks(Ctx.new({}, dir), ep)
+  end
+
+  test 'a combined shell without endCardNext gets a warning; ca00, twins and pinned shells do not' do
+    ep = { 'id' => 'e3_x', 'variant' => 'full', 'strings' => {} }
+    out = next_check(ep, '/repo/scenarios/ca03_helpdesk_reset')
+    assert_equal 1, out.length, out.inspect
+    assert_includes out.first, 'endCardNext is missing'
+    assert(out.none? { |o| ValidateSocial.error?(o) })
+    assert_empty next_check(ep, '/repo/scenarios/ca00_first_play')
+    assert_empty next_check(ep.merge('variant' => 'defendOnly'), '/repo/scenarios/ca03_helpdesk_reset_defend')
+    assert_empty next_check(ep, '/repo/scenarios/ca03_helpdesk_reset_defend')
+    assert_empty next_check(ep, '/repo/scenarios/ca_pre_helpdesk_ab')
+    assert_empty next_check(ep.merge('strings' => { 'endCardNext' => words(20) }), '/repo/scenarios/ca03_helpdesk_reset')
+    assert_equal 1, next_check(ep.merge('strings' => { 'endCardNext' => '  ' }), '/repo/scenarios/ca03_helpdesk_reset').length
+  end
+
+  test 'an endCardNext over 20 words is a budget warning' do
+    ep = { 'id' => 'e3_x', 'variant' => 'full', 'strings' => { 'endCardNext' => words(21) } }
+    out = A.text_budget_checks(Ctx.new({ 'strings' => ep['strings'] }, '/repo/scenarios/ca03_helpdesk_reset'), ep)
+    assert_equal 1, out.length, out.inspect
+    assert_includes out.first, 'endCardNext at social.strings.endCardNext is 21 words; budget 20'
+  end
 end
