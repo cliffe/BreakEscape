@@ -1,6 +1,6 @@
 # ca00 trailer script, round 5 (delta on r2)
 
-Status: script delta for review, 13 Dec 2026. Not voiced (n1b new), not rendered. Edit lists `tools/video/edits/ca00_trailer_r5.json` and `_narrow.json` (from r4). Everything not listed here is as `ca00_trailer_script_r2.md` (R3 clean). Length stays **71.056 s**.
+Status: 13 Dec 2026, review R1 applied. n1d voiced (3.84 s clip, cue 33.160, end 37.000), shot `real` renamed `welcome`. Edit lists `tools/video/edits/ca00_trailer_r5.json` and `_narrow.json` (from r4). Everything not listed here is as `ca00_trailer_script_r2.md` (R3 clean). Length stays **71.056 s**.
 
 Owner verdict on r4 (13 Dec): replace n1, and the Friendface page at about 0:15 had no avatar.
 
@@ -8,7 +8,7 @@ Owner verdict on r4 (13 Dec): replace n1, and the Friendface page at about 0:15 
 
 | Item | r4 | r5 |
 |---|---|---|
-| n1 line | n1 "The course never asks for your real password." | **n1b** "See scams from both sides, so you can defend." |
+| n1 line | n1 "The course never asks for your real password." | **n1d** "See scams from both sides, so you can defend against them." |
 | Shot under it (`real`) | card 3 "Nothing real is asked for", 5.933 s | card 1 "Welcome" (t03 / t03b 3.10 to 9.692), 6.592 s (10 beats) |
 | `room` | 3.955 s, in 0.90 | 3.296 s (5 beats), in 1.559, out 4.855 unchanged (Niamh's rise at 4.25 stays in the last 0.6 s) |
 | `research` | t04_osint_note 4.95 to 8.905, placeholder silhouette avatar | **t04a_osint_avatar 4.811 to 8.766**, Catherine Merrin's headshot (profile and both posts) |
@@ -22,23 +22,22 @@ The owner's wording ("Cyber Aware empowers you with an understanding of scams an
 
 Card 3 "Nothing real is asked for" no longer matches a line about both sides. Card 1 "Welcome" does: "You will meet the kinds of messages, calls and pages that turn up in a normal working day, and decide what you would do." It sits right after `flip` (the seat swap), so the line reads as the summary of what the viewer has just seen. The defend framing is kept: the line says the point of seeing the scam is to defend. It does not teach the attack. The privacy promise of card 3 drops out of the trailer; n2 (card 4, D269) keeps the record and who sees it. Fallback if the owner wants card 3 back: keep r4's `real` with a line about the course asking for nothing real, and put the both-sides line on `how`'s second half (not preferred: card 2 is already on screen).
 
-## n1b gate (M3)
+## n1d gate (M3)
 
 | Line | Text | Words / stops | Rate read | Cue | End (rate read) | Next cut | Tail |
 |---|---|---|---|---|---|---|---|
-| **n1b** NEW | See scams from both sides, so you can defend. | 9 / 1 | 5.33 | 33.160 | 38.490 | 39.552 | 1.06 (gate 0.2 + 5.33 + 0.3 = 5.83 < 6.592) |
+| **n1d** voiced | See scams from both sides, so you can defend against them. | 11 / 1 | clip 3.84 s | 33.160 | 37.000 | 39.552 | 2.55 (clip 3.84 s, under the 6.09 s limit) |
 | n2 | Your organiser sees your name, email, progress and results. | voiced, 4.992 | | 39.752 | 44.744 | 46.144 | 1.40 |
 | v10 | Every episode is set in a working office. | voiced, 2.688 | | 46.344 | 49.032 | 49.440 | 0.41 (gate 0.3 met) |
 
-Clearances: v3 ends 32.109, n1b cue 33.16. No cast line in `real`. Re-time n1b after voicing (the voiced clip will be shorter than the rate read; only the tail grows).
+Clearances: v3 ends 32.109, n1d cue 33.16. No cast line in `real`. Re-time n1d after voicing (the voiced clip will be shorter than the rate read; only the tail grows).
 
 **Reserves** (same gate, same shot):
-- n1b-r1 "Cyber Aware shows both sides of a scam, to defend." 10 / 1, read 5.90, tail 0.49 after the 0.3 gate margin (0.2 + 5.90 + 0.3 = 6.40 < 6.592).
-- n1b-r2 "Learn scams from both sides, then defend against them." 9 / 1, read 5.33, same gate as n1b.
+- n1d-r1 "Cyber Aware shows both sides of a scam, to defend." 10 / 1, read 5.90, tail 0.49 after the 0.3 gate margin (0.2 + 5.90 + 0.3 = 6.40 < 6.592).
 
 ## Caption (28 or fewer per line)
 
-n1b: "See scams from both sides," [26] / "so you can defend." [18]. Check at render stills: card 1 is a full panel, so the bottom caption sits over "Card 1 of 7" and the Next button, below the scope note (same as `how` under v2). `voPos` unchanged.
+n1d: "See scams from both sides," [26] / "so you can defend" [18] / "against them." [13] (three lines; two would need a 31-character line). Check at render stills: card 1 is a full panel, so the bottom caption sits over "Card 1 of 7" and the Next button, below the scope note (same as `how` under v2). `voPos` unchanged.
 
 ## Friendface avatar (fix 2)
 
@@ -48,4 +47,4 @@ The new profile also shows the poster's name and headshot on each post, so the s
 
 ## Lint
 
-`node scripts/lint-edit.mjs ../edits/ca00_trailer_r5.json --takes-dir ~/video-takes-local/ca00/takes --final` (and `_narrow`): 14 shots, 71.07 s, one error each, "n1b file not found: not voiced yet", as expected.
+`node scripts/lint-edit.mjs ../edits/ca00_trailer_r5.json --takes-dir ~/video-takes-local/ca00/takes --final` (and `_narrow`): 14 shots, 71.07 s, 0 errors, 0 warnings after voicing.

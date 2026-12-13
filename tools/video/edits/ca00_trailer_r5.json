@@ -562,7 +562,7 @@
       ]
     },
     {
-      "id": "real",
+      "id": "welcome",
       "type": "gameplay",
       "duration": 6.592,
       "join": {
@@ -923,12 +923,12 @@
       "file": "/home/cliffe/video-takes-local/ca00/vo/Sulafat_v2/trim/v3.mp3"
     },
     {
-      "id": "n1b",
+      "id": "n1d",
       "start": 33.16,
-      "end": 38.49,
-      "text": "See scams from both sides, so you can defend.",
-      "caption": "See scams from both sides,\nso you can defend.",
-      "file": "/home/cliffe/video-takes-local/ca00/vo/Sulafat_v2/trim/n1b.mp3"
+      "end": 37.0,
+      "text": "See scams from both sides, so you can defend against them.",
+      "caption": "See scams from both sides,\nso you can defend\nagainst them.",
+      "file": "/home/cliffe/video-takes-local/ca00/vo/Sulafat_r5_v2/trim/n1d.mp3"
     },
     {
       "id": "n2",
