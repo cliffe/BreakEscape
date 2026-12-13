@@ -5030,6 +5030,13 @@
     "lorna_easton"
    ]
   },
+  "test_ca_desk_full": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ep_host"
+   ]
+  },
   "test_ca_end_route": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -5349,6 +5356,57 @@
    "hostile": {},
    "defaultNpcs": [
     "gate_npc"
+   ]
+  },
+  "test_deduction_ko_fight": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "ded_b_haddad": {
+     "chaseSpeed": 100,
+     "fleeSpeed": 180,
+     "aggroDistance": 192,
+     "chaseRange": 700,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 40,
+     "currentHP": 40,
+     "startHP": 40,
+     "attackDamage": 3,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "ded_b_lindqvist",
+    "ded_b_morgan",
+    "ded_b_okoro",
+    "ded_b_security_manager",
+    "ded_b_tomas"
+   ]
+  },
+  "test_deduction_text_safetynet": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ded_b_haddad",
+    "ded_b_lindqvist",
+    "ded_b_morgan",
+    "ded_b_okoro",
+    "ded_b_security_manager",
+    "ded_b_tomas"
    ]
   },
   "test_desk_seating": {

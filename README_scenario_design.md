@@ -4646,6 +4646,8 @@ The clues are ordinary intel facts, so they come from systems you already know: 
 
 **Framing comes from `verdictNoun` and `strings`.** The engine has no built-in tone. `verdictNoun` gives your two nouns: "Cultist" and "Not a cultist", "ENTROPY agent" and "Not an agent". `markedLabel`, `closeHint`, `closeRoute`, `tamperText`, `debrief.closingLine` and the optional `strings` overrides carry the rest. Do not write "the <noun>" unless `guiltyCount` is 1, because it implies one.
 
+**The board's colours come from `skin`.** Absent or `"paper"` is the aged-paper board built for Eldritch Hacker. `"skin": "safetynet"` re-colours the text board in the spy UI theme's dark kit (`[data-ui-theme="spy"]` variables, so it follows the mission's `ui_theme`) and sets `data-skin="safetynet"` on the board root. Use it in SAFETYNET missions. It changes colours only, and the icon board ignores it for now. Demo: `scenarios/test_deduction_text_safetynet`.
+
 **Verdict nouns that name a next step.** A noun may name the step rather than label a person: "Refer to HR" and "No further action". Then a match justifies a referral and an interview, never a finding of guilt. Write the debrief to match: it says what the evidence supported, not what the person is.
 
 **Guilty and clear suspects speak alike.** Each suspect has one guarded line and one warm one. No line hints at tonight's plan. The board decides guilt; the voice never does.
@@ -4758,6 +4760,7 @@ A route says how the fact is earned: `via` is `npc` (the NPC's ink has `#grant_f
 ```jsonc
 {
   "title": "Open evening",  // shown on the board
+  "skin": "safetynet",  // optional board colours: "safetynet" is the dark spy-theme kit for SAFETYNET missions (text board); absent or "paper" is the aged-paper look
   "verdictNoun": { "guilty": "Cultist", "clear": "Not a cultist" },  // your two nouns (required)
   "suspects": ["ded_a_okafor", "ded_a_venn"],  // 1 to 6 NPC ids, each with a social.people name
   "slots": [  // up to 4 questions; exactlyOne or oneOrMore answers per suspect
@@ -4836,6 +4839,8 @@ Opt-in verdict beat (all default off; other missions are unchanged):
 
 - `social.deduction.verdictBeat: "ink"`: a verdict made in ink (`#verdict`) raises no outcome toast, because the next ink line says the outcome. Branch on `deduction_outcome_<suspect>` (the server writes it with `reveal: "now"`) and keep the `else` branch silent; the offline "noted" toast still covers that. Fight and KO verdicts still toast, at once, as a warning. The validator warns (DL12) about a `#verdict` line with no `deduction_outcome_<s>` branch in its knot. The key is in `PUBLIC_KEYS`, so the browser receives it.
 - `stakes.solvedTaskLost: "verdict"` (needs `solvedTask` and `reveal: "now"`): a `wrong_guilty` or `missed_guilty` outcome skips the solved task on the server at once and returns it as `skippedTasks`. Finish's later skip is a no-op.
+- `social.deduction.verdicts.knockouts: "fight"`: a suspect's knockout is a fight, not a verdict. No `ko` verdict is recorded (client, the server's `ko` refusal and its close sweep), the first punch raises no warning or fight confirm, and closing the case does not calm a hostile suspect. Leave `ko` out of `verdicts.allowed` (DL11 errors on both). `"verdict"` or the key absent is today's behaviour: a knockout counts as a guilty verdict. No effect on a quests case.
+- `social.deduction.verdicts.closeBeat: "story"` (validator only): the story closes the case, so DL12 exempts exactly a `verdict_close` action in a top-level trigger whose `on` is `global_variable_changed:<key>`, and a `#verdict_close` ink line wrapped in `{ not deduction_closed: ... }` (put it on its own line after the spoken line, `{ not deduction_closed: #verdict_close }`, so the voiced line keeps its tags). Known limit: the validator checks the shape, not who reaches it; a confirm choice that diverts to a knot whose first line is the guarded close passes as a story close, and authors must not do that. Every other DL12 check holds, and an ordinary auto-close still errors. `"player"` or absent is today's behaviour. A warning if no close has either shape.
 - A task's `"skippedLabel": "lost"`: the word the objectives panel shows for a skipped task (default "skipped").
 
 Not in the example, all optional: a clue's `marked` and `countLine`; a profile's `parts` (the rule as short lines for the board); `markedLabel`; `allowEarly` and `earlyCollapse` (DL8); `stakes.twistNote` (for `disclosure: "hidden"`); `debrief.heading`, `finishEndsLine`, `finishGoesOnLine` and `notes` (see fixture C below). `closedBy` and a fade (`deduction_tamper`) are in fixture D.

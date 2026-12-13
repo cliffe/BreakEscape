@@ -23,7 +23,7 @@ module BreakEscape
 
     # §4.1 "Kept as authored"; everything else in social.deduction stays on the server.
     PUBLIC_KEYS = %w[title verdictNoun suspects slots clues profiles guiltyCount brief verdicts closeHint closeRoute
-                     tamperText nudge strings showMarked markedLabel earlyCollapse countsView verdictBeat boardView countTip witnesses cluePopup
+                     tamperText nudge strings showMarked markedLabel earlyCollapse countsView verdictBeat boardView countTip witnesses cluePopup skin
                      cultists gate gates tiers].freeze
     PUBLIC_STAKES_KEYS = %w[rigidity disclosure briefText scoreLine retry solvedTask].freeze
     PUBLIC_FAVOUR_KEYS = %w[unlockFact room item].freeze
@@ -114,7 +114,7 @@ module BreakEscape
       return if rec['disclosed'] == true
 
       suspect = BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(cell, 'deduction', 'suspect')
-      return if suspect.is_a?(String) && npc_defeated?(suspect)
+      return if suspect.is_a?(String) && deduction_knockouts != 'fight' && npc_defeated?(suspect)
 
       run_deduction_actions!(list.select { |a| a.is_a?(Hash) && a['type'] == 'set_global' }, token)
     end
@@ -613,7 +613,7 @@ module BreakEscape
 
         store_deduction_verdict!(s, v['value'] == 'guilty' ? 'guilty' : 'clear', 'final', v['profile'])
       end
-      if attacks_on?
+      if ko_verdicts?
         Array(params['ko']).grep(String).each do |s|
           # F8: only a knockout the server has recorded (npc_defeated?); an honest browser's ko verdict
           # reaches /verdict first through its ordered queue, so an unknown claim here is ignored
@@ -872,6 +872,20 @@ module BreakEscape
       scenario_data['disableAttacks'] != true
     end
 
+    # The case's `verdicts.knockouts`, with the runtime's default (deduction-runtime.js `knockouts`): only 'fight'
+    # opts out; anything else, a missing value included, is 'verdict' (a suspect's KO is a verdict).
+    # A quests case ignores the key (its KO is a fight's end, never a verdict), as the client does.
+    def deduction_knockouts
+      return 'verdict' if deduction_config&.dig('quests').is_a?(Hash)
+
+      deduction_config.dig('verdicts', 'knockouts') == 'fight' ? 'fight' : 'verdict'
+    end
+
+    # Whether a suspect's KO can be a verdict: attacks on and the case has not opted out (knockouts "fight").
+    def ko_verdicts?
+      attacks_on? && deduction_knockouts != 'fight'
+    end
+
     def deduction_truth
       @deduction_truth ||= BreakEscape::DeductionEval.truth(deduction_config, BreakEscape::DeductionRoutes.intel_facts(scenario_data)) ||
                            raise(InvalidCase, 'a profile rule is invalid, so the case cannot be graded')
@@ -885,7 +899,7 @@ module BreakEscape
       return 'case closed' if deduction_record['closed'] == true
       return 'verdict already given' if stored
       return 'unknown kind' unless VERDICT_KINDS.include?(kind)
-      return 'kind not allowed' unless kind == 'ko' ? attacks_on? : allowed.include?(kind)
+      return 'kind not allowed' unless kind == 'ko' ? ko_verdicts? : allowed.include?(kind)
       return 'not before the final call' if deduction_when == 'final' && %w[accuse act trust].include?(kind)
       return 'value does not fit the kind' unless %w[guilty clear].include?(value)
       return 'value does not fit the kind' if value == 'clear' && !%w[trust final].include?(kind)
