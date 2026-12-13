@@ -208,7 +208,9 @@ They'll be a while, so finish up in there. Call me when you want the debrief.
 
 People like Derek reuse what they know by heart.
 
-He keys dates month first, then day. Look at what's lying around his office. A date that matters to him might open more than one lock.
+He keys dates month first, then day.
+
+Look at what's lying around his office. A date that matters to him might open more than one lock.
 
 + [Got it, thanks]
     Copy that.
@@ -436,7 +438,7 @@ Operation Shatter. Christ.
 
 What exactly are they planning?
 
-+ [Fake crisis messages aimed at vulnerable people. Over two million profiles: fake hospital closures, bank failures, infrastructure attacks.]
++ [Fake crisis messages. Two million profiles. Hospital closures, bank failures, infrastructure attacks.]
     -> shatter_casualties
 
 === shatter_casualties ===
