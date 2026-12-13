@@ -519,3 +519,40 @@ for (const sh of [
         assert.equal(list()[list().length - 1], done());
     });
 }
+
+// ── ca07 real reopen path ──────────────────────────────────────────────────────
+{
+    const { scenario, error } = renderScenario('ca07_voice_ceo');
+    const skip = error || false;
+    // ca07 has no visit knot: the question is the knot's own text, so a reopen re-enters ca07_call and asks again.
+    test('ca07: real reopen path: after an X-close the saved story resumes at the question and an answer is recorded', { skip }, () => {
+        const s = new Story(grahamJson);
+        for (const [k, v] of Object.entries({ kit_ca07_out: true, kit_ca07_asked: true })) s.variablesState[k] = v;
+        s.ChoosePathString('ca07_call');
+        let first = '';
+        while (s.canContinue) first += s.Continue();
+        assert.match(first, /Go ahead\?/, 'the question shows');
+        assert.equal(s.variablesState.kit_ca07_call_choice, 'asked');
+        assert.ok(s.currentChoices.length >= 3);
+        const saved = s.state.toJson();
+        // X-close mapping: the choice goes back to "" (the saved story is untouched)
+        const close = npcsOf(scenario).find((x) => x.id === 'kit_graham_whitfield').eventMappings.find((m) => m.eventPattern === 'conversation_closed:kit_graham_whitfield' && m.setGlobal?.kit_ca07_call_choice === '');
+        assert.ok(close, 'X-close mapping');
+        assert.equal(close.setGlobal.kit_ca07_call_talked, true);
+        assert.equal(fires(close, { kit_ca07_call_choice: 'asked', kit_ca07_out: true }), true);
+        const r = new Story(grahamJson);
+        r.state.LoadJson(saved);
+        r.variablesState.kit_ca07_call_choice = '';
+        const knot = r.currentChoices[0].sourcePath.split('.')[0];
+        assert.equal(knot, 'ca07_call', 'the choices belong to ca07_call, so that is the knot a reopen re-enters');
+        r.ChoosePathString(knot);
+        let again = '';
+        while (r.canContinue) again += r.Continue();
+        assert.match(again, /Go ahead\?/, 'the question shows again');
+        assert.equal(r.variablesState.kit_ca07_call_choice, 'asked', 'and it marks the question asked, so an answer is recorded');
+        assert.ok(r.currentChoices.length >= 3);
+        r.ChooseChoiceIndex(0);
+        while (r.canContinue) r.Continue();
+        assert.equal(r.variablesState.kit_ca07_call_choice, 'ringback', 'an answer after the reopen is recorded');
+    });
+}
