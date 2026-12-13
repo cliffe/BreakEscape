@@ -1238,7 +1238,8 @@ export class NPCBehavior {
                 playerRoomId: window.currentPlayerRoom || null,
                 anchor: this._chaseAnchor,
                 chaseRange: this.config.hostile.chaseRange,
-                acrossRooms: this.config.hostile.chaseAcrossRooms
+                acrossRooms: this.config.hostile.chaseAcrossRooms,
+                roomsJoined: (a, b) => { try { return !!window.outdoorRooms?.joinSideBetween?.(window.gameScenario?.rooms, a, b); } catch (e) { return false; } }
             })) {
                 this._lastChaseAt = Date.now();
                 this._gaveUpChase = false;

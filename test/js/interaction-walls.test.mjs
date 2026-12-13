@@ -24,7 +24,7 @@ const silently = fn => { const l = console.log; console.log = () => {}; try { re
 const occMod = await import(dataUrl(readFileSync(join(js, 'systems/npc-sight-occlusion.js'), 'utf8')));
 const walls = await import(dataUrl(readFileSync(join(js, 'systems/interaction-walls.js'), 'utf8')));
 const { SightOcclusion, buildRoomSightGrid, segmentClear } = occMod;
-const { interactionLineClear, wallClearFrom, interactionTargetPoint, findClearStandPoint } = walls;
+const { throughOpenDoor, sameRoomFrom, interactionLineClear, wallClearFrom, interactionTargetPoint, findClearStandPoint } = walls;
 
 const dir = mkdtempSync(join(tmpdir(), 'interaction-walls-'));
 writeFileSync(join(dir, 'constants-stub.mjs'), 'export const TILE_SIZE = 32;');
@@ -237,4 +237,33 @@ test('an NPC with an los block uses its sight occlusion (props too); occlusion: 
     assert.equal(plain.determineState(player), 'face_player', 'without los only walls count');
     const xray = behaviour({ npcFeet: { x: 160, y: 100 }, los: { enabled: true, occlusion: false } });
     assert.equal(xray.determineState({ x: 128, y: 50 }), 'face_player', 'occlusion: false turns even through the wall');
+});
+
+// ---- outdoor open joins (fix round 1, finding 4) ----
+test('an open join counts as an open doorway across its shared span only', () => {
+    const { reception, office } = m01();
+    const rooms = { reception_area: reception, main_office_area: office };
+    const cross = { left: 32, right: 96, top: -16, bottom: 48 };
+    window.outdoorRooms = { crossRects: (a, b) => (a !== b ? [cross] : []), joinSideBetween: () => 'north' };
+    try {
+        assert.equal(throughOpenDoor({ x: 64, y: 60 }, { x: 64, y: -10 }, 'reception_area', 'main_office_area', rooms), true, 'straight across the span');
+        assert.equal(throughOpenDoor({ x: 200, y: 60 }, { x: 200, y: -10 }, 'reception_area', 'main_office_area', rooms), false, 'a line outside the span still meets the wall');
+        assert.equal(throughOpenDoor({ x: 64, y: 60 }, { x: 64, y: 100 }, 'reception_area', 'reception_area', rooms), false, 'one room is never a doorway');
+    } finally { delete window.outdoorRooms; }
+    assert.equal(throughOpenDoor({ x: 64, y: 60 }, { x: 64, y: -10 }, 'reception_area', 'main_office_area', rooms), false, 'no join info, no doorway');
+});
+
+test('sameRoomFrom: a target in a joined room is reachable, in an unjoined room it is not', () => {
+    const { reception, office, sarah } = m01();
+    for (const r of [reception, office]) Object.assign(r.map, { widthInPixels: 320, heightInPixels: 320 });
+    office.objects.safe = objSprite('safe', 128, -200, 32, 32, { roomId: 'main_office_area' });
+    const target = office.objects.safe;
+    window.gameScenario = { rooms: {} };
+    const from = { x: 128, y: 100 };
+    assert.equal(sameRoomFrom(from, target), false, 'no join: the same-room rule holds');
+    window.outdoorRooms = { joinSideBetween: (_r, a, b) => ((a === 'reception_area' && b === 'main_office_area') ? 'north' : null) };
+    try {
+        assert.equal(sameRoomFrom(from, target), true, 'joined rooms are one open space');
+    } finally { delete window.outdoorRooms; delete window.gameScenario; }
+    assert.ok(reception && sarah);
 });

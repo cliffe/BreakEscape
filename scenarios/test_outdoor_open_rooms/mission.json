@@ -1,0 +1,8 @@
+{
+  "display_name": "Outdoor Open Rooms Test",
+  "description": "Technical test for outdoor rooms: open sides, open joins between rooms, void guards and a backdrop strip, beside a normal walled room.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing",
+  "playtest": "not_ready"
+}
