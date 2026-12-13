@@ -34,7 +34,7 @@
 { "expect": { "all_flags_submitted": true, "mole_identified": false } },
 { "music": "room_entered:interrogation_room", "expect": null },
 { "talk": "nightshade", "picks": ["door log has you", "We're done"] },
-{ "talk": "netherton", "picks": ["I can name the leak", "10:38", "Nightshade.", "out of the lab at 10:32", "quotes a manifest on file", "I'm ready"] },
+{ "talk": "netherton", "picks": ["I can name the leak", "Nightshade.", "10:38", "I'm ready"] },
 { "expect": { "mole_identified": true } },
 { "music": "room_entered:interrogation_room", "expect": "spy-action" },
 { "enter": "interrogation_room" },

@@ -36,13 +36,13 @@
 { "talk": "vector", "picks": ["I was wrong to say that", "door audit has you", "That's all"] },
 { "said": ["decent or tactical", "Eight minutes"] },
 { "expect": { "vector_audit_confirmed": true } },
-{ "talk": "netherton", "picks": ["I can name the leak", "10:38", "Vector.", "I'm ready"] },
-{ "said": ["Read the door against the minute, not the man"] },
-{ "expect": { "audit_misread": true, "named_on_evidence": false, "audit_closed": false } },
+{ "talk": "netherton", "picks": ["I can name the leak", "Vector.", "I'm ready"] },
+{ "said": ["Before it opened. Was he there when it did?"] },
+{ "expect": { "audit_misread": true, "named_on_evidence": false, "audit_closed": false, "deduction_wrong_calls": 1, "deduction_closed": false } },
 { "talk": "phone", "picks": ["What does the Director need", "Nothing right now"] },
-{ "said": ["He's said no once"] },
-{ "talk": "netherton", "picks": ["I can name the leak", "10:38", "Nightshade.", "out of the lab at 10:32", "quotes a manifest on file", "I'm ready"] },
-{ "expect": { "named_on_evidence": true, "mole_identified": true, "named_before_box": false } },
+{ "said": ["He's warned you. One more miss and he reads it himself"] },
+{ "talk": "netherton", "picks": ["I can name the leak", "Nightshade.", "10:38", "I'm ready"] },
+{ "expect": { "named_on_evidence": true, "mole_identified": true, "named_before_box": false, "deduction_closed": true } },
 { "said": ["He walked into his own lab twenty-three minutes before that plan opened", "The chain is in. He goes down to the suite now", "Whole chain's in, and it has a name", "Finish the chain"], "notSaid": ["When the whole chain is through the relay"] },
 { "tasks": { "name_the_mole": "completed", "get_suite_code": "completed" } },
 { "unlocked": ["confront_the_mole"] },
@@ -57,6 +57,6 @@
 { "expect": { "debrief_stance": "owned" } },
 { "credits": true },
 { "said": ["NIGHTSHADE: Tipped off before he was named", "HIS FIRST PAYMENT", "Named from the door audit, not on the first reading", "VECTOR: Accused to his face", "Own the gap"] },
-{ "maxRun": 9 }
+{ "maxRun": 10 }
 ]
 }

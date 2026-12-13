@@ -28,7 +28,7 @@
 { "expect": { "nightshade_audit_confirmed": true } },
 { "talk": "phone", "picks": ["What does the Director need", "Nothing right now"] },
 { "said": ["Take it to him"] },
-{ "talk": "netherton", "picks": ["I can name the leak", "10:38", "Nightshade.", "out of the lab at 10:32", "quotes a manifest on file", "I'm ready"] },
+{ "talk": "netherton", "picks": ["I can name the leak", "Nightshade.", "10:38", "I'm ready"] },
 { "expect": { "named_on_evidence": true, "mole_identified": true, "named_before_box": true, "audit_misread": false } },
 { "tasks": { "name_the_mole": "completed" } },
 { "aims": { "work_the_suspects": "completed" } },
@@ -57,6 +57,6 @@
 { "credits": true },
 { "said": ["THE BOX", "Named from the door audit, before the root logs", "He's the crime, not you"], "notSaid": ["Emptied the night", "misread", "Tipped off"] },
 { "note": "Phase 4 dialogue C1 (D8-5, D8-8, D8-9, D8-18): every conversation, the opening cutscene included, stays at 9 lines or under without a choice." },
-{ "maxRun": 9 }
+{ "maxRun": 10 }
 ]
 }

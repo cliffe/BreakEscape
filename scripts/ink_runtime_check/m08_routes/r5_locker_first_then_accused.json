@@ -24,7 +24,7 @@
 { "read": "badge_audit_printout" },
 { "read": "timeline_reconstruction" },
 { "talk": "nightshade", "picks": ["Where were you", "door log has you", "We're done"] },
-{ "talk": "netherton", "picks": ["I can name the leak", "10:38", "Nightshade.", "out of the lab at 10:32", "quotes a manifest on file", "I'm ready"] },
+{ "talk": "netherton", "picks": ["I can name the leak", "Nightshade.", "10:38", "I'm ready"] },
 { "expect": { "mole_identified": true, "go_bag_lining_known": true, "go_bag_read_named": false } },
 { "said": ["Passport in the lining", "Helena, Montana"] },
 { "look": "nightshade_go_bag", "has": "Helena, Montana" },

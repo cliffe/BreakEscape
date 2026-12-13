@@ -41,7 +41,7 @@
 { "enter": "server_room" },
 { "flag": 1 }, { "flag": 2 }, { "flag": 3 }, { "flag": 4 },
 { "talk": "nightshade", "picks": ["door log has you", "We're done"] },
-{ "talk": "netherton", "picks": ["I can name the leak", "10:38", "Nightshade.", "out of the lab at 10:32", "quotes a manifest on file", "I'm ready"] },
+{ "talk": "netherton", "picks": ["I can name the leak", "Nightshade.", "10:38", "I'm ready"] },
 { "expect": { "mole_identified": true, "go_bag_lining_known": true } },
 { "said": ["The chain is in. He goes down to the suite now", "Passport in the lining"] },
 { "look": "nightshade_go_bag", "has": "Helena, Montana" },

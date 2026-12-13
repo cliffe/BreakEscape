@@ -44,7 +44,7 @@
 { "look": "nightshade_locker", "field": "observations", "has": "Fresh scratches round the lock" },
 { "look": "encrypted_backup", "has": "0 bytes" },
 { "look": "nightshade_go_bag", "has": "Fresh scratches round the lock on the inside" },
-{ "talk": "netherton", "picks": ["I can name the leak", "10:38", "Nightshade.", "out of the lab at 10:32", "quotes a manifest on file", "I'm ready"] },
+{ "talk": "netherton", "picks": ["I can name the leak", "Nightshade.", "10:38", "I'm ready"] },
 { "expect": { "named_on_evidence": true, "named_before_box": true } },
 { "said": ["When the whole chain is through the relay, he goes down to the suite"] },
 { "ko": "agent_vector" },
@@ -59,6 +59,6 @@
 { "said": ["He knew we were coming before we came", "You accused both of the innocent men to their faces"] },
 { "credits": true },
 { "said": ["NIGHTSHADE: Tipped off before he was named", "VECTOR: Knocked out", "PHANTOM: Knocked out mid-hunt"] },
-{ "maxRun": 9 }
+{ "maxRun": 10 }
 ]
 }

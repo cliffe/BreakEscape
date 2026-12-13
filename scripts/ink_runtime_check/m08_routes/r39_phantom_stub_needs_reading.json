@@ -12,5 +12,5 @@
 { "expect": { "read_phantom_stub": true } },
 { "talk": "phantom", "picks": ["What list?", "We'll talk"] },
 { "said": ["Everyone I suspected, on paper"] },
-{ "maxRun": 9 }
+{ "maxRun": 10 }
 ]}

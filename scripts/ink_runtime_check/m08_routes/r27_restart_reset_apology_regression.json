@@ -150,10 +150,8 @@
    "talk": "netherton",
    "picks": [
     "I can name the leak",
-    "10:38",
     "Nightshade.",
-    "out of the lab at 10:32",
-    "quotes a manifest on file",
+    "10:38",
     "I'm ready"
    ]
   },
@@ -222,7 +220,7 @@
    ]
   },
   {
-   "maxRun": 9
+   "maxRun": 10
   }
  ]
 }

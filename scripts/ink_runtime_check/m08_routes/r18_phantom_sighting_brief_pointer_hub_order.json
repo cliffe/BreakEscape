@@ -28,7 +28,7 @@
 { "tasks": { "read_the_archives": "completed" } },
 { "read": "timeline_reconstruction" },
 { "talk": "nightshade", "picks": ["door log has you", "We're done"] },
-{ "talk": "netherton", "picks": ["I can name the leak", "10:38", "Nightshade.", "out of the lab at 10:32", "quotes a manifest on file", "I'm ready"] },
+{ "talk": "netherton", "picks": ["I can name the leak", "Nightshade.", "10:38", "I'm ready"] },
 { "expect": { "mole_identified": true, "all_flags_submitted": false } },
 { "talk": "phone", "picks": [] },
 { "said": ["[0] It's really Nightshade.", "[1] Why isn't he in the interrogation room yet?"], "notSaid": ["How do I get into the interrogation suite?"] },
