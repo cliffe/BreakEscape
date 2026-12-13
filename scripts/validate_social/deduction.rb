@@ -2929,6 +2929,9 @@ module ValidateSocial
 
     def self.dl46(d, table = PICK_BASELINE)
       return [] unless start_lockpick?(d)
+      # A dealt case authors no clue counts, so the evaluator cannot grade it from the base clues; R4 (DL50) is its version,
+      # and its cells stay behind quest steps rather than key locks (PQ 7b).
+      return [] if BreakEscape::DeductionDealer.role_sets?(d.json)
 
       base, listed = baseline_of(d, table)
       got = pick_verdicts(d)
@@ -4437,7 +4440,7 @@ module ValidateSocial
       rescue StandardError
         nil
       end
-      result = dealer.run(d.json, opening: opening)
+      result = dealer.run(d.json, opening: opening, locks: derived_required_locks(d))
       result[:failures].each { |f| issues << err("DL50: #{f.rule}: #{f.message}") }
       counts = result[:counts].map { |r, n| "#{n} for #{r}" }.join(', ')
       issues << "ℹ️ INFO: SOCIAL: deduction: DL50: #{result[:deals]} deals counted (#{counts}; per-member checks cover every deal), " \
@@ -4445,6 +4448,37 @@ module ValidateSocial
       issues
     rescue BreakEscape::DeductionDealer::RangeRefused, BreakEscape::DeductionDealer::BadRoleSets => e
       [err("DL50: #{e.message}")]
+    end
+
+    # R12's required locks, derived from the scenario's own locks (PQ 7b). R12 says no member's tool may be the only way
+    # into a lock the case needs, so a required lock is one whose requirement (`requires`, `requiresGlobal`,
+    # `requireGlobal`, `targetFlags`) names a quest tool global (`pq_<member>_tool`, set by a quest `reward`). Its routes
+    # are every way in: each item that carries a key or card id the lock asks for, a lockpick for a pickable key lock,
+    # each NPC whose `unlockable` lists the room, and one route per tool global it names. Returns {} when no lock is gated
+    # by a tool yet (the dealer then has nothing to check, and says so in roleSets._why).
+    def self.derived_required_locks(d)
+      tool = /\Apq_\w+_tool\z/
+      items = []
+      each_hash(d.json) { |h| items << h if h['type'].is_a?(String) }
+      out = {}
+      add = lambda do |id, owner, rid|
+        asked = %w[requires requiresGlobal requireGlobal targetFlags].flat_map { |k| strings(owner[k]) }
+        tools = asked.grep(tool)
+        next if owner['locked'] != true || tools.empty?
+
+        keys = asked - tools
+        routes = tools.map { |t| "tool:#{t}" }
+        routes += items.reject { |i| i.equal?(owner) }.select { |i| (%w[id key_id card_id].map { |k| i[k]&.to_s } & keys).any? }
+                       .map { |i| (i['id'] || i['name'] || i['key_id'] || i['card_id']).to_s }
+        routes << 'lockpick' if key_lock?(owner['lockType']) && owner['pickable'] != false
+        routes += d.npcs.select { |n| rid && strings(n['unlockable']).include?(rid) }.map { |n| "npc:#{n['id']}" }
+        out[id.to_s] = routes.uniq
+      end
+      ValidateSocial.rooms(d.json).each do |rid, room|
+        add.call(rid, room, rid)
+        each_hash(room) { |h| add.call(h['id'], h, nil) if h['id'].is_a?(String) && h.key?('locked') }
+      end
+      out
     end
 
     # The casebook Quests page (PQ S6b): every quest needs a `pq_<id>_taken` global that some story's ink sets (otherwise

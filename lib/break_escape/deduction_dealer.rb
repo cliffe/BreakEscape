@@ -14,7 +14,7 @@ module BreakEscape
   #
   # R3 (steps) and R6 (effects) are derived from `social.deduction.quests` (slice 4): a member's steps are the slots each
   # step's `cells` entry reaches, and its effects are the targets of its `reward` and `onReveal` actions. The lists R10
-  # (hearsay) and R12 (requiredLocks) are still hand-written mirrors; slice 7 derives R12 from the real lock graph. A
+  # (hearsay) is a hand-written mirror. R12 (requiredLocks) is derived by the validator from the lock graph and passed to `run(locks:)`; the hand-written list is the fallback. A
   # missing list is a failure, never a pass.
   #
   # A *deal* is a Hash:
@@ -1060,9 +1060,18 @@ module BreakEscape
     # cover every full deal without walking the product (an eight-suspect pool is as quick as a three). The scenario's own
     # range and the proven range are both counted; the fixtures are checked as whole deals. `opening` is the set of cell ids
     # the validator's opening walk reaches; R4 reads it.
-    def run(scenario, cap: 20, opening: nil)
+    #
+    # `locks` is the validator's derivation of R12's required locks from the real lock and key graph ({ lock id => [route
+    # ids] }). When it is given it replaces `roleSets.requiredLocks`, which stays the hand-written fallback (the dealer's own
+    # tests mutate it, and a scenario run without the validator has no graph).
+    def run(scenario, cap: 20, opening: nil, locks: nil)
       m = model(scenario)
       m.extra_open = opening.to_a.map(&:to_s).to_set if opening
+      if locks.is_a?(Hash)
+        why = m.rs['_why'].is_a?(Hash) ? m.rs['_why'] : {}
+        why = why.merge('requiredLocks' => 'derived from the lock graph by the validator') if locks.empty?
+        m.rs = m.rs.merge('requiredLocks' => locks.transform_keys(&:to_s).transform_values { |v| Array(v).map(&:to_s) }, '_why' => why)
+      end
       result = { deals: 0, counts: {}, failures: static_failures(scenario, m), range: m.range, proven: m.proven }
       return result if result[:failures].any? { |x| x.rule == 'range' }
 
