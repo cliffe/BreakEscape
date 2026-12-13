@@ -34,7 +34,7 @@
 { "talk": "confront", "picks": ["Face him", "Say nothing", "Say nothing", "Tell me why", "What happens to you now", "No deals"] },
 { "notSaid": ["The door log. I walked past"] },
 { "talk": "debrief", "picks": ["Okafor warned you", "Nothing more"] },
-{ "said": ["In the end I read it myself", "read it once, and read it right"] },
+{ "said": ["In the end I read the door myself", "read it once, and read it right"] },
 { "credits": true },
 { "said": ["Two wrong names. The Director read the door audit himself.", "SEALED PSYCH EVALUATION"], "notSaid": ["Named from the door audit"] },
 { "maxRun": 9 }

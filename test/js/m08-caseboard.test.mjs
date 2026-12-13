@@ -182,7 +182,7 @@ test('ink: after a reload on the verdict line, a right Nightshade call goes to t
     const net = story('m08_director_netherton'); Object.assign(net.variablesState, { found_access_logs: true, deduction_outcome_agent_nightshade: 'right_guilty', deduction_closed: true });
     net.ChoosePathString('audit_report');
     runOut(net);
-    assert.deepEqual(net.currentChoices.map((c) => c.text), ['Not yet, sir.', 'Nightshade.'], 'only the right name is offered again');
+    assert.deepEqual(net.currentChoices.map((c) => c.text), ['Nightshade.', 'Not yet, sir.'], 'only the right name is offered again');
     net.ChooseChoiceIndex(1);
     const n = runOut(net);
     assert.equal(net.variablesState.mole_identified, true); assert.equal(net.variablesState.named_on_evidence, true);

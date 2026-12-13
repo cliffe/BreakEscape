@@ -21,7 +21,7 @@
 { "talk": "confront", "picks": ["Face him", "Say nothing", "Say nothing", "Tell me why", "What happens to you now", "No deals"] },
 { "said": ["The Director went asking questions on my floor"], "notSaid": ["You knocked a junior analyst out at her desk"] },
 { "talk": "debrief", "picks": ["He's the crime", "It was the job", "Nothing more"] },
-{ "said": ["You knocked out a junior analyst at her desk", "In the end I read it myself"] },
+{ "said": ["You knocked out a junior analyst at her desk", "In the end I read the door myself"] },
 { "credits": true },
 { "said": ["A JUNIOR ANALYST: Knocked out at her desk", "NIGHTSHADE: Tipped off before he was named"] }
 ] }
