@@ -26,6 +26,10 @@
  *         { "text": "THE ARCHITECT: At large.", "condition": "!globalVars.architect_caught" } ] }
  *   ]
  *
+ * A `{ "memberCredits": true }` item (optionally with a "section" header and a "condition") stands for the lines the
+ * server built at the finale stamp, one per member, in order (the case view's `credits`, passed in as `memberCredits`).
+ * They are plain text, shown as written; with none (no stamp yet) the item prints nothing.
+ *
  * A section prints its header only when at least one of its people or lines does, so
  * a block can't come out as a bare heading. Plain credit lines work as before.
  *
@@ -33,6 +37,8 @@
  */
 
 export const MAX_CARD_LINES = 5;
+export const MAX_MEMBER_CREDITS = 12;
+export const MAX_MEMBER_CREDIT_CHARS = 300;
 export const DEFAULT_TEASER_GLOBAL = 'teaser_enabled';
 
 const holds = (item, test) => !item?.condition || !!test(item.condition);
@@ -75,10 +81,29 @@ function withOutcome(line, source) {
     return line;
 }
 
+/** The server's per-member credit lines as [{ text, style }]: strings only, in order, capped. */
+export function memberCreditLines(memberCredits) {
+    const out = [];
+    for (const c of Array.isArray(memberCredits) ? memberCredits : []) {
+        const line = typeof c === 'string' ? c : c?.line;
+        if (hasText(line)) out.push({ text: line.slice(0, MAX_MEMBER_CREDIT_CHARS), style: 'entry' });
+        if (out.length >= MAX_MEMBER_CREDITS) break;
+    }
+    return out;
+}
+
 /** Credits with sections expanded and conditions applied: [{ text, style }]. */
-export function expandCredits(credits, test) {
+export function expandCredits(credits, test, memberCredits) {
     const out = [];
     for (const item of credits || []) {
+        if (item && item.memberCredits === true) {
+            if (!holds(item, test)) continue;
+            const body = memberCreditLines(memberCredits);
+            if (!body.length) continue;
+            if (hasText(item.section)) out.push({ text: item.section, style: item.headerStyle || 'section-header' });
+            out.push(...body);
+            continue;
+        }
         if (item && (item.section !== undefined || item.people || item.lines)) {
             if (!holds(item, test)) continue;
             const body = [];
@@ -112,15 +137,16 @@ export function expandCredits(credits, test) {
  * @param {object} entry - the music event entry (closingCard, credits)
  * @param {object} globals - window.gameState.globalVariables
  * @param {(condition: string) => boolean} test - evaluates a condition string
+ * @param {Array} [memberCredits] - the case view's credits ([{ npc, line }]), for a memberCredits item
  * @returns {Array<{text: string, style: string, lines?: string[]}>}
  */
-export function buildEndSequence(entry, globals, test) {
+export function buildEndSequence(entry, globals, test, memberCredits) {
     const seq = [];
     const card = closingCardLines(entry?.closingCard, test);
     if (card.length) seq.push({ text: card.join(' '), style: 'card', lines: card });
     const teaser = teaserLines(entry?.closingCard, globals, test);
     if (teaser.length) seq.push({ text: teaser.join(' '), style: 'teaser', lines: teaser });
-    seq.push(...expandCredits(entry?.credits, test));
+    seq.push(...expandCredits(entry?.credits, test, memberCredits));
     return seq;
 }
 
@@ -135,14 +161,14 @@ export function buildEndSequence(entry, globals, test) {
  * @param {(condition: string, data: object) => boolean} test
  * @returns {{entry: object, sequence: Array}|null} null when no ending entry holds
  */
-export function replayEndingEntry(events, globals, test) {
+export function replayEndingEntry(events, globals, test, memberCredits) {
     for (const entry of events || []) {
         if (!entry || !(entry.credits?.length || entry.closingCard)) continue;
         const m = /^global_variable_changed:(.+)$/.exec(entry.trigger || '');
         const data = m ? { name: m[1], value: globals?.[m[1]] } : {};
         if (m && !entry.condition && !data.value) continue;
         if (entry.condition && !test(entry.condition, data)) continue;
-        const sequence = buildEndSequence(entry, globals || {}, c => test(c, data));
+        const sequence = buildEndSequence(entry, globals || {}, c => test(c, data), memberCredits);
         if (sequence.length) return { entry, sequence };
     }
     return null;

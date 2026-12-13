@@ -828,6 +828,21 @@ export async function processGameActionTags(tags, ui, options = {}) {
                     break;
                 }
 
+                case 'report_in': {
+                    // #report_in: the player's opt-in call. Awaited, so the next line sees pq_all_revealed (set by the server
+                    // only when every cultist is public) or the client's pq_report_failed. The answer is the same in every deal.
+                    if (typeof window.deductionRuntime?.reportIn !== 'function') {
+                        result.message = '⚠️ report_in tag ignored: no deduction board in this mission';
+                        console.warn(result.message);
+                        if (window.gameState?.globalVariables) window.gameState.globalVariables.pq_report_failed = true;
+                    } else {
+                        const r = await window.deductionRuntime.reportIn();
+                        result.success = !!r?.ok;
+                        result.message = r?.ok ? '📞 Reported in' : '📞 Report in failed';
+                    }
+                    break;
+                }
+
                 case 'deduction_favour':
                     // #deduction_favour[:<suspect>]: not awaited; the bare form names the conversation's NPC
                     if (typeof window.deductionRuntime?.doFavour !== 'function') {
@@ -965,9 +980,9 @@ export function pushSetGlobalsToStory(tags, story) {
     }
 }
 
-/** True for a #verdict:<kind>[:<suspect>] or #quest:<suspect> tag (the tags the ink's next line reads the answer of). */
+/** True for a #verdict:<kind>[:<suspect>], #quest:<suspect> or #report_in: tag (the tags the ink's next line reads the answer of). */
 export function isVerdictTag(tag) {
-    return /^\s*(verdict|quest)\s*:/i.test(String(tag));
+    return /^\s*(verdict|quest|report_in)\s*:/i.test(String(tag));
 }
 
 /**

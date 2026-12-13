@@ -3490,6 +3490,9 @@ module BreakEscape
       # S5c: an account with no person behind it is never a room NPC in any answer.
       room['npcs'].reject! { |npc| AccessIdentities.account_only?(npc) } if room['npcs'].is_a?(Array)
 
+      # PQ S7a: rite figures, altar objects and the boss and wave scaling exist only after the stamp
+      apply_finale_payload!(room)
+
       # Remove ONLY the 'requires' field (the solution) and locked 'contents'
       # Keep lockType, locked, observations visible to client. The work plans built on the way
       # share one object index (review R1 M1).
@@ -3524,6 +3527,41 @@ module BreakEscape
       mark_referenced_objects!(room)
 
       room
+    end
+
+    # The finale payload (PQ S7a, plan 2.5). Before the stamp every rite NPC and altar object is removed, the same in every
+    # deal. After it, rite figures stay for the standing members, altar objects for the altar members, each boss's HP is
+    # scaled by the wrong KOs, and every wave NPC's HP by the waves over three. Reads only the stamped record.
+    def apply_finale_payload!(room)
+      return unless respond_to?(:deduction_quests_case?) && deduction_quests_case?
+
+      cfg = deduction_accusation_config
+      rite = cfg['riteMembers'].is_a?(Hash) ? cfg['riteMembers'] : {}
+      altar = cfg['altarObjects'].is_a?(Hash) ? cfg['altarObjects'] : {}
+      bosses = Array(cfg['finaleBoss'])
+      waves = Array(cfg['waveNpcs'])
+      return if rite.empty? && altar.empty? && bosses.empty? && waves.empty?
+
+      finale = deduction_finale? ? deduction_record['finale'] : nil
+      keep_figures = finale ? rite.select { |m, _| Array(finale['standing']).include?(m) }.values : []
+      keep_altar = finale ? altar.select { |m, _| Array(finale['altar']).include?(m) }.values : []
+      room['npcs'].reject! { |n| n.is_a?(Hash) && rite.value?(n['id']) && !keep_figures.include?(n['id']) } if room['npcs'].is_a?(Array)
+      room['objects'].reject! { |o| o.is_a?(Hash) && altar.value?(o['id']) && !keep_altar.include?(o['id']) } if room['objects'].is_a?(Array)
+      return unless finale && room['npcs'].is_a?(Array)
+
+      boss_mult = 1 + (cfg['bossPerWrongKo'] || 0.2).to_f * Array(finale['wronged']).length
+      tier_waves = [finale['tierIndex'].to_i, 3].min
+      over = [tier_waves + Array(finale['altar']).length - 3, 0].max
+      wave_mult = 1 + (cfg['waveOverflowHp'] || 0.25).to_f * over
+      room['npcs'].each do |n|
+        next unless n.is_a?(Hash) && n['behavior'].is_a?(Hash) && n['behavior']['hostile'].is_a?(Hash)
+
+        mult = bosses.include?(n['id']) ? boss_mult : (waves.include?(n['id']) ? wave_mult : 1)
+        next if mult == 1
+
+        h = n['behavior']['hostile']
+        %w[maxHP startHP].each { |k| h[k] = (h[k] * mult).round if h[k].is_a?(Numeric) }
+      end
     end
 
     # Overlay the current scenario's phone-call config onto a room's NPCs, so a game

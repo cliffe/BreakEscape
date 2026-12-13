@@ -40,7 +40,7 @@ module BreakEscape
                                         :deduction_fact, # P10-S1
                                         :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, :deduction_quest_steps, # P10-S2; quest: personal quests S4; quest_steps: S6b read-only
                                         :deduction_finish, # P10-S3
-                                        :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_rite, # personal quests S5; rite: S6c read-only
+                                        :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :deduction_rite, # personal quests S5; rite: S6c read-only
                                         :doom_add] # doom bar (doom_tick takes the narrow row, below)
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
     # inside a Game event's web app scope). The game must belong to that event: any other pair is a 404.
@@ -123,7 +123,7 @@ module BreakEscape
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                           :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :se_lure_send, :dispense,
                                           :deduction_fact, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
-                                          :deduction_finish, :deduction_accuse, :deduction_settle, :deduction_go_below, :log_read]
+                                          :deduction_finish, :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :log_read]
 
     # GET /games/new?mission_id=:id
     # Show VM set selection page for VM-required missions
@@ -2265,6 +2265,11 @@ module BreakEscape
     # POST /games/:id/deduction/go_below (personal quests S5): the one-way finale stamp
     def deduction_go_below
       deduction_answer(:do_deduction_go_below!, [])
+    end
+
+    # POST /games/:id/deduction/report_in (PQ S7a): the player's opt-in report; the body is `{ ok: true }` in every deal
+    def deduction_report_in
+      deduction_answer(:do_deduction_report_in!, [])
     end
 
     # POST /games/:id/deduction/rite (PQ S6c): read-only, the tide and its causes for the rite screen.

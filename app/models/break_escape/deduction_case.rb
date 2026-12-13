@@ -149,6 +149,9 @@ module BreakEscape
           view['quests'] = Array(rec['quests'])
           view['accused'] = deduction_accused_members
           view['finale'] = deduction_finale?
+          # PQ S7a: the open accusations (a reload mid-fight settles after the KO) and, once stamped, the credits
+          view['fighting'] = deduction_accusations.select { |_s, a| a.is_a?(Hash) && a['state'] == 'open' }.keys.sort
+          view['credits'] = Array(rec.dig('finale', 'credits')).map(&:deep_dup) if deduction_finale?
         end
       end
     end
@@ -446,6 +449,8 @@ module BreakEscape
                       'missed_guilty' => 'onMissedGuilty', 'right_clear' => 'onRightClear' }.freeze
     WRONG_OUTCOMES = %w[wrong_guilty missed_guilty].freeze
     VERDICT_KINDS = %w[accuse report ko act trust final].freeze
+    # PQ S7a: the finale's fixed server-written globals (the stamp's display values and the opt-in latch)
+    FINALE_SERVER_GLOBALS = %w[pq_all_revealed pq_finale_tier pq_altar_waves pq_wrong_kos].freeze
     FIXED_SERVER_GLOBALS = %w[deduction_closed deduction_wrong_calls deduction_missed deduction_right
                               deduction_solved].freeze
     # Keys a server-run action loses before it goes to the browser as an effect (already read here).
@@ -473,7 +478,14 @@ module BreakEscape
         (config['quests'].is_a?(Hash) ? config['quests'] : {}).each_value do |q|
           lists.push(q['reward'], q['onReveal'], q['onBeaten'], q['onWronged']) if q.is_a?(Hash)
         end
-        lists << config['accusation']['onLost'] if config['accusation'].is_a?(Hash)
+        if config['accusation'].is_a?(Hash)
+          acc = config['accusation']
+          lists << acc['onLost']
+          # PQ S7a: the go-below lists run on the server too (their set_global keys become server-owned)
+          og = acc['onGoBelow'].is_a?(Hash) ? acc['onGoBelow'] : {}
+          lists.push(og['always'], og['perStanding'], og['perAltar'])
+          (og['byTier'].is_a?(Hash) ? og['byTier'] : {}).each_value { |l| lists << l }
+        end
         lists.select { |l| l.is_a?(Array) }
       end
 
@@ -493,7 +505,9 @@ module BreakEscape
         # Personal quests (S4): role-neutral, the same list for every deal
         if config['quests'].is_a?(Hash) && config['quests'].any?
           config['quests'].each_key { |s| names.push("pq_#{s}_handed", "pq_#{s}_revealed") }
-          names.push('pq_gate_count', 'pq_seal', 'pq_finale', 'pq_wrong_ko_finale')
+          names.push('pq_gate_count', 'pq_seal', 'pq_finale', 'pq_wrong_ko_finale', *FINALE_SERVER_GLOBALS)
+          fg = config.dig('accusation', 'finaleGlobals')
+          fg.each_key { |k| names << k.to_s } if fg.is_a?(Hash)
           config['quests'].each_key { |s| names.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
         end
         deduction_actions_of_type(config, 'set_global').each { |a| names << a['key'].to_s if a['key'].present? }
@@ -518,6 +532,8 @@ module BreakEscape
       return [] unless player_state.is_a?(Hash)
 
       names = player_state['serverDeductionGlobals']
+      # A game made before the finale engine holds an older memo: once it is stamped, the fixed finale names are owned too
+      return (names.grep(String) | FINALE_SERVER_GLOBALS) if names.is_a?(Array) && names.include?('pq_finale')
       return names.grep(String) if names.is_a?(Array)
       return [] unless deduction_case?
 

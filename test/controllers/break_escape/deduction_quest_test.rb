@@ -366,7 +366,7 @@ module BreakEscape
       before = theirs.reload.player_state.to_json
       post deduction_quest_game_url(theirs), params: { suspect: VALE }, as: :json
       refusal = [response.status, response.body]
-      assert_not_equal 200, response.status, 'the existing quest route refuses a non-owner'
+      assert_response :forbidden, 'the existing quest route refuses a non-owner'
       post deduction_quest_steps_game_url(theirs), params: {}, as: :json
       assert_equal refusal, [response.status, response.body], 'quest_steps refuses the same way'
       assert_no_match(/steps/, response.body)

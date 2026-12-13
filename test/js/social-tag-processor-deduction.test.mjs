@@ -68,7 +68,9 @@ function setup({ runtime = true, npcId = 'npc_a' } = {}) {
         close: async (...a) => { calls.push(['close', ...a]); },
         doFavour: (...a) => { calls.push(['doFavour', ...a]); },
         doQuest: async (...a) => { calls.push(['doQuest:start', ...a]); await Promise.resolve(); calls.push(['doQuest:end']); return rt.questAnswer; },
-        questAnswer: { ok: true }
+        questAnswer: { ok: true },
+        reportIn: async () => { calls.push(['reportIn:start']); await Promise.resolve(); calls.push(['reportIn:end']); return rt.reportAnswer; },
+        reportAnswer: { ok: true }
     };
     globalThis.window = {
         gameScenario: SCENARIO,
@@ -303,6 +305,30 @@ test('isVerdictTag matches #quest: so the ink waits for the answer like a verdic
     assert.equal(isVerdictTag('quest:ded_pq_ross'), true);
     assert.equal(isVerdictTag('verdict:accuse:s'), true);
     assert.equal(isVerdictTag('portrait:wary'), false);
+});
+
+test('isVerdictTag matches #report_in: (the colon form) so the ink holds the next line for the answer', () => {
+    assert.equal(isVerdictTag('report_in:'), true);
+    assert.equal(isVerdictTag(' Report_In : '), true);
+    assert.equal(isVerdictTag('report_in'), false, 'the colon is part of the tag shape');
+});
+
+test('#report_in: is awaited and calls rt.reportIn once; a failure reports not-ok without throwing', async () => {
+    const { calls } = setup();
+    const results = await run(['report_in:']);
+    assert.deepEqual(calls.map(c => c[0]), ['reportIn:start', 'reportIn:end'], 'finished before run() resolved');
+    assert.equal(results[0].success, true);
+    calls.length = 0;
+    window.deductionRuntime.reportAnswer = { ok: false };
+    const failed = await run(['report_in:']);
+    assert.equal(failed[0].success, false);
+});
+
+test('#report_in: with no board sets pq_report_failed so the ink never plays the success line', async () => {
+    setup({ runtime: false });
+    const results = await run(['report_in:']);
+    assert.notEqual(results[0].success, true);
+    assert.equal(window.gameState.globalVariables.pq_report_failed, true);
 });
 
 test('quest_reveal emits quest_reveal:<npc> on a reload, and nothing while that NPC\'s chat is open', async () => {

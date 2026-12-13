@@ -14,7 +14,7 @@ const doc = dom.window.document;
 const tiers = [{ at: 0, label: 'Quiet' }, { at: 50, label: 'Roused' }, { at: 80, label: 'Furious' }];
 const data = { ok: true, level: 62, max: 100, drift: 4, causes: [{ amount: 8, reason: 'A friend was wronged', count: 1 }, { amount: 10, reason: 'You rang the bell', count: 2 }] };
 const make = (trigger, extra = {}) => riteView({ trigger, data, tiers, atRite: ['Ngozi Okoro'], wronged: 1, helped: 0, ...extra });
-const open = (trigger, hooks = {}) => openRiteScreen({ doc, view: make(trigger), ...hooks });
+const open = (trigger, hooks = {}) => openRiteScreen({ doc, view: make(trigger), armMs: 0, ...hooks });
 const text = () => doc.querySelector('.rite-overlay')?.textContent || '';
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -34,14 +34,18 @@ test('a fall is shown with a minus sign, and no drift line appears at zero drift
   assert.equal(v.driftLine, '');
 });
 
-test('the fixed sentence is the same in every deal and every trigger, and no count of the hidden appears', () => {
+test('the fixed sentence is the same in every deal and every trigger (all_revealed has its own count-neutral line), and no count of the hidden appears', () => {
   const sentences = new Set();
   for (const trigger of ['all_revealed', 'tide', 'seal', 'last_bell', 'wrong_ko']) {
+    const perTrigger = new Set();
     for (const atRite of [[], ['A'], ['A', 'B', 'C']]) {
       const v = riteView({ trigger, data, tiers, atRite });
-      sentences.add(v.sentence);
+      perTrigger.add(v.sentence);
+      if (trigger !== 'all_revealed') sentences.add(v.sentence);
       assert.ok(!/\b(of|out of|remaining|left|still)\b.*\b(cultists?|hidden|unrevealed|unmasked)\b/i.test(JSON.stringify(v).replace(RITE_STRINGS.unmasked, '')), JSON.stringify(v));
     }
+    assert.equal(perTrigger.size, 1, `${trigger}: one sentence in every deal`);
+    if (trigger === 'all_revealed') assert.deepEqual([...perTrigger], [RITE_STRINGS.allUnmasked]);
   }
   assert.deepEqual([...sentences], ['Anyone you have not unmasked may be there too.']);
   const handle = open('seal');
@@ -80,6 +84,23 @@ test('Esc closes a screen with an X and is swallowed by one without', () => {
   esc();
   assert.equal(noX.isOpen(), true);
   noX.close();
+});
+
+test('dropX takes the X and the Esc close from an open screen, which then closes only on its own paths', async () => {
+  const esc = () => doc.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  const handle = open('wrong_ko', { onGoBelow: async () => ({ ok: true }) });
+  assert.ok(doc.querySelector('.rite-close'));
+  assert.equal(handle.hasX(), true);
+  assert.equal(handle.dropX(), true);
+  assert.equal(doc.querySelector('.rite-close'), null, 'the X is gone');
+  assert.equal(handle.hasX(), false);
+  assert.equal(handle.dropX(), false, 'a second drop does nothing');
+  esc();
+  assert.ok(doc.querySelector('.rite-overlay'), 'Esc is swallowed');
+  doc.querySelector('.rite-go').click();
+  await tick(); await tick();
+  assert.equal(doc.querySelector('.rite-overlay'), null, 'Go below still closes it');
+  assert.equal(handle.dropX(), false, 'nothing to drop once closed');
 });
 
 test('Go below posts once, closes on ok, and shows "Not yet." and re-enables on a refusal', async () => {
@@ -188,7 +209,7 @@ test('the game pauses while the rite is up and resumes on close, once', () => {
 test('Go below closing the screen resumes the game too', async () => {
   const hud = fakeScene();
   const win = { playerHUD: { scene: hud } };
-  const handle = openRiteScreen({ doc, view: make('tide'), win, onGoBelow: async () => ({ ok: true }) });
+  const handle = openRiteScreen({ doc, view: make('tide'), win, armMs: 0, onGoBelow: async () => ({ ok: true }) });
   doc.querySelector('.rite-go').click();
   await tick(); await tick();
   assert.equal(handle.isOpen(), false);
@@ -199,8 +220,44 @@ test('a game something else already paused is left paused', () => {
   const hud = fakeScene(true);
   const shifts = [];
   const win = { playerHUD: { scene: hud }, scenarioTimerDispatcher: { shiftTimers: (ms) => shifts.push(ms) } };
-  const handle = openRiteScreen({ doc, view: make('seal'), win });
+  const handle = openRiteScreen({ doc, view: make('seal'), win, armMs: 0 });
   handle.close();
   assert.deepEqual(hud.calls, []);
   assert.deepEqual(shifts, []);
+});
+
+test('window.riteScreenOpen is true while the screen is up and false after any close', async () => {
+  const win = {};
+  const a = openRiteScreen({ doc, view: make('seal'), win, armMs: 0 });
+  assert.equal(win.riteScreenOpen, true);
+  a.close();
+  assert.equal(win.riteScreenOpen, false);
+  const b = openRiteScreen({ doc, view: make('tide'), win, armMs: 0, onGoBelow: async () => ({ ok: true }) });
+  assert.equal(win.riteScreenOpen, true);
+  doc.querySelector('.rite-go').click();
+  await tick(); await tick();
+  assert.equal(b.isOpen(), false);
+  assert.equal(win.riteScreenOpen, false, 'Go below closing clears it too');
+});
+
+test('an open game menu owns the keys: the rite neither pauses nor resumes them', () => {
+  const keys = [];
+  const win = { gameMenuOpen: true, pauseKeyboardInput: () => keys.push('pause'), resumeKeyboardInput: () => keys.push('resume') };
+  const handle = openRiteScreen({ doc, view: make('seal'), win, armMs: 0 });
+  handle.close();
+  assert.deepEqual(keys, []);
+});
+
+test('a press in the first moment after the rite opens does nothing, and GO BELOW does not take the focus', async () => {
+  let calls = 0;
+  const handle = openRiteScreen({ doc, view: make('all_revealed'), onGoBelow: async () => { calls += 1; return { ok: true }; } });
+  assert.notEqual(doc.activeElement, doc.querySelector('.rite-go'));
+  doc.querySelector('.rite-go').click();
+  await tick();
+  assert.equal(calls, 0);
+  assert.ok(doc.querySelector('.rite-overlay'));
+  doc.querySelector('.rite-go').focus();
+  doc.querySelector('.rite-go').click();
+  assert.notEqual(doc.activeElement, doc.querySelector('.rite-go'), 'an early press hands the focus back to the card');
+  handle.close();
 });
