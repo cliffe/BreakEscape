@@ -422,7 +422,7 @@
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Assistant says Pennine Oat Mills need our customer list for a recall. Reply's drafted. Just send it?",
-              "targetKnot": "ca13_send"
+              "targetKnot": "ca13_visit"
             },
             {
               "_kitKey": "chg_ca13_there_sets_ca13_asked",
