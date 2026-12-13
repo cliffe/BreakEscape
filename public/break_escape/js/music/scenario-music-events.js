@@ -69,7 +69,8 @@ export function endingReplayOptions(scenario, globals, score) {
     const found = replayEndingEntry(
         scenario?.music?.events,
         globals || window.gameState?.globalVariables || {},
-        (cond, data) => evaluateCondition(cond, data)
+        (cond, data) => evaluateCondition(cond, data),
+        typeof window !== 'undefined' ? window.deductionRuntime?.case?.credits : undefined
     );
     if (!found) return null;
     const shown = score !== undefined ? score : (typeof window !== 'undefined' ? window.breakEscapeConfig?.missionScore : null);
@@ -124,7 +125,8 @@ export function endingCanFire(scenario, globals) {
     return endingEntryCanFire(
         scenario?.music?.events,
         globals || window.gameState?.globalVariables || {},
-        (cond, data) => evaluateCondition(cond, data)
+        (cond, data) => evaluateCondition(cond, data),
+        typeof window !== 'undefined' ? window.deductionRuntime?.case?.credits : undefined
     );
 }
 if (typeof window !== 'undefined') window.musicEndingCanFire = endingCanFire;
@@ -194,7 +196,8 @@ export function startEndingReplayMusic(scenario, globals, deps) {
     const found = replayEndingEntry(
         scenario?.music?.events,
         saved,
-        (cond, data) => evaluateCondition(cond, data)
+        (cond, data) => evaluateCondition(cond, data),
+        typeof window !== 'undefined' ? window.deductionRuntime?.case?.credits : undefined
     );
     if (!found) return null;
     _endingOwnsMusic = true;
@@ -363,7 +366,8 @@ function playEntry(entry, data) {
         const filteredLines = buildEndSequence(
             entry,
             window.gameState?.globalVariables || {},
-            condition => evaluateCondition(condition, data)
+            condition => evaluateCondition(condition, data),
+            window.deductionRuntime?.case?.credits
         );
 
         // Credits mean the story is over, so this is also the moment the

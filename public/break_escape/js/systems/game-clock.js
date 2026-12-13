@@ -184,7 +184,10 @@ export class GameClock {
   }
 
   exportState(now = Date.now()) {
-    const out = { elapsedMs: this.elapsedMs(now) };
+    // A pause (the rite screen) moves startTime forward, so a save made before it could read higher than one made
+    // after it. The saved elapsed time never goes down
+    this._exportedMs = Math.max(this._exportedMs || 0, this.elapsedMs(now));
+    const out = { elapsedMs: this._exportedMs };
     if (this.reached.size > 0) {
       out.anchors = {};
       for (const [i, r] of this.reached) out.anchors[i] = { atMs: r.atMs, gameSec: r.gameSec };

@@ -28,7 +28,7 @@
     "resume_patrol":     { "required": ["npc"], "optional": ["speed"] },
     "verdict":           { "required": ["suspect"], "optional": ["value", "kind"] },
     "verdict_close":     { "required": [], "optional": [] },
-    "open_rite":         { "required": [], "optional": [] },
+    "open_rite":         { "required": [], "optional": ["trigger"] },
     "grant_facts":       { "required": ["facts"], "optional": ["place", "route"] },
     "deduction_tamper":  { "required": ["facts"], "optional": ["text", "emptyText"] },
     "fail_mission":      { "required": ["reason"], "optional": [] },

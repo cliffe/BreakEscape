@@ -104,7 +104,9 @@ const LEGACY_BEAT = Object.freeze({
  * E1b: `resumeGraceMs` (clamped to RESUME_GRACE_MIN_MS..MAX) replaces the 4 s grace for this beat, and
  * `resumeAfterGlobal` holds the return until that global is true (for example once the outcome note is read).
  * Both are null when absent, which keeps the old behaviour.
- * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone, role, resumeGraceMs|null, resumeAfterGlobal|null, outcomeGlobal|null, holdDebrief }.
+ * A1: `slipGlobal` (a declared global, on the beat after defend only; slip means it is not true once readyGlobal is) and `slipOnly`
+ * (needs slipGlobal: a clean run gets no card) are null/false when absent or malformed.
+ * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone, role, resumeGraceMs|null, resumeAfterGlobal|null, outcomeGlobal|null, holdDebrief, slipGlobal|null, slipOnly }.
  */
 export function stepAwayBeats(episode) {
     if (isCheck(episode) || variantOf(episode) === 'brief') return [];
@@ -130,6 +132,9 @@ export function stepAwayBeats(episode) {
         const doneGlobal = isStr(b.doneGlobal) ? b.doneGlobal : null;
         if (b.resumeOnDone === true && !doneGlobal) continue;
         ids.add(b.id); afters.add(b.after); keys.add(pickedKey);
+        // A1: slip-gated beats. Only the beat after defend may carry them; malformed values are ignored
+        // (null / false), so every shell without them behaves as before.
+        const slipGlobal = isDefend && isStr(b.slipGlobal) && /^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(b.slipGlobal) ? b.slipGlobal : null;
         out.push({
             id: b.id, after: b.after, event,
             readyGlobal: isStr(b.readyGlobal) ? b.readyGlobal : null,
@@ -142,7 +147,9 @@ export function stepAwayBeats(episode) {
                 ? Math.min(RESUME_GRACE_MAX_MS, Math.max(RESUME_GRACE_MIN_MS, Math.round(b.resumeGraceMs))) : null,
             resumeAfterGlobal: isStr(b.resumeAfterGlobal) ? b.resumeAfterGlobal : null,
             outcomeGlobal: isStr(b.outcomeGlobal) ? b.outcomeGlobal : null,
-            holdDebrief: b.holdDebrief === true
+            holdDebrief: b.holdDebrief === true,
+            slipGlobal,
+            slipOnly: slipGlobal !== null && b.slipOnly === true
         });
     }
     return out.sort((a, c) => stages.indexOf(a.after) - stages.indexOf(c.after));

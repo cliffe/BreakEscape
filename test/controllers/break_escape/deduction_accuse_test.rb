@@ -398,11 +398,14 @@ module BreakEscape
 
       revealed = game_for(extra: { 'deduction' => { 'v' => 1, 'earned' => [], 'quests' => [VALE] },
                                    'globalVariables' => { "pq_#{VALE}_revealed" => true } })
+      assert_equal 'no_trigger', call(revealed, :go_below)['reason'], 'all revealed counts only once the player reports in'
+      assert_equal true, call(revealed, :report_in)['ok']
       assert_equal 'all_revealed', call(revealed, :go_below)['trigger']
 
       beaten = game_for
       accuse_and_ko(beaten, VALE)
       call(beaten, :settle, suspect: VALE)
+      call(beaten, :report_in)
       assert_equal 'all_revealed', call(beaten, :go_below)['trigger']
     end
 

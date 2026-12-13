@@ -84,6 +84,7 @@ module ValidateSocial
       issues.concat(practice_checks(ctx, ep))
       issues.concat(guess_checks(ctx, ep))
       issues.concat(string_checks(ctx, ep))
+      issues.concat(text_budget_checks(ctx, ep))
       issues.concat(end_after_checks(ctx, ep)) if ep.key?('endAfter')
       issues.concat(flip_aftermath_checks(ep)) if ep.key?('flipAftermath')
       issues.concat(flip_haul_checks(ctx, ep)) if ep.key?('flipHaul')
@@ -667,6 +668,82 @@ module ValidateSocial
       issues
     end
 
+    # ---- B1: text budgets (WARN only) -------------------------------------------
+    # Word budgets for the feedback and debrief copy of the combined shells and their twins, from
+    # the CA-wide plan (Part 2). They sit just above the measured spread, so they flag outliers.
+    # Never an error. PINNED shells (ca_pre_*, ca_post_*, ca_annual_*, room_aw_*) are not checked.
+    # tools/ca_text_budget.mjs measures the rendered panels and prints a ranking per shell.
+    TEXT_BUDGETS = {
+      'ifTrusted' => 40, 'reportReply' => 45, 'redFlag' => 25, 'kindLine' => 35, 'verifyLine' => 45,
+      'deleteLine' => 35, 'headerNote' => 40, 'noBlameLine' => 50, 'mondayCard' => 90,
+      'flipDefenderLine' => 60, 'teamLine' => 35, 'habitLine' => 35, 'endCardHabit' => 20,
+      'endCardResearch' => 22, 'endCardNext' => 20
+    }.freeze
+    # Keys whose value is an object of strings: each value is counted on its own.
+    TEXT_BUDGET_MAPS = { 'whyFine' => 50, 'flipDefenderLineByChoice' => 60 }.freeze
+    # The key message's ifTrusted (the message mapped to kit_key_caught) takes this lower budget once
+    # the shell has a slip beat, because the slip scene then carries the cost.
+    KEY_IF_TRUSTED_BUDGET = 30
+    PINNED_SHELL_RE = /\A(ca_pre_|ca_post_|ca_annual_|room_aw_)/
+
+    def self.pinned_shell?(ctx, ep)
+      names = [ep['id'].to_s]
+      names << File.basename(ctx.scenario_dir.to_s) if ctx.respond_to?(:scenario_dir) && ctx.scenario_dir
+      names.any? { |n| n.match?(PINNED_SHELL_RE) }
+    end
+
+    # Words as ca_budget_measure.py counts them: ERB tags and {placeholders} count as one word.
+    def self.budget_words(text)
+      text.gsub(/<%.*?%>/m, 'X').gsub(/\{[a-z_]+\}/, 'X').split.length
+    end
+
+    def self.key_message_ids(ctx)
+      Mail.hash_list(ctx.social['triageSets']).flat_map do |set|
+        map = set.dig('outcome', 'messageGlobals')
+        map.is_a?(Hash) ? map.select { |_, g| g == 'kit_key_caught' }.keys : []
+      end
+    end
+
+    def self.slip_beat?(ep)
+      Array(ep['stepAways']).any? { |b| b.is_a?(Hash) && b['slipGlobal'].is_a?(String) }
+    end
+
+    def self.text_budget_checks(ctx, ep)
+      return [] if pinned_shell?(ctx, ep)
+
+      key_ids = slip_beat?(ep) ? key_message_ids(ctx) : []
+      issues = []
+      budget_walk(ctx.social, 'social', nil, key_ids, issues)
+      issues
+    end
+
+    def self.budget_walk(node, path, msg_id, key_ids, issues)
+      case node
+      when Hash
+        msg_id = node['id'] if node['id'].is_a?(String) && node['id'].match?(/\Ae\d+_/)
+        node.each do |k, v|
+          here = "#{path}.#{k}"
+          if v.is_a?(String) && TEXT_BUDGETS.key?(k)
+            budget = k == 'ifTrusted' && key_ids.include?(msg_id) ? KEY_IF_TRUSTED_BUDGET : TEXT_BUDGETS[k]
+            budget_one(k, here, v, budget, issues)
+          elsif v.is_a?(Hash) && TEXT_BUDGET_MAPS.key?(k)
+            v.each { |kk, vv| budget_one(k, "#{here}.#{kk}", vv, TEXT_BUDGET_MAPS[k], issues) if vv.is_a?(String) }
+          else
+            budget_walk(v, here, msg_id, key_ids, issues)
+          end
+        end
+      when Array
+        node.each_with_index { |v, i| budget_walk(v, "#{path}[#{i}]", msg_id, key_ids, issues) }
+      end
+    end
+
+    def self.budget_one(key, path, text, budget, issues)
+      return if text.start_with?('slot:')
+
+      n = budget_words(text)
+      issues << warn_("text budget: #{key} at #{path} is #{n} words; budget #{budget}") if n > budget
+    end
+
     def self.string_checks(ctx, ep)
       strings = ep['strings']
       return [] unless strings.is_a?(Hash)
@@ -761,7 +838,7 @@ module ValidateSocial
       issues
     end
 
-    WORLD_BEAT_SUFFIXES = %w[Heading Waiting ReadyWait Go Skip Back Tag Time Step SkipConfirm SkipConfirmHeading].freeze
+    WORLD_BEAT_SUFFIXES = %w[Heading Waiting ReadyWait Go Skip Back Tag Time Step SkipConfirm SkipConfirmHeading Slip SlipHeading SlipGo Saving].freeze
 
     # E3: a strings key that starts worldBeat<Capital> is a beat's copy: <prefix> or <prefix> plus one
     # of WORLD_BEAT_SUFFIXES, where <prefix> is "worldBeat" or a beat's own `strings` prefix.
@@ -1994,6 +2071,7 @@ module ValidateSocial
         end
         pre = b['strings'] || (defend ? 'stepAway' : 'worldBeat')
         strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
+        issues.concat(slip_beat_checks(at, b, pre, strings, defend))
         # the post-defend beat has built-in copy (STEP_AWAY_COPY), so only the other beats warn
         issues << warn_("#{at}: strings.#{pre} has no text; the engine falls back to its generic step-away copy") unless defend || (strings[pre].is_a?(String) && !strings[pre].strip.empty?)
         issues.concat(attack_beat_checks(at, b, pre, strings, defend))
@@ -2002,6 +2080,53 @@ module ValidateSocial
           issues << warn_("#{at}.outcomeGlobal is set but strings.#{pre}WaitingOutcome is missing; the engine ignores the outcome and watches only doneGlobal, so the option does nothing")
         end
         issues << warn_("#{at}: the episode is facilitated and this beat has facilitated: false; its done global is never written in a facilitated run") if ep['facilitated'] == true && b['facilitated'] == false
+      end
+      issues
+    end
+
+    # A1: a slip-gated beat (slipGlobal, slipOnly). Only the beat after defend may carry them; the card decides
+    # from the saved result, so the beat needs readyGlobal, a doneGlobal and resumeOnDone (the held debrief's way out).
+    def self.slip_beat_checks(at, beat, prefix, strings, defend)
+      issues = []
+      slip = beat['slipGlobal']
+      if beat.key?('slipOnly') && ![true, false].include?(beat['slipOnly'])
+        issues << err("#{at}.slipOnly must be true or false")
+      end
+      if beat['slipOnly'] == true && Mail.blank?(slip)
+        issues << err("#{at}.slipOnly is true with no slipGlobal; there is nothing to tell a slip from a clean run")
+      end
+      return issues unless beat.key?('slipGlobal')
+
+      if !slip.is_a?(String) || slip.strip.empty?
+        issues << err("#{at}.slipGlobal must be the name of a declared global")
+        return issues
+      end
+      issues << err("#{at}.slipGlobal is on a beat that is not after defend; only the post-defend beat takes it, so the engine ignores it") unless defend
+      issues << err("#{at}.slipGlobal needs a readyGlobal (the save landing), so the card never decides before the result is saved") if Mail.blank?(beat['readyGlobal'])
+      issues << err("#{at}.slipGlobal needs a doneGlobal (the scene ending)") if Mail.blank?(beat['doneGlobal'])
+      issues << err("#{at}.slipGlobal needs resumeOnDone: true, so the kiosk brings the learner back when the scene ends") unless beat['resumeOnDone'] == true
+      line = strings["#{prefix}Slip"]
+      issues << warn_("#{at}: strings.#{prefix}Slip is missing; the slip card falls back to the normal card line") unless line.is_a?(String) && !line.strip.empty?
+      issues
+    end
+
+    # A1: the declared-global and timer checks for a slip-gated beat (needs the scenario).
+    def self.slip_beat_global_checks(ctx, list)
+      issues = []
+      timers = ctx.json['timers'].is_a?(Array) ? ctx.json['timers'].select { |t| t.is_a?(Hash) } : []
+      list.each_with_index do |b, i|
+        next unless b.is_a?(Hash) && b['slipGlobal'].is_a?(String) && !b['slipGlobal'].strip.empty?
+
+        issues << err("stepAways[#{i}].slipGlobal '#{b['slipGlobal']}' is not declared in globalVariables; an undeclared name is never true, so every run would read as a slip") unless ctx.all_globals.key?(b['slipGlobal'])
+        done = b['doneGlobal']
+        next unless done.is_a?(String) && !done.strip.empty?
+
+        setters = timers.select { |t| t['setGlobal'].is_a?(Hash) && t['setGlobal'].key?(done) }
+        if setters.empty?
+          issues << err("stepAways[#{i}]: no timer sets doneGlobal '#{done}'; a slip beat needs a backstop timer so the held debrief always opens")
+        elsif setters.all? { |t| t['delayMs'].is_a?(Numeric) && t['delayMs'] < 30_000 }
+          issues << warn_("stepAways[#{i}]: every timer that sets doneGlobal '#{done}' fires in under 30 s; the scene cannot play out before the done global lands")
+        end
       end
       issues
     end
@@ -2046,7 +2171,7 @@ module ValidateSocial
       list = ep['stepAways']
       return [] unless list.is_a?(Array)
 
-      issues = []
+      issues = slip_beat_global_checks(ctx, list)
       list.each_with_index do |b, i|
         next unless b.is_a?(Hash)
 

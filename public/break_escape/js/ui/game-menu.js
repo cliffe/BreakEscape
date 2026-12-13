@@ -330,6 +330,7 @@ export class GameMenu {
     open() {
         if (this.isOpen) return;
         this.isOpen = true;
+        window.gameMenuOpen = true; // the rite screen waits for the menu (it owns the pause while it is up)
         this.overlay.classList.add('visible');
         this.button.classList.add('panel-open');
         clearHudLabel();
@@ -347,13 +348,15 @@ export class GameMenu {
     close() {
         if (!this.isOpen) return;
         this.isOpen = false;
+        window.gameMenuOpen = false;
         if (this.page === 'leave') this.page = 'audio'; // never reopen on the confirmation
         this.overlay.classList.remove('visible');
         this.button.classList.remove('panel-open');
         this._returnMusicPanel();
 
-        window.resumeKeyboardInput?.();
-        if (this._pausedScene?.scene?.isPaused()) this._pausedScene.scene.resume();
+        // The rite screen owns the pause when it is up: closing the menu must not resume the game under it
+        if (window.riteScreenOpen !== true) window.resumeKeyboardInput?.();
+        if (window.riteScreenOpen !== true && this._pausedScene?.scene?.isPaused()) this._pausedScene.scene.resume();
         this._pausedScene = null;
     }
 

@@ -21,6 +21,7 @@ export const RITE_STRINGS = Object.freeze({
     below: 'Below: Dagon <tier>.',
     atRite: '<name> is at the rite.',
     unmasked: 'Anyone you have not unmasked may be there too.',
+    allUnmasked: 'That is everyone. The way below is open.',
     go: 'GO BELOW',
     restart: 'RESTART THE EVENING',
     restartAsk: 'Start again with new suspects?',
@@ -72,7 +73,7 @@ export function riteView({ trigger, data, tiers, atRite = [], wronged = 0, helpe
         unavailable: unavailable === true,
         driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `+${d.drift} ${R.drift}` : '',
         atRite: (Array.isArray(atRite) ? atRite : []).filter((n) => typeof n === 'string' && n).map((n) => fill(R.atRite, { name: n })),
-        sentence: R.unmasked
+        sentence: trigger === 'all_revealed' ? R.allUnmasked : R.unmasked
     };
 }
 
@@ -85,14 +86,16 @@ export function riteView({ trigger, data, tiers, atRite = [], wronged = 0, helpe
 export function pauseGameUnderRite(win = typeof window !== 'undefined' ? window : null) {
     const scene = win?.playerHUD?.scene;
     const ours = !!(scene?.scene && typeof scene.scene.isPaused === 'function' && !scene.scene.isPaused());
+    // An open game menu owns the keyboard pause and the scene pause: the rite pauses and resumes only what it paused itself
+    const keysOurs = win?.gameMenuOpen !== true;
     const from = Date.now();
-    try { win?.pauseKeyboardInput?.(); } catch (e) { /* the pause is best effort */ }
+    try { if (keysOurs) win?.pauseKeyboardInput?.(); } catch (e) { /* the pause is best effort */ }
     if (ours) { try { scene.scene.pause(); } catch (e) { /* best effort */ } }
     let done = false;
     return () => {
         if (done) return;
         done = true;
-        try { win?.resumeKeyboardInput?.(); } catch (e) { /* best effort */ }
+        try { if (keysOurs) win?.resumeKeyboardInput?.(); } catch (e) { /* best effort */ }
         if (ours) {
             try { if (scene.scene.isPaused()) scene.scene.resume(); } catch (e) { /* best effort */ }
             try { win?.scenarioTimerDispatcher?.shiftTimers?.(Date.now() - from); } catch (e) { /* best effort */ }
@@ -102,10 +105,14 @@ export function pauseGameUnderRite(win = typeof window !== 'undefined' ? window 
 
 /**
  * Open the screen. opts: { doc, view (riteView), onGoBelow() -> { ok }, onRestart(), confirm (gameConfirm), onClose }.
- * Returns { el, close, isOpen }.
+ * Returns { el, close, isOpen, hasX, dropX }.
  */
-export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, confirm, onClose, win } = {}) {
+// A press this soon after the screen opens is a click or key meant for whatever was under it: Go below cannot be undone
+export const RITE_ARM_MS = 600;
+
+export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, confirm, onClose, win, armMs = RITE_ARM_MS } = {}) {
     const R = RITE_STRINGS;
+    const flagWin = win || (typeof window !== 'undefined' ? window : null);
     const el = (tag, cls, text) => {
         const n = doc.createElement(tag);
         if (cls) n.className = cls;
@@ -118,6 +125,14 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     overlay.setAttribute('aria-label', R.title);
     overlay.dataset.trigger = String(view.trigger || '');
     const card = el('div', 'rite-card');
+    card.tabIndex = -1;
+    const openedAt = Date.now();
+    // An early press is ignored and hands the focus back to the card, so a later Enter cannot finish it
+    const tooSoon = () => {
+        if (Date.now() - openedAt >= armMs) return false;
+        try { card.focus(); } catch (e) { /* not focusable in a test DOM */ }
+        return true;
+    };
     overlay.appendChild(card);
 
     let open = true;
@@ -126,14 +141,17 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     const close = () => {
         if (!open) return;
         open = false;
+        if (flagWin) flagWin.riteScreenOpen = false; // read by the reveal chats' wait and the game menu
         unregister();
         resumeGame();
         overlay.remove();
         if (typeof onClose === 'function') { try { onClose(); } catch (e) { /* never block the close */ } }
     };
 
+    let xButton = null;
     if (view.hasX) {
         const x = el('button', 'rite-close', '×');
+        xButton = x;
         x.type = 'button';
         x.setAttribute('aria-label', R.close);
         x.addEventListener('click', close);
@@ -200,7 +218,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     let busy = false;
     const setBusy = (b) => { busy = b; go.disabled = b; restart.disabled = b; };
     go.addEventListener('click', async () => {
-        if (busy || !open) return;
+        if (busy || !open || tooSoon()) return;
         setBusy(true);
         note.textContent = R.going;
         let res = null;
@@ -210,7 +228,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         setBusy(false);
     });
     restart.addEventListener('click', async () => {
-        if (busy || !open) return;
+        if (busy || !open || tooSoon()) return;
         setBusy(true);
         note.textContent = '';
         let yes = false;
@@ -222,9 +240,19 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     });
 
     doc.body.appendChild(overlay);
+    if (flagWin) flagWin.riteScreenOpen = true;
     resumeGame = pauseGameUnderRite(win);
     // Esc closes only where an X does; otherwise it is swallowed so it never reaches the game underneath.
     unregister = registerModal(() => { if (view.hasX) close(); });
-    try { go.focus(); } catch (e) { /* not focusable in a test DOM */ }
-    return { el: overlay, close, isOpen: () => open };
+    // Focus the card, not GO BELOW: an Enter or Space meant for the dialogue must not commit the descent
+    try { card.focus(); } catch (e) { /* not focusable in a test DOM */ }
+    // A no-X trigger (the tide) arriving while this screen is up takes the X and the Esc close away; the screen stays open
+    const dropX = () => {
+        if (!open || !view.hasX) return false;
+        view.hasX = false;
+        if (xButton) { try { xButton.remove(); } catch (e) { /* best effort */ } xButton = null; }
+        overlay.dataset.trigger = 'tide';
+        return true;
+    };
+    return { el: overlay, close, isOpen: () => open, hasX: () => open && view.hasX === true, dropX };
 }

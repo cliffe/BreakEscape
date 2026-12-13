@@ -49,6 +49,7 @@ BreakEscape::Engine.routes.draw do
       post 'deduction/accuse', to: 'games#deduction_accuse', as: 'deduction_accuse'    # Accuse a member to their face (PQ S5)
       post 'deduction/settle', to: 'games#deduction_settle', as: 'deduction_settle'    # Settle a fight's outcome (PQ S5)
       post 'deduction/go_below', to: 'games#deduction_go_below', as: 'deduction_go_below' # Go below: the finale stamp (PQ S5)
+      post 'deduction/report_in', to: 'games#deduction_report_in', as: 'deduction_report_in' # Report in: the player's opt-in (PQ S7a)
       post 'deduction/rite', to: 'games#deduction_rite', as: 'deduction_rite' # The rite screen's tide causes (PQ S6c, read-only)
       post 'deduction/quest_steps', to: 'games#deduction_quest_steps', as: 'deduction_quest_steps' # Step ticks for the casebook's Quests page (PQ S6b, read-only)
       post 'deduction/finish', to: 'games#deduction_finish', as: 'deduction_finish'    # The debrief's Finish (P10-S3, §5.14)

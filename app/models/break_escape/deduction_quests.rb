@@ -87,7 +87,8 @@ module BreakEscape
       return {} unless deduction_quests_case?
 
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
-      deduction_quests_handed.each_with_object({}) do |s, out|
+      # PQ S7a: a member left standing at the stamp is at the rite, never upstairs
+      deduction_quests_handed.each_with_object(deduction_finale_departed_npcs) do |s, out|
         next unless globals["pq_#{s}_revealed"] == true && globals["pq_#{s}_seen"] == true
 
         Array(deduction_quests.dig(s, 'onReveal')).each do |a|
