@@ -203,31 +203,118 @@ test('idleMaxWaitMs: a backstop fires once due that long even if chats keep rest
     assert.deepEqual(d.fired, [], 'the cap does not fire under an open chat');
     openScene = null;
     T(d, 30100);
+    assert.deepEqual(d.fired, [], 'not on the close: the quiet spell starts there');
+    T(d, 49999);
+    assert.deepEqual(d.fired, [], 'the 30 s quiet spell would end at 60.1 s');
+    T(d, 50000);
+    assert.deepEqual(d.fired, ['a'], 'the bound (delay + two caps) comes first here');
+});
+
+test('idleMaxWaitMs: a close right after the cap ran out waits the grace (min(idleForMs, 30 s)), then fires', () => {
+    idle();
+    const d = make([timer({ delayMs: 10000, idleForMs: 45000, idleMaxWaitMs: 45000 })]);
+    T(d, 0);
+    openScene = 'person-chat'; T(d, 20000);
+    T(d, 63000);                       // cap ran out at 55 s, the chat is still open
+    assert.deepEqual(d.fired, []);
+    openScene = null; T(d, 63016);     // the close
+    T(d, 63017);
+    T(d, 80000);
+    assert.deepEqual(d.fired, [], 'not within the grace of the close (the old code fired at 63016)');
+    T(d, 93015);
+    assert.deepEqual(d.fired, []);
+    T(d, 93016);
+    assert.deepEqual(d.fired, ['a'], 'grace is 30 s, not the 45 s idleForMs');
+});
+
+test('idleMaxWaitMs: the grace is idleForMs when that is shorter than 30 s', () => {
+    idle();
+    const d = make([timer({ delayMs: 10000, idleForMs: 8000, idleMaxWaitMs: 20000 })]);
+    T(d, 0);
+    openScene = 'person-chat'; T(d, 5000);
+    T(d, 35000);                       // cap ran out at 30 s
+    openScene = null; T(d, 35000);
+    T(d, 42999);
+    assert.deepEqual(d.fired, []);
+    T(d, 43000);
     assert.deepEqual(d.fired, ['a']);
 });
 
-test('idleMaxWaitMs does not shorten the wait: it fires no sooner than the delay plus the cap, or the idle run, whichever comes first', () => {
+test('idleMaxWaitMs: becoming busy again during the grace restarts it from the second close', () => {
+    idle();
+    const d = make([timer({ delayMs: 10000, idleForMs: 45000, idleMaxWaitMs: 45000 })]);
+    T(d, 0);
+    openScene = 'notes'; T(d, 20000);
+    T(d, 56000);
+    openScene = null; T(d, 56000);     // close, cap (55 s) already out
+    openScene = 'phone-chat'; T(d, 60000);
+    openScene = null; T(d, 62000);     // second close, inside the first grace
+    T(d, 86000);
+    assert.deepEqual(d.fired, [], 'the first grace would have ended at 86 s');
+    T(d, 91999);
+    assert.deepEqual(d.fired, []);
+    T(d, 92000);
+    assert.deepEqual(d.fired, ['a']);
+});
+
+test('idleMaxWaitMs: the grace applies to a modal close too', () => {
+    idle();
+    const d = make([timer({ delayMs: 10000, idleForMs: 45000, idleMaxWaitMs: 45000 })]);
+    T(d, 0);
+    window.openModalCount = () => 1; T(d, 70000);
+    window.openModalCount = () => 0; T(d, 70000);
+    T(d, 99999);
+    assert.deepEqual(d.fired, []);
+    T(d, 100000);
+    assert.deepEqual(d.fired, ['a']);
+    delete window.openModalCount;
+});
+
+test('idleMaxWaitMs: the bound. Two caps after due, the grace is dropped and it fires on the first not-busy frame', () => {
+    idle();
+    const d = make([timer({ delayMs: 10000, idleForMs: 45000, idleMaxWaitMs: 45000 })]);
+    T(d, 0);
+    openScene = 'person-chat'; T(d, 20000);
+    T(d, 99999);
+    openScene = null; T(d, 99999);     // close, 1 ms short of delay + 2 caps = 100 s
+    T(d, 100000);
+    assert.deepEqual(d.fired, ['a'], 'a stuck player is never held off for good');
+});
+
+test('idleMaxWaitMs: a player who closes just before the bound still waits the grace', () => {
+    idle();
+    const d = make([timer({ delayMs: 10000, idleForMs: 45000, idleMaxWaitMs: 45000 })]);
+    T(d, 0);
+    openScene = 'person-chat'; T(d, 20000);
+    openScene = null; T(d, 60000);     // close after the cap (55 s), before the bound (100 s)
+    T(d, 89999);
+    assert.deepEqual(d.fired, []);
+    T(d, 90000);
+    assert.deepEqual(d.fired, ['a']);
+});
+
+test('idleMaxWaitMs with a small cap: the bound (delay + two caps) ends the wait before the quiet spell would', () => {
     idle();
     const d = make([timer({ delayMs: 10000, idleForMs: 30000, idleMaxWaitMs: 5000 })]);
     T(d, 0);
-    T(d, 14999);
-    assert.deepEqual(d.fired, []);
-    T(d, 15000);
+    T(d, 19999);
+    assert.deepEqual(d.fired, [], 'past the cap at 15 s but not the bound or the quiet spell');
+    T(d, 20000);
     assert.deepEqual(d.fired, ['a']);
 });
 
 // A stuck player who keeps opening a chat, the brief or the notes screen must still reach done (BE0, M2): no later than
-// the old backstop time plus one tail, on the real shipped timers.
+// the old backstop time plus one more tail (the bound), on the real shipped timers.
 import { existsSync } from 'node:fs';
 const shellTimers = (n) => JSON.parse(readFileSync(join(js, `../../../scenarios/${n}/scenario.json.erb`), 'utf8').replace(/<%[\s\S]*?%>/g, '0')).timers;
 for (const [shell, kit] of [['ca05_signin_pages', 'ca05'], ['ca06_texts_and_qr', 'ca06'], ['ca02_cv_lures', 'ca02'], ['ca14_social_media', 'ca14']]) {
     for (const suffix of ['t_done', 't_done_late']) {
         const t = shellTimers(shell).find((x) => x.id === `kit_${kit}_${suffix}`);
         if (!t) continue;
-        test(`${shell} ${suffix}: a player who keeps opening the notes or a chat still reaches done by delay + one tail`, () => {
+        test(`${shell} ${suffix}: a player who keeps opening the notes or a chat still reaches done by delay + two tails`, () => {
             idle();
             const d = make([{ ...t, startOnGlobal: undefined }]);
-            const limit = t.delayMs + t.idleMaxWaitMs;
+            const limit = t.delayMs + 2 * t.idleMaxWaitMs;   // the bound: two caps after due
             T(d, 0);
             // a chat or the brief is open for 4 s out of every 10 s, for the whole run
             let at = 0;

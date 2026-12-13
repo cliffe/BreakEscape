@@ -271,11 +271,19 @@ class ScenarioTimerDispatcher {
         if ((timer.waitUntilIdle || idleFor) && this._playerBusy()) continue;
         // `idleForMs`: once due it also waits until the player has been idle that long since the last
         // time they were busy (a chat closed). The delay runs on regardless; the wait is only ever added to it.
-        // `idleMaxWaitMs` (optional): the wait is capped, so the timer fires anyway once it has been due that long, as
-        // long as no chat is open at that moment (the busy check above still holds it). A backstop still arrives.
+        // `idleMaxWaitMs` (optional): the wait is capped. Once the timer has been due that long it fires after a shorter
+        // quiet spell, min(idleForMs, 30 s), counted from the last time the player was busy. Never on the frame a chat,
+        // phone, notes screen, VM or modal closes: a lapse right after a close would be unfair (the player was busy
+        // through the cap and never had a chance). The spell restarts if they become busy again. So a player who keeps
+        // reopening a screen is not held off for good, the spell is dropped once the timer has been due two caps; it
+        // then fires on the first frame the player is not busy. A backstop still arrives.
         const cap = Number(timer.idleMaxWaitMs) > 0 ? Number(timer.idleMaxWaitMs) : 0;
         const capped = cap > 0 && elapsedMs >= timer.delayMs + cap;
-        if (idleFor && !capped && (this._idleSince === null || currentTimeMs - this._idleSince < idleFor)) continue;
+        if (idleFor) {
+          const hardBound = cap > 0 && elapsedMs >= timer.delayMs + 2 * cap;
+          const need = capped ? Math.min(idleFor, ScenarioTimerDispatcher.CAP_GRACE_MS) : idleFor;
+          if (!hardBound && (this._idleSince === null || currentTimeMs - this._idleSince < need)) continue;
+        }
         this._fireTimer(timer);
       }
     }
@@ -554,6 +562,9 @@ class ScenarioTimerDispatcher {
     console.log(`🗑️ ScenarioTimerDispatcher destroyed`);
   }
 }
+
+// Quiet spell a capped (`idleMaxWaitMs`) timer needs after the player was last busy, at most (see update()).
+ScenarioTimerDispatcher.CAP_GRACE_MS = 30000;
 
 // ES6 named export
 export { ScenarioTimerDispatcher };

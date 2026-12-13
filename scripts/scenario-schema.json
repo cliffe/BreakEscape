@@ -1329,12 +1329,12 @@
           "idleForMs": {
             "type": "integer",
             "minimum": 1,
-            "description": "Like waitUntilIdle, and when due the timer also waits until the player has been idle (not busy, as waitUntilIdle reads it) for this long without a break, so a lapse counts from the last time a chat closed. The delay is never shortened, only added to. A reload restarts the idle run."
+            "description": "Like waitUntilIdle (an open modal holds it too), and when due the timer also waits until the player has been idle (not busy, as waitUntilIdle reads it) for this long without a break, so a lapse counts from the last time a chat closed. The delay is never shortened, only added to. A reload restarts the idle run."
           },
           "idleMaxWaitMs": {
             "type": "integer",
             "minimum": 1,
-            "description": "Caps the idleForMs wait: once the timer has been due this long it fires anyway, still holding while a chat, phone chat, notes screen or VM context is open. Use it on a backstop that must arrive."
+            "description": "Caps the idleForMs wait: once the timer has been due this long it needs only a quiet spell of min(idleForMs, 30000) ms since the player was last busy (a chat, phone chat, notes screen, VM context or modal), restarting if they become busy again. After two caps it fires on the first not-busy frame. Use it on a backstop that must arrive."
           }
         },
         "type": "object",
