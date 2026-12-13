@@ -27,8 +27,8 @@
   ],
   "npc:kit_lorna_easton": [
    {"k": "chg_out_sets_ca14_there", "h": "e7668104"},
-   {"k": "chg_out", "h": "3be84166"},
-   {"k": "chg_ca14_there_knot_ca14_photo", "h": "ad8b0b67"},
+   {"k": "chg_out", "h": "d7210ce3"},
+   {"k": "chg_ca14_there_knot_ca14_photo", "h": "91a2a4ce"},
    {"k": "chg_ca14_there_sets_ca14_asked", "h": "8d23b622"},
    {"k": "conversation_closed_lorna_easton_sets_ca14_photo_choice", "h": "214e975e"},
    {"k": "chg_ca14_photo_choice_sets_ca14_moved", "h": "57ef2345"},
@@ -36,7 +36,7 @@
    {"k": "chg_ca14_moved_sets_ca14_done", "h": "b79ed84e"},
    {"k": "chg_ca14_done_sets_ca14_photo_choice", "h": "905284b6"},
    {"k": "conversation_closed_lorna_easton_sets_ca14_closed_unseen", "h": "211da73b"},
-   {"k": "chg_ca14_there_knot_ca14_photo~rearm", "h": "dbf4147e"},
+   {"k": "chg_ca14_there_knot_ca14_photo~rearm", "h": "2e842daf"},
    {"k": "chg_ca14_there_sets_ca14_asked~rearm", "h": "0f4225e3"},
    {"k": "chg_ca14_there_sets_ca14_asked~rearm_cue", "h": "66a5d32f"},
    {"k": "chg_ca14_there_sets_ca14_asked~reminder", "h": "a1e58165"}

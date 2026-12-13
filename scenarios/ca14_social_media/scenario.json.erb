@@ -154,7 +154,7 @@
       "id": "kit_ca14_t_tail",
       "startOnGlobal": "kit_ca14_asked",
       "delayMs": 45000,
-      "condition": "globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught === true",
+      "condition": "globalVars.kit_ca14_photo_choice === ''",
       "setGlobal": {
         "kit_ca14_photo_choice": "silent"
       }
@@ -193,15 +193,6 @@
       "condition": "!globalVars.kit_ca14_done",
       "setGlobal": {
         "kit_ca14_done": true
-      }
-    },
-    {
-      "id": "kit_ca14_t_tail_slip",
-      "startOnGlobal": "kit_ca14_asked",
-      "delayMs": 75000,
-      "condition": "globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught !== true",
-      "setGlobal": {
-        "kit_ca14_photo_choice": "silent"
       }
     }
   ],
@@ -1290,7 +1281,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_there",
-              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && !globalVars.kit_ca14_done && globalVars.kit_key_caught === true",
+              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca14_done",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "It's all of us at our desks. Fine to post?",
@@ -1604,6 +1595,10 @@
             },
             {
               "condition": "globalVars.kit_ca14_photo_choice === 'crop'",
+              "value": "pc1"
+            },
+            {
+              "condition": "globalVars.kit_ca14_out === true && globalVars.kit_key_caught !== true",
               "value": "pc1"
             },
             {

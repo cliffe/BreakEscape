@@ -825,6 +825,7 @@
     },
     "ca14_team_photo": {
       "heldAskAware": true,
+      "rearmBarkGuard": "globalVars.kit_key_caught === true",
       "_note": "ca14 colleague request (WAVE5_BUILD.md s5). Lorna has a team photo for the studio page with the Harbour job's project board in shot. Wrong or no answer: Delphine says the new Catherine Merrin account has liked the photo and asked to connect (row 8), and the PC shows the photo live (moved). Right answer (crop): done after 4 s. The learner has to look at the PC or the board first (seen gate, host mappings): the crop option and the unseen-close timer depend on it. Lorna is frozen on needs and never suspended; Delphine is suspended and walked to her post (7.0, 4.5). No mapping reads her arrival. The board has no position and claims the art canvas's spot. Do not delete Delphine's chg_ca14_seen mapping (index 4, condition value === 'never', so it never fires): it is a deliberate no-op that keeps the later mapping indexes stable, because the server keys eventMappings by index; the photo tick is appended last.",
       "globals": {
         "kit_ca14_there": false,
@@ -865,6 +866,10 @@
               "value": "Lorna's PC. The team photo, cropped to the four of them."
             },
             {
+              "condition": "globalVars.kit_ca14_out === true && globalVars.kit_key_caught !== true",
+              "value": "Lorna's PC. The fake Catherine Merrin account's message to Dani is open on screen, and Dani's reply is under it. Beside it, the team photo Lorna wants to post: Lorna, Delphine and two colleagues at their desks, the project board on the wall behind them."
+            },
+            {
               "condition": "globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === 'asked' && !globalVars.kit_ca14_done",
               "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board is on the wall behind them. Lorna is waiting to hear whether she can post it."
             },
@@ -885,6 +890,10 @@
             },
             {
               "condition": "globalVars.kit_ca14_photo_choice === 'crop'",
+              "value": "pc1"
+            },
+            {
+              "condition": "globalVars.kit_ca14_out === true && globalVars.kit_key_caught !== true",
               "value": "pc1"
             },
             {
@@ -1091,7 +1100,7 @@
             {
               "_kitKey": "chg_out",
               "eventPattern": "global_variable_changed:{out}",
-              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Got a lovely one of the team for the studio page."
@@ -1099,11 +1108,11 @@
             {
               "_kitKey": "chg_ca14_there_knot_ca14_photo",
               "eventPattern": "global_variable_changed:kit_ca14_there",
-              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true && globalVars.kit_ca14_photo_choice === ''",
+              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "It's all of us at our desks. Fine to post?",
-              "targetKnot": "ca14_photo"
+              "targetKnot": "ca14_visit"
             },
             {
               "_kitKey": "chg_ca14_there_sets_ca14_asked",
@@ -1179,6 +1188,7 @@
     },
     "ca18_reset_password": {
       "heldAskAware": true,
+      "rearmBarkGuard": "globalVars.kit_key_caught === true",
       "_note": "ca18 colleague request (WAVE6_BUILD.md s6, D259 wording). Lorna has reset her password after the morning's spray and typed her old one with the season moved on. The room teaches NCSC-style advice: do not just tweak the old password, make a new one (three random words). Wrong or no answer: Ama (host, row 8) says this morning's attackers have already guessed the new password and to turn down sign-in prompts nobody started, and the PC shows Fenlow's lock notice (moved). Right answer (words): done after 4 s. Lorna is frozen on needs and never suspended; Delphine is moved to (4.5, 4.5), suspended and walked there. No mapping reads her arrival.",
       "globals": {
         "kit_ca18_there": false,
@@ -1217,6 +1227,10 @@
               "value": "Lorna's PC. She's cleared the 'Choose a new password' page and is typing three random words, with nothing carried over from her old password."
             },
             {
+              "condition": "globalVars.kit_ca18_out === true && globalVars.kit_key_caught !== true",
+              "value": "Lorna's PC. Sign-in prompts keep stacking up on screen, each one asking her to Approve or Deny, none of them started by her."
+            },
+            {
               "condition": "globalVars.kit_ca18_out === true",
               "value": "Lorna's PC. The Merrin & Sallow 'Choose a new password' page, filled in and waiting for her to press Save."
             }
@@ -1233,6 +1247,10 @@
             },
             {
               "condition": "globalVars.kit_ca18_reset_choice === 'words'",
+              "value": "pc1"
+            },
+            {
+              "condition": "globalVars.kit_ca18_out === true && globalVars.kit_key_caught !== true",
               "value": "pc1"
             },
             {
@@ -1372,7 +1390,7 @@
             {
               "_kitKey": "chg_out",
               "eventPattern": "global_variable_changed:{out}",
-              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Fenlow have made me reset my password after this morning."
@@ -1380,11 +1398,11 @@
             {
               "_kitKey": "chg_ca18_there_knot_ca18_reset",
               "eventPattern": "global_variable_changed:kit_ca18_there",
-              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true && globalVars.kit_ca18_reset_choice === ''",
+              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Kept my old one, changed the season. One less thing to remember. That'll do, won't it?",
-              "targetKnot": "ca18_reset"
+              "targetKnot": "ca18_visit"
             },
             {
               "_kitKey": "chg_ca18_there_sets_ca18_asked",

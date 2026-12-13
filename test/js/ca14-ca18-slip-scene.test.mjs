@@ -1,6 +1,6 @@
 // A3d: slip scenes for ca14_social_media and ca18_credential_attacks_at_scale. Lorna's ambient ink carries a
 // consequence knot per shell (ca14_visit, ca18_visit); each shell's post-defend beat is explicit and slip-gated.
-// Covers the beat fields, the slip strings, the gating of Lorna's clean invitation barks, the slip tail timers,
+// Covers the beat fields, the slip strings, the gating of Lorna's clean invitation barks, the reload re-ask gating,
 // the mapping run for a slip and a clean player (mapping-sim), and that the knots fire only in their own shell
 // (the Lorna ink runs in ca04 too: its kit_ca14_out / kit_ca18_out never go true there).
 // Run with: node test/js/ca14-ca18-slip-scene.test.mjs
@@ -50,17 +50,25 @@ for (const [k, c] of Object.entries(SHELLS)) {
         assert.ok(!maps.some((m) => m.targetKnot === c.knot), 'no bark opens the practice knot directly');
     });
 
-    test(`${k}: a slip leaves 60 s or more before any done timer; the tail timer has a slip twin`, { skip }, () => {
+    test(`${k}: a slip leaves 60 s or more before any done timer; one tail timer serves both runs`, { skip }, () => {
         const t = scenario.timers;
         const doneTimers = t.filter((x) => x.setGlobal?.[done] === true);
         assert.ok(doneTimers.length >= 3);
         for (const x of doneTimers) assert.ok(x.delayMs >= 60000, x.id);
-        const clean = t.find((x) => x.id === `kit_${k}_t_tail`);
-        const slip = t.find((x) => x.id === `kit_${k}_t_tail_slip`);
-        assert.match(clean.condition, /kit_key_caught === true/);
-        assert.match(slip.condition, /kit_key_caught !== true/);
-        assert.equal(slip.startOnGlobal, clean.startOnGlobal);
-        assert.ok(slip.delayMs > clean.delayMs && slip.delayMs < doneTimers.find((x) => x.id === `kit_${k}_t_done`).delayMs);
+        const tails = t.filter((x) => /_t_tail/.test(x.id));
+        assert.deepEqual(tails.map((x) => x.id), [`kit_${k}_t_tail`], 'the kit tool owns the reply window; no slip twin');
+        assert.doesNotMatch(tails[0].condition, /kit_key_caught/);
+        assert.ok(tails[0].delayMs < doneTimers.find((x) => x.id === `kit_${k}_t_done`).delayMs);
+    });
+
+    test(`${k}: a reload in a slip run does not re-speak the clean bark (game_loaded re-ask is gated), the cue stays`, { skip }, () => {
+        const lorna = Object.values(scenario.rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'kit_lorna_easton');
+        const gl = lorna.eventMappings.filter((m) => m.eventPattern === 'game_loaded');
+        const barks = gl.filter((m) => m.bark);
+        const cues = gl.filter((m) => m.askCue);
+        assert.ok(barks.length >= 1 && cues.length >= 1);
+        for (const m of barks) assert.match(m.condition, /kit_key_caught === true/);
+        for (const m of cues) assert.doesNotMatch(m.condition, /kit_key_caught/);
     });
 
     test(`${k}: Lorna's PC text changes on a slip, after the later-state variants`, { skip }, () => {
