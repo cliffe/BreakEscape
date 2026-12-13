@@ -2010,8 +2010,13 @@ const outdoorJoinsInFlight = new Set();
 const outdoorRetryTimers = new Map();   // join key -> timeout id
 let outdoorBumpTimer = null;
 let outdoorLastToast = 0;
+const outdoorFailedRooms = new Set();   // outdoor rooms whose build threw (kept half-built, joins shut)
 const outdoorLastAttempt = new Map();   // join key -> ms of the last attempt start
 const OUTDOOR_BUMP_RANGE = 10;          // px from a join guard that counts as bumping it
+
+function neighbourStateOf(id) {
+    return outdoorRoomsLib.joinNeighbourState(rooms[id] || (outdoorFailedRooms.has(id) ? { buildFailed: true } : null));
+}
 
 function outdoorRectOf(id) {
     const pos = window.roomPositions?.[id], dim = window.roomDimensions?.[id];
@@ -2040,6 +2045,7 @@ window.outdoorRooms = {
 function resetOutdoorState() {
     outdoorListenerOn = null;
     outdoorJoinsInFlight.clear();
+    outdoorFailedRooms.clear();
     outdoorRetryTimers.forEach(t => clearTimeout(t));
     outdoorRetryTimers.clear();
     outdoorLastAttempt.clear();
@@ -2174,7 +2180,7 @@ function openOutdoorJoinsFor(roomId, { immediate = false } = {}) {
     const cfg = rooms[roomId]?.outdoor;
     if (!cfg) return;
     cfg.joins.forEach(join => {
-        if (rooms[join.to]?.buildComplete) return;
+        if (neighbourStateOf(join.to) !== 'pending') return;   // built, or failed (never retried)
         attemptOutdoorJoin(roomId, join, 0, immediate);
     });
 }
@@ -2192,10 +2198,11 @@ function attemptOutdoorJoin(roomId, join, attempt, immediate) {
         .then(ok => {
             outdoorJoinsInFlight.delete(key);
             releaseOutdoorJoinGuards();
-            if (ok && rooms[join.to]?.buildComplete) return;
+            if (neighbourStateOf(join.to) !== 'pending') return;   // built, or failed: the guard stays and nothing retries
             if (!rooms[roomId]?.outdoor) return;
-            const pos = window.roomPositions || {}, dim = window.roomDimensions?.[roomId] || {};
-            const away = outdoorRoomsLib.roomGridDistance(pos[window.currentPlayerRoom], pos[join.to], dim.widthPx || 320, dim.stackingHeightPx || dim.heightPx || 256);
+            const pos = window.roomPositions || {};
+            const dimOf = id => { const d = window.roomDimensions?.[id] || {}; return { w: d.widthPx || 320, h: d.stackingHeightPx || d.heightPx || 256 }; };
+            const away = outdoorRoomsLib.roomGridDistance(pos[window.currentPlayerRoom], pos[join.to], dimOf(window.currentPlayerRoom), dimOf(join.to));
             if (outdoorRoomsLib.shouldStopRetrying(attempt, away)) {
                 console.warn(`Outdoor join ${key}: giving up the timed retries (attempt ${attempt + 1}, ${away} rooms away); a bump retries again`);
                 return;
@@ -2204,7 +2211,7 @@ function attemptOutdoorJoin(roomId, join, attempt, immediate) {
             console.warn(`Outdoor join ${key} not open yet, retrying in ${wait} ms`);
             outdoorRetryTimers.set(key, setTimeout(() => {
                 outdoorRetryTimers.delete(key);
-                if (rooms[join.to]?.buildComplete) return;
+                if (neighbourStateOf(join.to) !== 'pending') return;
                 attemptOutdoorJoin(roomId, join, attempt + 1, false);
             }, wait));
         });
@@ -2223,11 +2230,11 @@ function checkOutdoorJoinBump() {
             const b = entry.box?.body;
             if (!b || !b.enable) continue;
             if (px1 < b.x || px0 > b.x + b.width || py1 < b.y || py0 > b.y + b.height) continue;
-            openOutdoorJoinsFor(roomId, { immediate: true });
+            openOutdoorJoinsFor(roomId, { immediate: true });   // a no-op for a failed neighbour
             const now = Date.now();
             if (now - outdoorLastToast > 4000 && typeof window.showNotification === 'function') {
                 outdoorLastToast = now;
-                window.showNotification('The way ahead is still loading. Give it a moment.', 'info', '', 2500, { kind: 'feedback' });
+                window.showNotification(outdoorRoomsLib.joinBumpMessage(neighbourStateOf(entry.join.to)), 'info', '', 2500, { kind: 'feedback' });
             }
             return;
         }
@@ -3379,10 +3386,16 @@ export function createRoom(roomId, roomData, position) {
     } catch (error) {
         console.error(`Error creating room ${roomId}:`, error);
         console.error('Error details:', error.stack);
-        // A half-built outdoor room must not stay in `rooms` (the next join attempt would find it and skip the rebuild)
-        if (roomData?.outdoor && rooms[roomId] && !rooms[roomId].buildComplete) {
-            try { Object.values(rooms[roomId].layers || {}).forEach(l => l?.destroy?.()); } catch (e) { /* best effort */ }
-            delete rooms[roomId];
+        // A half-built outdoor room stays in `rooms` (rooms are never unloaded, and teardown of its sprites, guards and
+        // NPCs would be new risky code). It is marked buildFailed: no join guard is released into it, nothing retries it,
+        // and a bump on the guard says the way is blocked.
+        const failedOutdoor = roomData?.outdoor || window.gameScenario?.rooms?.[roomId]?.outdoor;
+        if (failedOutdoor && !rooms[roomId]?.buildComplete) {
+            if (rooms[roomId]) rooms[roomId].buildFailed = true;
+            if (!outdoorFailedRooms.has(roomId)) {
+                outdoorFailedRooms.add(roomId);
+                console.error(`Outdoor room ${roomId} failed to build: its joins stay shut`);
+            }
         }
     }
 }

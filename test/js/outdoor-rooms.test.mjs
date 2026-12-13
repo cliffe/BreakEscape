@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
     openSidesOf, backdropOf, isOpenSideWallTile, removeOpenSideTiles, sharedSpan, openJoinPair,
-    openJoins, voidGuardRects, joinGuardRect, backdropRect, doorGapSpans, joinSideBetween, joinCrossRect, retryDelay, immediateRetryAllowed, roomGridDistance, shouldStopRetrying, MIN_IMMEDIATE_GAP_MS, MAX_RETRY_ATTEMPTS, cornerCapRects
+    openJoins, voidGuardRects, joinGuardRect, backdropRect, doorGapSpans, joinSideBetween, joinCrossRect, retryDelay, immediateRetryAllowed, roomGridDistance, shouldStopRetrying, MIN_IMMEDIATE_GAP_MS, MAX_RETRY_ATTEMPTS, cornerCapRects,
+    joinNeighbourState, joinBumpMessage, JOIN_LOADING_MESSAGE, JOIN_FAILED_MESSAGE
 } from '../../public/break_escape/js/systems/outdoor-rooms.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -262,9 +263,12 @@ test('immediateRetryAllowed ignores a bump retry within about 2 s of the last at
 });
 
 test('shouldStopRetrying: more than one room away, or after the attempt cap (R2 m2)', () => {
-    assert.equal(roomGridDistance({ x: 0, y: 0 }, { x: 320, y: 0 }, 320, 256), 1);
-    assert.equal(roomGridDistance({ x: 0, y: 0 }, { x: 640, y: -256 }, 320, 256), 2);
-    assert.equal(roomGridDistance(null, { x: 0, y: 0 }, 320, 256), 0);
+    const d = { w: 320, h: 256 };
+    assert.equal(roomGridDistance({ x: 0, y: 0 }, { x: 320, y: 0 }, d, d), 1);
+    assert.equal(roomGridDistance({ x: 0, y: 0 }, { x: 640, y: -256 }, d, d), 2);
+    assert.equal(roomGridDistance({ x: 0, y: 0 }, { x: 0, y: 0 }, d, d), 0);
+    assert.equal(roomGridDistance(null, { x: 0, y: 0 }, d, d), 0);
+    assert.equal(roomGridDistance({ x: 0, y: 0 }, { x: 320, y: 0 }, d, null), 0);
     assert.equal(shouldStopRetrying(0, 1), false);
     assert.equal(shouldStopRetrying(0, 2), true);
     assert.equal(shouldStopRetrying(MAX_RETRY_ATTEMPTS - 2, 0), false);
@@ -276,9 +280,79 @@ test('cornerCapRects: a closed wall next to an open side gets a cap at that corn
     // quay_w: open east and south; north and west are closed
     const caps = cornerCapRects(r, new Set(['east', 'south']));
     assert.deepEqual(caps.filter(c => c.side === 'north'), [{ x: 288, y: 56, w: 32, h: 8, side: 'north' }]);
-    assert.deepEqual(caps.filter(c => c.side === 'west'), [{ x: 28, y: 288, w: 8, h: 32, side: 'west' }]);
+    assert.deepEqual(caps.filter(c => c.side === 'west'), [{ x: 24, y: 288, w: 8, h: 32, side: 'west' }]);
     assert.equal(caps.some(c => c.side === 'east' || c.side === 'south'), false);
     assert.deepEqual(cornerCapRects(r, new Set()), []);
     // a fully closed room needs none
     assert.deepEqual(cornerCapRects(r, null), []);
+});
+
+test('roomGridDistance: each room is measured by its own size (a 640 wide room next to a 320 one is 1, not 2)', () => {
+    const wide = { w: 640, h: 256 }, small = { w: 320, h: 256 };
+    // wide room at x 0..640, small room at 640: touching. One shared step of 320 would read 2.
+    assert.equal(roomGridDistance({ x: 0, y: 0 }, { x: 640, y: 0 }, wide, small), 1);
+    assert.equal(roomGridDistance({ x: 640, y: 0 }, { x: 0, y: 0 }, small, wide), 1);
+    // one small room between them: 2
+    assert.equal(roomGridDistance({ x: 0, y: 0 }, { x: 960, y: 0 }, wide, small), 2);
+    // taller room: rows measured by height
+    assert.equal(roomGridDistance({ x: 0, y: 0 }, { x: 0, y: 512 }, { w: 320, h: 512 }, { w: 320, h: 256 }), 1);
+});
+
+test('joinNeighbourState: only a finished build is ready; a failed build is never ready and never retried', () => {
+    assert.equal(joinNeighbourState(undefined), 'pending');
+    assert.equal(joinNeighbourState(null), 'pending');
+    assert.equal(joinNeighbourState({}), 'pending');
+    assert.equal(joinNeighbourState({ buildComplete: true }), 'ready');
+    assert.equal(joinNeighbourState({ buildFailed: true }), 'failed');
+    assert.equal(joinNeighbourState({ buildComplete: false, buildFailed: true }), 'failed');
+    // a half-built room (entry in rooms, no flags) is still pending, so it does not release the guard
+    assert.equal(joinNeighbourState({ layers: {} }), 'pending');
+});
+
+test('joinBumpMessage: a failed neighbour says the way is blocked, otherwise it is still loading', () => {
+    assert.equal(joinBumpMessage('failed'), JOIN_FAILED_MESSAGE);
+    assert.equal(joinBumpMessage('pending'), JOIN_LOADING_MESSAGE);
+    assert.equal(joinBumpMessage(undefined), JOIN_LOADING_MESSAGE);
+    assert.notEqual(JOIN_FAILED_MESSAGE, JOIN_LOADING_MESSAGE);
+});
+
+test('cornerCapRects: vertical caps sit on the closed wall boxes (x+24..32 west, x+w-32..-24 east)', () => {
+    const r = { x: 100, y: 200, w: 320, h: 320 };
+    // north open, west and east closed
+    const caps = cornerCapRects(r, new Set(['north']));
+    assert.deepEqual(caps.filter(c => c.side === 'west'), [{ x: 124, y: 200, w: 8, h: 64, side: 'west' }]);
+    assert.deepEqual(caps.filter(c => c.side === 'east'), [{ x: 388, y: 200, w: 8, h: 64, side: 'east' }]);
+    // the closed west wall box of tile column 0 is centred at x+28, 8 wide: the cap spans the same x range
+    assert.equal(caps.find(c => c.side === 'west').x, 100 + 28 - 4);
+    assert.equal(caps.find(c => c.side === 'east').x + 8, 100 + 320 - 24);
+});
+
+test('cornerCapRects: open north gives 64 tall caps from the top, open south 32 tall at the bottom', () => {
+    const r = { x: 0, y: 0, w: 320, h: 320 };
+    const n = cornerCapRects(r, new Set(['north']));
+    assert.deepEqual(n.map(c => [c.side, c.y, c.h]).sort(), [['east', 0, 64], ['west', 0, 64]]);
+    const s = cornerCapRects(r, new Set(['south']));
+    assert.deepEqual(s.map(c => [c.side, c.y, c.h]).sort(), [['east', 288, 32], ['west', 288, 32]]);
+});
+
+test('cornerCapRects: open west and north together cap only the closed east and south walls', () => {
+    const r = { x: 0, y: 0, w: 320, h: 320 };
+    const caps = cornerCapRects(r, new Set(['west', 'north']));
+    // east (closed) next to open north: vertical cap; south (closed) next to open west: horizontal cap
+    assert.deepEqual(caps.filter(c => c.side === 'east'), [{ x: 288, y: 0, w: 8, h: 64, side: 'east' }]);
+    assert.deepEqual(caps.filter(c => c.side === 'south'), [{ x: 0, y: 312, w: 32, h: 8, side: 'south' }]);
+    assert.equal(caps.some(c => c.side === 'west' || c.side === 'north'), false);
+    // all four sides open: nothing is closed, no caps
+    assert.deepEqual(cornerCapRects(r, new Set(['north', 'south', 'east', 'west'])), []);
+});
+
+test('cornerCapRects: caps stay inside the corner column so a door further along the wall is clear', () => {
+    const r = { x: 0, y: 0, w: 320, h: 320 };
+    for (const open of [['north'], ['south'], ['east'], ['west'], ['east', 'south'], ['west', 'north']]) {
+        for (const c of cornerCapRects(r, new Set(open))) {
+            const horizontal = c.w > c.h;
+            if (horizontal) assert.ok(c.w <= 32 && (c.x === 0 || c.x + c.w === 320), `${open} ${c.side}: horizontal cap is a corner stub`);
+            else assert.ok(c.h <= 64 && (c.y === 0 || c.y + c.h === 320), `${open} ${c.side}: vertical cap is a corner stub`);
+        }
+    }
 });

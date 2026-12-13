@@ -276,8 +276,8 @@ export function cornerCapRects(rect, open) {
     const vertical = (closed, xx) => ['north', 'south'].forEach(o => {
         if (open.has(o) && !open.has(closed)) caps.push({ x: xx, y: o === 'north' ? y : y + h - 32, w: 8, h: o === 'north' ? 64 : 32, side: closed });  // short, so a door near the corner stays clear
     });
-    vertical('west', x + 28);
-    vertical('east', x + w - 28);
+    vertical('west', x + 24);          // the closed wall boxes are 8 px wide: x+24..32 (west), x+w-32..-24 (east)
+    vertical('east', x + w - 32);
     return caps;
 }
 
@@ -289,10 +289,21 @@ export function immediateRetryAllowed(lastStartMs, nowMs) {
     if (!Number.isFinite(lastStartMs)) return true;
     return nowMs - lastStartMs >= MIN_IMMEDIATE_GAP_MS;
 }
-/** Distance in whole rooms between two room origins (largest axis), given the room step in px. */
-export function roomGridDistance(posA, posB, stepX, stepY) {
-    if (!posA || !posB || !(stepX > 0) || !(stepY > 0)) return 0;
-    return Math.max(Math.round(Math.abs(posA.x - posB.x) / stepX), Math.round(Math.abs(posA.y - posB.y) / stepY));
+/**
+ * Distance in whole rooms between two rooms, largest axis: 0 when they share a position on that axis, 1 when
+ * they touch, +1 for each further room-width of gap. Each room is measured by its own size
+ * (dimA, dimB = { w, h } in px), so rooms of different sizes are not judged by one room's step.
+ */
+export function roomGridDistance(posA, posB, dimA, dimB) {
+    if (!posA || !posB || !dimA || !dimB) return 0;
+    const axis = (pa, pb, sa, sb) => {
+        if (!(sa > 0) || !(sb > 0)) return 0;
+        const d = Math.abs(pa - pb);
+        if (d < Math.min(sa, sb) / 2) return 0;
+        const sLow = pa <= pb ? sa : sb, sHigh = pa <= pb ? sb : sa;
+        return 1 + Math.round(Math.max(0, d - sLow) / sHigh);
+    };
+    return Math.max(axis(posA.x, posB.x, dimA.w, dimB.w), axis(posA.y, posB.y, dimA.h, dimB.h));
 }
 /** Timed retries stop once the player is more than one room from the neighbour, or after MAX_RETRY_ATTEMPTS. */
 export function shouldStopRetrying(attempt, roomsAway) {
@@ -304,4 +315,23 @@ export const RETRY_MS = [1000, 2000, 4000, 8000, 15000];
 export function retryDelay(attempt) {
     const i = Number.isFinite(attempt) ? Math.max(0, Math.floor(attempt)) : 0;
     return RETRY_MS[Math.min(i, RETRY_MS.length - 1)];
+}
+
+/**
+ * What a join guard may do about its neighbour room: 'ready' (built: release the guard), 'failed' (the build
+ * threw: keep the guard, never retry, tell the player) or 'pending' (not built yet: retry). A half-built room
+ * is kept in `rooms` and marked buildFailed (never torn down: rooms are not unloaded), so it must never
+ * release a guard or be rebuilt.
+ */
+export function joinNeighbourState(room) {
+    if (room && room.buildComplete) return 'ready';
+    if (room && room.buildFailed) return 'failed';
+    return 'pending';
+}
+
+export const JOIN_LOADING_MESSAGE = 'The way ahead is still loading. Give it a moment.';
+export const JOIN_FAILED_MESSAGE = 'The way ahead is blocked. Something went wrong loading it; try another route.';
+/** The toast for a player bumping a join guard whose neighbour is in `state`. */
+export function joinBumpMessage(state) {
+    return state === 'failed' ? JOIN_FAILED_MESSAGE : JOIN_LOADING_MESSAGE;
 }
