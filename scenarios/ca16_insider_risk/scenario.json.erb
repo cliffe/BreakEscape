@@ -203,7 +203,8 @@
       "condition": "globalVars.kit_ca16_signin_choice === ''",
       "setGlobal": {
         "kit_ca16_signin_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca16_t_done",
@@ -212,7 +213,9 @@
       "condition": "!globalVars.kit_ca16_done",
       "setGlobal": {
         "kit_ca16_done": true
-      }
+      },
+      "idleForMs": 45000,
+      "idleMaxWaitMs": 45000
     },
     {
       "id": "kit_ca16_t_done_out",
@@ -221,7 +224,8 @@
       "condition": "!globalVars.kit_ca16_done && globalVars.kit_ca16_asked !== true && globalVars.kit_ca16_there !== true",
       "setGlobal": {
         "kit_ca16_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "ca16_w1_t_cap",
@@ -331,6 +335,7 @@
       "id": "ca16_w2_t_craig",
       "startOnGlobal": "ca16_w2_on",
       "delayMs": 110000,
+      "idleForMs": 30000,
       "condition": "globalVars.ca16_craig_choice === ''",
       "cancelOnGlobal": "ca16_w2_done",
       "setGlobal": {
@@ -341,6 +346,8 @@
       "id": "ca16_w2_t_done",
       "startOnGlobal": "ca16_w2_on",
       "delayMs": 120000,
+      "idleForMs": 30000,
+      "idleMaxWaitMs": 30000,
       "condition": "!globalVars.ca16_w2_done",
       "setGlobal": {
         "ca16_w2_done": true
@@ -353,7 +360,9 @@
       "condition": "!globalVars.kit_ca16_done",
       "setGlobal": {
         "kit_ca16_done": true
-      }
+      },
+      "idleForMs": 45000,
+      "idleMaxWaitMs": 30000
     }
   ],
   "chatter": {

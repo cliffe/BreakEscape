@@ -1296,6 +1296,54 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertEqual(tail['condition'], "globalVars.kit_z_choice === ''")
         self.assertEqual(by_id['kit_z_t_done']['startOnGlobal'], 'kit_z_asked')
 
+    def test_choice_timers_wait_for_a_quiet_spell_after_a_chat_closes(self):
+        """A tail lapses only after its own delay of quiet; done waits one lapse delay, capped; done_out and away need no quiet."""
+        piece = self._z_piece()
+        piece['timers'].append({'id': 'kit_z_t_away', 'startOnGlobal': 'kit_z_out', 'delayMs': 5000,
+                                'setGlobal': {'kit_z_done': True}})
+        out = ok.step_away_defaults(piece)
+        by_id = {t['id']: t for t in out['timers']}
+        tail = by_id['kit_z_t_tail']
+        self.assertEqual(tail['idleForMs'], tail['delayMs'])
+        self.assertEqual(by_id['kit_z_t_done']['idleForMs'], tail['delayMs'])
+        self.assertEqual(by_id['kit_z_t_done']['idleMaxWaitMs'], tail['delayMs'])
+        # a backstop that cannot lapse a choice gets no quiet spell, only the hold under an open chat
+        self.assertIs(by_id['kit_z_t_done_out']['waitUntilIdle'], True)
+        self.assertNotIn('idleForMs', by_id['kit_z_t_done_out'])
+        self.assertIs(by_id['kit_z_t_away']['waitUntilIdle'], True)
+        self.assertNotIn('idleForMs', by_id['kit_z_t_away'])
+
+    def test_done_idle_covers_the_longest_lapse_including_unseen_and_late_is_capped(self):
+        piece = self._z_piece()
+        piece['timers'] += [
+            {'id': 'kit_z_t_unseen', 'startOnGlobal': 'kit_z_closed_unseen', 'delayMs': 90000,
+             'condition': "globalVars.kit_z_choice === ''", 'setGlobal': {'kit_z_choice': 'silent'}},
+            {'id': 'kit_z_t_done_late', 'startOnGlobal': 'kit_z_out', 'delayMs': 300000, 'setGlobal': {'kit_z_done': True}}]
+        by_id = {t['id']: t for t in ok.step_away_defaults(piece)['timers']}
+        self.assertEqual(by_id['kit_z_t_done']['idleForMs'], 90000)
+        self.assertEqual(by_id['kit_z_t_done']['idleMaxWaitMs'], 90000)
+        self.assertEqual(by_id['kit_z_t_done_late']['idleForMs'], 90000)
+        self.assertEqual(by_id['kit_z_t_done_late']['idleMaxWaitMs'], 30000)
+
+    def test_idle_hold_never_shortens_a_delay(self):
+        import copy
+        piece = self._z_piece()
+        piece['timers'].append({'id': 'kit_z_t_done_out', 'startOnGlobal': 'kit_z_out', 'delayMs': 90000, 'setGlobal': {'kit_z_done': True}})
+        before = {t['id']: t['delayMs'] for t in copy.deepcopy(piece)['timers']}
+        ok._idle_defaults(piece)
+        after = {t['id']: t['delayMs'] for t in piece['timers']}
+        self.assertEqual(before, after)
+        self.assertTrue(any('idleForMs' in t for t in piece['timers']))
+        for t in piece['timers']:
+            # the cap never undercuts the wait
+            if 'idleMaxWaitMs' in t:
+                self.assertLessEqual(t['idleMaxWaitMs'], t['idleForMs'])
+
+    def test_a_piece_with_no_choice_timer_is_left_alone(self):
+        q = {'timers': [{'id': 'kit_y_t_done', 'startOnGlobal': 'kit_y_out', 'delayMs': 12000, 'setGlobal': {'kit_y_done': True}}]}
+        out = ok.step_away_defaults(q)
+        self.assertFalse(any('idleForMs' in t or 'waitUntilIdle' in t for t in out['timers']))
+
     def test_reminder_is_a_second_ask_cue_at_two_thirds_of_the_window_appended_last(self):
         out = ok.step_away_defaults(self.piece())
         maps = out['staff']['p']['eventMappings']

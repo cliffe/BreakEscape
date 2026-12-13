@@ -156,7 +156,8 @@
       "condition": "globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught === true",
       "setGlobal": {
         "kit_ca02_cv_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca02_t_tail_slip",
@@ -165,7 +166,8 @@
       "condition": "globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught !== true",
       "setGlobal": {
         "kit_ca02_cv_choice": "silent"
-      }
+      },
+      "idleForMs": 75000
     },
     {
       "id": "kit_ca02_t_done",
@@ -174,7 +176,9 @@
       "condition": "!globalVars.kit_ca02_done",
       "setGlobal": {
         "kit_ca02_done": true
-      }
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 75000
     },
     {
       "id": "kit_ca02_t_done_out",
@@ -183,7 +187,8 @@
       "condition": "!globalVars.kit_ca02_done && globalVars.kit_ca02_asked !== true && globalVars.kit_ca02_there !== true",
       "setGlobal": {
         "kit_ca02_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca02_t_done_late",
@@ -192,7 +197,9 @@
       "condition": "!globalVars.kit_ca02_done",
       "setGlobal": {
         "kit_ca02_done": true
-      }
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 30000
     }
   ],
   "social": {

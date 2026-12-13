@@ -1324,7 +1324,17 @@
           },
           "waitUntilIdle": {
             "type": "boolean",
-            "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
+            "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. An open modal (the modal stack or a game confirm) and the rite screen hold it too, in every scenario that uses it (m02 and m03 included). The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
+          },
+          "idleForMs": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Like waitUntilIdle (an open modal holds it too), and when due the timer also waits until the player has been idle (not busy, as waitUntilIdle reads it) for this long without a break, so a lapse counts from the last time a chat closed. The delay is never shortened, only added to. A reload restarts the idle run."
+          },
+          "idleMaxWaitMs": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Caps the idleForMs wait: once the timer has been due this long it needs only a quiet spell of min(idleForMs, 30000) ms since the player was last busy (a chat, phone chat, notes screen, VM context or modal), restarting if they become busy again. After two caps the spell is dropped for notes, modal and VM closes, but a chat or phone chat close always gets it. Use it on a backstop that must arrive."
           }
         },
         "type": "object",

@@ -1662,9 +1662,11 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     const tailN = (readKit(`${w.company}.json`).setPieces[w.setPiece].tailKeys || []).length;
     // the second ask cue (the reminder) is the newest mapping, after the tail keys: it comes off first
     const isSlipWalk = (m) => !!m.patrolOverride && String(m.condition || '').includes('kit_key_caught');
-    const cmR = cm.filter((m) => !isReminderMap(m) && !isSlipWalk(m));
-    // A3d: ca14/ca18 slip tail keys land after the reminder (ledger merge appends), so those two episodes skip this ordering check
-    if (ep !== 'ca14' && ep !== 'ca18') assert.ok(cm.slice(cmR.length).every((m) => isReminderMap(m) || isSlipWalk(m)), `${name}: only reminder cues and the A3a slip walk follow the tail keys`);
+    // ca14/ca18 slip mappings are the piece's lateKeys (13 Dec, they were tailKeys with a per-shell exemption here): they
+    // come after the reminder with the other late keys
+    const isLateSlip = (m) => (ep === 'ca14' || ep === 'ca18') && (isSlipMap(m) || isSlipReload(m));
+    const cmR = cm.filter((m) => !isReminderMap(m) && !isSlipWalk(m) && !isLateSlip(m));
+    assert.ok(cm.slice(cmR.length).every((m) => isReminderMap(m) || isSlipWalk(m) || isLateSlip(m)), `${name}: only reminder cues, the A3a slip walk and the late slip keys follow the tail keys`);
     assert.ok(cmR.slice(cmR.length - tailN).every((m) => m.eventPattern !== 'game_loaded' || isSlipReload(m)), `${name}: the ${tailN} tail mapping(s) are not re-arms`);
     assert.deepEqual(cmR.slice(0, cmR.length - tailN).slice(-3), rearm, `${name}: re-arm mappings are appended last (before only the named tail keys)`);
     if (!(name in W5 || name in W6)) {
