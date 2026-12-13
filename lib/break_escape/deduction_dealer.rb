@@ -972,7 +972,7 @@ module BreakEscape
           user = n.dig('creds', 'username')
           if user.is_a?(String) && !user.strip.empty?
             u = AccessIdentities.normalise_username(user)
-            words.push(u, u.delete('._- '), u.split(/[._\s-]+/).last)
+            words.push(u, u.gsub(/[._\s-]/, ''), u.split(/[._\s-]+/).last)
           end
           words << AccessIdentities.card_id_of(AccessIdentities.npc_card(n))
         end

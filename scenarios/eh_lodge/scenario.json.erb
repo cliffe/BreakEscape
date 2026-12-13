@@ -727,7 +727,7 @@
             "x": 4,
             "y": 6.66
           },
-          "observations": "The lodge's guest terminal, signed out. Members' mail can be read here once you have a way in. It may show how they post online, or what they have with them.",
+          "observations": "The lodge's guest terminal, signed out. Members' mail can be read here once you have a way in.",
           "routeFacts": ["lodge_forum_host", "lodge_oduya_trade"],
           "routeKeepsText": true,
           "minigameData": {
@@ -1378,7 +1378,7 @@
             "x": 3.56,
             "y": 3.96
           },
-          "observations": "The AV laptop on Menon's desk. Its recordings or logs may show where people were, or what they have with them.",
+          "observations": "The AV laptop on Menon's desk.",
           "sprite": "laptop1",
           "locked": true,
           "lockType": "password",
@@ -1448,7 +1448,7 @@
             "x": 7.2,
             "y": 4.1
           },
-          "observations": "A laptop bag under the AV desk. What he keeps in it may show what he has with him, or what another member has.",
+          "observations": "A laptop bag under the AV desk.",
           "sprite": "bag3",
           "locked": true,
           "lockType": "key",
@@ -1947,7 +1947,7 @@
             "x": 2.19,
             "y": 6.19
           },
-          "observations": "A briefcase on a bar stool. What she keeps in it may show what she has with her, or how another member appears online.",
+          "observations": "A briefcase on a bar stool.",
           "routeFacts": ["lodge_oduya_b"],
           "sprite": "briefcase3",
           "locked": true,
@@ -1991,7 +1991,7 @@
               "name": "Forum printout",
               "takeable": true,
               "readable": true,
-              "text": "A printed forum thread, 'Reading list for new members'. Three replies, every one signed 'Mei Lin Hargreaves', her real name. One of them says Oduya Books has a copy of the book."
+              "text": "A printed forum thread, 'Reading list for new members'. Three replies. One of them says Oduya Books has a copy of the book."
             }
           ]
         },
@@ -2004,7 +2004,7 @@
             "x": 3.25,
             "y": 6.63
           },
-          "observations": "A phone on charge on the shelf beside her stool. Its photos and messages may show where she was, or what she has with her.",
+          "observations": "A phone on charge on the shelf beside her stool.",
           "routeFacts": ["lodge_oduya_b"],
           "sprite": "phone2",
           "locked": true,
@@ -2039,7 +2039,7 @@
             "x": 7.62,
             "y": 6.25
           },
-          "observations": "A duffel beside a bar stool. What he keeps in it may show what he has with him, or where he has been.",
+          "observations": "A duffel beside a bar stool.",
           "sprite": "bag7",
           "locked": true,
           "lockType": "key",
@@ -2452,7 +2452,7 @@
             "x": 2.8,
             "y": 5.2
           },
-          "observations": "A handbag beside the armchair. What she keeps in it may show what she has with her.",
+          "observations": "A handbag beside the armchair.",
           "routeFacts": ["lodge_quayle_b", "lodge_quayle_have_3"],
           "sprite": "bag5",
           "locked": true,
@@ -2501,7 +2501,7 @@
             "x": 6.94,
             "y": 6.44
           },
-          "observations": "A canvas tote beside the desk. What she keeps in it may show what she has with her, or what another member has.",
+          "observations": "A canvas tote beside the desk.",
           "routeFacts": ["lodge_hargreaves_b"],
           "sprite": "bag11",
           "locked": true,
@@ -2558,7 +2558,7 @@
             "x": 5.94,
             "y": 6.44
           },
-          "observations": "A phone on charge on her desk. Its photos and messages may show who was where, or what she has with her.",
+          "observations": "A phone on charge on her desk.",
           "routeFacts": ["lodge_hargreaves_m"],
           "sprite": "phone3",
           "locked": true,
@@ -2816,7 +2816,7 @@
             "x": 3.2,
             "y": 2.06
           },
-          "observations": "Siobhan's PC, holding the membership roll. Members' files on it may show how they appear online, or what they have with them.",
+          "observations": "Siobhan's PC, holding the membership roll.",
           "routeFacts": ["lodge_quayle_have_3", "oduya_address"],
           "routeKeepsText": true,
           "locked": true,
@@ -3213,7 +3213,7 @@
           "name": "Robing chest",
           "takeable": false,
           "position": "as-type:lodge_robing_chest",
-          "observations": "A chest of officers' robes. What officers keep with their robes may show what they have with them.",
+          "observations": "A chest of officers' robes.",
           "sprite": "lodge_robing_chest1",
           "locked": false,
           "contents": [
@@ -3966,8 +3966,38 @@ CREDITS
                 },
                 {
                   "id": "lodge_dir_note",
-                  "text": "Forum directory. Sign-in records for every account, on every board, are kept by the moderators.",
+                  "text": "Forum directory. Sign-in records for every account, on every board, are kept by the moderators."
+                },
+                {
+                  "id": "lodge_dir_quayle",
+                  "kind": "field",
+                  "label": "H. Quayle",
+                  "value": "sign-in record on file"
+                },
+                {
+                  "id": "lodge_dir_menon",
+                  "kind": "field",
+                  "label": "R. Menon",
+                  "value": "sign-in record on file"
+                },
+                {
+                  "id": "lodge_dir_oduya",
+                  "kind": "field",
+                  "label": "D. Oduya",
+                  "value": "sign-in record on file"
+                },
+                {
+                  "id": "lodge_dir_wrona",
+                  "kind": "field",
+                  "label": "T. Wrona",
+                  "value": "sign-in record on file",
                   "fact": "lodge_wrona_o"
+                },
+                {
+                  "id": "lodge_dir_hargreaves",
+                  "kind": "field",
+                  "label": "M. Hargreaves",
+                  "value": "sign-in record on file"
                 }
               ]
             }
@@ -4365,7 +4395,7 @@ CREDITS
         "text": "Tomasz Wrona has no account on the forum.",
         "label": "Wrona: not on the forum",
         "subject": "ded_l_wrona",
-        "source": "lodge_dir_note",
+        "source": "lodge_dir_wrona",
         "deduction": {
           "suspect": "ded_l_wrona",
           "clue": "o_own",
@@ -5046,7 +5076,7 @@ CREDITS
             "mark": {
               "clue": "b_mark",
               "lines": [
-                "BAG SEARCH",
+                "SEARCH NOTE",
                 "{NAME}: a Codex leaf, folded small"
               ]
             },
@@ -5054,14 +5084,14 @@ CREDITS
               "hip_flask": {
                 "clue": "b_flask",
                 "lines": [
-                  "BAG SEARCH",
+                  "SEARCH NOTE",
                   "{NAME}: a hip flask"
                 ]
               },
               "reading_glasses": {
                 "clue": "b_glasses",
                 "lines": [
-                  "BAG SEARCH",
+                  "SEARCH NOTE",
                   "{NAME}: reading glasses"
                 ]
               }
@@ -6428,7 +6458,7 @@ CREDITS
           "subject": "Tonight: rite moved to 21:40",
           "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
           "time": "20:15",
-          "unread": false,
+          "unread": true,
           "folder": "inbox",
           "highlights": [
             {
