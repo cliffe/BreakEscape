@@ -436,3 +436,43 @@ test('hash01 and seedOf are stable and spread', () => {
 test('docs: the lighting.js header documents all three effects', () => {
   for (const key of ['"playerLantern"', '"fog"', '"shimmer"', '"glow"']) assert.ok(lightingSrc.includes(key), key);
 });
+
+// Whole-sprite extents: a fog puff is 128x64 at its scale and a glint 32x8 at scale * 1.2.
+function puffBox(p, pos) {
+  return { l: pos.x - p.hw, r: pos.x + p.hw, t: pos.y - p.hh, b: pos.y + p.hh };
+}
+const inside = (box, rect) => box.l >= rect.x - 1e-6 && box.r <= rect.x + rect.w + 1e-6
+  && box.t >= rect.y - 1e-6 && box.b <= rect.y + rect.h + 1e-6;
+
+test('fog puffs never extend past their rect, wrap included, for any size or direction', () => {
+  const rects = [
+    { x: 0, y: 0, w: 448, h: 320 }, { x: 96, y: 64, w: 320, h: 64 }, { x: 288, y: 64, w: 160, h: 256 },
+    { x: 10, y: 20, w: 40, h: 30 }, { x: 0, y: 0, w: 32, h: 32 },
+  ];
+  for (const rect of rects) {
+    for (const p of fogPuffs(rect, 11)) {
+      assert.ok(p.hw * 2 <= rect.w + 1e-6 && p.hh * 2 <= rect.h + 1e-6, 'puff fits the rect');
+      for (const dir of [0, 10, 90, 180, 270, 333]) {
+        for (let t = 0; t < 400000; t += 1999) {
+          assert.ok(inside(puffBox(p, fogPuffAt(p, rect, t, 40, dir)), rect), `rect ${JSON.stringify(rect)} dir ${dir} t ${t}`);
+        }
+      }
+      assert.ok(inside(puffBox(p, fogPuffAt(p, rect, 0, 6, 10, true)), rect), 'still frame inside');
+    }
+  }
+});
+
+test('shimmer glints sit fully inside their rects, cycle changes included', () => {
+  const rects = [{ x: 288, y: 64, w: 160, h: 256 }, { x: 0, y: 0, w: 40, h: 12 }, { x: 5, y: 5, w: 16, h: 16 }, { x: 0, y: 0, w: 320, h: 32 }];
+  for (const rect of rects) {
+    for (const g of shimmerGlints(rect, 123)) {
+      for (let t = 0; t < 120000; t += 313) {
+        const p = shimmerGlintAt(g, rect, t);
+        const box = { l: p.x - g.hw, r: p.x + g.hw, t: p.y - g.hh, b: p.y + g.hh };
+        assert.ok(inside(box, rect), `rect ${JSON.stringify(rect)} t ${t}`);
+      }
+      const still = shimmerGlintAt(g, rect, 0, true);
+      assert.ok(inside({ l: still.x - g.hw, r: still.x + g.hw, t: still.y - g.hh, b: still.y + g.hh }, rect));
+    }
+  }
+});

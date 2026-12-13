@@ -481,6 +481,9 @@ const GLOW_LAYER_DEPTH = LIGHT_DEPTH + 1;
 const FOG_PUFF_TEXTURES = 3;
 const FOG_PUFF_W = 128;
 const FOG_PUFF_H = 64;
+const FOG_BOB = 3;
+const GLINT_DRIFT = 4;
+const GLINT_BIG = 1.2;
 const FOG_MAX_ALPHA = 0.5;
 const FOG_MAX_SPEED = 40;
 const FOG_MIN_PUFFS = 3;
@@ -604,11 +607,14 @@ export function fogPuffs(rect, seed) {
   const out = [];
   for (let i = 0; i < n; i++) {
     const wide = clamp(96 + hash01(seed, i * 7 + 3) * 144, 48, Math.max(48, rect.w * 0.9));
+    // A wisp always fits inside its rect (with room for the bob), so it never spills past an edge.
+    const scale = Math.min(wide / FOG_PUFF_W, Math.max(1, rect.w - 2) / FOG_PUFF_W, Math.max(1, rect.h - 2 * FOG_BOB - 2) / FOG_PUFF_H);
     out.push({
+      hw: (scale * FOG_PUFF_W) / 2, hh: (scale * FOG_PUFF_H) / 2,
       tex: i % FOG_PUFF_TEXTURES,
       u: hash01(seed, i * 7 + 1), v: hash01(seed, i * 7 + 2),
       speedK: 0.6 + hash01(seed, i * 7 + 4) * 0.8,
-      scale: wide / FOG_PUFF_W,
+      scale,
       phase: hash01(seed, i * 7 + 5) * Math.PI * 2,
       flip: hash01(seed, i * 7 + 6) < 0.5,
     });
@@ -632,14 +638,18 @@ export function fogPuffAt(puff, rect, time, speed, direction, still = false) {
   const t = still ? 0 : time / 1000;
   const dir = (direction * Math.PI) / 180;
   const wrap = (v, size) => ((v % size) + size) % size;
-  const lu = wrap(puff.u * rect.w + Math.cos(dir) * speed * puff.speedK * t, rect.w);
-  const lv = wrap(puff.v * rect.h + Math.sin(dir) * speed * puff.speedK * t, rect.h);
+  // The wisp's centre travels (and wraps) over the rect shrunk by its half size and the bob,
+  // so the whole sprite stays inside the rect, wrap included.
+  const hw = puff.hw || 0, hh = (puff.hh || 0) + FOG_BOB;
+  const rw = Math.max(1, rect.w - 2 * hw), rh = Math.max(1, rect.h - 2 * hh);
+  const lu = wrap(puff.u * rw + Math.cos(dir) * speed * puff.speedK * t, rw);
+  const lv = wrap(puff.v * rh + Math.sin(dir) * speed * puff.speedK * t, rh);
   const swell = still ? 0.9 : 0.8 + 0.2 * Math.sin(t / 3.2 + puff.phase);
-  const bob = still ? 0 : Math.sin(t / 2.4 + puff.phase * 1.3) * 3;
+  const bob = still ? 0 : Math.sin(t / 2.4 + puff.phase * 1.3) * FOG_BOB;
   return {
-    x: rect.x + lu,
-    y: rect.y + lv + bob,
-    alpha: edgeFade(lu, rect.w) * edgeFade(lv, rect.h) * swell,
+    x: rect.x + hw + lu,
+    y: rect.y + hh + lv + bob,
+    alpha: edgeFade(lu, rw) * edgeFade(lv, rh) * swell,
   };
 }
 
@@ -648,12 +658,16 @@ export function shimmerGlints(rect, seed) {
   const n = clamp(Math.round((rect.w * rect.h) / GLINT_AREA), 3, GLINT_MAX);
   const out = [];
   for (let i = 0; i < n; i++) {
+    // Sized to fit the rect, with the sideways drift and a pixel of margin.
+    const scale = Math.min(0.6 + hash01(seed, i * 5 + 4) * 0.9,
+      Math.max(0.1, rect.w - 2 * GLINT_DRIFT) / (GLINT_W * GLINT_BIG), Math.max(0.1, rect.h - 2) / (GLINT_H * GLINT_BIG));
     out.push({
+      hw: (GLINT_W * GLINT_BIG * scale) / 2, hh: (GLINT_H * GLINT_BIG * scale) / 2,
       seed: (seed + i * 101) | 0,
       period: GLINT_MIN_PERIOD_MS + hash01(seed, i * 5 + 1) * (GLINT_MAX_PERIOD_MS - GLINT_MIN_PERIOD_MS),
       offset: hash01(seed, i * 5 + 2) * GLINT_MAX_PERIOD_MS,
       peak: 0.55 + hash01(seed, i * 5 + 3) * 0.45,
-      scale: 0.6 + hash01(seed, i * 5 + 4) * 0.9,
+      scale,
     });
   }
   return out;
@@ -670,8 +684,9 @@ export function shimmerGlintAt(g, rect, time, still = false) {
   const phase = (total - cycle * g.period) / g.period;
   const s = Math.sin(Math.PI * phase);
   return {
-    x: rect.x + 8 + hash01(g.seed, cycle * 2) * Math.max(0, rect.w - 16) + (still ? 0 : (phase - 0.5) * 8),
-    y: rect.y + 4 + hash01(g.seed, cycle * 2 + 1) * Math.max(0, rect.h - 8),
+    x: rect.x + (g.hw || 0) + GLINT_DRIFT + hash01(g.seed, cycle * 2) * Math.max(0, rect.w - 2 * (g.hw || 0) - 2 * GLINT_DRIFT)
+      + (still ? 0 : (phase - 0.5) * 2 * GLINT_DRIFT),
+    y: rect.y + (g.hh || 0) + 1 + hash01(g.seed, cycle * 2 + 1) * Math.max(0, rect.h - 2 * (g.hh || 0) - 2),
     alpha: still ? g.peak * GLINT_STILL_LEVEL : g.peak * s * s,
   };
 }
@@ -1076,7 +1091,7 @@ export class LightingSystem {
         const items = shimmerGlints(rect, seed + ri * 1553).map(g => ({
           g,
           img: this.scene.add.image(0, 0, GLINT_TEX)
-            .setTint(shimmer.color).setScale(g.scale * 1.2).setBlendMode(add)
+            .setTint(shimmer.color).setScale(g.scale * GLINT_BIG).setBlendMode(add)
             .setDepth(GLOW_LAYER_DEPTH).setVisible(false),
         }));
         a.shimmer.push({ rect, shimmer, items });
