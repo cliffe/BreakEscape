@@ -2846,6 +2846,16 @@ client_list_message = "The IT room PIN is: 2468"
 
 ---
 
+## Outdoor Rooms (Open Sides)
+
+A room opts in with `"outdoor": { "openSides": ["east", "south"], "backdrop": "<texture key>", "joinFeatherPx": 0 }` (engine: `systems/outdoor-rooms.js`, which documents the rules at the top). Rooms without `outdoor` are untouched.
+
+- Each open side loses its wall tiles. Where no neighbour joins that side, a void guard (an invisible 8px static box) stops the player at the edge, so put scenery or a collision rectangle near it as well.
+- Two rooms that both open the facing side, with one string connection each and no lock, form an open join: no door sprite, the ground carries across, and the neighbour loads as the player enters the room (before contact). The engine emits `outdoor_join_opened`, not `door_opened`.
+- `backdrop` needs an open north side and no north connection. The texture (320px wide per 10 tiles, 64px tall) must be preloaded in `core/game.js`.
+- A locked neighbour, an array connection or one-sided opening is a validator error or warning (`check_outdoor_rooms`).
+- Not built yet: lighting feather across joins (`joinFeatherPx` is stored only). Test scenario: `scenarios/test_outdoor_open_rooms`.
+
 ## Room Layout System (Grid-Based)
 
 The game uses a **grid unit system** for room positioning that supports variable room sizes and four-direction connections.
