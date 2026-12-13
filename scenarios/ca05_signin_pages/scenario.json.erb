@@ -110,7 +110,8 @@
     "kit_ca05_prompt_choice": "",
     "kit_ca05_host_said": false,
     "kit_key_caught": false,
-    "kit_ca05_away": false
+    "kit_ca05_away": false,
+    "kit_ca05_prompt_talked": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -1390,7 +1391,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_there",
-              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca05_done",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Password's in, and now my phone wants me to approve it. Fine to say yes?",
@@ -1456,7 +1457,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true && globalVars.kit_key_caught === true",
+              "condition": "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true && globalVars.kit_key_caught === true && globalVars.kit_ca05_prompt_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Password's in, and now my phone wants me to approve it. Fine to say yes?",
@@ -1519,7 +1520,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_there",
-              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca05_done",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Got a minute? Someone's account got taken over this week.",
@@ -1528,12 +1529,20 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true && globalVars.kit_key_caught !== true",
+              "condition": "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca05_prompt_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Got a minute? Someone's account got taken over this week.",
               "targetKnot": "ca05_visit",
               "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca05_prompt_choice",
+              "condition": "value === 'asked'",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca05_prompt_talked": true
+              }
             }
           ]
         }

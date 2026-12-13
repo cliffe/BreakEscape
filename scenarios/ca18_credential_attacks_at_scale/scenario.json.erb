@@ -91,7 +91,8 @@
     "kit_ca18_done": false,
     "kit_ca18_reset_choice": "",
     "kit_ca18_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca18_reset_talked": false
   },
   "chatter": {
     "kit_merrin": {
@@ -1125,7 +1126,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca18_there",
-              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca18_done",
+              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca18_done && globalVars.kit_ca18_reset_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Kept my old one, changed the season. One less thing to remember. That'll do, won't it?",
@@ -1189,7 +1190,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca18_there === true && globalVars.kit_ca18_out === true && !globalVars.kit_ca18_done && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_ca18_asked !== true && globalVars.kit_key_caught === true",
+              "condition": "globalVars.kit_ca18_there === true && globalVars.kit_ca18_out === true && !globalVars.kit_ca18_done && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_ca18_asked !== true && globalVars.kit_key_caught === true && globalVars.kit_ca18_reset_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Kept my old one, changed the season. One less thing to remember. That'll do, won't it?",
@@ -1233,7 +1234,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca18_there",
-              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca18_done",
+              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca18_done && globalVars.kit_ca18_reset_talked !== true",
               "onceOnly": true,
               "delayMs": 5600,
               "bark": "Got a minute? IT have just been on about that \"account locked\" email.",
@@ -1242,7 +1243,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca18_there === true && globalVars.kit_ca18_out === true && !globalVars.kit_ca18_done && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_ca18_asked !== true && globalVars.kit_key_caught !== true",
+              "condition": "globalVars.kit_ca18_there === true && globalVars.kit_ca18_out === true && !globalVars.kit_ca18_done && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_ca18_asked !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca18_reset_talked !== true",
               "onceOnly": true,
               "delayMs": 5600,
               "bark": "Got a minute? IT have just been on about that \"account locked\" email.",
@@ -1255,6 +1256,14 @@
               "onceOnly": true,
               "delayMs": 3000,
               "bark": "Not another sign-in prompt. Deny."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca18_reset_choice",
+              "condition": "value === 'asked'",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca18_reset_talked": true
+              }
             }
           ]
         },
