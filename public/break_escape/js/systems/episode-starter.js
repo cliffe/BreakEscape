@@ -81,7 +81,10 @@ export function episodeBeatLiveNow(w = win()) {
     const raw = globals?.[stateKey(episode.id)];
     if (!raw || typeof raw !== 'object') return false;
     // Any lookup beat whose done global is not true counts (the first may already be done or resumed).
-    return stepAwayBeats(episode).some((b) => b.resumeOnDone && raw[`${b.pickedKey}Via`] === 'lookup' && globals?.[b.doneGlobal] !== true);
+    // A1: a slip beat the player went out on (Via lookup, or resumed after the held card was opened) stays live until its scene is done.
+    return stepAwayBeats(episode).some((b) => b.resumeOnDone && globals?.[b.doneGlobal] !== true
+        && (raw[`${b.pickedKey}Via`] === 'lookup'
+            || (b.slipGlobal && raw[`${b.pickedKey}Via`] === 'resumed' && globals?.[b.slipGlobal] !== true)));
 }
 
 const beatHandlers = new Set();

@@ -5066,6 +5066,22 @@
     "kit_gwen_pritchard"
    ]
   },
+  "test_ca_slip_scene": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ep_clerk",
+    "ep_host"
+   ]
+  },
+  "test_ca_slip_scene_only": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ep_clerk",
+    "ep_host"
+   ]
+  },
   "test_ca_step_away": {
    "fightDifficulty": "story",
    "hostile": {},
