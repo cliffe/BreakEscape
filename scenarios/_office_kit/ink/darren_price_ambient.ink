@@ -68,7 +68,7 @@ Darren Price: Welcome aboard. Good to have you on the floor with us.
 { kit_key_caught:
     Darren Price: My account was being used against me, and you flagged it fast. Once someone's signed in as you, a quick shout boxes them in.
 - else:
-    Darren Price: A message from Ayaan's account had a sign-in link, so I used it. Now someone else is in my account and I can't get back in.
+    Darren Price: A message from Ayaan's account had a sign-in link, so I used it. Whoever it was has my password now.
 }
 -> bye
 

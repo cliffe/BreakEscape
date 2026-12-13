@@ -316,7 +316,7 @@ for (const sh of SHELLS) {
         const slip = runInk(niamhJson, { ...base, kit_key_caught: false });
         assert.equal(said(slip.text, 'Niamh Doherty').length, 4, 'three consequence lines, then the sign-in question');
         assert.ok(slip.text.indexOf("Reuben's email asking to borrow a login") < slip.text.indexOf('borrow your login'));
-        assert.ok(slip.text.includes("now I can't get into my own account, and I've a client call at four."));
+        assert.ok(slip.text.includes("Now I can't get into my own account, and I've a client call at four."));
         assert.ok(!slip.text.includes('Flagging that request'), 'the consequence lines do not give the answer away');
         assert.equal(slip.s.variablesState.kit_ca16_signin_choice, 'asked');
         assert.ok(slip.s.currentChoices.length >= 3);
@@ -390,7 +390,7 @@ for (const sh of SHELLS) {
     const evalCond = (c, globalVars, value = true) => new Function('value', 'globalVars', 'data', `return ${c}`)(value, globalVars, {});
     test('ca08: on a slip Darren plays the else line, and no practice choice follows', { skip }, () => {
         const slip = runInk(darrenJson, { kit_ep: 'ca08', kit_defend_done: true, kit_key_caught: false });
-        assert.ok(slip.text.includes("A message from Ayaan's account had a sign-in link, so I used it. Now someone else is in my account and I can't get back in."));
+        assert.ok(slip.text.includes("A message from Ayaan's account had a sign-in link, so I used it. Whoever it was has my password now."));
         const clean = runInk(darrenJson, { kit_ep: 'ca08', kit_defend_done: true, kit_key_caught: true });
         assert.ok(clean.text.includes('flagged it fast'));
     });
