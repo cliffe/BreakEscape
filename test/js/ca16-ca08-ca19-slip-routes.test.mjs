@@ -204,9 +204,9 @@ const SHELLS = [
     { dir: 'ca16_insider_risk', n: '16', heading: 'Niamh wants a word', go: "Go to Niamh's desk",
       slip: "Niamh's caught your eye from her desk in the training room. Something's come up on the floor. Go over before you finish at the kiosk." },
     { dir: 'ca08_after_the_click', n: '08', heading: "A colleague's locked out", go: 'Go and talk to him',
-      slip: "Darren's come over from his desk, locked out of his own screen. Go and talk to him before you finish at the kiosk." },
-    { dir: 'ca19_malware_and_updates', n: '19', heading: 'The workstations are down', go: 'Check the workstations',
-      slip: "Niamh's workstation, on the left of the room, has been taken off the network. Go and see before you finish at the kiosk." }
+      slip: "Darren's come over from his desk, locked out of his own account. Go and talk to him before you finish at the kiosk." },
+    { dir: 'ca19_malware_and_updates', n: '19', heading: 'Niamh's machine is down', go: 'Go and see Niamh',
+      slip: "Niamh's machine, on the left of the room, has been taken off the network. Go and see before you finish at the kiosk." }
 ];
 const inkRoot = join(here, '../../scenarios/_office_kit/ink');
 const { Story } = createRequire(import.meta.url)(join(here, '../../public/break_escape/assets/vendor/ink.js'));
@@ -316,7 +316,7 @@ for (const sh of SHELLS) {
         const slip = runInk(niamhJson, { ...base, kit_key_caught: false });
         assert.equal(said(slip.text, 'Niamh Doherty').length, 4, 'three consequence lines, then the sign-in question');
         assert.ok(slip.text.indexOf("Reuben's email asking to borrow a login") < slip.text.indexOf('borrow your login'));
-        assert.ok(slip.text.includes("now mine's playing up as well, and I've a client call at four."));
+        assert.ok(slip.text.includes("now I can't get into my own account, and I've a client call at four."));
         assert.ok(!slip.text.includes('Flagging that request'), 'the consequence lines do not give the answer away');
         assert.equal(slip.s.variablesState.kit_ca16_signin_choice, 'asked');
         assert.ok(slip.s.currentChoices.length >= 3);

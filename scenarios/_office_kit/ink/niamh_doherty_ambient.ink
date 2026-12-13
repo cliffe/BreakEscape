@@ -46,7 +46,7 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
 { kit_key_caught:
     Niamh Doherty: Nice one. Easier all round when everyone's working under their own name.
 - else:
-    Niamh Doherty: Someone got locked out and asked to borrow a login. Tempting, but it gets messy.
+    Niamh Doherty: IT are still going through what was opened under that borrowed login.
 }
 -> bye
 
@@ -66,7 +66,7 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
     ~ kit_ca16_signin_choice = "asked"
     Niamh Doherty: Reuben's email asking to borrow a login went round the floor. Nobody flagged it, and someone on claims said yes.
     Niamh Doherty: He opened a client file his team can't normally see, and it's logged under her name. She's spent the afternoon explaining that to IT.
-    Niamh Doherty: Daft thing is, now mine's playing up as well, and I've a client call at four.
+    Niamh Doherty: Daft thing is, now I can't get into my own account, and I've a client call at four.
 }
 -> ca16_signin
 
