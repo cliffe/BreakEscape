@@ -3110,7 +3110,7 @@
       "graphHtmlHash": "de715f00a2bfcb71533e240d359f2f47dbf7e7cb6e96da0aeeec42cdbd0a2ff9"
     },
     "ca03_helpdesk_reset": {
-      "sourceHash": "4fc728366b4fea5ca9b4085ea0fe999146b4d7b0bbc09e35096978582d094125",
+      "sourceHash": "4b559c981d443b4562da6c06ea472b74beef937cad1733e4bc6179ad10efbb21",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca03_helpdesk_reset/scenario.json.erb",
@@ -7422,6 +7422,13 @@
         "ca20_remote_and_mobile_working"
       ],
       "reason": "E end-card next line points to episodes (BE0)",
+      "date": "2026-12-13"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset"
+      ],
+      "reason": "ca03 slip scene: erb strings, beat, bark (90485a40e3)",
       "date": "2026-12-13"
     }
   ]
