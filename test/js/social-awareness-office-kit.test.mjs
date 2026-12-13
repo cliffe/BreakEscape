@@ -1208,7 +1208,8 @@ test('wave 3: chain barks, the walk, the partner and the timer have the shape th
       assert.ok(!/kit_quiet/.test(twin.condition) && !/kit_quiet/.test(ask.condition), `${name}: the ask does not depend on the quiet flag`);
       // the ask records come last, twin bark first (the order the kit data gives), then the re-arm copies
       assert.deepEqual([pm0.indexOf(twin), pm0.indexOf(ask)], [4, 5], `${name}: ask records appended last, bark twin first`);
-      assert.ok(pm0[6].eventPattern === 'conversation_closed:kit_darren_price' && pm0[6].setGlobal.kit_ca19_restart_choice === 'silent', `${name}: closing the chat unanswered lapses to silent`);
+      assert.ok(pm0[6].eventPattern === 'conversation_closed:kit_darren_price' && pm0[6].setGlobal.kit_ca19_restart_choice === '' && pm0[6].onceOnly === undefined, `${name}: closing the chat with X empties the choice again, every time`);
+      // X-is-not-silent (13 Dec): X is the standard close, so it used to write 'silent' (and onceOnly); it now empties the choice so the learner can come back.
       assert.ok(pm0[8].eventPattern === `global_variable_changed:${done}` && pm0[8].setGlobal.kit_ca19_restart_choice === 'silent' && /=== 'asked'/.test(pm0[8].condition), `${name}: done turns asked into silent`);
       assert.deepEqual(pm0.slice(9).map((m) => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded', 'global_variable_changed:kit_ca19_asked'], `${name}: the three re-arm records, then the second ask cue, are last`);
       assert.ok(pm0[11].askCue === true && pm0[11].whenPerceivable === true && pm0[9].bark === twin.bark, `${name}: re-arm copies of the twin and the cue`);
@@ -1536,7 +1537,9 @@ test('wave 4: no || in any kit mapping, timer or variant of the four shells; eve
     const sc = w4Shell(name);
     for (const { m, who } of w4Chain(sc, w)) {
       assert.ok(!String(m.condition || '').includes('||'), `${name} ${who}: no ||`);
-      assert.ok(m.onceOnly === true, `${name} ${who}: onceOnly on ${m.eventPattern}`);
+      // X-is-not-silent (13 Dec): the X-close mapping is the one chain record that is not onceOnly, so a second X empties the choice again
+      const xClose = /^conversation_closed:/.test(m.eventPattern) && Object.values(m.setGlobal || {}).join() === '';
+      assert.ok(m.onceOnly === true || xClose, `${name} ${who}: onceOnly on ${m.eventPattern}`);
       // a task complete/skip keys on kit_<ep>_closed_unseen, which only the beat itself sets (ca14 Look first)
       // ca07's vm_trusted_clear keeps the Trust flag in step with vm_caught: it must fire whenever any later round catches the
       // voicemail, so it deliberately has no out gate (the set mapping, which does read out, is still checked)
@@ -1607,7 +1610,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     assert.ok(req && ask && req.delayMs === ask.delayMs && req.delayMs >= 2000, `${name}: request bark and asked on the same trigger and delay`);
     assert.ok(new RegExp(`${ch} === ''`).test(req.condition), `${name}: request only while the choice is empty`);
     const close = cm.find((m) => m.eventPattern === `conversation_closed:kit_${w.stub}`);
-    assert.ok(close && close.condition.includes(`${ch} === 'asked'`) && close.setGlobal[ch] === w.silent && close.onceOnly === true, `${name}: close turns asked into ${w.silent}`);
+    assert.ok(close && close.condition.includes(`${ch} === 'asked'`) && close.setGlobal[ch] === '' && close.onceOnly === undefined, `${name}: X empties the choice (was ${w.silent}, onceOnly; changed 13 Dec so X is not a choice)`);
     // ca09: closing before the note has been seen must not lock in "silent" (&& only, no ||)
     if (ep === 'ca09') assert.ok(!close.condition.includes('||') && close.condition.split(' && ').includes('globalVars.kit_ca09_note_seen === true'), `${name}: close-silent needs the note seen`);
     // ca09: an unseen close starts a short timer that settles "asked" to silent (no wait for the 60 s fallback),
@@ -2008,9 +2011,10 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     // row 5 fires from `there`, which row 3 sets after its own delay
     assert.ok(r3.delayMs + r5.delayMs - r4.delayMs >= 4000, `${name}: chain barks start at least 4 s apart`);
     const close = cm.find((m) => m.eventPattern === `conversation_closed:${w.colleague}`);
-    only(close, 'row 7');
-    assert.equal(close.condition, `globalVars.${ch} === 'asked' && ${c.O}${ep === 'ca14' ? ` && ${c.seen}` : ''}`, `${name}: row 7 close turns asked into ${w.silent}`);
-    assert.deepEqual(close.setGlobal, { [ch]: w.silent }, `${name}: row 7 writes ${w.silent}`);
+    // X-is-not-silent (13 Dec): row 7 now empties the choice and is not onceOnly (it was onceOnly and wrote w.silent)
+    assert.ok(close && close.onceOnly === undefined, `${name}: row 7 exists and repeats`);
+    assert.equal(close.condition, `globalVars.${ch} === 'asked' && ${c.O}${ep === 'ca14' ? ` && ${c.seen}` : ''}`, `${name}: row 7 close reads asked`);
+    assert.deepEqual(close.setGlobal, { [ch]: '' }, `${name}: row 7 empties the choice`);
     assert.ok(close.delayMs === undefined, `${name}: row 7 has no delay`);
     const r12 = cm.find((m) => m.eventPattern === `global_variable_changed:kit_${ep}_done` && m.setGlobal && m.setGlobal[ch] === w.silent);
     only(r12, 'row 12');
