@@ -114,6 +114,20 @@
           "condition": "data.value.done.includes('debrief') && globalVars.{out} === true && globalVars.kit_ca11_done !== true",
           "onceOnly": true,
           "skipTask": "see_printer_tray"
+        },
+        {
+          "_kitKey": "slip_tomasz_steps_aside_ca11",
+          "eventPattern": "global_variable_changed:kit_ca11_out",
+          "condition": "value === true && globalVars.{out} === true && globalVars.kit_key_caught !== true",
+          "onceOnly": true,
+          "delayMs": 2000,
+          "patrolOverride": {
+            "targetTile": {
+              "x": 7.2,
+              "y": 3.0
+            },
+            "speed": 90
+          }
         }
       ],
       "globals": {
@@ -153,7 +167,35 @@
           "observations": "A note in the tray asking Yusuf to resend Monday's figures to payroll@carrholme-services.example, properly this time. Signed Gwen."
         }
       ],
-      "timers": [],
+      "timers": [
+        {
+          "id": "kit_ca11_t_done",
+          "startOnGlobal": "kit_ca11_at_tray",
+          "delayMs": 85000,
+          "condition": "!globalVars.kit_ca11_done",
+          "setGlobal": {
+            "kit_ca11_done": true
+          }
+        },
+        {
+          "id": "kit_ca11_t_done_out",
+          "startOnGlobal": "{out}",
+          "delayMs": 145000,
+          "condition": "!globalVars.kit_ca11_done && globalVars.kit_ca11_at_tray !== true",
+          "setGlobal": {
+            "kit_ca11_done": true
+          }
+        },
+        {
+          "id": "kit_ca11_t_done_late",
+          "startOnGlobal": "{out}",
+          "delayMs": 300000,
+          "condition": "!globalVars.kit_ca11_done",
+          "setGlobal": {
+            "kit_ca11_done": true
+          }
+        }
+      ],
       "staff": {
         "yusuf_demir": {
           "eventMappings": [
