@@ -4,7 +4,8 @@
 // answers, the save called once, completeStage storing defendProgress, no triage launch, the
 // debrief opening, and a read-only reopen. Plus desk-mode.js helpers and the _rescoreDefend ==
 // live-result equality.
-// Run with: node --test test/js/episode-desk-mode.test.mjs
+// D1 adds a full episode (attack stages, then a desk defend, then the folded debrief) and its slip beat.
+// Run with: node test/js/episode-desk-mode.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -217,9 +218,13 @@ test('malformed desk configs fall back to the normal launch panel', () => {
         assert.ok(!q('.epr-desk'));
         assert.equal(calls.writes.length, 0);
     }
-    // a full (not defendOnly) episode ignores desk mode too
+    // D1: a full episode with defend then debrief runs the desk; any other full episode still ignores it
     const full = deskEpisode({ variant: 'full', stages: ['brief', 'osint', 'write', 'flip', 'defend', 'debrief'] });
-    assert.equal(M.deskModeOf(full), null);
+    assert.ok(M.deskModeOf(full), 'full with defend then debrief');
+    for (const stages of [['brief', 'osint', 'write', 'flip', 'defend'], ['brief', 'osint', 'debrief', 'defend'], ['brief', 'osint', 'write', 'flip', 'debrief']]) {
+        assert.equal(M.deskModeOf(deskEpisode({ variant: 'full', stages })), null, stages.join(','));
+    }
+    assert.equal(M.deskModeOf(deskEpisode({ variant: 'brief' })), null, 'the brief variant never runs the desk');
 });
 
 test('six done builds the exact answers, saves once and opens the debrief with no triage launch', async () => {
@@ -498,4 +503,160 @@ test('m5a/m7: the rebuilt result equals a live round restored from the same answ
     live.start();
     const built = live._buildResult();
     assert.deepEqual(rebuilt, built);
+});
+
+// ── D1: the desk in a full episode ───────────────────────────────────────────
+const ATTACK_DONE = ['brief', 'osint', 'write', 'flip'];
+const fullDesk = (extra = {}) => deskEpisode({
+    id: 'e12_fixture_full', variant: 'full', stages: ['brief', 'osint', 'write', 'flip', 'defend', 'debrief'],
+    attack: { target: 'supplier_contact', siteIds: ['site_a'], accountIds: ['analyst'], defaultAccount: 'analyst', defaultAccountId: 'analyst', maxMessages: 1 },
+    ...extra
+});
+const atDefend = (ep, globals = {}) => setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: [...ATTACK_DONE] }, ...globals });
+const startWrites = () => calls.writes.filter((w) => w.name === 'desk_started').length;
+
+test('D1: a full episode at defend shows the status panel, not the triage launch, and writes startGlobal then', () => {
+    const ep = fullDesk();
+    atDefend(ep);
+    open(ep);
+    assert.ok(q('.epr-desk'), 'status panel');
+    assert.equal(q('.epr-desk .epr-text').textContent, `Visitors seen: 0 of ${N}`);
+    assert.ok(!q('.epr-launch'), 'no triage launch button');
+    assert.equal(cur().container.querySelectorAll('.epr-desk button').length, 0);
+    assert.equal(startWrites(), 1);
+    assert.equal(calls.startTriage, 0);
+    assert.ok(!errors.length, errors.join('\n'));
+});
+
+test('D1: the attack stages never write startGlobal or show the desk', () => {
+    const ep = fullDesk();
+    setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['brief'] } });
+    open(ep);
+    assert.ok(!q('.epr-desk'), 'osint is current, not the desk');
+    assert.equal(startWrites(), 0);
+    assert.equal(window.gameState.globalVariables.desk_started, undefined);
+    assert.equal(epStage(ep), 'osint');
+});
+const epStage = (ep) => stored(ep.id).stage ?? cur().getTestState().episode.stage;
+
+test('D1: six done in a full episode saves once and opens the folded debrief in place', () => {
+    const ep = fullDesk();
+    atDefend(ep);
+    open(ep);
+    for (let i = 0; i < N; i++) finishItem(i);
+    assert.equal(calls.startTriage, 0, 'no triage launch');
+    assert.equal(calls.save.length, 1, 'saved once');
+    assert.equal(calls.measure.length, 1);
+    assert.equal(calls.debrief.length, 1, 'debrief opened');
+    assert.ok(!calls.debrief[0].readOnly);
+    assert.equal(calls.debrief[0].result.answers.length, N);
+    const st = stored(ep.id);
+    assert.ok(st.done.includes('defend'));
+    assert.equal(st.defendProgress.length, N);
+    assert.equal(startWrites(), 1, 'startGlobal written once in the whole run');
+    assert.ok(!errors.length, errors.join('\n'));
+});
+
+test('D1: a reload mid-desk resumes the count, writes nothing, and the rest finish in place', () => {
+    const ep = fullDesk();
+    atDefend(ep);
+    open(ep);
+    finishItem(0); finishItem(1); finishItem(2);
+    const globals = JSON.parse(JSON.stringify(window.gameState.globalVariables));
+    setup(ep, globals);
+    open(ep);
+    assert.equal(q('.epr-desk .epr-text').textContent, `Visitors seen: 3 of ${N}`);
+    assert.equal(calls.writes.length, 0, 'startGlobal is already set, nothing written on reload');
+    assert.equal(calls.save.length, 0);
+    for (let i = 3; i < N; i++) finishItem(i);
+    assert.equal(calls.save.length, 1);
+    assert.equal(calls.debrief.length, 1);
+});
+
+test('D1: a reload after the finish reopens read-only: no second save, no desk', () => {
+    const ep = fullDesk();
+    atDefend(ep);
+    open(ep);
+    for (let i = 0; i < N; i++) finishItem(i);
+    const globals = JSON.parse(JSON.stringify(window.gameState.globalVariables));
+    setup(ep, globals);
+    open(ep);
+    assert.equal(calls.save.length, 0);
+    assert.equal(calls.measure.length, 0);
+    assert.equal(calls.writes.length, 0);
+    assert.ok(!q('.epr-desk'));
+});
+
+// A slip beat after a desk defend (A1): decides on readyGlobal (the confirmed save), and slipGlobal true is a clean run.
+const slipBeat = (extra = {}) => ({
+    id: 'slip', after: 'defend', event: 'episode_step_away', readyGlobal: 'kit_defend_done', doneGlobal: 'kit_slip_done',
+    slipGlobal: 'kit_key_caught', pickedKey: 'stepAwayPicked', strings: 'stepAway', resumeOnDone: true, ...extra
+});
+const slipDesk = (beat = {}) => fullDesk({
+    stepAways: [slipBeat(beat)],
+    strings: { brief: 'Brief line', stepAwaySlipHeading: 'It got through', stepAwaySlip: 'Go and see what it cost.', stepAwaySlipGo: 'See what happened' }
+});
+const SLIP_G = { kit_defend_done: false, kit_key_caught: false, kit_slip_done: false };
+const saveLands = (caught) => { window.gameState.globalVariables.kit_key_caught = caught; setGlobal('kit_defend_done', true); };
+const doneAll = () => { for (let i = 0; i < N; i++) finishItem(i); };
+
+test('D1: a slip beat after a desk defend shows saving, then decides on readyGlobal', () => {
+    const ep = slipDesk();
+    atDefend(ep, { ...SLIP_G });
+    open(ep);
+    doneAll();
+    assert.equal(calls.save.length, 1);
+    assert.equal(calls.debrief.length, 0, 'the debrief waits behind the beat');
+    assert.ok(q('.epr-slip-saving'), 'saving card while kit_defend_done is false');
+    assert.equal(cur().container.querySelectorAll('.epr-body button').length, 0);
+    saveLands(false);
+    assert.ok(q('.epr-slip-card'), 'slip card once saved and the key message was missed');
+    assert.equal(q('.epr-heading').textContent, 'It got through');
+    assert.ok(q('.epr-look-up'));
+    assert.ok(!q('.epr-carry-on'), 'a slip card has no Skip');
+    assert.ok(!errors.length, errors.join('\n'));
+});
+
+test('D1: a slip beat after a desk defend: a caught key gives the optional card; slipOnly carries a clean run to the debrief', () => {
+    const ep = slipDesk();
+    atDefend(ep, { ...SLIP_G });
+    open(ep);
+    doneAll();
+    saveLands(true);
+    assert.ok(!q('.epr-slip-card') && !q('.epr-slip-saving'));
+    assert.ok(q('.epr-look-up') && q('.epr-carry-on'), 'the optional card, Skip included');
+    const only = slipDesk({ slipOnly: true });
+    atDefend(only, { ...SLIP_G });
+    open(only);
+    doneAll();
+    saveLands(true);
+    assert.equal(calls.debrief.length, 1, 'clean run goes straight to the debrief');
+});
+
+test('D1: a reload after a desk finish decides the slip beat from the saved globals alone', () => {
+    const ep = slipDesk();
+    atDefend(ep, { ...SLIP_G });
+    open(ep);
+    doneAll();
+    const globals = JSON.parse(JSON.stringify(window.gameState.globalVariables));
+    // saved, key message missed
+    setup(ep, { ...globals, kit_defend_done: true, kit_key_caught: false });
+    open(ep);
+    assert.ok(q('.epr-slip-card'), 'slip card after reload');
+    assert.equal(calls.save.length, 0);
+    // not yet saved: the saving card, then the decision
+    setup(ep, { ...globals, kit_defend_done: false, kit_key_caught: false });
+    open(ep);
+    assert.ok(q('.epr-slip-saving'));
+    saveLands(false);
+    assert.ok(q('.epr-slip-card'));
+});
+
+test('D1: a defendOnly desk keeps today\'s behaviour with a beat (no panel after the finish)', () => {
+    const ep = deskEpisode({ stepAways: [slipBeat()] });
+    setup(ep, { ...SLIP_G });
+    open(ep);
+    doneAll();
+    assert.equal(calls.debrief.length, 1, 'twin still goes straight to the debrief');
+    assert.ok(!q('.epr-slip-saving') && !q('.epr-slip-card'));
 });

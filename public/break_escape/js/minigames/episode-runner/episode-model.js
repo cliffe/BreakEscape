@@ -623,16 +623,29 @@ export function concernRecap(episode, record) {
 
 // ── the reception desk (ca12 walk-in, E1c) ──────────────────────────────────────
 // `episode.defend.deskMode` { startGlobal, items: { <messageId>: { verdict, flags, done } } } turns
-// the defend stage of a defendOnly episode into a status panel: the learner's calls happen in the
+// the defend stage of a defendOnly (or, D1, a full) episode into a status panel: the learner's calls happen in the
 // scenario's own conversations, which write each item's verdict and tell picks to the named globals.
 // When every item's `done` global is true the runner scores the answers and saves the round itself
 // (episode-runner-minigame.js _finishDesk). A config that is not usable gives null and the defend
 // stage is the normal round.
 
-/** The desk config cleaned, or null (not a defendOnly episode, no start global, no items, or an item missing a global name). */
+/**
+ * D1: a full episode may run the desk too, when its stages hold defend followed by debrief (the
+ * desk finish opens the debrief in place). The attack stages run first as usual, so startGlobal is
+ * written when the defend stage first renders, after them (episode-runner-minigame.js _renderDesk).
+ */
+function deskStagesOk(episode) {
+    if (variantOf(episode) === 'defendOnly') return true;
+    if (variantOf(episode) !== 'full') return false;
+    const stages = stagesFor(episode);
+    const at = stages.indexOf('defend');
+    return at >= 0 && stages.indexOf('debrief') > at;
+}
+
+/** The desk config cleaned, or null (not a defendOnly episode or a full one with defend then debrief, no start global, no items, or an item missing a global name). */
 export function deskModeOf(episode) {
     const d = episode?.defend?.deskMode;
-    if (variantOf(episode) !== 'defendOnly' || !isObj(d) || !isStr(d.startGlobal) || !isObj(d.items)) return null;
+    if (!deskStagesOk(episode) || !isObj(d) || !isStr(d.startGlobal) || !isObj(d.items)) return null;
     const items = {};
     for (const [id, it] of Object.entries(d.items)) {
         if (!isStr(id) || !isObj(it) || !isStr(it.verdict) || !isStr(it.flags) || !isStr(it.done)) return null;
