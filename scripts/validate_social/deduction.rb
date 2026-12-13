@@ -4446,7 +4446,7 @@ module ValidateSocial
       hand = d.json.dig('social', 'deduction', 'roleSets', 'requiredLocks')
       locks = derived.empty? && hand.is_a?(Hash) && !hand.empty? ? nil : derived
       if derived.empty? && !(hand.is_a?(Hash) && !hand.empty?) && d.ded['quests'].is_a?(Hash) && !d.ded['quests'].empty?
-        issues << warn_('R12 has no locks to check: this case has quests but no lock is gated by a quest tool, so a member\'s tool could be the only way in and nothing would say so. Gate a lock by a pq_<member>_tool global.')
+        issues << err('R12 has no locks to check: this case has quests but no lock is gated by a quest tool, so a member\'s tool could be the only way in and nothing would say so. Gate a lock by a pq_<member>_tool global.')
       end
       issues.concat(dl51_route_text(d))
       result = dealer.run(d.json, opening: opening, locks: locks)
@@ -4497,7 +4497,7 @@ module ValidateSocial
     ROUTE_TEXT_EXTRA = [
       'codex', 'leaf', 'leaves', 'flask', 'tattoo', 'proxy', 'reading glasses', 'glasses case', 'below board',
       'hidden board', 'deepone', 'rite moved', '21:40', 'administrator login', 'seen 21:20', 'at the vestry reader',
-      'no account', 'not on the forum', 'own name', 'real name', 'hall door', 'never opened', 'deleted',
+      'no account', 'second login', 'hidden from the directory', 'a handle, ', 'not on the forum', 'own name', 'real name', 'hall door', 'never opened', 'deleted',
       'unopened'
     ].freeze
     # A mail that is itself the lure (it reaches every member the same way) may carry its own subject words; the lectern is
