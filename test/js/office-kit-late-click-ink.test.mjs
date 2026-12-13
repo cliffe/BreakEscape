@@ -53,10 +53,16 @@ test('the table covers every ink knot that sets "asked"', () => {
   const inks = ['chidi_okeke_ambient', 'anjali_rao_ambient', 'darren_price_ambient', 'zainab_hussain_ambient', 'graham_whitfield_ambient',
     'thandiwe_moyo_ambient', 'camila_ospina_ca12', 'lorna_easton_ambient', 'fatima_begum_ambient', 'niamh_doherty_ambient'];
   let n = 0;
-  for (const f of inks) n += (readFileSync(join(inkDir, f + '.ink'), 'utf8').match(/~ \w+ = "asked"/g) || []).length;
-  // A3d: ca14_visit and ca18_visit set "asked" a second time, as the first line of the slip block, so the 45 s tail timer cannot cut the
-  // visit lines off (the same knot is already in the table once, through its clean block)
-  assert.equal(n - 2, KNOTS.length);
+  let visits = 0;
+  for (const f of inks) {
+    const src = readFileSync(join(inkDir, f + '.ink'), 'utf8');
+    n += (src.match(/~ \w+ = "asked"/g) || []).length;
+    visits += (src.match(/^=== ca\d+_visit ===/gm) || []).length;
+  }
+  // A3 slip scenes: each caNN_visit knot (ca02, ca09, ca05, ca10 so far; ca14 and ca18 when they land) sets "asked" a second time, as the
+  // first line of the slip block, so the 45 s tail timer cannot cut the visit lines off (the same choice is already in the table once,
+  // through its clean block). The count is therefore the table plus the visit knots actually present.
+  assert.equal(n - visits, KNOTS.length);
 });
 
 for (const [ep, file, knot, v, lapsed] of KNOTS) {
