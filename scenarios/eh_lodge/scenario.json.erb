@@ -177,7 +177,9 @@
         "lodge_wrona_duffel",
         "lodge_quayle_handbag",
         "lodge_hargreaves_tote",
-        "lodge_library_drawer"
+        "lodge_library_drawer",
+        "wrona_tablet_case",
+        "lodge_relay_cabinet"
       ],
       "observations": "A slim set of picks, tucked into your cuff."
     },
@@ -569,6 +571,7 @@
           "currentKnot": "start",
           "koImmune": true,
           "rfidCard": { "name": "Staff card", "card_id": "lodge_gwen_card", "rfid_protocol": "EM4100" },
+          "creds": { "username": "g.pryce", "password": "Cloakroom-Ticket-12" },
           "needsHome": {
             "x": 5,
             "y": 3.6,
@@ -728,7 +731,7 @@
             "y": 6.66
           },
           "observations": "The lodge's guest terminal, signed out. Members' mail can be read here once you have a way in.",
-          "routeFacts": ["lodge_forum_host", "lodge_oduya_trade", "lodge_menon_m"],
+          "routeFacts": ["lodge_forum_host", "lodge_oduya_trade"],
           "routeKeepsText": true,
           "minigameData": {
             "accountIds": [
@@ -762,6 +765,101 @@
               "ded_l_hargreaves"
             ]
           }
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "lodge_relay_cabinet",
+          "name": "Mail relay cabinet",
+          "sprite": "comms_cabinet1",
+          "takeable": false,
+          "position": { "x": 2.0, "y": 2.6 },
+          "observations": "A locked cabinet beside the guest PC's cable: the mail relay for the Society's list.",
+          "routeFacts": ["lodge_oduya_m"],
+          "locked": true,
+          "lockType": "key",
+          "requires": "lodge_relay_cabinet_lock",
+          "keyPins": [45, 30, 55, 35],
+          "difficulty": "easy",
+          "contents": [
+            {
+              "type": "ops_log_terminal",
+              "id": "lodge_relay_log",
+              "name": "Mail relay panel",
+              "sprite": "lodge_log_terminal1",
+              "takeable": false,
+              "observations": "A panel on the mail relay, beside the guest PC's cable. It logs every click on a link the relay sent for Delphine Oduya's address.",
+              "routeFacts": [
+                "lodge_oduya_m"
+              ],
+              "minigameData": {
+                "logSource": "oduya_mail_relay",
+                "anomaly": {
+                  "rowId": "s1"
+                },
+                "flagActionLabel": "Flag it",
+                "instructionText": "One click came before the notice was sent. Select that row, press Flag it, then press CONFIRM.",
+                "flagCue": true,
+                "flagActions": [
+                  {
+                    "type": "set_global",
+                    "key": "lodge_relay_log_done",
+                    "value": true
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "front_desk_pc",
+          "name": "Front-desk PC",
+          "sprite": "pc4",
+          "takeable": false,
+          "position": {
+            "x": 3.4,
+            "y": 2.6
+          },
+          "observations": "Gwen's PC at the front desk. The sign-in is on a sticky note stuck to the monitor.",
+          "postitNote": "Gwen: g.pryce / Cloakroom-Ticket-12",
+          "showPostit": true,
+          "routeFacts": [
+            "lodge_menon_m",
+            "lodge_wrona_m",
+            "lodge_hargreaves_m"
+          ],
+          "locked": true,
+          "lockType": "login",
+          "access": {
+            "people": [
+              "ded_l_steward"
+            ]
+          },
+          "contents": [
+            {
+              "type": "ops_log_terminal",
+              "id": "lodge_proxy_log",
+              "name": "Mail link log",
+              "takeable": false,
+              "observations": "The front desk's log of clicks on links in the Society's mail. It logs who clicked, and when.",
+              "minigameData": {
+                "logSource": "members_proxy",
+                "anomaly": {
+                  "rowId": "s1"
+                },
+                "flagActionLabel": "Flag it",
+                "instructionText": "One click came before the notice was sent. Select that row, press Flag it, then press CONFIRM.",
+                "flagCue": true,
+                "flagActions": [
+                  {
+                    "type": "set_global",
+                    "key": "lodge_proxy_log_done",
+                    "value": true
+                  }
+                ]
+              }
+            }
+          ]
         },
         {
           "type": "phone",
@@ -1399,6 +1497,14 @@
               "takeable": true,
               "readable": true,
               "text": "A screen recording of the hall from the AV desk: the lecture, the clock in the corner, a lot of empty chairs."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_52",
+              "name": "Saved session",
+              "takeable": true,
+              "readable": true,
+              "text": "A browser session left open on the AV laptop: the Society's forum, signed in."
             }
           ]
         },
@@ -1940,6 +2046,73 @@
         },
         {
           "type": "suitcase",
+          "id": "wrona_tablet_case",
+          "name": "Wrona's tablet case",
+          "sprite": "bag5",
+          "takeable": false,
+          "position": {
+            "x": 7.8,
+            "y": 4.7
+          },
+          "observations": "A padded case with a small brass lock, under the bar's end stool.",
+          "routeFacts": [
+            "lodge_wrona_b"
+          ],
+          "locked": true,
+          "lockType": "key",
+          "requires": "wrona_tablet_case_lock",
+          "keyPins": [45, 30, 55, 35],
+          "difficulty": "easy",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "lodge_item_55",
+              "name": "Inner pouch",
+              "takeable": true,
+              "readable": true,
+              "text": "A flat pouch sewn into the lid, with something inside it."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_58",
+              "name": "PIN card",
+              "takeable": true,
+              "readable": true,
+              "text": "TABLET. Four digits on the card: 1951."
+            }
+          ]
+        },
+        {
+          "type": "phone",
+          "id": "wrona_tablet",
+          "name": "Wrona's tablet",
+          "sprite": "tablet",
+          "takeable": false,
+          "position": {
+            "x": 7.7,
+            "y": 2.7
+          },
+          "observations": "Tomasz Wrona's tablet, propped against the bar's back shelf.",
+          "routeFacts": [
+            "lodge_wrona_w"
+          ],
+          "locked": true,
+          "lockType": "pin",
+          "requires": "1951",
+          "maxAttempts": 3,
+          "contents": [
+            {
+              "type": "notes",
+              "id": "lodge_item_56",
+              "name": "Location history",
+              "takeable": true,
+              "readable": true,
+              "text": "The tablet's map history for Friday evening, a column of times with a place beside each."
+            }
+          ]
+        },
+        {
+          "type": "suitcase",
           "id": "lodge_oduya_briefcase",
           "name": "Oduya's briefcase",
           "takeable": false,
@@ -1948,7 +2121,6 @@
             "y": 6.19
           },
           "observations": "A briefcase on a bar stool.",
-          "routeFacts": ["lodge_oduya_b"],
           "sprite": "briefcase3",
           "locked": true,
           "lockType": "key",
@@ -1960,7 +2132,16 @@
             35
           ],
           "difficulty": "easy",
+          "routeFacts": ["lodge_oduya_b", "lodge_oduya_o"],
           "contents": [
+            {
+              "type": "notes",
+              "id": "lodge_item_54",
+              "name": "Trace printout",
+              "takeable": true,
+              "readable": true,
+              "text": "A trace of the sale notices sent in Delphine Oduya's name: set up from a login on the Society's forum, then relayed through the lodge's own mail."
+            },
             {
               "type": "notes",
               "id": "lodge_item_22",
@@ -2430,6 +2611,47 @@
       ],
       "objects": [
         {
+          "type": "pc",
+          "id": "lectern_laptop",
+          "name": "Lectern laptop",
+          "sprite": "laptop1",
+          "takeable": false,
+          "position": {
+            "x": 3.4,
+            "y": 2.3
+          },
+          "observations": "The laptop on the lectern, signed out. It is Prof. Quayle's.",
+          "routeFacts": [
+            "lodge_quayle_w",
+            "lodge_quayle_m"
+          ],
+          "locked": true,
+          "lockType": "login",
+          "access": {
+            "people": [
+              "ded_l_quayle"
+            ]
+          },
+          "contents": [
+            {
+              "type": "notes",
+              "id": "lodge_item_50",
+              "name": "Calendar",
+              "takeable": true,
+              "readable": true,
+              "text": "Prof. Quayle's calendar for Friday, the evening's entries running off the bottom of the screen."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_51",
+              "name": "Mail client",
+              "takeable": true,
+              "readable": true,
+              "text": "The Society's list mail, newest first, with the sent folder under it."
+            }
+          ]
+        },
+        {
           "type": "osint-workstation",
           "id": "lodge_catalogue_pc",
           "name": "Catalogue PC",
@@ -2559,7 +2781,7 @@
             "y": 6.44
           },
           "observations": "A phone on charge on her desk.",
-          "routeFacts": ["lodge_hargreaves_m"],
+          "routeFacts": ["lodge_hargreaves_m", "lodge_hargreaves_w", "lodge_hargreaves_o"],
           "sprite": "phone3",
           "locked": true,
           "lockType": "pin",
@@ -3893,6 +4115,42 @@ CREDITS
           "result": "ok"
         }
       ]
+    },
+    "members_proxy": {
+      "title": "Mail link log",
+      "events": [
+        "link_followed"
+      ],
+      "seedRows": [
+        {
+          "id": "s1",
+          "at": "20:05",
+          "event": "link_followed",
+          "where": {
+            "kind": "object",
+            "id": "lodge_guest_pc"
+          },
+          "result": "ok"
+        }
+      ]
+    },
+    "oduya_mail_relay": {
+      "title": "Mail relay",
+      "events": [
+        "link_followed"
+      ],
+      "seedRows": [
+        {
+          "id": "s1",
+          "at": "20:05",
+          "event": "link_followed",
+          "where": {
+            "kind": "object",
+            "id": "lodge_guest_pc"
+          },
+          "result": "ok"
+        }
+      ]
     }
   },
   "social": {
@@ -4167,7 +4425,14 @@ CREDITS
         "deduction": {
           "suspect": "ded_l_quayle",
           "clue": "w_hall",
-          "routes": []
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_quayle_w",
+              "place": "Prof. Quayle's lectern laptop, once you are signed in",
+              "room": "lodge_library"
+            }
+          ]
         }
       },
       "lodge_quayle_o": {
@@ -4228,7 +4493,14 @@ CREDITS
         "deduction": {
           "suspect": "ded_l_quayle",
           "clue": "m_unopened",
-          "routes": []
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_quayle_m",
+              "place": "the mail client on Prof. Quayle's lectern laptop",
+              "room": "lodge_library"
+            }
+          ]
         }
       },
       "lodge_menon_w": {
@@ -4263,7 +4535,14 @@ CREDITS
         "deduction": {
           "suspect": "ded_l_menon",
           "clue": "o_own",
-          "routes": []
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_menon_o",
+              "place": "the saved session on Menon's AV laptop",
+              "room": "lodge_hall"
+            }
+          ]
         }
       },
       "lodge_menon_b": {
@@ -4274,23 +4553,30 @@ CREDITS
         "deduction": {
           "suspect": "ded_l_menon",
           "clue": "b_glasses",
-          "routes": []
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_menon_b",
+              "place": "the ring of keys in Menon's laptop bag",
+              "room": "lodge_hall"
+            }
+          ]
         }
       },
       "lodge_menon_m": {
         "text": "Ravi Menon had a message about tonight's rite time.",
         "label": "Menon: the rite-time message",
         "subject": "ded_l_menon",
-        "source": "lodge_guest_pc",
+        "source": "front_desk_pc",
         "deduction": {
           "suspect": "ded_l_menon",
           "clue": "m_unopened",
           "routes": [
             {
-              "via": "mail",
-              "room": "lodge_foyer",
-              "place": "the Society's notice about tonight's rite time, in the guest inbox on the foyer PC",
-              "_why": "a stand-in for the members_proxy source (7c): the one general M route that exists today. The notice went to every member the same way and sits in the shared guest inbox, so its read-state says nothing about Menon; the dealt note says whether he followed its link"
+              "via": "trigger",
+              "id": "t_lodge_pq_proxy_log",
+              "place": "the mail link log on the front-desk PC",
+              "room": "lodge_foyer"
             }
           ]
         }
@@ -4328,7 +4614,14 @@ CREDITS
         "deduction": {
           "suspect": "ded_l_oduya",
           "clue": "o_own",
-          "routes": []
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_oduya_o",
+              "place": "the sale-notice trace printout, on the end of the bar",
+              "room": "lodge_bar"
+            }
+          ]
         }
       },
       "lodge_oduya_b": {
@@ -4364,7 +4657,14 @@ CREDITS
         "deduction": {
           "suspect": "ded_l_wrona",
           "clue": "w_hall",
-          "routes": []
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_wrona_w",
+              "place": "the location history on Wrona's tablet",
+              "room": "lodge_bar"
+            }
+          ]
         }
       },
       "lodge_wrona_o": {
@@ -4398,7 +4698,14 @@ CREDITS
         "deduction": {
           "suspect": "ded_l_wrona",
           "clue": "b_glasses",
-          "routes": []
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_wrona_b",
+              "place": "the inner pouch of Wrona's tablet case",
+              "room": "lodge_bar"
+            }
+          ]
         }
       },
       "lodge_wrona_m": {
@@ -4410,6 +4717,12 @@ CREDITS
           "suspect": "ded_l_wrona",
           "clue": "m_unopened",
           "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_proxy_log",
+              "place": "the mail link log on the front-desk PC",
+              "room": "lodge_foyer"
+            }
           ]
         }
       },
@@ -4421,7 +4734,14 @@ CREDITS
         "deduction": {
           "suspect": "ded_l_hargreaves",
           "clue": "w_hall",
-          "routes": []
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_hargreaves_w",
+              "place": "the first photo on Hargreaves's phone",
+              "room": "lodge_library"
+            }
+          ]
         }
       },
       "lodge_hargreaves_o": {
@@ -4432,7 +4752,14 @@ CREDITS
         "deduction": {
           "suspect": "ded_l_hargreaves",
           "clue": "o_own",
-          "routes": []
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_hargreaves_o",
+              "place": "the zoomed photo's upload details on Hargreaves's phone",
+              "room": "lodge_library"
+            }
+          ]
         }
       },
       "lodge_hargreaves_b": {
@@ -4483,7 +4810,14 @@ CREDITS
         "deduction": {
           "suspect": "ded_l_oduya",
           "clue": "m_unopened",
-          "routes": []
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_oduya_m",
+              "place": "the mail relay panel, by the guest PC in the foyer",
+              "room": "lodge_foyer"
+            }
+          ]
         }
       },
       "lodge_hargreaves_m": {
@@ -4500,6 +4834,12 @@ CREDITS
               "id": "t_lodge_16",
               "place": "Hargreaves's phone, charging on her desk",
               "room": "lodge_library"
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_proxy_log",
+              "place": "the mail link log on the front-desk PC",
+              "room": "lodge_foyer"
             }
           ]
         }
@@ -5079,7 +5419,17 @@ CREDITS
               "lines": [
                 "LINK LOG",
                 "{NAME}  opened 'Rite moved to 21:40'"
-              ]
+              ],
+                "row": {
+                  "at": "20:21",
+                  "event": "link_followed",
+                  "as": "{member}",
+                  "where": {
+                    "kind": "object",
+                    "id": "lodge_guest_pc"
+                  },
+                  "result": "ok"
+                }
             },
             "clean": {
               "not_opened": {
@@ -5087,14 +5437,34 @@ CREDITS
                 "lines": [
                   "LINK LOG",
                   "{NAME}  never opened the link"
-                ]
+                ],
+                "row": {
+                  "at": "20:21",
+                  "event": "link_followed",
+                  "as": "{member}",
+                  "where": {
+                    "kind": "object",
+                    "id": "lodge_guest_pc"
+                  },
+                  "result": "ignored"
+                }
               },
               "deleted": {
                 "clue": "m_deleted",
                 "lines": [
                   "LINK LOG",
                   "{NAME}  deleted the link unread"
-                ]
+                ],
+                "row": {
+                  "at": "20:21",
+                  "event": "link_followed",
+                  "as": "{member}",
+                  "where": {
+                    "kind": "object",
+                    "id": "lodge_guest_pc"
+                  },
+                  "result": "deleted"
+                }
               }
             }
           }
@@ -5211,6 +5581,18 @@ CREDITS
               "ded_l_menon",
               "ded_l_oduya"
             ]
+          },
+          "members_proxy": {
+            "slot": "M",
+            "members": [
+              "ded_l_menon",
+              "ded_l_wrona",
+              "ded_l_hargreaves"
+            ]
+          },
+          "oduya_mail_relay": {
+            "slot": "M",
+            "member": "ded_l_oduya"
           }
         },
         "hearsay": [
@@ -5417,7 +5799,7 @@ CREDITS
             },
             {
               "kind": "unlocked",
-              "id": "av_case"
+              "id": "lodge_menon_bag"
             }
           ],
           "cells": {
@@ -6435,14 +6817,7 @@ CREDITS
           "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
           "time": "20:15",
           "unread": true,
-          "folder": "inbox",
-          "highlights": [
-            {
-              "id": "lodge_h_rite_time",
-              "text": "Tonight's late item has moved to 21:40",
-              "grants": "lodge_menon_m"
-            }
-          ]
+          "folder": "inbox"
         },
         {
           "id": "lodge_m_digest",
@@ -7362,6 +7737,94 @@ CREDITS
     }
   ],
   "triggers": [
+    {
+      "id": "t_lodge_pq_quayle_w",
+      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "lodge_item_50" },
+      "once": true,
+      "actions": [ { "type": "grant_fact", "fact": "lodge_quayle_w" } ]
+    },
+    {
+      "id": "t_lodge_pq_quayle_m",
+      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "lodge_item_51" },
+      "once": true,
+      "actions": [ { "type": "grant_fact", "fact": "lodge_quayle_m" } ]
+    },
+    {
+      "id": "t_lodge_pq_menon_o",
+      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "lodge_item_52" },
+      "once": true,
+      "actions": [ { "type": "grant_fact", "fact": "lodge_menon_o" } ]
+    },
+    {
+      "id": "t_lodge_pq_menon_b",
+      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "lodge_item_06" },
+      "once": true,
+      "actions": [ { "type": "grant_fact", "fact": "lodge_menon_b" } ]
+    },
+    {
+      "id": "t_lodge_pq_oduya_o",
+      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "lodge_item_54" },
+      "once": true,
+      "actions": [ { "type": "grant_fact", "fact": "lodge_oduya_o" } ]
+    },
+    {
+      "id": "t_lodge_pq_wrona_b",
+      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "lodge_item_55" },
+      "once": true,
+      "actions": [ { "type": "grant_fact", "fact": "lodge_wrona_b" } ]
+    },
+    {
+      "id": "t_lodge_pq_wrona_w",
+      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "lodge_item_56" },
+      "once": true,
+      "actions": [ { "type": "grant_fact", "fact": "lodge_wrona_w" } ]
+    },
+    {
+      "id": "t_lodge_pq_hargreaves_w",
+      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "lodge_item_18" },
+      "once": true,
+      "actions": [ { "type": "grant_fact", "fact": "lodge_hargreaves_w" } ]
+    },
+    {
+      "id": "t_lodge_pq_hargreaves_o",
+      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "lodge_item_46" },
+      "once": true,
+      "actions": [ { "type": "grant_fact", "fact": "lodge_hargreaves_o" } ]
+    },
+    {
+      "id": "t_lodge_pq_oduya_m",
+      "_why": "PQ 7c: flagging the odd row on the relay log grants Oduya's dealt mail cell; the dealt rows carry the value.",
+      "on": "global_variable_changed:lodge_relay_log_done",
+      "where": { "value": true },
+      "once": true,
+      "actions": [ { "type": "grant_facts", "facts": ["lodge_oduya_m"] } ]
+    },
+    {
+      "id": "t_lodge_pq_proxy_log",
+      "_why": "PQ 7c: the members_proxy log is the general M route; its dealt rows carry each member's value.",
+      "on": "global_variable_changed:lodge_proxy_log_done",
+      "where": { "value": true },
+      "once": true,
+      "actions": [ { "type": "grant_facts", "facts": ["lodge_menon_m", "lodge_wrona_m", "lodge_hargreaves_m"] } ]
+    },
     {
       "id": "t_lodge_lure_quayle_1", "on": "item_dropped:lodge_lv_quayle_1", "where": { "into": { "present": false } }, "once": false,
       "_why": "MCI F1 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
