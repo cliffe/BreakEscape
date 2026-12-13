@@ -104,6 +104,7 @@ def door_centres(sc, P, D, rid, side):
     rooms = sc['rooms']
     con = rooms[rid].get('connections', {}).get(side)
     if not con: return []
+    if cda.open_join(rooms, rid, side): return []  # an open outdoor join has no door
     lst = con if isinstance(con, list) else [con]
     ns = side in ('north', 'south')
     out = []

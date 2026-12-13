@@ -6,12 +6,20 @@
  */
 export const THROUGH_DOOR = 0.4;
 
+/** True when two rooms meet in an outdoor open join (window.outdoorRooms, set by core/rooms.js; absent in a plain scenario). */
+export function joinedByOpenJoin(a, b) {
+    if (typeof window === 'undefined' || !a || !b) return false;
+    return !!window.outdoorRooms?.joinSideBetween?.(window.gameScenario?.rooms, a, b);
+}
+
 export function hearingLevel(roomId,
     playerRoom = (typeof window !== 'undefined' ? window.currentPlayerRoom : undefined),
     rooms = (typeof window !== 'undefined' ? window.rooms : undefined)) {
     if (!roomId || roomId === playerRoom) return 1;
     const doors = rooms?.[playerRoom]?.doorSprites || [];
-    return doors.some(d => d.doorProperties?.connectedRoom === roomId) ? THROUGH_DOOR : 0;
+    if (doors.some(d => d.doorProperties?.connectedRoom === roomId)) return THROUGH_DOOR;
+    // An outdoor open join has no door sprite and nothing shuts it: it is an open doorway
+    return joinedByOpenJoin(playerRoom, roomId) ? THROUGH_DOOR : 0;
 }
 
 /**
