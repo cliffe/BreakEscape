@@ -101,14 +101,16 @@ Narrator: Nightshade lets you finish. He has read it already.
 === opening ===
 Agent 0x47 'Nightshade': You found it. Forty-seven minutes on the Portland plan, two days before you deployed. The planning login, my terminal, my mail.
 Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was mine. I could have scrubbed it years ago.
-{ accused_nightshade:
++ [(Say nothing.)]
+- { accused_nightshade:
     Agent 0x47 'Nightshade': You're wondering why I didn't. Because you'd already decided. I watched you do it, across my desk in the lab.
     Agent 0x47 'Nightshade': Some part of me wanted it to be you who closed the loop. My student. You never did trust the quiet.
 - else:
     Agent 0x47 'Nightshade': You're wondering why I didn't. Some part of me wanted to be caught by someone who'd understand. I misjudged that, I think.
     Agent 0x47 'Nightshade': You look at me like a stranger. Fair enough.
 }
-// PASS 3 (impl review M2): after his answer to "Why didn't you?", so the
++ [(Say nothing.)]
+- // PASS 3 (impl review M2): after his answer to "Why didn't you?", so the
 // question keeps its meaning.
 {
 - nightshade_ko:

@@ -448,7 +448,7 @@ CREDITS
             The Mole waits for this aim as well as the box. %>
         {
           "taskId": "name_the_mole",
-          "title": "Get the suspects to confirm their door rows, then name the leak on evidence",
+          "title": "Read the door audit in the Security Archives, then name the leak to the Director",
           "type": "custom",
           "status": "active"
         }
@@ -1193,7 +1193,7 @@ CREDITS
               "onceOnly": true,
               "_comment": "Locker-pick breach: same rule as the server-room breach (M8-1). A warning now, the tip-off after a window (a mapping at the end of this list). Was an instant tip-off.",
               "setGlobal": { "locker_breach_logged": true },
-              "sendTimedMessage": { "delay": 2500, "message": "The off-duty agent saw you at the lockers, and it will be round the floor soon. If the mole hears it, he'll start clearing up." }
+              "sendTimedMessage": { "delay": 2500, "message": "The off-duty agent saw you at the lockers, and it will be round the floor soon. If the mole hears it, he'll start clearing up. Give it four minutes, no more." }
             },
 <%# Puzzle chains C2 (N2): knocking the witness out skipped the catch for
     free (the gate ignores a KO'd watcher). A colleague out cold in the break
@@ -1306,7 +1306,7 @@ CREDITS
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true",
               "onceOnly": true,
               "setGlobal": { "breach_logged": true },
-              "sendTimedMessage": { "delay": 7000, "message": "ATHENA logged your route into the server room, and half this building reads her logs. If the mole sees it, he'll start clearing up." }
+              "sendTimedMessage": { "delay": 7000, "message": "ATHENA logged your route into the server room, and half this building reads her logs. If the mole sees it, he'll start clearing up. Give it four minutes, no more." }
             },
             {
               "_comment": "M8-1: four minutes after the logged breach he knows, unless the player got to his things first.",
@@ -1611,7 +1611,7 @@ CREDITS
           "lockType": "pin",
           "requires": "<%= safe_pin %>",
           "difficulty": "medium",
-          "observations": "A biometric safe under the desk with a keypad fallback. The keypad is the way in tonight: biometrics are logged, and the Director would rather this particular errand were not.",
+          "observations": "A biometric safe under the desk with a keypad fallback. The keypad is the way in tonight: biometrics are logged, and the Director would rather this particular errand were not. The keypad's label reads SVC NO.",
           <%# PASS 4 (fix 20): keeps its graph role. Without puzzle_graph_unlocks
               here the validator doesn't read the code card inside, and the suite
               door shows as unmapped; the printer's duplicate node was removed. %>
