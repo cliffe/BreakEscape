@@ -532,7 +532,7 @@ def step_away_defaults(piece):
         # appended last: the server keys a mapping by its index
         # `lateKeys` (ca07 Trust bark; A3 slip scenes ca02+ca09, ca05+ca10, ca14+ca18): mappings added after the re-arms or
         # reminders were shipped; they and their re-arm copies (`<key>~rearm`) go after everything, reminders included, so
-        # no landed index moves (a piece with no reminder, ca07, keeps the same layout). The one late-keys option.
+        # no landed index moves. ca07 does have a reminder: its ledger pins the landed order (the reminder before the Trust keys), while a no-ledger export puts the reminder first and the late keys after it, so only the ledger (and mapdrift) keeps the shell's order. The one late-keys option.
         late_keys = set(piece.get('lateKeys') or [])
         late = [m for m in maps if m.get(KEY) in late_keys]
         late_rearm = [m for m in rearm if str(m.get(KEY, '')).split('~')[0] in late_keys]

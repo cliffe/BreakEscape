@@ -1662,7 +1662,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     assert.ok(rearm.length === 3 && rearm.every((m) => m.onceOnly === true && m.delayMs === ask.delayMs && m.condition.includes(`globalVars.${w.there} === true`) && (m.condition.includes(`!globalVars.${done}`) || (LEAD_IN_NO_DONE.has(ep) && m.bark && m.targetKnot))), `${name}: three onceOnly game_loaded re-arm mappings, same delay as the ask`);
     // re-arms come after every mapping that existed before the tail keys were added; only ca07's late Trust mappings (its Trust
     // bark, added after the re-arms were shipped, so no earlier mapping's index moves) may follow them, and none of those is a re-arm
-    // ca07's Trust mappings are lateKeys now (the generator has one late option; no ca07 reminder exists, so the layout is unchanged)
+    // ca07's Trust mappings are lateKeys now (the generator has one late option; ca07 does have a reminder, and its ledger keeps the landed order, so the shell is unchanged while a no-ledger export orders it differently: the export test compares ca07's mappings as a set, the order is pinned by the ledger and mapdrift)
     const tailN = ep === 'ca07' ? (readKit(`${w.company}.json`).setPieces[w.setPiece].lateKeys || []).length : 0;
     // the second ask cue (the reminder) is the newest mapping, after the tail keys: it comes off first
     const isSlipWalk = (m) => !!m.patrolOverride && String(m.condition || '').includes('kit_key_caught');
