@@ -49,7 +49,8 @@ Ready to report? Name anyone the evidence supports.
 + [Not yet. I'm still looking.] -> still_looking
 
 === after_report ===
-Handover is at six. I file the shift report from my end and the exercise is done. { not deduction_closed: #verdict_close }
+Handover is at six. I file the shift report from my end and the exercise is done.
+{ not deduction_closed: #verdict_close }
 -> END
 
 === profile ===

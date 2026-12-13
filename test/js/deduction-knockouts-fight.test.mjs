@@ -210,6 +210,19 @@ test('knockouts "fight": a KO\'d undecided suspect still blocks a requiresAll fi
     assert.notEqual((await run('verdict')).reason, 'requiresAll');
 });
 
+test('attacks off, no knockouts key: a KO still stands in for a decision (requiresAll, judged), as before the key; "fight" does not', async () => {
+    const run = async (k) => {
+        const deduction = { verdicts: { allowed: ['final'], when: 'final', reveal: 'end', finalCall: { requiresAll: true }, ...(k === undefined ? {} : { knockouts: k }) } };
+        const t = setup({ deduction, scenarioKeys: { disableAttacks: true }, hostile: { isNPCKO: (id) => id === 'ded_x', isNPCHostile: () => false } });
+        t.g['ded_mark:ded_y'] = { mark: 'guilty' };
+        const out = await t.rt.submitFinal();
+        t.rt.uninstall();
+        return out;
+    };
+    assert.notEqual((await run(undefined)).reason, 'requiresAll', 'attacks off, no key: unchanged from before the slice');
+    assert.equal((await run('fight')).reason, 'requiresAll', 'the opt-out still holds with attacks off');
+});
+
 // ---- R1 minor 2: the client refuses a ko verdict under "fight", as the server does ----------------------------
 test('knockouts "fight": a ko verdict is refused locally (kind), nothing written or posted; without the key it goes', async () => {
     const t = setup({ deduction: withKnockouts('fight') });

@@ -786,6 +786,16 @@ module BreakEscape
       assert_nil game.player_state.dig('globalVariables', 'a_sighted')
     end
 
+    test 'attacks off with no knockouts key: a knocked-out suspect still skips onEarn, as before the key existed' do
+      game = ded_game(state: { 'encounteredNPCs' => ['ded_a'] })
+      game.scenario_data['disableAttacks'] = true
+      game.define_singleton_method(:npc_defeated?) { |id| id == 'ded_a' }
+      game.earn_cells!(['c_a_motive'])
+      assert_includes game.player_state.dig('deduction', 'ran'), 'g:c_a_motive'
+      assert_nil game.player_state.dig('globalVariables', 'a_sighted')
+      assert_equal false, game.send(:ko_verdicts?), 'no ko verdicts with attacks off'
+    end
+
     test 'a flag reward onEarn global arrives on the submit_flag and the flag lock /unlock answers' do
       body = submit(ded_game, FLAG_ONE)
       assert_equal true, body.dig('serverGlobals', 'b_flagged'), body.inspect

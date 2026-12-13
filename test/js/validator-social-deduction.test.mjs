@@ -2533,6 +2533,7 @@ test('DL12: verdicts.closeBeat "story" exempts a global_variable_changed trigger
     { json: mut(story), inkEdit: (dir) => { noNotYet(dir); nair('Priya Nair: Sent. #verdict_close', '{ not deduction_closed: Priya Nair: Sent. | #verdict_close }')(dir); } }, // 12 tag in the else branch
     { json: mut(story), inkEdit: (dir) => { noNotYet(dir); nair('Priya Nair: Sent. #verdict_close', 'Priya Nair: Sent.')(dir); nair('+ [Yes, send it] -> send', '+ [Yes, send it]\n    { not deduction_closed: Priya Nair: Sent. #verdict_close }\n    -> END')(dir); } }, // 13 inside a choice
     { json: mut(story), inkEdit: (dir) => { noNotYet(dir); nair('Priya Nair: Sent. #verdict_close', '{ not deduction_closed: Priya Nair: Sent. #verdict:report:ded_b_morgan #verdict_close }')(dir); } }, // 14 carries a player verdict tag
+    { json: mut(story), inkEdit: (dir) => { noNotYet(dir); nair('Priya Nair: Sent. #verdict_close', 'Priya Nair: Sent.\n{ not deduction_closed: #verdict_close }')(dir); } }, // 15 own-line guard after the spoken line (the m08 shape)
   ]);
   assert.equal(closeErr(r[0]).length, 1, r[0].join('\n'));
   assert.equal(closeErr(r[1]).length, 0, r[1].join('\n'));
@@ -2550,6 +2551,10 @@ test('DL12: verdicts.closeBeat "story" exempts a global_variable_changed trigger
   assert.equal(notYetErr(r[12]).length, 1, 'a tag in the else branch is no story close: ' + r[12].join('\n'));
   assert.equal(notYetErr(r[13]).length, 1, 'a guarded line inside a choice is no story close: ' + r[13].join('\n'));
   assert.equal(notYetErr(r[14]).length, 1, 'a line with a #verdict: tag is no story close: ' + r[14].join('\n'));
+  assert.equal(notYetErr(r[15]).length, 0, 'the guard on its own line after the spoken line is a story close: ' + r[15].join('\n'));
+  assert.ok(!r[15].some((s) => s.includes('no close is a story close')), r[15].join('\n'));
+  // known limit: the check reads the shape, not who reaches it. A confirm choice that diverts to a knot whose first line
+  // is the guarded close passes as a story close (authors must not do that); the fixture's own `send` knot is that shape.
   assert.equal(closeErr(r[11]).length, 1, 'an ordinary auto-close still fails DL12 under "story"');
   // every other DL12 check is unchanged by the key: the clean fixture with "story" differs only by the warning
   assert.deepEqual(r[9].filter((s) => !s.includes('no close is a story close')), lintAll([{ json: B() }])[0]);

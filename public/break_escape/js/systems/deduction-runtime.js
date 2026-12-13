@@ -785,7 +785,7 @@ export function installDeductionRuntime({
         const open = suspects.filter((s) => !kase.verdicts?.[s]);
         // A KO'd or pending suspect gets its verdict from the KO or the queue, not from a mark
         const koNow = (s) => { try { return window.npcHostileSystem?.isNPCKO?.(s) === true; } catch (e) { return false; } };
-        if (fc.requiresAll === true && open.some((s) => !isLocked(s) && !(koVerdicts() && koNow(s)) && markOf(s).mark === 'undecided')) return { ok: false, reason: 'requiresAll' };
+        if (fc.requiresAll === true && open.some((s) => !isLocked(s) && !(!fightOptOut() && koNow(s)) && markOf(s).mark === 'undecided')) return { ok: false, reason: 'requiresAll' };
         const ko = reconcileKOs();
         const verdicts = open.filter((s) => !ko.includes(s))
             .map((s) => {
@@ -1213,7 +1213,7 @@ export function installDeductionRuntime({
     // with a chat open removes at once and the chat stays open)
     const minigameBlocks = () => { const m = currentMinigame(); return !!m && !isChat(m); };
     const koNow = (s) => { try { return window.npcHostileSystem?.isNPCKO?.(s) === true; } catch (e) { return false; } };
-    const judged = (s) => !!kase.verdicts?.[s] || readG(`${PREFIX.pv}${s}`) !== undefined || (koVerdicts() && koNow(s));
+    const judged = (s) => !!kase.verdicts?.[s] || readG(`${PREFIX.pv}${s}`) !== undefined || (!fightOptOut() && koNow(s));
     const truthy = (name) => readG(name) === true;
     /** Several writes, one sync, so they travel in one delta (§4.5). */
     function writeTogether(pairs) {

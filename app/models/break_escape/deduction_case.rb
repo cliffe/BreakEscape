@@ -114,7 +114,7 @@ module BreakEscape
       return if rec['disclosed'] == true
 
       suspect = BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(cell, 'deduction', 'suspect')
-      return if suspect.is_a?(String) && ko_verdicts? && npc_defeated?(suspect)
+      return if suspect.is_a?(String) && deduction_knockouts != 'fight' && npc_defeated?(suspect)
 
       run_deduction_actions!(list.select { |a| a.is_a?(Hash) && a['type'] == 'set_global' }, token)
     end

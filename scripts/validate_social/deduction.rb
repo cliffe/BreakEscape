@@ -3829,6 +3829,10 @@ module ValidateSocial
     # a top-level trigger whose `on` is global_variable_changed:<key>. (2) A #verdict_close ink line wrapped, on the
     # same line, in a block guarded on deduction_closed being false: { not deduction_closed: ... #verdict_close }, on a
     # plain line (outside any choice, no '|' else branch before the tag, no #verdict: tag).
+    # Put the guard on its own line after the spoken line ({ not deduction_closed: #verdict_close } alone), so the
+    # voiced line keeps its text and tags. Known limit: the check reads the shape, not who reaches it. A confirm
+    # choice that diverts to a knot whose first line is the guarded close passes as a story close; authors must not
+    # do that (the story close must not hang off a player's confirm).
     STORY_CLOSE_EVENT = /\Aglobal_variable_changed:\w+\z/.freeze
     STORY_CLOSE_INK = /\{\s*(?:not\s+deduction_closed|!\s*deduction_closed|deduction_closed\s*==\s*false)\s*:[^{}|]*#\s*verdict_close\b[^{}]*\}/.freeze
 
