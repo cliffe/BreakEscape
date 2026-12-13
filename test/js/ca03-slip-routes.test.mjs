@@ -17,7 +17,8 @@ const inkJson = readFileSync(join(here, '../../scenarios/_office_kit/ink/anjali_
 
 const SLIP_BARK = 'Over here. A colleague\'s account was broken into overnight.';
 const anjali = () => npcsOf(scenario).find((n) => n.id === 'kit_anjali_rao');
-const episode = () => (scenario.socialEpisodes || scenario.episodes || []).find?.((e) => e.id === 'ca03_helpdesk_reset' || e.stepAways) ?? scenario.episode;
+// Fired ids are "npc#index"; keep only Anjali's, mapped to her mapping, so another NPC's index cannot alias onto hers.
+const anjaliFired = (sim) => sim.fired.filter((id) => id.startsWith('kit_anjali_rao#')).map((id) => anjali().eventMappings[Number(id.split('#')[1])]);
 const walk = (vars, knot) => {
     const st = new Story(inkJson);
     for (const [k, v] of Object.entries(vars)) st.variablesState[k] = v;
@@ -77,26 +78,31 @@ test('t_tail is clean-only, so it cannot cut a slip scene; no slip tail exists',
     assert.match(tails[0].condition, /kit_key_caught === true/);
 });
 
-test('backstops leave at least 60 s after out on a slip', { skip }, () => {
-    const done = (scenario.timers || []).filter((t) => /kit_ca03_t_done/.test(t.id));
-    assert.ok(done.length >= 1);
-    const out = done.filter((t) => t.startOnGlobal === 'kit_ca03_out');
-    const total = (t) => (t.delayMs || 0) + (t.idleForMs || 0);
-    // the early done is raised from asked (arrival), not from out; the out-based ones are 125 s and 300 s
-    for (const t of out) assert.ok(t.delayMs >= 60000 || t.startOnGlobal !== 'kit_ca03_out' || total(t) >= 60000, t.id);
-    assert.ok(done.some((t) => t.startOnGlobal === 'kit_ca03_asked'), 'main done counts from asked');
+test('timers: t_done, t_done_out and t_done_late are pinned, so a slipped player is never ended inside the fair wait', { skip }, () => {
+    const T = (id) => (scenario.timers || []).find((t) => t.id === `kit_ca03_${id}`);
+    const pick = (t) => [t.startOnGlobal, t.delayMs, t.idleForMs, t.idleMaxWaitMs, t.waitUntilIdle];
+    assert.deepEqual(pick(T('t_done')), ['kit_ca03_asked', 65000, 45000, 45000, undefined]);
+    assert.deepEqual(pick(T('t_done_out')), ['kit_ca03_out', 125000, undefined, undefined, true]);
+    assert.deepEqual(pick(T('t_done_late')), ['kit_ca03_out', 300000, 45000, 30000, undefined]);
+    assert.match(T('t_done_out').condition, /kit_ca03_there !== true/, 'the out backstop cannot fire once she is at the spare desk');
+    assert.deepEqual(pick(T('t_tail')).slice(0, 3), ['kit_ca03_asked', 45000, 45000]);
+    // each idle-gated timer waits at least 30 s after the last chat closed
+    for (const id of ['t_done', 't_done_late', 't_tail']) assert.ok(T(id).idleForMs >= 30000 || T(id).idleMaxWaitMs >= 30000, id);
 });
 
-test('slip run: bark order is arrival bark then slip bark; the clean ask bark never plays', { skip }, async () => {
+test('slip run: arrival bark then slip bark, in that order; the clean ask bark never plays', { skip }, async () => {
     const sim = await makeSim(scenario, { delays: true });
     sim.globals.kit_quiet = true;
     sim.globals.kit_key_caught = false;
     await sim.set('kit_ca03_out', true);
-    await sim.set('kit_ca03_there', true);
+    await sim.fire('npc_arrived:kit_anjali_rao', { owner: 'story' });
     await sim.tick();
-    const fired = sim.fired.map((id) => { const [, i] = id.split('#'); return anjali().eventMappings[Number(i)]; }).filter(Boolean);
+    const fired = anjaliFired(sim);
     assert.ok(!fired.some((m) => m.targetKnot === 'ca03_ask'), 'no clean ask bark on a slip');
-    assert.ok(fired.some((m) => m.bark === SLIP_BARK && m.eventPattern.startsWith('global_variable_changed')), 'slip bark fired');
+    const arrival = fired.findIndex((m) => m.eventPattern === 'npc_arrived:kit_anjali_rao');
+    const slip = fired.findIndex((m) => m.bark === SLIP_BARK && m.eventPattern.startsWith('global_variable_changed'));
+    assert.ok(arrival >= 0 && slip > arrival, `arrival ${arrival} before slip ${slip}`);
+    assert.equal(sim.globals.kit_ca03_there, true);
 });
 
 test('clean run: the ask bark plays and the slip bark does not', { skip }, async () => {
@@ -104,9 +110,9 @@ test('clean run: the ask bark plays and the slip bark does not', { skip }, async
     sim.globals.kit_quiet = true;
     sim.globals.kit_key_caught = true;
     await sim.set('kit_ca03_out', true);
-    await sim.set('kit_ca03_there', true);
+    await sim.fire('npc_arrived:kit_anjali_rao', { owner: 'story' });
     await sim.tick();
-    const fired = sim.fired.map((id) => anjali().eventMappings[Number(id.split('#')[1])]).filter(Boolean);
+    const fired = anjaliFired(sim);
     assert.ok(fired.some((m) => m.targetKnot === 'ca03_ask'));
     assert.ok(!fired.some((m) => m.bark === SLIP_BARK));
 });
@@ -114,20 +120,25 @@ test('clean run: the ask bark plays and the slip bark does not', { skip }, async
 test('ink: slip visit plays three lines once, sets asked first, then the question', { skip }, () => {
     const { st, lines, choices } = walk(slipVars, 'ca03_visit');
     assert.equal(lines.filter((l) => l.startsWith('Anjali Rao:')).length >= 4, true);
-    assert.match(lines[0], /far side of the world/);
+    assert.equal(lines[0], 'Anjali Rao: One of our colleagues had their account signed into overnight, from a machine the far side of the world.');
     assert.match(lines[1], /read the claims and the mail/);
-    assert.match(lines[2], /nobody warned the rest of us/);
+    assert.equal(lines[2], 'Anjali Rao: A sign-in prompt got approved that nobody was expecting, and nobody reported it, so the rest of us had no warning.');
     assert.match(lines[3], /There's a caller saying he's from IT/);
     assert.equal(st.variablesState.kit_ca03_choice, 'asked');
     assert.ok(choices.some((c) => /Don't read it out/.test(c)) && choices.length === 4);
 });
 
-test('ink: a mid-scene "silent" does not stop the practice; picking an answer records it', { skip }, () => {
+test('ink: picking an answer in the slip visit records it', { skip }, () => {
     const { st, choices } = walk(slipVars, 'ca03_visit');
     const stop = choices.findIndex((c) => /Don't read it out/.test(c));
     st.ChooseChoiceIndex(stop);
     while (st.canContinue) st.Continue();
     assert.equal(st.variablesState.kit_ca03_choice, 'stop');
+});
+
+test('ink: a slip choice of "silent" diverts the question to the after-line (so only done may write it)', { skip }, () => {
+    const { lines } = walk({ ...slipVars, kit_ca03_choice: 'silent' }, 'ca03_ask');
+    assert.ok(!lines.some((l) => /There's a caller saying he's from IT/.test(l)));
 });
 
 test('ink: a stale slip-bark click after done does not replay the scene or set asked', { skip }, () => {
@@ -158,11 +169,58 @@ test('X-close mapping resets asked to empty and never writes silent', { skip }, 
     assert.ok(closes.some((m) => m.setGlobal?.kit_ca03_choice === ''));
 });
 
-test('slipped player who never talks to Anjali: done is set and the choice stays empty', { skip }, async () => {
-    const sim = await makeSim(scenario);
+// Darren's mappings read these globals; a slip run with the beat out and the key missed.
+const slipSim = async () => {
+    const sim = await makeSim(scenario, { delays: true });
     sim.globals.kit_quiet = true;
     sim.globals.kit_key_caught = false;
     await sim.set('kit_ca03_out', true);
+    return sim;
+};
+
+test('slipped player who never talks to Anjali: done is set and the choice stays empty (accepted, D1)', { skip }, async () => {
+    const sim = await slipSim();
     await sim.set('kit_ca03_done', true);
+    assert.equal(sim.globals.kit_ca03_done, true);
     assert.equal(sim.globals.kit_ca03_choice, '');
+});
+
+test('slipped player hears the visit, X-closes, and done then records "silent" so the outcome panel shows', { skip }, async () => {
+    const sim = await slipSim();
+    await sim.set('kit_ca03_choice', 'asked');          // the visit knot's first line
+    await sim.fire('conversation_closed:kit_anjali_rao');
+    assert.equal(sim.globals.kit_ca03_choice, '');
+    assert.equal(sim.globals.kit_ca03_talked, true);
+    await sim.set('kit_ca03_done', true);
+    assert.equal(sim.globals.kit_ca03_choice, 'silent');
+    // the outcome panel entry for silent is shown
+    const panel = JSON.stringify(scenario).match(/"condition":\s*"globalVars\.kit_ca03_choice === 'read' \|\| globalVars\.kit_ca03_choice === 'silent'[^"]*"/);
+    assert.ok(panel, 'the panel entry that names silent');
+});
+
+test('the silent write on done is slip-only and needs the chat to have been opened', { skip }, async () => {
+    // never talked: stays empty
+    const never = await slipSim();
+    await never.set('kit_ca03_done', true);
+    assert.equal(never.globals.kit_ca03_choice, '');
+    // clean run (key caught): this mapping does not write it; the clean tail owns that
+    const clean = await slipSim();
+    clean.globals.kit_key_caught = true;
+    clean.globals.kit_ca03_talked = true;
+    await clean.set('kit_ca03_done', true);
+    assert.equal(clean.globals.kit_ca03_choice, '');
+    // an answered choice is never overwritten
+    const answered = await slipSim();
+    answered.globals.kit_ca03_talked = true;
+    answered.globals.kit_ca03_choice = 'stop';
+    await answered.set('kit_ca03_done', true);
+    assert.equal(answered.globals.kit_ca03_choice, 'stop');
+});
+
+test('the new done mapping is the last mapping on Darren (the server keys by index)', { skip }, () => {
+    const host = npcsOf(scenario).find((n) => (n.eventMappings || []).some((m) => m.eventPattern === 'global_variable_changed:kit_ca03_done' && m.setGlobal?.kit_ca03_choice === 'silent'));
+    const last = host.eventMappings[host.eventMappings.length - 1];
+    assert.equal(last.eventPattern, 'global_variable_changed:kit_ca03_done');
+    assert.match(last.condition, /kit_ca03_talked === true/);
+    assert.match(last.condition, /kit_key_caught !== true/);
 });

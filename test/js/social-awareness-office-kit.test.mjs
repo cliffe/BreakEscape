@@ -441,7 +441,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // Thandiwe's departure bark), each gated on kit_quiet and on the out global, at least 4 s apart is a timing proof
     // the game_loaded re-arm copy of the ask bark is counted apart: exactly one, onceOnly, the same knot as the ask bark
     const rearmBarks = staffMaps.filter((x) => x.m.bark && x.m.eventPattern === 'game_loaded');
-    // (a shell with an ask has exactly one; ca03 has an ask and, from A3, a slip visit knot, but no re-arm)
+    // (a shell with an ask has exactly one; ca03 has one too: the clean ask copy; the slip visit bark's copy is a twin and not counted)
     // (ca11's timers are the A3d slip backstops on the tray arrival, not an ask: Yusuf has no targetKnot ask bark)
     const hasAsk = hasBackstop(sc) && name !== 'ca11_misdirected_data';
     assert.ok(rearmBarks.length === (hasAsk ? 1 : 0) && rearmBarks.every((x) => x.m.onceOnly === true && x.m.targetKnot), where('one onceOnly game_loaded re-arm bark when there is an ask'));

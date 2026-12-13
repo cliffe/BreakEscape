@@ -1356,6 +1356,14 @@
               "setGlobal": {
                 "kit_ca03_asked": true
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca03_done",
+              "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_talked === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca03_choice": "silent"
+              }
             }
           ]
         },
