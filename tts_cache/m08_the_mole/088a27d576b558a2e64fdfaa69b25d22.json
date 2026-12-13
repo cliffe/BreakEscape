@@ -1,13 +1,13 @@
 {
-  "key": "772b948bc734767b2100f8d3f77f4156",
+  "key": "088a27d576b558a2e64fdfaa69b25d22",
   "npc": "director_netherton",
-  "text": "Somebody chose the query, Agent, and the window.",
+  "text": "Enough. Two wrong names. I shall take it from here, and that means asking questions on this floor.",
   "voice": "Charon",
   "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. His own briefing was turned into a weapon; he does not raise his voice and he does not soften anything, and under the control is a cold fury that this came from inside his house.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m08_the_mole",
   "source": "generate",
-  "generated": "2026-11-17",
-  "recorded_at": "2026-11-17T10:28:10Z"
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T10:45:39Z"
 }
