@@ -98,13 +98,13 @@ test('R11: after the debrief nothing re-asks (bark, ask and every re-arm carry t
     const npc = (full.rooms.training_room.npcs || []).find((n) => n.id === 'kit_zainab_hussain');
     const maps = npc.eventMappings;
     const clause = 'globalVars.kit_ca06_debriefed !== true';
-    const bark = maps.filter((m) => m.targetKnot === 'ca06_notice');
+    const bark = maps.filter((m) => m.targetKnot === 'ca06_visit');
     const asks = maps.filter((m) => m.setGlobal && 'kit_ca06_asked' in m.setGlobal);
     const cues = maps.filter((m) => m.askCue);
     assert.ok(bark.length >= 2 && asks.length >= 2 && cues.length >= 2, 'bark, ask and cue, live and re-armed');
     for (const m of [...bark, ...asks, ...cues]) assert.ok(m.condition.includes(clause), `${m.eventPattern}: ${m.condition}`);
     // the re-arms (game_loaded) are the ones the kit builds itself
-    assert.equal(maps.filter((m) => m.eventPattern === 'game_loaded' && m.condition.includes(clause)).length, 3);
+    assert.equal(maps.filter((m) => m.eventPattern === 'game_loaded' && m.condition.includes(clause)).length, 4);
     const host = full.rooms.training_room.npcs.flatMap((n) => n.eventMappings || []);
     const skip = host.filter((m) => m.skipTask === 'read_parking_notice');
     assert.equal(skip.length, 2);

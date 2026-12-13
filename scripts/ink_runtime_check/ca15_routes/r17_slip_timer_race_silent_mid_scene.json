@@ -1,0 +1,44 @@
+{
+  "mission": "ca15_shadow_it",
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca15",
+    "kit_ca15_out": true,
+    "kit_ca15_there": true,
+    "kit_key_caught": false
+  },
+  "steps": [
+    {
+      "note": "timer race: a backstop timer that sets silent only while the choice is empty fires after the first consequence line. The scene has already set asked, so the timer's condition fails and the practice still runs"
+    },
+    {
+      "talk": "fatima",
+      "knot": "start",
+      "midSet": {
+        "after": 1,
+        "onlyIf": {
+          "kit_ca15_stick_choice": ""
+        },
+        "set": {
+          "kit_ca15_stick_choice": "silent"
+        }
+      }
+    },
+    {
+      "said": [
+        "Nobody flagged that stick posted in for you",
+        "What do you reckon I do with it"
+      ]
+    },
+    {
+      "choices": {
+        "count": 4
+      }
+    },
+    {
+      "expect": {
+        "kit_ca15_stick_choice": "asked"
+      }
+    }
+  ]
+}

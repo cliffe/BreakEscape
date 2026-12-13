@@ -461,6 +461,9 @@
       "strings": {
         "stepAway": "Go and read the parking notice on the west wall of this training room, by the notice board. Zainab is over by it and may ask you about it, and this is on your objectives. Your place on the kiosk is saved.",
         "stepAwayGo": "Read the parking notice",
+        "stepAwaySlipHeading": "Something's happened out there",
+        "stepAwaySlip": "That car-park barrier code has caused trouble. Zainab's over by the notice board and wants a word.",
+        "stepAwaySlipGo": "Go and see Zainab",
         "brief": "You're on a training day at Tarrowby Logistics in West Yorkshire. First you play the attacker: look at what's public about Tarrowby, then write one message to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through what's waiting on a Tarrowby work phone. Only the phone is scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the message you just wrote, as Kaylee would see it on her phone. The parts picked out below are what make it believable.",
@@ -544,7 +547,20 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca06_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
@@ -1255,7 +1271,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_out",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Is that new? I've not seen a parking notice up in here before."
@@ -1270,11 +1286,11 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
-              "targetKnot": "ca06_notice",
+              "targetKnot": "ca06_visit",
               "whenPerceivable": true
             },
             {
@@ -1332,11 +1348,11 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked !== true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked !== true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
-              "targetKnot": "ca06_notice",
+              "targetKnot": "ca06_visit",
               "whenPerceivable": true
             },
             {
@@ -1373,6 +1389,31 @@
               "whenInView": true,
               "askCueUntil": "kit_ca06_notice_choice",
               "askCueMs": 28334
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca06_there",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "bark": "Got a minute? There's been bother with that car-park barrier code.",
+              "targetKnot": "ca06_visit",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca06_out",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "His card's been stopped? Right. Poor lad, I'll go and tell him."
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "bark": "Got a minute? There's been bother with that car-park barrier code.",
+              "targetKnot": "ca06_visit",
+              "whenPerceivable": true
             }
           ]
         }

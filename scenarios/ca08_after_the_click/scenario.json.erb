@@ -112,7 +112,16 @@
       "id": "kit_ca08_t_done",
       "startOnGlobal": "kit_ca08_out",
       "delayMs": 12000,
-      "condition": "!globalVars.kit_ca08_done",
+      "condition": "!globalVars.kit_ca08_done && globalVars.kit_key_caught === true",
+      "setGlobal": {
+        "kit_ca08_done": true
+      }
+    },
+    {
+      "id": "kit_ca08_t_done_slip",
+      "startOnGlobal": "kit_ca08_out",
+      "delayMs": 90000,
+      "condition": "!globalVars.kit_ca08_done && globalVars.kit_key_caught !== true",
       "setGlobal": {
         "kit_ca08_done": true
       }
@@ -479,6 +488,10 @@
       "strings": {
         "stepAway": "A colleague has come over from his desk, locked out of his own screen. Go and talk to him. It takes a few seconds, and your place on the kiosk is saved.",
         "stepAwayGo": "Go and talk to the colleague",
+        "stepAwaySlipHeading": "A colleague's locked out",
+        "stepAwaySlip": "Darren's come over from his desk, locked out of his own account. Go and talk to him before you finish at the kiosk.",
+        "stepAwaySlipGo": "Go and talk to him",
+        "stepAwaySaving": "Saving your result. The next step opens in a moment.",
         "defendIntro": "Go through the signs in the colleague's inbox and decide what to do with each one. Some mean someone else is in the account, and some are ordinary, and it is not always obvious which from the first line. Take them at your own pace.",
         "allPhishRight": "Every sign was caught, with every reason named.",
         "teamLine": "By reporting or checking {n} of these rather than carrying on, you got a taken-over account looked at sooner.",
@@ -708,9 +721,12 @@
           "after": "defend",
           "event": "episode_step_away",
           "readyGlobal": "kit_defend_done",
-          "doneGlobal": null,
+          "doneGlobal": "kit_ca08_done",
+          "slipGlobal": "kit_key_caught",
           "pickedKey": "stepAwayPicked",
-          "strings": "stepAway"
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
         }
       ]
     },
@@ -891,7 +907,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca08_there",
-              "condition": "value === true && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4500,
               "setGlobal": {
@@ -995,7 +1011,7 @@
             },
             {
               "eventPattern": "npc_arrived:kit_darren_price",
-              "condition": "data.owner !== 'needs' && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca08_there": true
@@ -1004,7 +1020,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca08_there",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "needs": "resume",
               "delayMs": 3000
@@ -1014,6 +1030,24 @@
               "condition": "value === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "eventPattern": "conversation_closed:kit_darren_price",
+              "condition": "globalVars.kit_ca08_out === true && globalVars.kit_key_caught !== true && !globalVars.kit_ca08_done",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "setGlobal": {
+                "kit_ca08_done": true
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:kit_darren_price",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "bark": "I can't get back into my account. Someone's changed my password.",
+              "setGlobal": {
+                "kit_ca08_there": true
+              }
             }
           ]
         },

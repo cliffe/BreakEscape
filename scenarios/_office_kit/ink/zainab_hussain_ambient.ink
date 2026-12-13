@@ -15,7 +15,7 @@ VAR kit_ca02_moved = false
 // "asked" is the transient marker ca06_notice sets on first entry and still counts as unresolved.
 // Once the debrief has been seen the question is over, whatever the player did.
 { not kit_ca06_debriefed && (kit_ca06_asked || (kit_ca06_out && (kit_ca06_notice_choice == "" || kit_ca06_notice_choice == "asked"))):
-    -> ca06_notice
+    -> ca06_visit
 }
 { kit_defend_done:
     { kit_ep == "ca02": -> ca02 }
@@ -39,9 +39,18 @@ Zainab Hussain: Hiya. Your spot's the training kiosk over there when you're read
 { kit_key_caught:
     Zainab Hussain: Nice one. Out on the road you'd scan that barrier code in a heartbeat, so glad you clocked it.
 - else:
-    Zainab Hussain: I'm forever scanning codes out at the depots. One day one of them won't be what it says.
+    Zainab Hussain: After that barrier code, I'm opening the parking app myself from now on.
 }
 -> bye
+
+=== ca06_visit ===
+{ not kit_key_caught && (kit_ca06_notice_choice == "" || kit_ca06_notice_choice == "asked"):
+    ~ kit_ca06_notice_choice = "asked"
+    Zainab Hussain: That barrier code in the car park is still up. Nobody reported it, so one of the depot lads scanned it on his break and put his card in. #delivery: steady, serious
+    Zainab Hussain: Within the hour there were payments on his card he never made, and the bank's had to stop the card.
+    Zainab Hussain: And now there's a parking notice gone up in here and all.
+}
+-> ca06_notice
 
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is resolved (a real choice was made) a late click gets the stub, so no answer
@@ -85,7 +94,7 @@ Zainab Hussain: This one says my parking permit needs renewing. Is it one of our
 // kit_ca06_asked alone does not qualify: ca06_notice sends a final choice back here via ca06.
 === bye ===
 { not kit_ca06_debriefed && (kit_ca06_asked || kit_ca06_out) && (kit_ca06_notice_choice == "" || kit_ca06_notice_choice == "asked"):
-    -> ca06_notice
+    -> ca06_visit
 }
 + [See you later.]
     #exit_conversation

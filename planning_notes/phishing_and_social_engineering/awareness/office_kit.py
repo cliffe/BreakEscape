@@ -466,16 +466,14 @@ def step_away_defaults(piece):
         # `tailKeys` (ca07 Trust bark): a mapping added after the re-arms were already in a shipped scenario
         # stays after them, so no earlier mapping's index moves
         tail_keys = set(piece.get('tailKeys') or [])
-        tail = [m for m in maps if m.get(KEY) in tail_keys]
-        if tail:
-            maps[:] = [m for m in maps if m.get(KEY) not in tail_keys]
-        # `lateKeys` (A3 slip scenes): mappings added after the reminders were shipped; they and their re-arm copies
-        # (`<key>~rearm`) go after everything, reminders included, so no landed index moves
         late_keys = set(piece.get('lateKeys') or [])
+        tail = [m for m in maps if m.get(KEY) in tail_keys]
+        # `lateKeys` (A3 slip scenes, ca02+ca09, ca05+ca10): mappings added after the reminders were shipped; they
+        # and their re-arm copies (`<key>~rearm`) go after everything, reminders included, so no landed index moves
         late = [m for m in maps if m.get(KEY) in late_keys]
         late_rearm = [m for m in rearm if str(m.get(KEY, '')).split('~')[0] in late_keys]
-        if late:
-            maps[:] = [m for m in maps if m.get(KEY) not in late_keys]
+        if tail or late:
+            maps[:] = [m for m in maps if m.get(KEY) not in tail_keys and m.get(KEY) not in late_keys]
         rearm = [m for m in rearm if m not in late_rearm]
         maps.extend(rearm)
         maps.extend(tail)

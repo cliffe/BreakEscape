@@ -406,7 +406,16 @@
           "id": "kit_ca08_t_done",
           "startOnGlobal": "kit_ca08_out",
           "delayMs": 12000,
-          "condition": "!globalVars.kit_ca08_done",
+          "condition": "!globalVars.kit_ca08_done && globalVars.kit_key_caught === true",
+          "setGlobal": {
+            "kit_ca08_done": true
+          }
+        },
+        {
+          "id": "kit_ca08_t_done_slip",
+          "startOnGlobal": "kit_ca08_out",
+          "delayMs": 90000,
+          "condition": "!globalVars.kit_ca08_done && globalVars.kit_key_caught !== true",
           "setGlobal": {
             "kit_ca08_done": true
           }
@@ -446,7 +455,7 @@
             {
               "_kitKey": "npc_arrived_darren_price_sets_ca08_there",
               "eventPattern": "npc_arrived:kit_darren_price",
-              "condition": "data.owner !== 'needs' && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca08_there": true
@@ -456,7 +465,7 @@
             {
               "_kitKey": "chg_ca08_there",
               "eventPattern": "global_variable_changed:kit_ca08_there",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "needs": "resume",
               "delayMs": 3000
@@ -467,6 +476,26 @@
               "condition": "value === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "_kitKey": "conversation_closed_darren_price_slip_done",
+              "eventPattern": "conversation_closed:kit_darren_price",
+              "condition": "globalVars.kit_ca08_out === true && globalVars.kit_key_caught !== true && !globalVars.kit_ca08_done",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "setGlobal": {
+                "kit_ca08_done": true
+              }
+            },
+            {
+              "_kitKey": "npc_arrived_darren_price_slip_sets_ca08_there",
+              "eventPattern": "npc_arrived:kit_darren_price",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "bark": "I can't get back into my account. Someone's changed my password.",
+              "setGlobal": {
+                "kit_ca08_there": true
+              }
             }
           ]
         },
@@ -493,7 +522,7 @@
         {
           "_kitKey": "chg_ca08_there_sets_ca08_done",
           "eventPattern": "global_variable_changed:kit_ca08_there",
-          "condition": "value === true && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true",
+          "condition": "value === true && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
           "onceOnly": true,
           "delayMs": 4500,
           "setGlobal": {
@@ -834,6 +863,7 @@
       }
     },
     "ca16_borrowed_login": {
+      "lateKeys": ["chg_ca16_there_knot_ca16_signin_slip"],
       "heldAskAware": true,
       "globals": {
         "kit_ca16_signin_failed": false,
@@ -1002,7 +1032,7 @@
             {
               "_kitKey": "chg_ca16_out_2",
               "eventPattern": "global_variable_changed:kit_ca16_out",
-              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Hang on, my screen's thrown me out."
@@ -1050,11 +1080,20 @@
             {
               "_kitKey": "chg_ca16_there_knot_ca16_signin",
               "eventPattern": "global_variable_changed:kit_ca16_there",
-              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_ca16_signin_choice === ''",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
-              "targetKnot": "ca16_signin"
+              "targetKnot": "ca16_visit"
+            },
+            {
+              "_kitKey": "chg_ca16_there_knot_ca16_signin_slip",
+              "eventPattern": "global_variable_changed:kit_ca16_there",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Got a minute? Something's happened with a borrowed login.",
+              "targetKnot": "ca16_visit"
             },
             {
               "_kitKey": "chg_ca16_there_sets_ca16_asked",
@@ -1157,6 +1196,7 @@
       ]
     },
     "ca05_signin_prompt": {
+      "lateKeys": ["chg_out_slip_walk", "chg_ca05_there_knot_ca05_visit_slip"],
       "heldAskAware": true,
       "replyMs": 300000,
       "holdUntilAway": {"px": 140},
@@ -1356,7 +1396,7 @@
             {
               "_kitKey": "chg_out",
               "eventPattern": "global_variable_changed:{out}",
-              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Voicemail's come through by email. Signing in to hear it."
@@ -1364,11 +1404,11 @@
             {
               "_kitKey": "chg_ca05_there_knot_ca05_prompt",
               "eventPattern": "global_variable_changed:kit_ca05_there",
-              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true && globalVars.kit_ca05_prompt_choice === ''",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Password's in, and now my phone wants me to approve it. Fine to say yes?",
-              "targetKnot": "ca05_prompt"
+              "targetKnot": "ca05_visit"
             },
             {
               "_kitKey": "chg_ca05_there_sets_ca05_asked",
@@ -1427,12 +1467,36 @@
               "setGlobal": {
                 "kit_ca05_prompt_choice": "silent"
               }
+            },
+            {
+              "_kitKey": "chg_out_slip_walk",
+              "eventPattern": "global_variable_changed:{out}",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 6.4,
+                  "y": 5.4
+                },
+                "speed": 90
+              }
+            },
+            {
+              "_kitKey": "chg_ca05_there_knot_ca05_visit_slip",
+              "eventPattern": "global_variable_changed:kit_ca05_there",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Got a minute? Someone's account got taken over this week.",
+              "targetKnot": "ca05_visit"
             }
           ]
         }
       }
     },
     "ca10_paste_check": {
+      "lateKeys": ["chg_out_slip_walk", "chg_ca10_there_knot_ca10_visit_slip"],
       "heldAskAware": true,
       "_note": "ca10 colleague request (WAVE6_BUILD.md s4). Darren, the service desk lead, has opened the Fernside supplier portal from his bookmarks and it shows a 'Verify you are human' box that wants Windows and R, a paste and Enter. The line would fetch a stealer that copies the browser's saved passwords and signed-in sessions. Wrong or no answer: Anjali says Darren's account is being used from somewhere nobody has seen (row 8), and the PC shows nothing wrong (moved). Right answer (close): done after 4 s. Darren is frozen on needs and never suspended; Anjali is suspended and walked to her post (7.4, 8.3), her kit needsHome. No mapping reads her arrival. The three see_darren_desk host mappings (CA0 R5 C5): the step-away names Darren as the colleague to visit (unlockTask), kit_ca10_done ticks it, and a debrief reached without the beat skips it so it never dangles.",
       "mappings": [
@@ -1630,7 +1694,7 @@
             {
               "_kitKey": "chg_out",
               "eventPattern": "global_variable_changed:{out}",
-              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Supplier portal's asking me to prove I'm human now."
@@ -1638,11 +1702,11 @@
             {
               "_kitKey": "chg_ca10_there_knot_ca10_check",
               "eventPattern": "global_variable_changed:kit_ca10_there",
-              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true && globalVars.kit_ca10_check_choice === ''",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true && globalVars.kit_ca10_check_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "It says press Windows and R, then paste and press Enter. It's off my bookmarks. Shall I?",
-              "targetKnot": "ca10_check"
+              "targetKnot": "ca10_visit"
             },
             {
               "_kitKey": "chg_ca10_there_sets_ca10_asked",
@@ -1701,12 +1765,36 @@
               "setGlobal": {
                 "kit_ca10_check_choice": "silent"
               }
+            },
+            {
+              "_kitKey": "chg_out_slip_walk",
+              "eventPattern": "global_variable_changed:{out}",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 6.4,
+                  "y": 5.4
+                },
+                "speed": 90
+              }
+            },
+            {
+              "_kitKey": "chg_ca10_there_knot_ca10_visit_slip",
+              "eventPattern": "global_variable_changed:kit_ca10_there",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true && globalVars.kit_ca10_check_choice === '' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Got a minute? IT have just taken a machine off the floor.",
+              "targetKnot": "ca10_visit"
             }
           ]
         }
       }
     },
     "ca16_defend_signin": {
+      "lateKeys": ["chg_ca16_there_knot_ca16_signin_slip"],
       "heldAskAware": true,
       "_note": "ca16 defend twin: Niamh's in-room login ask after the sort (a copy of ca16_borrowed_login with the ca16_defend_react Darren mapping FIRST so the twin's existing Darren mapping stays index 0). The chain starts on episode_step_away (stepAway: true on the twin row).",
       "globals": {
@@ -1883,7 +1971,7 @@
             {
               "_kitKey": "chg_ca16_out_2",
               "eventPattern": "global_variable_changed:kit_ca16_out",
-              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Hang on, my screen's thrown me out."
@@ -1931,11 +2019,20 @@
             {
               "_kitKey": "chg_ca16_there_knot_ca16_signin",
               "eventPattern": "global_variable_changed:kit_ca16_there",
-              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_ca16_signin_choice === ''",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
-              "targetKnot": "ca16_signin"
+              "targetKnot": "ca16_visit"
+            },
+            {
+              "_kitKey": "chg_ca16_there_knot_ca16_signin_slip",
+              "eventPattern": "global_variable_changed:kit_ca16_there",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Got a minute? Something's happened with a borrowed login.",
+              "targetKnot": "ca16_visit"
             },
             {
               "_kitKey": "chg_ca16_there_sets_ca16_asked",

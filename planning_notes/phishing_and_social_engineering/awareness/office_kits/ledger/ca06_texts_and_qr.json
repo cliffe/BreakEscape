@@ -27,19 +27,22 @@
   "npc:kit_zainab_hussain": [
    {"k": "chg_ca06_out", "h": "d48158c5"},
    {"k": "chg_ca06_out_2", "h": "89b1a7df"},
-   {"k": "chg_ca06_out_3", "h": "e6bf1556"},
+   {"k": "chg_ca06_out_3", "h": "ec62732d"},
    {"k": "npc_arrived_zainab_hussain_sets_ca06_there", "h": "ea9339ae"},
-   {"k": "chg_ca06_there_knot_ca06_notice", "h": "5734711b"},
+   {"k": "chg_ca06_there_knot_ca06_notice", "h": "7aa26a7c"},
    {"k": "chg_ca06_there_sets_ca06_asked", "h": "42e05c12"},
    {"k": "conversation_closed_zainab_hussain_sets_ca06_notice_choice", "h": "775719cd"},
    {"k": "chg_ca06_notice_choice_sets_ca06_done", "h": "c0b8cdf6"},
    {"k": "chg_ca06_notice_choice_sets_ca06_done_2", "h": "a32385cb"},
    {"k": "chg_ca06_done_sets_ca06_notice_choice", "h": "c923a941"},
    {"k": "chg_ca06_done", "h": "8a03ea33"},
-   {"k": "chg_ca06_there_knot_ca06_notice~rearm", "h": "a40e1468"},
+   {"k": "chg_ca06_there_knot_ca06_notice~rearm", "h": "8ec2eeeb"},
    {"k": "chg_ca06_there_sets_ca06_asked~rearm", "h": "c6b62f05"},
    {"k": "chg_ca06_there_sets_ca06_asked~rearm_cue", "h": "a9667d56"},
-   {"k": "chg_ca06_there_sets_ca06_asked~reminder", "h": "ffcde6d5"}
+   {"k": "chg_ca06_there_sets_ca06_asked~reminder", "h": "ffcde6d5"},
+   {"k": "chg_ca06_there_knot_ca06_visit_slip", "h": "cf8609a0"},
+   {"k": "chg_out_phone_ca06", "h": "e7058039"},
+   {"k": "chg_ca06_there_knot_ca06_visit_slip~rearm", "h": "0c097aa2"}
   ]
  }
 }

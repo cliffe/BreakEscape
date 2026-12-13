@@ -1,0 +1,30 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca06",
+    "kit_ca06_out": true,
+    "kit_ca06_there": true,
+    "kit_ca06_asked": true,
+    "kit_key_caught": false
+  },
+  "steps": [
+    {
+      "note": "slip: the learner examined the notice (the asked marker is already set) before talking to Zainab; the scene still plays because the choice is still empty"
+    },
+    {
+      "talk": "zainab",
+      "knot": "start"
+    },
+    {
+      "said": [
+        "barrier code in the car park is still up",
+        "payments on his card he never made",
+        "is it one of ours"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

@@ -9,7 +9,7 @@ VAR kit_ca16_done = false
 === start ===
 // A click before the request bark lands (or the ask flag is set) still opens the request, so an early click never strands it.
 { kit_ca16_asked || (kit_ca16_out && not kit_ca16_done):
-    -> ca16_signin
+    -> ca16_visit
 }
 { kit_defend_done:
     { kit_ep == "ca00": -> ca00 }
@@ -46,7 +46,7 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
 { kit_key_caught:
     Niamh Doherty: Nice one. Easier all round when everyone's working under their own name.
 - else:
-    Niamh Doherty: Someone got locked out and asked to borrow a login. Tempting, but it gets messy.
+    Niamh Doherty: IT are still going through what was opened under that borrowed login.
 }
 -> bye
 
@@ -57,6 +57,18 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
     Niamh Doherty: Nobody flagged Leo's locked screen in time, so it spread to my laptop too. IT are rebuilding it now, and I've lost this morning's work.
 }
 -> bye
+
+// Slip scene (A3a): plays once, only after a slip, before the sign-in question is answered.
+// Its first line sets the choice to "asked" so the tail timer (which only fires on "") cannot cut it short.
+// Reached only through the ca16 branch of start or the ca16 request bark, so it never fires in another shell.
+=== ca16_visit ===
+{ not kit_key_caught && kit_ca16_signin_choice == "":
+    ~ kit_ca16_signin_choice = "asked"
+    Niamh Doherty: Reuben's email asking to borrow a login went round the floor. Nobody flagged it, and someone on claims said yes.
+    Niamh Doherty: He opened a client file his team can't normally see, and it's logged under her name. She's spent the afternoon explaining that to IT.
+    Niamh Doherty: Daft thing is, now I can't get into my own account, and I've a client call at four.
+}
+-> ca16_signin
 
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.

@@ -4,6 +4,6 @@
   "steps": [
     { "note": "Question was put, player never answered; the 45 s tail timer (or the close mapping) turned 'asked' into 'silent'. A later talk gives the recap, not the question, even with kit_ca06_asked still set and done not yet set." },
     { "talk": "zainab", "knot": "start" },
-    { "said": ["scanning codes"], "notSaid": ["is it one of ours"] }
+    { "said": ["opening the parking app myself"], "notSaid": ["is it one of ours"] }
   ]
 }

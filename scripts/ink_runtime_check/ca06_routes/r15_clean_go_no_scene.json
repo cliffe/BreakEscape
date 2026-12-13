@@ -1,0 +1,10 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_defend_done": true, "kit_ep": "ca06", "kit_ca06_out": true, "kit_ca06_there": true, "kit_key_caught": true },
+  "steps": [
+    { "note": "A3b clean Go run (key message caught, Go pressed, back at the notice): no consequence lines, straight to the permit question." },
+    { "talk": "zainab", "knot": "start" },
+    { "said": ["is it one of ours"], "notSaid": ["barrier code in the car park is still up", "payments on his card he never made", "parking notice gone up in here and all"] },
+    { "choices": { "has": ["Check it with Facilities", "Looks like ours", "Say nothing"], "count": 3 } }
+  ]
+}
