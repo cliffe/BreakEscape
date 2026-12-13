@@ -257,7 +257,7 @@ test('reload re-arm: the trigger is already true and nobody was asked, so game_l
 
 test('reload re-arm: already asked and unanswered shows only the marker again; answered, done or not yet there asks nothing', () => {
     const cases = [
-        [{ ...live, kit_ca05_there: true, kit_ca05_asked: true }, 1, 'marker back'],
+        [{ ...live, kit_ca05_there: true, kit_ca05_asked: true, kit_ca05_called: true }, 1, 'marker back'],
         [{ ...live, kit_ca05_there: true, kit_ca05_asked: true, kit_ca05_prompt_choice: 'silent' }, 0, 'answered'],
         [{ ...live, kit_ca05_there: true, kit_ca05_done: true }, 0, 'done'],
         [{ ...live, kit_ca05_there: false }, 0, 'not there yet (the timer resumes by itself)'],
