@@ -251,7 +251,7 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "THE CASE: Named from the door audit, before the root logs", "style": "entry", "condition": "globalVars.named_on_evidence && globalVars.named_before_box && !globalVars.audit_misread" },
           { "text": "THE CASE: Named from the door audit and the root logs", "style": "entry", "condition": "globalVars.named_on_evidence && !globalVars.named_before_box && !globalVars.audit_misread" },
           { "text": "THE CASE: Named from the door audit, not on the first reading", "style": "entry", "condition": "globalVars.named_on_evidence && globalVars.audit_misread" },
-          { "text": "THE CASE: The door audit, misread three times. The Director read it himself.", "style": "warning", "condition": "globalVars.audit_closed && !globalVars.named_by_hax" },
+          { "text": "THE CASE: Two wrong names. The Director read the door audit himself.", "style": "warning", "condition": "globalVars.audit_closed && !globalVars.named_by_hax" },
           { "text": "THE CASE: The door audit read to HaX, with the Director on his floor", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.netherton_ko" },
           { "text": "THE CASE: The door audit read to HaX. The Director would not have you in the room.", "style": "warning", "condition": "globalVars.named_by_hax && !globalVars.netherton_ko" },
           { "text": "THE LOCKERS: Seen picking one. The off-duty agent told the floor.", "style": "warning", "condition": "globalVars.locker_seen_picked" },
@@ -308,6 +308,7 @@ CREDITS
         "autoStop": true,
         "disableClose": true,
         "fade": true,
+        "headerText": "THE LEAK: NAMED",
         "credits": [
 <%= m08_credits.rstrip %>
         ]
@@ -442,7 +443,7 @@ CREDITS
             correct reading of the door audit.
             PASS 5 (alignment B1, Option B): REQUIRED. The box gives a terminal
             and a time, never a name; this is where the name comes from. The
-            fallbacks also complete it, at a visible cost: three misreads
+            fallbacks also complete it, at a visible cost: two wrong names
             (audit_closed, the Director reads it himself; named on flag 4 or in
             his ink) or a KO'd Director (named_by_hax, HaX reads it). Confront
             The Mole waits for this aim as well as the box. %>
@@ -573,7 +574,7 @@ CREDITS
           "escalate_to_root"
         ]
       },
-      "conclusionScreen": { "type": "bond_visualiser" },
+      "conclusionScreen": { "type": "bond_visualiser", "bondVisualiserOpts": { "headerText": "THE LEAK: NAMED" } },
       "unlockCondition": { "aimCompleted": "confront_the_mole" },
       <%# PASS 2: decide_the_fate completes from the confrontation ink at the
           choice (#complete_task), or from HaX's npc_ko mapping if the
@@ -844,7 +845,7 @@ CREDITS
     (named_on_evidence, his ink), so mole_identified moved off this mapping
     except on the two fallbacks, which name him at a cost:
       A  already named on evidence: the box agrees (no change in story).
-      B  three misreads closed the check (audit_closed) before flag 4: the
+      B  two wrong names closed the check (audit_closed) before flag 4: the
          Director reads the audit against the box himself (named_by_director).
       C  the Director is down: HaX reads it (named_by_hax).
       D  not named, check open, Director up: terminal and time only.
@@ -3010,7 +3011,7 @@ CREDITS
         "closeBeat": "story"
       },
       "stakes": {
-        "rigidity": "light",
+        "rigidity": "costly",
         "disclosure": "brief",
         "retry": 0,
         "briefText": "Do it quietly: the moment they know you are looking, they are gone."
@@ -3116,6 +3117,7 @@ CREDITS
     "found_badge_audit": false,
     "named_on_evidence": false,
     "audit_misread": false,
+    "deduction_wrong_calls": 0,
     "audit_closed": false,
     "vector_audit_confirmed": false,
     "nightshade_audit_confirmed": false,
