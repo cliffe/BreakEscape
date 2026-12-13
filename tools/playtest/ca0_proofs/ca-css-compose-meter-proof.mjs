@@ -32,7 +32,7 @@ const info = await L.page.evaluate(() => {
 });
 console.log('selects', JSON.stringify(info)); await sleep(600);
 for (let i = 0; i < 8; i++) {
-  const did = await L.page.evaluate(() => { const b = [...document.querySelectorAll('.mail-composer .mail-blank')].find((x) => !x.disabled && !x.dataset.chosen); if (b) { b.click(); return true; } return false; });
+  const did = await L.page.evaluate(() => { const b = [...document.querySelectorAll('.mail-composer .mail-blank')].find((x) => !x.disabled && x.getAttribute('aria-disabled') !== 'true' && !x.dataset.chosen); if (b) { b.click(); return true; } return false; });
   if (!did) break; await sleep(400); await L.page.evaluate(() => document.querySelector('.mail-picker-option')?.click()); await sleep(400);
 }
 await L.shot(`${tag}_${W}x${H}_composer_top`);

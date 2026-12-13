@@ -1392,7 +1392,9 @@ export class MailComposer {
             const chosenOpt = options.find((o) => o.value === chosen);
             if (!options.length) {
                 btn.textContent = `${blankLabel}: no evidence yet`;
-                btn.disabled = true;
+                // Not `disabled`: a disabled button swallows the click, and a player who picked a
+                // pretext before pinning its evidence needs a click to say where to look.
+                btn.setAttribute('aria-disabled', 'true');
                 btn.dataset.empty = 'true';
                 field.appendChild(btn);
                 // The neutral pre-send line, beside the empty blank, naming nothing (00 §10).
@@ -1400,7 +1402,23 @@ export class MailComposer {
                 // Optional where-to-look pointer from the template slot (lab R15 N5), behind
                 // the same "Stuck?" disclosure the Case file board uses. It names a source,
                 // never the value, so the gate line itself stays neutral.
-                if (isStr(slot.stuck) && slot.stuck.trim()) field.appendChild(this._stuckPointer(slot.stuck));
+                let stuckEl = null;
+                if (isStr(slot.stuck) && slot.stuck.trim()) {
+                    stuckEl = this._stuckPointer(slot.stuck);
+                    field.appendChild(stuckEl);
+                }
+                // A click on the empty blank gives the same nudge as "Stuck?": it opens that
+                // pointer, or with none, says which blank needs pinning from the research. It
+                // never fills the blank or names the value.
+                btn.addEventListener('click', () => {
+                    if (stuckEl) {
+                        stuckEl.open = true;
+                        return;
+                    }
+                    if (field.querySelector('.mail-blank-nudge')) return;
+                    field.appendChild(el('p', 'mail-blank-nudge',
+                        `Pin the evidence for "${blankLabel}" from your research first, then come back.`));
+                });
             } else if (this.opts.fixSingleOptions === true && options.length === 1) {
                 // E3: one held option is no choice. Show it as fixed text. A bare "found" tag marks
                 // evidence the player earned for a non-address blank in the body; From and address
