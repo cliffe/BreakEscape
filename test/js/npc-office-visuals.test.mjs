@@ -245,6 +245,20 @@ test('hearingLevel: own room 1, through a door 0.4, elsewhere 0', () => {
     assert.equal(hearingLevel(null, 'office', rooms), 1);
 });
 
+test('hearingLevel: a room across an outdoor open join is heard through the doorway (finding 5)', () => {
+    const rooms = { quay_w: { doorSprites: [] } };
+    assert.equal(hearingLevel('quay_e', 'quay_w', rooms), 0, 'no join info: no door sprite, not heard');
+    globalThis.window = { gameScenario: { rooms: {} } };
+    globalThis.window.outdoorRooms = { joinSideBetween: (_r, a, b) => (a === 'quay_w' && b === 'quay_e') ? 'east' : null };
+    try {
+        assert.equal(hearingLevel('quay_e', 'quay_w', rooms), 0.4, 'joined: through a doorway');
+        assert.equal(hearingLevel('cliff_top', 'quay_w', rooms), 0, 'not joined: still silent');
+        assert.equal(hearingLevel('quay_w', 'quay_w', rooms), 1);
+    } finally {
+        delete globalThis.window;
+    }
+});
+
 test('useVolume: effects x 0.4 x linear fall-off to zero at eight tiles x hearing', () => {
     assert.equal(useVolume({ effects: 1, distance: 0, hearing: 1 }), USE_SOUND_SCALE);
     assert.ok(Math.abs(useVolume({ effects: 1, distance: 128, hearing: 1 }) - 0.2) < 1e-9, 'half way at four tiles');
