@@ -2010,6 +2010,7 @@ const outdoorJoinsInFlight = new Set();
 const outdoorRetryTimers = new Map();   // join key -> timeout id
 let outdoorBumpTimer = null;
 let outdoorLastToast = 0;
+const outdoorLastAttempt = new Map();   // join key -> ms of the last attempt start
 const OUTDOOR_BUMP_RANGE = 10;          // px from a join guard that counts as bumping it
 
 function outdoorRectOf(id) {
@@ -2041,6 +2042,7 @@ function resetOutdoorState() {
     outdoorJoinsInFlight.clear();
     outdoorRetryTimers.forEach(t => clearTimeout(t));
     outdoorRetryTimers.clear();
+    outdoorLastAttempt.clear();
     if (outdoorBumpTimer) { try { outdoorBumpTimer.remove(false); } catch (e) { /* scene gone */ } }
     outdoorBumpTimer = null;
 }
@@ -2178,9 +2180,12 @@ function openOutdoorJoinsFor(roomId, { immediate = false } = {}) {
 
 function attemptOutdoorJoin(roomId, join, attempt, immediate) {
     const key = `${roomId}>${join.to}`;
+    // A bump retries at once, but never more than about every 2 s per join (it would defeat the backoff)
+    if (immediate && !outdoorRoomsLib.immediateRetryAllowed(outdoorLastAttempt.get(key), Date.now())) return;
     if (immediate && outdoorRetryTimers.has(key)) { clearTimeout(outdoorRetryTimers.get(key)); outdoorRetryTimers.delete(key); }
     if (outdoorJoinsInFlight.has(key) || outdoorRetryTimers.has(key)) return;
     outdoorJoinsInFlight.add(key);
+    outdoorLastAttempt.set(key, Date.now());
     openOutdoorJoin(roomId, join)
         .catch(err => { console.warn(`Outdoor join ${key} failed:`, err); return false; })
         .then(ok => {
@@ -2188,6 +2193,12 @@ function attemptOutdoorJoin(roomId, join, attempt, immediate) {
             releaseOutdoorJoinGuards();
             if (ok && rooms[join.to]?.buildComplete) return;
             if (!rooms[roomId]?.outdoor) return;
+            const pos = window.roomPositions || {}, dim = window.roomDimensions?.[roomId] || {};
+            const away = outdoorRoomsLib.roomGridDistance(pos[window.currentPlayerRoom], pos[join.to], dim.widthPx || 320, dim.stackingHeightPx || dim.heightPx || 256);
+            if (outdoorRoomsLib.shouldStopRetrying(attempt, away)) {
+                console.warn(`Outdoor join ${key}: giving up the timed retries (attempt ${attempt + 1}, ${away} rooms away); a bump retries again`);
+                return;
+            }
             const wait = outdoorRoomsLib.retryDelay(attempt);
             console.warn(`Outdoor join ${key} not open yet, retrying in ${wait} ms`);
             outdoorRetryTimers.set(key, setTimeout(() => {
@@ -3367,6 +3378,11 @@ export function createRoom(roomId, roomData, position) {
     } catch (error) {
         console.error(`Error creating room ${roomId}:`, error);
         console.error('Error details:', error.stack);
+        // A half-built outdoor room must not stay in `rooms` (the next join attempt would find it and skip the rebuild)
+        if (roomData?.outdoor && rooms[roomId] && !rooms[roomId].buildComplete) {
+            try { Object.values(rooms[roomId].layers || {}).forEach(l => l?.destroy?.()); } catch (e) { /* best effort */ }
+            delete rooms[roomId];
+        }
     }
 }
 

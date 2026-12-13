@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
     openSidesOf, backdropOf, isOpenSideWallTile, removeOpenSideTiles, sharedSpan, openJoinPair,
-    openJoins, voidGuardRects, joinGuardRect, backdropRect, doorGapSpans, joinSideBetween, joinCrossRect, retryDelay
+    openJoins, voidGuardRects, joinGuardRect, backdropRect, doorGapSpans, joinSideBetween, joinCrossRect, retryDelay, immediateRetryAllowed, roomGridDistance, shouldStopRetrying, MIN_IMMEDIATE_GAP_MS, MAX_RETRY_ATTEMPTS
 } from '../../public/break_escape/js/systems/outdoor-rooms.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -248,4 +248,25 @@ test('retryDelay backs off then holds at the last step (finding 2)', () => {
     assert.deepEqual([0, 1, 2, 3, 4, 5, 20].map(retryDelay), [1000, 2000, 4000, 8000, 15000, 15000, 15000]);
     assert.equal(retryDelay(-1), 1000);
     assert.equal(retryDelay(NaN), 1000);
+});
+
+test('immediateRetryAllowed ignores a bump retry within about 2 s of the last attempt (R2 m1)', () => {
+    assert.equal(immediateRetryAllowed(undefined, 1000), true);
+    assert.equal(immediateRetryAllowed(1000, 1250), false);
+    assert.equal(immediateRetryAllowed(1000, 1000 + MIN_IMMEDIATE_GAP_MS - 1), false);
+    assert.equal(immediateRetryAllowed(1000, 1000 + MIN_IMMEDIATE_GAP_MS), true);
+    // pushing on a guard every 250 ms for 10 s starts 6 attempts, not 41
+    let last, starts = 0;
+    for (let t = 0; t <= 10000; t += 250) if (immediateRetryAllowed(last, t)) { last = t; starts++; }
+    assert.equal(starts, 6);
+});
+
+test('shouldStopRetrying: more than one room away, or after the attempt cap (R2 m2)', () => {
+    assert.equal(roomGridDistance({ x: 0, y: 0 }, { x: 320, y: 0 }, 320, 256), 1);
+    assert.equal(roomGridDistance({ x: 0, y: 0 }, { x: 640, y: -256 }, 320, 256), 2);
+    assert.equal(roomGridDistance(null, { x: 0, y: 0 }, 320, 256), 0);
+    assert.equal(shouldStopRetrying(0, 1), false);
+    assert.equal(shouldStopRetrying(0, 2), true);
+    assert.equal(shouldStopRetrying(MAX_RETRY_ATTEMPTS - 2, 0), false);
+    assert.equal(shouldStopRetrying(MAX_RETRY_ATTEMPTS - 1, 0), true);
 });

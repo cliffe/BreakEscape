@@ -257,6 +257,24 @@ export function joinCrossRect(rectA, rectB, side, span, pad = 16) {
         : { left: lo, right: hi, top: span.from, bottom: span.to };
 }
 
+/** A bump-triggered (immediate) retry is ignored when the last attempt for the same join started under this many ms ago. */
+export const MIN_IMMEDIATE_GAP_MS = 2000;
+/** Give up the timed retries after this many tries (a later bump on the guard retries again). */
+export const MAX_RETRY_ATTEMPTS = 20;
+export function immediateRetryAllowed(lastStartMs, nowMs) {
+    if (!Number.isFinite(lastStartMs)) return true;
+    return nowMs - lastStartMs >= MIN_IMMEDIATE_GAP_MS;
+}
+/** Distance in whole rooms between two room origins (largest axis), given the room step in px. */
+export function roomGridDistance(posA, posB, stepX, stepY) {
+    if (!posA || !posB || !(stepX > 0) || !(stepY > 0)) return 0;
+    return Math.max(Math.round(Math.abs(posA.x - posB.x) / stepX), Math.round(Math.abs(posA.y - posB.y) / stepY));
+}
+/** Timed retries stop once the player is more than one room from the neighbour, or after MAX_RETRY_ATTEMPTS. */
+export function shouldStopRetrying(attempt, roomsAway) {
+    return attempt + 1 >= MAX_RETRY_ATTEMPTS || roomsAway > 1;
+}
+
 /** Backoff before retry number `attempt` (0-based) of a failed neighbour load, in ms: 1, 2, 4, 8, then every 15 s. */
 export const RETRY_MS = [1000, 2000, 4000, 8000, 15000];
 export function retryDelay(attempt) {
