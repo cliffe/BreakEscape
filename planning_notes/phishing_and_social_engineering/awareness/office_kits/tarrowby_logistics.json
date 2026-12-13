@@ -445,6 +445,14 @@
           "requiresItemHint": "Chidi's PC. It's his to sign in to.",
           "requiresItemHintVariants": [
             {
+              "condition": "globalVars.kit_ca09_out === true && globalVars.kit_key_caught !== true && globalVars.kit_ca09_note_choice === 'mention'",
+              "value": "Chidi's PC, on the sign-in screen. The note has gone. Behind it, the shared fleet rota page says its login is locked while IT reset it."
+            },
+            {
+              "condition": "globalVars.kit_ca09_out === true && globalVars.kit_key_caught !== true && globalVars.kit_ca09_note_up === true",
+              "value": "Chidi's PC, on the sign-in screen. A sticky note on the edge of the screen has a word and some numbers on it. Behind it, the shared fleet rota page says its login is locked while IT reset it."
+            },
+            {
               "condition": "globalVars.kit_ca09_note_choice === 'mention'",
               "value": "Chidi's PC, on the sign-in screen. The note has gone."
             },
@@ -519,7 +527,16 @@
           "id": "kit_ca09_t_tail",
           "startOnGlobal": "kit_ca09_asked",
           "delayMs": 20000,
-          "condition": "globalVars.kit_ca09_note_choice === ''",
+          "condition": "globalVars.kit_ca09_note_choice === '' && globalVars.kit_key_caught === true",
+          "setGlobal": {
+            "kit_ca09_note_choice": "silent"
+          }
+        },
+        {
+          "id": "kit_ca09_t_tail_slip",
+          "startOnGlobal": "kit_ca09_asked",
+          "delayMs": 75000,
+          "condition": "globalVars.kit_ca09_note_choice === '' && globalVars.kit_key_caught !== true",
           "setGlobal": {
             "kit_ca09_note_choice": "silent"
           }
@@ -696,7 +713,7 @@
               "onceOnly": true,
               "delayMs": 3500,
               "bark": "Right, sorted. New one's on a sticky note on my screen so I don't forget it. Owt I should flag?",
-              "targetKnot": "ca09_note"
+              "targetKnot": "ca09_visit"
             },
             {
               "_kitKey": "chg_ca09_note_up_sets_ca09_asked",
@@ -1267,6 +1284,10 @@
               "value": "Chidi's PC. The CV is closed, still blocked, and reported."
             },
             {
+              "condition": "globalVars.kit_ca02_out === true && globalVars.kit_key_caught !== true",
+              "value": "Chidi's PC. A CV for the driver job, open in Word under a red bar. A note beside it says IT rang about Fatima's machine and it's coming off the network."
+            },
+            {
               "condition": "globalVars.kit_ca02_out === true",
               "value": "Chidi's PC. A CV for the driver job, open in Word under a red bar: 'Microsoft has blocked macros from running because the source of this file is untrusted.' Beside it, the candidate's email says how to get round that."
             }
@@ -1319,7 +1340,16 @@
           "id": "kit_ca02_t_tail",
           "startOnGlobal": "kit_ca02_asked",
           "delayMs": 20000,
-          "condition": "globalVars.kit_ca02_cv_choice === ''",
+          "condition": "globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught === true",
+          "setGlobal": {
+            "kit_ca02_cv_choice": "silent"
+          }
+        },
+        {
+          "id": "kit_ca02_t_tail_slip",
+          "startOnGlobal": "kit_ca02_asked",
+          "delayMs": 75000,
+          "condition": "globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught !== true",
           "setGlobal": {
             "kit_ca02_cv_choice": "silent"
           }
@@ -1453,7 +1483,7 @@
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
-              "targetKnot": "ca02_cv"
+              "targetKnot": "ca02_visit"
             },
             {
               "_kitKey": "chg_ca02_there_sets_ca02_asked",
