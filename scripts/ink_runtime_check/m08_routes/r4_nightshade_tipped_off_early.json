@@ -3,7 +3,7 @@
 { "note": "R4: Nightshade accused to his face on the first visit, locker untouched. He is tipped off and tidies (M3): the stick is wiped, the go-bag gone, the locker scratched. The thumbprint survives. He is named on the audit later; the confrontation and credits carry the cost." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
+{ "talk": "netherton", "picks": ["Say it", "I'm ready"] },
 { "talk": "nightshade", "picks": ["Where were you", "I think it's you", "We're done"] },
 { "expect": { "accused_nightshade": true, "nightshade_tipped_off": true, "nightshade_tidied": false } },
 { "said": ["You've said it to someone's face. On this floor"] },

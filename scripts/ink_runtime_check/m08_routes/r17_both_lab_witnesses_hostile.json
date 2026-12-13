@@ -3,7 +3,7 @@
 { "note": "R17 (design C1, D1 small case). Vector and Nightshade are both punched after their interviews and left standing: neither will talk, so neither can confirm a row. With only Vector hostile, Nightshade can still confirm, so the Director and HaX still send the player to the lab door. With both hostile, step 4 is skipped exactly as when both are knocked out (the audit has no one left to stand behind it), and the Director takes a three-step reading." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
+{ "talk": "netherton", "picks": ["Say it", "I'm ready"] },
 { "talk": "vector", "picks": ["Where were you", "That's all"] },
 { "talk": "phantom", "picks": ["Where were you", "We'll talk"] },
 { "talk": "nightshade", "picks": ["Where were you", "We're done"] },

@@ -2,7 +2,7 @@
 "steps": [
 { "note": "R14 (puzzle chains C2, N2; reviewer probe q2 inverted). The off-duty agent is punched out before any locker is picked. The gate skips a KO'd watcher, so the picks go ahead, but the KO itself tips the mole off: HaX's text, the tidy on the next room past the lab, Nightshade's KO reason in the confrontation, the debrief line and the credit. The controls texts say he won't talk again (N3)." },
 { "talk": "briefing" }, { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
+{ "talk": "netherton", "picks": ["Say it", "I'm ready"] },
 { "enter": "cryptography_lab" }, { "enter": "break_room" },
 { "event": "npc_hostile_state_changed", "data": { "npcId": "background_agent", "isHostile": true } },
 { "said": ["The off-duty agent's coming at you", "He won't talk to you while he's like this. Put him down or keep away", "Click open floor to get clear before you read your phone"] },

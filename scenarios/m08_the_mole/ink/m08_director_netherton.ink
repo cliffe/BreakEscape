@@ -98,8 +98,8 @@ Director Magnus Netherton: They did not out-think us at Portland. They were hand
 Director Magnus Netherton: Two of ours are dead at the sites the team could not reach.
 
 Director Magnus Netherton: I have run field operations for five years. I have never had to say the next sentence.
-Director Magnus Netherton: There is a mole in SAFETYNET. I am reasonably certain they are within a hundred metres of where you are standing.
-+ [I'm listening, sir.]
++ [Say it, sir.]
+    Director Magnus Netherton: There is a mole in SAFETYNET. I am reasonably certain they are within a hundred metres of where you are standing.
     Director Magnus Netherton: This is the inquiry file. Only what the records show goes in it. #give_item:case-file:m08_leak_inquiry
     Director Magnus Netherton: Ask me what you need. Then go and prove something.
     // Engine robustness audit (m01-m08): set after the opening lines, not before them, so an
@@ -299,7 +299,17 @@ Director Magnus Netherton: Whatever you are carrying, Agent, I did not see it.
 // A reload while "He writes it down." was on screen restarts the story with the server's record
 // of the call but none of the globals the next knot sets, so the record decides where to go. A wrong
 // call goes straight to audit_wrong; a right one is offered again below (no second report).
-{ deduction_wrong_calls >= 2 or (deduction_wrong_calls == 1 and not audit_warned): -> audit_wrong }
+{ deduction_wrong_calls >= 2 or (deduction_wrong_calls == 1 and not audit_misread):
+    // The hint line is picked from the server's record of which name was wrong.
+    { deduction_outcome_agent_vector == "wrong_guilty":
+        ~ audit_reply = 5
+    - else:
+        { deduction_outcome_agent_phantom == "wrong_guilty":
+            ~ audit_reply = 3
+        }
+    }
+    -> audit_wrong
+}
 Director Magnus Netherton: Then give me the name.
 -> names
 

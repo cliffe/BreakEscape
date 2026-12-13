@@ -3,7 +3,7 @@
 { "note": "R42: the question after a right name (slice 3 option b). Three wrong times loop with the same reply and cost nothing: no wrong call, no warning, the board is already closed; the right minute opens the reading. Brief, three interviews, clone the Director. Timeline and door audit read, Nightshade confirms his row, HaX's ladder walks each step. Named to Netherton on the first reading, before the box (named_before_box). Flag 4 agrees. Suite code aloud. Handover, defended stance, the teacher-line beat." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm listening", "Tell me about Nightshade", "Tell me about Vector", "I'll need access", "I'm ready"] },
+{ "talk": "netherton", "picks": ["Say it", "Tell me about Nightshade", "Tell me about Vector", "I'll need access", "I'm ready"] },
 { "said": ["noticed nothing", "never once explained", "This is the inquiry file. Only what the records show goes in it.", "[kit: Leak Inquiry file]"] },
 { "talk": "vector", "picks": ["Where were you", "That's all"] },
 { "talk": "phantom", "picks": ["Where were you", "We'll talk"] },

@@ -3,7 +3,7 @@
 { "note": "R11 (alignment C3, browser R3): r8 with Phantom accused as well, after the tidy: silent (no second text), and the confrontation's tidy line names both innocent men, as the debrief does." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
+{ "talk": "netherton", "picks": ["Say it", "I'm ready"] },
 { "talk": "vector", "picks": ["I think it's you", "That's all"] },
 { "expect": { "accused_vector": true, "nightshade_tipped_off": true, "nightshade_tidied": false } },
 { "said": ["You've said it to someone's face. On this floor, that's said to everyone by midnight"] },

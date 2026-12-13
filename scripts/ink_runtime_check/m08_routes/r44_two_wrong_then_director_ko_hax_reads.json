@@ -3,7 +3,7 @@
 {"note": "R44 (fix round 1, F3): two wrong names to the Director before flag 4 close his check (takeover, tip-off). He is then knocked out. HaX still takes the report: Vector and Phantom are hidden, Nightshade is right, the board closes, name_the_mole completes, and the confrontation opens after flag 4. Same setup as R42."},
 {"talk": "briefing"},
 {"set": {"briefing_played": true}},
-{"talk": "netherton", "picks": ["I'm listening", "Tell me about Nightshade", "Tell me about Vector", "I'll need access", "I'm ready"]},
+{"talk": "netherton", "picks": ["Say it", "Tell me about Nightshade", "Tell me about Vector", "I'll need access", "I'm ready"]},
 {"said": ["noticed nothing", "never once explained", "This is the inquiry file. Only what the records show goes in it.", "[kit: Leak Inquiry file]"]},
 {"talk": "vector", "picks": ["Where were you", "That's all"]},
 {"talk": "phantom", "picks": ["Where were you", "We'll talk"]},

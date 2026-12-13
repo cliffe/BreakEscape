@@ -3,7 +3,7 @@
 { "note": "R9: Nightshade accused in his lab; the player sees the risk and goes straight west to his locker. The break room is next door, so the tidy hasn't latched yet (n6): the stick still carries the ciphertext and the go-bag reads as any agent's holdall before the naming (J4). A later accusation of Phantom sends no second text and changes nothing (J2: silent once tipped off). Phantom's audit beat, then his locker key." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
+{ "talk": "netherton", "picks": ["Say it", "I'm ready"] },
 { "enter": "cryptography_lab" },
 { "talk": "nightshade", "picks": ["I think it's you", "We're done"] },
 { "expect": { "nightshade_tipped_off": true, "nightshade_tidied": false } },

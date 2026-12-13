@@ -3,7 +3,7 @@
 { "note": "R12 (puzzle chains C1, F1): HaX's VM ladder shows only the current step. No box topic before the server room; the box topic from entering it until flag 1; the flag-2 topic between flags 1 and 2 (after a page reload); then credentials, then the mail, each gone once its flag is in. Probe p3, inverted." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
+{ "talk": "netherton", "picks": ["Say it", "I'm ready"] },
 { "read": "password_sticky_note" },
 { "pickup": "printed_server_badge" },
 { "talk": "phone", "picks": ["Nothing right now"] },

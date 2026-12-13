@@ -4,7 +4,7 @@
 { "talk": "briefing" },
 { "said": ["Director Netherton is waiting for you"], "notSaid": ["signed out to Agent 0x47", "hardware token out tonight"] },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
+{ "talk": "netherton", "picks": ["Say it", "I'm ready"] },
 { "talk": "vector", "picks": ["Where were you", "That's all"] },
 { "said": ["I think it's you, Vector. (Out loud. The whole floor will hear.)"] },
 { "talk": "phantom", "picks": ["Where were you", "We'll talk"] },
