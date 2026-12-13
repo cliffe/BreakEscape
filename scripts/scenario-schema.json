@@ -1019,7 +1019,8 @@
                 {"type": "object", "required": ["text"], "properties": {"heading": {"type": "string"}, "text": {"type": "string"}}, "patternProperties": {"^_": {}}, "additionalProperties": false}
               ]
             },
-            "teamSize": {"type": "integer", "minimum": 2, "maximum": 100000, "description": "aw6: the people on the learner's team, named in the debrief's team line"}
+            "teamSize": {"type": "integer", "minimum": 2, "maximum": 100000, "description": "aw6: the people on the learner's team, named in the debrief's team line"},
+            "checkedFirstWording": {"type": "boolean", "description": "Slice C: opt-in plain wording for the checks the learner made. true reads 'checked first' where the default reads 'checked by another route' (result card, debrief caught line, genuine feedback, team badge title) and the debrief team line becomes 'You reported or checked N phish this round, so they never reached the {teamSize} people on your team.' Unset or false keeps today's words. Set by the combined awareness shells only; pinned pre, post and annual shells leave it unset"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -5938,6 +5939,17 @@
         "dustHint": { "type": "string", "description": "PIN door only: shown after dusting, for example to say a digit repeats." },
         "lockedHint": { "type": "string", "minLength": 1, "description": "Opt-in: appended to the Requires key and wrong-key alerts of a locked key lock, to say where the key comes from (utils/locked-hint.js). Linted by scripts/validate_social/options.rb" },
         "wrongPinHint": { "type": "string", "minLength": 1, "description": "Opt-in: PIN keypad only; shown on its own line under each \"Incorrect PIN\" message (not the final lockout), to say where the code can be found. Absent means no extra line." },
+        "outdoor": {
+          "type": "object",
+          "description": "Opt-in outdoor room (systems/outdoor-rooms.js): sides listed in openSides lose their wall tiles; a side shared with a neighbour that opens the matching side is an open join with no door. backdrop (a preloaded texture key) replaces the back wall rows and needs an open north side with no north connection. joinFeatherPx is reserved for the lighting follow-up.",
+          "properties": {
+            "openSides": { "type": "array", "items": { "type": "string", "enum": ["north", "south", "east", "west"] }, "uniqueItems": true },
+            "backdrop": { "type": "string", "minLength": 1 },
+            "joinFeatherPx": { "type": "number", "minimum": 0 },
+            "_comment": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
         "difficulty": {
           "type": "string",
           "enum": ["easy", "medium", "hard", "tutorial"]
