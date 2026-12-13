@@ -277,7 +277,8 @@ def scenario(mission, name, brief, end_goal, aim, task, done, globals_, social, 
         sc.update(extra)
     sc['social'] = social
     # aw4: the deployment-wide rule of thumb, identical in every awareness shell.
-    sc['social']['awareness'] = awareness_deploy.awareness_block()
+    # Slice C: ca00 opts in to the checked-first debrief wording (not in awareness_block, which feeds PINNED shells).
+    sc['social']['awareness'] = {'checkedFirstWording': True, **awareness_deploy.awareness_block()}
     company = social['awarenessEpisode']['company']
     sc['music'] = awareness_deploy.music_block()
     sc['lighting'] = training_room.scenario_lighting(company)
