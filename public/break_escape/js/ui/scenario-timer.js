@@ -402,7 +402,7 @@ class ScenarioTimerUI {
     const nowMs = Date.now();
     const inFlight = (timer) => !!window.scenarioTimerDispatcher?._inFlight?.has?.(timer.id);
     const isHeld = (timer, ms) => {
-      if (!timer.waitUntilIdle || ms > 0 || inFlight(timer)) {
+      if (!(timer.waitUntilIdle || Number(timer.idleForMs) > 0) || ms > 0 || inFlight(timer)) {
         this._heldSince.delete(timer.id);
         return false;
       }

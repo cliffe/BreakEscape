@@ -51,6 +51,9 @@ class ScenarioTimerDispatcher {
     this._inFlight = new Set();
     // Pending give_item retry timeouts, cleared in destroy()
     this._retryTimeouts = new Set();
+    // `idleForMs` timers: when the player last became not busy (null while busy, or before the first update).
+    // The idle run restarts from every close of a chat, phone chat or notes screen, and after a reload.
+    this._idleSince = null;
 
     // Saved at the last sync (exportState): timers already fired or cancelled, and how
     // long each started startOnGlobal timer had been running.
@@ -189,6 +192,7 @@ class ScenarioTimerDispatcher {
   shiftTimers(ms) {
     if (!Number.isFinite(ms) || ms <= 0) return;
     if (Number.isFinite(this.startTime)) this.startTime += ms;
+    if (Number.isFinite(this._idleSince)) this._idleSince += ms;
     // A save made during the pause read the clock ahead; take the pause off this tab's high-water mark too. The server
     // keeps the larger value, so a save that already went out still restores slightly ahead after a reload
     if (Number.isFinite(this._exportedMs)) this._exportedMs = Math.max(0, this._exportedMs - ms);
@@ -242,6 +246,7 @@ class ScenarioTimerDispatcher {
    * @param {number} currentTimeMs - Current timestamp in milliseconds (e.g., Date.now())
    */
   update(currentTimeMs) {
+    this._trackIdle(currentTimeMs);
     for (const timer of this.timers) {
       // Skip if already fired or cancelled, or its give_item is still settling
       if (this.firedTimers.has(timer.id)) continue;
@@ -262,10 +267,26 @@ class ScenarioTimerDispatcher {
       // stored, so a reload resumes it from the same wall-clock arithmetic) until the
       // first frame the player is not busy.
       if (elapsedMs >= timer.delayMs) {
-        if (timer.waitUntilIdle && this._playerBusy()) continue;
+        const idleFor = Number(timer.idleForMs) > 0 ? Number(timer.idleForMs) : 0;
+        if ((timer.waitUntilIdle || idleFor) && this._playerBusy()) continue;
+        // `idleForMs`: once due it also waits until the player has been idle that long since the last
+        // time they were busy (a chat closed). The delay runs on regardless; the wait is only ever added to it.
+        if (idleFor && (this._idleSince === null || currentTimeMs - this._idleSince < idleFor)) continue;
         this._fireTimer(timer);
       }
     }
+  }
+
+  /**
+   * Keep `_idleSince` (the start of the current idle run) while a timer with `idleForMs` is still waiting.
+   * Costs nothing in a scenario without one.
+   * @private
+   */
+  _trackIdle(currentTimeMs) {
+    const waiting = this.timers.some(t => Number(t.idleForMs) > 0 && !this.firedTimers.has(t.id) && !this._cancelledTimers.has(t.id));
+    if (!waiting) { this._idleSince = null; return; }
+    if (this._playerBusy()) this._idleSince = null;
+    else if (this._idleSince === null) this._idleSince = currentTimeMs;
   }
 
   /**

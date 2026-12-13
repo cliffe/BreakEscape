@@ -1325,6 +1325,11 @@
           "waitUntilIdle": {
             "type": "boolean",
             "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
+          },
+          "idleForMs": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Like waitUntilIdle, and when due the timer also waits until the player has been idle (not busy, as waitUntilIdle reads it) for this long without a break, so a lapse counts from the last time a chat closed. The delay is never shortened, only added to. A reload restarts the idle run."
           }
         },
         "type": "object",
