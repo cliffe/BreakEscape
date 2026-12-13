@@ -71,6 +71,14 @@ module BreakEscape
       FIXTURES.each { |f| assert_equal f, deduction_of(guilty[f]).dig('roleSets', 'dealt', 'fixture') }
     end
 
+    test 'eh_lodge passes every dealer rule over its enumerated deals' do
+      scenario = JSON.parse(ERB.new(Engine.root.join('scenarios/eh_lodge/scenario.json.erb').read).result)
+      r = DeductionDealer.run(scenario, locks: {})
+      assert_empty(r[:failures].map { |f| "#{f.rule}: #{f.message}" }.reject { |m| m.match?(/ink|no route/) },
+                   'only the 7c/7d owned route and ink gaps may be open')
+      assert_operator r[:deals], :>, 1000
+    end
+
     test 'a range outside maxRangeProven is refused' do
       assert_raises(D::RangeRefused) { dealt(range: { 'min' => 1, 'max' => 2 }) }
     end

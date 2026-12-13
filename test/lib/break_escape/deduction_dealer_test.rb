@@ -230,6 +230,12 @@ module BreakEscape
       end
     end
 
+    test 'derived locks replace the hand-written requiredLocks, and the hand-written list is the fallback' do
+      one_route = { 'pq_vestry_cabinet' => ['tool:pq_x_tool'] }
+      assert_includes D.run(base, locks: one_route)[:failures].map(&:rule), 'R12'
+      assert_equal D.run(base)[:failures].map(&:rule), D.run(base, locks: nil)[:failures].map(&:rule)
+    end
+
     test 'circleAt and clearAt are checked against the evaluator, and clearAt defaults from the slot count' do
       assert_empty D.check_thresholds(base, D.model(base))
       bad = mutated { |rs, _d, _s| rs['rules']['clearAt'] = 2 }
