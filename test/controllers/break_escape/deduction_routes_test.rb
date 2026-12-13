@@ -766,6 +766,18 @@ module BreakEscape
       assert_includes off.player_state.dig('deduction', 'ran'), 'g:c_a_item'
     end
 
+    test 'verdicts.knockouts "fight": a knocked-out suspect no longer blocks an onEarn cell, and a quests case ignores the key' do
+      fight = ded_game(state: { 'encounteredNPCs' => ['ded_a'] })
+      fight.scenario_data['social']['deduction']['verdicts']['knockouts'] = 'fight'
+      fight.define_singleton_method(:npc_defeated?) { |id| id == 'ded_a' }
+      fight.earn_cells!(['c_a_motive'])
+      assert_equal true, fight.player_state.dig('globalVariables', 'a_sighted'), 'a KO is only a fight under "fight"'
+      assert_equal false, fight.send(:ko_verdicts?)
+      fight.scenario_data['social']['deduction']['quests'] = { 'ded_a' => {} }
+      assert_equal true, fight.send(:ko_verdicts?), 'a quests case ignores the opt-out'
+      assert_equal 'verdict', fight.send(:deduction_knockouts)
+    end
+
     test 'a knocked-out suspect: the earn records g:<cell> and writes nothing' do
       game = ded_game(state: { 'encounteredNPCs' => ['ded_a'] })
       game.define_singleton_method(:npc_defeated?) { |id| id == 'ded_a' }
