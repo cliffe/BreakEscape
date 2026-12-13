@@ -2,23 +2,22 @@
 
 Status: script r8, 13 Dec 2026, for review before any voicing or render. Edit files `tools/video/edits/ca03_trailer_r6.json` and `_narrow.json` (from r5, the Anjali re-cut). Everything not listed here is as in `ca03_trailer_script_r7.md`. Length unchanged, 74.98 s (shot sum 74.97 as in r5).
 
-## Change 1: v16a names the thing (owner verdict, 13 Dec)
+## Change 1: v16a names the thing (owner verdict, 13 Dec; R1 delta review M1 applied)
 
-Old v16a "One is. Anyone could find these online." left the viewer asking what. The lesson shot (card 2 at scale 3) shows four rows: Name Gordon McLeish, Team Claims, Manager Ngozi Okonkwo, Staff reference QH-20719. The scenario backs the claim: the company's "Our people" page lists Gordon as Claims Manager and the Claims team's reporting line to Ngozi Okonkwo, and the events page lists his staff reference (scn `:728` to `:778`, `:852` to `:890`); the scenario's own wording is "name, team, manager and staff reference ... all findable online" (`:399`, `:600`, `:615`).
+Old v16a "One is. Anyone could find these online." left the viewer asking what. The lesson shot shows four rows: Name Gordon McLeish, Team Claims, Manager Ngozi Okonkwo, Staff reference QH-20719, all findable on the company's own pages (scenario: "name, team, manager and staff reference ... all findable online"). The first r8 draft named three rows and skipped the largest one on screen, so the review (M1) moved to the line that names the category.
 
-- **New v16a:** "One is. Name, team and manager are public." 8 words, 1 stop. Names the three rows the viewer can read on screen; the fourth (staff reference) was shown being found one shot earlier in the call and is on screen. No colon and no list of four, because of the gate below.
-- **Cue:** 53.37 (unchanged, shot start 53.17 + 0.2).
-- **Gate:** v16a + 0.25 gap + v16b must fit 5.63 s (slot 6.13 s from 53.17 to 59.30, less 0.2 lead and 0.3 tail). v16b is 1.368 s, so **v16a gate is 4.012 s**.
-- **Rate read (estimate, not voiced):** the measured Sulafat rate for plain lines is 0.425 s a word (old v16a: 7 words, 1 stop, 2.976 s); 8 words gives about 3.4 s. Margin about 0.6 s. (A colon line reads about 0.57 s a word, which is why the four-fact colon versions were rejected: 9 words is about 5 s.)
-- **End:** estimated 56.77 (53.37 + 3.40), v16b then 57.02 to 58.388, **tail before the cut at 59.30 about 0.91 s** (old 1.336). Both are placeholders in the edit until voiced; the clip file `.../trim/v16a_r6.mp3` does not exist yet (lint: "not voiced yet", expected). Re-time v16b from the measured v16a length (v16b starts 0.25 s after it).
-- **Cut:** none; the lesson shot is unchanged (53.17 to 59.30, 9 beats). No cast line near it (clearances as r7).
-- **Caption split (28 characters at most per line):** "One is. Name, team and" [22] / "manager are public." [19]. v16b unchanged: "Ring the number on file." [24]. Footprint as r7: over the lesson crop, `voPos: "top"` if a still shows the caption on the claims box.
-- **Reserves (M4, voiced only if the clip is over 4.012 s; never trimmed or sped up):**
-  - R1 "One is. Name, team, manager: all public." 6 words, 1 colon, 1 stop; about 3.4 s (0.57 s a word), names the same three rows. Caption "One is. Name, team," [19] / "manager: all public." [20].
-  - R2 "One is. Staff details are all public." 7 words, 1 stop; about 3.0 s, covers all four rows without listing them. Caption "One is. Staff details" [21] / "are all public." [15].
-  - Not used: v16r "Facts online prove nothing. Ring the number on file." (drops "One is.", which the T7 exception needs; still measured 4.200 s and fits the gate, so it remains the last resort).
-- **Framing:** the course is shown so people can defend: the line tells the viewer that what a caller recites is public, which is the reason the next line says to ring the number on file.
-- **Ear-check:** v16b 3.7 words per second is the existing r7 ear-check item; unchanged.
+- **v16a (voiced):** "One is. Staff details are all public." 7 words, 1 stop. Covers all four rows without a list or colon, and carries no finding verb ("public", not "online" or "look up").
+- **Voice:** Sulafat, same style string as the other ca03 cues, raw `~/video-takes-local/ca03/vo/Sulafat_r6/v16a.mp3`, trimmed at -15 LUFS to `Sulafat_r6_v2/trim/v16a.mp3` (-15.5 LUFS, as the others).
+- **Measured length:** 3.288 s (plain-line estimate was 2.98 s). Gate 4.012 s, so 0.72 s margin. Reserves not needed.
+- **Cue and end:** cue 53.37, end 56.658. v16b follows 0.25 s later, 56.908 to 58.276 (1.368 s). **Tail before the cut at 59.30: 1.02 s.**
+- **Rate read:** 7 words in 3.288 s is 2.1 words/s, under the 3.0 limit. ASR transcript: "One is, staff details are all public," (Southern British, no garbling).
+- **Caption split:** "One is. Staff details" [21] / "are all public." [15]. v16b unchanged.
+- **Reserves, in the review's order (voice only if over 4.012 s; never trimmed or sped up):**
+  1. "One is. Name, team and manager are public." (8 words, about 3.4 to 3.6 s). Caption "One is. Name, team," [19] / "and manager are public." [24].
+  2. "One is. All of these details are public." (8 words, about 3.4 s). Caption "One is. All of these" [20] / "details are public." [19].
+  3. "One is. Every detail on this card is public." (9 words, about 3.8 s, tail about 0.5 s; last of the three).
+  4. v16r (last resort, measured 4.200 s).
+- **Defence framing:** the line tells the viewer why what a caller recites proves nothing, which is why the next line says to ring the number on file.
 
 ## Change 2: the 0:59 office shot (player walked into Anjali)
 
@@ -30,7 +29,7 @@ The game puts 3 dark frames (85 to 87, 2.833 to 2.933) between the world view an
 
 | Shot | Take in | Take out | Duration | Content |
 |---|---|---|---|---|
-| **office_walk** (new) | 1.09 | 2.83 | 1.74 | world view: player stands, walks up beside Anjali; last world frame is 84 (2.80) |
+| **office_walk** (new) | 1.06 | 2.80 | 1.74 | world view: player stands, walks up beside Anjali; last world frame is 83, a frame clear of the dark ones |
 | **office** | 2.94 | 6.65 | 3.71 | chat, first frame 88 (2.933) with the bar and portrait up; out = onset 3.353 + 3.29 = 6.643 as before |
 
 Total 5.45 s = 8 beats, as r5 (5.45). Speech onset is at office + 0.42 (old 2.16 of the combined shot, unchanged in film time: 59.30 + 1.74 + 0.42 = 61.46). World lead 1.74 s. `office` lines start 0.42, end 3.46; the bar masks run from its first frame (the bar is up in frame 1, so the old `from: 1.5` is gone). The two small corner masks stay on `office` only (the gray patch would show on the world view's black).

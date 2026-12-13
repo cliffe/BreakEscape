@@ -6,7 +6,7 @@
   "script": {
     "heading": "ca03 trailer script r8 (Help desk resets), delta on r7",
     "owner_card": "none yet",
-    "brief": "See docs/video/scripts/ca03_trailer_script_r7 and r8 (docs/video/scripts/ca03_trailer_script_r8.md).md, docs/video/takes_ca03.md and tmp/handover/ca0/ca03_edit_HANDOVER.md. Total 74.98 s."
+    "brief": "See docs/video/scripts/ca03_trailer_script_r7.md and ca03_trailer_script_r8.md, docs/video/takes_ca03.md and tmp/handover/ca0/ca03_edit_HANDOVER.md. Total 74.98 s."
   },
   "fps": 30,
   "length": 74.98,
@@ -610,8 +610,8 @@
       },
       "source": {
         "file": "t06b_anjali_endline.trimmed.mkv",
-        "in": 1.09,
-        "out": 2.83
+        "in": 1.06,
+        "out": 2.8
       },
       "audio": {
         "gain_db": -6
@@ -842,16 +842,15 @@
     {
       "id": "v16a",
       "start": 53.37,
-      "end": 56.77,
-      "text": "One is. Name, team and manager are public.",
-      "caption": "One is. Name, team and\nmanager are public.",
-      "file": "/home/cliffe/video-takes-local/ca03/vo/Sulafat_v2/trim/v16a_r6.mp3",
-      "note": "r6 text, NOT VOICED: end is an estimate (8 words x 0.425)"
+      "end": 56.658,
+      "text": "One is. Staff details are all public.",
+      "caption": "One is. Staff details\nare all public.",
+      "file": "/home/cliffe/video-takes-local/ca03/vo/Sulafat_r6_v2/trim/v16a.mp3"
     },
     {
       "id": "v16b",
-      "start": 57.02,
-      "end": 58.388,
+      "start": 56.908,
+      "end": 58.276,
       "text": "Ring the number on file.",
       "caption": "Ring the number on file.",
       "file": "/home/cliffe/video-takes-local/ca03/vo/Sulafat_v2/trim/v16b.mp3"
