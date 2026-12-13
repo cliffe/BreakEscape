@@ -719,6 +719,58 @@ def check_fight_difficulty(json_data)
   ["❌ ERROR: combat.fightDifficulty must be \"story\", \"standard\" or \"hard\" (got #{v.inspect})"]
 end
 
+# Outdoor rooms (systems/outdoor-rooms.js): an open join needs both rooms to open the facing side,
+# one string connection, and no lock on either side. A backdrop needs an open north side with no north
+# connection. An open side with no join and no scenery near its edge is a warning (the player is only
+# stopped by the engine's void guard there).
+OUTDOOR_OPP = { 'north' => 'south', 'south' => 'north', 'east' => 'west', 'west' => 'east' }.freeze
+
+def check_outdoor_rooms(json_data)
+  issues = []
+  rooms = json_data.is_a?(Hash) ? json_data['rooms'] : nil
+  return issues unless rooms.is_a?(Hash)
+
+  rooms.each do |id, r|
+    next unless r.is_a?(Hash) && r['outdoor'].is_a?(Hash)
+
+    open = Array(r['outdoor']['openSides'])
+    bad = open - OUTDOOR_OPP.keys
+    issues << "❌ ERROR: Room '#{id}' outdoor.openSides has an unknown side #{bad.inspect} (use north, south, east, west)" unless bad.empty?
+    conns = r['connections'].is_a?(Hash) ? r['connections'] : {}
+    open.each do |side|
+      next unless OUTDOOR_OPP.key?(side)
+
+      target = conns[side]
+      if target.nil?
+        issues << "⚠️ WARNING: Room '#{id}' opens its #{side} side with no connection there: the engine closes that edge with a void guard, so add scenery or a collision rectangle near it" \
+                  ' if the player can reach it'
+        next
+      end
+      unless target.is_a?(String)
+        issues << "❌ ERROR: Room '#{id}' opens its #{side} side but that connection is a list; an open join needs exactly one neighbour"
+        next
+      end
+      other = rooms[target]
+      oconns = other.is_a?(Hash) && other['connections'].is_a?(Hash) ? other['connections'] : {}
+      oopen = other.is_a?(Hash) && other['outdoor'].is_a?(Hash) ? Array(other['outdoor']['openSides']) : []
+      next if oconns[OUTDOOR_OPP[side]] == id && oopen.include?(OUTDOOR_OPP[side]) && !(other['locked'] || r['locked'])
+
+      if other.is_a?(Hash) && !oopen.include?(OUTDOOR_OPP[side])
+        # Open on one side only: the engine keeps an ordinary door, which is allowed but usually a mistake.
+        issues << "⚠️ WARNING: Room '#{id}' opens its #{side} side towards '#{target}', which does not open its #{OUTDOOR_OPP[side]} side: the join stays an ordinary door (and a walled gap on one side)"
+      elsif other.is_a?(Hash) && (other['locked'] || r['locked'])
+        issues << "❌ ERROR: Room '#{id}' opens its #{side} side towards '#{target}' but one of the two rooms is locked: an open join cannot be locked"
+      end
+    end
+    next unless r['outdoor']['backdrop']
+
+    if !open.include?('north') || r.dig('connections', 'north')
+      issues << "❌ ERROR: Room '#{id}' has an outdoor.backdrop, which needs an open north side with no north connection"
+    end
+  end
+  issues
+end
+
 # combat.maxAttackers (attack tokens, slice 5) must be a whole number from 1 to 8 (systems/attack-tokens.js).
 def check_max_attackers(json_data)
   combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
@@ -10836,6 +10888,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_retired_keys') { check_retired_keys(json_data) }
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
+  run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_hostile_poise') { check_hostile_poise(json_data) }
   run.call('check_glancing_hits') { check_glancing_hits(json_data) }

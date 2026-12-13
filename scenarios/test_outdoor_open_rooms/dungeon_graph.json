@@ -1,0 +1,58 @@
+{
+  "scenario": "test_outdoor_open_rooms",
+  "start_room": "quay_w",
+  "nodes": [
+    {
+      "id": "quay_w",
+      "label": "West quay",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "quay_e",
+      "label": "East quay",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "shed",
+      "label": "Shed",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cliff_top",
+      "label": "Cliff top",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "store",
+      "label": "Store",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "quay_w",
+      "to": "quay_e",
+      "soft": false
+    },
+    {
+      "from": "quay_w",
+      "to": "shed",
+      "soft": false
+    },
+    {
+      "from": "quay_e",
+      "to": "cliff_top",
+      "soft": false
+    },
+    {
+      "from": "quay_e",
+      "to": "store",
+      "soft": false
+    }
+  ]
+}
