@@ -275,6 +275,8 @@ export function preload() {
     this.load.tilemapTiledJSON('room_eh_layer_a', 'rooms/room_eh_layer_a.json'); // test_eh_art_skeleton: layered-dressing test room (a)
     this.load.tilemapTiledJSON('room_eh_layer_c', 'rooms/room_eh_layer_c.json'); // test_eh_art_skeleton: layered-dressing test room (c)
     this.load.tilemapTiledJSON('room_eh_layer_d', 'rooms/room_eh_layer_d.json'); // test_eh_art_skeleton: layered-dressing test room (d)
+    this.load.tilemapTiledJSON('room_eh_oblique', 'rooms/room_eh_oblique.json'); // test_eh_art_skeleton: oblique test room
+    this.load.tilemapTiledJSON('room_eh_oblique_c', 'rooms/room_eh_oblique_c.json'); // test_eh_art_skeleton: oblique test room (c props)
     this.load.tilemapTiledJSON('room_lodge_sea_steps', 'rooms/room_lodge_sea_steps.json'); // eh_lodge: the sea steps: a narrow wet stair down to a landing at the sea's edge (10x10)
     this.load.tilemapTiledJSON('room_se_engagement', 'rooms/room_se_engagement.json'); // lab_social_engineering hub: Tarnside logo, boards, meeting table, report desk (2x2 GU; from room_zds_conference)
     this.load.tilemapTiledJSON('room_se_recon', 'rooms/room_se_recon.json'); // lab_social_engineering recon room: two research desks, org chart, notice board (2x2 GU; from room_zds_office)
@@ -433,6 +435,7 @@ export function preload() {
     this.load.image('eh_layer_d_bookcase2', 'objects/eh_layer_d_bookcase2.png'); // test_eh_art_skeleton layered prop
     this.load.image('eh_layer_d_bookcase3', 'objects/eh_layer_d_bookcase3.png'); // test_eh_art_skeleton layered prop
     this.load.image('eh_layer_d_table', 'objects/eh_layer_d_table.png'); // test_eh_art_skeleton layered prop
+    this.load.image('room_eh_oblique', 'tiles/rooms/room_eh_oblique.png'); // test_eh_art_skeleton: oblique test room sheet
     this.load.image('room_lodge_sea_steps', 'tiles/rooms/room_lodge_sea_steps.png'); // eh_lodge sheet
     this.load.image('room_se_boardroom', 'tiles/rooms/room_se_boardroom.png'); // lab_social_engineering: Tarnside teal wall line, carpet with the meeting-table rug
     this.load.image('room_se_carpet', 'tiles/rooms/room_se_carpet.png'); // lab_social_engineering: Tarnside teal wall line, slate-blue carpet (recon, operations)

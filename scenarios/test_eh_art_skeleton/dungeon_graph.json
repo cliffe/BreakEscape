@@ -67,6 +67,18 @@
       "label": "Library (layers d)",
       "kind": "room",
       "optional": false
+    },
+    {
+      "id": "lib_oblique",
+      "label": "Library (oblique)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lib_oblique_c",
+      "label": "Library (oblique, c props)",
+      "kind": "room",
+      "optional": false
     }
   ],
   "edges": [
@@ -118,6 +130,16 @@
     {
       "from": "lib_layer_c",
       "to": "lib_layer_d",
+      "soft": false
+    },
+    {
+      "from": "lib_layer_d",
+      "to": "lib_oblique",
+      "soft": false
+    },
+    {
+      "from": "lib_oblique",
+      "to": "lib_oblique_c",
       "soft": false
     }
   ]
