@@ -99,9 +99,12 @@ check('landscape: replies scroll, shrink and are capped', () => {
     const r = L('.conversation-view .choices-container');
     assert.match(r.body, /overflow-y:\s*auto/);
     assert.match(r.body, /flex-shrink:\s*1/);
-    assert.ok(parseInt(r.body.match(/min-height:\s*(\d+)px/)[1], 10) >= 110);
-    assert.match(r.body, /max-height:\s*(\d+)vh/);
-    assert.ok(parseInt(r.body.match(/max-height:\s*(\d+)vh/)[1], 10) <= 40);
+    // sis02 landscape rebalance: the replies are capped at 100px (was 40vh = 156px at 390 tall, which
+    // left the thread 30px); 100 px is about 1.9 two-line replies, so the list scrolls with the cue.
+    const minH = parseInt(r.body.match(/min-height:\s*(\d+)px/)[1], 10);
+    assert.ok(minH >= 100, 'at least 1.5 two-line replies plus padding');
+    assert.equal(parseInt(r.body.match(/max-height:\s*(\d+)px/)[1], 10), minH, 'capped at its minimum');
+    assert.doesNotMatch(r.body, /max-height:\s*\d+vh/);
 });
 check('landscape: reply buttons stay 16px GNF with tight padding', () => {
     const r = L('.conversation-view .choice-button');
@@ -126,12 +129,24 @@ const statusHeader = 4 * 2 + 2 + 28;      // padding 4 + 4, border-bottom 2, 28p
 const chatHeaderRow = 32 + 2 * 2;         // 32px headshot plus its 2px border
 const chatHeader = 4 * 2 + 2 + chatHeaderRow; // padding 4 + 4, border-bottom 2 = 46
 const cueH = 2 + 2 + 2 + 19;              // landscape cue: padding 2 + 2, border-top 2, 19px line = 25
+// Text chat in landscape: the shell is 100vh - 40px (calc, not the 100vh - 125 of the base rule) and
+// the screen is 20px less, so a 360px-tall phone has a 300px screen (was 253 at 390 tall).
+const SCREEN = 360 - 60;
 const choicesRule = L('.conversation-view .choices-container');
 const buttonRule = L('.conversation-view .choice-button');
 const buttonH = 2 * 2 + 3 * 2 + 2 * 16 * 1.2; // border + padding + two 16px lines at 1.2 = 48.4
 const repliesNeeded = 2 * buttonH + px(choicesRule.body, 'gap') + 2 * 4 + px(B('.choices-container').body, 'border-top'); // 110.8
 const th = r => px(r.body, 'min-height');
 const cueSel = ':has(.choices-more-cue.visible)';
+check('landscape text chat: shell uses 100vh - 40px, call mode untouched', () => {
+    const r = L('.phone-messages-container:not(.phone-call-mode)');
+    assert.ok(r, 'rule present');
+    assert.match(r.body, /height:\s*calc\(100vh - 40px\)/);
+    assert.ok(!all.some(x => /max-height:\s*500px/.test(x.media) && /^\.phone-call-mode\b/.test(x.selector) && /calc\(100vh - 40px\)/.test(x.body)));
+    // the newest message stays visible: with the cue the thread still gets over 96px at 390 tall
+    const tall = 390 - 60;
+    assert.ok(tall - (statusHeader + chatHeader + cueH + th(choicesRule)) >= 96, 'thread >= 96px at 390 tall');
+});
 check('landscape: thread and replies are border-box', () => {
     assert.match(L('.conversation-view .messages-container').body, /box-sizing:\s*border-box/);
     assert.match(choicesRule.body, /box-sizing:\s*border-box/);
@@ -145,9 +160,10 @@ check('landscape budget: two two-line replies fit, with and without the more cue
     const t = th(L('.conversation-view .messages-container'));
     const re = th(choicesRule);
     const tCue = th(L('.conversation-view' + cueSel + ' .messages-container'));
-    assert.ok(re >= repliesNeeded, 'replies minimum holds two two-line replies');
-    assert.ok(statusHeader + chatHeader + t + re <= 253, 'without cue: ' + (statusHeader + chatHeader + t + re));
-    assert.ok(statusHeader + chatHeader + tCue + re + cueH <= 253, 'with cue: ' + (statusHeader + chatHeader + tCue + re + cueH));
+    // sis02: one two-line reply and a half (1.5 x 48.4 + padding), not two full replies
+    assert.ok(re >= 1.5 * buttonH + 2 * 4 + px(B('.choices-container').body, 'border-top'), 'replies minimum holds 1.5 two-line replies');
+    assert.ok(statusHeader + chatHeader + t + re <= SCREEN, 'without cue: ' + (statusHeader + chatHeader + t + re));
+    assert.ok(statusHeader + chatHeader + tCue + re + cueH <= SCREEN, 'with cue: ' + (statusHeader + chatHeader + tCue + re + cueH));
     assert.equal(px(L('.conversation-view .choices-more-cue').body, 'padding'), 2);
 });
 check('landscape: phone status header padding trimmed', () => {
@@ -169,8 +185,8 @@ check('landscape SE chats: legend hidden, empty change hidden, one-row bar, budg
     const re = th(L('.conversation-view:has(.se-chat-header) .choices-container'));
     const tCue = th(L('.conversation-view:has(.se-chat-header)' + cueSel + ' .messages-container'));
     const reCue = th(L('.conversation-view:has(.se-chat-header)' + cueSel + ' .choices-container'));
-    assert.ok(statusHeader + seHeader + t + re <= 253, 'no cue: ' + (statusHeader + seHeader + t + re));
-    assert.ok(statusHeader + seHeader + tCue + reCue + cueH <= 253, 'cue: ' + (statusHeader + seHeader + tCue + reCue + cueH));
+    assert.ok(statusHeader + seHeader + t + re <= SCREEN, 'no cue: ' + (statusHeader + seHeader + t + re));
+    assert.ok(statusHeader + seHeader + tCue + reCue + cueH <= SCREEN, 'cue: ' + (statusHeader + seHeader + tCue + reCue + cueH));
     assert.ok(re >= 100, 'at least one two-line reply and a half');
 });
 check('landscape social chats: handle hidden, name and View profile share one row, header stays 46px', () => {
@@ -197,8 +213,8 @@ check('landscape social chats: handle hidden, name and View profile share one ro
     const t = th(L('.conversation-view .messages-container'));
     const re = th(choicesRule);
     const tCue = th(L('.conversation-view' + cueSel + ' .messages-container'));
-    assert.ok(statusHeader + socialHeader + t + re <= 253, 'no cue: ' + (statusHeader + socialHeader + t + re));
-    assert.ok(statusHeader + socialHeader + tCue + re + cueH <= 253, 'cue: ' + (statusHeader + socialHeader + tCue + re + cueH));
+    assert.ok(statusHeader + socialHeader + t + re <= SCREEN, 'no cue: ' + (statusHeader + socialHeader + t + re));
+    assert.ok(statusHeader + socialHeader + tCue + re + cueH <= SCREEN, 'cue: ' + (statusHeader + socialHeader + tCue + re + cueH));
 });
 // Landscape call mode has its own budget, pinned in phone-call-landscape.test.mjs
 check('landscape: terminal skip hint sits inside the 36px empty strip', () => {
