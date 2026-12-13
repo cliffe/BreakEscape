@@ -203,7 +203,8 @@ test('kit: every non-fixture kit row has its shell, and the shell holds exactly 
       // A3d: ca14 and ca18 tail keys (slip barks) sit after the reminder mappings in the shell (ledger merge appends) but before
       // them in the no-ledger export, so Lorna's mapping list is compared as a set there (the order is pinned by mapdrift and the ledger)
       const slipOrder = (r.id === 'ca14_social_media' || r.id === 'ca18_credential_attacks_at_scale') && k === 'npcs';
-      const norm = (v) => (slipOrder ? v.map((n) => ({ ...n, eventMappings: (n.eventMappings || []).map(canon).sort() })) : v);
+      const norm = (v) => (k === 'timers' ? [...v].sort((a, b) => (a.id < b.id ? -1 : 1))   // timers are keyed by id: a timer added after the shell shipped (ca10 t_tail_slip) is merged last
+        : slipOrder ? v.map((n) => ({ ...n, eventMappings: (n.eventMappings || []).map(canon).sort() })) : v);
       assert.ok(canon(norm(got[k])) === canon(norm(want[k])), `${r.id}: ${k} differs from the tool's export`);
       compared += 1;
     }
@@ -308,7 +309,7 @@ test('kit conformance: pools, quiet gate, mappings and kiosk text in every shell
 // A chain shell is one with the step-away panel. Every kit mapping (host and kit staff) is walked.
 // _comment: engine-ignored note, used by retired-in-place slots that keep later once-only indices.
 // A3 slip scenes: these shells gate the 45 s tail on a caught key and add a 75 s tail_slip timer for the slip run
-const SLIP_TAIL = new Set(['ca02', 'ca09']);
+const SLIP_TAIL = new Set(['ca02', 'ca09', 'ca10']);   // A3 genrearm: ca10 joined (t_tail_slip, 75 s)
 const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'whenInView', 'fireDuringMinigame', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'askCueAwayGlobal', 'askCueAwayPx', 'unlockTask', 'unlockAim', 'completeTask', 'skipTask'];
 // Bark gates. The ask bark (a targetKnot bark on there, and its game_loaded re-arm copy) does not read kit_quiet in a
 // shell with the done backstop: reopening and closing the debrief sets kit_quiet false, which would drop the ask.
