@@ -416,7 +416,7 @@ module ValidateSocial
       end
       aw = ctx.social['awareness']
       return issues if aw.nil?
-      return issues << Mail.err('social.awareness must be an object { reportRoute, ruleOfThumb, teamSize }') unless aw.is_a?(Hash)
+      return issues << Mail.err('social.awareness must be an object { reportRoute, ruleOfThumb, teamSize, checkedFirstWording }') unless aw.is_a?(Hash)
 
       { 'reportRoute' => 'the generic "find out how to report" line shows instead',
         'ruleOfThumb' => 'nothing is shown' }.each do |key, fallback|
@@ -432,6 +432,9 @@ module ValidateSocial
       end
       if aw.key?('teamSize') && !(aw['teamSize'].is_a?(Integer) && aw['teamSize'] >= 2)
         issues << Mail.err("social.awareness.teamSize is #{aw['teamSize'].inspect}; it must be a whole number of people, 2 or more (the team line drops it otherwise)")
+      end
+      if aw.key?('checkedFirstWording') && ![true, false].include?(aw['checkedFirstWording'])
+        issues << Mail.err("social.awareness.checkedFirstWording is #{aw['checkedFirstWording'].inspect}; it must be true or false (true reads 'checked first' in place of 'checked by another route')")
       end
       issues
     end

@@ -6046,6 +6046,41 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_outdoor_open_rooms": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "quay_sentry": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 90,
+     "chaseRange": 140,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 5,
+     "attackRange": 32,
+     "attackCooldown": 2600,
+     "attackDamageResolved": 5,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 1350,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "quay_walker"
+   ]
+  },
   "test_phone_call_notes": {
    "fightDifficulty": "story",
    "hostile": {},

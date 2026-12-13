@@ -130,6 +130,22 @@ module BreakEscape
       assert_not filtered["rooms"]["start"].key?("wrongPinHint")
     end
 
+    test 'filtered_scenario_for_bootstrap keeps a room outdoor block and adds none otherwise' do
+      # outdoor (open sides, backdrop key) is not secret: the client needs it for a neighbour before it loads
+      mission = break_escape_missions(:ceo_exfil)
+      player = break_escape_demo_users(:test_user)
+      data = @scenario_data.deep_dup
+      data["rooms"]["next_room"]["outdoor"] = { "openSides" => ["south"], "joinFeatherPx" => 48, "_comment" => "authoring note", "extra" => 1 }
+
+      game = Game.new(mission: mission, player: player, scenario_data: data)
+      game.save(validate: false)
+
+      filtered = game.filtered_scenario_for_bootstrap
+      # only openSides, backdrop and joinFeatherPx travel: an authoring _comment (or anything else) stays on the server
+      assert_equal({ "openSides" => ["south"], "joinFeatherPx" => 48 }, filtered["rooms"]["next_room"]["outdoor"])
+      assert_not filtered["rooms"]["start"].key?("outdoor")
+    end
+
     test 'filtered_scenario_for_bootstrap removes objects and npcs' do
       mission = break_escape_missions(:ceo_exfil)
       player = break_escape_demo_users(:test_user)

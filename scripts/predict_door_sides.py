@@ -168,6 +168,16 @@ def compute(scn):
                     pos[rid] = p; processed.add(rid); q.append(rid)
     return sc, rooms, D, pos
 
+def open_join(rooms, a, d):
+    """Mirror of systems/outdoor-rooms.js openJoinPair: an outdoor open join has no door."""
+    opp = {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east'}
+    ra = rooms.get(a) or {}
+    to = (ra.get('connections') or {}).get(d)
+    if ra.get('locked') or d not in ((ra.get('outdoor') or {}).get('openSides') or []) or not isinstance(to, str): return None
+    rb = rooms.get(to) or {}
+    if rb.get('locked') or opp[d] not in ((rb.get('outdoor') or {}).get('openSides') or []): return None
+    return to if (rb.get('connections') or {}).get(opp[d]) == a else None
+
 def door_report(scn):
     sc, rooms, D, pos = compute(scn)
     print(f"{'room':26}{'grid':>10}  doors")
@@ -182,6 +192,8 @@ def door_report(scn):
         for d in ('north', 'south', 'east', 'west'):
             c = conns.get(d)
             if not c: continue
+            if isinstance(c, str) and open_join(rooms, rid, d):
+                notes.append(f'{d}=OPEN JOIN (no door)'); continue
             lst = c if isinstance(c, list) else [c]
             if d in ('north', 'south'):
                 # does the neighbour have a multi array on the opposite side? -> aligned
