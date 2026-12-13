@@ -2,13 +2,9 @@
 
 # eh_lodge — Scenario Graph Reference
 
-You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion. Look around, talk to people, and find out who serves Father Dagon. Then go below and send him back to the deep.
+You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.
 
-The key on your board shows the circle's three signs:
-Sworn: Carries the Drowned Star sigil.
-Scribe: Posts as DeepOne, and holds a leaf of the Codex (or a copy of one) or has borrowed from the restricted shelf.
-Tidemarked: Has a wave tattoo or holds the Tidemark degree, and was at the vestry door when the tide bell rang (21:13).
-A member belongs to the circle only when their row shows a whole line of the key.
+The key on your board: a member belongs to the circle with two marks of: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four marks is enough. One mark proves nothing, and three clean cells clear them.
 
 Stakes: Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in even faster. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Vouch for one of the circle, or do one of them a favour, and they will be stronger below. Get every call wrong and you may not stop Dagon. Watch the tide.
 

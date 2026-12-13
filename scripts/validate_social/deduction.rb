@@ -4440,7 +4440,12 @@ module ValidateSocial
       rescue StandardError
         nil
       end
-      result = dealer.run(d.json, opening: opening, locks: derived_required_locks(d))
+      # The derived list wins when the lock graph yields one, or when nothing is written by hand; an empty derivation
+      # leaves a hand-written requiredLocks (the fixture scenarios) in force as the fallback.
+      derived = derived_required_locks(d)
+      hand = d.json.dig('social', 'deduction', 'roleSets', 'requiredLocks')
+      locks = derived.empty? && hand.is_a?(Hash) && !hand.empty? ? nil : derived
+      result = dealer.run(d.json, opening: opening, locks: locks)
       result[:failures].each { |f| issues << err("DL50: #{f.rule}: #{f.message}") }
       counts = result[:counts].map { |r, n| "#{n} for #{r}" }.join(', ')
       issues << "ℹ️ INFO: SOCIAL: deduction: DL50: #{result[:deals]} deals counted (#{counts}; per-member checks cover every deal), " \
