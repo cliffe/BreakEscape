@@ -3147,7 +3147,8 @@ module BreakEscape
              access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample wrongPinHint].each do |field|
             kept_fields[field] = room_data[field] if room_data.key?(field)
           end
-          kept_fields['outdoor'] = room_data['outdoor'] if room_data.key?('outdoor')
+          # Only the three documented keys (an authoring `_comment` or anything else stays server-side)
+          kept_fields['outdoor'] = room_data['outdoor'].slice('openSides', 'backdrop', 'joinFeatherPx') if room_data['outdoor'].is_a?(Hash)
           # The threshold travels only with an opted-in lock; every other biometric door keeps the
           # client's 0.4 default exactly as before S10 (R2 MINOR 1).
           if room_data['requiresSample'] == true && room_data.key?('biometricMatchThreshold')

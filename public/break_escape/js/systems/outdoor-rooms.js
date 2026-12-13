@@ -119,6 +119,9 @@ export function openJoinPair(scenarioRooms, roomId, side) {
     if (!room || !openSidesOf(room).has(side) || !room.connections) return null;
     const to = room.connections[side];
     if (typeof to !== 'string' || !to) return null; // one connection per open side in v1
+    // A locked room never joins: its door must stay a door (the server refuses `unlocked` for it), and a
+    // lock that an open join would hide could not be picked up on reload (the bootstrap sends locked:false).
+    if (room.locked) return null;
     const other = scenarioRooms[to];
     if (!other || other.locked) return null;
     if (!openSidesOf(other).has(OPPOSITE[side])) return null;
@@ -176,16 +179,36 @@ function cut(line, side, spans) {
         : { side, x: line.x, y: p0, w: line.w, h: p1 - p0 }));
 }
 
+/** Half the width of the gap a door position leaves in a guard line (the door tile is 32 px). */
+export const DOOR_GAP_HALF = 16;
+
+/**
+ * Gap spans for ordinary doors on open sides. `doorPositions` is calculateDoorPositionsForRoom()
+ * output ({ direction, x, y }); each door leaves a one-tile gap so the door can be reached and used
+ * (its own sprite body then decides whether it is shut). Returns [{ side, from, to }].
+ */
+export function doorGapSpans(doorPositions) {
+    const out = [];
+    for (const d of doorPositions || []) {
+        if (!d || !SIDES.includes(d.direction)) continue;
+        const c = (d.direction === 'north' || d.direction === 'south') ? d.x : d.y;
+        if (Number.isFinite(c)) out.push({ side: d.direction, from: c - DOOR_GAP_HALF, to: c + DOOR_GAP_HALF });
+    }
+    return out;
+}
+
 /**
  * Void guards: for each open side, the side's guard line minus the shared spans of its open
- * joins. `joins` is the openJoins() list. Each rect carries its `side`.
+ * joins and the gaps of its ordinary doors. `joins` is the openJoins() list, `gaps` the
+ * doorGapSpans() list. Each rect carries its `side`.
  */
-export function voidGuardRects(rect, open, joins) {
+export function voidGuardRects(rect, open, joins, gaps) {
     const out = [];
     if (!open || !open.size) return out;
     for (const side of SIDES) {
         if (!open.has(side)) continue;
-        const spans = (joins || []).filter(j => j.side === side).map(j => j.span);
+        const spans = [...(joins || []).filter(j => j.side === side).map(j => j.span),
+            ...(gaps || []).filter(g => g.side === side)];
         out.push(...cut(guardLine(rect, side), side, spans));
     }
     return out;
@@ -204,4 +227,39 @@ export function joinGuardRect(rect, join) {
 /** The backdrop image rect: the top two rows of the room. */
 export function backdropRect(rect) {
     return { x: rect.x, y: rect.y, w: rect.w, h: BACK_WALL_ROWS * TILE };
+}
+
+/**
+ * The side of room `a` that is an open join with room `b`, or null. For sound and needs: an open join
+ * is an open doorway in both directions.
+ */
+export function joinSideBetween(scenarioRooms, a, b) {
+    for (const side of openSidesOf(scenarioRooms && scenarioRooms[a])) {
+        if (openJoinPair(scenarioRooms, a, side) === b) return side;
+    }
+    return null;
+}
+
+/**
+ * The rect a reach line must cross to count as passing through an open join (interaction-walls.js,
+ * as a doorway). It spans the join's shared span and the strip between the two rooms' facing edges
+ * (the stack overlap for north/south, the seam for east/west), padded by `pad`.
+ * `side` is the side of room A (rectA) facing room B (rectB); `span` from sharedSpan.
+ */
+export function joinCrossRect(rectA, rectB, side, span, pad = 16) {
+    const edges = side === 'south' ? [rectA.y + rectA.h, rectB.y]
+        : side === 'north' ? [rectA.y, rectB.y + rectB.h]
+            : side === 'east' ? [rectA.x + rectA.w, rectB.x]
+                : [rectA.x, rectB.x + rectB.w];
+    const lo = Math.min(...edges) - pad, hi = Math.max(...edges) + pad;
+    return (side === 'north' || side === 'south')
+        ? { left: span.from, right: span.to, top: lo, bottom: hi }
+        : { left: lo, right: hi, top: span.from, bottom: span.to };
+}
+
+/** Backoff before retry number `attempt` (0-based) of a failed neighbour load, in ms: 1, 2, 4, 8, then every 15 s. */
+export const RETRY_MS = [1000, 2000, 4000, 8000, 15000];
+export function retryDelay(attempt) {
+    const i = Number.isFinite(attempt) ? Math.max(0, Math.floor(attempt)) : 0;
+    return RETRY_MS[Math.min(i, RETRY_MS.length - 1)];
 }

@@ -6,6 +6,8 @@ TEST: outdoor rooms drop the walls on their open sides (systems/outdoor-rooms.js
 
 Walk east from quay_w into quay_e and back with no door and no stop. The south edge of quay_w and the north edge of cliff_top stop the player (void guards). The store and shed keep their walls, doors and back-wall fade.
 
+The shed is locked (PIN on the note on the quay): a locked room never joins, it keeps its door. A patrolling walker crosses the quay_w to quay_e join on a route, a hostile sentry stands just east of the join (it fights across the line and may chase through), and the crate tag by the west join of quay_e can be read from quay_w.
+
 ## Scenario Statistics
 
 | Metric | Value |
@@ -13,10 +15,10 @@ Walk east from quay_w into quay_e and back with no door and no stop. The south e
 | Story aims | 1 |
 | Total tasks | 1 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 0 |
+| Physical locks | 1 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
-| Puzzle graph nodes / edges | 5 / 4 |
+| Puzzle graph nodes / edges | 6 / 4 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -71,18 +73,20 @@ flowchart TD
   node_start(("▶"))
   node_start --> quay_w
 
+  door_shed["Shed<br/>PIN lock"]
+  shed("Shed")
   quay_w("West quay")
   quay_e("East quay")
-  shed("Shed")
   cliff_top("Cliff top")
   store("Store")
 
+  door_shed --> shed
   quay_w --> quay_e
-  quay_w --> shed
   quay_e --> cliff_top
   quay_e --> store
 
-  class quay_w,quay_e,shed,cliff_top,store room
+  class door_shed lock
+  class shed,quay_w,quay_e,cliff_top,store room
   class node_start start
 ```
 
@@ -139,20 +143,22 @@ flowchart TD
   node_start(("▶"))
   node_start --> quay_w
 
+  door_shed["Shed<br/>PIN lock"]
+  shed("Shed")
   quay_w("West quay")
   quay_e("East quay")
-  shed("Shed")
   cliff_top("Cliff top")
   store("Store")
   aim_test{{"Cross the open joins"}}
 
+  door_shed --> shed
   quay_w --> quay_e
-  quay_w --> shed
   quay_e --> cliff_top
   quay_e --> store
   cliff_top -.-> aim_test
 
-  class quay_w,quay_e,shed,cliff_top,store room
+  class door_shed lock
+  class shed,quay_w,quay_e,cliff_top,store room
   class aim_test aim
   class node_start start
 ```
@@ -185,7 +191,7 @@ flowchart TD
   quay_w("West quay")
   quay_e("East quay")
   cliff_top("Cliff top")
-  shed("Shed")
+  shed["Shed<br/>(locked)"]
   store("Store")
 
   quay_w --> quay_e
@@ -193,7 +199,8 @@ flowchart TD
   quay_e --> cliff_top
   quay_e --> store
 
-  class quay_w,quay_e,cliff_top,shed,store room
+  class quay_w,quay_e,cliff_top,store room
+  class shed lock
   class node_start start
 ```
 
@@ -225,17 +232,25 @@ flowchart TD
   quay_w("West quay")
   quay_e("East quay")
   cliff_top("Cliff top")
-  shed("Shed")
+  shed["Shed<br/>(locked)"]
   store("Store")
-  rc_crate_tag_1{"Crate tag"}
+  rc_shed_pin_note_1{"Shed PIN note"}
+  rc_npc_walker_2("Walker")
+  rc_crate_tag_3{"Crate tag"}
+  rc_npc_sentry_4("Sentry")
 
   quay_w --> quay_e
   quay_w --> shed
   quay_e --> cliff_top
   quay_e --> store
-  quay_e --> rc_crate_tag_1
+  quay_w --> rc_shed_pin_note_1
+  quay_w --> rc_npc_walker_2
+  quay_e --> rc_crate_tag_3
+  quay_e --> rc_npc_sentry_4
 
-  class quay_w,quay_e,cliff_top,shed,store room
-  class rc_crate_tag_1 item
+  class quay_w,quay_e,cliff_top,store room
+  class shed lock
+  class rc_shed_pin_note_1,rc_crate_tag_3 item
+  class rc_npc_walker_2,rc_npc_sentry_4 npc
   class node_start start
 ```

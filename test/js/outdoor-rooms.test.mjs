@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
     openSidesOf, backdropOf, isOpenSideWallTile, removeOpenSideTiles, sharedSpan, openJoinPair,
-    openJoins, voidGuardRects, joinGuardRect, backdropRect
+    openJoins, voidGuardRects, joinGuardRect, backdropRect, doorGapSpans, joinSideBetween, joinCrossRect, retryDelay
 } from '../../public/break_escape/js/systems/outdoor-rooms.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -197,4 +197,55 @@ test('a room without outdoor is untouched: no guards, no joins, no removed tiles
     assert.equal(openSidesOf(plain).size, 0);
     assert.deepEqual(openJoins({ a: plain, b: { connections: { south: 'a' } } }, 'a', rectOf), []);
     assert.deepEqual(voidGuardRects(rectA, openSidesOf(plain), []), []);
+});
+
+// ---- fix round 1 ----
+
+test('openJoinPair: a locked room never joins, whichever end is locked (finding 1)', () => {
+    const r = {
+        a: { connections: { east: 'b' }, outdoor: { openSides: ['east'] }, locked: true },
+        b: { connections: { west: 'a' }, outdoor: { openSides: ['west'] } }
+    };
+    assert.equal(openJoinPair(r, 'a', 'east'), null, 'locked room itself');
+    assert.equal(openJoinPair(r, 'b', 'west'), null, 'neighbour is locked');
+    r.a.locked = false;
+    assert.equal(openJoinPair(r, 'a', 'east'), 'b');
+});
+
+test('doorGapSpans + voidGuardRects: an ordinary door on an open side keeps a one-tile gap (finding 1)', () => {
+    const open = set('south');
+    const gaps = doorGapSpans([{ direction: 'south', x: 176, y: 288, connectedRoom: 'store' }, { direction: 'north', x: 48, y: 32 }]);
+    assert.deepEqual(gaps, [{ side: 'south', from: 160, to: 192 }, { side: 'north', from: 32, to: 64 }]);
+    const guards = voidGuardRects(rectA, open, [], gaps);
+    assert.deepEqual(guards.map(g => [g.x, g.w]), [[0, 160], [192, 128]], 'the guard is cut around the door only; the north gap is ignored');
+    assert.equal(voidGuardRects(rectA, open, [], []).length, 1, 'no gaps, one full guard');
+    assert.deepEqual(doorGapSpans(undefined), []);
+    // E/W doors cut by y
+    const west = voidGuardRects(rectA, set('west'), [], doorGapSpans([{ direction: 'west', x: 16, y: 80 }]));
+    assert.deepEqual(west.map(g => [g.y, g.h]), [[0, 64], [96, 224]]);
+});
+
+test('joinSideBetween: the side of the join, from either room, or null', () => {
+    assert.equal(joinSideBetween(rooms, 'quay_w', 'quay_e'), 'east');
+    assert.equal(joinSideBetween(rooms, 'quay_e', 'quay_w'), 'west');
+    assert.equal(joinSideBetween(rooms, 'quay_e', 'cliff'), 'north');
+    assert.equal(joinSideBetween(rooms, 'quay_w', 'shed'), null, 'a closed door is not a join');
+    assert.equal(joinSideBetween(rooms, 'quay_w', 'cliff'), null, 'not neighbours');
+    assert.equal(joinSideBetween(undefined, 'a', 'b'), null);
+});
+
+test('joinCrossRect: spans the shared span and the strip between the facing edges (finding 4)', () => {
+    const a = rectOf('quay_w'), b = rectOf('quay_e');
+    const span = sharedSpan(a, b, 'east');
+    assert.deepEqual(joinCrossRect(a, b, 'east', span, 16), { left: 304, right: 336, top: 0, bottom: 320 });
+    // north/south rooms overlap by two rows: quay_e (y 0) under cliff (y -256, h 320)
+    const c = rectOf('cliff');
+    const s2 = sharedSpan(b, c, 'north');
+    assert.deepEqual(joinCrossRect(b, c, 'north', s2, 0), { left: 320, right: 640, top: 0, bottom: 64 });
+});
+
+test('retryDelay backs off then holds at the last step (finding 2)', () => {
+    assert.deepEqual([0, 1, 2, 3, 4, 5, 20].map(retryDelay), [1000, 2000, 4000, 8000, 15000, 15000, 15000]);
+    assert.equal(retryDelay(-1), 1000);
+    assert.equal(retryDelay(NaN), 1000);
 });

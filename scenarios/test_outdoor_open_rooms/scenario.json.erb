@@ -1,11 +1,10 @@
 {
   "scenario_id": "test_outdoor_open_rooms",
   "scenario_name": "Test: outdoor open rooms",
-  "scenario_brief": "TEST: outdoor rooms drop the walls on their open sides (systems/outdoor-rooms.js). quay_w (start) is open to the east and south; quay_e is open to the west and north; cliff_top is open to the south and north and has a backdrop strip over its back wall rows. The shed (west of quay_w) and the store (south of quay_e) are ordinary walled rooms with doors.\n\nWalk east from quay_w into quay_e and back with no door and no stop. The south edge of quay_w and the north edge of cliff_top stop the player (void guards). The store and shed keep their walls, doors and back-wall fade.",
+  "scenario_brief": "TEST: outdoor rooms drop the walls on their open sides (systems/outdoor-rooms.js). quay_w (start) is open to the east and south; quay_e is open to the west and north; cliff_top is open to the south and north and has a backdrop strip over its back wall rows. The shed (west of quay_w) and the store (south of quay_e) are ordinary walled rooms with doors.\n\nWalk east from quay_w into quay_e and back with no door and no stop. The south edge of quay_w and the north edge of cliff_top stop the player (void guards). The store and shed keep their walls, doors and back-wall fade.\n\nThe shed is locked (PIN on the note on the quay): a locked room never joins, it keeps its door. A patrolling walker crosses the quay_w to quay_e join on a route, a hostile sentry stands just east of the join (it fights across the line and may chase through), and the crate tag by the west join of quay_e can be read from quay_w.",
   "endGoal": "Engine test. No win condition.",
   "version": "1.0",
   "show_scenario_brief": "never",
-  "disableAttacks": true,
   "startRoom": "quay_w",
   "lighting": {
     "enabled": true,
@@ -47,7 +46,41 @@
         "openSides": ["east", "south"]
       },
       "lighting": { "mode": "on" },
-      "objects": []
+      "npcs": [
+        {
+          "id": "quay_walker",
+          "displayName": "Walker",
+          "npcType": "person",
+          "position": { "x": 6, "y": 5 },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/len_talk.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": false,
+            "patrol": {
+              "enabled": true, "multiRoom": true, "waypointMode": "sequential", "pauseForPlayer": false, "speed": 80,
+              "route": [
+                { "room": "quay_w", "waypoints": [ { "x": 6, "y": 5, "dwellTime": 1500 } ] },
+                { "room": "quay_e", "waypoints": [ { "x": 4, "y": 5, "dwellTime": 1500 } ] }
+              ]
+            }
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "shed_pin_note",
+          "name": "Shed PIN note",
+          "position": { "x": 3, "y": 7 },
+          "takeable": false,
+          "interactable": true,
+          "readable": true,
+          "text": "Shed PIN: 4271",
+          "observations": "A note pinned to a post. The shed on the west side is locked."
+        }
+      ]
     },
     "quay_e": {
       "type": "room_reception",
@@ -61,6 +94,19 @@
         "openSides": ["west", "north"]
       },
       "lighting": { "mode": "on" },
+      "npcs": [
+        {
+          "id": "quay_sentry",
+          "displayName": "Sentry",
+          "npcType": "person",
+          "position": { "x": 2, "y": 4 },
+          "spriteSheet": "female_security_guard_v2",
+          "spriteTalk": "assets/characters/len_talk.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": { "hostile": { "startHostile": true, "leash": true, "chaseRange": 140, "aggroDistance": 90, "attackDamage": 5, "attackCooldown": 2600 } }
+        }
+      ],
       "objects": [
         {
           "type": "keycard",
@@ -68,7 +114,7 @@
           "name": "Crate tag",
           "takeable": true,
           "position": { "x": 70, "y": 170 },
-          "observations": "A tag from the crate by the west join. Reachable from quay_w across the join."
+          "observations": "A tag from the crate by the west join of quay_e. Read it from quay_w across the join: the two quays are one open space for reach."
         }
       ]
     },
@@ -88,7 +134,9 @@
     "shed": {
       "type": "room_office",
       "door_sign": "Shed",
-      "locked": false,
+      "locked": true,
+      "lockType": "pin",
+      "requires": "4271",
       "connections": {
         "east": "quay_w"
       },

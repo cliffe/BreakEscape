@@ -80,3 +80,30 @@ test('an open join gets no door on either side; a closed connection keeps its do
         delete globalThis.window.outdoorRooms;
     }
 });
+
+// Nit 10: the same, with the real openJoinPair from systems/outdoor-rooms.js behind window.outdoorRooms
+const outdoorLib = await import(dataUrl(readFileSync(join(js, 'systems/outdoor-rooms.js'), 'utf8')));
+
+test('real openJoinPair: a join loses its doors, a locked neighbour or a one-sided open side keeps them', () => {
+    const dimO = { widthPx: 320, heightPx: 320, stackingHeightPx: 256, widthTiles: 10, heightTiles: 10 };
+    const pos = { a: { x: 0, y: 0 }, b: { x: 320, y: 0 } };
+    const dm = { a: dimO, b: dimO };
+    const mk = (over = {}) => ({ rooms: {
+        a: { connections: { east: 'b' }, outdoor: { openSides: ['east'] }, ...over.a },
+        b: { connections: { west: 'a' }, outdoor: { openSides: ['west'] }, ...over.b }
+    } });
+    const doors = (sc, id) => calculateDoorPositionsForRoom(id, pos[id], dm[id], sc.rooms[id].connections, pos, dm, sc);
+    globalThis.window.outdoorRooms = { openJoinPair: outdoorLib.openJoinPair };
+    try {
+        const open = mk();
+        assert.deepEqual(doors(open, 'a'), [], 'a: no door at the join');
+        assert.deepEqual(doors(open, 'b'), [], 'b: no door at the join');
+        const locked = mk({ b: { locked: true } });
+        assert.deepEqual(doors(locked, 'a').map((d) => d.direction), ['east'], 'a locked neighbour keeps its door');
+        assert.deepEqual(doors(locked, 'b').map((d) => d.direction), ['west']);
+        const oneSided = mk({ b: { outdoor: { openSides: [] } } });
+        assert.deepEqual(doors(oneSided, 'a').map((d) => d.direction), ['east'], 'a one-sided open side keeps its door');
+    } finally {
+        delete globalThis.window.outdoorRooms;
+    }
+});

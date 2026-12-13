@@ -2853,7 +2853,10 @@ A room opts in with `"outdoor": { "openSides": ["east", "south"], "backdrop": "<
 - Each open side loses its wall tiles. Where no neighbour joins that side, a void guard (an invisible 8px static box) stops the player at the edge, so put scenery or a collision rectangle near it as well.
 - Two rooms that both open the facing side, with one string connection each and no lock, form an open join: no door sprite, the ground carries across, and the neighbour loads as the player enters the room (before contact). The engine emits `outdoor_join_opened`, not `door_opened`.
 - `backdrop` needs an open north side and no north connection. The texture (320px wide per 10 tiles, 64px tall) must be preloaded in `core/game.js`.
-- A locked neighbour, an array connection or one-sided opening is a validator error or warning (`check_outdoor_rooms`).
+- A one-sided open side (the neighbour does not open the facing side), an array connection on an open side, a lock on either room, and a `doors[]` entry for the join are validator errors (`check_outdoor_rooms`): an open join has no door, so a gate or lock written for it would silently vanish. An ordinary door on an open side that also has a join elsewhere keeps its gap in the void guard.
+- Each neighbour is handshaken (added to the server's `unlockedRooms`) one room ahead of contact, so a `roomReached`-style rule must not treat that as the player having been there; use a task on a position or an object in the room instead.
+- If a neighbour fails to load, the join keeps a temporary guard, retries with backoff (1, 2, 4, 8, then every 15 seconds), and bumping the guard retries at once and shows a short toast. The guard goes only after the neighbour is built.
+- Sound, NPC needs, combat and NPC conversation treat an open join as an open doorway across its shared span.
 - Not built yet: lighting feather across joins (`joinFeatherPx` is stored only). Test scenario: `scenarios/test_outdoor_open_rooms`.
 
 ## Room Layout System (Grid-Based)

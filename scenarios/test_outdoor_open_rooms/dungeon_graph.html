@@ -140,9 +140,9 @@
       <tr><th>Optional tasks</th><td class="val">0 / 1</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
-      <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
+      <tr><th>Physical locks (puzzle)</th><td class="val">1</td></tr>
       <tr><th>Rooms</th><td class="val">5</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">5 / 4</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">6 / 4</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
     </table>
   </div>
@@ -171,18 +171,20 @@
   node_start(("▶"))
   node_start --> quay_w
 
+  door_shed["Shed<br/>PIN lock"]
+  shed("Shed")
   quay_w("West quay")
   quay_e("East quay")
-  shed("Shed")
   cliff_top("Cliff top")
   store("Store")
 
+  door_shed --> shed
   quay_w --> quay_e
-  quay_w --> shed
   quay_e --> cliff_top
   quay_e --> store
 
-  class quay_w,quay_e,shed,cliff_top,store room
+  class door_shed lock
+  class shed,quay_w,quay_e,cliff_top,store room
   class node_start start`,
       story:      `flowchart TD
 
@@ -225,20 +227,22 @@
   node_start(("▶"))
   node_start --> quay_w
 
+  door_shed["Shed<br/>PIN lock"]
+  shed("Shed")
   quay_w("West quay")
   quay_e("East quay")
-  shed("Shed")
   cliff_top("Cliff top")
   store("Store")
   aim_test{{"Cross the open joins"}}
 
+  door_shed --> shed
   quay_w --> quay_e
-  quay_w --> shed
   quay_e --> cliff_top
   quay_e --> store
   cliff_top -.-> aim_test
 
-  class quay_w,quay_e,shed,cliff_top,store room
+  class door_shed lock
+  class shed,quay_w,quay_e,cliff_top,store room
   class aim_test aim
   class node_start start`,
       rooms:      `flowchart TD
@@ -264,7 +268,7 @@
   quay_w("West quay")
   quay_e("East quay")
   cliff_top("Cliff top")
-  shed("Shed")
+  shed["Shed<br/>(locked)"]
   store("Store")
 
   quay_w --> quay_e
@@ -272,7 +276,8 @@
   quay_e --> cliff_top
   quay_e --> store
 
-  class quay_w,quay_e,cliff_top,shed,store room
+  class quay_w,quay_e,cliff_top,store room
+  class shed lock
   class node_start start`,
       contents:   `flowchart TD
 
@@ -297,18 +302,26 @@
   quay_w("West quay")
   quay_e("East quay")
   cliff_top("Cliff top")
-  shed("Shed")
+  shed["Shed<br/>(locked)"]
   store("Store")
-  rc_crate_tag_1{"Crate tag"}
+  rc_shed_pin_note_1{"Shed PIN note"}
+  rc_npc_walker_2("Walker")
+  rc_crate_tag_3{"Crate tag"}
+  rc_npc_sentry_4("Sentry")
 
   quay_w --> quay_e
   quay_w --> shed
   quay_e --> cliff_top
   quay_e --> store
-  quay_e --> rc_crate_tag_1
+  quay_w --> rc_shed_pin_note_1
+  quay_w --> rc_npc_walker_2
+  quay_e --> rc_crate_tag_3
+  quay_e --> rc_npc_sentry_4
 
-  class quay_w,quay_e,cliff_top,shed,store room
-  class rc_crate_tag_1 item
+  class quay_w,quay_e,cliff_top,store room
+  class shed lock
+  class rc_shed_pin_note_1,rc_crate_tag_3 item
+  class rc_npc_walker_2,rc_npc_sentry_4 npc
   class node_start start`
     };
     const rendered = {};

@@ -869,14 +869,19 @@ async function loadRoomBehindDoor(doorSprite, room, { skipLoad = false } = {}) {
 }
 
 /**
- * Open an outdoor join (systems/outdoor-rooms.js): load the neighbour behind an open side through
+ * Open an outdoor join (systems/outdoor-rooms.js): returns true only once the neighbour is built. Load the neighbour behind an open side through
  * the ordinary 'unlocked' handshake, then say so with outdoor_join_opened (never door_opened: objective mappings read that as a player opening a door). There is no door sprite; the
  * join guard that held the shared span shut is released by core/rooms.js once the room exists.
  */
 export async function openOutdoorJoin(roomId, join) {
     const pseudoDoor = { doorProperties: { roomId, connectedRoom: join.to, direction: join.side, locked: false } };
-    if (!window.rooms?.[join.to]) await loadRoomBehindDoor(pseudoDoor, join.to);
-    if (!window.rooms?.[join.to]) return false;
+    // Already loaded and finished: nothing to do. Otherwise the handshake must be accepted and the room built;
+    // a refused handshake, a failed fetch or a half-built room all answer false, so the caller retries and keeps its guard.
+    if (!window.rooms?.[join.to]?.buildComplete) {
+        const out = await loadRoomBehindDoor(pseudoDoor, join.to);
+        if (out?.sent && !out.response?.success) return false;
+        if (!window.rooms?.[join.to]?.buildComplete) return false;
+    }
     window.eventDispatcher?.emit?.('outdoor_join_opened', { roomId, connectedRoom: join.to, direction: join.side });
     return true;
 }

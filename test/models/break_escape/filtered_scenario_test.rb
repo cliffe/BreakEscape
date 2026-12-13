@@ -135,12 +135,13 @@ module BreakEscape
       mission = break_escape_missions(:ceo_exfil)
       player = break_escape_demo_users(:test_user)
       data = @scenario_data.deep_dup
-      data["rooms"]["next_room"]["outdoor"] = { "openSides" => ["south"], "joinFeatherPx" => 48 }
+      data["rooms"]["next_room"]["outdoor"] = { "openSides" => ["south"], "joinFeatherPx" => 48, "_comment" => "authoring note", "extra" => 1 }
 
       game = Game.new(mission: mission, player: player, scenario_data: data)
       game.save(validate: false)
 
       filtered = game.filtered_scenario_for_bootstrap
+      # only openSides, backdrop and joinFeatherPx travel: an authoring _comment (or anything else) stays on the server
       assert_equal({ "openSides" => ["south"], "joinFeatherPx" => 48 }, filtered["rooms"]["next_room"]["outdoor"])
       assert_not filtered["rooms"]["start"].key?("outdoor")
     end

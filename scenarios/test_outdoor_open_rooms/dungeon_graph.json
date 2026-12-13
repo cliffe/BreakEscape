@@ -3,6 +3,18 @@
   "start_room": "quay_w",
   "nodes": [
     {
+      "id": "door_shed",
+      "label": "Shed<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "shed",
+      "label": "Shed",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "quay_w",
       "label": "West quay",
       "kind": "room",
@@ -11,12 +23,6 @@
     {
       "id": "quay_e",
       "label": "East quay",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "shed",
-      "label": "Shed",
       "kind": "room",
       "optional": false
     },
@@ -35,13 +41,13 @@
   ],
   "edges": [
     {
-      "from": "quay_w",
-      "to": "quay_e",
+      "from": "door_shed",
+      "to": "shed",
       "soft": false
     },
     {
       "from": "quay_w",
-      "to": "shed",
+      "to": "quay_e",
       "soft": false
     },
     {

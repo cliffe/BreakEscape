@@ -72,6 +72,19 @@ OPP = dict(north='south', south='north', east='west', west='east')
 SCENARIO_BINDING_RB = os.path.join(ROOT, 'lib', 'break_escape', 'scenario_binding.rb')
 RENDER_RB = r"print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]), {})"
 
+def open_join(rooms, a, d):
+    """The neighbour id when side `d` of room `a` is an outdoor open join (mirrors systems/outdoor-rooms.js
+    openJoinPair): both rooms open the facing side, hold each other as the single connection there, and neither
+    is locked. A join has no door, so the door checks skip it."""
+    ra = rooms.get(a) or {}
+    open_a = (ra.get('outdoor') or {}).get('openSides') or []
+    to = (ra.get('connections') or {}).get(d)
+    if ra.get('locked') or d not in open_a or not isinstance(to, str) or not to: return None
+    rb = rooms.get(to) or {}
+    open_b = (rb.get('outdoor') or {}).get('openSides') or []
+    if rb.get('locked') or OPP[d] not in open_b: return None
+    return to if (rb.get('connections') or {}).get(OPP[d]) == a else None
+
 def load_scenario(path):
     if not path.endswith('.erb'):
         return json.load(open(path))
@@ -112,6 +125,7 @@ def run(path, as_json=False):
         for d, con in v.get('connections', {}).items():
             if isinstance(con, list): continue
             b = con
+            if open_join(rooms, a, d): continue  # an open outdoor join has no door
             if a not in P or b not in P: continue
             back = rooms[b].get('connections', {}).get(OPP[d])
             if back != a:
