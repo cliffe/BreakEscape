@@ -271,7 +271,11 @@ class ScenarioTimerDispatcher {
         if ((timer.waitUntilIdle || idleFor) && this._playerBusy()) continue;
         // `idleForMs`: once due it also waits until the player has been idle that long since the last
         // time they were busy (a chat closed). The delay runs on regardless; the wait is only ever added to it.
-        if (idleFor && (this._idleSince === null || currentTimeMs - this._idleSince < idleFor)) continue;
+        // `idleMaxWaitMs` (optional): the wait is capped, so the timer fires anyway once it has been due that long, as
+        // long as no chat is open at that moment (the busy check above still holds it). A backstop still arrives.
+        const cap = Number(timer.idleMaxWaitMs) > 0 ? Number(timer.idleMaxWaitMs) : 0;
+        const capped = cap > 0 && elapsedMs >= timer.delayMs + cap;
+        if (idleFor && !capped && (this._idleSince === null || currentTimeMs - this._idleSince < idleFor)) continue;
         this._fireTimer(timer);
       }
     }
@@ -293,13 +297,16 @@ class ScenarioTimerDispatcher {
    * True while the player is away from the game or in a screen that a timed event
    * should not interrupt: the VM context (flag station, VM launcher, VM controls, a hidden
    * tab or a window blurred to a console, read as core/game.js does, from window) or an open
-   * conversation, phone chat or notebook (which also shows the mission brief). The recovery
+   * conversation, phone chat or notebook (which also shows the mission brief), or a modal on the modal stack / game confirm. The recovery
    * console ('backup-recovery') is deliberately not busy. Used by `waitUntilIdle` timers.
    * @returns {boolean}
    */
   _playerBusy() {
     try {
       if (window.isVmContextActive?.()) return true;
+      // A modal on the modal stack (a dialog over the game) or a game confirm is open. The mail client, OSINT browser,
+      // intel board and PC container do not register with either, so they are not read as busy.
+      if ((window.openModalCount?.() || 0) > 0 || window.gameConfirmOpen?.()) return true;
       // The rite screen (ui/rite-screen.js) is a modal over the running game: a timed chat waits for it to close
       if (typeof document !== 'undefined' && document.querySelector?.('.rite-overlay')) return true;
       const fw = window.MinigameFramework;

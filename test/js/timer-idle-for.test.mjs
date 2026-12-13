@@ -124,3 +124,94 @@ test('shiftTimers moves the idle run too, so a paused modal is not idle time', (
     T(d, 5000);
     assert.deepEqual(d.fired, ['a']);
 });
+
+test('a child minigame opened from a chat holds the idle run; a mid-close one does not', () => {
+    idle();
+    const d = make([timer()]);
+    T(d, 0);
+    window.MinigameFramework.currentMinigame = { _ending: false, params: { returnTo: { sceneType: 'person-chat' } } };
+    T(d, 20000);
+    assert.deepEqual(d.fired, [], 'the child of a chat is busy');
+    window.MinigameFramework.currentMinigame = { _ending: true, params: { returnTo: { sceneType: 'person-chat' } } };
+    T(d, 21000);
+    T(d, 25999);
+    assert.deepEqual(d.fired, [], 'mid-close counts as idle from the first frame, so the wait runs from 21 s');
+    T(d, 26000);
+    assert.deepEqual(d.fired, ['a']);
+    window.MinigameFramework.currentMinigame = null;
+});
+
+test('a chat that is mid-close (_ending) is not busy', () => {
+    idle();
+    const d = make([timer()]);
+    openScene = 'person-chat';
+    window.MinigameFramework.currentMinigame = { _ending: true };
+    T(d, 2000);
+    T(d, 6999);
+    assert.deepEqual(d.fired, []);
+    T(d, 7000);
+    assert.deepEqual(d.fired, ['a']);
+    window.MinigameFramework.currentMinigame = null;
+    idle();
+});
+
+test('a reload restarts the idle run: it counts from the first not-busy frame of the new page', () => {
+    idle();
+    const d1 = make([timer()]);
+    const saved = d1.exportState(d1.startTime + 8000);
+    window.gameState.globalVariables = {};
+    const d2 = quiet(() => ScenarioTimerDispatcher.forGame({ timers: d1.timers }, { startTime: d1.startTime }, saved, 8000));
+    d2.fired = []; d2._executeSetGlobal = (g) => d2.fired.push(Object.keys(g)[0]);
+    const t0 = d1.startTime + 9000;
+    quiet(() => d2.update(t0));
+    quiet(() => d2.update(t0 + 4999));
+    assert.deepEqual(d2.fired, [], 'due long ago, but the quiet spell has only just begun');
+    quiet(() => d2.update(t0 + 5000));
+    assert.deepEqual(d2.fired, ['a']);
+});
+
+test('a modal on the modal stack or a game confirm counts as busy', () => {
+    idle();
+    const d = make([timer()]);
+    T(d, 0);
+    window.openModalCount = () => 1;
+    T(d, 20000);
+    assert.deepEqual(d.fired, []);
+    window.openModalCount = () => 0;
+    window.gameConfirmOpen = () => true;
+    T(d, 21000);
+    assert.deepEqual(d.fired, []);
+    window.gameConfirmOpen = () => false;
+    T(d, 22000);
+    T(d, 26999);
+    assert.deepEqual(d.fired, []);
+    T(d, 27000);
+    assert.deepEqual(d.fired, ['a']);
+    delete window.openModalCount; delete window.gameConfirmOpen;
+});
+
+test('idleMaxWaitMs: a backstop fires once due that long even if chats keep restarting the idle run, but never under an open chat', () => {
+    idle();
+    const d = make([timer({ delayMs: 10000, idleForMs: 30000, idleMaxWaitMs: 20000 })]);
+    T(d, 0);
+    // a chat opens and closes every 10 s, so the idle run never reaches 30 s
+    for (let t = 5000; t < 30000; t += 10000) { openScene = 'person-chat'; T(d, t); openScene = null; T(d, t + 1000); }
+    T(d, 29999);
+    assert.deepEqual(d.fired, [], 'due at 10 s, the cap is 30 s');
+    openScene = 'person-chat';
+    T(d, 30000);
+    assert.deepEqual(d.fired, [], 'the cap does not fire under an open chat');
+    openScene = null;
+    T(d, 30100);
+    assert.deepEqual(d.fired, ['a']);
+});
+
+test('idleMaxWaitMs does not shorten the wait: it fires no sooner than the delay plus the cap, or the idle run, whichever comes first', () => {
+    idle();
+    const d = make([timer({ delayMs: 10000, idleForMs: 30000, idleMaxWaitMs: 5000 })]);
+    T(d, 0);
+    T(d, 14999);
+    assert.deepEqual(d.fired, []);
+    T(d, 15000);
+    assert.deepEqual(d.fired, ['a']);
+});
