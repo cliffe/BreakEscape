@@ -29,11 +29,12 @@ test('not before the beat is out, and not when asked is already set', { skip }, 
     assert.equal(sim2.fired.length, before, 'asked already true: no mapping fires');
 });
 
-test('the new mapping is the last on the host, after every existing one', { skip }, () => {
+test('the asked setter sits after every original mapping; only the R1 slip-silent mapping follows it', { skip }, () => {
     const hits = npcsOf(scenario).filter((n) => (n.eventMappings || []).some((m) => m.eventPattern === 'global_variable_changed:kit_ca03_choice' && m.setGlobal?.kit_ca03_asked === true));
     assert.equal(hits.length, 1);
     const list = hits[0].eventMappings;
-    const last = list[list.length - 1];
+    const last = list[list.length - 2];
+    assert.equal(list[list.length - 1].setGlobal?.kit_ca03_choice, 'silent', 'the R1 slip-silent mapping is appended after it');
     assert.equal(last.setGlobal?.kit_ca03_asked, true);
     assert.match(last.condition, /value === 'asked'/);
 });

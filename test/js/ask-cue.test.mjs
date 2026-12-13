@@ -446,6 +446,7 @@ test('AskCue.fire quiet: the marker is drawn again but the toast is not shown tw
 function runTimers(sc, events, until) {
     const globals = {};
     for (const t of sc.timers || []) for (const k of Object.keys(t.setGlobal || {})) globals[k] = /_choice$/.test(k) ? '' : false;
+    globals.kit_key_caught = true; // the clean run: a clean-only tail (ca03, A3) needs the key caught
     const timers = (sc.timers || []).filter(t => t.startOnGlobal);
     const started = new Map(); const log = [];
     const queue = events.map(([t, k, v]) => ({ t: t * 1000, k, v }));
