@@ -1296,6 +1296,30 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertEqual(tail['condition'], "globalVars.kit_z_choice === ''")
         self.assertEqual(by_id['kit_z_t_done']['startOnGlobal'], 'kit_z_asked')
 
+    def test_choice_timers_wait_for_a_quiet_spell_after_a_chat_closes(self):
+        """A tail lapses only after its own delay of quiet; done waits as long as the longest tail; away waits for idle."""
+        piece = self._z_piece()
+        piece['timers'].append({'id': 'kit_z_t_away', 'startOnGlobal': 'kit_z_out', 'delayMs': 5000,
+                                'setGlobal': {'kit_z_done': True}})
+        out = ok.step_away_defaults(piece)
+        by_id = {t['id']: t for t in out['timers']}
+        tail = by_id['kit_z_t_tail']
+        self.assertEqual(tail['idleForMs'], tail['delayMs'])
+        self.assertEqual(by_id['kit_z_t_done']['idleForMs'], tail['delayMs'])
+        self.assertEqual(by_id['kit_z_t_done_out']['idleForMs'], tail['delayMs'])
+        self.assertIs(by_id['kit_z_t_away']['waitUntilIdle'], True)
+        self.assertNotIn('idleForMs', by_id['kit_z_t_away'])
+
+    def test_idle_hold_never_shortens_a_delay(self):
+        before = ok.step_away_defaults(self._z_piece())
+        for t in before['timers']:
+            self.assertGreaterEqual(t['delayMs'], 20000)
+
+    def test_a_piece_with_no_choice_timer_is_left_alone(self):
+        q = {'timers': [{'id': 'kit_y_t_done', 'startOnGlobal': 'kit_y_out', 'delayMs': 12000, 'setGlobal': {'kit_y_done': True}}]}
+        out = ok.step_away_defaults(q)
+        self.assertFalse(any('idleForMs' in t or 'waitUntilIdle' in t for t in out['timers']))
+
     def test_reminder_is_a_second_ask_cue_at_two_thirds_of_the_window_appended_last(self):
         out = ok.step_away_defaults(self.piece())
         maps = out['staff']['p']['eventMappings']

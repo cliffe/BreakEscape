@@ -134,7 +134,8 @@
       "condition": "globalVars.kit_ca03_choice === ''",
       "setGlobal": {
         "kit_ca03_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca03_t_done",
@@ -143,7 +144,8 @@
       "condition": "!globalVars.kit_ca03_done",
       "setGlobal": {
         "kit_ca03_done": true
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca03_t_done_out",
@@ -152,7 +154,8 @@
       "condition": "!globalVars.kit_ca03_done && globalVars.kit_ca03_asked !== true && globalVars.kit_ca03_there !== true",
       "setGlobal": {
         "kit_ca03_done": true
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca03_t_done_late",
@@ -161,7 +164,8 @@
       "condition": "!globalVars.kit_ca03_done",
       "setGlobal": {
         "kit_ca03_done": true
-      }
+      },
+      "idleForMs": 45000
     }
   ],
   "social": {

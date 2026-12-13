@@ -173,7 +173,8 @@
       "condition": "globalVars.kit_ca12_screen_choice === ''",
       "setGlobal": {
         "kit_ca12_screen_done": true
-      }
+      },
+      "idleForMs": 40000
     },
     {
       "id": "kit_ca12_t_door",
@@ -191,7 +192,8 @@
       "condition": "globalVars.kit_ca12_door_choice === '' && !globalVars.kit_ca12_done",
       "setGlobal": {
         "kit_ca12_door_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca12_t_done",
@@ -200,7 +202,8 @@
       "condition": "!globalVars.kit_ca12_done",
       "setGlobal": {
         "kit_ca12_done": true
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "ca12_t_grace",

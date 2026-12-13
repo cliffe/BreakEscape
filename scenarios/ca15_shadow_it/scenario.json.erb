@@ -156,7 +156,8 @@
       "condition": "globalVars.kit_ca15_stick_choice === ''",
       "setGlobal": {
         "kit_ca15_stick_choice": "leave"
-      }
+      },
+      "idleForMs": 90000
     },
     {
       "id": "kit_ca15_t_walk",
@@ -165,7 +166,8 @@
       "condition": "!globalVars.kit_ca15_done",
       "setGlobal": {
         "kit_ca15_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca15_t_chidi",
@@ -174,7 +176,8 @@
       "condition": "!globalVars.kit_ca15_done",
       "setGlobal": {
         "kit_ca15_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca15_t_done",
@@ -183,7 +186,8 @@
       "condition": "!globalVars.kit_ca15_done",
       "setGlobal": {
         "kit_ca15_done": true
-      }
+      },
+      "idleForMs": 90000
     },
     {
       "id": "kit_ca15_t_done_out",
@@ -192,7 +196,8 @@
       "condition": "!globalVars.kit_ca15_done && globalVars.kit_ca15_asked !== true && globalVars.kit_ca15_there !== true",
       "setGlobal": {
         "kit_ca15_done": true
-      }
+      },
+      "idleForMs": 90000
     },
     {
       "id": "ca15_drop_t_found",
@@ -315,7 +320,8 @@
       "condition": "!globalVars.kit_ca15_done",
       "setGlobal": {
         "kit_ca15_done": true
-      }
+      },
+      "idleForMs": 90000
     }
   ],
   "social": {

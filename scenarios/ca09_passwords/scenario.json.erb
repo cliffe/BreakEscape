@@ -157,7 +157,8 @@
       "condition": "globalVars.kit_ca09_note_choice === '' && globalVars.kit_key_caught === true",
       "setGlobal": {
         "kit_ca09_note_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca09_t_tail_slip",
@@ -166,7 +167,8 @@
       "condition": "globalVars.kit_ca09_note_choice === '' && globalVars.kit_key_caught !== true",
       "setGlobal": {
         "kit_ca09_note_choice": "silent"
-      }
+      },
+      "idleForMs": 75000
     },
     {
       "id": "kit_ca09_t_unseen",
@@ -175,7 +177,8 @@
       "condition": "globalVars.kit_ca09_note_choice === 'asked' && globalVars.kit_ca09_note_seen !== true",
       "setGlobal": {
         "kit_ca09_note_choice": "silent"
-      }
+      },
+      "idleForMs": 30000
     },
     {
       "id": "kit_ca09_t_host",
@@ -193,7 +196,8 @@
       "condition": "!globalVars.kit_ca09_done",
       "setGlobal": {
         "kit_ca09_done": true
-      }
+      },
+      "idleForMs": 75000
     },
     {
       "id": "kit_ca09_t_done_out",
@@ -202,7 +206,8 @@
       "condition": "!globalVars.kit_ca09_done && globalVars.kit_ca09_asked !== true && globalVars.kit_ca09_note_up !== true",
       "setGlobal": {
         "kit_ca09_done": true
-      }
+      },
+      "idleForMs": 75000
     },
     {
       "id": "kit_ca09_t_done_late",
@@ -211,7 +216,8 @@
       "condition": "!globalVars.kit_ca09_done",
       "setGlobal": {
         "kit_ca09_done": true
-      }
+      },
+      "idleForMs": 75000
     }
   ],
   "resources": {

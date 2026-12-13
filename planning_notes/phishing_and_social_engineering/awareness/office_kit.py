@@ -528,7 +528,49 @@ def step_away_defaults(piece):
         for m in piece.get('mappings', []):
             if str(m.get('eventPattern', '')).endswith(f':{choice_key}'):
                 m['condition'] = _strip_quiet(m.get('condition'))
+    _idle_defaults(piece)
     return piece
+
+
+# Timers that lapse a colleague's choice to its no-answer value, and timers that end the beat (the done mapping then
+# writes the same no-answer value for a choice nobody made).
+LAPSE_TIMER_SUFFIXES = ('_t_tail', '_t_tail_slip', '_t_unseen', '_t_door_tail', '_t_screen_tail')
+TAIL_TIMER_SUFFIXES = ('_t_tail', '_t_tail_slip', '_t_door_tail', '_t_screen_tail')
+DONE_TIMER_SUFFIXES = ('_t_done', '_t_done_out', '_t_done_late')
+
+
+def _idle_defaults(piece):
+    """No lapse while the colleague's chat is open, and a fair wait after it closes (CA0 kit-timers, 13 Dec).
+    A set piece with a colleague's choice (a timer that writes a `*_choice`) gets, on every timer that could write the
+    no-answer value or set done:
+      * a lapse timer (`_t_tail`, `_t_tail_slip`, `_t_unseen`, `_t_door_tail`, `_t_screen_tail`): `idleForMs` = its own
+        delay. It still lapses that long after the ask, but never while a chat is open, and never sooner than that
+        long after the last chat closed (an X-close included). A player who read for 40 s and closed it gets the
+        whole tail again; a player who never talked is not slowed.
+      * a done timer (`_t_done`, `_t_done_out`, `_t_done_late`): `idleForMs` = the piece's longest tail, so the done
+        mapping cannot silence the choice sooner than a tail after the last close.
+      * any other timer that sets a `*_done` flag (ca15's walk and Chidi timers) and `_t_away`: `waitUntilIdle`,
+        so done is not set under an open chat.
+    Pieces with no choice (ca08, ca11, the react pieces) are left as they are."""
+    timers = piece.get('timers') or []
+    def keys(t):
+        return [str(k) for k in (t.get('setGlobal') or {})]
+    if not any(k.endswith('_choice') for t in timers for k in keys(t)):
+        return
+    def ends(t, suffixes):
+        return str(t.get('id', '')).endswith(suffixes)
+    tails = [t['delayMs'] for t in timers if ends(t, TAIL_TIMER_SUFFIXES)]
+    tail_ms = max(tails) if tails else 0
+    for t in timers:
+        if ends(t, LAPSE_TIMER_SUFFIXES):
+            t['idleForMs'] = int(t['delayMs'])
+        elif ends(t, DONE_TIMER_SUFFIXES):
+            if tail_ms:
+                t['idleForMs'] = int(tail_ms)
+            else:
+                t['waitUntilIdle'] = True
+        elif ends(t, ('_t_away',)) or any(k.endswith('_done') for k in keys(t)):
+            t['waitUntilIdle'] = True
 
 
 def _subst(node, prefix, row):
