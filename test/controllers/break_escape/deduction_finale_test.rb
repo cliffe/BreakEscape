@@ -218,10 +218,14 @@ module BreakEscape
         { 't_pq_seal' => 'pq_seal', 't_pq_last_bell' => 'pq_last_bell' }.each do |id, var|
           t = trig.fetch(id)
           assert_equal "global_variable_changed:#{var}", t['on']
-          assert_not t['once'], "#{id} fires every time, so a reopened rite after a close still opens"
+          # Each of these globals turns true once, so a once trigger is fine here
           action = t['actions'].find { |a| a['type'] == 'open_rite' }
           assert_equal 'auto', action['trigger']
         end
+        call = trig.fetch('t_pq_rite_call')
+        assert_equal 'global_variable_changed:rite_call', call['on']
+        # The engine treats a missing once as once per game: every Report in and Go below press must reopen the rite
+        assert_equal false, call['once'], 't_pq_rite_call needs "once": false'
         ink = File.read(dir.join('ink/ded_pq_handler.ink'))
         assert_match(/pq_seal or pq_last_bell or pq_wrong_ko_finale/, ink)
         assert_no_match(/seal_call|bell_call/, ink, 'the rite opens by trigger now, not by a handler knot')
