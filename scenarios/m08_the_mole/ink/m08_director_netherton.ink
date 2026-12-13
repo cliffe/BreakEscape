@@ -99,7 +99,7 @@ Director Magnus Netherton: Two of ours are dead at the sites the team could not 
 Director Magnus Netherton: I have run field operations for five years. I have never had to say the next sentence.
 + [Say it, sir.]
     Director Magnus Netherton: There is a mole in SAFETYNET. I am reasonably certain they are within a hundred metres of where you are standing.
-    Director Magnus Netherton: This is the inquiry file. What you find on the three of them goes in it. When it gives you a name, bring the name to me. #give_item:case-file:m08_leak_inquiry
+    Director Magnus Netherton: This is the inquiry file. What you find on the three suspects goes in it. When it gives you a name, bring the name to me. #give_item:case-file:m08_leak_inquiry
     Director Magnus Netherton: Ask me what you need. Then go and prove something.
     // Engine robustness audit (m01-m08): set after the opening lines, not before them, so an
     // Esc and a reload mid-opening replay it instead of losing it.

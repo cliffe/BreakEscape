@@ -4,7 +4,7 @@
 {"talk": "briefing"},
 {"set": {"briefing_played": true}},
 {"talk": "netherton", "picks": ["Say it", "Tell me about Nightshade", "Tell me about Vector", "I'll need access", "I'm ready"]},
-{"said": ["noticed nothing", "never once explained", "This is the inquiry file. What you find on the three of them goes in it. When it gives you a name, bring the name to me.", "[kit: Leak Inquiry file]"]},
+{"said": ["noticed nothing", "never once explained", "This is the inquiry file. What you find on the three suspects goes in it. When it gives you a name, bring the name to me.", "[kit: Leak Inquiry file]"]},
 {"talk": "vector", "picks": ["Where were you", "That's all"]},
 {"talk": "phantom", "picks": ["Where were you", "We'll talk"]},
 {"expect": {"phantom_alibi_known": false}},
