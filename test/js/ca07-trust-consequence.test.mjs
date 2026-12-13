@@ -178,7 +178,9 @@ test('fragment and kit carry the same text and conditions as the scenarios', () 
     const kitGraham = kit.setPieces.ca07_call_on_hold.staff.graham_whitfield.eventMappings.at(-3);
     const scGraham = npc(sc, 'kit_graham_whitfield').eventMappings.at(-4);   // the reminder is last
     assert.equal(kitGraham.bark, scGraham.bark);
-    assert.equal(kitGraham.condition, scGraham.condition);
+    // bark-repeat (13 Dec): the generator appends the X-close talked guard to the shell condition only
+    assert.equal(kitGraham.condition, scGraham.condition.replace(/ && globalVars\.kit_ca07_call_talked !== true$/, ''));
+    assert.match(scGraham.condition, /&& globalVars\.kit_ca07_call_talked !== true$/);
     assert.match(scGraham.condition, /kit_ca07_vm_caught !== true/);
     for (const key of ['ca07_defend_react', 'ca07_call_on_hold']) {
         const sp = kit.setPieces[key];
@@ -316,7 +318,7 @@ test('the call choice is written before kit_ca07_done on every outcome, so the c
     const close = graham.eventMappings.find((m) => m.eventPattern === 'conversation_closed:kit_graham_whitfield');
     // X-is-not-silent (13 Dec): closing the chat while 'asked' used to write 'silent' (and was onceOnly); X is the standard close, so it now empties the choice
     // and the learner can come back. A real [Say nothing] still writes 'silent' from the ink, and t_tail / done lapse it below.
-    assert.deepEqual(close.setGlobal, { kit_ca07_call_choice: '' });
+    assert.deepEqual(close.setGlobal, { kit_ca07_call_talked: true, kit_ca07_call_choice: '' });
     assert.equal(close.onceOnly, undefined);
     // never answered: t_tail lapses the choice to silent 40 s before the ask-based done timer
     const tail = timer('kit_ca07_t_tail'), done = timer('kit_ca07_t_done');
