@@ -1,0 +1,8 @@
+{
+  "display_name": "Test: deduction knockouts are fights",
+  "description": "Fixture B with attacks on and verdicts.knockouts set to fight: one calm suspect to punch, one hostile suspect when the case closes. Not a mission.",
+  "difficulty_level": 1,
+  "scoring": "completion",
+  "secgen_scenario": null,
+  "collection": "testing"
+}

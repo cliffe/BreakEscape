@@ -31,9 +31,10 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const settle = async (n = 10) => { for (let i = 0; i < n; i++) await tick(); };
 
-function setup({ accuseAnswer = { ok: true }, quests = ['ded_x'], settleAnswers = [], finale = false } = {}) {
+function setup({ accuseAnswer = { ok: true }, quests = ['ded_x'], settleAnswers = [], finale = false, knockouts } = {}) {
     const scenario = clone({ social: FIX.social, deductionCase: { quests, accused: [], finale } });
     Object.assign(scenario.social.deduction, { slots: [{ id: 'access', label: 'Access' }] });
+    if (knockouts !== undefined) scenario.social.deduction.verdicts = { ...(scenario.social.deduction.verdicts || {}), knockouts };
     const toasts = [];
     const log = [];
     const hostile = new Set(); const ko = new Set(); const calmed = [];
@@ -223,4 +224,29 @@ test('the KO sweep posts nothing for a KO with no open accusation', async () => 
     await settle(20);
     assert.equal(t.log.length, 0);
     t.rt.uninstall();
+});
+
+// ---- verdicts.knockouts "fight" is a no-op on a quests case (m08 slice 1, R1 M1) -------------------------
+test('knockouts "fight" on a quests case behaves exactly as without the key: the gate confirms, a KO settles the accusation', async () => {
+    const run = async (knockouts) => {
+        const t = setup({ knockouts });
+        const gate = t.rt.fightGate('ded_x');
+        confirmWith([true]);
+        assert.deepEqual(await t.rt.startFight('ded_x'), { started: true });
+        t.hostile.add('ded_x');
+        t.ko.add('ded_x');
+        later(5000);
+        window.eventDispatcher.emit('npc_ko', { npcId: 'ded_x' });
+        await settle(30);
+        restoreNow();
+        const routes = t.log.map((l) => l.route);
+        t.rt.uninstall();
+        return { gate, routes };
+    };
+    const base = await run(undefined);
+    const fight = await run('fight');
+    assert.equal(base.gate, 'confirm');
+    assert.equal(fight.gate, 'confirm', 'not "pass": the first punch still opens the accusation');
+    assert.deepEqual(fight.routes, base.routes);
+    assert.deepEqual(fight.routes, ['accuse', 'settle']);
 });
