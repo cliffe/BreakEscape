@@ -1,0 +1,13 @@
+{
+  "mission": "ca02_cv_lures",
+  "globals": { "kit_defend_done": true, "kit_key_caught": false, "kit_ca02_out": true, "kit_ca02_there": true, "kit_ca02_asked": true },
+  "steps": [
+    { "note": "slip: three consequence lines, then the CV question, one ordered route" },
+    { "talk": "chidi", "knot": "start" },
+    { "said": ["That was IT on the phone", "let someone onto Fatima's machine", "the candidate records on it have to be treated as exposed", "And there's another CV just landed on my screen", "Microsoft's blocked it", "[choice] Report it and tell Fatima."] },
+    { "expect": { "kit_ca02_cv_choice": "asked" } },
+    { "maxRun": 9 },
+    { "talk": "chidi", "picks": ["Report it"] },
+    { "expect": { "kit_ca02_cv_choice": "report" } }
+  ]
+}
