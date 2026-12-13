@@ -561,6 +561,23 @@ export function sentHostIdOf(message) {
 }
 
 /**
+ * The page host for a send: the message's own link host first, else (an episode whose email carries
+ * no link, the learner's contact uses a bookmark) the host the episode's flip would show, read with
+ * the episode's own flipPage so the two never disagree. `flipPageFn` is episode-model's flipPage,
+ * passed in so this module takes no static import of the runner. Null with no episode or no host.
+ */
+export function sentHostIdWithFallback(messages, social, globals, flipPageFn) {
+    const own = (Array.isArray(messages) ? messages : [messages]).map(sentHostIdOf).find(isStr);
+    if (own) return own;
+    const episode = isObject(social) ? social.awarenessEpisode : null;
+    if (!isObject(episode) || typeof flipPageFn !== 'function') return null;
+    try {
+        const id = flipPageFn(episode, social, globals)?.hostId;
+        return isStr(id) ? id : null;
+    } catch (e) { return null; }
+}
+
+/**
  * The outcome global a landed send sets (00 §10a). Default: `target.outcome.setGlobal` (a string,
  * or the first key of a map). `target.outcome.byChoice` (E13 F-2) makes it conditional on the sent
  * template so, e.g., only the pretext that planted a hidden line sets `phish_*_landed`: an entry
