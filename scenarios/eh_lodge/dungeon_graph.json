@@ -111,6 +111,24 @@
       "optional": false
     },
     {
+      "id": "lock_wrona_tablet_case",
+      "label": "Wrona Tablet Case",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_relay_cabinet",
+      "label": "Lodge Relay Cabinet",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lectern_laptop",
+      "label": "Lectern Laptop",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "casebook",
       "label": "Casebook",
       "kind": "item",
@@ -125,6 +143,12 @@
     {
       "id": "lock_lodge_portal_pc",
       "label": "Members' portal PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_front_desk_pc",
+      "label": "Front-desk PC<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
@@ -171,6 +195,12 @@
       "optional": false
     },
     {
+      "id": "lock_wrona_tablet",
+      "label": "Wrona's tablet<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_lodge_oduya_phone",
       "label": "Oduya's phone<br/>PIN lock",
       "kind": "lock",
@@ -198,6 +228,12 @@
       "id": "tobacco_tin",
       "label": "Tobacco tin",
       "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "signin_ded_l_steward",
+      "label": "Gwen Pryce sign-in<br/>(g.pryce)",
+      "kind": "key",
       "optional": false
     },
     {
@@ -258,6 +294,30 @@
       "id": "log_vestry_reader",
       "label": "Vestry reader<br/>badge_swipe",
       "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "log_members_proxy",
+      "label": "Mail link log<br/>link_followed",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "log_oduya_mail_relay",
+      "label": "Mail relay<br/>link_followed",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_lodge_relay_log",
+      "label": "Mail relay panel<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "reader_lodge_proxy_log",
+      "label": "Mail link log<br/>(log reader)",
+      "kind": "item",
       "optional": false
     },
     {
@@ -340,6 +400,21 @@
       "soft": false
     },
     {
+      "from": "lockpick",
+      "to": "lock_wrona_tablet_case",
+      "soft": false
+    },
+    {
+      "from": "lockpick",
+      "to": "lock_lodge_relay_cabinet",
+      "soft": false
+    },
+    {
+      "from": "lockpick",
+      "to": "lock_lectern_laptop",
+      "soft": false
+    },
+    {
       "from": "lodge_quay",
       "to": "casebook",
       "soft": false
@@ -352,6 +427,16 @@
     {
       "from": "lodge_foyer",
       "to": "lock_lodge_portal_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_foyer",
+      "to": "lock_lodge_relay_cabinet",
+      "soft": false
+    },
+    {
+      "from": "lodge_foyer",
+      "to": "lock_front_desk_pc",
       "soft": false
     },
     {
@@ -401,6 +486,16 @@
     },
     {
       "from": "lodge_bar",
+      "to": "lock_wrona_tablet_case",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
+      "to": "lock_wrona_tablet",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
       "to": "lock_lodge_oduya_briefcase",
       "soft": false
     },
@@ -412,6 +507,11 @@
     {
       "from": "lodge_bar",
       "to": "lock_lodge_wrona_duffel",
+      "soft": false
+    },
+    {
+      "from": "lodge_library",
+      "to": "lock_lectern_laptop",
       "soft": false
     },
     {
@@ -457,6 +557,16 @@
     {
       "from": "tobacco_tin",
       "to": "door_lodge_sea_steps",
+      "soft": false
+    },
+    {
+      "from": "lodge_foyer",
+      "to": "signin_ded_l_steward",
+      "soft": false
+    },
+    {
+      "from": "signin_ded_l_steward",
+      "to": "lock_front_desk_pc",
       "soft": false
     },
     {
@@ -538,6 +648,28 @@
       "from": "lodge_bar",
       "to": "lodge_terrace",
       "soft": false
+    },
+    {
+      "from": "lock_lodge_relay_cabinet",
+      "to": "reader_lodge_relay_log",
+      "soft": false
+    },
+    {
+      "from": "log_oduya_mail_relay",
+      "to": "reader_lodge_relay_log",
+      "soft": true,
+      "undirected": true
+    },
+    {
+      "from": "lock_front_desk_pc",
+      "to": "reader_lodge_proxy_log",
+      "soft": false
+    },
+    {
+      "from": "log_members_proxy",
+      "to": "reader_lodge_proxy_log",
+      "soft": true,
+      "undirected": true
     },
     {
       "from": "lodge_office",
