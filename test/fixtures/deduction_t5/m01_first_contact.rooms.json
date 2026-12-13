@@ -54,6 +54,7 @@
                   "acceptsVms": [
                     "shatter_server"
                   ],
+                  "promptText": "This device is armed. The authorisation code is held on the ENTROPY attack server. Submit it here once you have it.",
                   "abortedText": "Abort confirmed. No fake emergency messages will be sent.",
                   "flagRewards": [
                     {
@@ -66,7 +67,6 @@
                   "launchedText": "Launch confirmed. The fake emergency messages are going out.",
                   "observations": "A ruggedised tactical device. Screen: OPERATION SHATTER: ARMED. T-72 HOURS TO LAUNCH WINDOW.",
                   "operationName": "OPERATION SHATTER",
-                  "promptText": "This device is armed. The authorisation code is held on the ENTROPY attack server. Submit it here once you have it.",
                   "acceptsVmLabels": {
                     "shatter_server": "ENTROPY attack server (172.16.0.2)"
                   },
