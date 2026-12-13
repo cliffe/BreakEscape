@@ -37,6 +37,7 @@ function build() {
     });
     s.gameContainer = document.getElementById('mg');
     s.buildLaunchAbortUI();
+    s.showLaunchAbortChoice();
     return s;
 }
 const flush = () => new Promise(r => setTimeout(r, 0));
