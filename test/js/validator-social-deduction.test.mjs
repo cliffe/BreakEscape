@@ -2412,8 +2412,8 @@ test('DL46: allowEarly suspects are not counted; a cascade (picked box yields th
 });
 
 // M-2: the default PICK_BASELINE rows are found and read on the real scenarios (full checkout only)
-test('DL46: the default PICK_BASELINE has a row for eh_lodge, test_social_deduction_a and _c, each read as a known gap', { skip }, (t) => {
-  const paths = ['eh_lodge', 'test_social_deduction_a', 'test_social_deduction_c'].map((n) => join(root, 'scenarios', n, 'scenario.json.erb'));
+test('DL46: the default PICK_BASELINE has a row for test_social_deduction_a and _c, each read as a known gap, and a dealt eh_lodge is skipped', { skip }, (t) => {
+  const paths = ['test_social_deduction_a', 'test_social_deduction_c'].map((n) => join(root, 'scenarios', n, 'scenario.json.erb'));
   if (!paths.every((p) => existsSync(p))) return t.skip('sparse checkout: the lodge is not here');
   const out = rubyEval(`
     D = ValidateSocial::Deduction
@@ -2427,6 +2427,13 @@ test('DL46: the default PICK_BASELINE has a row for eh_lodge, test_social_deduct
     end
     puts JSON.generate(res)`);
   for (const r of out) assert.deepEqual(r, { row: true, same: true, errors: 0, gaps: 1 });
+  const lodge = join(root, 'scenarios', 'eh_lodge', 'scenario.json.erb');
+  if (!existsSync(lodge)) return;
+  const dealt = rubyEval(`
+    j = render_erb_to_json(${JSON.stringify(lodge)})
+    ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(root)}, imports: j['importGlobals'], social: j['social'], scenario_dir: File.dirname(${JSON.stringify(lodge)}))
+    puts JSON.generate(ValidateSocial::Deduction.dl46(ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])))`);
+  assert.deepEqual(dealt, []);
 });
 
 // m-6: the walking_pick flag is restored by facts_at (and a pick walk leaves DL8's lures_landable alone)
