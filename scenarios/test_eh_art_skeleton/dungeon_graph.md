@@ -2,7 +2,7 @@
 
 # test_eh_art_skeleton — Scenario Graph Reference
 
-TEST: room sheets dressed on the existing wall skeleton. Walk east through the rooms in order: lib_orig (original lodge library), lib_skel (new library sheet), lib_chunky (library, chunkier 2 px pixels), vest_orig (original vestry), vest_skel (new vestry sheet), office_orig (m01 office, original), office_skel (m01 office, new sheet). Furniture and props are the rooms' own.
+TEST: room sheets dressed on the existing wall skeleton. Walk east through the rooms in order: lib_orig (original lodge library), lib_skel (new library sheet), lib_chunky (library, chunkier 2 px pixels), vest_orig (original vestry), vest_skel (new vestry sheet), office_orig (m01 office, original), office_skel (m01 office, new sheet), then the layered-dressing rooms: lib_shell (plain shell, original props), lib_layer_a, lib_layer_c, lib_layer_d (shell with the dressing as separate prop sprites). Furniture and props are the rooms' own.
 
 ## Scenario Statistics
 
@@ -13,8 +13,8 @@ TEST: room sheets dressed on the existing wall skeleton. Walk east through the r
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
-| Rooms | 7 |
-| Puzzle graph nodes / edges | 7 / 6 |
+| Rooms | 11 |
+| Puzzle graph nodes / edges | 11 / 10 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -76,6 +76,10 @@ flowchart TD
   vest_skel("Vestry (new)")
   office_orig("Office (original)")
   office_skel("Office (new)")
+  lib_shell("Library (shell only)")
+  lib_layer_a("Library (layers a)")
+  lib_layer_c("Library (layers c)")
+  lib_layer_d("Library (layers d)")
 
   lib_orig --> lib_skel
   lib_skel --> lib_chunky
@@ -83,8 +87,12 @@ flowchart TD
   vest_orig --> vest_skel
   vest_skel --> office_orig
   office_orig --> office_skel
+  office_skel --> lib_shell
+  lib_shell --> lib_layer_a
+  lib_layer_a --> lib_layer_c
+  lib_layer_c --> lib_layer_d
 
-  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel room
+  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel,lib_shell,lib_layer_a,lib_layer_c,lib_layer_d room
   class node_start start
 ```
 
@@ -148,6 +156,10 @@ flowchart TD
   vest_skel("Vestry (new)")
   office_orig("Office (original)")
   office_skel("Office (new)")
+  lib_shell("Library (shell only)")
+  lib_layer_a("Library (layers a)")
+  lib_layer_c("Library (layers c)")
+  lib_layer_d("Library (layers d)")
   aim_test{{"Compare the rooms"}}
 
   lib_orig --> lib_skel
@@ -156,9 +168,13 @@ flowchart TD
   vest_orig --> vest_skel
   vest_skel --> office_orig
   office_orig --> office_skel
+  office_skel --> lib_shell
+  lib_shell --> lib_layer_a
+  lib_layer_a --> lib_layer_c
+  lib_layer_c --> lib_layer_d
   office_skel -.-> aim_test
 
-  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel room
+  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel,lib_shell,lib_layer_a,lib_layer_c,lib_layer_d room
   class aim_test aim
   class node_start start
 ```
@@ -195,6 +211,10 @@ flowchart TD
   vest_skel("Vestry (new)")
   office_orig("Office (original)")
   office_skel("Office (new)")
+  lib_shell("Library (shell only)")
+  lib_layer_a("Library (layers a)")
+  lib_layer_c("Library (layers c)")
+  lib_layer_d("Library (layers d)")
 
   lib_orig --> lib_skel
   lib_skel --> lib_chunky
@@ -202,8 +222,12 @@ flowchart TD
   vest_orig --> vest_skel
   vest_skel --> office_orig
   office_orig --> office_skel
+  office_skel --> lib_shell
+  lib_shell --> lib_layer_a
+  lib_layer_a --> lib_layer_c
+  lib_layer_c --> lib_layer_d
 
-  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel room
+  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel,lib_shell,lib_layer_a,lib_layer_c,lib_layer_d room
   class node_start start
 ```
 
@@ -239,6 +263,10 @@ flowchart TD
   vest_skel("Vestry (new)")
   office_orig("Office (original)")
   office_skel("Office (new)")
+  lib_shell("Library (shell only)")
+  lib_layer_a("Library (layers a)")
+  lib_layer_c("Library (layers c)")
+  lib_layer_d("Library (layers d)")
 
   lib_orig --> lib_skel
   lib_skel --> lib_chunky
@@ -246,7 +274,11 @@ flowchart TD
   vest_orig --> vest_skel
   vest_skel --> office_orig
   office_orig --> office_skel
+  office_skel --> lib_shell
+  lib_shell --> lib_layer_a
+  lib_layer_a --> lib_layer_c
+  lib_layer_c --> lib_layer_d
 
-  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel room
+  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel,lib_shell,lib_layer_a,lib_layer_c,lib_layer_d room
   class node_start start
 ```

@@ -43,6 +43,30 @@
       "label": "Office (new)",
       "kind": "room",
       "optional": false
+    },
+    {
+      "id": "lib_shell",
+      "label": "Library (shell only)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lib_layer_a",
+      "label": "Library (layers a)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lib_layer_c",
+      "label": "Library (layers c)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lib_layer_d",
+      "label": "Library (layers d)",
+      "kind": "room",
+      "optional": false
     }
   ],
   "edges": [
@@ -74,6 +98,26 @@
     {
       "from": "office_orig",
       "to": "office_skel",
+      "soft": false
+    },
+    {
+      "from": "office_skel",
+      "to": "lib_shell",
+      "soft": false
+    },
+    {
+      "from": "lib_shell",
+      "to": "lib_layer_a",
+      "soft": false
+    },
+    {
+      "from": "lib_layer_a",
+      "to": "lib_layer_c",
+      "soft": false
+    },
+    {
+      "from": "lib_layer_c",
+      "to": "lib_layer_d",
       "soft": false
     }
   ]

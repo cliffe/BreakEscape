@@ -141,8 +141,8 @@
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
-      <tr><th>Rooms</th><td class="val">7</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">7 / 6</td></tr>
+      <tr><th>Rooms</th><td class="val">11</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">11 / 10</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
     </table>
   </div>
@@ -178,6 +178,10 @@
   vest_skel("Vestry (new)")
   office_orig("Office (original)")
   office_skel("Office (new)")
+  lib_shell("Library (shell only)")
+  lib_layer_a("Library (layers a)")
+  lib_layer_c("Library (layers c)")
+  lib_layer_d("Library (layers d)")
 
   lib_orig --> lib_skel
   lib_skel --> lib_chunky
@@ -185,8 +189,12 @@
   vest_orig --> vest_skel
   vest_skel --> office_orig
   office_orig --> office_skel
+  office_skel --> lib_shell
+  lib_shell --> lib_layer_a
+  lib_layer_a --> lib_layer_c
+  lib_layer_c --> lib_layer_d
 
-  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel room
+  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel,lib_shell,lib_layer_a,lib_layer_c,lib_layer_d room
   class node_start start`,
       story:      `flowchart TD
 
@@ -236,6 +244,10 @@
   vest_skel("Vestry (new)")
   office_orig("Office (original)")
   office_skel("Office (new)")
+  lib_shell("Library (shell only)")
+  lib_layer_a("Library (layers a)")
+  lib_layer_c("Library (layers c)")
+  lib_layer_d("Library (layers d)")
   aim_test{{"Compare the rooms"}}
 
   lib_orig --> lib_skel
@@ -244,9 +256,13 @@
   vest_orig --> vest_skel
   vest_skel --> office_orig
   office_orig --> office_skel
+  office_skel --> lib_shell
+  lib_shell --> lib_layer_a
+  lib_layer_a --> lib_layer_c
+  lib_layer_c --> lib_layer_d
   office_skel -.-> aim_test
 
-  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel room
+  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel,lib_shell,lib_layer_a,lib_layer_c,lib_layer_d room
   class aim_test aim
   class node_start start`,
       rooms:      `flowchart TD
@@ -276,6 +292,10 @@
   vest_skel("Vestry (new)")
   office_orig("Office (original)")
   office_skel("Office (new)")
+  lib_shell("Library (shell only)")
+  lib_layer_a("Library (layers a)")
+  lib_layer_c("Library (layers c)")
+  lib_layer_d("Library (layers d)")
 
   lib_orig --> lib_skel
   lib_skel --> lib_chunky
@@ -283,8 +303,12 @@
   vest_orig --> vest_skel
   vest_skel --> office_orig
   office_orig --> office_skel
+  office_skel --> lib_shell
+  lib_shell --> lib_layer_a
+  lib_layer_a --> lib_layer_c
+  lib_layer_c --> lib_layer_d
 
-  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel room
+  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel,lib_shell,lib_layer_a,lib_layer_c,lib_layer_d room
   class node_start start`,
       contents:   `flowchart TD
 
@@ -313,6 +337,10 @@
   vest_skel("Vestry (new)")
   office_orig("Office (original)")
   office_skel("Office (new)")
+  lib_shell("Library (shell only)")
+  lib_layer_a("Library (layers a)")
+  lib_layer_c("Library (layers c)")
+  lib_layer_d("Library (layers d)")
 
   lib_orig --> lib_skel
   lib_skel --> lib_chunky
@@ -320,8 +348,12 @@
   vest_orig --> vest_skel
   vest_skel --> office_orig
   office_orig --> office_skel
+  office_skel --> lib_shell
+  lib_shell --> lib_layer_a
+  lib_layer_a --> lib_layer_c
+  lib_layer_c --> lib_layer_d
 
-  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel room
+  class lib_orig,lib_skel,lib_chunky,vest_orig,vest_skel,office_orig,office_skel,lib_shell,lib_layer_a,lib_layer_c,lib_layer_d room
   class node_start start`
     };
     const rendered = {};
