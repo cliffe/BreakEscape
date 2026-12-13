@@ -5351,6 +5351,18 @@
     "gate_npc"
    ]
   },
+  "test_deduction_text_safetynet": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ded_b_haddad",
+    "ded_b_lindqvist",
+    "ded_b_morgan",
+    "ded_b_okoro",
+    "ded_b_security_manager",
+    "ded_b_tomas"
+   ]
+  },
   "test_desk_seating": {
    "fightDifficulty": "story",
    "hostile": {},
