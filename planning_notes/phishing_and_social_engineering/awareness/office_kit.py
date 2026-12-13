@@ -457,14 +457,19 @@ def step_away_defaults(piece):
         # appended last: the server keys a mapping by its index
         # `tailKeys` (ca07 Trust bark): a mapping added after the re-arms were already in a shipped scenario
         # stays after them, so no earlier mapping's index moves
+        # `afterReminderKeys` (A3a slip walk, ca05/ca10): a mapping added after the second ask cue was already
+        # shipped, so it goes after the reminder and no landed index moves
         tail_keys = set(piece.get('tailKeys') or [])
+        late_keys = set(piece.get('afterReminderKeys') or [])
         tail = [m for m in maps if m.get(KEY) in tail_keys]
-        if tail:
-            maps[:] = [m for m in maps if m.get(KEY) not in tail_keys]
+        late = [m for m in maps if m.get(KEY) in late_keys]
+        if tail or late:
+            maps[:] = [m for m in maps if m.get(KEY) not in tail_keys and m.get(KEY) not in late_keys]
         maps.extend(rearm)
         maps.extend(tail)
         # the second ask cue (Option B, ca05 persona B2): appended after everything else, so no landed index moves
         maps.extend(_reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key))
+        maps.extend(late)
     if done_key and choice_key:
         # a follow-through spoken by the host (ca02, ca07, ca18: the piece's own `mappings`) gets the same treatment
         for m in piece.get('mappings', []):

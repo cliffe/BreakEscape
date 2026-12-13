@@ -595,7 +595,7 @@ test('reminder: every step-away shell has exactly one per ask, appended last, 2/
                 const done = sc.timers.find(x => /_t_done$/.test(x.id) && x.startOnGlobal === asked);
                 assert.equal(rem.length, 1, `${name}: one reminder, keyed on the done timer`);
                 const r = rem[0];
-                assert.equal(maps[maps.length - 1], r, `${name}: appended last`);
+                assert.equal(maps.filter((m) => !(m.patrolOverride && String(m.condition || '').includes('kit_key_caught'))).slice(-1)[0], r, `${name}: appended last`);
                 assert.equal(r.delayMs, Math.floor(done.delayMs * 2 / 3));
                 assert.equal(r.askCueMs, done.delayMs - r.delayMs);
                 assert.equal(r.askCueUntil, choice);
@@ -612,7 +612,7 @@ test('reminder: every step-away shell has exactly one per ask, appended last, 2/
             assert.ok(!r0(rem).whenPerceivable, `${name}: whenPerceivable would block it behind the popup`);
             assert.equal(rem.length, 1, `${name}: one reminder`);
             const r = rem[0];
-            assert.equal(maps[maps.length - 1], r, `${name}: appended last`);
+            assert.equal(maps.filter((m) => !(m.patrolOverride && String(m.condition || '').includes('kit_key_caught'))).slice(-1)[0], r, `${name}: appended last (the A3a slip walk may follow)`);
             assert.equal(r.delayMs, /^ca05_/.test(name) ? 30000 : Math.floor(t.delayMs * 2 / 3), `${name}: 2/3 of the window (ca05 holds its ask 5 minutes: 30 s)`);
             assert.equal(r.askCueMs, t.delayMs - r.delayMs);
             assert.equal(r.onceOnly, true);
