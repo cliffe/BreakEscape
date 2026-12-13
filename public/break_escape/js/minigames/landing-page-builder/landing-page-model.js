@@ -152,6 +152,7 @@ export const DEFAULT_STRINGS = Object.freeze({
   attachLabel: 'Attach to email',
   attachAnywayLabel: 'Attach anyway',
   padlockNote: 'A padlock means the connection is private to whoever owns the address. Fake sites can show one too.',
+  pretextEmpty: 'You haven’t found out what {firstName} would expect to see yet.',
   pretextNote: 'The page has to match the story the email told. Pick the service, the reason and the wording this ' +
     'person is already expecting, or it will not ring true.'
 });

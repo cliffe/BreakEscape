@@ -382,6 +382,7 @@ export const QUESTS_STRINGS = Object.freeze({
     bring: 'Both steps done. Bring what was asked for.',
     closed: 'Closed.',
     summaryReady: 'Quests (<n> ready)',
+    summaryOpen: 'Quests (<n> open)',
     handed: 'Handed over',
     stampCircle: 'In the circle',
     stampHelped: 'Helped',

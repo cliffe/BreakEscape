@@ -401,7 +401,7 @@ The historian only has what the screen showed. Got ten seconds? Export the BMS r
 === rdp_session_confirmed ===
 ~ marcus_rdp_briefed = true
 Ellison? That account's been dormant for fourteen months. Fosse Controls, the lot who commissioned the grid upgrade.
-Locked on the domain when he left. Still alive on the jump server, with its default password, I'd bet.
+We locked his domain account when he left. Nobody checked the jump server's own local accounts.
 { jump_server_threat_intel_viewed:
     And from ALB-SRV-02. That's a print server. Nobody logs in from a print server.
 }
@@ -540,9 +540,6 @@ Back to my draft. I didn't keep your earlier changes.
 Sent. Ofgem have it, NCSC copied. We update it as we learn more.
 { nis_report_picked_what_jump_claim and not jump_server_confirmed:
     It names the jump server as the way in, and we haven't checked ENG-02. That will need correcting.
-}
-{ nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale:
-    It says we don't know something we do. They can't act on that.
 }
 { nis_deadline_missed:
     We sat on that longer than we should have, and Ofgem will ask why.

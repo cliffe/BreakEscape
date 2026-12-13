@@ -1212,6 +1212,8 @@ module BreakEscape
       gen.zero? ? "v:#{suspect}" : "v#{gen + 1}:#{suspect}"
     end
 
+    # The raw `ded_ran` test is deliberate: a repeat hand-in answer must not replay a reveal that is already running
+    # on screen. The bootstrap and the prune use deduction_effect_ran?, which also waits for the reveal chat to finish.
     def deduction_effects_for(token)
       g = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       Array(deduction_record&.dig('effects')).select { |e| e['token'] == token && g["ded_ran:#{token}"] != true }.map(&:deep_dup)

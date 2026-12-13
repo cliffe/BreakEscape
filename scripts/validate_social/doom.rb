@@ -16,7 +16,9 @@ module ValidateSocial
     ID_PATTERN = /\A[a-z][a-z0-9_]{0,31}\z/.freeze
     # Action types a threshold may hold (design 2.1); an onConfirm adds the two closing types.
     THRESHOLD_TYPES = %w[set_global complete_task unlock_door unlock_object fail_mission hint emit_event lighting_dip
-                         tint_objects reveal_hostiles start_patrol resume_patrol confirm_action show_end_screen].freeze
+                         tint_objects reveal_hostiles start_patrol resume_patrol confirm_action show_end_screen open_rite].freeze
+    RITE_ACTION = 'open_rite' # twin of DoomModel::RITE_ACTION (the validator loads no app code)
+    RITE_THRESHOLD = 'rite'
     CONFIRM_EXTRA = %w[verdict_close show_end_screen].freeze
     CLOSING = %w[verdict_close fail_mission show_end_screen].freeze
     ENDING = %w[verdict_close fail_mission show_end_screen].freeze
@@ -126,7 +128,7 @@ module ValidateSocial
       return true if json.key?('doom')
 
       found = false
-      each_hash(json) { |h| found ||= h['type'] == 'doom_add' || h.key?('statsWhen') }
+      each_hash(json) { |h| found ||= %w[doom_add open_rite].include?(h['type']) || h.key?('statsWhen') }
       found || ink.any? { |_, t| t.match?(/#\s*doom_add\b/) }
     end
 
@@ -160,6 +162,7 @@ module ValidateSocial
       issues.concat(db19(f))
       issues.concat(db20(f))
       issues.concat(db21(f))
+      issues.concat(db22(f))
       issues
     end
 
@@ -1055,6 +1058,41 @@ module ValidateSocial
         end
         out
       end
+    end
+
+    # DB22 (personal quests S6c): `open_rite` opens the rite screen, which lists the tide's causes and the members the
+    # player unmasked, so it means something only in a case with `social.deduction.quests`, and only as a top-level
+    # action of the `rite` threshold (the one that opens when the tide stands). Anywhere else it is an error: a stray
+    # `open_rite` in an event mapping or a trigger would show the screen with nothing to go below for.
+    def self.db22(f)
+      soc = f.json['social']
+      ded = soc.is_a?(Hash) ? soc['deduction'] : nil
+      quests = ded.is_a?(Hash) ? ded['quests'] : nil
+      has_quests = (quests.is_a?(Array) || quests.is_a?(Hash)) && !quests.empty?
+      allowed = []
+      issues_soft = []
+      thresholds(f.json).each do |t|
+        next unless t['id'] == RITE_THRESHOLD && has_quests
+
+        opens = Array(t['actions']).grep(Hash).select { |a| a['type'] == RITE_ACTION }
+        allowed.concat(opens)
+        max = f.json.dig('doom', 'max')
+        next if opens.empty? || (t['at'].is_a?(Numeric) && max.is_a?(Numeric) && t['at'] == max)
+
+        # The server's tide trigger is `level >= max`: below it the screen opens with no X and Go below is refused.
+        soft = "DB22: the `#{RITE_THRESHOLD}` threshold has `#{RITE_ACTION}` but sits at #{t['at'].inspect}, not at the doom max (#{max.inspect}); " \
+               'the no-X rite screen would open where Go below is refused, a soft-lock with only Restart'
+        issues_soft << err(soft)
+      end
+      out = []
+      each_hash(f.json) do |h|
+        next unless h['type'] == RITE_ACTION
+        next if allowed.any? { |a| a.equal?(h) }
+
+        why = has_quests ? "it may only be a top-level action of the `#{RITE_THRESHOLD}` threshold" : 'the case has no `social.deduction.quests`'
+        out << err("DB22: `#{RITE_ACTION}` is not allowed here: #{why}")
+      end
+      out + issues_soft
     end
 
     def self.db20(f)

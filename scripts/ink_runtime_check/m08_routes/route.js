@@ -296,7 +296,7 @@ for (const step of route.steps) {
         if (tg.startsWith('complete_task:')) { const id = tg.split(':')[1]; TASKS[id] = 'completed'; out(`      [task: ${id}]`); }
         if (tg.startsWith('unlock_task:')) { const id = tg.split(':')[1]; if (TASKS[id] === 'locked') TASKS[id] = 'unlocked'; out(`      [task unlocked: ${id}]`); }
         if (tg.startsWith('give_item:')) { const id = tg.split(':')[2]; receive(id, true); syncIn(s); }
-        if (tg.startsWith('clone_keycard:')) { out('      [RFID minigame: card saved]'); emit('card_cloned', { data: { cardName: 'Director Netherton Keycard' } }); syncIn(s); }
+        if (tg.startsWith('clone_keycard:')) { out('      [RFID minigame: card saved]'); emit('card_cloned', { data: { cardName: 'Netherton Keycard' } }); syncIn(s); }
       }
       if (t) { out('  ' + t); stats.lines++; stats.run++; }
     }

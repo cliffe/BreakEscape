@@ -128,6 +128,14 @@ module BreakEscape
       assert(false_ones.all? { |c| c['clue'].is_a?(String) && c['text'].is_a?(String) })
     end
 
+    test 'a hearsay card whose clue has no label fails the rewrite instead of keeping the authored label' do
+      data = scenario
+      cards = D.render_hearsay(data, D.deal(data, seed: 1))
+      data['social']['deduction']['clues'][cards[HEARSAY]['clue']].delete('label')
+      error = assert_raises(D::BadRoleSets) { Game.new(scenario_data: data).send(:rewrite_dealt_hearsay!, data, cards) }
+      assert_match(/has no label/, error.message)
+    end
+
     test 'a missing variant fails closed instead of shipping the authored text' do
       data = scenario
       data['social']['deduction']['roleSets']['templates'].each_value do |t|

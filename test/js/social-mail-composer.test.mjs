@@ -559,7 +559,7 @@ test('E1 P4-9: with nobody to send to, the To picker says so without claiming no
     const { host } = makeComposer({}, { contacts: [] });
     const to = host.querySelector('.mail-compose-to');
     assert.equal(to.disabled, true);
-    assert.equal(to.textContent, 'Nobody to write to yet — find who to send it to first.');
+    assert.equal(to.textContent, 'Nobody to write to yet: find who to send it to first.');
     assert.doesNotMatch(to.textContent, /No contacts/);
 });
 
@@ -575,7 +575,7 @@ test('ca06 M1: a scenario emptyToText replaces the empty To wording; blank or ab
     const custom = makeComposer({}, { contacts: [], emptyToText: 'Note someone at the depot to write to.' });
     assert.equal(custom.host.querySelector('.mail-compose-to').textContent, 'Note someone at the depot to write to.');
     const blank = makeComposer({}, { contacts: [], emptyToText: '   ' });
-    assert.equal(blank.host.querySelector('.mail-compose-to').textContent, 'Nobody to write to yet — find who to send it to first.');
+    assert.equal(blank.host.querySelector('.mail-compose-to').textContent, 'Nobody to write to yet: find who to send it to first.');
 });
 
 test('a blank with only wrong options shows its stuckUntil pointer until the right option is held (lab R16 N9)', () => {

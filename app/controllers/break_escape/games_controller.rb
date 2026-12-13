@@ -40,7 +40,7 @@ module BreakEscape
                                         :deduction_fact, # P10-S1
                                         :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, :deduction_quest_steps, # P10-S2; quest: personal quests S4; quest_steps: S6b read-only
                                         :deduction_finish, # P10-S3
-                                        :deduction_accuse, :deduction_settle, :deduction_go_below, # personal quests S5
+                                        :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_rite, # personal quests S5; rite: S6c read-only
                                         :doom_add] # doom bar (doom_tick takes the narrow row, below)
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
     # inside a Game event's web app scope). The game must belong to that event: any other pair is a 404.
@@ -2265,6 +2265,11 @@ module BreakEscape
     # POST /games/:id/deduction/go_below (personal quests S5): the one-way finale stamp
     def deduction_go_below
       deduction_answer(:do_deduction_go_below!, [])
+    end
+
+    # POST /games/:id/deduction/rite (PQ S6c): read-only, the tide and its causes for the rite screen.
+    def deduction_rite
+      deduction_answer(:do_deduction_rite!, [])
     end
 
     # POST /games/:id/deduction/quest_steps (PQ S6b): read-only, the two step ticks of every quest, for the Quests page.

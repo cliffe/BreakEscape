@@ -812,6 +812,8 @@ export async function processGameActionTags(tags, ui, options = {}) {
                     if (!questNpcId || typeof window.deductionRuntime?.doQuest !== 'function') {
                         result.message = '⚠️ quest tag ignored: no suspect or no deduction board in this mission';
                         console.warn(result.message);
+                        // The ink reads pq_<s>_refused; an empty value would play the success line for a hand-in that never ran
+                        if (questNpcId && window.gameState?.globalVariables) window.gameState.globalVariables[`pq_${questNpcId}_refused`] = 'ignored';
                     } else {
                         const r = await window.deductionRuntime.doQuest(questNpcId);
                         // The ink reads the outcome from pq_<s>_refused ("" = it landed; else the server's refusal

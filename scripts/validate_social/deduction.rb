@@ -616,6 +616,12 @@ module ValidateSocial
       ink_texts(d).any? { |t| t.match?(/\b#{Regexp.escape(name)}\b/) }
     end
 
+    # One NPC's ink text: its story file and what it INCLUDEs.
+    def self.npc_ink_texts(d, npc)
+      src = ValidateSocial.ink_source_path(d.ctx.repo_root, npc['storyPath'])
+      src && File.exist?(src) ? ValidateSocial.ink_files(src).map { |f| File.read(f, encoding: 'UTF-8') } : []
+    end
+
     def self.ink_texts(d)
       d.npcs.filter_map { |n| ValidateSocial.ink_source_path(d.ctx.repo_root, n['storyPath']) }.uniq.flat_map do |src|
         File.exist?(src) ? ValidateSocial.ink_files(src).map { |f| File.read(f, encoding: 'UTF-8') } : []
@@ -4437,12 +4443,18 @@ module ValidateSocial
       return [] unless quests.is_a?(Hash) && !quests.empty?
 
       issues = []
-      texts = ink_texts(d).join("\n")
+      all_texts = ink_texts(d).join("\n")
       globals = d.json['globalVariables'].is_a?(Hash) ? d.json['globalVariables'] : {}
       quests.each_key do |q|
         g = "pq_#{q}_taken"
         issues << err("DL50: quest '#{q}' needs a global #{g} (the casebook row shows only once it is set)") unless globals.key?(g)
-        issues << err("DL50: no ink sets #{g}; the Quests page row for '#{q}' would never show") unless texts.match?(/#set_global:#{Regexp.escape(g)}:true/)
+        # The giver is the NPC the quest id names: its own story must set the global, not another giver's
+        # (a tag copied between stories would otherwise satisfy two quests). A quest id that is no NPC id falls
+        # back to every story.
+        giver = d.npcs.find { |n| n['id'] == q }
+        texts = giver ? npc_ink_texts(d, giver).join("\n") : all_texts
+        where = giver ? "#{q}'s own ink" : 'ink'
+        issues << err("DL50: #{where} does not set #{g}; the Quests page row for '#{q}' would never show") unless texts.match?(/#set_global:#{Regexp.escape(g)}:true/)
       end
       tiers = d.ded['tiers']
       if !tiers.is_a?(Array) || tiers.empty?

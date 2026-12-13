@@ -227,6 +227,22 @@ export default class PhoneChatUI {
         
         // Show or hide the "more choices" cue as the player scrolls the list
         this.elements.choicesContainer?.addEventListener('scroll', () => this.updateChoicesScrollCue());
+        // Re-check when the list or the window changes size (rotation, fonts loading, a taller
+        // header): a cue decided once at render went stale (sis02: shown on four choices that fit)
+        this._cueResizeObserver?.disconnect?.();
+        this._cueResizeObserver = null;
+        if (typeof ResizeObserver === 'function' && this.elements.choicesContainer) {
+            this._cueResizeObserver = new ResizeObserver(() => this.updateChoicesScrollCue());
+            this._cueResizeObserver.observe(this.elements.choicesContainer);
+        }
+        if (typeof window !== 'undefined' && window.addEventListener) {
+            if (this._cueOnResize) window.removeEventListener('resize', this._cueOnResize);
+            this._cueOnResize = () => this.updateChoicesScrollCue();
+            window.addEventListener('resize', this._cueOnResize);
+        }
+        if (typeof document !== 'undefined') {
+            document.fonts?.ready?.then?.(() => this.updateChoicesScrollCue());
+        }
 
         // Keep the last bubble above the choices as the panel fills in or changes
         // height, and when the window resizes (round 7, m06 M2)
@@ -1675,7 +1691,13 @@ export default class PhoneChatUI {
         const box = this.elements?.choicesContainer;
         const cue = this.elements?.choicesMoreCue;
         if (!box || !cue) return;
-        cue.classList.toggle('visible', hasHiddenChoicesBelow(box));
+        // Measure with the cue's row out of the layout. While it shows it takes height from the
+        // list (the list can shrink to make room), so the list overflowed only because the cue was
+        // there and the cue never went away. Class changes here are synchronous: no paint between.
+        const wasVisible = cue.classList.contains?.('visible') === true;
+        if (wasVisible) cue.classList.remove('visible');
+        const overflows = hasHiddenChoicesBelow(box);
+        if (overflows || wasVisible) cue.classList.toggle('visible', overflows);
     }
 
     /**
@@ -1934,6 +1956,10 @@ export default class PhoneChatUI {
         }
         this._bottomPin?.destroy();
         this._bottomPin = null;
+        this._cueResizeObserver?.disconnect?.();
+        this._cueResizeObserver = null;
+        if (this._cueOnResize && typeof window !== 'undefined') window.removeEventListener('resize', this._cueOnResize);
+        this._cueOnResize = null;
         this.container.innerHTML = '';
         this.elements = {};
         this.currentView = 'contact-list';
