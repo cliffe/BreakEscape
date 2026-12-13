@@ -2481,3 +2481,70 @@ test('DL51: a quests case member whose NPC block reads a role global or word is 
   const [issues] = lintAll([{ json: j }]);
   assert.ok(issues.some((s) => rule(s) === 51 && s.includes('ded_b_okoro')), issues.join('\n'));
 });
+
+// ---- verdicts.knockouts and verdicts.closeBeat (m08 case-board slice 1) --------------------------------------
+
+test('DL11: verdicts.knockouts "fight" skips the attacks-on error, errors with ko in allowed, rejects an unknown value; unchanged without the key', { skip }, () => {
+  const attacksOn = (j) => { delete j.disableAttacks; };
+  const r = lintAll([
+    { json: mut((j) => { attacksOn(j); }) },
+    { json: mut((j) => { attacksOn(j); ded(j).verdicts.knockouts = 'fight'; }) },
+    { json: mut((j) => { attacksOn(j); ded(j).verdicts.knockouts = 'verdict'; }) },
+    { json: mut((j) => { attacksOn(j); ded(j).verdicts.knockouts = 'fight'; ded(j).verdicts.allowed.push('ko'); }) },
+    { json: mut((j) => { attacksOn(j); ded(j).verdicts.knockouts = 'sideways'; }) },
+    { json: mut((j) => { ded(j).verdicts.knockouts = 'fight'; ded(j).quests = { x: {} }; }) },
+    { json: mut((j) => { ded(j).verdicts.knockouts = 'fight'; ded(j).verdicts.allowed.push('ko'); }) },
+  ]);
+  const dl11 = (iss) => iss.filter((s) => rule(s) === 11);
+  assert.ok(dl11(r[0]).some((s) => s.includes('attacks are on, so a knockout counts as a verdict')), 'absent key: unchanged');
+  assert.deepEqual(dl11(r[1]), [], 'fight: DL11 skipped');
+  assert.ok(dl11(r[2]).some((s) => s.includes('attacks are on, so a knockout counts as a verdict')), '"verdict" is the same as absent');
+  assert.ok(dl11(r[3]).some((s) => s.includes('verdicts.knockouts is "fight", so a knockout is never a verdict')), 'fight with ko in allowed');
+  assert.ok(!dl11(r[3]).some((s) => s.includes('attacks are on')));
+  assert.ok(dl11(r[4]).some((s) => s.includes('verdicts.knockouts is "sideways"')), 'unknown value');
+  assert.ok(dl11(r[5]).some((s) => s.includes('no effect on a quests case')), 'the quests note');
+  assert.ok(dl11(r[6]).some((s) => s.includes("allowed but disableAttacks is true")), 'attacks off keeps its own error');
+});
+
+test('DL12: verdicts.closeBeat "story" exempts a global_variable_changed trigger close and a guarded #verdict_close line, and nothing else', { skip }, () => {
+  const nair = (from, to) => (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace(from, to));
+  };
+  const noNotYet = (dir) => nair('+ [Not yet] -> END\n', '')(dir);
+  const guarded = (cond) => (dir) => { noNotYet(dir); nair('Priya Nair: Sent. #verdict_close', `{ ${cond}: Priya Nair: Sent. #verdict_close }`)(dir); };
+  const trig = (on) => (j) => { j.triggers.push({ id: 't_story_close', on, actions: [{ type: 'verdict_close' }] }); };
+  const story = (j) => { ded(j).verdicts.closeBeat = 'story'; };
+  const closeErr = (iss) => iss.filter((s) => rule(s) === 12 && s.includes("a verdict_close action must sit in a confirm_action's onConfirm"));
+  const notYetErr = (iss) => iss.filter((s) => rule(s) === 12 && s.includes("has no 'Not yet' choice beside it"));
+  const r = lintAll([
+    { json: mut(trig('global_variable_changed:b_x')) },                                     // 0 absent: trigger close errors
+    { json: mut((j) => { story(j); trig('global_variable_changed:b_x')(j); }) },             // 1 story: exempt
+    { json: mut((j) => { story(j); trig('item_picked_up:notes')(j); }) },                    // 2 story, other event: errors
+    { json: mut((j) => { ded(j).verdicts.closeBeat = 'player'; trig('global_variable_changed:b_x')(j); }) }, // 3 "player" = absent
+    { json: B(), inkEdit: guarded('not deduction_closed') },                                 // 4 absent: guarded line errors
+    { json: mut(story), inkEdit: guarded('not deduction_closed') },                          // 5 story: guarded passes
+    { json: mut(story), inkEdit: noNotYet },                                                 // 6 story: unguarded still errors
+    { json: mut(story), inkEdit: guarded('deduction_closed') },                              // 7 story: wrong guard errors
+    { json: mut((j) => { ded(j).verdicts.closeBeat = 'sometimes'; }) },                      // 8 unknown value
+    { json: mut(story) },                                                                    // 9 story with no story close: warning
+    { json: mut((j) => { story(j); trig('global_variable_changed:b_x')(j); }), inkEdit: guarded('deduction_closed == false') }, // 10
+    { json: mut((j) => { story(j); j.rooms.b_office.objects = [...(j.rooms.b_office.objects || []), { id: 'b_auto', type: 'notes', name: 'Auto', triggerOnInteract: [{ type: 'verdict_close' }] }]; }) }, // 11 ordinary auto-close
+  ]);
+  assert.equal(closeErr(r[0]).length, 1, r[0].join('\n'));
+  assert.equal(closeErr(r[1]).length, 0, r[1].join('\n'));
+  assert.equal(closeErr(r[2]).length, 1, 'a trigger on any other event still errors');
+  assert.equal(closeErr(r[3]).length, 1, '"player" is the same as absent');
+  assert.equal(notYetErr(r[4]).length, 1, 'absent: a guarded line is still an error');
+  assert.equal(notYetErr(r[5]).length, 0, r[5].join('\n'));
+  assert.equal(notYetErr(r[6]).length, 1);
+  assert.equal(notYetErr(r[7]).length, 1, 'a guard on deduction_closed being true is no exemption');
+  assert.ok(r[8].some((s) => rule(s) === 12 && s.includes('verdicts.closeBeat is "sometimes"')));
+  assert.ok(r[9].some((s) => rule(s) === 12 && s.includes('verdicts.closeBeat is "story" but no close is a story close')));
+  assert.ok(!r[1].some((s) => s.includes('no close is a story close')));
+  assert.ok(!r[5].some((s) => s.includes('no close is a story close')));
+  assert.equal(notYetErr(r[10]).length, 0);
+  assert.equal(closeErr(r[11]).length, 1, 'an ordinary auto-close still fails DL12 under "story"');
+  // every other DL12 check is unchanged by the key: the clean fixture with "story" differs only by the warning
+  assert.deepEqual(r[9].filter((s) => !s.includes('no close is a story close')), lintAll([{ json: B() }])[0]);
+});
