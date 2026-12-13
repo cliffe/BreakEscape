@@ -4188,18 +4188,12 @@ CREDITS
                   "id": "lodge_post_quayle",
                   "kind": "field",
                   "label": "Posted by",
-                  "value": "a member of the Society",
+                  "value": "the Chair of the Tidemark chapter",
                   "fact": "lodge_quayle_o"
                 },
                 {
                   "id": "lodge_post_b",
                   "text": "Wednesday. Anyone else finding the new member's reading list a bit steep?"
-                },
-                {
-                  "id": "lodge_post_hargreaves",
-                  "kind": "field",
-                  "label": "Posted by",
-                  "value": "a member of the Society"
                 },
                 {
                   "id": "lodge_post_c",
@@ -4225,13 +4219,13 @@ CREDITS
                 },
                 {
                   "id": "lodge_dir_note",
-                  "text": "Forum directory. Sign-in records for every account, on every board, are kept by the moderators."
+                  "text": "Forum directory. The moderators left one lookup open: the sign-in record for Tomasz Wrona."
                 },
                 {
                   "id": "lodge_dir_record",
                   "kind": "field",
-                  "label": "Sign-in record",
-                  "value": "on request, from the moderators",
+                  "label": "Sign-in record, T. Wrona",
+                  "value": "see the record",
                   "fact": "lodge_wrona_o"
                 }
               ]
@@ -4749,7 +4743,7 @@ CREDITS
         "text": "Mei Lin Hargreaves posts on the forum under her own name.",
         "label": "Hargreaves: posts under her own name",
         "subject": "ded_l_hargreaves",
-        "source": "lodge_post_hargreaves",
+        "source": "lodge_item_46",
         "deduction": {
           "suspect": "ded_l_hargreaves",
           "clue": "o_own",
@@ -5568,6 +5562,15 @@ CREDITS
             "card": "#15"
           }
         },
+        "texts": [
+          {"id": "lodge_post_quayle", "field": "value", "member": "ded_l_quayle", "slot": "O", "mark": "a handle, the Chair of the Tidemark chapter's second login", "clean": {"own_name": "Prof. H. Quayle, Chair of the Tidemark chapter"}},
+          {"id": "lodge_dir_record", "field": "value", "member": "ded_l_wrona", "slot": "O", "mark": "an account, on the Below board", "clean": {"not_on_forum": "no account"}},
+          {"id": "lodge_item_30", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "Members' portal. Profile for H. Quayle.\n\nForum name: a handle, hidden from the directory.\nSubscription paid to December. Member since 1987.", "clean": {"own_name": "Members' portal. Profile for H. Quayle.\n\nForum name: Prof. H. Quayle.\nSubscription paid to December. Member since 1987."}},
+          {"id": "lodge_item_31", "field": "text", "member": "ded_l_menon", "slot": "O", "mark": "Members' portal. Profile for R. Menon.\n\nForum name: DeepOne (the administrator login).\nSubscription waived. Member since 2016.", "clean": {"own_name": "Members' portal. Profile for R. Menon.\n\nForum name: R. Menon.\nSubscription waived. Member since 2016."}},
+          {"id": "lodge_item_32", "field": "text", "member": "ded_l_oduya", "slot": "O", "mark": "Members' portal. Profile for D. Oduya.\n\nForum name: DeepOne (a shared login).\nSubscription paid to March. Member since 2012.", "clean": {"own_name": "Members' portal. Profile for D. Oduya.\n\nForum name: D. Oduya.\nSubscription paid to March. Member since 2012."}},
+          {"id": "lodge_item_33", "field": "text", "member": "ded_l_wrona", "slot": "O", "mark": "Members' portal. Profile for T. Wrona.\n\nForum name: a handle, hidden from the directory.\nSubscription paid to June. Member since 1998.", "clean": {"not_on_forum": "Members' portal. Profile for T. Wrona.\n\nForum name: none.\nSubscription paid to June. Member since 1998."}},
+          {"id": "lodge_item_34", "field": "text", "member": "ded_l_hargreaves", "slot": "O", "mark": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: a handle, hidden from the directory.\nSubscription paid to March. Member since this spring.", "clean": {"own_name": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: Mei Lin Hargreaves.\nSubscription paid to March. Member since this spring.", "not_on_forum": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: none.\nSubscription paid to March. Member since this spring."}}
+        ],
         "documents": {
           "door_controller": {
             "slot": "W",
@@ -7588,7 +7591,7 @@ CREDITS
               "lodge_portal_quayle": true
             }
           },
-          "text": "Members' portal. Profile for H. Quayle.\n\nForum name: Prof. H. Quayle.\nSubscription paid to December. Member since 1987."
+          "text": "Members' portal. Profile for H. Quayle.\n\nForum name: on the forum.\nSubscription paid to December. Member since 1987."
         }
       ]
     },
@@ -7610,7 +7613,7 @@ CREDITS
               "lodge_portal_menon": true
             }
           },
-          "text": "Members' portal. Profile for R. Menon.\n\nForum name: DeepOne (the administrator login).\nSubscription waived. Member since 2016."
+          "text": "Members' portal. Profile for R. Menon.\n\nForum name: on the forum.\nSubscription waived. Member since 2016."
         }
       ]
     },
@@ -7632,7 +7635,7 @@ CREDITS
               "lodge_portal_oduya": true
             }
           },
-          "text": "Members' portal. Profile for D. Oduya.\n\nForum name: DeepOne (a shared login).\nSubscription paid to March. Member since 2012."
+          "text": "Members' portal. Profile for D. Oduya.\n\nForum name: on the forum.\nSubscription paid to March. Member since 2012."
         }
       ]
     },
@@ -7654,7 +7657,7 @@ CREDITS
               "lodge_portal_wrona": true
             }
           },
-          "text": "Members' portal. Profile for T. Wrona.\n\nForum name: none.\nSubscription paid to June. Member since 1998."
+          "text": "Members' portal. Profile for T. Wrona.\n\nForum name: on the forum.\nSubscription paid to June. Member since 1998."
         }
       ]
     },
@@ -7676,7 +7679,7 @@ CREDITS
               "lodge_portal_hargreaves": true
             }
           },
-          "text": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: Mei Lin Hargreaves.\nSubscription paid to March. Member since this spring."
+          "text": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: on the forum.\nSubscription paid to March. Member since this spring."
         }
       ]
     }

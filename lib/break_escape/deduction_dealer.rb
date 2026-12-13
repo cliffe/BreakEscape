@@ -379,6 +379,77 @@ module BreakEscape
       out
     end
 
+    # PQ 7c part 2: [{ 'id' =>, 'field' =>, 'text' => }] for each `roleSets.texts` entry: a page block or profile text
+    # whose words say what one member's cell holds (a forum byline, a directory lookup, a portal profile's forum name).
+    # The authored field stays neutral in the template; the deal writes the variant for the member's dealt value.
+    def render_texts(scenario, deal)
+      m = model(scenario)
+      Array(m.rs['texts']).filter_map do |t|
+        next unless t.is_a?(Hash)
+
+        text = if cell_state(deal, t['member'], t['slot']) == :mark
+                 t['mark']
+        else
+                 (t['clean'] || {})[(deal['clean'][t['member']] || {})[t['slot']].to_s]
+        end
+        { 'id' => t['id'], 'field' => t['field'] || 'text', 'text' => text }
+      end
+    end
+
+    # R13 (static) Every dealt text names a real target, a member, a slot, and a string for the mark and for each clean
+    # value the member can be dealt; no text carries another member's name, card or other deal word.
+    def r13_static(scenario, m)
+      Array(m.rs['texts']).each_with_index.flat_map do |t, i|
+        label = "texts[#{i}]"
+        next [fail_('R13', "#{label} is not an object")] unless t.is_a?(Hash)
+
+        f = []
+        f << fail_('R13', "#{label} has no id") unless t['id'].is_a?(String) && !t['id'].empty?
+        f << fail_('R13', "#{label} names #{t['member'].inspect}, who is not a suspect") unless m.members.include?(t['member'])
+        f << fail_('R13', "#{label} names slot #{t['slot'].inspect}, which is not a slot") unless m.slots.include?(t['slot'])
+        next f unless f.empty?
+
+        node = find_by_id(scenario, t['id'], skip: m.rs['texts'])
+        field = t['field'] || 'text'
+        f << fail_('R13', "#{label}: no object, block or profile text has the id #{t['id']} with a text field #{field}") unless node.is_a?(Hash) && node[field].is_a?(String)
+        variants = { 'mark' => t['mark'] }
+        clean_options(m, t['member'], t['slot']).each { |o| variants["clean #{o}"] = (t['clean'] || {})[o] }
+        others = other_member_values(m, [t['member']])
+        variants.each do |name, text|
+          if !text.is_a?(String) || text.strip.empty?
+            f << fail_('R13', "#{label} has no text for #{name}")
+          else
+            others.select { |n| text.include?(n) }.each { |n| f << fail_('R13', "#{label} (#{name}) mentions #{n}") }
+          end
+        end
+        f << fail_('R13', "#{label} mark text equals a clean text: the value would not show") if t['mark'].is_a?(String) && (t['clean'] || {}).values.include?(t['mark'])
+        f
+      end
+    end
+
+    # The first hash anywhere in the scenario whose 'id' is `id` (a page block, an object, a profile content item),
+    # not looking inside `skip` (the roleSets.texts list, whose entries carry the same ids).
+    def find_by_id(node, id, skip: nil)
+      return nil if skip && node.equal?(skip)
+
+      case node
+      when Hash
+        return node if node['id'] == id
+
+        node.each_value do |v|
+          hit = find_by_id(v, id, skip: skip)
+          return hit if hit
+        end
+        nil
+      when Array
+        node.each do |v|
+          hit = find_by_id(v, id, skip: skip)
+          return hit if hit
+        end
+        nil
+      end
+    end
+
     # The rows a document shows for a deal: [{ 'member' =>, 'slot' =>, 'lines' => }]. Only the document's own members.
     def render_document(scenario, deal, doc_id)
       m = model(scenario)
@@ -467,6 +538,7 @@ module BreakEscape
       f.concat(r10_static(m))
       f.concat(r11_static(m))
       f.concat(r11_logs(scenario, m))
+      f.concat(r13_static(scenario, m))
       f.concat(r12_static(m))
       f
     end
