@@ -114,6 +114,11 @@ function runAuditRight(vars) {
     s.ChoosePathString('audit_right');
     const out = [];
     while (s.canContinue) out.push(s.Continue().trim());
+    // Slice 3: the reading follows the minute question; pick the right minute to reach it.
+    const right = s.currentChoices.findIndex(c => /^10:38/.test(c.text));
+    assert.ok(right >= 0, 'the minute question offers the right minute');
+    s.ChooseChoiceIndex(right);
+    while (s.canContinue) out.push(s.Continue().trim());
     return out.join('\n');
 }
 

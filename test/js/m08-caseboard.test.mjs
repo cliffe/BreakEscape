@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
@@ -113,4 +115,61 @@ test('knockouts are fights: opt-out set, ko not allowed, story closes, report on
 test('cell globals declared, and only the two top-level triggers exist', { skip }, () => {
     for (const c of CELLS) assert.equal(sc.globalVariables[`se_intel_${c}`], false);
     assert.deepEqual(sc.triggers.map((t) => t.id).sort(), ['t_m08_door_audit', 't_m08_named_by_director']);
+});
+
+// ---- slice 3: the ink side of the report and the close ----
+const inkDir = join(root, 'scenarios/m08_the_mole/ink');
+const inkSrc = (n) => readFileSync(join(inkDir, `${n}.ink`), 'utf8');
+const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+const Story = inkjs.Story || (inkjs.default && inkjs.default.Story);
+const story = (n) => new Story(readFileSync(join(inkDir, `${n}.json`), 'utf8').replace(/^\uFEFF/, ''));
+const runOut = (s) => { const out = []; while (s.canContinue) { out.push({ t: s.Continue().trim(), tags: s.currentTags }); } return out; };
+
+test('ink: each of Netherton and HaX reports all three names; only Nightshade is right_guilty', () => {
+    for (const f of ['m08_director_netherton', 'm08_phone_agent_0x99']) {
+        const src = inkSrc(f);
+        for (const id of ['agent_vector', 'agent_phantom', 'agent_nightshade']) assert.match(src, new RegExp(`#verdict:report:${id}`), `${f} reports ${id}`);
+        assert.match(src, /right_guilty/);
+    }
+});
+
+test('ink: Netherton hands the file over once, at the brief', () => {
+    assert.equal((inkSrc('m08_director_netherton').match(/#give_item:case-file:m08_leak_inquiry/g) || []).length, 1);
+    const item = all((o) => o.id === 'm08_leak_inquiry').map((x) => x.o).find((o) => o.type === 'case-file');
+    assert.ok(item, 'the case file object exists');
+});
+
+test('ink: a wrong name warns on the first call and closes the check on the second', () => {
+    const run = (calls, vars) => { const s = story('m08_director_netherton'); Object.assign(s.variablesState, { audit_reply: 3, deduction_wrong_calls: calls, ...vars }); s.ChoosePathString('audit_wrong'); runOut(s); return s.variablesState; };
+    const one = run(1, { found_access_logs: true });
+    assert.equal(one.audit_warned, true); assert.equal(one.audit_closed, false);
+    const twoLate = run(2, { found_access_logs: true });
+    assert.equal(twoLate.audit_closed, true); assert.equal(twoLate.named_by_director, true); assert.equal(twoLate.mole_identified, true);
+    const twoEarly = run(2, { found_access_logs: false });
+    assert.equal(twoEarly.audit_closed, true); assert.equal(twoEarly.nightshade_tipped_off, true); assert.equal(twoEarly.named_by_director, false);
+});
+
+test('ink: the right call closes the board on the question line, and wrong minutes cost nothing', () => {
+    const s = story('m08_director_netherton'); Object.assign(s.variablesState, { found_access_logs: true });
+    s.ChoosePathString('audit_right');
+    const first = runOut(s);
+    assert.ok(first.some((l) => l.tags.includes('verdict_close')));
+    assert.equal(s.variablesState.deduction_wrong_calls, 0);
+    const wrong = s.currentChoices.findIndex((c) => /^10:15/.test(c.text));
+    s.ChooseChoiceIndex(wrong); runOut(s);
+    assert.equal(s.variablesState.deduction_wrong_calls, 0);
+    assert.ok(s.currentChoices.some((c) => /^10:38/.test(c.text)), 'the question is asked again');
+});
+
+test('ink: the debrief backstop closes the board only when it is not already closed', () => {
+    const src = inkSrc('m08_closing_debrief');
+    assert.match(src, /\{ not deduction_closed: #verdict_close \}/);
+    assert.match(src, /VAR deduction_closed = false/);
+});
+
+test('data: the credits name the Director read, costly rigidity carries a header, the count is declared', { skip }, () => {
+    assert.equal(ded().stakes.rigidity, 'costly');
+    assert.equal(sc.globalVariables.deduction_wrong_calls, 0);
+    assert.match(JSON.stringify(sc.music), /THE CASE: Two wrong names\. The Director read the door audit himself\./);
+    assert.match(JSON.stringify(sc.music), /"headerText":"THE LEAK: NAMED"/);
 });
