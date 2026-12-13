@@ -1746,6 +1746,7 @@
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
+            { "type": "phone_friendface", "id": "lodge_oduya_feed_phone", "name": "Oduya's Tidings phone", "takeable": true, "owner": "ded_l_oduya", "observations": "Open on Tidings." },
             {
               "type": "book",
               "id": "lodge_keepsake_oduya",
@@ -1755,6 +1756,13 @@
               "observations": "Oduya Books' spring catalogue, with her card tucked inside."
             }
           ],
+          "feed": {
+            "site": "lodge_tidings",
+            "person": "ded_l_oduya",
+            "posts": [
+              { "id": "lodge_feed_oduya_trace", "text": "Sale notices went out under my name this week. I sent none of them. Ask whoever runs the mail relay.", "fact": "oduya_trace", "date": "Friday" }
+            ]
+          },
           "needsHome": "lodge_oduya_briefcase",
           "needs": {
             "fresh_air": {
@@ -2504,6 +2512,7 @@
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
+            { "type": "phone_friendface", "id": "lodge_hargreaves_feed_phone", "name": "Hargreaves's Tidings phone", "takeable": true, "owner": "ded_l_hargreaves", "observations": "Open on Tidings." },
             {
               "type": "key-ring",
               "id": "lodge_ward_charm",
@@ -2512,6 +2521,13 @@
               "observations": "A little knotted charm on a red cord, from Mei Lin's grandmother. A keepsake, for luck."
             }
           ],
+          "feed": {
+            "site": "lodge_tidings",
+            "person": "ded_l_hargreaves",
+            "posts": [
+              { "id": "lodge_feed_hargreaves_photo", "text": "Got one shot of that creepy door before anyone saw. The upload keeps the details, if you know where to look.", "fact": "hargreaves_photo", "date": "Friday" }
+            ]
+          },
           "needsHome": "lodge_hargreaves_tote",
           "needs": {
             "caffeine": {
@@ -4850,6 +4866,18 @@ CREDITS
         "label": "Hargreaves: a date on Tidings",
         "subject": "ded_l_hargreaves",
         "source": "lodge_tid_b"
+      },
+      "oduya_trace": {
+        "text": "Delphine Oduya says she sent none of the sale notices that went out in her name.",
+        "label": "Oduya: the sale notices are not hers",
+        "subject": "ded_l_oduya",
+        "source": "lodge_feed_oduya_trace"
+      },
+      "hargreaves_photo": {
+        "text": "Mei Lin Hargreaves took one shot of the door, and the upload keeps its details.",
+        "label": "Hargreaves: one shot of the door",
+        "subject": "ded_l_hargreaves",
+        "source": "lodge_feed_hargreaves_photo"
       },
       "oduya_address": {
         "text": "Delphine Oduya's private address is on the membership roll.",
@@ -7348,6 +7376,8 @@ CREDITS
     "se_intel_lodge_hargreaves_o": false,
     "se_intel_lodge_hargreaves_b": false,
     "se_intel_oduya_address": false,
+    "se_intel_oduya_trace": false,
+    "se_intel_hargreaves_photo": false,
     "se_intel_lodge_oduya_date": false,
     "se_intel_lodge_hargreaves_date": false,
     "se_intel_lodge_forum_host": false,
