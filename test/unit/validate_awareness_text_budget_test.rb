@@ -12,7 +12,7 @@ class ValidateAwarenessTextBudgetTest < ActiveSupport::TestCase
     Array.new(count) { |i| "w#{i}" }.join(' ')
   end
 
-  def message(id, truth)
+  def triage_msg(id, truth)
     { 'id' => id, 'truth' => truth }
   end
 
@@ -23,7 +23,7 @@ class ValidateAwarenessTextBudgetTest < ActiveSupport::TestCase
   def set_with(truth, key_id: 'e1_key')
     {
       'triageSets' => [{ 'id' => 'e1_set', 'outcome' => { 'messageGlobals' => { key_id => 'kit_key_caught' } },
-                         'messages' => [message('e1_key', truth), message('e1_other', truth)] }]
+                         'messages' => [triage_msg('e1_key', truth), triage_msg('e1_other', truth)] }]
     }
   end
 
