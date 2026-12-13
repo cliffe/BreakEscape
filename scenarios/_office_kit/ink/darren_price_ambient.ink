@@ -19,10 +19,10 @@ VAR kit_ca19_done = false
 === start ===
 // A click before the request bark lands (or the ask flag is set) still opens the request, so an early click never strands it.
 { kit_ca05_asked || (kit_ca05_out && not kit_ca05_done):
-    -> ca05_prompt
+    -> ca05_visit
 }
 { kit_ca10_asked || (kit_ca10_out && not kit_ca10_done):
-    -> ca10_check
+    -> ca10_visit
 }
 { kit_ca19_asked || (kit_ca19_out && not kit_ca19_done):
     -> ca19_restart
@@ -108,6 +108,16 @@ Darren Price: Welcome aboard. Good to have you on the floor with us.
 }
 -> bye
 
+// Slip scene (A3a): plays once, only after a slip, before the practice question is answered.
+// Reached only through the ca05 branch of start or the ca05 request bark, so it never fires in another shell.
+=== ca05_visit ===
+{ not kit_key_caught && kit_ca05_prompt_choice == "":
+    Darren Price: A colleague typed her password into one of those copied sign-in pages last week.
+    Darren Price: By the afternoon her account was firing off the same link to half her contacts.
+    Darren Price: The address was one letter out. Spotting that before you type is the whole game.
+}
+-> ca05_prompt
+
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.
 === ca05_prompt ===
@@ -139,6 +149,16 @@ Darren Price: Password's in, and now my phone wants me to approve it. Fine to sa
     Darren Price: No answer? ...I'll say yes, then.
     #exit_conversation
     -> DONE
+
+// Slip scene (A3a): plays once, only after a slip, before the practice question is answered.
+// Reached only through the ca10 branch of start or the ca10 request bark, so it never fires in another shell.
+=== ca10_visit ===
+{ not kit_key_caught && kit_ca10_check_choice == "":
+    Darren Price: Someone on the floor followed that same verify box this morning. Pressed the keys, pasted the line it gave them.
+    Darren Price: Something ran that nobody could see. IT have carried the machine off to rebuild it.
+    Darren Price: A real check never asks you to press keys and paste. That's the tell.
+}
+-> ca10_check
 
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.

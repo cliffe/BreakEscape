@@ -582,6 +582,10 @@
       "strings": {
         "stepAway": "Go and see Darren at his workstation for a minute. He may ask you something about a supplier page. Your place on the kiosk is saved.",
         "stepAwayGo": "See Darren at his desk",
+        "stepAwaySlipHeading": "Something's happened on the floor",
+        "stepAwaySlip": "A workstation near Darren has just been carried off to IT. Go and see him before you finish up at the kiosk.",
+        "stepAwaySlipGo": "Go and see Darren",
+        "stepAwaySaving": "Saving your result. The next step opens in a moment.",
         "teamLine": "By reporting or avoiding {n} of these pages rather than carrying on, you kept a fake page away from the rest of your team.",
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
@@ -654,7 +658,20 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca10_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
@@ -1451,7 +1468,7 @@
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "It says press Windows and R, then paste and press Enter. It's off my bookmarks. Shall I?",
-              "targetKnot": "ca10_check",
+              "targetKnot": "ca10_visit",
               "whenPerceivable": true
             },
             {
@@ -1516,7 +1533,7 @@
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "It says press Windows and R, then paste and press Enter. It's off my bookmarks. Shall I?",
-              "targetKnot": "ca10_check",
+              "targetKnot": "ca10_visit",
               "whenPerceivable": true
             },
             {
@@ -1553,6 +1570,19 @@
               "whenInView": true,
               "askCueUntil": "kit_ca10_check_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca10_out",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 6.4,
+                  "y": 5.4
+                },
+                "speed": 90
+              }
             }
           ]
         }
