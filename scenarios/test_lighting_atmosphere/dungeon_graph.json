@@ -1,0 +1,47 @@
+{
+  "scenario": "test_lighting_atmosphere",
+  "start_room": "terrace",
+  "nodes": [
+    {
+      "id": "terrace",
+      "label": "Terrace",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "sea_steps",
+      "label": "Sea steps",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "culvert",
+      "label": "Culvert",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "undercroft",
+      "label": "Undercroft",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "terrace",
+      "to": "sea_steps",
+      "soft": false
+    },
+    {
+      "from": "sea_steps",
+      "to": "culvert",
+      "soft": false
+    },
+    {
+      "from": "culvert",
+      "to": "undercroft",
+      "soft": false
+    }
+  ]
+}
