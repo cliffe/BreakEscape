@@ -332,6 +332,10 @@ export function calculateDoorPositionsForRoom(roomId, roomPosition, roomDimensio
         const connected = connections[direction];
         if (!connected) return;
 
+        // Outdoor rooms (systems/outdoor-rooms.js): an open join has no door and no wall cut.
+        // window.outdoorRooms is set by core/rooms.js; without it (or without `outdoor`) this never fires.
+        if (typeof window !== 'undefined' && window.outdoorRooms?.openJoinPair?.(gameScenario?.rooms, roomId, direction)) return;
+
         const connectedRooms = Array.isArray(connected) ? connected : [connected];
 
         let positions;
@@ -862,6 +866,19 @@ async function loadRoomBehindDoor(doorSprite, room, { skipLoad = false } = {}) {
         }
     }
     return out;
+}
+
+/**
+ * Open an outdoor join (systems/outdoor-rooms.js): load the neighbour behind an open side through
+ * the ordinary 'unlocked' handshake, then say so with outdoor_join_opened (never door_opened: objective mappings read that as a player opening a door). There is no door sprite; the
+ * join guard that held the shared span shut is released by core/rooms.js once the room exists.
+ */
+export async function openOutdoorJoin(roomId, join) {
+    const pseudoDoor = { doorProperties: { roomId, connectedRoom: join.to, direction: join.side, locked: false } };
+    if (!window.rooms?.[join.to]) await loadRoomBehindDoor(pseudoDoor, join.to);
+    if (!window.rooms?.[join.to]) return false;
+    window.eventDispatcher?.emit?.('outdoor_join_opened', { roomId, connectedRoom: join.to, direction: join.side });
+    return true;
 }
 
 /**

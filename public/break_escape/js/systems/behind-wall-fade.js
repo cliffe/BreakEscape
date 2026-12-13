@@ -37,6 +37,8 @@ export function setFadeDoorways(fn) { doorwayProvider = typeof fn === 'function'
 export function backWallStrip(room) {
     const pos = room?.position, map = room?.map;
     if (!pos || !map) return null;
+    // An outdoor room with an open north side has no back wall to fade (systems/outdoor-rooms.js)
+    if (room.outdoor && room.outdoor.open && room.outdoor.open.has && room.outdoor.open.has('north')) return null;
     const w = map.widthInPixels;
     if (!Number.isFinite(pos.x) || !Number.isFinite(pos.y) || !Number.isFinite(w)) return null;
     return { left: pos.x, right: pos.x + w, top: pos.y, bottom: pos.y + BACK_WALL_ROWS * TILE };

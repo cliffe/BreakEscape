@@ -55,3 +55,28 @@ test('each room above the hub puts its south door on the matching hub door', () 
         assert.equal(((south.x - positions[id].x) % 32 + 32) % 32, 16);
     }
 });
+
+// ---- outdoor rooms: an open join has no door; a room without `outdoor` keeps every door ----
+test('an open join gets no door on either side; a closed connection keeps its door', () => {
+    const dimO = { widthPx: 320, heightPx: 320, stackingHeightPx: 256, widthTiles: 10, heightTiles: 10 };
+    const pos = { a: { x: 0, y: 0 }, b: { x: 320, y: 0 }, c: { x: -320, y: 0 } };
+    const dm = { a: dimO, b: dimO, c: dimO };
+    const sc = { rooms: {
+        a: { connections: { east: 'b', west: 'c' }, outdoor: { openSides: ['east'] } },
+        b: { connections: { west: 'a' }, outdoor: { openSides: ['west'] } },
+        c: { connections: { east: 'a' } }
+    } };
+    const doors = (id) => calculateDoorPositionsForRoom(id, pos[id], dm[id], sc.rooms[id].connections, pos, dm, sc);
+    // Without the room module's hook (window.outdoorRooms) nothing changes: the join still gets a door
+    assert.deepEqual(doors('a').map((d) => d.direction).sort(), ['east', 'west']);
+    globalThis.window.outdoorRooms = {
+        openJoinPair: (rooms, id, side) => (id === 'a' && side === 'east') || (id === 'b' && side === 'west') ? (side === 'east' ? 'b' : 'a') : null
+    };
+    try {
+        assert.deepEqual(doors('a').map((d) => d.direction), ['west'], 'a keeps its west door, loses the east join');
+        assert.deepEqual(doors('b'), [], 'b loses its west door');
+        assert.deepEqual(doors('c').map((d) => d.direction), ['east'], 'the closed room is unchanged');
+    } finally {
+        delete globalThis.window.outdoorRooms;
+    }
+});

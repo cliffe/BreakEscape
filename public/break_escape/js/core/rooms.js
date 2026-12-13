@@ -71,7 +71,8 @@ import {
 } from '../utils/constants.js';
 
 // Import the new system modules
-import { initializeDoors, createDoorSpritesForRoom, updateDoorSpritesVisibility } from '../systems/doors.js';
+import { initializeDoors, createDoorSpritesForRoom, updateDoorSpritesVisibility, openOutdoorJoin } from '../systems/doors.js';
+import * as outdoorRoomsLib from '../systems/outdoor-rooms.js';
 import { initializeObjectPhysics, setupChairCollisions, setupExistingChairsWithNewRoom, calculateChairSpinDirection, updateSwivelChairRotation, updateSpriteDepth } from '../systems/object-physics.js';
 import { initializePlayerEffects, createPlayerBumpEffect, createPlantBumpEffect } from '../systems/player-effects.js';
 import { initializeCollision, createWallCollisionBoxes, removeTilesUnderDoor, removeWallTilesForDoorInRoom, removeWallTilesAtWorldPosition } from '../systems/collision.js';
@@ -455,7 +456,7 @@ function setDepthAndStore(sprite, position, roomId, isTableItem = false, scenari
             const roomTopY = position.y;
             const backWallThreshold = roomTopY + (2 * TILE_SIZE);
             const itemBottomY = objectBottomY;
-            elevation = itemBottomY < backWallThreshold ? (backWallThreshold - itemBottomY) : 0;
+            elevation = itemBottomY < backWallThreshold && !northOpenAt(roomId) ? (backWallThreshold - itemBottomY) : 0;
         }
         
         // Every back-wall item lands on the same depth (bottom + elevation = threshold),
@@ -1999,6 +2000,145 @@ export function applyTableBody(sprite, mode) {
     return box;
 }
 
+// ===== Outdoor rooms (systems/outdoor-rooms.js; config and rules are documented there) =====
+
+const OUTDOOR_TILE = TILE_SIZE;
+let outdoorListenerRegistered = false;
+const outdoorJoinsInFlight = new Set();
+
+// window.outdoorRooms lets doors.js ask about joins without a static import
+window.outdoorRooms = { openJoinPair: outdoorRoomsLib.openJoinPair };
+
+function outdoorRectOf(id) {
+    const pos = window.roomPositions?.[id], dim = window.roomDimensions?.[id];
+    if (!pos || !dim) return null;
+    return { x: pos.x, y: pos.y, w: dim.widthPx ?? dim.widthTiles * OUTDOOR_TILE, h: dim.heightPx ?? dim.heightTiles * OUTDOOR_TILE };
+}
+
+// True when the room's north side is open: back-wall items stand on the ground, not on a wall
+function northOpenAt(roomId) {
+    return !!rooms[roomId]?.outdoor?.open?.has('north');
+}
+
+// Reads the room's outdoor config (the bootstrap scenario carries it; the full room data is the fallback)
+// and records it on the room. Returns the open-side set, empty for an ordinary room.
+function initOutdoorRoom(roomId, roomData, position, map) {
+    const scenarioRoom = window.gameScenario?.rooms?.[roomId];
+    const source = scenarioRoom?.outdoor ? scenarioRoom : roomData;
+    const open = outdoorRoomsLib.openSidesOf(source);
+    if (!open.size) return open;
+    const joins = outdoorRoomsLib.openJoins(window.gameScenario?.rooms, roomId, outdoorRectOf);
+    rooms[roomId].outdoor = {
+        open,
+        joins,
+        joinGuards: [],
+        backdrop: outdoorRoomsLib.backdropOf(source),
+        joinFeatherPx: Number.isFinite(source.outdoor?.joinFeatherPx) ? source.outdoor.joinFeatherPx : 48
+    };
+    if (!outdoorListenerRegistered && window.eventDispatcher?.on) {
+        outdoorListenerRegistered = true;
+        window.eventDispatcher.on('room_entered', ({ roomId: entered }) => openOutdoorJoinsFor(entered));
+    }
+    return open;
+}
+
+function removeOpenSideWallTiles(layer, map, open) {
+    const removed = outdoorRoomsLib.removeOpenSideTiles(layer, map.width, map.height, open);
+    console.log(`Outdoor room: removed ${removed} wall tiles on open sides [${[...open].join(', ')}]`);
+}
+
+// One invisible static box, collided with the player (now, or when the room finishes building)
+function makeOutdoorGuardBox(roomId, rect) {
+    const box = gameRef.add.rectangle(rect.x + rect.w / 2, rect.y + rect.h / 2, rect.w, rect.h, 0x000000, 0);
+    box.setVisible(false);
+    gameRef.physics.add.existing(box, true);
+    gameRef.time.delayedCall(0, () => { if (box.body) box.body.immovable = true; });
+    box.outdoorGuardSide = rect.side;
+    const player = window.player;
+    if (player && player.body) {
+        box.outdoorCollider = gameRef.physics.add.collider(player, box);
+    } else {
+        const room = rooms[roomId];
+        if (!room.pendingWallCollisionBoxes) room.pendingWallCollisionBoxes = [];
+        room.pendingWallCollisionBoxes.push(box);
+    }
+    return box;
+}
+
+// Void guards on the open sides (never over an open join), the join guards over the joins whose
+// neighbour is not loaded yet, and the backdrop strip.
+function buildOutdoorGuards(roomId, position) {
+    const room = rooms[roomId];
+    const cfg = room.outdoor;
+    const rect = { x: position.x, y: position.y, w: room.map.widthInPixels, h: room.map.heightInPixels };
+    if (!room.wallCollisionBoxes) room.wallCollisionBoxes = [];
+    const guards = outdoorRoomsLib.voidGuardRects(rect, cfg.open, cfg.joins);
+    guards.forEach(g => room.wallCollisionBoxes.push(makeOutdoorGuardBox(roomId, g)));
+    cfg.joins.forEach(join => {
+        if (rooms[join.to]) return;
+        const g = outdoorRoomsLib.joinGuardRect(rect, join);
+        if (g) cfg.joinGuards.push({ join, box: makeOutdoorGuardBox(roomId, g) });
+    });
+    console.log(`Outdoor room ${roomId}: ${guards.length} void guards, ${cfg.joinGuards.length} join guards`);
+
+    if (cfg.backdrop) {
+        try {
+            if (!gameRef.textures.exists(cfg.backdrop)) throw new Error('texture not loaded');
+            const b = outdoorRoomsLib.backdropRect(rect);
+            const img = gameRef.add.image(b.x, b.y, cfg.backdrop).setOrigin(0, 0);
+            img.setDisplaySize(b.w, b.h);
+            img.setDepth(position.y + TILE_SIZE * 2 + 0.1);
+            img.setVisible(false);
+            img.setAlpha(0);
+            room.layers[`${roomId}_backdrop`] = img;
+            cfg.backdropImage = img;
+        } catch (e) {
+            console.warn(`Outdoor room ${roomId}: backdrop "${cfg.backdrop}" not drawn`, e);
+        }
+    }
+}
+
+// Remove the join guard of every outdoor room whose neighbour is now loaded
+function releaseOutdoorJoinGuards() {
+    let released = 0;
+    Object.values(rooms).forEach(room => {
+        const guards = room?.outdoor?.joinGuards;
+        if (!guards || !guards.length) return;
+        room.outdoor.joinGuards = guards.filter(entry => {
+            if (!rooms[entry.join.to]) return true;
+            const box = entry.box;
+            if (box.outdoorCollider) { try { gameRef.physics.world.removeCollider(box.outdoorCollider); } catch (e) { /* already gone */ } }
+            if (box.body) box.body.enable = false;
+            if (room.pendingWallCollisionBoxes) room.pendingWallCollisionBoxes = room.pendingWallCollisionBoxes.filter(b => b !== box);
+            box.destroy();
+            released++;
+            return false;
+        });
+    });
+    if (released) {
+        console.log(`Outdoor joins: released ${released} join guard(s)`);
+        // NPCs plan over the world grid, which counted the guard as a wall
+        const pm = window.pathfindingManager;
+        if (pm?.rebuildWorldGrid) gameRef.time.delayedCall(250, () => pm.rebuildWorldGrid());
+    }
+}
+
+// Load the neighbours behind a room's open joins (on entering the room, and for the start room at build)
+function openOutdoorJoinsFor(roomId) {
+    const cfg = rooms[roomId]?.outdoor;
+    if (!cfg) return;
+    cfg.joins.forEach(join => {
+        if (rooms[join.to]) return;
+        const key = `${roomId}>${join.to}`;
+        if (outdoorJoinsInFlight.has(key)) return;
+        outdoorJoinsInFlight.add(key);
+        openOutdoorJoin(roomId, join)
+            .catch(err => console.warn(`Outdoor join ${key} failed:`, err))
+            .finally(() => { outdoorJoinsInFlight.delete(key); releaseOutdoorJoinGuards(); });
+    });
+}
+
+
 export function createRoom(roomId, roomData, position) {
     try {
         // Check if room already exists - prevent recreating
@@ -2079,6 +2219,8 @@ export function createRoom(roomId, roomData, position) {
             objects: {},
             position
         };
+        // Outdoor rooms (systems/outdoor-rooms.js): opt-in, empty for every ordinary room
+        const outdoorOpen = initOutdoorRoom(roomId, roomData, position, map);
         // NPC needs room leash (npc-needs.js): the bootstrap scenario strips this room field
         if (Array.isArray(roomData?.needsPrivateTo)) rooms[roomId].needsPrivateTo = roomData.needsPrivateTo.slice();
 
@@ -2153,6 +2295,9 @@ export function createRoom(roomId, roomData, position) {
                         //     console.log(`Added collision between player and wall layer: ${uniqueLayerId}`);
                         // }
                         
+                        // Open sides lose their wall tiles first, so no wall box is made for them
+                        if (outdoorOpen.size) removeOpenSideWallTiles(layer, map, outdoorOpen);
+
                         // Create thin collision boxes for wall tiles
                         createWallCollisionBoxes(layer, roomId, position);
                     } catch (e) {
@@ -2190,6 +2335,8 @@ export function createRoom(roomId, roomData, position) {
                 layer.setAlpha(0);
             }
         });
+
+        if (outdoorOpen.size) buildOutdoorGuards(roomId, position);
 
         // Handle new Tiled object layers with grouping logic
         const objectLayers = [
@@ -2797,7 +2944,7 @@ export function createRoom(roomId, roomData, position) {
                         const roomTopY = position.y;
                         const backWallThreshold = roomTopY + (2 * 32); // Back wall is top 2 tiles
                         const itemBottomY = sprite.y + sprite.height;
-                        const elevation = itemBottomY < backWallThreshold ? (backWallThreshold - itemBottomY) : 0;
+                        const elevation = itemBottomY < backWallThreshold && !northOpenAt(roomId) ? (backWallThreshold - itemBottomY) : 0;
                         sprite.elevation = elevation;
                         
                     }
@@ -2841,7 +2988,7 @@ export function createRoom(roomId, roomData, position) {
                     const roomTopY = position.y;
                     const backWallThreshold = roomTopY + (2 * 32); // Back wall is top 2 tiles
                     const itemBottomY = sprite.y + sprite.height;
-                    const elevation = itemBottomY < backWallThreshold ? (backWallThreshold - itemBottomY) : 0;
+                    const elevation = itemBottomY < backWallThreshold && !northOpenAt(roomId) ? (backWallThreshold - itemBottomY) : 0;
                     
                     // Tie-break back-wall items by feet position (see setDepthAndStore)
                     const wallTieBreak = elevation > 0 ? (itemBottomY - roomTopY) * 0.001 : 0;
@@ -3078,6 +3225,11 @@ export function createRoom(roomId, roomData, position) {
                         room.collisionBodies = [];
                     }
                     room.collisionBodies.push(collisionBody);
+                    // Outdoor rooms: the scenery edge also stops NPCs and pushables (like a wall box)
+                    if (room.outdoor) {
+                        if (!room.wallCollisionBoxes) room.wallCollisionBoxes = [];
+                        room.wallCollisionBoxes.push(collisionBody);
+                    }
                 }
             });
             
@@ -3120,6 +3272,12 @@ export function createRoom(roomId, roomData, position) {
         createNPCSpritesForRoom(roomId, rooms[roomId]);
 
         window.lightingSystem?.registerRoom(roomId, roomData);
+
+        // A new room can be the neighbour that releases an open join; the room the player is in opens its joins
+        releaseOutdoorJoinGuards();
+        if (rooms[roomId].outdoor && (window.currentPlayerRoom === roomId || window.gameScenario?.startRoom === roomId)) {
+            openOutdoorJoinsFor(roomId);
+        }
     } catch (error) {
         console.error(`Error creating room ${roomId}:`, error);
         console.error('Error details:', error.stack);
