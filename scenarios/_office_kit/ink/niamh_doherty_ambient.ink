@@ -66,7 +66,7 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
     ~ kit_ca16_signin_choice = "asked"
     Niamh Doherty: Reuben's email asking to borrow a login went round the floor. Nobody flagged it, and someone on claims said yes.
     Niamh Doherty: He opened a client file his team can't normally see, and it's logged under her name. She's spent the afternoon explaining that to IT.
-    Niamh Doherty: Daft thing is, now I can't get into my own account, and I've a client call at four.
+    Niamh Doherty: Now I can't get into my own account, and I've a client call at four.
 }
 -> ca16_signin
 

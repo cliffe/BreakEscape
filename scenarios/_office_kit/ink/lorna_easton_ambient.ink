@@ -70,7 +70,7 @@ Lorna Easton: Hiya. Grab five on the sofa if you need it.
 === ca14_visit ===
 { kit_ca14_out && not kit_key_caught && kit_ca14_photo_choice == "":
     ~ kit_ca14_photo_choice = "asked"
-    Lorna Easton: Seen this? That new Catherine Merrin account's been asking everyone to connect, and nobody flagged it.
+    Lorna Easton: That new Catherine Merrin account's been asking everyone to connect, and nobody flagged it.
     Lorna Easton: It messaged Dani as Catherine, and he gave it a security answer. IT are resetting that now.
     Lorna Easton: If someone had reported it the day it appeared, IT could have warned us all before Dani answered.
     Lorna Easton: Right. I've got a team photo for the studio page.
@@ -119,9 +119,9 @@ Lorna Easton: It's all of us at our desks. Fine to post?
 === ca18_visit ===
 { kit_ca18_out && not kit_key_caught && kit_ca18_reset_choice == "":
     ~ kit_ca18_reset_choice = "asked"
-    Lorna Easton: There you are. That "account locked" email got someone's password and sign-in approval, and now it's going round from their account.
+    Lorna Easton: That "account locked" email got someone's password and sign-in approval, and now it's going round from their account.
     Lorna Easton: My phone keeps buzzing with sign-in prompts I never started. I nearly tapped Approve.
-    Lorna Easton: One report of the first email, and IT could have pulled it from every inbox before anyone signed in.
+    Lorna Easton: One report, and IT could have pulled it from every inbox before anyone signed in.
     Lorna Easton: Fenlow have made us all reset, so I've just done mine.
 }
 -> ca18_reset
