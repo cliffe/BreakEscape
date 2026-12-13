@@ -6,6 +6,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } fro
 import { fileURLToPath } from 'node:url';
 import { takesDirFor } from './mission.mjs';
 import { loadEdit } from './load-edit.mjs';
+import { ccTagProblems } from '../src/ccTags.js';
 import { buildTimeline, framingAt, visibleRect, ASPECTS, JOIN_FRAMES, CA_ONLY_JOINS, CA_BANNED_JOINS, isCardLike, sourceRef, freezeSec, closeFrames, closeStages } from '../src/timeline.js';
 import { closeLayoutC, minClearance, captionLinesDuring, LAYOUT_C } from '../src/closeLayout.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -38,6 +39,16 @@ else if (!music.track) E('music', 'track missing');
 else if (!fs.existsSync(path.join(repo, 'public/break_escape/assets/music', music.track))) E('music', `track file not found: ${music.track}`);
 if (!music.none && (music.start == null || music.length == null)) E('music', 'start/length missing');
 const total = tl.totalFrames / fps;
+if (music.then != null) { // second music track (mix-audio): {track, start, at, xfade?}
+  const t = music.then;
+  if (music.none) E('music', 'music.then with music.none');
+  if (!t.track) E('music', 'music.then.track missing');
+  else if (!fs.existsSync(path.join(repo, 'public/break_escape/assets/music', t.track))) E('music', `music.then track file not found: ${t.track}`);
+  if (typeof t.start !== 'number' || t.start < 0) E('music', 'music.then.start must be a number of seconds >= 0 (the position in the second track that plays at `at`)');
+  const xfd = t.xfade ?? 0.25;
+  if (typeof xfd !== 'number' || !(xfd > 0 && xfd <= 2)) E('music', 'music.then.xfade must be a number of seconds, 0 < xfade <= 2');
+  if (typeof t.at !== 'number' || !(t.at > xfd / 2 && t.at < total)) E('music', `music.then.at must lie inside the edit (${(xfd / 2).toFixed(2)} to ${total.toFixed(2)} s)`);
+}
 if (music.length != null && Math.abs(total - music.length) > 1 / fps + 1e-6) E('music', `shots total ${total.toFixed(3)} s but music window is ${music.length} s`);
 if (!music.none && music.start != null && music.start + music.length > 0) {
   const an = music.analysis && path.join(repo, 'tools/video/edits/music', music.analysis);
@@ -323,6 +334,18 @@ tl.shots.forEach((s, i) => {
     }
     if (s.placeholder === true) { placeholders.push(`${id}${src?.type === 'clip' ? ` (clip ${src.file} ${src.in}-${src.out})` : src?.file ? ` (take ${src.file})` : ' (no footage yet)'}${s.placeholder_note ? ': ' + s.placeholder_note : ''}`); if (final) E(id, 'placeholder shot (--final)'); }
     if (!s.audio || typeof s.audio.gain_db !== 'number') E(id, 'audio.gain_db missing');
+    // audio.source {file, in}: the sound comes from another take than the picture (mix-audio), seeking to `in` at the shot's start
+    if (s.audio?.source != null) {
+      const as = s.audio.source;
+      if (!as.file || typeof as.file !== 'string') E(id, 'audio.source.file missing');
+      else if (!takeFiles.has(as.file)) ((final || s.placeholder === false) ? E : W)(id, `audio.source take not found${s.placeholder === false ? '' : ' yet'} (${as.file})`);
+      if (typeof as.in !== 'number' || as.in < 0) E(id, 'audio.source.in must be a number of seconds >= 0');
+    }
+    // cc_tags [{kind: plate|place|label, text, sub?, from?, to?, accent?}]: name plates, place tags and montage labels (Critical Cases; no Break Escape or Hacktivity Labs branding)
+    if (s.cc_tags != null) {
+      if (!cc) E(id, 'cc_tags is for Critical Cases edits (set "theme": "cc")');
+      for (const m of ccTagProblems(s.cc_tags, s.duration)) E(id, m);
+    }
     if (s.seat != null) {
       const st = typeof s.seat === 'string' ? s.seat : s.seat?.seat;
       if (!ca) E(id, 'seat is for Cyber Aware edits only (set "theme": "ca")');
@@ -428,7 +451,7 @@ if (edit.theme != null && edit.theme !== 'ca' && edit.theme !== 'cc') E('edit', 
 if (cc) {
   const shots = tl.shots;
   const opens = shots.filter((s) => s.type === 'cc_open'), closes = shots.filter((s) => s.type === 'cc_close');
-  if (opens.length !== 1) E('edit', `a cc edit needs exactly one cc_open shot (the title card), found ${opens.length}`);
+  if (opens.length !== 1 && !(opens.length === 0 && edit.cc && edit.cc.noOpen)) E('edit', `a cc edit needs exactly one cc_open shot (the title card), found ${opens.length}`);
   if (closes.length !== 1) E('edit', `a cc edit needs exactly one cc_close shot (the end card), found ${closes.length}`);
   else if (closes[0].index !== shots.length - 1) E(closes[0].id, 'cc_close must be the last shot');
   if (!edit.cc && !shots.every((s) => s.type === 'gameplay' || s.cc)) W('edit', 'no edit-level cc block: every cc shot needs its own cc ({case, accent, panel, case1, case2})');
@@ -468,7 +491,7 @@ if (ca && edit.kind !== 'preview') { // a catalogue preview (docs/video/CA_PREVI
   const opens = shots.filter((s) => s.type === 'ca_open'), closes = shots.filter((s) => s.type === 'ca_close');
   // edit.kind "product" (the Cyber Aware product trailer, docs/video/scripts/ca_product_trailer_script.md): at most one ca_open (the logo title card), and only as the first shot; the ca_close rule still holds
   if (edit.kind === 'product') { if (opens.length > 1) E(opens[1].id, `a product edit has at most one ca_open shot, found ${opens.length}`); else if (opens[0] && opens[0].index !== 0) E(opens[0].id, 'a product edit allows ca_open only as the first shot'); }
-  else if (opens.length !== 1) E('edit', `a CA edit needs exactly one ca_open shot (the ca-open preset), found ${opens.length}`);
+  else if (opens.length !== 1 && !(opens.length === 0 && edit.cc && edit.cc.noOpen)) E('edit', `a CA edit needs exactly one ca_open shot (the ca-open preset), found ${opens.length}`);
   else if (!coldOpenOk(shots, opens[0].index)) E(opens[0].id, 'ca_open must be the first shot, or follow one cold-open gameplay shot (or that shot plus a hold of the same source, freezeAt set) of at most 5 s in all (one voiced line)');
   if (closes.length !== 1) E('edit', `a CA edit needs exactly one ca_close shot (the ca-close preset), found ${closes.length}`);
   else if (closes[0].index !== shots.length - 1) E(closes[0].id, 'ca_close must be the last shot');

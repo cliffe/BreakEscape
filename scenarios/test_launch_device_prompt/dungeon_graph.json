@@ -1,0 +1,25 @@
+{
+  "scenario": "test_launch_device_prompt",
+  "start_room": "prompt_room",
+  "nodes": [
+    {
+      "id": "vmch_submit_launch_code",
+      "label": "Enter the launch authorisation code",
+      "kind": "vm",
+      "optional": false
+    },
+    {
+      "id": "vmfl_submit_launch_code",
+      "label": "Launch Code Flag",
+      "kind": "flag",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "vmch_submit_launch_code",
+      "to": "vmfl_submit_launch_code",
+      "soft": false
+    }
+  ]
+}

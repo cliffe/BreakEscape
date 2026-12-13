@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Launch device prompt",
+  "description": "One small room with a launch device that takes one VM flag and shows a promptText under the code prompt. Not for players.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "launch_device_prompt",
+  "test_objective": "Verify the launch device shows its promptText under the code prompt, accepts the seeded flag, and still offers abort or launch after a close and reopen"
+}

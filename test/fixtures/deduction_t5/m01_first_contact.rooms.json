@@ -54,6 +54,7 @@
                   "acceptsVms": [
                     "shatter_server"
                   ],
+                  "promptText": "This device is armed. The authorisation code is held on the ENTROPY attack server. Submit it here once you have it.",
                   "abortedText": "Abort confirmed. No fake emergency messages will be sent.",
                   "flagRewards": [
                     {
@@ -1140,7 +1141,7 @@
                 {
                   "id": "main_office_area_bin_7_content_0",
                   "name": "Maintenance Checklist",
-                  "text": "VIRAL DYNAMICS - MAINTENANCE LOG\n\nIT Room Access:\nKevin keeps forgetting the code. He said he'd leave\na voicemail for Sarah with the updated PIN after the\naudit, check the reception desk phone if you need it.\n\nLast updated: 2 weeks ago",
+                  "text": "VIRAL DYNAMICS - MAINTENANCE LOG\n\nIT Room Access:\nKevin keeps forgetting the code. He left the\nupdated PIN as a voicemail on the reception desk phone\n(Sarah's phone, the one with the blinking light). Listen\nto it there if you need it.\n\nLast updated: 2 weeks ago",
                   "type": "notes",
                   "readable": true,
                   "takeable": true,
@@ -2895,7 +2896,7 @@
           {
             "id": "main_office_area_bin_7_content_0",
             "name": "Maintenance Checklist",
-            "text": "VIRAL DYNAMICS - MAINTENANCE LOG\n\nIT Room Access:\nKevin keeps forgetting the code. He said he'd leave\na voicemail for Sarah with the updated PIN after the\naudit, check the reception desk phone if you need it.\n\nLast updated: 2 weeks ago",
+            "text": "VIRAL DYNAMICS - MAINTENANCE LOG\n\nIT Room Access:\nKevin keeps forgetting the code. He left the\nupdated PIN as a voicemail on the reception desk phone\n(Sarah's phone, the one with the blinking light). Listen\nto it there if you need it.\n\nLast updated: 2 weeks ago",
             "type": "notes",
             "readable": true,
             "takeable": true,

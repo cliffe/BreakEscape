@@ -147,14 +147,14 @@
       "optional": false
     },
     {
-      "id": "director_s_access_keycard_all_zones",
-      "label": "Director's Access Keycard -- All Zones",
+      "id": "netherton_keycard",
+      "label": "Netherton Keycard",
       "kind": "key",
       "optional": true
     },
     {
       "id": "action_clone_the_director_card",
-      "label": "Clone the Director's card (after the three interviews)",
+      "label": "Clone the Netherton Keycard (after the three interviews)",
       "kind": "action",
       "optional": false
     },
@@ -500,11 +500,11 @@
     },
     {
       "from": "npc_director_magnus_netherton",
-      "to": "director_s_access_keycard_all_zones",
+      "to": "netherton_keycard",
       "soft": true
     },
     {
-      "from": "director_s_access_keycard_all_zones",
+      "from": "netherton_keycard",
       "to": "door_server_room",
       "soft": true
     },

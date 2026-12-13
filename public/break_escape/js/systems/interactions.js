@@ -1671,6 +1671,7 @@ export function handleObjectInteraction(sprite) {
                 operationName:     sprite.scenarioData.operationName || null,
                 abortedText:       sprite.scenarioData.abortedText  || null,
                 launchedText:      sprite.scenarioData.launchedText || null,
+                promptText:        sprite.scenarioData.promptText || null,
                 flagsAllSubmitted: sprite.scenarioData.flagsAllSubmitted === true,
                 flagRewards:       Array.isArray(sprite.scenarioData.flagRewards) ? sprite.scenarioData.flagRewards : [],
                 // This station's own submitted flags, from the server (never the game-wide list)

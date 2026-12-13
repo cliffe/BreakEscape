@@ -1,3 +1,5 @@
+> Superseded for the opening by `ca04_trailer_script_r4.md` (round 4: the 5.0 s silent hook is now a 3.73 s hook with narrator line h1, total 70.53 s). Do not voice from this file.
+
 # ca04 trailer script (Executive impersonation)
 
 Status: script round 1 after review, captions only, not voiced, no takes yet (scout: `docs/video/scout/ca04_scout.md`, a desk scout). Model: ca01 (attack-first). Length 73.6 s. Owner card: none yet. Tier T: no step-away, so the living-office beat is a short ambient studio shot.

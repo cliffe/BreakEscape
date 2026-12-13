@@ -3039,6 +3039,11 @@
           "description": "batch-5 (E13 F-2): the send-result banner by the sent template id, a fallback for when the replies.byChoice entry is a plain-string reply with no room for a sentLine. A plain string overrides the landing banner only; { landed, missed } picks by whether the send landed.",
           "additionalProperties": {"oneOf": [{"type": "string"}, {"type": "object", "properties": {"landed": {"type": "string"}, "missed": {"type": "string"}}, "patternProperties": {"^_": {}}, "additionalProperties": false}]}
         },
+        "sentLinesByHost": {
+          "type": "object",
+          "description": "The send-result banner by the page host id the learner chose (check.hosts[].id, or the look-alike domain option id). Wins over replies.byChoice sentLine and sentLines; a host with no entry falls through. A plain string overrides the landing banner only; { landed, missed } picks by whether the send landed.",
+          "additionalProperties": {"oneOf": [{"type": "string"}, {"type": "object", "properties": {"landed": {"type": "string"}, "missed": {"type": "string"}}, "patternProperties": {"^_": {}}, "additionalProperties": false}]}
+        },
         "outcome": {
           "type": "object",
           "properties": {
@@ -7377,6 +7382,10 @@
         "launchedText": {
           "type": "string",
           "description": "launch-device: the status line shown after the player launches (plain words: what is now happening). A neutral default is used when absent"
+        },
+        "promptText": {
+          "type": "string",
+          "description": "launch-device: the status line under the code prompt (where the code comes from; never the code). A neutral default is used when absent"
         },
         "itemsHeld": {
           "type": "array",

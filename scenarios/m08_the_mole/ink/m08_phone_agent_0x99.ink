@@ -99,7 +99,7 @@ So I'm going to be very professional tonight. Bear with me.
     We did survival training together. He carried me two miles once.
     // Phase 4 dialogue C1 (D8-23): the m03 badge line, moved here from the clone text, after the naming.
     { netherton_card_cloned:
-        He told you once it'd be our badge somebody clones. You cloned the Director's tonight.
+        He told you once it'd be our badge somebody clones. You cloned the Netherton Keycard tonight.
     }
     // Design C1 (m4): true before the flags are in (the room is empty) and after a reload mid-scene.
     {all_flags_submitted:Get in there. He's waiting at the table.|Finish the chain first.} I'll be fine. I'll be fine after.
@@ -199,18 +199,18 @@ So I'm going to be very professional tonight. Bear with me.
     // before the clone, since the cloner needs the darkside attack.
     {
     - netherton_card_cloned:
-        Reader's east of the ops floor. Open the cloner, pick his card from Saved, emulate it.
+        Reader's east of the ops floor. Open the cloner, pick the Netherton Keycard from Saved, emulate it.
         With the keys cracked, the reader can't tell a copy from his own card. Our top card, and it fell in half a minute.
     - netherton_card_taken or badge_cloned:
         Reader's east of the ops floor. You've already got what it wants.
     - netherton_ko:
-        His card's on the floor beside him. Or the visitor printer at reception: a badge behind a facilities PIN. Facilities write PINs down.
+        His keycard's on the floor beside him. Or the visitor printer at reception: a badge behind a facilities PIN. Facilities write PINs down.
     // Design C1 (D1): punched and left standing, he won't talk, so no clone.
     - netherton_hostile:
         He won't let you near him now. Try the visitor printer at reception. Facilities write PINs down.
     - vector_seen and phantom_seen and nightshade_seen:
         You've seen all three. Go back to the Director with the cloner on you and stand beside him while you talk.
-        His card is MIFARE Classic with its own keys, not EM4100. Run the Darkside attack to crack the keys, then read it.
+        His keycard is MIFARE Classic with its own keys, not EM4100. Run the Darkside attack to crack the keys, then read it.
         Or the visitor printer at reception.
     - else:
         See all three suspects, then talk to the Director again.

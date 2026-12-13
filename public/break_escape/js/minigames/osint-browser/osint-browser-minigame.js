@@ -908,6 +908,11 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         return [h('span', { class: 'ob-line ob-block-text ob-readable', text: block.text || '' })];
     }
 
+    /** Does this block wear the opt-in Pin label? Fact blocks always do; others only without pinFactsOnly. */
+    _offersPin(block) {
+        return this.osint.pinHints === true && (this.osint.pinFactsOnly !== true || !!block.fact);
+    }
+
     _selectable(block, site) {
         const id = block.id;
         const fact = block.fact || null;
@@ -919,7 +924,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         // selected to add it to notes; the 1px screen-reader hint alone left keyboard and sighted
         // users with no cue (E14-M1). The block button is already the control, so the label on it
         // is reachable. Default off keeps every other deployment unchanged.
-        const pin = this.osint.pinHints === true && !held && (this.osint.pinFactsOnly !== true || !!fact)
+        const pin = this._offersPin(block) && !held
             ? h('span', { class: 'ob-pin' }, icon('pin'),
                 h('span', { class: 'ob-pin-word', text: this.osint.pinLabel || 'Pin' }))
             : null;
@@ -933,8 +938,8 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         });
         item.appendChild(btn);
         if (fb) {
-            const mark = fb.wrongAnswer ? 'mark-cross' : (fb.outcome === 'nothing' ? 'mark-question' : 'mark-tick');
-            item.appendChild(h('div', { class: `ob-feedback is-${fb.outcome}${fb.wrongAnswer ? ' is-wrong' : ''}`, 'data-for': id },
+            const mark = fb.wrongAnswer ? 'mark-cross' : ((fb.outcome === 'nothing' || fb.unpinned) ? 'mark-question' : 'mark-tick');
+            item.appendChild(h('div', { class: `ob-feedback is-${fb.outcome}${fb.wrongAnswer ? ' is-wrong' : ''}${fb.unpinned ? ' is-unpinned' : ''}`, 'data-for': id },
                 icon(mark), h('span', { class: 'ob-feedback-text' }, addressify(fb.text))));
         }
         return item;
@@ -948,6 +953,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (!block?.id) return null;
         let outcome;
         let text;
+        let unpinned = false;
         const fact = block.fact || null;
         const note = typeof block.note === 'string' && block.note ? block.note : null;
         if (fact) {
@@ -993,11 +999,15 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         } else if (note) {
             outcome = 'info';
             text = note;
+            // A block that wore a Pin label but carries no fact pins nothing: its note says why. Mark the line
+            // as "not pinned" (question mark, not the tick that reads as done) so the Pin click does not look
+            // like it worked.
+            unpinned = this._offersPin(block);
         } else {
             outcome = 'nothing';
             text = NOTHING;
         }
-        this._feedback.set(block.id, { outcome, text });
+        this._feedback.set(block.id, unpinned ? { outcome, text, unpinned } : { outcome, text });
         this._last = { blockId: block.id, fact, outcome };
         this._liveText = text;
         this.live.textContent = text;

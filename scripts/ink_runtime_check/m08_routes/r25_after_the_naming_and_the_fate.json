@@ -4,7 +4,7 @@
 { "talk": "briefing" },
 { "set": { "briefing_played": true, "netherton_card_cloned": true, "netherton_card_taken": true, "netherton_hostile": true, "named_on_evidence": true, "mole_identified": true, "all_flags_submitted": true, "found_access_logs": true, "nightshade_suspected": true } },
 { "talk": "phone", "picks": ["It's really Nightshade", "Nothing right now"] },
-{ "said": ["I know all three names.", "our badge somebody clones. You cloned the Director's tonight"], "notSaid": ["a name I probably know"] },
+{ "said": ["I know all three names.", "our badge somebody clones. You cloned the Netherton Keycard tonight"], "notSaid": ["a name I probably know"] },
 { "talk": "hax", "picks": ["How are you holding up", "It's Nightshade", "I'll come back"] },
 { "said": ["Worse, now I know which face", "The relay told me before you did"], "notSaid": ["[choice] Who's your money on", "I can't work out which face"] },
 { "talk": "hax", "picks": ["I'll come back"] },

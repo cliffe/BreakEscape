@@ -93,8 +93,8 @@ flowchart TD
   sealed_standards_referral_agent_0x88{"Sealed Standards Referral -- Agent 0x88"}
   director_s_safe{"Director's Safe"}
   npc_director_magnus_netherton{"Director Magnus Netherton"}
-  director_s_access_keycard_all_zones{"Director's Access Keycard -- All Zones"}
-  action_clone_the_director_card>"Clone the Director's card (after the three interviews)"]
+  netherton_keycard{"Netherton Keycard"}
+  action_clone_the_director_card>"Clone the Netherton Keycard (after the three interviews)"]
   action_read_the_door_audit_to_the_director>"Read the door audit to the Director (suite code aloud)"]
   operations_floor("Operations Floor")
   personnel_print_job_director_s_investigation_request{"Personnel Print Job -- Director's Investigation Request"}
@@ -156,8 +156,8 @@ flowchart TD
   director_office --> director_s_safe
   director_s_safe --> door_interrogation_room
   director_office --> npc_director_magnus_netherton
-  npc_director_magnus_netherton -.-> director_s_access_keycard_all_zones
-  director_s_access_keycard_all_zones -.-> door_server_room
+  npc_director_magnus_netherton -.-> netherton_keycard
+  netherton_keycard -.-> door_server_room
   npc_director_magnus_netherton --> action_clone_the_director_card
   npc_director_magnus_netherton --> action_read_the_door_audit_to_the_director
   operations_floor --> personnel_print_job_director_s_investigation_request
@@ -219,13 +219,13 @@ flowchart TD
   class door_server_room,door_security_archives,door_interrogation_room,lock_vector_locker,lock_nightshade_locker,lock_phantom_locker,lock_badge_printer,lock_director_safe lock
   class server_room,security_archives,interrogation_room,main_lobby,director_office,operations_floor,intel_analysis,cryptography_lab,break_room room
   class lock_pick_kit,rfid_cloner,fingerprint_kit,sealed_psych_evaluation_agent_0x47,sealed_vetting_query_agent_0x23,sealed_standards_referral_agent_0x88,director_s_safe,personnel_print_job_director_s_investigation_request,four_site_night_tactical_board,phantom_s_off_book_notes,relay_printout,server_access_log_excerpt,global_threat_database_catalogue,badge_audit_printout_leak_window,detention_disposition_screen,post_it_on_the_coffee_machine,leak_timeline_someone_s_working_notes,token_pouch_locker_0x23,staff_locker_0x23,usb_stick_personal_backup_enc,insider_threat_initiative_deep_state_brief,holdall_locker_0x47,staff_locker_0x47,boarding_pass_stub_locker_0x88,staff_locker_0x88 item
-  class printed_server_zone_badge,portland_intercept_full_decrypt,interrogation_suite_code_card,npc_director_magnus_netherton,director_s_access_keycard_all_zones,npc_agent_0x23_vector,vector_s_locker_key,npc_agent_0x88_phantom,phantom_s_locker_key,npc_agent_0x47_nightshade,nightshade_s_locker_key key
+  class printed_server_zone_badge,portland_intercept_full_decrypt,interrogation_suite_code_card,npc_director_magnus_netherton,netherton_keycard,npc_agent_0x23_vector,vector_s_locker_key,npc_agent_0x88_phantom,phantom_s_locker_key,npc_agent_0x47_nightshade,nightshade_s_locker_key key
   class action_clone_the_director_card,action_read_the_door_audit_to_the_director action
   class field_console_kali,vmch_recover_gitlist_exposure,vmch_recover_stashed_credentials,vmch_recover_home_flag,vmch_escalate_to_root vm
   class vmfl_recover_gitlist_exposure,vmfl_recover_stashed_credentials,vmfl_recover_home_flag,vmfl_escalate_to_root flag
 
   classDef optional stroke-dasharray:5 2
-  class lock_pick_kit,printed_server_zone_badge,interrogation_suite_code_card,director_s_access_keycard_all_zones,token_pouch_locker_0x23,staff_locker_0x23,boarding_pass_stub_locker_0x88,staff_locker_0x88 optional
+  class lock_pick_kit,printed_server_zone_badge,interrogation_suite_code_card,netherton_keycard,token_pouch_locker_0x23,staff_locker_0x23,boarding_pass_stub_locker_0x88,staff_locker_0x88 optional
   class node_start start
 ```
 
@@ -320,8 +320,8 @@ flowchart TD
   sealed_standards_referral_agent_0x88{"Sealed Standards Referral -- Agent 0x88"}
   director_s_safe{"Director's Safe"}
   npc_director_magnus_netherton{"Director Magnus Netherton"}
-  director_s_access_keycard_all_zones{"Director's Access Keycard -- All Zones"}
-  action_clone_the_director_card>"Clone the Director's card (after the three interviews)"]
+  netherton_keycard{"Netherton Keycard"}
+  action_clone_the_director_card>"Clone the Netherton Keycard (after the three interviews)"]
   action_read_the_door_audit_to_the_director>"Read the door audit to the Director (suite code aloud)"]
   operations_floor("Operations Floor")
   personnel_print_job_director_s_investigation_request{"Personnel Print Job -- Director's Investigation Request"}
@@ -390,8 +390,8 @@ flowchart TD
   director_office --> director_s_safe
   director_s_safe --> door_interrogation_room
   director_office --> npc_director_magnus_netherton
-  npc_director_magnus_netherton -.-> director_s_access_keycard_all_zones
-  director_s_access_keycard_all_zones -.-> door_server_room
+  npc_director_magnus_netherton -.-> netherton_keycard
+  netherton_keycard -.-> door_server_room
   npc_director_magnus_netherton --> action_clone_the_director_card
   npc_director_magnus_netherton --> action_read_the_door_audit_to_the_director
   operations_floor --> personnel_print_job_director_s_investigation_request
@@ -464,7 +464,7 @@ flowchart TD
   class door_server_room,door_security_archives,door_interrogation_room,lock_vector_locker,lock_nightshade_locker,lock_phantom_locker,lock_badge_printer,lock_director_safe lock
   class server_room,security_archives,interrogation_room,main_lobby,director_office,operations_floor,intel_analysis,cryptography_lab,break_room room
   class lock_pick_kit,rfid_cloner,fingerprint_kit,sealed_psych_evaluation_agent_0x47,sealed_vetting_query_agent_0x23,sealed_standards_referral_agent_0x88,director_s_safe,personnel_print_job_director_s_investigation_request,four_site_night_tactical_board,phantom_s_off_book_notes,relay_printout,server_access_log_excerpt,global_threat_database_catalogue,badge_audit_printout_leak_window,detention_disposition_screen,post_it_on_the_coffee_machine,leak_timeline_someone_s_working_notes,token_pouch_locker_0x23,staff_locker_0x23,usb_stick_personal_backup_enc,insider_threat_initiative_deep_state_brief,holdall_locker_0x47,staff_locker_0x47,boarding_pass_stub_locker_0x88,staff_locker_0x88 item
-  class printed_server_zone_badge,portland_intercept_full_decrypt,interrogation_suite_code_card,npc_director_magnus_netherton,director_s_access_keycard_all_zones,npc_agent_0x23_vector,vector_s_locker_key,npc_agent_0x88_phantom,phantom_s_locker_key,npc_agent_0x47_nightshade,nightshade_s_locker_key key
+  class printed_server_zone_badge,portland_intercept_full_decrypt,interrogation_suite_code_card,npc_director_magnus_netherton,netherton_keycard,npc_agent_0x23_vector,vector_s_locker_key,npc_agent_0x88_phantom,phantom_s_locker_key,npc_agent_0x47_nightshade,nightshade_s_locker_key key
   class action_clone_the_director_card,action_read_the_door_audit_to_the_director action
   class field_console_kali,vmch_recover_gitlist_exposure,vmch_recover_stashed_credentials,vmch_recover_home_flag,vmch_escalate_to_root vm
   class vmfl_recover_gitlist_exposure,vmfl_recover_stashed_credentials,vmfl_recover_home_flag,vmfl_escalate_to_root flag
@@ -472,7 +472,7 @@ flowchart TD
   class aim_work_the_suspects aim
 
   classDef optional stroke-dasharray:5 2
-  class lock_pick_kit,printed_server_zone_badge,interrogation_suite_code_card,director_s_access_keycard_all_zones,token_pouch_locker_0x23,staff_locker_0x23,boarding_pass_stub_locker_0x88,staff_locker_0x88 optional
+  class lock_pick_kit,printed_server_zone_badge,interrogation_suite_code_card,netherton_keycard,token_pouch_locker_0x23,staff_locker_0x23,boarding_pass_stub_locker_0x88,staff_locker_0x88 optional
   class node_start start
 ```
 
@@ -580,7 +580,7 @@ flowchart TD
   rc_vector_vetting_query_19{"Sealed Vetting Query -- Agent 0x23"}
   rc_phantom_standards_referral_20{"Sealed Standards Referral -- Agent 0x88"}
   rc_npc_director_magnus_netherton_21("Director Magnus Netherton")
-  rc_netherton_keycard_22{"Director's Access Keycard -- All Zones"}
+  rc_netherton_keycard_22{"Netherton Keycard"}
   rc_julian_console_23{"Duty Officer's Console"}
   rc_ops_duty_pc_east_24{"Duty Desk Monitor"}
   rc_ops_analyst_pc_25{"Analyst's Monitor"}

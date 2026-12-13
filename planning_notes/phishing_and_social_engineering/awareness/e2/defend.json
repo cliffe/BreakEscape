@@ -53,7 +53,7 @@
       "_prefix": "Prefix for the full episode (id e2_cv_lures). The defend-only shell (id e2_cv_lures_defend) sets episode_e2_cv_lures_defend_defend_ instead, as E1 and E5 do. No stage on purpose, as in E1.",
       "_order": "Each phish is followed by the genuine message it imitates (11 section 4.3): the look-alike link (row 2) by a real CV that is actually attached (row 3), and the enable-content lure (row 4) by a real Word CV that asks for nothing (row 5). Row 6 is the second-step lure in another wrapper (a password zip, ca02 lesson option A, 25 Nov 2026), and Colin's genuine note closes the set.",
       "title": "Tarrowby recruitment inbox",
-      "brief": "You're covering Tarrowby's recruitment inbox while Fatima is in interviews. Seven messages are waiting, and attachments show as labels. For each one, choose Trust, Report or Delete, then tick what you noticed. Reporting when you're unsure is always fine, but on a routine item, such as a genuine CV, a report scores less than trusting it.",
+      "brief": "You're covering Tarrowby's recruitment inbox while Fatima is in interviews. Seven messages are waiting, and attachments show as labels. For each one, choose Trust, Report or Delete, then tick what you noticed. Reporting when you're unsure is always fine, but reporting something that turns out to be routine scores less than trusting it.",
       "scoringProfile": "awareness",
       "verifyVerdict": false,
       "feedbackMode": "immediate",
@@ -61,7 +61,7 @@
       "glossary": "closed",
       "genuineCopy": {
         "reportCostOnlyWhenMarkedDown": true,
-        "costReport": "Reporting when you're unsure is a good instinct, but a report on a routine item, such as a genuine CV, takes a colleague's time to check, and a real applicant waits."
+        "costReport": "Reporting when you're unsure is a good instinct, but a report on something routine takes a colleague's time to check, and a real applicant waits."
       },
       "labels": {
         "reportScoredLess": "Reporting when you're unsure is always fine. Here, trusting it scored more."
@@ -164,7 +164,8 @@
             "ifTrusted": "Switching on content would let the document run a small program on your computer, which could give whoever sent it a way into Tarrowby's network.",
             "reportReply": "Thanks. That file was set up to run a hidden program once content was switched on. We've blocked the sender and checked nobody else opened it.",
             "whyFine": {
-              "attachmentPlausible": "The file type is fine. A Word document is a normal way to send a CV, so the attachment itself is not the tell. The tell is that this one stays blank until you switch content on, which a real CV never needs: tick that instead."
+              "attachmentPlausible": "The file type is fine. A Word document is a normal way to send a CV, so the attachment itself is not the tell. The tell is that this one stays blank until you switch content on, which a real CV never needs: tick that instead.",
+              "addressedTo": "'Dear Hiring Manager', with no name and no job named, is a supporting sign of a scattergun send, but it is not the tell that matters here: that is the switch-on-content step. Tick that instead."
             }
           }
         },
@@ -204,16 +205,18 @@
           "factorStrings": { "enable_content_prompt": { "redFlag": "The CV is locked in a zip, with the password in the email, so you have to unpack it yourself" } },
           "truth": {
             "isPhish": true,
-            "flags": ["enable_content_prompt"],
+            "flags": ["enable_content_prompt", "attachmentPlausible"],
+            "flagAlternatives": [["enable_content_prompt", "attachmentPlausible"]],
             "perFlagNote": {
-              "enable_content_prompt": "A real CV just opens. A password sent in the same email protects nothing: it stops the mail filter looking inside the zip, and leaves you to unpack whatever is in there"
+              "enable_content_prompt": "A real CV just opens. A password sent in the same email protects nothing: it stops the mail filter looking inside the zip, and leaves you to unpack whatever is in there",
+              "attachmentPlausible": "A real CV comes as a document you can just open. A password-protected zip is the wrong shape for a CV: it hides the file from the mail filter and leaves you to unpack whatever is inside"
             },
             "ifTrusted": "Unpacking the zip hands you a file the mail filter never got to check. Open it and it runs a program on your computer, which could give whoever sent it a way into Tarrowby's network and the candidate records.",
             "reportReply": "Thanks. The zip held a shortcut that runs a program, not a CV. The password was there to stop our mail filter looking inside. We've blocked the sender and checked nobody else opened it.",
             "whyFine": {
               "addressedTo": "It names Fatima and the night supervisor role, so it reads like a real applicant. The tell is the zip and its password, not the greeting.",
               "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here, but anyone can set one up in a minute, so the domain tells you nothing either way; what matters is what the message asks you to do.",
-              "pretextRelevant": "A CV for a role Tarrowby really advertised is exactly what this inbox expects."
+              "pretextRelevant": "A CV for a role Tarrowby really advertised is exactly what this inbox expects. The tell is the password-protected zip, not that a CV arrived."
             }
           }
         },
@@ -672,7 +675,7 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e2_cv_lures_defend), which has no OSINT, write or flip stage. The shell copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (the flip strings are never shown).",
-      "brief": "You're on a training day at Tarrowby Logistics. You're covering the recruitment inbox this morning, and seven messages are waiting. Some are real applications and some were built to trick you. Sort them, and report anything that doesn't sit right. Reporting when you're unsure is always fine, but on a routine item, such as a genuine CV, a report scores less than trusting it.",
+      "brief": "You're on a training day at Tarrowby Logistics. You're covering the recruitment inbox this morning, and seven messages are waiting. Some are real applications and some were built to trick you. Sort them, and report anything that doesn't sit right. Reporting when you're unsure is always fine, but reporting something that turns out to be routine scores less than trusting it.",
       "scopeNote": "Training day at Tarrowby Logistics. In scope: the Tarrowby recruitment inbox."
     }
   }

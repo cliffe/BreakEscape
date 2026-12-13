@@ -5561,6 +5561,11 @@
     "test_guard"
    ]
   },
+  "test_launch_device_prompt": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_m03_phase2_probe": {
    "fightDifficulty": "standard",
    "hostile": {

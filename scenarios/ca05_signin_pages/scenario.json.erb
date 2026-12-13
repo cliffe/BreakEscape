@@ -594,7 +594,8 @@
             "id": "portal",
             "type": "reference",
             "about": "portal",
-            "label": "which sign-on system"
+            "label": "which sign-on system",
+            "stuck": "Look again at the Quayholt site's \"Signing in\" page: it names the sign-on system staff use."
           }
         ],
         "urgency": "high"
@@ -613,7 +614,8 @@
             "id": "portal",
             "type": "reference",
             "about": "portal",
-            "label": "which sign-on system"
+            "label": "which sign-on system",
+            "stuck": "Look again at the Quayholt site's \"Signing in\" page: it names the sign-on system staff use."
           }
         ],
         "urgency": "medium"
@@ -689,7 +691,8 @@
       "checklistTiming": "onSend",
       "bodyMode": "templates",
       "freeTextFlavour": false,
-      "showRedFlagMeter": true
+      "showRedFlagMeter": true,
+      "emptyToText": "Pin a staff member on the company site first."
     },
     "osint": {
       "pinHints": true,
@@ -905,6 +908,7 @@
           }
         ],
         "strings": {
+          "pretextEmpty": "Pin what staff were told on the company site to see this.",
           "purposePass": "✓ Page: a session-expired sign-in is what the email promised.",
           "defDomainTier1": "The address is {shown}, not {real}. One letter is wrong.",
           "defDomainTier2": "The address is {shown}, not {real}. Read it from the right: the extra word gives it away.",
