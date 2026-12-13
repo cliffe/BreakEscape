@@ -431,3 +431,34 @@ test('C-X7 golden: the step strip outerHTML (earlier steps done, current marked)
         + '<li class="lpb-step is-current" data-step="send" aria-current="step"><span class="lpb-step-label">Send</span></li>'
         + '<li class="lpb-step" data-step="inspect"><span class="lpb-step-label">Inspect</span></li></ol>');
 });
+
+test('Score scrolls the choice panel (not the window) so the result sits above the sticky bar; choice changes do not', () => {
+    setGlobals();
+    const s = open();
+    buildAttempt(s, ATTEMPT1);
+    const panel = s.panel;
+    let top = 0;
+    Object.defineProperty(panel, 'scrollTop', { get: () => top, set: (v) => { top = v; }, configurable: true });
+    // Fake layout: panel 0..600, result 500..700 (bottom 100px behind the bar), bar at 600.
+    const proto = window.HTMLElement.prototype;
+    const real = proto.getBoundingClientRect;
+    const box = (t, b) => ({ top: t, bottom: b, left: 0, right: 0, width: 0, height: b - t });
+    proto.getBoundingClientRect = function () {
+        if (this === panel) return box(0, 600);
+        if (this.classList?.contains('lpb-score')) return box(500, 700);
+        if (this.classList?.contains('lpb-actions')) return box(600, 660);
+        return real.call(this);
+    };
+    let winScrolls = 0;
+    const realScrollTo = window.scrollTo; window.scrollTo = () => { winScrolls++; };
+    try {
+        // A choice change before scoring leaves the scroll alone.
+        s._renderPanel();
+        assert.equal(top, 0, 'no scroll from a re-render before scoring');
+        pickChip(s, 'score');
+        assert.equal(top, 108, 'panel scrolled by result bottom (700) - bar top (600) + 8 gap');
+        assert.equal(winScrolls, 0, 'the window is never scrolled');
+    } finally {
+        proto.getBoundingClientRect = real; window.scrollTo = realScrollTo;
+    }
+});
