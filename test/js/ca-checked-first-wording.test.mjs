@@ -171,7 +171,7 @@ function resultCard(set, answers, params = {}) {
 }
 
 test('result card: the flag changes the result line, the row label, the caught split and the badge title', () => {
-    const set = makeSet();
+    const set = makeSet({ resultCopy: { caughtBreakdown: true } });
     const a = ans({ p1: 'report', p2: 'verify', r1: 'trust', r2: 'trust' });
     const on = resultCard(set, a, { social: { awareness: { checkedFirstWording: true } } });
     assert.equal(on.reported, '1 of 2, and 1 more checked first');
@@ -187,7 +187,7 @@ test('result card: the flag changes the result line, the row label, the caught s
 });
 
 test('result card: labels.teamBadgeTitle and a verify past-label override keep priority with the flag on', () => {
-    const set = makeSet({ labels: { teamBadgeTitle: 'My own title', verdict: { verify: { label: 'Ring back', past: 'Rang back' } } } });
+    const set = makeSet({ resultCopy: { caughtBreakdown: true }, labels: { teamBadgeTitle: 'My own title', verdict: { verify: { label: 'Ring back', past: 'Rang back' } } } });
     const a = ans({ p1: 'report', p2: 'verify', r1: 'trust', r2: 'trust' });
     const on = resultCard(set, a, { social: { awareness: { checkedFirstWording: true } } });
     assert.equal(on.title, 'My own title');
