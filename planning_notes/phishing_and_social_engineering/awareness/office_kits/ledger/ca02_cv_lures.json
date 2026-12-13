@@ -20,7 +20,7 @@
   ],
   "npc:kit_chidi_okeke": [
    {"k": "chg_out_sets_ca02_there", "h": "6f90b446"},
-   {"k": "chg_out", "h": "e1d649b4"},
+   {"k": "chg_out", "h": "b39e2758"},
    {"k": "chg_ca02_there_knot_ca02_cv", "h": "b5ecbdfa"},
    {"k": "chg_ca02_there_sets_ca02_asked", "h": "8a544690"},
    {"k": "conversation_closed_chidi_okeke_sets_ca02_cv_choice", "h": "afccb653"},
