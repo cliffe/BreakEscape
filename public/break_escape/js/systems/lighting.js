@@ -634,9 +634,14 @@ export function resolveShimmer(value, mapW, mapH) {
   };
 }
 
-/** One wisp's sprite alpha at fade `p` (0..1) for fog `alpha`: FOG_STACK of them at full fade sum to `alpha`. */
-export function fogSpriteAlpha(alpha, p = 1) {
-  return (1 - Math.pow(1 - clamp(alpha, 0, FOG_MAX_ALPHA), 1 / FOG_STACK)) / FOG_TEX_PEAK * p;
+/**
+ * One wisp's sprite alpha at fade `p` (0..1) for fog `alpha`: FOG_STACK of them at full fade
+ * reach `alpha` and no more. Normal blending stacks as 1 - (1 - a)^n; ADD (above: true) stacks
+ * as n * a, so it divides `alpha` between the wisps instead.
+ */
+export function fogSpriteAlpha(alpha, p = 1, add = false) {
+  const a = clamp(alpha, 0, FOG_MAX_ALPHA);
+  return (add ? a / FOG_STACK : 1 - Math.pow(1 - a, 1 / FOG_STACK)) / FOG_TEX_PEAK * p;
 }
 
 /** Wisps for one fog rect: fixed starting places, speeds and sizes from the seed. */
@@ -1231,7 +1236,7 @@ export class LightingSystem {
       for (const f of a.fog) {
         for (const { puff, img } of f.items) {
           const p = fogPuffAt(puff, f.rect, time, f.fog.speed, f.fog.direction, still, scratch);
-          img.setPosition(rx + p.x, ry + p.y).setAlpha(fogSpriteAlpha(f.fog.alpha, p.alpha)).setVisible(p.alpha > 0.01);
+          img.setPosition(rx + p.x, ry + p.y).setAlpha(fogSpriteAlpha(f.fog.alpha, p.alpha, f.fog.above)).setVisible(p.alpha > 0.01);
         }
       }
       for (const f of a.shimmer) {

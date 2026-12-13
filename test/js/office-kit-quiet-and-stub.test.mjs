@@ -413,7 +413,9 @@ test('ca12 let-in: Julian says it true for the whole round and the learner can a
 // After the kiosk save the desk reaction must not replay (the `not kit_defend_done` gate on both stubs):
 // a trust verdict with the round saved reaches the ca12 knot's own persona line.
 test('ca12 let-in: after the kiosk save a trust verdict reaches the ca12 knot, not the desk reaction', async () => {
-    const saved = { kit_defend_done: true, kit_ep: 'ca12', kit_ca12_hivis_caught: false };
+    // kit_key_caught true keeps this the hi-vis-only case, so the saved ca12 knot plays the hi-vis line
+    // (the A2 tailgater/both branches read kit_key_caught false; they are covered in ca12-persona-fixes).
+    const saved = { kit_defend_done: true, kit_ep: 'ca12', kit_ca12_hivis_caught: false, kit_key_caught: true };
     const t = firstChoices(await openStub({ person: 'thandiwe_moyo', npcId: 'kit_thandiwe_moyo' }, { ...saved, ca12d_v3_verdict: 'trust' })).text;
     assert.ok(/got onto the floor earlier/i.test(t) && !/wandering about the studio/i.test(t), `Thandiwe after the kiosk, got "${t}"`);
     const j = firstChoices(await openStub({ person: 'julian_sallow', npcId: 'kit_julian_sallow' }, { ...saved, ca12d_v1_verdict: 'trust' })).text;
