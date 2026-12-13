@@ -5,7 +5,7 @@
 { "set": { "briefing_played": true, "netherton_card_cloned": true, "netherton_card_taken": true, "netherton_hostile": true, "named_on_evidence": true, "mole_identified": true, "all_flags_submitted": true, "nightshade_suspected": true } },
 { "talk": "confront", "picks": ["Face him", "Tell me why", "Enough talk", "No deals"] },
 { "expect": { "nightshade_arrested": true, "fate_decided": true, "tomb_gamma_location_known": false } },
-{ "said": ["so the address stays with me", "Tomb Gamma is a name in your file now", "Let it hurt afterwards, not during"], "notSaid": ["ghost inside their machine", "You'll have it freely", "Cold War bunker in Montana", "Take the coordinates to Netherton"] },
+{ "said": ["so the address stays with me", "Tomb Gamma is only a name in your file now", "Let it hurt afterwards, not during"], "notSaid": ["ghost inside their machine", "You'll have it freely", "Cold War bunker in Montana", "Take the coordinates to Netherton"] },
 { "credits": true },
 { "said": ["TOMB GAMMA: Named, not located"], "notSaid": ["Coordinates given up"] },
 { "maxRun": 9 }

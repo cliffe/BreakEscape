@@ -276,7 +276,7 @@ Agent 0x47 'Nightshade': An old Cold War bunker in Montana. Everything they took
 
 === gamma_withheld ===
 Agent 0x47 'Nightshade': You never asked where the database went, so the address stays with me.
-Agent 0x47 'Nightshade': Tomb Gamma is a name in your file now, nothing more. Finding its door is your problem.
+Agent 0x47 'Nightshade': Tomb Gamma is only a name in your file now. You'll have to find where it is yourself.
 ->->
 
 === aftermath ===
