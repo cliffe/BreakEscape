@@ -1,6 +1,6 @@
 {
 "steps": [
-{"note": "R46 (fix round 1, F1): the same reload on HaX's 'Logging it.' after two wrong names (before flag 4) and the Director down. The server holds the right outcome; the call knot reaches the right reading instead of offering names."},
+{"note": "R46 (fix round 1, F1): the same reload on HaX's 'Logging it.' after two wrong names (before flag 4) and the Director down. The server holds the right outcome; only Nightshade is offered and picking it reaches the right reading."},
 {"talk": "briefing"},
 {"set": {"briefing_played": true}},
 {"talk": "netherton", "picks": ["I'm listening", "Tell me about Nightshade", "Tell me about Vector", "I'll need access", "I'm ready"]},

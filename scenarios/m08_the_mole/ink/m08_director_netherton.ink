@@ -297,8 +297,8 @@ Director Magnus Netherton: Whatever you are carrying, Agent, I did not see it.
 === audit_report ===
 { mole_identified or audit_closed or named_on_evidence: -> hub }
 // A reload while "He writes it down." was on screen restarts the story with the server's record
-// of the call but none of the globals the next knot sets, so the record decides where to go.
-{ deduction_outcome_agent_nightshade == "right_guilty": -> audit_right }
+// of the call but none of the globals the next knot sets, so the record decides where to go. A wrong
+// call goes straight to audit_wrong; a right one is offered again below (no second report).
 { deduction_wrong_calls >= 2 or (deduction_wrong_calls == 1 and not audit_warned): -> audit_wrong }
 Director Magnus Netherton: Then give me the name.
 -> names
@@ -309,7 +309,9 @@ Director Magnus Netherton: Then give me the name.
 = names
 + [Not yet, sir.]
     -> back
-+ { deduction_outcome_agent_vector == "" } [Vector.]
++ { deduction_outcome_agent_nightshade == "right_guilty" } [Nightshade.]
+    -> audit_right
++ { deduction_outcome_agent_vector == "" and deduction_outcome_agent_nightshade == "" } [Vector.]
     ~ audit_reply = 5
     Narrator: He writes it down. #verdict:report:agent_vector
     { deduction_outcome_agent_vector:
@@ -317,7 +319,7 @@ Director Magnus Netherton: Then give me the name.
     - else: Director Magnus Netherton: Noted.
     }
     -> audit_report.names
-+ { deduction_outcome_agent_phantom == "" } [Phantom.]
++ { deduction_outcome_agent_phantom == "" and deduction_outcome_agent_nightshade == "" } [Phantom.]
     ~ audit_reply = 3
     Narrator: He writes it down. #verdict:report:agent_phantom
     { deduction_outcome_agent_phantom:

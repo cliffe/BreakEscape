@@ -181,11 +181,17 @@ test('ink: the debrief backstop open branch emits verdict_close and no blank lin
 test('ink: after a reload on the verdict line, a right Nightshade call goes to the right knot (Netherton and HaX)', () => {
     const net = story('m08_director_netherton'); Object.assign(net.variablesState, { found_access_logs: true, deduction_outcome_agent_nightshade: 'right_guilty', deduction_closed: true });
     net.ChoosePathString('audit_report');
+    runOut(net);
+    assert.deepEqual(net.currentChoices.map((c) => c.text), ['Not yet, sir.', 'Nightshade.'], 'only the right name is offered again');
+    net.ChooseChoiceIndex(1);
     const n = runOut(net);
     assert.equal(net.variablesState.mole_identified, true); assert.equal(net.variablesState.named_on_evidence, true);
     assert.ok(n.some((l) => l.tags.includes('complete_task:name_the_mole')));
     const hax = story('m08_phone_agent_0x99'); Object.assign(hax.variablesState, { deduction_outcome_agent_nightshade: 'right_guilty', deduction_closed: true });
     hax.ChoosePathString('hax_read_1');
+    runOut(hax);
+    assert.deepEqual(hax.currentChoices.map((c) => c.text), ['Not yet.', 'Nightshade.']);
+    hax.ChooseChoiceIndex(1);
     const h = runOut(hax);
     assert.equal(hax.variablesState.mole_identified, true); assert.equal(hax.variablesState.named_by_hax, true);
     assert.ok(h.some((l) => l.tags.includes('complete_task:name_the_mole')));

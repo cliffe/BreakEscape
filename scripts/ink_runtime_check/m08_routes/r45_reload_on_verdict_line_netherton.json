@@ -1,6 +1,6 @@
 {
 "steps": [
-{"note": "R45 (fix round 1, F1): the page reloads while 'He writes it down.' is on screen after the right call. The server has the Nightshade outcome but the story restarted, so the chat is reopened and the player asks again: the state check sends them to the right knot (named, close, question), not to the wrong names."},
+{"note": "R45 (fix round 1, F1): the page reloads while 'He writes it down.' is on screen after the right call. The server has the Nightshade outcome but the story restarted, so the chat is reopened and the player asks again: the right name is offered alone, and picking it goes to the right knot (named, close, question) with no second report."},
 {"talk": "briefing"},
 {"set": {"briefing_played": true}},
 {"talk": "netherton", "picks": ["I'm listening", "Tell me about Nightshade", "Tell me about Vector", "I'll need access", "I'm ready"]},

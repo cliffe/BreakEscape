@@ -237,8 +237,8 @@ So I'm going to be very professional tonight. Bear with me.
     -> DONE
 }
 // A reload while "Logging it." was on screen restarts the story with the server's record of the
-// call but none of the globals the next knot sets, so the record decides where to go.
-{ deduction_outcome_agent_nightshade == "right_guilty": -> hax_read_right }
+// call but none of the globals the next knot sets, so the record decides where to go. A wrong call
+// goes straight to hax_read_miss; a right one is offered again below (no second report).
 { deduction_wrong_calls >= 1 and not audit_misread: -> hax_read_miss }
 Who opened the plan?
 -> names
@@ -251,14 +251,16 @@ Who opened the plan?
     Take your time. I'm not going anywhere.
     #exit_conversation
     -> DONE
-+ { deduction_outcome_agent_vector == "" } [Vector.]
++ { deduction_outcome_agent_nightshade == "right_guilty" } [Nightshade.]
+    -> hax_read_right
++ { deduction_outcome_agent_vector == "" and deduction_outcome_agent_nightshade == "" } [Vector.]
     Logging it. #verdict:report:agent_vector
     { deduction_outcome_agent_vector:
     - "wrong_guilty": -> hax_read_miss
     - else: Hold on.
     }
     -> hax_read_1.names
-+ { deduction_outcome_agent_phantom == "" } [Phantom.]
++ { deduction_outcome_agent_phantom == "" and deduction_outcome_agent_nightshade == "" } [Phantom.]
     Logging it. #verdict:report:agent_phantom
     { deduction_outcome_agent_phantom:
     - "wrong_guilty": -> hax_read_miss
