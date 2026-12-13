@@ -196,8 +196,8 @@ test('ink: after a reload on a wrong verdict line the warning is not skipped', (
     net.ChoosePathString('audit_report'); runOut(net);
     assert.equal(net.variablesState.audit_misread, true); assert.equal(net.variablesState.audit_warned, true);
     const hax = story('m08_phone_agent_0x99'); Object.assign(hax.variablesState, { deduction_outcome_agent_vector: 'wrong_guilty', deduction_wrong_calls: 1 });
-    hax.ChoosePathString('hax_read_1'); runOut(hax);
-    assert.equal(hax.variablesState.audit_misread, true);
+    hax.ChoosePathString('hax_read_1');
+    assert.ok(runOut(hax).some((l) => l.tags.includes('set_global:audit_misread:true')));
 });
 
 test('ink: HaX still hears a report after the Director closed the check (two wrong before flag 4)', () => {
