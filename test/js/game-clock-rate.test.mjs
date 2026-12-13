@@ -90,3 +90,11 @@ test('reached anchors are exported and restored, so a reload keeps every time', 
 test('without anchors exportState is unchanged', () => {
     assert.deepEqual(new GameClock({ config: { start: '09:00', rate: 2 }, now: 0 }).exportState(5000), { elapsedMs: 5000 });
 });
+
+test('exportState elapsedMs never goes down when a pause shifts startTime (rite screen, S7a m9)', () => {
+    const c = new GameClock({ now: 0 });
+    assert.equal(c.exportState(10_000).elapsedMs, 10_000);
+    c.startTime += 8_000; // shiftTimers after an 8 s pause; the save made during the pause read 10 s
+    assert.equal(c.exportState(12_000).elapsedMs, 10_000, 'a later save reads 4 s of play, but the saved value holds');
+    assert.equal(c.exportState(30_000).elapsedMs, 22_000, 'and it rises again once play passes it');
+});

@@ -86,14 +86,16 @@ export function riteView({ trigger, data, tiers, atRite = [], wronged = 0, helpe
 export function pauseGameUnderRite(win = typeof window !== 'undefined' ? window : null) {
     const scene = win?.playerHUD?.scene;
     const ours = !!(scene?.scene && typeof scene.scene.isPaused === 'function' && !scene.scene.isPaused());
+    // An open game menu owns the keyboard pause and the scene pause: the rite pauses and resumes only what it paused itself
+    const keysOurs = win?.gameMenuOpen !== true;
     const from = Date.now();
-    try { win?.pauseKeyboardInput?.(); } catch (e) { /* the pause is best effort */ }
+    try { if (keysOurs) win?.pauseKeyboardInput?.(); } catch (e) { /* the pause is best effort */ }
     if (ours) { try { scene.scene.pause(); } catch (e) { /* best effort */ } }
     let done = false;
     return () => {
         if (done) return;
         done = true;
-        try { win?.resumeKeyboardInput?.(); } catch (e) { /* best effort */ }
+        try { if (keysOurs) win?.resumeKeyboardInput?.(); } catch (e) { /* best effort */ }
         if (ours) {
             try { if (scene.scene.isPaused()) scene.scene.resume(); } catch (e) { /* best effort */ }
             try { win?.scenarioTimerDispatcher?.shiftTimers?.(Date.now() - from); } catch (e) { /* best effort */ }

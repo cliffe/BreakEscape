@@ -86,13 +86,13 @@ test('the open_rite action calls openRite with the resolved trigger and skips an
 });
 
 // ---- the runtime ---------------------------------------------------------------------------------------------------
-function setup({ globals = {}, goBelow = { ok: true, trigger: 'tide', effects: [], credits: [] }, reportAnswer = { ok: true }, finale = false, quests = true } = {}) {
+function setup({ globals = {}, goBelow = { ok: true, trigger: 'tide', effects: [], credits: [] }, reportAnswer = { ok: true }, finale = false, quests = true, fighting = null, riteDelay = 0 } = {}) {
     globalThis.__rite = { opens: [], handles: [] };
     const order = [];
     const g = { ...globals };
     const scenario = {
-        social: { deduction: { suspects: ['ded_x'], slots: [{ id: 'access', label: 'Access' }], tiers: [{ at: 0, label: 'Quiet' }], ...(quests ? { quests: { a: { ask: 'x' } } } : {}) } },
-        deductionCase: finale ? { finale: true } : {}
+        social: { deduction: { suspects: ['ded_x'], slots: [{ id: 'access', label: 'Access' }], profiles: [], clues: {}, tiers: [{ at: 0, label: 'Quiet' }], ...(quests ? { quests: { a: { ask: 'x' } } } : {}) } },
+        deductionCase: { ...(finale ? { finale: true } : {}), ...(fighting ? { fighting } : {}) }
     };
     const dispatcher = new Dispatcher();
     const ran = [];
@@ -109,7 +109,7 @@ function setup({ globals = {}, goBelow = { ok: true, trigger: 'tide', effects: [
         async post(endpoint) {
             const route = endpoint.split('/').pop();
             order.push(route);
-            if (route === 'rite') return { ok: true, level: 100, max: 100, drift: 0, causes: [], finale: false };
+            if (route === 'rite') { if (riteDelay) await wait(riteDelay); return { ok: true, level: 100, max: 100, drift: 0, causes: [], finale: false }; }
             if (route === 'go_below') return typeof goBelow === 'function' ? goBelow() : goBelow;
             if (route === 'report_in') { if (reportAnswer instanceof Error) throw reportAnswer; return reportAnswer; }
             return {};
@@ -118,6 +118,7 @@ function setup({ globals = {}, goBelow = { ok: true, trigger: 'tide', effects: [
     const rt = RT.installDeductionRuntime({ scenario, dispatcher, api, idleMs: 20, pollMs: 5, riteTimings: { settleMs: 10, retryMs: 10, capMs: 300 } });
     return { rt, order, g, dispatcher, ran, rite: globalThis.__rite };
 }
+const triggersOf = (t) => t.rite.opens.map((o) => o.view.trigger);
 const load = async (t) => { t.dispatcher.emit('game_loaded', {}); await settle(); };
 
 test('reportIn posts report_in, clears pq_report_failed and resolves ok', async () => {
@@ -237,6 +238,117 @@ test('a refused go below leaves the case and the cache alone', async () => {
     assert.equal(r.ok, false);
     assert.notEqual(t.rt.case.finale, true);
     assert.equal(globalThis.window.roomDataCache.size, 1);
+});
+
+// ---- the rite openers (M1, wrong KO, the stamp) ---------------------------------------------------------------------
+test('the wrong-KO flag opens the rite with an X, once, and only while the flag stands', async () => {
+    const t = setup();
+    await load(t);
+    t.dispatcher.emit('global_variable_changed:pq_wrong_ko_finale', {});
+    await wait(150);
+    assert.deepEqual(triggersOf(t), [], 'no flag, no rite');
+    t.g.pq_wrong_ko_finale = true;
+    t.dispatcher.emit('global_variable_changed:pq_wrong_ko_finale', {});
+    t.dispatcher.emit('global_variable_changed:pq_wrong_ko_finale', {});
+    await wait(250);
+    assert.deepEqual(triggersOf(t), ['wrong_ko']);
+});
+
+test('M1: a no-X tide that crosses while a wrong-KO open is waiting upgrades it, so the screen has no X', async () => {
+    const t = setup();
+    await load(t);
+    let held = 1;
+    globalThis.window.questLeaveHoldSize = () => held; // the reveal chat holds the open back
+    t.g.pq_wrong_ko_finale = true;
+    t.dispatcher.emit('global_variable_changed:pq_wrong_ko_finale', {});
+    await wait(60);
+    const second = t.rt.openRite({ trigger: 'tide' });
+    held = 0;
+    const h = await second;
+    await wait(60);
+    assert.ok(h, 'the join resolves with the one screen');
+    assert.deepEqual(triggersOf(t), ['tide'], 'one screen, and it is the tide one');
+});
+
+test('M1: the other order (tide first, then the wrong KO) still shows the tide screen once', async () => {
+    const t = setup();
+    await load(t);
+    let held = 1;
+    globalThis.window.questLeaveHoldSize = () => held;
+    const first = t.rt.openRite({ trigger: 'tide' });
+    await wait(40);
+    t.rt.openRite({ trigger: 'wrong_ko' });
+    held = 0;
+    await first;
+    assert.deepEqual(triggersOf(t), ['tide']);
+});
+
+test('M1: an X open that nothing upgrades keeps its X, and its cap give-up does not hold the next ask', async () => {
+    const t = setup();
+    await load(t);
+    const h = await t.rt.openRite({ trigger: 'seal' });
+    assert.deepEqual(triggersOf(t), ['seal']);
+    h.close();
+    await t.rt.openRite({ trigger: 'last_bell' });
+    assert.deepEqual(triggersOf(t), ['seal', 'last_bell']);
+});
+
+test('m1: a game menu opened during the rite fetch holds the open until it closes', async () => {
+    const t = setup({ riteDelay: 120 });
+    await load(t);
+    const p = t.rt.openRite({ trigger: 'tide' });
+    await wait(60);
+    globalThis.window.gameMenuOpen = true; // opened while /rite is in flight
+    await wait(250);
+    assert.deepEqual(triggersOf(t), [], 'not over the menu');
+    globalThis.window.gameMenuOpen = false;
+    await p;
+    assert.deepEqual(triggersOf(t), ['tide']);
+});
+
+test('the stamp (pq_finale) closes an open rite, but not the one a go_below call is closing itself', async () => {
+    const t = setup({ goBelow: () => new Promise((r) => setTimeout(() => r({ ok: true, trigger: 'seal', effects: [], credits: [] }), 80)) });
+    await load(t);
+    const h = await t.rt.openRite({ trigger: 'tide' });
+    assert.ok(h.isOpen());
+    const going = t.rt.doGoBelow();
+    t.g.pq_finale = true;
+    t.dispatcher.emit('global_variable_changed:pq_finale', {});
+    assert.ok(h.isOpen(), 'mid go_below: the screen closes itself');
+    await going;
+    h.close();
+    const t2 = setup();
+    await load(t2);
+    const h2 = await t2.rt.openRite({ trigger: 'tide' });
+    t2.g.pq_finale = true;
+    t2.dispatcher.emit('global_variable_changed:pq_finale', {});
+    assert.equal(h2.isOpen(), false, 'a stamp from elsewhere closes a stale rite');
+});
+
+test('the stamp with the flag unset closes nothing', async () => {
+    const t = setup();
+    await load(t);
+    const h = await t.rt.openRite({ trigger: 'tide' });
+    t.dispatcher.emit('global_variable_changed:pq_finale', {});
+    assert.ok(h.isOpen());
+});
+
+// ---- fighting seeding ------------------------------------------------------------------------------------------------
+test('a reload mid-fight: the case view fighting list is seeded, and a member already KO settles', async () => {
+    globalThis.window = globalThis.window || {};
+    const t = setup({ fighting: ['ded_x', 'ded_not_a_suspect'] });
+    globalThis.window.npcHostileSystem = { isNPCKO: (id) => id === 'ded_x' };
+    await load(t);
+    await wait(4400); // a settle before the fight has run 4 s answers too_soon, so it waits that out
+    assert.deepEqual(t.order.filter((r) => r === 'settle'), ['settle'], 'one settle, for the listed suspect only');
+});
+
+test('a reload after the stamp seeds nothing', async () => {
+    const t = setup({ fighting: ['ded_x'], finale: true });
+    globalThis.window.npcHostileSystem = { isNPCKO: () => true };
+    await load(t);
+    await wait(300);
+    assert.deepEqual(t.order.filter((r) => r === 'settle'), []);
 });
 
 // ---- credits ---------------------------------------------------------------------------------------------------------

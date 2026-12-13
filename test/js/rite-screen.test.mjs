@@ -208,3 +208,25 @@ test('a game something else already paused is left paused', () => {
   assert.deepEqual(hud.calls, []);
   assert.deepEqual(shifts, []);
 });
+
+test('window.riteScreenOpen is true while the screen is up and false after any close', async () => {
+  const win = {};
+  const a = openRiteScreen({ doc, view: make('seal'), win });
+  assert.equal(win.riteScreenOpen, true);
+  a.close();
+  assert.equal(win.riteScreenOpen, false);
+  const b = openRiteScreen({ doc, view: make('tide'), win, onGoBelow: async () => ({ ok: true }) });
+  assert.equal(win.riteScreenOpen, true);
+  doc.querySelector('.rite-go').click();
+  await tick(); await tick();
+  assert.equal(b.isOpen(), false);
+  assert.equal(win.riteScreenOpen, false, 'Go below closing clears it too');
+});
+
+test('an open game menu owns the keys: the rite neither pauses nor resumes them', () => {
+  const keys = [];
+  const win = { gameMenuOpen: true, pauseKeyboardInput: () => keys.push('pause'), resumeKeyboardInput: () => keys.push('resume') };
+  const handle = openRiteScreen({ doc, view: make('seal'), win });
+  handle.close();
+  assert.deepEqual(keys, []);
+});

@@ -212,8 +212,10 @@ class ScenarioTimerDispatcher {
     for (const [id, startedAt] of this._timerStartTimes) {
       if (typeof startedAt === 'number' && !this.isDone(id)) started[id] = Math.max(0, now - startedAt);
     }
+    // Never lower than an earlier save: a pause moves startTime forward (shiftTimers)
+    this._exportedMs = Math.max(this._exportedMs || 0, now - this.startTime, 0);
     return {
-      elapsedMs: Math.max(0, now - this.startTime),
+      elapsedMs: this._exportedMs,
       fired: Array.from(this.firedTimers),
       cancelled: Array.from(this._cancelledTimers),
       started

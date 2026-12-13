@@ -353,3 +353,24 @@ test('openLink: browser and desktop windows open a tab as before', () => {
         assert.deepEqual(opened, [['https://example.com/', '_blank', 'noopener']]);
     }
 });
+
+// Personal quests S7a: the rite screen owns the pause while it is up, so closing the menu under it resumes nothing
+test('game menu nesting: closing the menu while the rite screen is up resumes neither the scene nor the keys', () => {
+    for (const rite of [true, false]) {
+        const { w } = setup(BROWSER_UA);
+        let paused = false;
+        const keys = [];
+        w.playerHUD = { scene: { scene: { isPaused: () => paused, pause: () => { paused = true; }, resume: () => { paused = false; } } } };
+        w.pauseKeyboardInput = () => keys.push('pause');
+        w.resumeKeyboardInput = () => keys.push('resume');
+        const menu = new GameMenu();
+        menu.open();
+        assert.equal(w.gameMenuOpen, true);
+        assert.equal(paused, true);
+        w.riteScreenOpen = rite;
+        menu.close();
+        assert.equal(w.gameMenuOpen, false);
+        assert.equal(paused, rite, rite ? 'still paused under the rite' : 'resumed');
+        assert.deepEqual(keys, rite ? ['pause'] : ['pause', 'resume']);
+    }
+});

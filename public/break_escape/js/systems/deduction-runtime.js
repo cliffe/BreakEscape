@@ -1410,7 +1410,11 @@ export function installDeductionRuntime({
         if (!installed || !Array.isArray(list) || !list.length) return Promise.resolve();
         return runEffects(list); // runEffects runs every action with source 'deduction_server'
     }
-    /** After the stamp the finale room and its figures differ, so a copy of an unloaded room cached before it is dropped. */
+    /**
+     * After the stamp the finale room and its figures differ, so a copy of an unloaded room cached before it is dropped.
+     * A room already in window.rooms is kept on purpose: the finale room is locked until the stamp, so it cannot be loaded
+     * yet, and dropping a live room's data would pull it from under its sprites. It would show the new payload on a reload.
+     */
     function evictFinaleRoomCache() {
         try {
             const cache = window.roomDataCache;
@@ -1779,11 +1783,15 @@ export function installDeductionRuntime({
     /** Open the rite screen (personal quests S6c). `trigger` decides whether it has an X (rite-screen.js). Resolves the handle or null. */
     let riteHandle = null;   // the open screen, so a second call returns it instead of stacking another
     let riteOpening = null;  // the open in flight, same reason
+    // Every trigger asked for while one open is in flight. A trigger with no X (the tide, all unmasked) outranks one with an X,
+    // so a wrong-KO open waiting its turn is upgraded when the tide crosses before it shows, and the player cannot close it
+    let riteWants = [];
     function openRite(opts = {}) {
         if (kase.finale === true) return Promise.resolve(null);
         if (riteHandle && riteHandle.isOpen()) return Promise.resolve(riteHandle);
-        if (riteOpening) return riteOpening;
-        riteOpening = openRiteOnce(opts).then((h) => { riteHandle = h; return h; }).finally(() => { riteOpening = null; });
+        if (riteOpening) { riteWants.push(opts.trigger || 'tide'); return riteOpening; }
+        riteWants = [opts.trigger || 'tide'];
+        riteOpening = openRiteOnce(opts).then((h) => { riteHandle = h; return h; }).finally(() => { riteOpening = null; riteWants = []; });
         return riteOpening;
     }
     /** The tide standing opened the screen (a no-X trigger) and it did not come up: let a reload offer the effect again. */
@@ -1822,7 +1830,7 @@ export function installDeductionRuntime({
         for (;;) {
             const why = await idleWait();
             if (why !== 'idle' || !installed) return false;
-            if (o.x === true && capped() && (effectsInFlight !== 0 || holdSize() !== 0)) return false;
+            if ((typeof o.x === 'function' ? o.x() === true : o.x === true) && capped() && (effectsInFlight !== 0 || holdSize() !== 0)) return false;
             if (quiet()) {
                 await sleep(settleMs);
                 if (!installed) return false;
@@ -1849,10 +1857,20 @@ export function installDeductionRuntime({
         try {
             const riteMod = await import('../ui/rite-screen.js');
             const { openRiteScreen, riteView } = riteMod;
-            const hasX = typeof riteMod.triggerHasX === 'function' ? riteMod.triggerHasX(trigger) === true : false;
-            if (!(await whenRiteMayOpen({ x: hasX }))) { unmarkTideEffect(trigger); return null; }
+            const xOf = (t) => (typeof riteMod.triggerHasX === 'function' ? riteMod.triggerHasX(t) === true : false);
+            // The strongest trigger asked for so far: the first one with no X, else the one that started the open
+            const strongest = () => riteWants.find((t) => !xOf(t)) || trigger;
+            const giveUp = () => { for (const t of new Set([trigger, ...riteWants])) unmarkTideEffect(t); };
+            const mayOpen = () => whenRiteMayOpen({ x: () => xOf(strongest()) });
+            if (!(await mayOpen())) { giveUp(); return null; }
             if (kase.finale === true) return null; // stamped while it waited
             const { answer } = await queued('rite', {});
+            // The fetch is a round trip: a minigame, brief or overlay opened during it blocks the open again
+            if (riteBlockedForGood()) {
+                if (!(await mayOpen())) { giveUp(); return null; }
+                if (kase.finale === true) return null;
+            }
+            trigger = strongest();
             const g = {};
             for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
             const atRite = Object.keys(deduction.quests).filter((s) => g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true).map(nameOf);
@@ -1871,7 +1889,7 @@ export function installDeductionRuntime({
             });
         } catch (e) {
             console.warn('[deduction] rite screen failed:', e);
-            unmarkTideEffect(trigger);
+            for (const t of new Set([trigger, ...riteWants])) unmarkTideEffect(t);
             return null;
         }
     }
