@@ -6,12 +6,13 @@ Owner: "Three ways to trick someone into paying" sounds like we are teaching the
 
 - c1 now reads "Three ways scammers trick someone into paying." (7 words, was 7; adds "scammers", drops "to"). Caption "Three ways scammers trick" [25] / "someone into paying." [20]. The old clip was 2.95 s with 1.45 s slack to the next cut at 9.5; the new clip is expected at about 3.4 to 3.6 s, keeping at least 0.4 s of slack. Re-voice on Sulafat with the same style; trim and gain to about -15.7 LUFS like the other cues.
 - Reserves: "Three ways scammers get someone to pay." (7 words); "How scammers trick people into paying." (6 words).
-- Nothing else changes in r6. The framing check of the other cues is in the r6 review.
+- R6 delta review (2656c6c120) M2: a1-a3 as bare imperatives read like a fraud how-to to a muted viewer. Each now starts with "You", keeping the play-the-attacker beat (BE0 kept the beats; this adds only the subject). c1 caption break moved to "Three ways scammers / trick someone into paying." (m1).
+- Voiced 13 Dec: c1, a1, a2, a3 on Sulafat (same style) into ~/video-takes-local/ca_course_payment/vo/Sulafat_r6/, trimmed with trim_vo.py --lufs -15.7 into Sulafat_r6_v2/trim/. Gemini transcript: all four exact, Southern British, clean. Lint --final: 0 errors, 0 warnings on both lists. Cue table below updated with measured lengths.
 
 
 Cyber Aware pilot of a course-trailer series. Covers ca01 invoice fraud, ca04 executive impersonation and ca07 cloned voice. 75.0 s. Narrator voice-over throughout, no bullet slides: chapter cards, then points spoken and captioned over footage. Final script: every narrator cue is voiced (Sulafat); not yet rendered.
 
-Edit lists: `tools/video/edits/ca_course_payment_r5.json` (16:9) and `ca_course_payment_r5_narrow.json` (9:16 and 1:1). Takes are read from a flat folder, `~/video-takes-local/ca_course_payment/takes/`, of symlinks named `<ep>_<take>` (for example `ca04_t02_attack_run.trimmed.mkv`), with each `.trimmed.markers.json` beside its video. The two check takes keep their own names.
+Edit lists: `tools/video/edits/ca_course_payment_r6.json` (16:9) and `ca_course_payment_r6_narrow.json` (9:16 and 1:1). Takes are read from a flat folder, `~/video-takes-local/ca_course_payment/takes/`, of symlinks named `<ep>_<take>` (for example `ca04_t02_attack_run.trimmed.mkv`), with each `.trimmed.markers.json` beside its video. The two check takes keep their own names.
 
 ## Aims
 
@@ -33,7 +34,7 @@ Times are in the finished trailer. Source in/out are seconds in the take. The na
 | Time | Shot | Source (16:9 take, in to out) | Narrow take, in to out | Narrator |
 |---|---|---|---|---|
 | 0.0-5.0 | hook | ca07 t05e_cloned_play 18.66-23.66 | t05f_cloned_play 18.47-23.47 | none (voicemail, voiced in game) |
-| 5.0-9.5 | open card | "Payment fraud" | same | "Three ways to trick someone into paying." |
+| 5.0-9.5 | open card | "Payment fraud" | same | "Three ways scammers trick someone into paying." |
 | 9.5-12.5 | red card | "First, you play the attacker" | same | "First, you play the attacker." |
 | 12.5-16.0 | att_invoice | ca01 t02_attack_run 21.2-24.7 | ca01 t02n_attack_run 20.9-24.4 | "Fake a supplier's bank change." |
 | 16.0-20.5 | att_pa | ca04 t02_attack_run 20.7-25.2 | ca04 t02n_attack_run 20.65-25.15 | "Email the boss's assistant, as the boss." |
@@ -64,11 +65,11 @@ Voice Sulafat, style "A calm, warm British presenter introducing a training cour
 
 | Cue | Start | End | Length | Slack after | Words/s | Text | Caption |
 |---|---|---|---|---|---|---|---|
-| c1 | 5.10 | ~8.6 (est., re-voice) | ~3.5 | ~0.9 | ~2.3 | Three ways scammers trick someone into paying. | Three ways scammers trick / someone into paying. |
+| c1 | 5.10 | 8.34 | 3.24 | 1.16 | 2.16 | Three ways scammers trick someone into paying. | Three ways scammers / trick someone into paying. |
 | v2 | 9.70 | 12.10 | 2.40 | 0.40 | 2.10 | First, you play the attacker. (existing clip) | First, you play / the attacker. |
-| a1 | 12.70 | 14.81 | 2.11 | 1.19 | 2.37 | Fake a supplier's bank change. | Fake a supplier's / bank change. |
-| a2 | 16.10 | 19.70 | 3.60 | 0.80 | 1.94 | Email the boss's assistant, as the boss. | Email the boss's assistant, / as the boss. |
-| a3 | 20.60 | 23.24 | 2.64 | 1.26 | 2.65 | Write the email behind a cloned call. | Write the email behind / a cloned call. |
+| a1 | 12.70 | 15.48 | 2.78 | 0.52 | 2.16 | You fake a supplier's bank change. | You fake a supplier's / bank change. |
+| a2 | 16.10 | 19.48 | 3.38 | 1.02 | 2.37 | You email the boss's assistant, as the boss. | You email the boss's / assistant, as the boss. |
+| a3 | 20.60 | 23.36 | 2.76 | 1.14 | 2.90 | You write the email behind a cloned call. | You write the email / behind a cloned call. |
 | l1 | 24.50 | 26.40 | 1.90 | 1.10 | 2.64 | The assistant agrees to pay. | The assistant agrees to pay. |
 | b1 | 27.80 | 29.55 | 1.75 | 0.45 | 1.71 | Now you defend. | none (card text) |
 | d1 | 30.20 | 31.98 | 1.78 | 2.02 | 2.82 | Spot the fake bank change. | Spot the fake / bank change. |
