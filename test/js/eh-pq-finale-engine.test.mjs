@@ -37,7 +37,7 @@ export const triggerHasX = (t) => ['seal', 'last_bell', 'wrong_ko'].includes(t);
 export function openRiteScreen(opts) {
   const c = globalThis.__rite;
   c.opens.push(opts);
-  const h = { open: true, isOpen: () => h.open, close: () => { h.open = false; if (opts.onClose) opts.onClose(); } };
+  const h = { open: true, x: ['seal', 'last_bell', 'wrong_ko'].includes(opts.view.trigger), drops: 0, isOpen: () => h.open, hasX: () => h.open && h.x, dropX: () => { if (!h.x) return false; h.x = false; h.drops++; return true; }, close: () => { h.open = false; if (opts.onClose) opts.onClose(); } };
   c.handles.push(h);
   return h;
 }`);
@@ -86,7 +86,7 @@ test('the open_rite action calls openRite with the resolved trigger and skips an
 });
 
 // ---- the runtime ---------------------------------------------------------------------------------------------------
-function setup({ globals = {}, goBelow = { ok: true, trigger: 'tide', effects: [], credits: [] }, reportAnswer = { ok: true }, finale = false, quests = true, fighting = null, riteDelay = 0 } = {}) {
+function setup({ globals = {}, goBelow = { ok: true, trigger: 'tide', effects: [], credits: [] }, reportAnswer = { ok: true }, finale = false, quests = true, fighting = null, riteDelay = 0, refetchMs, riteFailAfter = 0 } = {}) {
     globalThis.__rite = { opens: [], handles: [] };
     const order = [];
     const g = { ...globals };
@@ -109,13 +109,13 @@ function setup({ globals = {}, goBelow = { ok: true, trigger: 'tide', effects: [
         async post(endpoint) {
             const route = endpoint.split('/').pop();
             order.push(route);
-            if (route === 'rite') { if (riteDelay) await wait(riteDelay); return { ok: true, level: 100, max: 100, drift: 0, causes: [], finale: false }; }
+            if (route === 'rite') { if (riteDelay) await wait(riteDelay); if (riteFailAfter && order.filter((r) => r === 'rite').length > riteFailAfter) return { error: 'offline' }; return { ok: true, level: 100, max: 100, drift: 0, causes: [], finale: false }; }
             if (route === 'go_below') return typeof goBelow === 'function' ? goBelow() : goBelow;
             if (route === 'report_in') { if (reportAnswer instanceof Error) throw reportAnswer; return reportAnswer; }
             return {};
         }
     };
-    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api, idleMs: 20, pollMs: 5, riteTimings: { settleMs: 10, retryMs: 10, capMs: 300 } });
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api, idleMs: 20, pollMs: 5, riteTimings: { settleMs: 10, retryMs: 10, capMs: 300, ...(refetchMs ? { refetchMs } : {}) } });
     return { rt, order, g, dispatcher, ran, rite: globalThis.__rite };
 }
 const triggersOf = (t) => t.rite.opens.map((o) => o.view.trigger);
@@ -293,6 +293,33 @@ test('M1: an X open that nothing upgrades keeps its X, and its cap give-up does 
     assert.deepEqual(triggersOf(t), ['seal', 'last_bell']);
 });
 
+test('M1: a wrong-KO screen already up loses its X when the tide crosses, stays open, and closes on its normal path', async () => {
+    const t = setup();
+    await load(t);
+    const h = await t.rt.openRite({ trigger: 'wrong_ko' });
+    assert.equal(h.x, true);
+    t.g.doom_threshold_rite = true;
+    const again = await t.rt.openRite({ trigger: 'tide' });
+    assert.equal(again, h, 'the same screen');
+    assert.equal(h.x, false, 'its X is dropped');
+    assert.equal(h.drops, 1);
+    assert.equal(h.isOpen(), true, 'it stays open');
+    assert.deepEqual(triggersOf(t), ['wrong_ko'], 'no second screen');
+    await t.rt.openRite({ trigger: 'tide' });
+    assert.equal(h.drops, 1, 'a second tide changes nothing');
+    h.close();
+    assert.equal(h.isOpen(), false);
+});
+
+test('M1: an X trigger arriving at an open screen keeps the screen as it is', async () => {
+    const t = setup();
+    await load(t);
+    const h = await t.rt.openRite({ trigger: 'wrong_ko' });
+    await t.rt.openRite({ trigger: 'seal' });
+    assert.equal(h.drops, 0);
+    assert.equal(h.x, true);
+});
+
 test('m1: a game menu opened during the rite fetch holds the open until it closes', async () => {
     const t = setup({ riteDelay: 120 });
     await load(t);
@@ -304,6 +331,35 @@ test('m1: a game menu opened during the rite fetch holds the open until it close
     globalThis.window.gameMenuOpen = false;
     await p;
     assert.deepEqual(triggersOf(t), ['tide']);
+});
+
+test('m-D: a failed re-fetch keeps the earlier good tide answer', async () => {
+    const t2 = setup({ riteDelay: 120, refetchMs: 100, riteFailAfter: 1 });
+    await load(t2);
+    const p = t2.rt.openRite({ trigger: 'tide' });
+    await wait(60);
+    globalThis.window.gameMenuOpen = true;
+    await wait(250);
+    globalThis.window.gameMenuOpen = false;
+    await p;
+    assert.equal(t2.order.filter((r) => r === 'rite').length, 2);
+    const view = t2.rite.opens[t2.rite.opens.length - 1].view;
+    assert.notEqual(view.unavailable, true, 'the screen still shows the first answer');
+});
+
+test('m-D: a long wait after the rite fetch asks for the tide again; a short one does not', async () => {
+    for (const [refetchMs, expected] of [[100, 2], [100000, 1]]) {
+        const t2 = setup({ riteDelay: 120, refetchMs });
+        await load(t2);
+        const p = t2.rt.openRite({ trigger: 'tide' });
+        await wait(60);
+        globalThis.window.gameMenuOpen = true;
+        await wait(250);
+        globalThis.window.gameMenuOpen = false;
+        await p;
+        assert.equal(t2.order.filter((r) => r === 'rite').length, expected, `refetchMs ${refetchMs}`);
+        globalThis.window.gameMenuOpen = false;
+    }
 });
 
 test('the stamp (pq_finale) closes an open rite, but not the one a go_below call is closing itself', async () => {

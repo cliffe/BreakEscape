@@ -516,6 +516,15 @@ The validator warns when a condition names a global that isn't in `globalVariabl
 
 An NPC can also have its own `chatBackground` (same path style), which wins over the room's: use it when the character is always seen in one place that the room view doesn't fit, such as a patient in a hospital bed (m02 and sis01 use a bedside view). An explicit `background` on a conversation and `Background[...]` in the ink still win over it.
 
+**Atmosphere lighting (opt-in, `lighting` block).** Four optional keys give a room mood without touching its puzzles; a room without them looks exactly as before, and each can sit in a lighting `variants` entry (`null`, or `[]` for `glow`, turns it off; a global such as `atmosphere_off` can switch the lot). Rects and points are in tiles from the room's top-left, and the top two rows are the back wall. Details and limits (`systems/lighting.js` header):
+
+- `playerLantern`: `true` or `{ color, radius 16..200 px, intensity 0..1.5, flicker }`. A warm pool that follows the player.
+- `fog`: `{ color, alpha 0..0.5, speed 0..40 px/s, direction (degrees), rects, above }`. Slow wisps drawn over objects and the player. `alpha` is the ceiling where about three wisps overlap, so it never fully hides anything, but keep clues out of thick fog anyway (0.25 or less is plenty). At most 8 rects, 48 wisps a room.
+- `shimmer`: `{ rects, color, alpha 0..0.8 }`. Glints on water, rects required (name only the water); at most 8 rects, 80 glints a room.
+- `glow`: a list of `{ x, y }` (a point), `{ prefix }` (every object whose texture key starts with it) or `{ id }`, with `color`, `radius 4..160 px`, `intensity 0..1`, `effect` (`breathe`, `pulse`, `fire`), `offsetX/offsetY` and a `condition`. At most 32 entries and sprites a room. Glows draw above the light map so they show in the dark. They are cut off at the room's own edge (a big glow will not light a dark neighbour), fade with the back wall when the player walks behind it (a point in the room's top two rows, or the object it follows), fade under a character standing in front of an object they follow, and swell in over 0.4 s when a condition turns true. The validator warns when an `id` or `prefix` matches no object in the room.
+
+Nothing flashes more than once a second (the fastest effect is the 0.83 Hz swell; glints take 1.8 s or more), and under `prefers-reduced-motion` the lantern and glows hold steady, fog freezes and glints stand still. Try them in `test_lighting_atmosphere` and shoot every room with `tools/playtest/lighting-tour.sh`.
+
 ### Starting Inventory
 
 Use the `startItemsInInventory` array at scenario root level. Players have these items automatically at game start:

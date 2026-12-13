@@ -267,7 +267,7 @@ Director Magnus Netherton: Whatever you are carrying, Agent, I did not see it.
 Director Magnus Netherton: Then don't give me a suspect. Give me a reading.
 // The box's minute stands in for the timeline (step 1).
 { not (found_timeline or found_access_logs_hint or found_access_logs):
-    Director Magnus Netherton: You've brought me a door. Bring me a clock. When was the plan opened? Somebody in this building has written it down.
+    Director Magnus Netherton: You've brought me a door. Bring me a clock. When was the plan opened? Agent HaX is keeping a timeline in the break room.
     -> back
 }
 ~ audit_skip_step4 = false
