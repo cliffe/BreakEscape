@@ -858,6 +858,7 @@ closed (`additionalProperties: false`), as the rest of `social` is (`scripts/sce
 ```jsonc
 "deduction": {
   "title": "Night shift",                                    // board heading; required
+  "skin": "safetynet",                                        // optional: "paper" (default, aged paper) or "safetynet" (dark spy-theme kit, text board)
   "verdictNoun": { "guilty": "ENTROPY agent", "clear": "Not an agent" },   // required, both non-empty
   //   the mission's own nouns: "Cultist" / "Not a cultist", or a next step such as "Refer to HR" (§3.11)
   "suspects": ["ded_b_okoro", "ded_b_lindqvist", "ded_b_haddad", "ded_b_morgan"],

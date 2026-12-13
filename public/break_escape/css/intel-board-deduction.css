@@ -352,3 +352,87 @@
 .ded-root .ded-lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 2px 0; }
 .ded-root .ded-lead.is-held .ded-lead-text { color: #6b5a47; }
 .ded-root .ded-lead-tag { padding: 0 4px; border: 2px solid var(--ded-edge, #5a4632); font-family: var(--se-font-readable); text-transform: uppercase; letter-spacing: 1px; color: var(--ded-ink, #2a2118); }
+
+/* Skin "safetynet" (social.deduction.skin, text board): the spy UI theme's dark kit in place of the aged paper, for SAFETYNET
+   missions. Every colour comes from the --ui-* variables of ui-themes.css ([data-ui-theme="spy"], the m01 and m08 theme),
+   with the spy values as the fallbacks, so it follows the mission's theme. Nothing outside [data-skin="safetynet"] changes:
+   the paper look above is untouched. The root becomes a flat dark panel over the cork, so no text sits on the cork.
+   Same pixel rules: 2px solid borders, no radius, shadow or gradient. Contrast pairs (WCAG AA) are checked in
+   test/js/deduction-skin.test.mjs. */
+.ded-root[data-skin="safetynet"] {
+    --ded-sk-bg: var(--ui-surface-opaque, #1d1e20);
+    --ded-sk-raised: var(--ui-surface-raised, #2c2d2f);
+    --ded-sk-hover: var(--ui-surface-hover, #3a3a38);
+    --ded-sk-line: var(--ui-line, #5a5246);
+    --ded-sk-text: var(--ui-text, #ece4d0);
+    --ded-sk-dim: var(--ui-text-dim, #b8ad94);
+    --ded-sk-accent: var(--ui-accent, #d8bf86);
+    --ded-sk-danger: var(--ui-danger, #e0826f);
+    --ded-ink: var(--ded-sk-text);
+    --ded-edge: var(--ded-sk-line);
+    --ded-paper: var(--ded-sk-raised);
+    --ded-accent: var(--ded-sk-danger);
+    --ded-gold: var(--ded-sk-accent);
+    background: var(--ded-sk-bg);
+    color: var(--ded-sk-text);
+}
+
+.ded-root[data-skin="safetynet"] .ded-small,
+.ded-root[data-skin="safetynet"] .ded-count-names,
+.ded-root[data-skin="safetynet"] .ded-notes-label,
+.ded-root[data-skin="safetynet"] .ded-cell-hidden,
+.ded-root[data-skin="safetynet"] .ded-cell-destroyed,
+.ded-root[data-skin="safetynet"] .ded-lead.is-held .ded-lead-text { color: var(--ded-sk-dim); }
+
+.ded-root[data-skin="safetynet"] .ded-profiles,
+.ded-root[data-skin="safetynet"] .ded-card,
+.ded-root[data-skin="safetynet"] .ded-retry-panel,
+.ded-root[data-skin="safetynet"] .ded-debrief-end,
+.ded-root[data-skin="safetynet"] .ded-foot {
+    background: var(--ded-sk-raised);
+    border-color: var(--ded-sk-line);
+    color: var(--ded-sk-text);
+}
+
+.ded-root[data-skin="safetynet"] .ded-headshot,
+.ded-root[data-skin="safetynet"] .ded-reasons { border-color: var(--ded-sk-line); }
+
+.ded-root[data-skin="safetynet"] .ded-new { border-color: var(--ded-sk-danger); color: var(--ded-sk-danger); }
+
+.ded-root[data-skin="safetynet"] .ded-popover,
+.ded-root[data-skin="safetynet"] .ded-radio,
+.ded-root[data-skin="safetynet"] .ded-btn,
+.ded-root[data-skin="safetynet"] .ded-notes,
+.ded-root[data-skin="safetynet"] .ded-nudge-summary,
+.ded-root[data-skin="safetynet"] .ded-more-cue {
+    background: var(--ded-sk-raised);
+    color: var(--ded-sk-text);
+    border-color: var(--ded-sk-line);
+}
+
+.ded-root[data-skin="safetynet"] .ded-radio:hover,
+.ded-root[data-skin="safetynet"] .ded-btn:hover { background: var(--ded-sk-hover); }
+
+.ded-root[data-skin="safetynet"] .ded-radio.is-on {
+    background: var(--ded-sk-text);
+    color: var(--ded-sk-bg);
+    border-color: var(--ded-sk-text);
+}
+
+.ded-root[data-skin="safetynet"] .ded-notes[data-marked="true"] { background: var(--ded-sk-hover); }
+
+.ded-root[data-skin="safetynet"] .ded-marks-notes .ded-radio {
+    background: var(--ded-sk-bg);
+    color: var(--ded-sk-dim);
+    border-color: var(--ded-sk-line);
+}
+
+.ded-root[data-skin="safetynet"] .ded-marks-notes .ded-radio.is-on {
+    background: var(--ded-sk-hover);
+    color: var(--ded-sk-text);
+    border-color: var(--ded-sk-text);
+}
+
+.ded-root[data-skin="safetynet"] .ded-radio:focus-visible,
+.ded-root[data-skin="safetynet"] .ded-btn:focus-visible,
+.ded-root[data-skin="safetynet"] .ded-reason input:focus-visible { outline-color: var(--ded-sk-accent); }

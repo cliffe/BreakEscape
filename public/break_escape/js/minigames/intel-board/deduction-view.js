@@ -31,6 +31,14 @@ import { renderIconBoard, closeIconLayers, newIconState, iconTestState, stopWatc
 const ICON = '/break_escape/assets/icons/';
 export const DEDUCTION_VIEWS = ['board', 'retry', 'debrief'];
 export const DEDUCTION_ROOT_CLASS = 'ded-root';
+
+/** The case's board skin (social.deduction.skin): "safetynet" re-colours the text board in the spy theme's kit;
+    absent, "paper" or anything else is today's paper look (returns null, so the root gets no attribute). */
+export const DEDUCTION_SKINS = ['safetynet'];
+export function deductionSkin(social) {
+    const skin = social?.deduction?.skin;
+    return DEDUCTION_SKINS.includes(skin) ? skin : null;
+}
 /** The icon art size in px: the one source is icon-art.js (the board shows it at 1x, and at 2x when the board's measured width fits). */
 export const ICON_PX = ICON_ART_PX;
 
@@ -688,6 +696,8 @@ export class DeductionBoard {
         const head = h('header', { class: 'ib-head ded-head' }, this.title, this.progress, sc.buildCloseControl());
         this.moreCue = moreBelowCue();
         sc.root = h('div', { class: `ib-root ${DEDUCTION_ROOT_CLASS}`, tabindex: '-1', 'data-mode': 'deduction' }, head, this.live, this.body, this.moreCue);
+        const skin = deductionSkin(this.social);
+        if (skin) sc.root.setAttribute('data-skin', skin);
         sc.gameContainer.appendChild(sc.root);
         this._watchMore();
         this.showView(this.pickView(sc.params.view));
