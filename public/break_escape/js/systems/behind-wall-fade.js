@@ -129,7 +129,7 @@ function sameValues(r) {
 
 /**
  * env: { rooms(), player(), reducedMotion(), doorways(roomId) } (all optional but rooms and player).
- * Returns { update, debugState, setEnabled, clear, lightWeights }.
+ * Returns { update, debugState, setEnabled, clear, lightWeights, kOf }.
  */
 export function createBehindWallFade(env) {
     let enabled = env.enabled !== false;
@@ -462,7 +462,10 @@ export function createBehindWallFade(env) {
     /** Test hook: put a state's k at an arbitrary value (a NaN must snap to 1 and release). */
     function _forceK(id, k) { const s = states.get(id); if (s) s.k = k; }
 
-    return { update, debugState, setEnabled, clear, lightWeights, _forceK };
+    /** The fade factor now for room id's back wall (1 when it is not fading). */
+    function kOf(id) { const s = states.get(id); return s && Number.isFinite(s.k) ? s.k : 1; }
+
+    return { update, debugState, setEnabled, clear, lightWeights, kOf, _forceK };
 }
 
 function urlOrStorageOff() {

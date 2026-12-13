@@ -1598,6 +1598,85 @@
         }
       }
     },
+    "lightingRects": {
+      "type": "array",
+      "description": "Rects in tiles from the room's top-left: [x, y, w, h].",
+      "maxItems": 8,
+      "items": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 }
+    },
+    "lightingLantern": {
+      "description": "Opt-in carried lantern (systems/lighting.js): a warm pool that follows the player with a gentle flicker. true takes the defaults; null or false turns it off (a variant can).",
+      "oneOf": [
+        { "type": "boolean" },
+        { "type": "null" },
+        { "type": "object",
+          "properties": {
+            "color": { "type": "string" },
+            "radius": { "type": "number", "minimum": 16, "maximum": 200 },
+            "intensity": { "type": "number", "minimum": 0, "maximum": 1.5 },
+            "flicker": { "type": "boolean", "description": "false holds the lantern steady." }
+          },
+          "additionalProperties": false }
+      ]
+    },
+    "lightingFog": {
+      "description": "Opt-in drifting fog: slow translucent wisps over the room or the named rects. null turns it off.",
+      "oneOf": [
+        { "type": "null" },
+        { "type": "object",
+          "properties": {
+            "color": { "type": "string" },
+            "alpha": { "type": "number", "minimum": 0, "maximum": 0.5 },
+            "speed": { "type": "number", "minimum": 0, "maximum": 40, "description": "Pixels a second." },
+            "direction": { "type": "number", "description": "Degrees, 0 is east." },
+            "above": { "type": "boolean", "description": "true: ADD-blended over the light map, so it stays visible in the dark." },
+            "rects": { "$ref": "#/definitions/lightingRects" }
+          },
+          "additionalProperties": false }
+      ]
+    },
+    "lightingShimmer": {
+      "description": "Opt-in water shimmer: soft moving glints on the named rects, over the light map. null turns it off.",
+      "oneOf": [
+        { "type": "null" },
+        { "type": "object",
+          "properties": {
+            "rects": { "$ref": "#/definitions/lightingRects" },
+            "color": { "type": "string" },
+            "alpha": { "type": "number", "minimum": 0, "maximum": 0.8 }
+          },
+          "required": ["rects"],
+          "additionalProperties": false }
+      ]
+    },
+    "lightingGlow": {
+      "type": "array",
+      "description": "Opt-in emissive glows drawn above the light map: each a point (x, y in tiles), or every object whose texture key starts with prefix, or the object with id. At most 32 entries; a room shows at most 32 glow sprites.",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "minProperties": 1,
+        "anyOf": [
+          { "required": ["x", "y"] },
+          { "required": ["prefix"] },
+          { "required": ["id"] }
+        ],
+        "properties": {
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "prefix": { "type": "string", "minLength": 1 },
+          "id": { "type": "string", "minLength": 1 },
+          "color": { "type": "string" },
+          "radius": { "type": "number", "minimum": 4, "maximum": 160 },
+          "intensity": { "type": "number", "minimum": 0, "maximum": 1 },
+          "effect": { "type": "string", "enum": ["breathe", "pulse", "fire"] },
+          "offsetX": { "type": "number" },
+          "offsetY": { "type": "number" },
+          "condition": { "type": "string", "description": "globalVars syntax: the glow shows only while it holds." }
+        },
+        "additionalProperties": false
+      }
+    },
     "flickerOptions": {
       "type": "object",
       "description": "Tuned faulty panel; the engine clamps values for photosensitivity. Omitted fields take the stock panel's values, so { \"depth\": 0.7 } is the stock panel but deeper.",
@@ -5859,6 +5938,10 @@
             "panels": { "type": "boolean", "description": "false: no ceiling panel pools." },
             "ambient": { "type": "string" },
             "darkAmbient": { "type": "string" },
+            "playerLantern": { "$ref": "#/definitions/lightingLantern" },
+            "fog": { "$ref": "#/definitions/lightingFog" },
+            "shimmer": { "$ref": "#/definitions/lightingShimmer" },
+            "glow": { "$ref": "#/definitions/lightingGlow" },
             "lights": {
               "type": "array",
               "items": {
@@ -5897,6 +5980,10 @@
                   "panels": { "type": "boolean" },
                   "ambient": { "type": "string" },
                   "darkAmbient": { "type": "string" },
+                  "playerLantern": { "$ref": "#/definitions/lightingLantern" },
+                  "fog": { "$ref": "#/definitions/lightingFog" },
+                  "shimmer": { "$ref": "#/definitions/lightingShimmer" },
+                  "glow": { "$ref": "#/definitions/lightingGlow" },
                   "lights": {
                     "type": "array",
                     "items": {
