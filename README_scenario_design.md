@@ -4646,6 +4646,8 @@ The clues are ordinary intel facts, so they come from systems you already know: 
 
 **Framing comes from `verdictNoun` and `strings`.** The engine has no built-in tone. `verdictNoun` gives your two nouns: "Cultist" and "Not a cultist", "ENTROPY agent" and "Not an agent". `markedLabel`, `closeHint`, `closeRoute`, `tamperText`, `debrief.closingLine` and the optional `strings` overrides carry the rest. Do not write "the <noun>" unless `guiltyCount` is 1, because it implies one.
 
+**The board's colours come from `skin`.** Absent or `"paper"` is the aged-paper board built for Eldritch Hacker. `"skin": "safetynet"` re-colours the text board in the spy UI theme's dark kit (`[data-ui-theme="spy"]` variables, so it follows the mission's `ui_theme`) and sets `data-skin="safetynet"` on the board root. Use it in SAFETYNET missions. It changes colours only, and the icon board ignores it for now. Demo: `scenarios/test_deduction_text_safetynet`.
+
 **Verdict nouns that name a next step.** A noun may name the step rather than label a person: "Refer to HR" and "No further action". Then a match justifies a referral and an interview, never a finding of guilt. Write the debrief to match: it says what the evidence supported, not what the person is.
 
 **Guilty and clear suspects speak alike.** Each suspect has one guarded line and one warm one. No line hints at tonight's plan. The board decides guilt; the voice never does.
@@ -4758,6 +4760,7 @@ A route says how the fact is earned: `via` is `npc` (the NPC's ink has `#grant_f
 ```jsonc
 {
   "title": "Open evening",  // shown on the board
+  "skin": "safetynet",  // optional board colours: "safetynet" is the dark spy-theme kit for SAFETYNET missions (text board); absent or "paper" is the aged-paper look
   "verdictNoun": { "guilty": "Cultist", "clear": "Not a cultist" },  // your two nouns (required)
   "suspects": ["ded_a_okafor", "ded_a_venn"],  // 1 to 6 NPC ids, each with a social.people name
   "slots": [  // up to 4 questions; exactlyOne or oneOrMore answers per suspect
