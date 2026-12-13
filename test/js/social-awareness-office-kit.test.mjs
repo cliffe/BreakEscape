@@ -309,7 +309,7 @@ test('kit conformance: pools, quiet gate, mappings and kiosk text in every shell
 // A chain shell is one with the step-away panel. Every kit mapping (host and kit staff) is walked.
 // _comment: engine-ignored note, used by retired-in-place slots that keep later once-only indices.
 // A3 slip scenes: these shells gate the 45 s tail on a caught key and add a 75 s tail_slip timer for the slip run
-const SLIP_TAIL = new Set(['ca02', 'ca09', 'ca10']);   // A3 genrearm: ca10 joined (t_tail_slip, 75 s)
+const SLIP_TAIL = new Set(['ca02', 'ca09', 'ca10', 'ca13']);   // A3 genrearm: ca10 joined (t_tail_slip, 75 s)
 const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'whenInView', 'fireDuringMinigame', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'askCueAwayGlobal', 'askCueAwayPx', 'unlockTask', 'unlockAim', 'completeTask', 'skipTask'];
 // Bark gates. The ask bark (a targetKnot bark on there, and its game_loaded re-arm copy) does not read kit_quiet in a
 // shell with the done backstop: reopening and closing the debrief sets kit_quiet false, which would drop the ask.
@@ -998,8 +998,8 @@ const W34 = { ...W3, ...W4 };
 const W5 = {
   ca13_ai_assistant: { ep: 'ca13', company: 'brightwell_foods', setPiece: 'ca13_summary_says_send', colleague: 'kit_graham_whitfield', stub: 'graham_whitfield',
     partner: 'kit_agnieszka_duda', partnerStub: 'agnieszka_duda', partnerGuard: 'kit_ca13_moved && kit_key_caught', hostId: 'gwen_pritchard', hostSpeaks: false,
-    there: 'kit_ca13_there', choice: 'kit_ca13_send_choice', silent: 'silent', knot: 'ca13_send', right: 'ring', wrong: 'send', values: ['ring', 'send', 'silent'],
-    staffBarks: 3, hostBarks: 0, panelEntries: 5, extraReads: ['phish_assist_reader_landed', 'phish_assist_reader_plain_sent'], arrayWrap: true, walks: 1, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
+    there: 'kit_ca13_there', choice: 'kit_ca13_send_choice', silent: 'silent', knot: 'ca13_send', visit: 'ca13_visit', caughtGate: true, right: 'ring', wrong: 'send', values: ['ring', 'send', 'silent'],
+    staffBarks: 4, hostBarks: 0, panelEntries: 5, extraReads: ['phish_assist_reader_landed', 'phish_assist_reader_plain_sent'], arrayWrap: true, walks: 1, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
     pcName: "Graham's PC", pron: 'his', movedSprite: 'pc1', requestDelay: 5500,
     // CA lost-bark fix (Brightwell): as ca05, the follow-through pair drops !done and reads the live choice.
     followThroughNoDone: true },
@@ -2629,7 +2629,7 @@ test('A3b slip scenes: ca02 and ca09 have a slip bark and its reload copy last o
 // stops after done, keeps the live choice, the `talked` guard and, in a slip shell, the slip clause. The copy never
 // writes `called` itself (a bark's condition is read again while it waits). `called` is one boolean per piece.
 test('R1 M1 / m5: every lead-in bark writes the piece\'s called flag; its game_loaded copy reads it, not asked, and stops after done', () => {
-  const SLIP = ['ca02_cv_lures', 'ca05_signin_pages', 'ca06_texts_and_qr', 'ca09_passwords', 'ca10_downloads_and_fake_checks',
+  const SLIP = ['ca02_cv_lures', 'ca05_signin_pages', 'ca06_texts_and_qr', 'ca09_passwords', 'ca10_downloads_and_fake_checks', 'ca13_ai_assistant',
     'ca14_social_media', 'ca15_shadow_it', 'ca16_insider_risk', 'ca16_insider_risk_defend', 'ca18_credential_attacks_at_scale'];
   const seenSlip = new Set();
   let copies = 0;
@@ -2666,6 +2666,6 @@ test('R1 M1 / m5: every lead-in bark writes the piece\'s called flag; its game_l
       if (slip) seenSlip.add(name);
     }
   }
-  assert.deepEqual([...seenSlip].sort(), SLIP.slice().sort(), 'all 10 slip shells have a reload copy and were checked');
+  assert.deepEqual([...seenSlip].sort(), SLIP.slice().sort(), 'all 11 slip shells have a reload copy and were checked');
   assert.ok(copies >= 10, 'compared the copies');
 });
