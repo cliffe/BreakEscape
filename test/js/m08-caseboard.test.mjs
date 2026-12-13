@@ -1,0 +1,116 @@
+// m08 case board, slice 2 (data only): the three door cells, both grant routes, the solution,
+// the profile text in the brief, the Director-named trigger, and the knockout opt-out.
+// Renders the real scenario ERB. Run with: node test/js/m08-caseboard.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+
+function render() {
+    const script = `require 'json'; require ${JSON.stringify(join(root, 'lib/break_escape/scenario_binding'))}
+      puts BreakEscape::ScenarioBinding.render(File.read(${JSON.stringify(join(root, 'scenarios/m08_the_mole/scenario.json.erb'))}), {})`;
+    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+}
+
+const sc = skip ? null : render();
+const walk = (o, fn, path = '') => {
+    if (Array.isArray(o)) o.forEach((v, i) => walk(v, fn, `${path}[${i}]`));
+    else if (o && typeof o === 'object') { fn(o, path); for (const [k, v] of Object.entries(o)) walk(v, fn, `${path}.${k}`); }
+};
+const all = (pred) => { const out = []; walk(sc, (o, p) => { if (pred(o)) out.push({ o, p }); }); return out; };
+const CELLS = ['m08_door_vector', 'm08_door_phantom', 'm08_door_nightshade'];
+const ded = () => sc.social.deduction;
+
+test('three door cells, one per suspect, each tied to a door clue', { skip }, () => {
+    assert.deepEqual(Object.keys(sc.social.intelFacts).sort(), [...CELLS].sort());
+    const pairs = CELLS.map((c) => [sc.social.intelFacts[c].deduction.suspect, sc.social.intelFacts[c].deduction.clue]);
+    assert.deepEqual(pairs, [['agent_vector', 'lab_1024_1032'], ['agent_phantom', 'flight_1009_1154'], ['agent_nightshade', 'lab_1015_1143']]);
+    for (const [, clue] of pairs) assert.equal(ded().clues[clue].slot, 'door');
+    assert.deepEqual(sc.social.people.map((p) => p.id), ['agent_vector', 'agent_phantom', 'agent_nightshade']);
+});
+
+test('the board gives no conclusion: no minute and no verdict wording in cells or profile', { skip }, () => {
+    const known = new Set(['10:15', '10:24', '10:32', '10:35', '10:09', '11:43', '11:54']);
+    const text = JSON.stringify([sc.social.intelFacts, ded().profiles.map((p) => [p.label, p.text]), ded().clues]);
+    for (const m of text.match(/\d{1,2}:\d{2}/g) || []) assert.ok(known.has(m), `unexpected time ${m}`);
+    assert.ok(!/\d/.test(ded().profiles[0].text), 'profile text holds no minute');
+    assert.equal(ded().nudge, false);
+    assert.ok(!('hearsay' in ded()) && !('hearsay' in sc.social));
+});
+
+test('route 1: the printout reveals all three cells on pickup', { skip }, () => {
+    const p = all((o) => o.id === 'badge_audit_printout' && o.type === 'notes');
+    assert.equal(p.length, 1);
+    assert.deepEqual([...p[0].o.revealsFacts].sort(), [...CELLS].sort());
+    assert.equal(p[0].o.onRead.setVariable.found_badge_audit, true);
+});
+
+test('route 2: one trigger grants the three cells when found_badge_audit is set', { skip }, () => {
+    const t = sc.triggers.filter((x) => x.on === 'global_variable_changed:found_badge_audit');
+    assert.equal(t.length, 1);
+    assert.deepEqual(t[0].where, { value: true });
+    assert.equal(t[0].actions.length, 1);
+    assert.equal(t[0].actions[0].type, 'grant_facts');
+    assert.deepEqual([...t[0].actions[0].facts].sort(), [...CELLS].sort());
+    for (const c of CELLS) assert.ok(sc.social.intelFacts[c].deduction.routes.some((r) => r.via === 'trigger' && r.id === t[0].id));
+});
+
+test('no cell is granted anywhere else in the scenario data', { skip }, () => {
+    const granters = all((o) => (Array.isArray(o.facts) && o.facts.some((f) => f.startsWith('m08_door_'))) || (typeof o.fact === 'string' && o.fact.startsWith('m08_door_')) || (Array.isArray(o.revealsFacts) && o.revealsFacts.some((f) => f.startsWith('m08_door_'))));
+    assert.deepEqual(granters.map((g) => g.o.id || g.p.replace(/\.actions.*/, '')).sort(), ['.triggers[0]', 'badge_audit_printout']);
+    assert.equal(sc.triggers[0].id, 't_m08_door_audit');
+});
+
+test('solution: Nightshade is the leak, the others are clear; the rule is the lab-door row', { skip }, () => {
+    assert.deepEqual(ded().solution, { agent_vector: null, agent_phantom: null, agent_nightshade: 'in_the_window' });
+    assert.deepEqual(ded().profiles[0].rule, { has: 'lab_1015_1143' });
+    assert.equal(ded().guiltyCount, 1);
+    assert.deepEqual(ded().suspects, ['agent_vector', 'agent_phantom', 'agent_nightshade']);
+});
+
+test('profile text appears in scenario_brief (first letter may change case)', { skip }, () => {
+    const text = ded().profiles[0].text;
+    const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+    assert.ok(sc.scenario_brief.includes(lc(text)) || sc.scenario_brief.includes(text), 'brief carries the profile sentence');
+    assert.deepEqual(ded().brief, { source: 'scenario_brief' });
+    assert.ok(sc.scenario_brief.includes(ded().stakes.briefText));
+});
+
+test('the case file sits in Netherton itemsHeld beside his keycard and opens the board', { skip }, () => {
+    const holders = all((o) => Array.isArray(o.itemsHeld) && o.itemsHeld.some((i) => i.id === 'm08_leak_inquiry'));
+    assert.equal(holders.length, 1);
+    const held = holders[0].o.itemsHeld;
+    assert.ok(held.some((i) => i.id === 'netherton_keycard'));
+    const f = held.find((i) => i.id === 'm08_leak_inquiry');
+    assert.equal(f.type, 'case-file');
+    assert.equal(f.takeable, true);
+    assert.equal(f.minigameData.mode, 'deduction');
+});
+
+test('named_by_director trigger: verdict report on Nightshade, then verdict_close', { skip }, () => {
+    const t = sc.triggers.filter((x) => x.on === 'global_variable_changed:named_by_director');
+    assert.equal(t.length, 1);
+    assert.deepEqual(t[0].where, { value: true });
+    assert.equal(t[0].actions.length, 2);
+    assert.deepEqual(t[0].actions[0], { type: 'verdict', suspect: 'agent_nightshade', value: 'guilty', kind: 'report' });
+    assert.deepEqual(t[0].actions[1], { type: 'verdict_close' });
+});
+
+test('knockouts are fights: opt-out set, ko not allowed, story closes, report only', { skip }, () => {
+    const v = ded().verdicts;
+    assert.equal(v.knockouts, 'fight');
+    assert.equal(v.closeBeat, 'story');
+    assert.ok(!v.allowed.includes('ko'));
+    assert.deepEqual(v.allowed, ['report']);
+});
+
+test('cell globals declared, and only the two top-level triggers exist', { skip }, () => {
+    for (const c of CELLS) assert.equal(sc.globalVariables[`se_intel_${c}`], false);
+    assert.deepEqual(sc.triggers.map((t) => t.id).sort(), ['t_m08_door_audit', 't_m08_named_by_director']);
+});
