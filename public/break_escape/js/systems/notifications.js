@@ -1387,13 +1387,13 @@ export function gameDisplay(message, title = '', options = {}) {
         if (shown && shown._gameDisplayKey === key && shown._gameDisplayDone) return shown._gameDisplayDone;
     }
     let settle;
-    const done = new Promise(resolve => { settle = resolve; });
+    const shownPromise = new Promise(resolve => { settle = resolve; });
     new Promise(resolve => {
         const html = options?.html === true;
         const overlay = document.createElement('div');
         overlay.className = 'game-confirm-overlay';
         overlay._gameDisplayKey = key;
-        overlay._gameDisplayDone = done;
+        overlay._gameDisplayDone = shownPromise;
         overlay.innerHTML = `
             <div class="game-confirm-dialog game-display-dialog">
                 <button class="game-modal-close" aria-label="Close">&times;</button>
@@ -1427,7 +1427,7 @@ export function gameDisplay(message, title = '', options = {}) {
         try { modalDialogOpened(); } catch (e) { /* a hold fault must never break the dialog */ }
         try { closeBtn.focus(); } catch (e) { /* best effort */ }
     }).then(settle);
-    return done;
+    return shownPromise;
 }
 
 // Show an in-game confirmation modal. Returns a Promise that resolves true (confirm) or false (cancel).
