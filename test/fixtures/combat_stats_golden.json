@@ -5566,6 +5566,11 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_lighting_atmosphere": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_m03_phase2_probe": {
    "fightDifficulty": "standard",
    "hostile": {

@@ -7899,6 +7899,7 @@ def check_engine_limits(json_data)
   walk.call(json_data.reject { |k, _| k == 'objectives' }, '', nil)
 
   issues.concat(check_or_in_global_conditions(json_data))
+  issues.concat(check_lighting_atmosphere(json_data))
   issues.concat(check_action_conditions(json_data))
   issues.concat(check_recovery_console_conditions(json_data))
   issues.concat(check_wake_hold_globals(json_data))
@@ -8081,6 +8082,70 @@ def check_action_conditions(json_data)
     end
   end
   walk.call(json_data, '')
+  issues
+end
+
+# Atmosphere keys of a room's lighting block (and its variants), the schema cannot say all of: a
+# fog or shimmer rect needs a positive width and height, a glow needs a point (both x and y) or a
+# prefix or an id, and a glow that names an object the room does not hold shows nothing.
+# Rects and points sit in tiles from the room's top-left (the top two rows are the back wall).
+def check_lighting_atmosphere(json_data)
+  issues = []
+  rooms = json_data['rooms']
+  return issues unless rooms.is_a?(Hash)
+
+  rooms.each do |room_id, room|
+    next unless room.is_a?(Hash) && room['lighting'].is_a?(Hash)
+
+    ids = []
+    keys = []
+    collect = nil
+    collect = lambda do |node|
+      case node
+      when Array then node.each { |v| collect.call(v) }
+      when Hash
+        ids << node['id'] if node['id'].is_a?(String)
+        keys << node['type'] if node['type'].is_a?(String)
+        keys << node['image'] if node['image'].is_a?(String)
+        node.each_value { |v| collect.call(v) if v.is_a?(Array) || v.is_a?(Hash) }
+      end
+    end
+    collect.call(room['objects'])
+    blocks = [['lighting', room['lighting']]]
+    Array(room['lighting']['variants']).each_with_index { |v, i| blocks << ["lighting/variants[#{i}]", v] if v.is_a?(Hash) }
+    blocks.each do |where, blk|
+      path = "rooms/#{room_id}/#{where}"
+      %w[fog shimmer].each do |name|
+        rects = blk[name].is_a?(Hash) ? blk[name]['rects'] : nil
+        next unless rects.is_a?(Array)
+
+        issues << "⚠️ WARNING: '#{path}/#{name}/rects' lists #{rects.size} rects; the engine keeps the first 8." if rects.size > 8
+        rects.each_with_index do |r, i|
+          next unless r.is_a?(Array) && r.size == 4 && r.all?(Numeric)
+
+          if r[2] <= 0 || r[3] <= 0
+            issues << "❌ ERROR: '#{path}/#{name}/rects[#{i}]' #{r.inspect} has a width or height of zero or less, so the engine drops it."
+          end
+        end
+      end
+      glows = blk['glow']
+      next unless glows.is_a?(Array)
+
+      issues << "⚠️ WARNING: '#{path}/glow' has #{glows.size} entries; a room shows at most 32 glow sprites." if glows.size > 32
+      glows.each_with_index do |g, i|
+        next unless g.is_a?(Hash)
+
+        has_xy = g['x'].is_a?(Numeric) && g['y'].is_a?(Numeric)
+        if !has_xy && !g['prefix'] && !g['id']
+          issues << "❌ ERROR: '#{path}/glow[#{i}]' has no x and y, prefix or id, so it names nothing to glow."
+        elsif g['id'] && !has_xy && !ids.include?(g['id'])
+          issues << "⚠️ WARNING: '#{path}/glow[#{i}]' id '#{g['id']}' matches no object in room '#{room_id}'."
+        elsif g['prefix'] && !has_xy && keys.none? { |k| k.start_with?(g['prefix']) }
+          issues << "⚠️ WARNING: '#{path}/glow[#{i}]' prefix '#{g['prefix']}' matches no object type in room '#{room_id}' (it matches the object's texture key)."
+        end
+      end
+    end
+  end
   issues
 end
 

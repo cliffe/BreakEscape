@@ -3,7 +3,7 @@
 #
 #   tools/playtest/lighting-tour.sh <scenario> <out_dir> [room_id ...] [--player <room>:<tx>,<ty>:<facing> ...]
 #
-# Makes a fresh game on the keyless :3001 server, unlocks every room in that game
+# Makes a fresh game on the keyless server ($PLAYTEST_PORT, default :3001), unlocks every room in that game
 # (unlock-all-rooms.rb), starts a headless session, then for each room (default:
 # all) loads it, centres the camera on it and saves <out_dir>/<room>-a.png. A room
 # whose lights are off also gets <room>-b.png with them switched on. The camera is
@@ -57,12 +57,13 @@ done
 set -- ${REST[@]+"${REST[@]}"}
 mkdir -p "$OUT"
 
-tools/playtest/start-keyless-server.sh >/dev/null 2>&1
-out=$(PLAYTEST_PORT=3001 BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/new-game.rb "$SCEN" 2>&1)
+PORT=${PLAYTEST_PORT:-3001}
+tools/playtest/start-keyless-server.sh "$PORT" >/dev/null 2>&1
+out=$(PLAYTEST_PORT=$PORT BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/new-game.rb "$SCEN" 2>&1)
 GID=$(echo "$out" | grep -oP 'GAME_ID=\K\d+') || { echo "$out"; exit 1; }
 FX=$(echo "$out" | grep -oP 'FLAGS_XML=\K.*')
 BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/unlock-all-rooms.rb "$GID" >/dev/null 2>&1
-ARGS=(--url "http://127.0.0.1:3001/break_escape/games/$GID" --headless --log "$OUT/session-$GID.jsonl")
+ARGS=(--url "http://127.0.0.1:$PORT/break_escape/games/$GID" --headless --log "$OUT/session-$GID.jsonl")
 [ -n "$FX" ] && ARGS+=(--flags "$FX")
 tools/playtest/session-start.sh "${ARGS[@]}" >/dev/null || { tools/playtest/session-stop.sh "$GID" >/dev/null 2>&1; exit 1; }
 trap 'tools/playtest/session-stop.sh "$GID" >/dev/null 2>&1' EXIT

@@ -65,6 +65,8 @@ Rooms with people in them start lit automatically, even in `motion` mode. Phone 
 
 If the lookup lists a "light-looking" object that really gives off light, add it to `EMITTERS` in `systems/lighting.js`. Match on texture key: screens are cool blue, lamps warm, racks green with `leds`, alarms red `pulse`. This changes every lit mission, so log it and check one other lit mission still looks right. Leave false positives (magazine racks, cylinder racks) alone.
 
+**Atmosphere keys (opt-in, for spooky or outdoor moods).** `playerLantern`, `fog`, `shimmer` and `glow` in a room's `lighting` block (or a variant). Off unless named, so an old room never changes. Limits: fog `alpha` 0 to 0.5 (a ceiling for about three overlapping wisps; keep clues out of anything thicker than 0.25), at most 8 rects per key and 48 wisps or 80 glints a room; shimmer needs `rects` and should name only water; `glow` is at most 32 entries, radius 4 to 160 px, `{ x, y }` in tiles (the top two rows are the back wall) or `{ prefix }` or `{ id }` to follow objects; lantern radius 16 to 200 px. Glows are cut at the room's edge, fade with the back wall and under a character in front of the object they follow, so put them where that is wanted (a glow on a south room's back wall dims when the player walks behind it). Flash safety is built in: nothing changes faster than 0.83 Hz, and reduced motion holds the lantern and glows steady, freezes fog and stills glints. Reference: the `lighting.js` header and `test_lighting_atmosphere` (shoot it dark and lit, and with `atmosphere_off`).
+
 ## Step 5 — validate and render
 
 ```bash
