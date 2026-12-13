@@ -9,7 +9,7 @@ You're on a training day at Quayholt Insurance. This is a short brief before you
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 3 (1 optional) |
+| Total tasks | 4 (1 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
