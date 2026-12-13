@@ -1166,3 +1166,29 @@ test('clicking a staff row with a face still awards its fact', () => {
     assert.equal(window.gameState.globalVariables.se_intel_pierce_role, true);
     assert.deepEqual(s.getTestState().osint.collected, ['pierce_role']);
 });
+
+test('pinHints: a Pin click on a no-fact block with a note reads as "not pinned" (question mark, amber), not as done', () => {
+    setGlobals();
+    social.osint.pinHints = true;
+    const s = open();
+    click(siteButton(s, 'tools'));
+    click(s.container.querySelector('.ob-tool[data-tool="name_baker"]'));
+    const o = pick(s, 'r_jed');
+    assert.equal(o.last.outcome, 'info');
+    const fb = s.container.querySelector('[data-for="r_jed"]');
+    assert.ok(fb.classList.contains('is-unpinned'));
+    assert.ok(!block(s, 'r_jed').classList.contains('is-noted'));
+    assert.match(fb.querySelector('img, svg, .ob-icon')?.outerHTML || '', /mark-question/);
+    assert.match(fb.textContent, /Same employer and role/, 'the block\'s own note is still the line shown');
+});
+
+test('pinHints off: a no-fact note keeps the plain tick line (no unpinned styling)', () => {
+    setGlobals();
+    const s = open();
+    click(siteButton(s, 'tools'));
+    click(s.container.querySelector('.ob-tool[data-tool="name_baker"]'));
+    pick(s, 'r_jed');
+    const fb = s.container.querySelector('[data-for="r_jed"]');
+    assert.ok(!fb.classList.contains('is-unpinned'));
+    assert.match(fb.querySelector('img, svg, .ob-icon')?.outerHTML || '', /mark-tick/);
+});

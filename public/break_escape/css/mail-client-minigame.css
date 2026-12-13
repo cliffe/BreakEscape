@@ -357,6 +357,8 @@
 .mail-blank-field { display: flex; flex-direction: column; gap: 2px; line-height: 24px; }
 .mail-blank { font-family: var(--se-font-readable); font-size: 16px; min-height: 44px; line-height: 24px; }
 .mail-blank[data-empty="true"] { opacity: 0.7; }
+.mail-blank[data-empty="true"] { cursor: help; }
+.mail-blank-nudge { margin: 0; max-width: 280px; font-family: var(--se-font-readable); font-size: 16px; color: var(--ui-text, #eef1f8); }
 /* An address inside a composed blank reads in the address font (E10 F-E10-9), as every other
    address in the game does; the label prefix stays in the readable pixel font. */
 .mail-blank-address { font-family: var(--se-font-address); }
