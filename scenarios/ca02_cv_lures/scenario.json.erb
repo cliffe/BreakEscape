@@ -152,7 +152,16 @@
       "id": "kit_ca02_t_tail",
       "startOnGlobal": "kit_ca02_asked",
       "delayMs": 45000,
-      "condition": "globalVars.kit_ca02_cv_choice === ''",
+      "condition": "globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught === true",
+      "setGlobal": {
+        "kit_ca02_cv_choice": "silent"
+      }
+    },
+    {
+      "id": "kit_ca02_t_tail_slip",
+      "startOnGlobal": "kit_ca02_asked",
+      "delayMs": 75000,
+      "condition": "globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught !== true",
       "setGlobal": {
         "kit_ca02_cv_choice": "silent"
       }
@@ -569,6 +578,9 @@
       "strings": {
         "stepAway": "Go and see a colleague at their desk for a minute. They may ask you something about a document they have open. Your place on the kiosk is saved.",
         "stepAwayGo": "Check the CV on screen",
+        "stepAwaySlipHeading": "Something's happened on the floor",
+        "stepAwaySlip": "That protected CV got through, and it's cost a colleague. Chidi's at his desk and wants a word.",
+        "stepAwaySlipGo": "Go and see Chidi",
         "brief": "You're on a training day at Tarrowby Logistics. First you play the attacker: look at what Tarrowby has posted about its open jobs, then write one job application to its recruiter, Fatima Begum, with an attachment picked from a list of labels. Nothing real is attached or sent. Then you swap seats and sort a recruitment inbox like the one your email landed in. Only the inbox is scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the application you just sent, the way it looked to Fatima, Tarrowby's recruitment lead. The parts picked out below are what make it believable.",
@@ -628,7 +640,20 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca02_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
@@ -1289,7 +1314,7 @@
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
-              "targetKnot": "ca02_cv",
+              "targetKnot": "ca02_visit",
               "whenPerceivable": true
             },
             {
@@ -1354,7 +1379,7 @@
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
-              "targetKnot": "ca02_cv",
+              "targetKnot": "ca02_visit",
               "whenPerceivable": true
             },
             {
@@ -1540,6 +1565,10 @@
             {
               "condition": "globalVars.kit_ca02_cv_choice === 'report'",
               "value": "Chidi's PC. The CV is closed, still blocked, and reported."
+            },
+            {
+              "condition": "globalVars.kit_ca02_out === true && globalVars.kit_key_caught !== true",
+              "value": "Chidi's PC. A CV for the driver job, open in Word under a red bar. A note beside it says IT rang about Fatima's machine and it's coming off the network."
             },
             {
               "condition": "globalVars.kit_ca02_out === true",

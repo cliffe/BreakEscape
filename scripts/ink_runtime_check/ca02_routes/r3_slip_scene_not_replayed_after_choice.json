@@ -1,0 +1,9 @@
+{
+  "mission": "ca02_cv_lures",
+  "globals": { "kit_defend_done": true, "kit_key_caught": false, "kit_ca02_out": true, "kit_ca02_there": true, "kit_ca02_asked": true, "kit_ca02_cv_choice": "silent" },
+  "steps": [
+    { "note": "slip, choice already made: the scene does not replay (stub)" },
+    { "talk": "chidi", "knot": "start" },
+    { "notSaid": ["That was IT on the phone", "Microsoft's blocked it"] }
+  ]
+}

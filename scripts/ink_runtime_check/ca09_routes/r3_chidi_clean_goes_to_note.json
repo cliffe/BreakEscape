@@ -1,0 +1,9 @@
+{
+  "mission": "ca09_passwords",
+  "globals": { "kit_defend_done": true, "kit_key_caught": true, "kit_ca09_out": true, "kit_ca09_asked": true, "kit_ca09_note_up": true, "kit_ep": "ca09" },
+  "steps": [
+    { "note": "clean run (key message caught): no consequence lines, straight to the sticky-note question" },
+    { "talk": "chidi", "knot": "start" },
+    { "said": ["Owt I should flag", "[choice] Give me a sec"], "notSaid": ["IT rang round just now", "locked out of the rota", "A quick report of it would have stopped the lot"] }
+  ]
+}

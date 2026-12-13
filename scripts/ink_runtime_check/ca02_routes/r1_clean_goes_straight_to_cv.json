@@ -1,0 +1,12 @@
+{
+  "mission": "ca02_cv_lures",
+  "globals": { "kit_defend_done": true, "kit_key_caught": true, "kit_ca02_out": true, "kit_ca02_there": true, "kit_ca02_asked": true },
+  "steps": [
+    { "note": "clean run (key message caught): no consequence lines, straight to the CV question" },
+    { "talk": "chidi", "knot": "start" },
+    { "said": ["Microsoft's blocked it", "[choice] Report it and tell Fatima."], "notSaid": ["That was IT on the phone", "let someone onto Fatima's machine", "One report from the inbox would have stopped it"] },
+    { "talk": "chidi", "picks": ["Report it"] },
+    { "said": ["Reported it, and I'll give Fatima a shout"] },
+    { "expect": { "kit_ca02_cv_choice": "report" } }
+  ]
+}

@@ -21,7 +21,7 @@ const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'
 const route = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const MISSION = 'scenarios/' + route.mission;
 const DIR = path.join(REPO, MISSION, 'ink');
-const FILES = { nilesh: 'nilesh_solanki' };
+const FILES = { nilesh: 'nilesh_solanki', chidi: '../../_office_kit/ink/chidi_okeke_ambient' };
 
 // Plan step 5: one binding for every renderer. Renders through the server's BreakEscape::ScenarioBinding.
 const RUBY = `print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))`;
