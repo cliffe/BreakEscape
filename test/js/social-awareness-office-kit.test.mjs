@@ -417,7 +417,8 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // the game_loaded re-arm copy of the ask bark is counted apart: exactly one, onceOnly, the same knot as the ask bark
     const rearmBarks = staffMaps.filter((x) => x.m.bark && x.m.eventPattern === 'game_loaded');
     // (a shell with an ask has exactly one; ca03 has no ask and no re-arm)
-    const hasAsk = hasBackstop(sc);
+    // (ca11's timers are the A3d slip backstops on the tray arrival, not an ask: Yusuf has no targetKnot ask bark)
+    const hasAsk = hasBackstop(sc) && name !== 'ca11_misdirected_data';
     assert.ok(rearmBarks.length === (hasAsk ? 1 : 0) && rearmBarks.every((x) => x.m.onceOnly === true && x.m.targetKnot), where('one onceOnly game_loaded re-arm bark when there is an ask'));
     // ca11's Yusuf also has four episode barks (defend lead-in, practice done, reported, not reported): they follow the
     // episode state and the kit verdict globals, not the printout chain, so they are not chain barks
@@ -1143,9 +1144,13 @@ test('wave 3: chain barks, the walk, the partner and the timer have the shape th
       assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [out, 125000, `!globalVars.${done} && globalVars.kit_ca03_asked !== true && globalVars.kit_ca03_there !== true`, { [done]: true }], `${name}: t_done_out backstop`);
       assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal], ['kit_ca03_asked', 45000, "globalVars.kit_ca03_choice === ''", { kit_ca03_choice: 'silent' }], `${name}: t_tail`);
     } else if (w.ep === 'ca11') {
-      // ca11 (room-beat fix, 2026-12-05): the tray beat is chat-driven. Yusuf's tray_done sets the done global, so no
-      // fallback timer exists; the debrief-done backstop skips the optional task instead.
-      assert.equal(t, undefined, `${name}: no fallback timer, the beat is chat-driven`);
+      // ca11 (room-beat fix, 2026-12-05): the tray beat is chat-driven; Yusuf's tray_done sets the done global.
+      // A3d (13 Dec) adds the slip-scene backstops: done 85 s after Yusuf is at the tray, 145 s after out if he never is,
+      // 300 s late, so a slipped player who never walks over is not stranded.
+      assert.deepEqual([t.startOnGlobal, t.delayMs, t.condition, t.setGlobal], ['kit_ca11_at_tray', 85000, `!globalVars.${done}`, { [done]: true }], `${name}: t_done starts on the tray arrival`);
+      const T11 = (id) => (sc.timers || []).find((x) => x.id === `kit_ca11_t_${id}`);
+      assert.deepEqual([T11('done_out').startOnGlobal, T11('done_out').delayMs, T11('done_out').condition], [out, 145000, `!globalVars.${done} && globalVars.kit_ca11_at_tray !== true`], `${name}: t_done_out backstop`);
+      assert.deepEqual([T11('done_late').startOnGlobal, T11('done_late').delayMs, T11('done_late').condition], [out, 300000, `!globalVars.${done}`], `${name}: t_done_late`);
     } else {
       assert.ok(t && t.startOnGlobal === out && t.setGlobal[done] === true && t.condition === `!globalVars.${done}` && t.delayMs >= 10000, `${name}: fallback timer`);
     }
@@ -1214,7 +1219,8 @@ test('wave 3: ca11 walks twice off one arrival, ca11 line 2 routes through kit_c
   assert.ok(!maps.some((m) => m.setGlobal && m.setGlobal.kit_ca11_done === true), 'no Yusuf mapping sets kit_ca11_done');
   assert.ok(l2.delayMs === 10500, `the last line waits 10500 ms after the tray arrival (got ${l2.delayMs})`);
   const timer = (sc.rooms.training_room.timers || sc.timers || []).find((t) => t.id === 'kit_ca11_t_done');
-  assert.ok(!timer || timer.delayMs === 145000, 'the fallback timer waits 145 s');
+  assert.ok(timer && timer.startOnGlobal === 'kit_ca11_at_tray' && timer.delayMs === 85000, 'the done timer waits 85 s from the tray arrival (A3d); the 145 s one is kit_ca11_t_done_out');
+  assert.equal((sc.timers || []).find((t) => t.id === 'kit_ca11_t_done_out').delayMs, 145000, 'the out-based backstop waits 145 s');
   assert.ok(maps.some((m) => m.needs === 'resume' && m.eventPattern === 'global_variable_changed:kit_ca11_done'), 'Yusuf resumes on done');
   assert.ok(sc.rooms.training_room.npcs.filter((n) => n.id.startsWith('kit_') && n.person).length === 1, 'Yusuf is the only kit colleague');
   // the host does carry the tray task's own bookkeeping now (complete on kit_ca11_done); it never replies to the tray
