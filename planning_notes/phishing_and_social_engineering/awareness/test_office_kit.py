@@ -1472,13 +1472,26 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertIn("globalVars.kit_x_choice === ''", bark['condition'])
         self.assertIn('!globalVars.kit_x_done', ask['condition'])
         rb, ra, cue = maps[2:5]
-        self.assertNotIn('kit_x_done', rb['condition'])
+        # R1 M1: the reload twin of the lead-in bark does read done (no call after the beat is over), and `called`
+        self.assertIn('!globalVars.kit_x_done', rb['condition'])
+        self.assertIn('globalVars.kit_x_called !== true', rb['condition'])
         self.assertIn('!globalVars.kit_x_done', ra['condition'])
         self.assertIn('!globalVars.kit_x_done', cue['condition'])
         self.assertNotIn('||', bark['condition'] + rb['condition'])
         # off by default: every other kit keeps the guard
         base = ok.step_away_defaults(self.full_piece())['staff']['p']['eventMappings']
         self.assertIn('!globalVars.kit_x_done', base[0]['condition'])
+
+    def test_lead_in_bark_writes_called_and_its_reload_copy_reads_it_not_asked(self):
+        out = ok.step_away_defaults(self.full_piece())
+        maps = out['staff']['p']['eventMappings']
+        live, copy_bark = maps[0], maps[2]
+        self.assertEqual(live['setGlobal'], {'kit_x_called': True})
+        self.assertNotIn('kit_x_called', live['condition'])
+        self.assertIn('globalVars.kit_x_called !== true', copy_bark['condition'])
+        self.assertNotIn('kit_x_asked', copy_bark['condition'])
+        self.assertNotIn('setGlobal', copy_bark, 'a bark must not read and set the same global (it is re-read while it waits)')
+        self.assertIs(out['globals']['kit_x_called'], False)
 
     def test_rearm_mappings_are_appended_last_and_cover_the_reload_cases(self):
         out = ok.step_away_defaults(self.full_piece())
