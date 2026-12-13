@@ -31,7 +31,7 @@
 { "read": "nightshade_profile" },
 { "tasks": { "get_suite_code": "completed" } },
 { "enter": "interrogation_room" },
-{ "talk": "confront", "picks": ["Face him", "Say nothing", "Say nothing", "Tell me why", "What happens to you now", "No deals"] },
+{ "talk": "confront", "picks": ["Face him", "Say nothing", "Hold his gaze", "Tell me why", "What happens to you now", "No deals"] },
 { "notSaid": ["The door log. I walked past"] },
 { "talk": "debrief", "picks": ["Okafor warned you", "Nothing more"] },
 { "said": ["In the end I read the door myself", "read it once, and read it right"] },

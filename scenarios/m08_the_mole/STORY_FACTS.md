@@ -2,6 +2,8 @@
 
 Status (12 Dec, second pass): all sections are checked against the source in the worktree. No dagger remains. Section 4 has per-line gate tables for Netherton, both HaX records and Nightshade. Remaining unchecked items are live checks only (see Open checks).
 
+Update 13 Dec: the door audit now runs through the Leak Inquiry case board (section 5, "The Leak Inquiry case board"). Netherton's four audit questions are gone. Anything below that still says audit_c1 to audit_c4 or "three misreads" is superseded by that section and by the Netherton table in section 4.
+
 ## 1. How to use and maintain this file
 
 - Before changing or adding a line, look up the character in section 4 and any number in section 5. A line must not have a character know something before its gating event.
@@ -57,13 +59,13 @@ No clock times for the present night. Anchors: "Nine days ago I sent you to Port
 5. Server room: Server Access Log excerpt (terminal 03, D-2 10:38, 47 min); VM flags 1 to 4 at the Evidence Relay Terminal. Each flag sends a HaX message.
 6. Break room: post-it gives the archives passphrase (code: see scenario); Leak Timeline gives the clock (found_timeline).
 7. Archives: Badge Audit Printout sets found_badge_audit, which also makes Julian Sallow and Agnieszka Duda visible (`sc` setVisible on global_variable_changed:found_badge_audit).
-8. Netherton "I can name the leak, sir." (`neth:audit_case`): needs the audit, a clock (timeline or access logs), and Vector or Nightshade having confirmed his row (vector_audit_confirmed / nightshade_audit_confirmed), unless both are KO or hostile. Otherwise a four-line stopping sequence sends the player back. Then four questions (audit_c1 to c4): when, who, why not Vector, why trust Phantom's printout. Right: `neth:audit_right` sets mole_identified, named_on_evidence.
+8. Netherton "[I can name the leak, sir.]" (`neth:audit_case`): needs the audit, a clock (timeline or access logs), and Vector or Nightshade having confirmed his row (vector_audit_confirmed / nightshade_audit_confirmed), unless both are KO or hostile. Until then the same knot is offered as "[About the door audit, sir.]" and a five-line stopping sequence sends the player back to the two men. With the gates passed he asks for the name (`neth:audit_report`: three names and "Not yet, sir"). Each name is filed on the Leak Inquiry board as a verdict report. Right: `neth:audit_right` sets named_on_evidence and mole_identified, completes name_the_mole, and asks "When was the plan opened?" (the `= when` stitch, section 4).
 9. Safe: the Director's service number from the ops-floor Personnel Print Job opens it (code: see scenario). Holds the intercept, the suite code card, Okafor's evaluation and two sealed files. Netherton also says the suite code aloud on a correct naming if the player has not yet found it (`neth:audit_right`).
 10. Suite keypad (suite code). Confrontation opens on room entry when all_flags_submitted, mole_identified and not fate_decided. disableClose.
 11. Disposition (`conf:the_choice`): arrest, triple agent, or "Not yet" (held_at_choice).
 12. Debrief on conversation_closed of the confrontation once fate_decided and all four flags are in (`sc` "all_in"). Credits on conversation_closed:closing_debrief.
 
-Other naming routes: wrong readings go to `neth:audit_wrong` (audit_misread; audit_closed after three). With Netherton KO or hostile, HaX takes the reading by phone (`hax:hax_read_1` to `hax_read_right`, named_by_hax).
+Other naming routes: wrong names go to `neth:audit_wrong` (audit_misread; the first is a warning, the second sets audit_closed; both read the server's deduction_wrong_calls). With Netherton KO or hostile, HaX takes the reading by phone (`hax:hax_read_1` to `hax_read_right`, named_by_hax).
 
 ## 3. Cast
 
@@ -105,18 +107,20 @@ At the start he knows the three names with planning access, that ENTROPY had the
 | "I'll need access." | not netherton_card_taken, not badge_cloned, not access_offered; before the three interviews (each seen, KO or hostile) he sends the player to the suspects, naming each unseen one | `neth:access_request` |
 | Card clone offered ("Step up beside him...") | access_offered, or interviews_done() and not badge_cloned; and not netherton_card_taken | `neth:clone_card` |
 | "Whatever you are carrying, Agent, I did not see it." | only after the cloner read succeeds (netherton_card_taken); a failed read gives "The cloner did not get a clean read" and returns to the hub, where the clone choice is offered again | `neth:clone_debrief` |
-| "I have a name forming." (suspect_theory) | interviews_done() and suspect_theory empty and not mole_identified | `neth:name_forming` |
+| "I have a name forming." (suspect_theory; the Director's instinct option, pending M8-Q5) | interviews_done() and suspect_theory empty and not mole_identified | `neth:name_forming` |
 | "I can name the leak, sir." | (found_badge_audit or found_access_logs) and not mole_identified and not audit_closed | `neth:audit_case` |
 | "A login is a key, Agent, not a hand on it." | choice taken before found_badge_audit | `neth:audit_case` |
 | "You've brought me a door. Bring me a clock." | audit found, none of found_timeline, found_access_logs_hint, found_access_logs | `neth:audit_case` |
-| Four stopping lines ("take it to the men who went through that lab door"; "Put the log in front of Vector or Nightshade"; "Still nothing from the lab door. Vector or Nightshade"; "Take the printout to the men on it: Vector on the operations floor, Nightshade in the Crypto Lab") | clock found, neither vector_audit_confirmed nor nightshade_audit_confirmed, and not (both men KO or hostile) | `neth:audit_case` |
-| Four questions: when (10:38), who (Nightshade), why not Vector (out of the lab at 10:32), why trust the printout (the people on it confirm their rows) | all gates above passed; each wrong pick goes to audit_wrong with its own reply | `neth:audit_c1` to `audit_c4` |
-| If both Vector and Nightshade are KO or hostile, the fourth question is skipped | audit_skip_step4 | `neth:audit_c3` |
-| Named: "twenty-three minutes before that plan opened, and out again eighteen minutes after it closed" | all four right; sets named_on_evidence, mole_identified, named_before_box if not found_access_logs | `neth:audit_right` |
-| He says the suite code aloud ("The code is ...") and offers the code card | only if the player has not yet found it (not suite_code_found); with the chain in (all_flags_submitted) he says "He goes down to the suite now" | `neth:audit_right` |
-| "Dr Okafor's evaluation... Read hers before you face him." | not found_nightshade_profile | `neth:audit_right`, `neth:audit_wrong` |
-| Second misread warning | audit_misreads == 2; text differs if found_access_logs | `neth:audit_wrong` |
-| Third misread | audit_misreads >= 3. With found_access_logs: he reads it himself (named_by_director, mole_identified). Without: "I take this off you", nightshade_tipped_off, tipoff_source "director" | `neth:audit_wrong` |
+| Five stopping lines ("take it to the men who went through that lab door"; "Put the log in front of Vector or Nightshade"; "Still nothing from the lab door"; "Take the printout to the men on it: Vector on the operations floor, Nightshade in the Crypto Lab"; "Vector, Nightshade, the lab door. Go.") | clock found, neither vector_audit_confirmed nor nightshade_audit_confirmed, and not (both men KO or hostile) | `neth:audit_case` |
+| "You've brought me a door. Bring me a clock. When was the plan opened? Agent HaX is keeping a timeline in the break room." | audit found, none of found_timeline, found_access_logs_hint, found_access_logs | `neth:audit_case` |
+| "[About the door audit, sir.]" in place of "[I can name the leak, sir.]" | same knot; the label reads "I can name the leak" only when audit_ready() (a row confirmed, or both men KO or hostile) | `neth:hub` |
+| "Then give me the name." Choices: Vector, Phantom, Nightshade, "Not yet, sir." | gates above passed. Each name is a `#verdict:report:<npc>` on the Leak Inquiry board. A name already called is hidden (the engine refuses a second report on it) | `neth:audit_report`, stitch `names` |
+| Wrong name, first time: "Read the door against the minute, not the man." (Phantom) or "Before it opened. Was he there when it did?" (Vector), then a warning ("Once more like that and I read it myself" with the box, "I take this off you" without) | deduction_wrong_calls == 1; sets audit_misread, audit_warned | `neth:audit_wrong` |
+| Wrong name, second time. With the box (found_access_logs) he reads it himself (named_by_director, mole_identified, name_the_mole). Without it he takes the audit over (audit_closed, nightshade_tipped_off, tipoff_source "director") and says to get root | deduction_wrong_calls >= 2 | `neth:audit_wrong` |
+| Right name: "When was the plan opened?" with `#verdict_close`. The minute choices are 10:15 UTC and 10:32 UTC ("That's a door moving, not a file opening"), 11:25 UTC ("That's when it was closed"), all looping back, and 10:38 UTC, which goes to the reading. Nothing is gated on the loop | Nightshade reported right_guilty; sets named_on_evidence, mole_identified, named_before_box if not found_access_logs | `neth:audit_right`, stitch `when` |
+| The reading: "twenty-three minutes before that plan opened, and out again eighteen minutes after it closed"; the box's login line, or "Get root on the box and bring me its logs" without it; then the chain line, the suite code aloud (only if not suite_code_found) and Okafor's evaluation (not found_nightshade_profile) | right minute chosen; sets heard_reading | `neth:audit_right`, stitch `reading` |
+| "[About when the plan was opened, sir.]" | named_on_evidence and not heard_reading. A reload or closed chat cannot lose the reading; he re-asks the minute and files no second verdict | `neth:hub` to `audit_right.when` |
+| He gives the Leak Inquiry file once ("This is the inquiry file... bring the name to me") | in the brief, after "[Say it, sir.]"; `#give_item:case-file:m08_leak_inquiry` | `neth:start` |
 | "The suite code again, sir?" | named_on_evidence and not suite_code_found | `neth:repeat_code` |
 | Re-open line "You've been in the logs... A terminal and a time is not a man" | found_access_logs, not mole_identified, not audit_closed | `neth:hub` |
 
@@ -129,8 +133,8 @@ She knows all three suspects personally ("I trained with him", "We did survival 
 | Line or choice | Gate | Knot |
 |---|---|---|
 | First call text | first_call; says "a name I probably know", or "a name I know" if mole_identified | `hax:first_call_text` |
-| "I can name the leak." (the player reads the audit to her) | (netherton_ko or netherton_hostile) and found_badge_audit and a clock and not mole_identified | `hax:hub`, then `hax:hax_read_1`, `hax_read_2`, `hax_read_right` (sets named_by_hax, mole_identified) |
-| "What does the Director need from me?" | not mole_identified and not audit_closed; the reply steps through: Director down or hostile and no audit; no clock; no confirmed row ("Ask the men who badge through the lab door"); audit_warned; audit_misread; else "Door, clock, a confirmed row" | `hax:hub` |
+| "[I can name the leak.]" (the player names him to her) | (netherton_ko or netherton_hostile) and found_badge_audit and a clock and not mole_identified. She asks "Who opened the plan?" and files each name as a verdict report (`hax_read_1`, stitch `names`). A wrong name: "That's a miss, and it's on the record" (`hax_read_miss`); the names stay open. Right: she gives the row and `#verdict_close`; sets named_by_hax, mole_identified | `hax:hub`, `hax_read_1`, `hax_read_miss`, `hax_read_right` |
+| "What does the Director need from me?" | not mole_identified and not audit_closed; the reply steps through: Director down or hostile and no audit; no clock ("My timeline's on the break-room table"); no confirmed row ("Ask the men who badge through the lab door"); audit_warned; audit_misread; else "Door, clock, a confirmed row" | `hax:hub` |
 | "The Director's taken the audit off me." | audit_closed, Director neither KO nor hostile, not mole_identified | `hax:hub` |
 | "Where would the door logs be?" | not found_badge_audit; says Security Archives and "Try the break room, round the coffee machine" for the passphrase | `hax:hub` |
 | "How do I get into the interrogation suite?" | before the name: "The code's in the Director's safe... Ask ATHENA, or look at what he signs"; after the name and before the fate: "His safe opens on his service number. He signs it on every personnel printout" | `hax:hub` |
@@ -193,12 +197,27 @@ Gates for the opening and the case beats are in section 2 (order of play 10 to 1
 
 ### Who learns that the player is looking (tip-off)
 
-Before mole_identified, any one of these sets nightshade_tipped_off once, with `tipoff_source` recording the first cause (`sc` mappings, around the "PASS 4 (fix 10)" comments): accusing Vector, Phantom or Nightshade out loud (accused_*), locker_seen_picked (warning now, tip-off after the same 240 s window as the breach, source "locker"; `locker_breach_logged`), a KO of the off-duty agent, the analyst, ATHENA or the relief watch, and a third misread without the box (the Director). Values: the accused_* names, "locker", "offduty", "analyst", "athena", "watch", "director", "breach" (240 s after the player enters the server room, if nothing else has tipped him off; HaX warns on entry and sets `breach_logged`). Then nightshade_tidied latches on the next room entry (unless the player already holds the Architect mail, the go-bag or the manual), emptying what was in his locker.
+Before mole_identified, any one of these sets nightshade_tipped_off once, with `tipoff_source` recording the first cause (`sc` mappings, around the "PASS 4 (fix 10)" comments): accusing Vector, Phantom or Nightshade out loud (accused_*), locker_seen_picked (warning now, tip-off after the same 240 s window as the breach, source "locker"; `locker_breach_logged`), a KO of the off-duty agent, the analyst, ATHENA or the relief watch, and a second wrong name without the box (the Director). Values: the accused_* names, "locker", "offduty", "analyst", "athena", "watch", "director", "breach" (240 s after the player enters the server room, if nothing else has tipped him off; HaX warns on entry and sets `breach_logged`). Then nightshade_tidied latches on the next room entry (unless the player already holds the Architect mail, the go-bag or the manual), emptying what was in his locker.
 
 ## 5. World facts
 
 ### Places
 Main lobby (ATHENA, badge printer); Director's office north of the lobby (safe); operations floor (Vector, analyst, relief watch, personnel print job; doors to archives and server room); intelligence analysis north of ops (Phantom); server room east of ops; security archives (passphrase); Cryptography Lab west of the lobby (Nightshade, terminal 03); interrogation suite south of the lab (keypad); break room west of the lab (HaX, off-duty agent, lockers, post-it, Leak Timeline). CL-1 is "The only way into the lab, the break room and the interrogation suite" (Badge Audit).
+
+### The Analyst's Monitor (operations floor)
+
+`ops_analyst_pc` is a decor PC the player can read. It is not the Junior Analyst. It shows an unsent facilities chat: the archives door is locked again, the writer needs last week's door audit, and the passphrase was written down "somewhere in the break room, apparently. Anyone seen it?" It points at the room and never gives the passphrase (13 Dec, blind leg 2; 171d638b9f keeps it from mentioning the inquiry). Same trail as HaX's "round the coffee machine" answer and the break-room post-it.
+
+### The Leak Inquiry case board
+
+- Item: `m08_leak_inquiry`, type case-file, sprite casebook, minigame mode "deduction". Netherton hands it over once in the brief (`neth:start`). Title "Leak Inquiry: Portland", safetynet skin, text board view.
+- One slot, id "door" ("Crypto Lab door, D-2 morning", exactly one clue per suspect). Three clues: `lab_1015_1143` (Nightshade, in 10:15, out 11:43), `lab_1024_1032` (Vector, in 10:24, out 10:32, library 10:35), `flight_1009_1154` (Phantom, on a flight, wheels up 10:09, down 11:54).
+- Where the clues come from: all three arrive together from the Badge Audit Printout in the Security Archives. Trigger `t_m08_door_audit` fires once on found_badge_audit and grants the three facts, so reading the printout in place also fills the board. The archives passphrase is in the break room, so the board stays empty until the player has been there.
+- Profile `in_the_window` ("The leak": behind the Crypto Lab door for the whole time the plan file was open), rule: holds `lab_1015_1143`. Solution: Nightshade `in_the_window`; Vector and Phantom none. guiltyCount 1.
+- `earlyCollapse` (maxGuilty 1, minOpen 0): the opening rooms hold all three rows by design, so the board may be full early. The rows are raw times; the board never shows the minute the plan opened or a conclusion.
+- The decision rests on a clock the board does not carry. The player holds each row against the plan window, 10:38 to 11:25 UTC, taken from HaX's Leak Timeline in the break room (found_timeline) or from the server access log (found_access_logs_hint, or the box's logs after flag 4). Only Nightshade's row spans it.
+- Verdicts: report only, any time, shown at once, knockouts "fight", closeBeat "story". Reports go through Netherton (`neth:audit_report`) or HaX (`hax_read_1`); the engine refuses a second report on the same name. The ladder is the server's deduction_wrong_calls (declared 0 in `sc`): the first wrong name warns, the second closes. The board closes from `#verdict_close` in `neth:audit_right` and `hax_read_right`, from trigger `t_m08_named_by_director` (the Director reads Nightshade himself), and from the debrief backstop if nothing closed it earlier. A close with nobody reported grades Vector and Phantom right_clear and Nightshade missed_guilty.
+- Suspects' dossier flags and the Director's instinct option: unchanged, pending M8-Q5.
 
 ### Numbers (single source)
 
@@ -234,7 +253,7 @@ Main lobby (ATHENA, badge printer); Director's office north of the lobby (safe);
 `conf:lock_in` sets tomb_gamma_location_known only for the leash (first payment, delivered by `conf:gamma_asked`). An arrest without the question plays `conf:gamma_withheld` (two plain lines: the address stays with him, Tomb Gamma is a name in the file) and ends "named, not located", as does the KO route. m09 reads both values (m09 sc ~428-429, two HaX texts); m10 does not read it.
 
 ### Naming route (credits)
-Named from the audit before root / against the box's minute / not on the first reading; misread three times (the Director read it); read to HaX with the Director down or refusing.
+Named from the audit before root / against the box's minute / not on the first reading; two wrong names (the Director read it); read to HaX with the Director down or refusing.
 
 ### Others
 Suspect lines per accusation, apology, KO or hostile; recovered items; debrief stance (defended or owned); Architect line on tomb_gamma_location_known.
@@ -243,7 +262,7 @@ Suspect lines per accusation, apology, KO or hostile; recovered items; debrief s
 
 | Choice | Globals | Read by |
 |---|---|---|
-| First theory to Netherton ("I have a name forming") | suspect_theory (vector, phantom, nightshade) | credits "YOUR FIRST CALL TO THE DIRECTOR" (`sc`); `debrief:the_hunt` ("spent a night under a suspicion he did not earn"); set to nightshade by `neth:audit_right` if empty |
+| First theory to Netherton ("I have a name forming"; pending M8-Q5) | suspect_theory (vector, phantom, nightshade) | credits "YOUR FIRST CALL TO THE DIRECTOR" (`sc`); `debrief:the_hunt` ("spent a night under a suspicion he did not earn"); set to nightshade by `neth:audit_right` if empty |
 | Accuse a suspect out loud (Vector, Phantom, Nightshade; once each) | accused_vector, accused_phantom, accused_nightshade (`~` in the suspect ink; Nightshade also by tag) | `sc` tip-off mapping (before the naming: nightshade_tipped_off, tipoff_source); `conf:opening` ("You put it on Vector and Phantom both"); `debrief:the_hunt`; credits suspect lines |
 | Apologise after a wrong accusation (Vector and Phantom only; open before or after the naming) | vector_apologised, phantom_apologised (set_global tags). Nightshade has no apology choice | `debrief:the_hunt`; credits ("You went back and apologised"); Vector's locker line |
 | Pick a locker in view of the off-duty agent | locker_seen_picked | warning text now, locker_breach_logged, tip-off (source locker) after the same 240 s window as the server-room breach, unless the go-bag, comms or manual are already out (before the naming); `off:on_locker_picked`; `debrief` line 139 group; credits |
@@ -264,8 +283,10 @@ Suspect lines per accusation, apology, KO or hostile; recovered items; debrief s
 | found_access_logs_hint | access-log excerpt read | `sc` server_access_logs onRead | `neth:audit_case` |
 | found_access_logs | root logs found | `sc` flag-4 mappings | `neth`, `ns`, `hax` |
 | vector_audit_confirmed / nightshade_audit_confirmed | a man on the audit owned his row | `vec:audit_beat`, `ns:hub` | `neth:audit_case` |
-| mole_identified | case made | `neth:audit_right`, `neth:audit_wrong` (third miss with the box), `hax:hax_read_right`, `sc` flag-4 fallback mappings | suite, confrontation, debrief, music |
+| mole_identified | case made | `neth:audit_right`, `neth:audit_wrong` (second wrong name with the box), `hax:hax_read_right`, `sc` flag-4 fallback mappings | suite, confrontation, debrief, music |
 | named_by_hax | audit read to HaX | `hax:hax_read_right` | credits |
+| heard_reading | right minute given, the Director's reading heard | `neth:audit_right` stitch `reading` | `neth:hub` ("About when the plan was opened") |
+| deduction_wrong_calls, deduction_closed, deduction_outcome_<npc> | the case board's record, written by the engine | deduction runtime | `neth:audit_report`, `hax:hax_read_1` |
 | fate_decided | disposition entered | `conf:lock_in`, `sc` agent_0x99 npc_ko mapping | debrief start |
 | tomb_gamma_location_known | coordinates heard | `conf:hub`, `conf:lock_in` | credits, debrief, Architect line |
 | nightshade_ko_before_fate | suite KO before fate | `sc` agent_0x99 mapping on npc_ko:nightshade_confrontation | credits, debrief |
@@ -320,7 +341,7 @@ Suspect lines per accusation, apology, KO or hostile; recovered items; debrief s
 
 ## Build batch 1 notes (12 Dec, slice B)
 
-- Quiz Q4 (`neth:audit_c4`) now asks why Phantom's own row (he pulled the audit; he is on the Zurich flight) is safe to believe. Right answer: the row quotes a manifest on file. The old right answer ("the people on it confirm their own rows") was the gate's own instruction and is gone.
+- (Superseded 13 Dec: the quiz is gone, see the case board.) Quiz Q4 (`neth:audit_c4`) asked why Phantom's own row (he pulled the audit; he is on the Zurich flight) is safe to believe. Right answer: the row quotes a manifest on file. The old right answer ("the people on it confirm their own rows") was the gate's own instruction and is gone.
 - The Director's safe: `neth:clone_debrief` no longer hints at the code ("work out from what people here leave written down"). ATHENA (opt-in) gives the method; the personnel print gives the number.
 - "[I can name the leak, sir.]" shows only once a lab-door row is confirmed or both men are down or hostile; before that the same knot is offered as "[About the door audit, sir.]".
 - Tomb Gamma name on the KO route comes from the m07 dossier ("the dossier from the vault", `m07_closing_debrief`), so `debrief:the_next` says "the dossier we recovered". "Cable vault" is an m07 room; m08 says "the Portland intercept" (m07: the intercept was recovered in the cable vault, name stripped).
