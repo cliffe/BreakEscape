@@ -1377,10 +1377,23 @@ export function gameAlert(message, type = 'info', title = '', duration = 5000, o
 // " -- " dash display already applied to the text before the escape: the HTML is inserted
 // as given (newlines become <br>), never rewritten.
 export function gameDisplay(message, title = '', options = {}) {
-    return new Promise(resolve => {
+    // The same text opened again while it is already up (a second tap, a far-tap use arriving as
+    // the first read opens) is that note, not a new layer: two stacked copies put the lower X
+    // under the upper backdrop, so a tap on it did nothing and only Escape closed them (sis02
+    // NIS form). A different text still stacks, newest on top (game-display-escape test).
+    const key = `${options?.html === true ? 'h' : 't'}\u0000${title}\u0000${message}`;
+    for (const open of document.querySelectorAll('.game-display-dialog')) {
+        const shown = open.closest('.game-confirm-overlay');
+        if (shown && shown._gameDisplayKey === key && shown._gameDisplayDone) return shown._gameDisplayDone;
+    }
+    let settle;
+    const done = new Promise(resolve => { settle = resolve; });
+    new Promise(resolve => {
         const html = options?.html === true;
         const overlay = document.createElement('div');
         overlay.className = 'game-confirm-overlay';
+        overlay._gameDisplayKey = key;
+        overlay._gameDisplayDone = done;
         overlay.innerHTML = `
             <div class="game-confirm-dialog game-display-dialog">
                 <button class="game-modal-close" aria-label="Close">&times;</button>
@@ -1413,7 +1426,8 @@ export function gameDisplay(message, title = '', options = {}) {
         document.body.appendChild(overlay);
         try { modalDialogOpened(); } catch (e) { /* a hold fault must never break the dialog */ }
         try { closeBtn.focus(); } catch (e) { /* best effort */ }
-    });
+    }).then(settle);
+    return done;
 }
 
 // Show an in-game confirmation modal. Returns a Promise that resolves true (confirm) or false (cancel).

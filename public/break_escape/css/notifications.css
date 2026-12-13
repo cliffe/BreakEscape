@@ -303,6 +303,8 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
     align-items: center;
     justify-content: center;
     transition: background-color 0.3s ease;
+    /* Above the dialog's own title and body, so its tap target is never under them */
+    z-index: 2;
 }
 
 .game-modal-close:hover {
