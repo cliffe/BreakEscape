@@ -195,15 +195,15 @@ Director Magnus Netherton: Already? Say it. Not for the file. For me. Who is you
 // early route for a player who won't wait.
 === access_request ===
 { interviews_done(): -> access_offer }
-Director Magnus Netherton: Not yet. Talk to all three first. I want them to have seen you on the floor before anyone sees you at the server room.
+Director Magnus Netherton: Not yet. I want all three to have seen you on the floor before anyone sees you at the server room.
 { not (vector_interviewed or vector_ko or vector_hostile):
-    Director Magnus Netherton: You have not seen Vector. Operations floor.
+    Director Magnus Netherton: You have not seen Vector.
 }
 { not (phantom_interviewed or phantom_ko or phantom_hostile):
-    Director Magnus Netherton: You have not seen Phantom. Intelligence analysis, north of the operations floor.
+    Director Magnus Netherton: You have not seen Phantom.
 }
 { not (nightshade_interviewed or nightshade_ko or nightshade_hostile):
-    Director Magnus Netherton: You have not seen Nightshade. The Crypto Lab, west of the lobby.
+    Director Magnus Netherton: You have not seen Nightshade.
 }
 -> back
 

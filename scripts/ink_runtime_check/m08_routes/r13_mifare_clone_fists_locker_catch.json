@@ -7,7 +7,7 @@
 { "talk": "vector", "picks": ["Where were you", "That's all"] },
 { "talk": "phantom", "picks": ["Where were you", "We'll talk"] },
 { "talk": "nightshade", "picks": ["Where were you", "We're done"] },
-{ "said": ["give it time: his keycard has proper keys on it"] },
+{ "said": ["His keycard has proper keys on it, so give it time"] },
 { "talk": "phone", "picks": ["How do I get into the server room", "Nothing right now"] },
 { "said": ["His keycard is MIFARE Classic with its own keys", "Run the darkside attack"] },
 { "talk": "netherton", "picks": ["I'll need access", "Step up beside him", "Understood"] },

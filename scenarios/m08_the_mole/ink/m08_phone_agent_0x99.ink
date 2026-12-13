@@ -34,6 +34,7 @@ VAR server_room_entered = false
 
 VAR first_call = true
 VAR all_flags_submitted = false
+VAR named_on_evidence = false // Synced scenario global: named from the door audit (Netherton then says the suite code aloud)
 VAR suite_code_found = false // Synced scenario global: the suite code has been read (M8-7)
 VAR fate_decided = false
 VAR netherton_ko = false
@@ -147,7 +148,7 @@ So I'm going to be very professional tonight. Bear with me.
 // suite question before the naming (the safe is ATHENA's topic until then);
 // after it, the method, until the code has been read aloud or the chain is in.
 // Phase 4 dialogue C1 (D8-22): retires once the fate is entered.
-+ { mole_identified and not fate_decided and not suite_code_found and not all_flags_submitted } [How do I get into the interrogation suite?]
++ { mole_identified and not named_on_evidence and not fate_decided and not suite_code_found and not all_flags_submitted } [How do I get into the interrogation suite?]
     Keypad, south of the Crypto Lab. The code's in the Director's office safe.
     His safe opens on his service number. He signs it on every personnel printout, and there's one in the ops-floor tray.
     -> hub

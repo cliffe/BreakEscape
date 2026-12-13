@@ -464,7 +464,7 @@ CREDITS
       "tasks": [
         {
           "taskId": "breach_server_room",
-          "title": "Get a card the server-room reader will take",
+          "title": "Get a card the server-room reader will take (HaX has a lead once you have seen all three suspects)",
           "type": "custom",
           "status": "active"
         },
@@ -934,7 +934,7 @@ CREDITS
               "eventPattern": "global_variable_changed:<%= ev %>",
               "condition": "value === true && globalVars.<%= other %> === true && globalVars.netherton_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": <%= ev == 'all_flags_submitted' ? 6000 : 10000 %>, "message": "Whole chain's in, and it has a name. He's in the interrogation room, south of the Crypto Lab. Suite code's in the Director's safe if you need it. Finish it." }
+              "sendTimedMessage": { "delay": <%= ev == 'all_flags_submitted' ? 6000 : 10000 %>, "message": "Whole chain's in, and it has a name. He's in the interrogation room, south of the Crypto Lab. Finish it." }
             },
             {
               "eventPattern": "global_variable_changed:<%= ev %>",
@@ -1161,7 +1161,7 @@ CREDITS
               "condition": "value === true && globalVars.brief_taken === true && globalVars.vector_seen === true && globalVars.phantom_seen === true && globalVars.nightshade_seen === true && globalVars.netherton_card_taken !== true && globalVars.badge_cloned !== true && globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true && globalVars.access_nudge_sent !== true",
               "onceOnly": true,
               "setGlobal": { "access_nudge_sent": true },
-              "sendTimedMessage": { "delay": 3000, "message": "That's all three. Now go and see the Director about the server room. Take the cloner, and give it time: his keycard has proper keys on it." }
+              "sendTimedMessage": { "delay": 3000, "message": "That's all three. Go back to the Director with the cloner and stand beside him while you talk. His keycard has proper keys on it, so give it time." }
             },
 <% end %>
 <%# PASS 4 (fix 10): 'do it quietly' costs something. PASS 5 (M3): the
