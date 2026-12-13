@@ -455,7 +455,7 @@
             {
               "_kitKey": "npc_arrived_darren_price_sets_ca08_there",
               "eventPattern": "npc_arrived:kit_darren_price",
-              "condition": "data.owner !== 'needs' && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca08_there": true
@@ -485,6 +485,15 @@
               "delayMs": 3000,
               "setGlobal": {
                 "kit_ca08_done": true
+              }
+            },
+            {
+              "_kitKey": "npc_arrived_darren_price_slip_sets_ca08_there",
+              "eventPattern": "npc_arrived:kit_darren_price",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca08_there": true
               }
             }
           ]
@@ -1021,7 +1030,7 @@
             {
               "_kitKey": "chg_ca16_out_2",
               "eventPattern": "global_variable_changed:kit_ca16_out",
-              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Hang on, my screen's thrown me out."
@@ -1902,7 +1911,7 @@
             {
               "_kitKey": "chg_ca16_out_2",
               "eventPattern": "global_variable_changed:kit_ca16_out",
-              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Hang on, my screen's thrown me out."

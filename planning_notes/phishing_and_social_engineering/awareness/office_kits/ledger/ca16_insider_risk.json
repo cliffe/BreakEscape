@@ -100,7 +100,7 @@
   ],
   "npc:kit_niamh_doherty": [
    {"k": "chg_ca16_out", "h": "47403fe9"},
-   {"k": "chg_ca16_out_2", "h": "2d476209"},
+   {"k": "chg_ca16_out_2", "h": "1a8adb70"},
    {"k": "npc_use_failed_niamh_doherty_sets_ca16_signin_failed", "h": "544d4cac"},
    {"k": "chg_ca16_signin_failed", "h": "ba7e2a19"},
    {"k": "chg_ca16_signin_failed_2", "h": "187fb870"},

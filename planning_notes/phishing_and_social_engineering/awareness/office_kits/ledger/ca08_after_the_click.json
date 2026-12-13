@@ -20,10 +20,11 @@
   "npc:kit_darren_price": [
    {"k": "chg_ca08_out", "h": "92954cda"},
    {"k": "chg_ca08_out_2", "h": "33515114"},
-   {"k": "npc_arrived_darren_price_sets_ca08_there", "h": "7d042f3e"},
+   {"k": "npc_arrived_darren_price_sets_ca08_there", "h": "838e10b2"},
    {"k": "chg_ca08_there", "h": "a185e957"},
    {"k": "chg_ca08_done", "h": "507e0424"},
-   {"k": "conversation_closed_darren_price_slip_done", "h": "9c8b0859"}
+   {"k": "conversation_closed_darren_price_slip_done", "h": "9c8b0859"},
+   {"k": "npc_arrived_darren_price_slip_sets_ca08_there", "h": "3caa5f16"}
   ],
   "npc:kit_niamh_doherty": [
    {"k": "chg_ca08_out", "h": "92954cda"},

@@ -345,6 +345,16 @@ for (const sh of SHELLS) {
         assert.ok(!text.includes('borrow your login'), 'no practice question after silent');
         assert.equal(s.variablesState.kit_ca16_signin_choice, 'silent');
     });
+    test('ca16: the out-key cue bark is clean-run only; the slip run hears the request bark first', { skip }, () => {
+        for (const dir of ['ca16_insider_risk', 'ca16_insider_risk_defend']) {
+            const r = dir === 'ca16_insider_risk' ? { scenario } : renderScenario(dir);
+            const n = npcsOf(r.scenario).find((x) => x.id === 'kit_niamh_doherty');
+            const cue = n.eventMappings.find((m) => m.bark === "Hang on, my screen's thrown me out.");
+            assert.ok(cue && /kit_quiet === true && globalVars.kit_key_caught === true/.test(cue.condition), dir);
+            const req = n.eventMappings.find((m) => m.targetKnot === 'ca16_visit' && m.eventPattern.endsWith('kit_ca16_there'));
+            assert.ok(req && !/kit_key_caught/.test(req.condition), 'the request bark plays on both routes');
+        }
+    });
     test('ca16: a click first cannot skip the scene (start routes to the visit only while the choice is empty)', { skip }, () => {
         const early = runInk(niamhJson, { ...base, kit_key_caught: false }, 'start');
         assert.equal(said(early.text, 'Niamh Doherty').length, 4);
@@ -377,14 +387,21 @@ for (const sh of SHELLS) {
         assert.equal(evalCond(ts.condition, { kit_key_caught: false }), true);
         assert.equal(evalCond(ts.condition, { kit_key_caught: true }), false);
         const ms = darren().eventMappings;
-        const last = ms[ms.length - 1];
-        assert.equal(last.eventPattern, 'conversation_closed:kit_darren_price');
+        const last = ms.find((m) => m.eventPattern === 'conversation_closed:kit_darren_price');
+        assert.ok(last, 'the slip done mapping exists');
         assert.equal(last.delayMs, 3000);
         assert.deepEqual(last.setGlobal, { kit_ca08_done: true });
         const g = { kit_ca08_there: true, kit_ca08_out: true, kit_key_caught: false, kit_ca08_done: false };
         assert.equal(evalCond(last.condition, g), true);
         assert.equal(evalCond(last.condition, { ...g, kit_key_caught: true }), false);
         assert.equal(evalCond(last.condition, { ...g, kit_ca08_there: false }), false, 'a click before he arrives does not end the scene');
+        // Practice-cue bark on arrival is caught-only; the slip run gets a silent twin that still sets there (appended last).
+        const arrive = ms.filter((m) => m.eventPattern === 'npc_arrived:kit_darren_price' && m.setGlobal?.kit_ca08_there === true);
+        assert.equal(arrive.length, 2);
+        const [cueM, silentM] = arrive;
+        assert.ok(cueM.bark && /kit_key_caught === true/.test(cueM.condition), 'cue bark only on a clean run');
+        assert.ok(!silentM.bark && /kit_key_caught !== true/.test(silentM.condition), 'slip run: no cue bark, still sets there');
+        assert.equal(ms[ms.length - 1], silentM, 'appended last, so no earlier index moves');
         const resume = ms.find((m) => m.eventPattern === 'global_variable_changed:kit_ca08_there' && m.needs === 'resume');
         assert.ok(resume && /kit_key_caught === true/.test(resume.condition), 'on a slip Darren stays put until done');
     });

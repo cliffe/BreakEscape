@@ -1010,7 +1010,7 @@
             },
             {
               "eventPattern": "npc_arrived:kit_darren_price",
-              "condition": "data.owner !== 'needs' && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca08_there": true
@@ -1037,6 +1037,14 @@
               "delayMs": 3000,
               "setGlobal": {
                 "kit_ca08_done": true
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:kit_darren_price",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca08_there": true
               }
             }
           ]
