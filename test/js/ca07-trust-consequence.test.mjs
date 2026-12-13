@@ -314,7 +314,10 @@ test('the call choice is written before kit_ca07_done on every outcome, so the c
     for (const v of ['pay', 'silent']) assert.equal(holds(moved, { kit_ca07_out: true, kit_ca07_call_choice: v }, v), true, v);
     assert.equal(holds(moved, { kit_ca07_out: true, kit_ca07_call_choice: 'asked' }, 'asked'), false, 'asked is not an answer');
     const close = graham.eventMappings.find((m) => m.eventPattern === 'conversation_closed:kit_graham_whitfield');
-    assert.deepEqual(close.setGlobal, { kit_ca07_call_choice: 'silent' });
+    // X-is-not-silent (13 Dec): closing the chat while 'asked' used to write 'silent' (and was onceOnly); X is the standard close, so it now empties the choice
+    // and the learner can come back. A real [Say nothing] still writes 'silent' from the ink, and t_tail / done lapse it below.
+    assert.deepEqual(close.setGlobal, { kit_ca07_call_choice: '' });
+    assert.equal(close.onceOnly, undefined);
     // never answered: t_tail lapses the choice to silent 40 s before the ask-based done timer
     const tail = timer('kit_ca07_t_tail'), done = timer('kit_ca07_t_done');
     assert.equal(tail.startOnGlobal, done.startOnGlobal);
