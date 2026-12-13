@@ -332,9 +332,9 @@ for (const sh of SHELLS) {
     const SLIP_BARK = "Come over here. The assistant's already sent something out.";
     const live = { kit_ca13_there: true, kit_ca13_out: true, kit_quiet: true, kit_ca13_send_choice: '', kit_ca13_done: false };
 
-    test("ca13: Graham's slip bark and its reload copy are last, slip-only, and open the visit knot", { skip }, () => {
+    test("ca13: Graham's slip bark and its reload copy come just before the done-after-X-close mapping, slip-only, and open the visit knot", { skip }, () => {
         const l = list();
-        const [live1, reload] = l.slice(-2);
+        const [live1, reload] = l.slice(-3, -1);   // the done-after-X-close mapping is the last one
         assert.deepEqual([live1.eventPattern, reload.eventPattern], ['global_variable_changed:kit_ca13_there', 'game_loaded']);
         for (const m of [live1, reload]) {
             assert.equal(m.bark, SLIP_BARK);
@@ -415,11 +415,11 @@ for (const sh of SHELLS) {
         assert.equal(slip.s.variablesState.kit_ca13_send_choice, 'asked');
         const again = runInk({ ...base, kit_key_caught: false, kit_ca13_send_choice: 'asked' });
         assert.equal(again.lines.length, 1, 'no replay once asked');
-        // after an X-close the choice is "" and talked is set: reopening replays the visit, then the question
-        const reopen = runInk({ ...base, kit_key_caught: false, kit_ca13_send_choice: '' });   // talked is a JS global, the ink guard reads only the choice
-        assert.equal(reopen.lines.length, 4, 'visit lines replay after an X-close');
-        assert.match(reopen.lines[0], /hidden in it/);
-        assert.match(reopen.lines[3], /Just send it\?/);
+        // Entering the visit knot afresh with an empty choice would replay it, but the live reopen never does that:
+        // an X-close at the question saves the story at its choices, and person-chat resumes there (see the
+        // "real reopen path" test below). The ink guard is only the backstop for a story that restarts at start.
+        const fresh = runInk({ ...base, kit_key_caught: false, kit_ca13_send_choice: '' });
+        assert.equal(fresh.lines.length, 4, 'a fresh entry with an empty choice plays the visit (not the live reopen)');
         const clean = runInk({ ...base, kit_key_caught: true });
         assert.equal(clean.lines.length, 1);
         assert.ok(clean.s.currentChoices.length >= 3);
@@ -452,5 +452,70 @@ for (const sh of SHELLS) {
         assert.ok(close, 'X-close mapping');
         assert.equal(close.setGlobal.kit_ca13_send_talked, true);
         assert.equal(fires(close, { kit_ca13_send_choice: 'asked', kit_ca13_out: true }), true);
+    });
+
+    // The live reopen: an X-close at the question saves the story at its choices; person-chat resumes the saved story and
+    // re-enters the knot that owns the choices (person-chat-minigame.js "Re-navigating to current knot"), which is
+    // ca13_send, not ca13_visit. So the visit lines are not replayed and the player lands on the question.
+    test('ca13: real reopen path: after an X-close the saved story resumes at the question, the visit lines do not replay', { skip }, () => {
+        const s = new Story(grahamJson);
+        for (const [k, v] of Object.entries({ kit_ca13_out: true, kit_ca13_asked: true, kit_key_caught: false })) s.variablesState[k] = v;
+        s.ChoosePathString('ca13_visit');
+        let first = '';
+        while (s.canContinue) first += s.Continue();
+        assert.match(first, /hidden in it/, 'first visit plays the three lines');
+        assert.ok(s.currentChoices.length >= 3);
+        const saved = s.state.toJson();
+        // X-close mapping: the choice goes back to "" and talked is set (the saved story is untouched)
+        const r = new Story(grahamJson);
+        r.state.LoadJson(saved);
+        r.variablesState.kit_ca13_send_choice = '';
+        const sourcePath = r.currentChoices[0].sourcePath;
+        const knot = sourcePath.split('.')[0];
+        assert.equal(knot, 'ca13_send', 'the choices belong to ca13_send, so that is the knot a reopen re-enters');
+        r.ChoosePathString(knot);
+        let again = '';
+        while (r.canContinue) again += r.Continue();
+        assert.ok(!again.includes('hidden in it'), 'the visit lines are not replayed');
+        assert.ok(!again.includes('fielding'), 'nor the second line');
+        assert.match(again, /Just send it\?/, 'the question shows again');
+        assert.equal(r.variablesState.kit_ca13_send_choice, 'asked', 'and it marks the question asked, so an answer is recorded');
+        assert.ok(r.currentChoices.length >= 3);
+        r.ChooseChoiceIndex(0);
+        while (r.canContinue) r.Continue();
+        assert.equal(r.variablesState.kit_ca13_send_choice, 'ring', 'an answer after the reopen is recorded');
+    });
+
+    test('ca13: the visit copy no longer gives the practice answer away', { skip }, () => {
+        const v = runInk({ kit_ca13_out: true, kit_ca13_asked: true, kit_key_caught: false });
+        assert.equal(v.lines[1], "Graham Whitfield: Agnieszka's fielding calls from worried contacts now. #delivery: rueful, matter-of-fact".replace(/ #delivery.*$/, ''));
+        assert.ok(!/draft against|would have caught/i.test(v.text));
+    });
+}
+
+// ── X-close then done: "silent" is recorded (ca13 slip, ca07 slip) ─────────────
+for (const sh of [
+    { dir: 'ca13_ai_assistant', n: '13', choice: 'kit_ca13_send_choice', talked: 'kit_ca13_send_talked', slip: { kit_key_caught: false }, other: { kit_key_caught: true } },
+    { dir: 'ca07_voice_ceo', n: '07', choice: 'kit_ca07_call_choice', talked: 'kit_ca07_call_talked', slip: { kit_ca07_vm_trusted: true }, other: { kit_ca07_vm_trusted: false } }
+]) {
+    const { scenario, error } = renderScenario(sh.dir);
+    const skip = error || false;
+    const list = () => npcsOf(scenario).find((x) => x.id === 'kit_graham_whitfield').eventMappings;
+    const done = () => list().find((m) => m.eventPattern === `global_variable_changed:kit_ca${sh.n}_done` && m.setGlobal?.[sh.choice] === 'silent' && /talked|_talked/.test(m.condition));
+    const base = { [`kit_ca${sh.n}_out`]: true, [sh.choice]: '', [sh.talked]: true, ...sh.slip };
+    test(`${sh.dir}: done writes "silent" for a player who X-closed the question and walked off, and only then`, { skip }, () => {
+        const m = done();
+        assert.ok(m, 'done-after-X-close mapping present');
+        assert.equal(m.onceOnly, true);
+        assert.equal(fires(m, base), true, 'X-closed (talked), choice empty, slip: silent');
+        assert.equal(fires(m, { ...base, [sh.talked]: false }), false, 'never talked: left to the plan (stays empty)');
+        assert.equal(fires(m, { ...base, [sh.choice]: 'ring' }), false, 'a made choice is never overwritten');
+        assert.equal(fires(m, { ...base, [sh.choice]: 'asked' }), false, 'a chat still open keeps the older asked rule');
+        assert.equal(fires(m, { ...base, ...sh.other }), false, 'a clean run is untouched');
+        assert.equal(fires(m, base, false), false, 'only when done turns true');
+        assert.equal(fires(m, { ...base, [`kit_ca${sh.n}_out`]: false }), false, 'only while out');
+    });
+    test(`${sh.dir}: the done-after-X-close mapping is the last mapping on Graham (new mappings go last)`, { skip }, () => {
+        assert.equal(list()[list().length - 1], done());
     });
 }

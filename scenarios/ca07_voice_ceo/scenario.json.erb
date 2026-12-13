@@ -1378,6 +1378,14 @@
               "whenInView": true,
               "askCueUntil": "kit_ca07_call_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_call_talked === true && globalVars.kit_ca07_vm_trusted === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca07_call_choice": "silent"
+              }
             }
           ]
         }

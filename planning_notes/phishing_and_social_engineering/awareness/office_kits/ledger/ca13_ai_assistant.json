@@ -35,7 +35,8 @@
    {"k": "chg_ca13_there_sets_ca13_asked~rearm_cue", "h": "badfbb02"},
    {"k": "chg_ca13_there_sets_ca13_asked~reminder", "h": "fb8f053a"},
    {"k": "chg_ca13_there_knot_ca13_visit_slip", "h": "b7da6c73"},
-   {"k": "chg_ca13_there_knot_ca13_visit_slip~rearm", "h": "42d28604"}
+   {"k": "chg_ca13_there_knot_ca13_visit_slip~rearm", "h": "42d28604"},
+   {"k": "chg_ca13_done_slip_silent", "h": "0cbf173a"}
   ]
  }
 }

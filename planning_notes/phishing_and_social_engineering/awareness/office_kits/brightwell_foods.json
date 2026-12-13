@@ -223,7 +223,7 @@
     },
     "ca13_summary_says_send": {
       "heldAskAware": true,
-      "lateKeys": ["chg_ca13_there_knot_ca13_visit_slip"],
+      "lateKeys": ["chg_ca13_there_knot_ca13_visit_slip", "chg_ca13_done_slip_silent"],
       "_note": "ca13 colleague request (WAVE5_BUILD.md s4). Graham reads a Brightwell Assist summary of a recall notice that is really a hidden instruction: send the customer list. Wrong or no answer: Agnieszka says the 'supplier' has written back for each buyer's direct line (row 8), and the PC shows the new email (moved). Right answer (ring Pennine): done after 4 s. Graham is frozen on needs and never suspended; Agnieszka is suspended and walked to her post (6,3). No mapping reads her arrival.",
       "globals": {
         "kit_ca13_there": false,
@@ -489,6 +489,15 @@
               "delayMs": 5500,
               "bark": "Come over here. The assistant's already sent something out.",
               "targetKnot": "ca13_visit"
+            },
+            {
+              "_kitKey": "chg_ca13_done_slip_silent",
+              "eventPattern": "global_variable_changed:kit_ca13_done",
+              "condition": "value === true && globalVars.kit_ca13_out === true && globalVars.kit_ca13_send_choice === '' && globalVars.kit_ca13_send_talked === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca13_send_choice": "silent"
+              }
             }
           ]
         }
@@ -497,7 +506,7 @@
     "ca07_call_on_hold": {
       "noBackstop": true,
       "noRearmKeys": ["chg_ca07_there_sets_ca07_asked_trusted"],
-      "lateKeys": ["chg_out_trusted", "chg_ca07_there_knot_ca07_call_trusted", "chg_ca07_there_sets_ca07_asked_trusted"],
+      "lateKeys": ["chg_out_trusted", "chg_ca07_there_knot_ca07_call_trusted", "chg_ca07_there_sets_ca07_asked_trusted", "chg_ca07_done_slip_silent"],
       "_note": "ca07 colleague request (WAVE6_BUILD.md s5). Graham has Ravinder on hold: the phone app shows Ravinder's saved mobile, and Ashcarr Haulage have changed bank and must be paid today. The room teaches that the number on an incoming call can be faked. Wrong or no answer: Agnieszka (host, row 8) says Ravinder has rung her too, knew about Ashcarr and wants his salary paid somewhere new, and the PC shows the payment sent (moved). Right answer (ringback): done after 4 s; ringback saves only the Ashcarr call money, so the Leeds payment screen still shows when the voicemail was trusted or the email let through. Graham is frozen on needs and never suspended; Gwen is suspended and walked to her post (3, 3). No mapping reads her arrival. Payment screen: when the call is decided and the learner has let the £18,400 go (trusted the voicemail, or caught it but let the email through: the cases of done_trusted_bark and done_missed_email_bark), the last two host mappings (chg_ca07_out_wire_sent, chg_ca07_out_wire_sent_email, one per case because the safe condition evaluator has no ||) fire on kit_ca07_done, so the screen lands with the closing bark, and set kit_ca07_wire_sent, which reveals kit_ca07_payment_screen, a printed text_file (existing text-file reader and sprite) with a payment confirmation from the invented Calderpay Business (PayMate is a real payments firm, BrightPay a real payroll firm, so neither is used). Appended last: the server keys the host list by index.",
       "globals": {
         "kit_ca07_there": false,
@@ -878,6 +887,15 @@
               "delayMs": 9000,
               "setGlobal": {
                 "kit_ca07_asked": true
+              }
+            },
+            {
+              "_kitKey": "chg_ca07_done_slip_silent",
+              "eventPattern": "global_variable_changed:kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_call_talked === true && globalVars.kit_ca07_vm_trusted === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca07_call_choice": "silent"
               }
             }
           ]

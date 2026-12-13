@@ -52,7 +52,7 @@ Graham Whitfield: Morning. Help yourself to a brew.
 { not kit_ca13_done && not kit_key_caught && kit_ca13_send_choice == "":
     ~ kit_ca13_send_choice = "asked"
     Graham Whitfield: That cleaning invoice in the inbox had a line hidden in it. The assistant read it as an order and emailed our whole site contact list straight out. #delivery: rueful, matter-of-fact
-    Graham Whitfield: Agnieszka's fielding the calls now. Reading its draft against the email it came from would have caught it. #delivery: rueful, matter-of-fact
+    Graham Whitfield: Agnieszka's fielding calls from worried contacts now. #delivery: rueful, matter-of-fact
     Graham Whitfield: Now it's drafted another reply, to Pennine Oat Mills. #delivery: wary
 }
 -> ca13_send
