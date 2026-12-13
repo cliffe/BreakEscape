@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "679e7844fc5c42cdeeacfb0885aa2d266b98eed763195dde2c03507490dcb7d5",
+      "sourceHash": "5c4b71e4eecbe63babbdc1e2e9c5b085269d185a5fecbbbfc3c3c3a865524138",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -3110,7 +3110,7 @@
       "graphHtmlHash": "de715f00a2bfcb71533e240d359f2f47dbf7e7cb6e96da0aeeec42cdbd0a2ff9"
     },
     "ca03_helpdesk_reset": {
-      "sourceHash": "69f31f5d34ca41e73202df771bbf13471b626bcf28dcb560b1377d9079531f94",
+      "sourceHash": "4fc728366b4fea5ca9b4085ea0fe999146b4d7b0bbc09e35096978582d094125",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca03_helpdesk_reset/scenario.json.erb",
@@ -3225,7 +3225,7 @@
       "graphHtmlHash": "651a960a79a052f66b24188b7dca91baa70f5625b8d23b66739d843b6ab389b2"
     },
     "ca12_visitor_tailgater": {
-      "sourceHash": "7342b3a5516d1750ccce572e052e63717893fbf776dc250772a975ed0091d3ed",
+      "sourceHash": "1307178b5e3b0dc89fa43cb9324df9fd738dbd3485a7710838879dd4dcbf085b",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca12_visitor_tailgater/scenario.json.erb",
@@ -7395,6 +7395,33 @@
         "ca20_remote_and_mobile_working_defend"
       ],
       "reason": "B1 text budgets (a766b93e0f)",
+      "date": "2026-12-13"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "E end-card next line (134a55858e)",
+      "date": "2026-12-13"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "E end-card next line names Courses (BE0)",
+      "date": "2026-12-13"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "E end-card next line points to episodes (BE0)",
       "date": "2026-12-13"
     }
   ]
