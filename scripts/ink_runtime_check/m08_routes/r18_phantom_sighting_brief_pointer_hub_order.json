@@ -3,7 +3,7 @@
 { "note": "R18 (design C1: m1, m2, m4, m5, m12, m11). A short brief gets HaX's three-rooms pointer as the Director's door closes. Phantom spots the player in intel analysis and opens his own interview ('Sit.'), once. The archive task waits for the door audit itself, not the room. Phantom's instinct reply asks for the door log. After the naming and before the flags, HaX's hub lists the newest topics first and 'It's really Nightshade' says to finish the chain, not to open the room." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm ready"] },
+{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
 { "said": ["See all three before you try the server room"] },
 { "talk": "netherton", "picks": ["I'm ready"] },
 { "notSaid": ["See all three before you try the server room"] },

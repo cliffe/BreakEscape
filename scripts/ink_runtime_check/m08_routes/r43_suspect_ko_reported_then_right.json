@@ -3,7 +3,7 @@
 { "note": "R43: a suspect knocked out can still be reported. Vector is down, the player calls him (wrong, warning), then Nightshade (right). One wrong call, the check is not closed by two, the board closes on the right name. Brief, three interviews, clone the Director. Timeline and door audit read, Nightshade confirms his row, HaX's ladder walks each step. Named to Netherton on the first reading, before the box (named_before_box). Flag 4 agrees. Suite code aloud. Handover, defended stance, the teacher-line beat." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["Tell me about Nightshade", "Tell me about Vector", "I'll need access", "I'm ready"] },
+{ "talk": "netherton", "picks": ["I'm listening", "Tell me about Nightshade", "Tell me about Vector", "I'll need access", "I'm ready"] },
 { "said": ["noticed nothing", "never once explained", "This is the inquiry file. Only what the records show goes in it.", "[kit: Leak Inquiry file]"] },
 { "talk": "vector", "picks": ["Where were you", "That's all"] },
 { "talk": "phantom", "picks": ["Where were you", "We'll talk"] },
@@ -56,6 +56,6 @@
 { "credits": true },
 { "said": ["THE BOX", "He's the crime, not you"], "notSaid": ["Emptied the night", "Tipped off"] },
 { "note": "Phase 4 dialogue C1 (D8-5, D8-8, D8-9, D8-18): every conversation, the opening cutscene included, stays at 9 lines or under without a choice." },
-{ "maxRun": 10 }
+{ "maxRun": 9 }
 ]
 }

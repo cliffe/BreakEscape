@@ -167,6 +167,54 @@ test('ink: the debrief backstop closes the board only when it is not already clo
     assert.match(src, /VAR deduction_closed = false/);
 });
 
+test('ink: the debrief backstop open branch emits verdict_close and no blank line; skipped it shows nothing extra', () => {
+    const run = (closed) => { const s = story('m08_closing_debrief'); s.variablesState.deduction_closed = closed; s.ChoosePathString('start'); return runOut(s); };
+    const open = run(false);
+    assert.ok(open.some((l) => l.tags.includes('verdict_close')), 'closes the board when it is still open');
+    assert.ok(!open.some((l) => l.t === '' && l.tags.length === 0), 'no blank line');
+    assert.ok(open.every((l) => l.t !== '' || l.tags.length > 0), 'every empty line carries a tag');
+    const closed = run(true);
+    assert.ok(!closed.some((l) => l.tags.includes('verdict_close')), 'nothing re-closes it');
+    assert.ok(closed.every((l) => l.t !== '' || l.tags.length > 0), 'no blank line when skipped either');
+});
+
+test('ink: after a reload on the verdict line, a right Nightshade call goes to the right knot (Netherton and HaX)', () => {
+    const net = story('m08_director_netherton'); Object.assign(net.variablesState, { found_access_logs: true, deduction_outcome_agent_nightshade: 'right_guilty', deduction_closed: true });
+    net.ChoosePathString('audit_report');
+    const n = runOut(net);
+    assert.equal(net.variablesState.mole_identified, true); assert.equal(net.variablesState.named_on_evidence, true);
+    assert.ok(n.some((l) => l.tags.includes('complete_task:name_the_mole')));
+    const hax = story('m08_phone_agent_0x99'); Object.assign(hax.variablesState, { deduction_outcome_agent_nightshade: 'right_guilty', deduction_closed: true });
+    hax.ChoosePathString('hax_read_1');
+    const h = runOut(hax);
+    assert.equal(hax.variablesState.mole_identified, true); assert.equal(hax.variablesState.named_by_hax, true);
+    assert.ok(h.some((l) => l.tags.includes('complete_task:name_the_mole')));
+});
+
+test('ink: after a reload on a wrong verdict line the warning is not skipped', () => {
+    const net = story('m08_director_netherton'); Object.assign(net.variablesState, { found_access_logs: true, deduction_outcome_agent_vector: 'wrong_guilty', deduction_wrong_calls: 1 });
+    net.ChoosePathString('audit_report'); runOut(net);
+    assert.equal(net.variablesState.audit_misread, true); assert.equal(net.variablesState.audit_warned, true);
+    const hax = story('m08_phone_agent_0x99'); Object.assign(hax.variablesState, { deduction_outcome_agent_vector: 'wrong_guilty', deduction_wrong_calls: 1 });
+    hax.ChoosePathString('hax_read_1'); runOut(hax);
+    assert.equal(hax.variablesState.audit_misread, true);
+});
+
+test('ink: HaX still hears a report after the Director closed the check (two wrong before flag 4)', () => {
+    const hax = story('m08_phone_agent_0x99'); Object.assign(hax.variablesState, { audit_closed: true, netherton_ko: true, audit_misread: true, deduction_wrong_calls: 2, deduction_outcome_agent_vector: 'wrong_guilty', deduction_outcome_agent_phantom: 'wrong_guilty' });
+    hax.ChoosePathString('hax_read_1');
+    runOut(hax);
+    const names = hax.currentChoices.map((c) => c.text);
+    assert.deepEqual(names, ['Not yet.', 'Nightshade.']);
+});
+
+test('ink: the close time answer is the voiced "That\'s when it was closed."', () => {
+    const s = story('m08_director_netherton'); Object.assign(s.variablesState, { found_access_logs: true });
+    s.ChoosePathString('audit_right'); runOut(s);
+    s.ChooseChoiceIndex(s.currentChoices.findIndex((c) => /^11:25/.test(c.text)));
+    assert.ok(runOut(s).some((l) => /That's when it was closed\./.test(l.t)));
+});
+
 test('data: the credits name the Director read, costly rigidity carries a header, the count is declared', { skip }, () => {
     assert.equal(ded().stakes.rigidity, 'costly');
     assert.equal(sc.globalVariables.deduction_wrong_calls, 0);

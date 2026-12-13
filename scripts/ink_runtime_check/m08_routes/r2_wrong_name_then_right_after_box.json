@@ -3,7 +3,7 @@
 { "note": "R2: wrong accusation and wrong naming, both corrected. Vector accused to his face early, so he refuses to confirm his audit row until the player apologises (M3). The box goes first: flag 4 gives terminal and time, no name; the confrontation stays shut. Named Vector to the Director (misread), then Nightshade. Triple agent, first payment; owned stance." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm ready"] },
+{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
 { "talk": "vector", "picks": ["Where were you", "I think it's you", "That's all"] },
 { "expect": { "accused_vector": true, "nightshade_tipped_off": true, "nightshade_tidied": false } },
 { "said": ["You've said it to someone's face"] },
@@ -57,6 +57,6 @@
 { "expect": { "debrief_stance": "owned" } },
 { "credits": true },
 { "said": ["NIGHTSHADE: Tipped off before he was named", "HIS FIRST PAYMENT", "Named from the door audit, not on the first reading", "VECTOR: Accused to his face", "Own the gap"] },
-{ "maxRun": 10 }
+{ "maxRun": 9 }
 ]
 }

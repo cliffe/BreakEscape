@@ -3,7 +3,7 @@
 { "note": "R24 (phase 4 dialogue C1, D8-2, D8-16): every person-chat greets a re-talk with its return line. A reopen re-enters the hub (route.js re-navigates to the knot that owns the saved choices, as person-chat does), the line plays once, and neither the farewell batch nor a return from a topic repeats it." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["Tell me about Vector", "I'm ready"] },
+{ "talk": "netherton", "picks": ["I'm listening", "Tell me about Vector", "I'm ready"] },
 { "said": ["Go. Whoever it is"], "notSaid": ["What do you need"] },
 { "talk": "netherton", "picks": ["I'm ready"] },
 { "said": ["Agent. What do you need?"] },
@@ -51,6 +51,6 @@
 { "set": { "found_access_logs": true } },
 { "talk": "netherton", "picks": ["I'm ready"] },
 { "said": ["Now read me the door."] },
-{ "maxRun": 10 }
+{ "maxRun": 9 }
 ]
 }

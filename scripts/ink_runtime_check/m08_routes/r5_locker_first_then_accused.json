@@ -3,7 +3,7 @@
 { "note": "R5: the locker is opened and the stick taken before Nightshade is accused. Tipped off, but there is nothing left to tidy: no variants, the full credits, and his line says so." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm ready"] },
+{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
 { "read": "encrypted_backup" },
 { "said": ["wrapped twice"] },
 { "talk": "nightshade", "picks": ["I think it's you", "We're done"] },

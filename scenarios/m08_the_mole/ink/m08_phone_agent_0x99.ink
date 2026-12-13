@@ -232,10 +232,14 @@ So I'm going to be very professional tonight. Bear with me.
 
 === hax_read_1 ===
 // lint: call-knot
-{ mole_identified or audit_closed:
+{ mole_identified:
     #exit_conversation
     -> DONE
 }
+// A reload while "Logging it." was on screen restarts the story with the server's record of the
+// call but none of the globals the next knot sets, so the record decides where to go.
+{ deduction_outcome_agent_nightshade == "right_guilty": -> hax_read_right }
+{ deduction_wrong_calls >= 1 and not audit_misread: -> hax_read_miss }
 Who opened the plan?
 -> names
 

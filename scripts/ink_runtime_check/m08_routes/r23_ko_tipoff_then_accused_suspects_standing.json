@@ -2,7 +2,7 @@
 "steps": [
 { "note": "R23 (design C2, N2 and N3). The off-duty agent is knocked out first (tipoff_source offduty), then Nightshade is accused to his face, which tips off nobody new. The tidy's reason is the KO, not the accusation. Phantom and Nightshade are punched after their interviews and left standing: Nightshade's confrontation line, the debrief line and the credits say so, and Phantom isn't called cleared unqualified." },
 { "talk": "briefing" }, { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm ready"] },
+{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
 { "enter": "cryptography_lab" }, { "enter": "break_room" },
 { "event": "npc_hostile_state_changed", "data": { "npcId": "background_agent", "isHostile": true } },
 { "ko": "background_agent" },

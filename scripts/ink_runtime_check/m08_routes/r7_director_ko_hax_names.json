@@ -3,7 +3,7 @@
 { "note": "R7: Phantom accused early: he withholds his lead until the apology, and the accusation tips the mole off like any other (J2). The Director is knocked down after flag 4, with the door audit already in hand and nobody named: HaX no longer names him. The player reads the audit to her on the phone (J3: hax_read), one wrong minute and one wrong man first. The debrief and credits say the name went to HaX." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm ready"] },
+{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
 { "talk": "phantom", "picks": ["I think it's you", "We'll talk"] },
 { "said": ["An empty morning on a roster", "You've said it to someone's face"] },
 { "expect": { "nightshade_tipped_off": true, "nightshade_tidied": false } },

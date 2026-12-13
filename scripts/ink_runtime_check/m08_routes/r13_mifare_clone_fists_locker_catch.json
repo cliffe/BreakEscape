@@ -3,7 +3,7 @@
 { "note": "R13 (puzzle chains C1, m1/m2/m5/m6). The three interviews; HaX explains MIFARE against EM4100 before the clone; the darkside clone saves and opens the server-room route. Phantom's own row sends the player to the lab door men, and the Director's gate says so (probe p2, inverted). Punch texts: two-part for the Director, nothing on a restored hostile, one for ATHENA. The off-duty agent catches a locker pick once, and it tips the mole off." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm ready"] },
+{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
 { "talk": "vector", "picks": ["Where were you", "That's all"] },
 { "talk": "phantom", "picks": ["Where were you", "We'll talk"] },
 { "talk": "nightshade", "picks": ["Where were you", "We're done"] },

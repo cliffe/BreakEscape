@@ -14,6 +14,7 @@
   {
    "talk": "netherton",
    "picks": [
+    "I'm listening",
     "I'm ready"
    ]
   },
@@ -220,7 +221,7 @@
    ]
   },
   {
-   "maxRun": 10
+   "maxRun": 9
   }
  ]
 }

@@ -2,7 +2,7 @@
 "steps": [
 { "note": "R15 (puzzle chains C2, N1; reviewer probe q6 inverted). No accusations: caught picking 0x23, the player leaves without 0x47 and the tidy lands. Nightshade's reason is the locker catch, not the audit-closed line. HaX's server-room topic retires once the room is entered (browser P1)." },
 { "talk": "briefing" }, { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm ready"] },
+{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
 { "enter": "cryptography_lab" }, { "enter": "break_room" },
 { "event": "lockpick_used_in_view", "data": { "npcId": "background_agent", "roomId": "break_room" } },
 { "talk": "offduty", "knot": "on_locker_picked", "picks": ["I'll leave you to it"] },

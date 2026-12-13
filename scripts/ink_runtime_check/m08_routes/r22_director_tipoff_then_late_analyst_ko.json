@@ -1,7 +1,7 @@
 { "steps": [
 { "note": "R22 (design C2, N2; reviewer probe p2 as a route). Two wrong names before flag 4 make the Director tip Nightshade off (tipoff_source director); flag 4 names him; the junior analyst is knocked out after the naming. Nightshade gives the Director as the reason for his tidy, not the analyst, whose KO came hours later." },
 { "talk": "briefing" }, { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm ready"] },
+{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
 { "read": "password_sticky_note" }, { "pickup": "printed_server_badge" },
 { "enter": "server_room" }, { "flag": 1 }, { "flag": 2 }, { "flag": 3 },
 { "enter": "security_archives" }, { "read": "badge_audit_printout" }, { "read": "timeline_reconstruction" },

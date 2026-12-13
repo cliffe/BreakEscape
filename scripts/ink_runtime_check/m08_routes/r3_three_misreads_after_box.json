@@ -3,7 +3,7 @@
 { "note": "R3: the two-wrong-names fallback after the box. Flags first, audit read, Nightshade confirms. Two wrong names (Vector, then Phantom): the Director reads the audit against the box himself and names Nightshade (named_by_director). The cost: no suite code aloud (the safe, via the personnel printout), the debrief and the credits say so. A page reload mid-check keeps the wrong-call count." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm ready"] },
+{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
 { "talk": "vector", "picks": ["That's all"] },
 { "talk": "phantom", "picks": ["We'll talk"] },
 { "talk": "nightshade", "picks": ["Where were you", "We're done"] },
@@ -37,6 +37,6 @@
 { "said": ["In the end I read it myself", "read it once, and read it right"] },
 { "credits": true },
 { "said": ["Two wrong names. The Director read the door audit himself.", "SEALED PSYCH EVALUATION"], "notSaid": ["Named from the door audit"] },
-{ "maxRun": 10 }
+{ "maxRun": 9 }
 ]
 }

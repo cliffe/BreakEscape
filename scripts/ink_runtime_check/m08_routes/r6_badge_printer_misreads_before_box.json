@@ -3,7 +3,7 @@
 { "note": "R6: the badge-printer route, no interviews first. Post-it, printer badge, server room, flags 1-3. Door audit and timeline read, Vector confirms his row. Three misreads before flag 4: the Director takes the audit over and tips Nightshade off (locker untouched, so he tidies). Flag 4 names him through the Director (fallback B). Confront stays locked until the three interviews are done. A page reload on the phone mid-route." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
-{ "talk": "netherton", "picks": ["I'm ready"] },
+{ "talk": "netherton", "picks": ["I'm listening", "I'm ready"] },
 { "read": "password_sticky_note" },
 { "pickup": "printed_server_badge" },
 { "expect": { "badge_cloned": true } },
@@ -53,6 +53,6 @@
 { "said": ["In the end I read it myself"] },
 { "credits": true },
 { "said": ["A badge off SAFETYNET's own visitor printer", "The Director read the door audit himself"] },
-{ "maxRun": 10 }
+{ "maxRun": 9 }
 ]
 }

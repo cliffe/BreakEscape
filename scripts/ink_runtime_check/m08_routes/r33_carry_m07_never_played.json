@@ -24,6 +24,7 @@
   {
    "talk": "netherton",
    "picks": [
+    "I'm listening",
     "Tell me about Nightshade"
    ]
   },
@@ -33,7 +34,7 @@
    ]
   },
   {
-   "maxRun": 10
+   "maxRun": 9
   }
  ]
 }
