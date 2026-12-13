@@ -215,3 +215,30 @@ test('idleMaxWaitMs does not shorten the wait: it fires no sooner than the delay
     T(d, 15000);
     assert.deepEqual(d.fired, ['a']);
 });
+
+// A stuck player who keeps opening a chat, the brief or the notes screen must still reach done (BE0, M2): no later than
+// the old backstop time plus one tail, on the real shipped timers.
+import { existsSync } from 'node:fs';
+const shellTimers = (n) => JSON.parse(readFileSync(join(js, `../../../scenarios/${n}/scenario.json.erb`), 'utf8').replace(/<%[\s\S]*?%>/g, '0')).timers;
+for (const [shell, kit] of [['ca05_signin_pages', 'ca05'], ['ca06_texts_and_qr', 'ca06'], ['ca02_cv_lures', 'ca02'], ['ca14_social_media', 'ca14']]) {
+    for (const suffix of ['t_done', 't_done_late']) {
+        const t = shellTimers(shell).find((x) => x.id === `kit_${kit}_${suffix}`);
+        if (!t) continue;
+        test(`${shell} ${suffix}: a player who keeps opening the notes or a chat still reaches done by delay + one tail`, () => {
+            idle();
+            const d = make([{ ...t, startOnGlobal: undefined }]);
+            const limit = t.delayMs + t.idleMaxWaitMs;
+            T(d, 0);
+            // a chat or the brief is open for 4 s out of every 10 s, for the whole run
+            let at = 0;
+            while (at < limit - 10000 && !d.fired.length) {
+                openScene = at % 20000 === 0 ? 'notes' : 'person-chat'; T(d, at + 1000);
+                openScene = null; T(d, at + 5000);
+                at += 10000;
+            }
+            assert.deepEqual(d.fired, [], 'held until the cap');
+            T(d, limit + 100);
+            assert.deepEqual(d.fired, [t.setGlobal ? Object.keys(t.setGlobal)[0] : 'x'], `${t.id} fires by ${limit} ms`);
+        });
+    }
+}
