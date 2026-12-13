@@ -119,10 +119,10 @@ Lorna Easton: It's all of us at our desks. Fine to post?
 === ca18_visit ===
 { kit_ca18_out && not kit_key_caught && kit_ca18_reset_choice == "":
     ~ kit_ca18_reset_choice = "asked"
-    Lorna Easton: There you are. That "account locked" email got someone's password and their sign-in approval, and now it's going round the building from their account.
-    Lorna Easton: And my phone keeps buzzing with sign-in prompts I never started. I nearly tapped Approve.
+    Lorna Easton: There you are. That "account locked" email got someone's password and sign-in approval, and now it's going round from their account.
+    Lorna Easton: My phone keeps buzzing with sign-in prompts I never started. I nearly tapped Approve.
     Lorna Easton: One report of the first email, and IT could have pulled it from every inbox before anyone signed in.
-    Lorna Easton: Fenlow have made me reset my password, so I've just done mine.
+    Lorna Easton: Fenlow have made us all reset, so I've just done mine.
 }
 -> ca18_reset
 
