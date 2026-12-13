@@ -528,6 +528,10 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
     color: #ffffff;
 }
 .ca-end-recap p:last-child { margin-bottom: 0; }
+/* Balanced lines: no lone last word on the headline ("...and knew\nwhy", 13 Dec playtests); pretty wrap on the rest. */
+.ca-end-recap .ca-end-recap-headline { text-wrap: balance; }
+.ca-end-recap .ca-end-recap-habit,
+.ca-end-recap .ca-end-recap-research { text-wrap: pretty; }
 .ca-end-recap .ca-end-recap-research {
     font-size: 20px;
     padding-top: 6px;
