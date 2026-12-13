@@ -6920,6 +6920,8 @@ export function installNpcNeeds(opts = {}) {
         });
         // Slice 14: an opened door retries parked needs (room loads are noticed by _checkRooms)
         w.eventDispatcher?.on('door_opened', () => w.npcNeedsSystem.onDoorOpened());
+        // An outdoor open join (outdoor-rooms.js) is a way that opened too: parked needs retry
+        w.eventDispatcher?.on('outdoor_join_opened', () => w.npcNeedsSystem.onDoorOpened());
         // Slice 18b-i: a dropped magnet (affordance.magnet) becomes a source where it lies
         w.eventDispatcher?.on('item_dropped:*', (data) => {
             if (typeof data?.itemId !== 'string') return;
