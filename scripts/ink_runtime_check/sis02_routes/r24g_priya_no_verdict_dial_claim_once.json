@@ -1,0 +1,37 @@
+{
+ "steps": [
+  {
+   "note": "no gauge verdict: the dial point is made once, in the main debrief, not again in claims_more (slice 5 live note 2)"
+  },
+  {
+   "set": {
+    "anomaly_detected": true,
+    "sis_tamper_confirmed": true,
+    "esd_activated": true,
+    "shutdown_argument": "hazard",
+    "gauge_verdict": ""
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "main_debrief",
+   "picks": [
+    "No. The engineering port"
+   ]
+  },
+  {
+   "said": [
+    "never said whether you believed it",
+    "Right. It broke at commissioning",
+    "The ESD claim held"
+   ],
+   "notSaid": [
+    "The dial claim held only in part",
+    "Yes. It broke"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -152,6 +152,9 @@ export function resolveObjectField(data, fieldName, fallbackValue = null, global
     return resolveConditionalText(baseValue, data?.[variantsFieldName], vars);
 }
 
+// Reachable from modules that must not import this file (systems/inventory.js restoreNoteFromSave)
+if (typeof window !== 'undefined') window.resolveObjectField = resolveObjectField;
+
 /**
  * A route object (the server marks it `routeObject: true`) shows its resolved observations, the "may show" preview, the
  * held line or the faded line, inside a minigame that would otherwise skip them. Any other object gives ''.

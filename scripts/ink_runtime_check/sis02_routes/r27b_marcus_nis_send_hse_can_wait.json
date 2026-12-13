@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "tampered safety system, nothing physical yet: HSE can wait"
+  },
+  {
+   "set": {
+    "sis_tamper_confirmed": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "nis_send",
+   "picks": []
+  },
+  {
+   "said": [
+    "HSE can wait"
+   ],
+   "notSaid": [
+    "ring HSE",
+    "fire service"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

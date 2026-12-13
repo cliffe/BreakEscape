@@ -109,7 +109,8 @@
     "kit_ca05_done": false,
     "kit_ca05_prompt_choice": "",
     "kit_ca05_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca05_away": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -137,7 +138,7 @@
     {
       "id": "kit_ca05_t_tail",
       "startOnGlobal": "kit_ca05_asked",
-      "delayMs": 45000,
+      "delayMs": 300000,
       "condition": "globalVars.kit_ca05_prompt_choice === ''",
       "setGlobal": {
         "kit_ca05_prompt_choice": "silent"
@@ -146,7 +147,7 @@
     {
       "id": "kit_ca05_t_done",
       "startOnGlobal": "kit_ca05_asked",
-      "delayMs": 85000,
+      "delayMs": 340000,
       "condition": "!globalVars.kit_ca05_done",
       "setGlobal": {
         "kit_ca05_done": true
@@ -155,7 +156,7 @@
     {
       "id": "kit_ca05_t_done_out",
       "startOnGlobal": "kit_ca05_out",
-      "delayMs": 145000,
+      "delayMs": 400000,
       "condition": "!globalVars.kit_ca05_done && globalVars.kit_ca05_asked !== true && globalVars.kit_ca05_there !== true",
       "setGlobal": {
         "kit_ca05_done": true
@@ -164,10 +165,19 @@
     {
       "id": "kit_ca05_t_done_late",
       "startOnGlobal": "kit_ca05_out",
-      "delayMs": 300000,
+      "delayMs": 460000,
       "condition": "!globalVars.kit_ca05_done",
       "setGlobal": {
         "kit_ca05_done": true
+      }
+    },
+    {
+      "id": "kit_ca05_t_away",
+      "startOnGlobal": "kit_ca05_away",
+      "delayMs": 1500,
+      "condition": "globalVars.kit_ca05_prompt_choice === ''",
+      "setGlobal": {
+        "kit_ca05_prompt_choice": "silent"
       }
     }
   ],
@@ -438,6 +448,7 @@
         "noBlameLine": "A miss here is no reflection on you. Every one of these pages was built to pass for the real thing, and signing in to one says nothing about how careful a person is.",
         "mondayCard": "On Monday: before you type a password, read the address bar. Your real sign-in page sits on its own domain, and your password manager knows it. If a page asks you to sign in and the address is new to you, close it, reach the site the way you normally would, and report the link using the route below.",
         "endCardHabit": "Read the address bar before typing a password; close any page whose address is new.",
+        "endCardResearch": "Look up the real web address of your main work sign-in page, so a fake one looks wrong.",
         "defendOnly": "These pages were built to pass for the real sign-in, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
         "flipPageIntro": "This is the sign-in page you built, as Hana Novak, the claims handler you sent it to, would meet it after following the link. Anything that would give it away is picked out below.",
         "defendIntro": "Now you're the one reading your inbox. Five pages are open, each from a link. For each one, decide whether you'd sign in, then tick what you noticed.",
@@ -1374,7 +1385,9 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca05_prompt_choice",
-              "askCueMs": 45000
+              "askCueMs": 300000,
+              "askCueAwayGlobal": "kit_ca05_away",
+              "askCueAwayPx": 140
             },
             {
               "eventPattern": "conversation_closed:kit_darren_price",
@@ -1439,7 +1452,9 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca05_prompt_choice",
-              "askCueMs": 45000
+              "askCueMs": 300000,
+              "askCueAwayGlobal": "kit_ca05_away",
+              "askCueAwayPx": 140
             },
             {
               "eventPattern": "game_loaded",
@@ -1449,8 +1464,10 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca05_prompt_choice",
-              "askCueMs": 45000,
-              "askCueQuiet": true
+              "askCueMs": 300000,
+              "askCueQuiet": true,
+              "askCueAwayGlobal": "kit_ca05_away",
+              "askCueAwayPx": 140
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_asked",
@@ -1461,7 +1478,9 @@
               "fireDuringMinigame": true,
               "whenInView": true,
               "askCueUntil": "kit_ca05_prompt_choice",
-              "askCueMs": 15000
+              "askCueMs": 270000,
+              "askCueAwayGlobal": "kit_ca05_away",
+              "askCueAwayPx": 140
             }
           ]
         }

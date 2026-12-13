@@ -1,0 +1,43 @@
+{
+ "steps": [
+  {
+   "note": "the question fires once; the second entry is the normal hub"
+  },
+  {
+   "set": {
+    "historian_flatline_found": true,
+    "incident_aware": true,
+    "marcus_webb_contacted": true,
+    "nis_form_read": true,
+    "nis_report_done": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "said": [
+    "Before I sign it"
+   ]
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "said": [
+    "[choice] That's all for now.",
+    "[choice] The draft's ready to go."
+   ],
+   "notSaid": [
+    "Before I sign it"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

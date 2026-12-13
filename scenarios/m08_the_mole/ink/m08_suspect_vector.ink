@@ -51,7 +51,7 @@ Agent 0x23 'Vector': I've run the inference on myself and it's not flattering. A
 { not hub_quiet:
     {
     - mole_identified:
-        Agent 0x23 'Vector': You again. Word is you've named him. I'm still doing the maths on how I feel about that.
+        Agent 0x23 'Vector': You again. Nobody's watching me any more, so I take it you've got your man.
     - accused_vector and not apologised:
         Agent 0x23 'Vector': You again. Sorry, or cuffs?
     - else:
@@ -71,8 +71,7 @@ Agent 0x23 'Vector': I've run the inference on myself and it's not flattering. A
     ~ asked_alibi = true
     ~ vector_alibi_known = true
     Agent 0x23 'Vector': In the crypto library. Alone. The single worst alibi a person can offer, and completely true.
-    Agent 0x23 'Vector': The library logs its own door. And the terminal auth for the leak window will show my account never touched the mission-planning share.
-    Agent 0x23 'Vector': My desk is out on the ops floor. Do the geography. #set_global:vector_alibi_known:true
+    Agent 0x23 'Vector': The library logs its own door. And the terminal auth for the leak window will show my account never touched the mission-planning share. #set_global:vector_alibi_known:true
     -> back
 // PASS 5 (alignment M3): a wrong accusation costs his confirmation of his own
 // row (the Director's step-4 check) until the player apologises. Nightshade
@@ -109,7 +108,7 @@ Agent 0x23 'Vector': I've run the inference on myself and it's not flattering. A
     Agent 0x23 'Vector': Before you've proved anything either way. That's either decent or tactical.
     Agent 0x23 'Vector': I'll take it. People don't usually come back at all.
     -> back
-+ { accused_vector and mole_identified and not apologised } [The logs cleared you. I was wrong to say it.]
++ { accused_vector and mole_identified and not apologised } [The door log cleared you. I was wrong to say it.]
     ~ apologised = true
     #set_global:vector_apologised:true
     Narrator: He takes his glasses off and cleans them on his shirt for longer than they need.
@@ -155,13 +154,12 @@ Agent 0x23 'Vector': I left it out because I knew exactly how it would sound. #s
     Narrator: He looks as if you have hit him.
     Agent 0x23 'Vector': I told you where my badge was. You can check it in thirty seconds, and you're saying this anyway.
     Agent 0x23 'Vector': Is it because I'm strange? Because I don't smile right?
-    Agent 0x23 'Vector': Do the maths again, please. The maths is the only friend I've got in this building.
     ~ vector_influence -= 2
     # influence_decreased
 - else:
     Narrator: He goes very still.
     Agent 0x23 'Vector': On what? You haven't even pulled the auth logs. You've decided on my face.
-    Agent 0x23 'Vector': That's... that's exactly how the wrong person walks free. You spend your suspicion on the easy target, and the careful one just waits.
+    Agent 0x23 'Vector': That's... that's exactly how the wrong person walks free.
     ~ vector_influence -= 2
     # influence_decreased
 }
@@ -173,7 +171,7 @@ Agent 0x23 'Vector': Go and check. Please. Then come back and say sorry, or come
 - apologised:
     Agent 0x23 'Vector': Go and finish it. And thank you. I mean that.
 - accused_vector and mole_identified:
-    Agent 0x23 'Vector': The logs have caught up with the right man, then. I'll be here, behind my monitors, being boring.
+    Agent 0x23 'Vector': The doors caught up with the right man, then. I'll be here, behind my monitors, being boring.
 - accused_vector:
     Agent 0x23 'Vector': Check the logs. That's all I ask.
 // Phase 4 dialogue C1 (D8-15): never accused, and the naming is done.

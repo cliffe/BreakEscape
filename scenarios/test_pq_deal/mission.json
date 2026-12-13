@@ -1,0 +1,8 @@
+{
+  "display_name": "Test: personal quests, dealer and validator",
+  "description": "Three suspects with dealt roles (PQ slice 1). Not a mission.",
+  "difficulty_level": 1,
+  "scoring": "completion",
+  "secgen_scenario": null,
+  "collection": "testing"
+}

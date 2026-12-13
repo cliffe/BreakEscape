@@ -528,6 +528,11 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
     color: #ffffff;
 }
 .ca-end-recap p:last-child { margin-bottom: 0; }
+.ca-end-recap .ca-end-recap-research {
+    font-size: 20px;
+    padding-top: 6px;
+    border-top: 2px solid #ffffff;
+}
 .ca-end-recap .ca-end-recap-score {
     font-family: 'VT323', monospace;
     font-size: 28px;

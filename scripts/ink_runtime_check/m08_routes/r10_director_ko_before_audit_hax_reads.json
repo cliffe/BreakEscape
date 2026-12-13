@@ -8,7 +8,7 @@
 { "expect": { "netherton_ko": true, "mole_identified": false } },
 { "said": ["His card's on the floor beside him", "Get the door audit from the archives first, then read it to me"] },
 { "talk": "phone", "picks": ["What does the Director need", "Nothing right now"] },
-{ "said": ["it's me you read it to. Doors before faces"], "notSaid": ["I can name the leak"] },
+{ "said": ["Read the door log, not the faces"], "notSaid": ["I can name the leak"] },
 { "ko": "agent_vector" },
 { "said": ["You put Vector on the floor. Whatever he is"], "notSaid": ["not your mole"] },
 { "talk": "nightshade", "picks": ["We're done"] },
@@ -34,7 +34,7 @@
 { "read": "interrogation_suite_code" },
 { "enter": "interrogation_room" },
 { "talk": "confront", "picks": ["Face him", "Tell me why", "What happens to you now", "No deals"] },
-{ "talk": "debrief", "picks": ["He's the crime", "code server", "Nothing more"] },
+{ "talk": "debrief", "picks": ["He's the crime", "Nothing more"] },
 { "said": ["My jaw is fine", "You read the door audit to HaX while I was on my office floor"], "notSaid": ["He knew we were coming"] },
 { "credits": true },
 { "said": ["The door audit read to HaX", "VECTOR: Knocked out", "PHANTOM: Knocked out mid-hunt", "DIRECTOR NETHERTON: Knocked down"], "notSaid": ["Tipped off"] }

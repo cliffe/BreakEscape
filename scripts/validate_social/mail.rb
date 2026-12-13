@@ -746,6 +746,7 @@ module ValidateSocial
       issues << err("#{where}.outcome.serverGrant has more than #{SERVER_GRANT_MAX} rows") if rows.size > SERVER_GRANT_MAX
       owned = ValidateSocial::Awareness.server_owned_globals(ctx).to_a
       owned.concat(ValidateSocial::Deduction.server_owned_names(ctx.json).first)
+      owned.concat(validator_reset_mail_global_names(ctx.json)) if respond_to?(:validator_reset_mail_global_names, true)
       rows.each_with_index do |r, i|
         at = "#{where}.outcome.serverGrant[#{i}]"
         unless r.is_a?(Hash) && r['type'] == 'set_global'
@@ -923,6 +924,7 @@ module ValidateSocial
       if kind == 'found' && blank?(a['unlockedBy'])
         issues << err("#{where} is a found account with no unlockedBy; nothing would ever make it available")
       end
+      issues.concat(reset_unlock_checks(ctx, a, where, kind)) if a.key?('unlockedByReset')
       if a['unlockedBy'].is_a?(String) && !a['unlockedBy'].empty?
         d = declared_read(ctx, a['unlockedBy'], "unlockedBy of #{where}")
         issues << d if d
@@ -934,10 +936,38 @@ module ValidateSocial
       issues
     end
 
+    # unlockedByReset (personal quests, slice 2): a helpdesk password reset for that NPC writes the account's
+    # unlockedBy global on the server. It needs a found account with an unlockedBy, an NPC with a
+    # creds.resetPassword, and a desk that lists `password` in resets.
+    def self.reset_unlock_checks(ctx, acct, where, kind)
+      issues = []
+      npc_id = acct['unlockedByReset']
+      unless npc_id.is_a?(String) && !npc_id.empty?
+        return [err("#{where}.unlockedByReset must be an NPC id")]
+      end
+
+      issues << err("#{where}.unlockedByReset needs kind 'found'") unless kind == 'found'
+      issues << err("#{where}.unlockedByReset needs an unlockedBy global to write") if blank?(acct['unlockedBy'])
+      rooms = ctx.json['rooms'].is_a?(Hash) ? ctx.json['rooms'].values : []
+      npc = rooms.flat_map { |r| r.is_a?(Hash) ? Array(r['npcs']) : [] }.find { |n| n.is_a?(Hash) && n['id'] == npc_id }
+      creds = npc.is_a?(Hash) ? npc['creds'] : nil
+      if npc.nil?
+        issues << err("#{where}.unlockedByReset '#{npc_id}' is not a room NPC")
+      elsif !(creds.is_a?(Hash) && creds['resetPassword'].is_a?(String) && !creds['resetPassword'].empty?)
+        issues << err("#{where}.unlockedByReset '#{npc_id}' has no creds.resetPassword, so no reset ever happens")
+      end
+      desks = ctx.json['helpdesks'].is_a?(Hash) ? ctx.json['helpdesks'].values : []
+      unless desks.any? { |d| d.is_a?(Hash) && Array(d['resets']).include?('password') }
+        issues << err("#{where}.unlockedByReset needs a helpdesk whose resets lists password")
+      end
+      issues
+    end
+
     # True when a client sync cannot write `name` (the same union Game#server_owned_global_name? reads).
     def self.found_gate_server_owned?(ctx, name)
       owned = ValidateSocial::Awareness.server_owned_globals(ctx).to_a
       owned.concat(ValidateSocial::Deduction.server_owned_names(ctx.json).first)
+      owned.concat(validator_reset_mail_global_names(ctx.json)) if respond_to?(:validator_reset_mail_global_names, true)
       owned.include?(name)
     end
 

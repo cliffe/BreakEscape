@@ -1,0 +1,13 @@
+{
+  "key": "7bc2aa3e614a0bf1e8c99bc72e14fe32",
+  "npc": "narrator",
+  "text": "He takes it off his ring. It takes him a second longer than it should.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, careful. A building full of people who have stopped trusting each other, and one of them is guilty.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T20:16:47Z"
+}

@@ -2,6 +2,7 @@
 
 require_relative '../../lib/break_escape/deduction_eval' unless defined?(BreakEscape::DeductionEval)
 require_relative '../../lib/break_escape/deduction_routes' unless defined?(BreakEscape::DeductionRoutes)
+require_relative '../../lib/break_escape/deduction_dealer' unless defined?(BreakEscape::DeductionDealer)
 require_relative '../../lib/break_escape/action_condition' unless defined?(BreakEscape::ActionCondition)
 require_relative '../../lib/break_escape/network_model' unless defined?(BreakEscape::NetworkModel)
 require_relative '../../lib/break_escape/credential_model' unless defined?(BreakEscape::CredentialModel)
@@ -80,7 +81,8 @@ module ValidateSocial
       issues.concat(dl5(d)) if shape_ok
       issues.concat(dl6(d)) if shape_ok
       issues.concat(dl7(d))
-      issues.concat(dl8(d)) if shape_ok
+      # DL8 reads the evaluator, which needs clue counts; a dealt case authors none, and R4 (DL50) is its dealt version
+      issues.concat(dl8(d)) if shape_ok && !BreakEscape::DeductionDealer.role_sets?(d.json)
       issues.concat(dl46(d)) if shape_ok
       issues.concat(dl9(d))
       issues.concat(dl10(d))
@@ -116,6 +118,8 @@ module ValidateSocial
       issues.concat(dl44(d))
       issues.concat(dl47(d))
       issues.concat(dl49(d))
+      issues.concat(dl50(d))
+      issues.concat(dl51(d))
       issues
     end
 
@@ -490,6 +494,9 @@ module ValidateSocial
       d.clues.each do |id, c|
         issues << err("DL2: clue id '#{id}' must match ^[a-z][a-z0-9_]*$") unless id.match?(CLUE_ID)
         issues << err("DL2: clue '#{id}' names slot '#{c['slot']}', which is not declared") unless d.slot_ids.include?(c['slot'])
+        # A dealt case (roleSets) authors no count: a clue's count would show how many cultists were dealt (DL50, plan 4.6)
+        next if BreakEscape::DeductionDealer.role_sets?(d.json)
+
         issues << err("DL2: clue '#{id}' count must be a whole number of at least 1") unless c['count'].is_a?(Integer) && c['count'] >= 1
       end
       issues
@@ -543,6 +550,7 @@ module ValidateSocial
         errors = EVAL.validate_rule(p['rule'], d.clues.keys)
         errors.each { |e| issues << err("DL4: profile '#{p['id']}' #{e}") }
         next unless errors.empty?
+        next if BreakEscape::DeductionDealer.role_sets?(d.json) # satisfiability reads clue counts; a dealt case has none
 
         sat = EVAL.profile_satisfiable(p, d.ded, d.intel_facts)
         issues << warn_("DL4: profile '#{p['id']}' can be true for nobody: #{sat['reason']}") unless sat['ok']
@@ -557,7 +565,8 @@ module ValidateSocial
       attacks_off = d.json['disableAttacks'] == true
       if d.allowed.include?('ko') && attacks_off
         issues << err("DL11: verdict kind 'ko' is allowed but disableAttacks is true: nobody can be knocked out")
-      elsif !attacks_off && !d.allowed.include?('ko')
+      elsif !attacks_off && !d.allowed.include?('ko') && !(d.ded['quests'].is_a?(Hash) && d.ded['quests'].any?)
+        # (a quests case ends a fight with settle, never a ko verdict: the server answers a ko verdict not_available)
         issues << err("DL11: attacks are on, so a knockout counts as a verdict: add 'ko' to verdicts.allowed")
       end
       d.npcs.each do |n|
@@ -2101,6 +2110,13 @@ module ValidateSocial
       Array(config['suspects']).grep(String).each do |s|
         globals.push("deduction_verdict_#{s}", "deduction_outcome_#{s}", "deduction_favour_#{s}")
       end
+      # Personal quests (DeductionCase.deduction_global_names_in): per-quest handed/revealed, then the gate pair.
+      quests = config['quests'].is_a?(Hash) ? config['quests'] : {}
+      if quests.any?
+        quests.each_key { |s| globals.push("pq_#{s}_handed", "pq_#{s}_revealed") }
+        globals.push('pq_gate_count', 'pq_seal', 'pq_finale', 'pq_wrong_ko_finale')
+        quests.each_key { |s| globals.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
+      end
       actions.each { |a| globals << a['key'] if a['type'] == 'set_global' && text?(a['key']) }
       tasks = actions.filter_map { |a| a['taskId'] if a['type'] == 'complete_task' && text?(a['taskId']) }
       solved = config['stakes'].is_a?(Hash) ? config['stakes']['solvedTask'] : nil
@@ -2121,6 +2137,9 @@ module ValidateSocial
       (config['onEarn'].is_a?(Hash) ? config['onEarn'] : {}).each_value { |l| lists << l }
       (config['favours'].is_a?(Hash) ? config['favours'] : {}).each_value do |f|
         lists.push(f['reward'], f['onBackfire']) if f.is_a?(Hash)
+      end
+      (config['quests'].is_a?(Hash) ? config['quests'] : {}).each_value do |q|
+        lists.push(q['reward'], q['onReveal']) if q.is_a?(Hash)
       end
       lists.grep(Array)
     end
@@ -4373,9 +4392,93 @@ module ValidateSocial
       out
     end
 
+    # ---- DL50: dealt cases (personal-quests plan 3.3, 4.6, 4.7) -------------------------------------------------------
+    # Silent without `social.deduction.roleSets`. With one: the dealer enumerates every deal the rules can draw for the
+    # scenario's `cultists` range and for `maxRangeProven`, and each of R1 to R12 must hold for each; the fixtures must
+    # pass too. A dealt case authors neither `guiltyCount` nor a clue `count`, which would show the drawn count (plan 4.6).
+    # Prints one INFO line with the deal count and the failure count.
+    def self.dl50(d)
+      dealer = BreakEscape::DeductionDealer
+      return [] unless d.ded.key?('roleSets')
+
+      return [err('DL50: roleSets must be an object')] unless dealer.role_sets?(d.json)
+
+      issues = []
+      issues << err('DL50: a dealt case must not author guiltyCount (the drawn count would show)') if d.ded.key?('guiltyCount')
+      d.clues.each_key do |id|
+        issues << err("DL50: clue '#{id}' authors a count, which would show how many cultists were dealt") if d.clues[id].key?('count')
+      end
+      %w[cultists gate].each { |k| issues << err("DL50: a dealt case needs '#{k}'") unless d.ded.key?(k) }
+      rs = d.ded['roleSets']
+      issues << err("DL50: a dealt case needs roleSets.tide (the Q2a numbers are data, never a code default)") unless rs['tide'].is_a?(Hash)
+      %w[marksPerCultist herrings hearsayTrue].each do |k|
+        issues << err("DL50: a dealt case needs roleSets.rules.#{k} written out (never a code default)") unless rs['rules'].is_a?(Hash) && rs['rules'].key?(k)
+      end
+      issues.concat(dl50_quest_page(d))
+      opening = begin
+        opening_facts(d).to_a
+      rescue StandardError
+        nil
+      end
+      result = dealer.run(d.json, opening: opening)
+      result[:failures].each { |f| issues << err("DL50: #{f.rule}: #{f.message}") }
+      counts = result[:counts].map { |r, n| "#{n} for #{r}" }.join(', ')
+      issues << "ℹ️ INFO: SOCIAL: deduction: DL50: #{result[:deals]} deals counted (#{counts}; per-member checks cover every deal), " \
+                "#{result[:failures].size} failure(s), #{dealer.fixtures(d.json).size} fixture(s) checked"
+      issues
+    rescue BreakEscape::DeductionDealer::RangeRefused, BreakEscape::DeductionDealer::BadRoleSets => e
+      [err("DL50: #{e.message}")]
+    end
+
+    # The casebook Quests page (PQ S6b): every quest needs a `pq_<id>_taken` global that some story's ink sets (otherwise
+    # its row never shows), and the case needs explicit `tiers` (ascending, first at 0) for the Below now line.
+    def self.dl50_quest_page(d)
+      quests = d.ded['quests']
+      return [] unless quests.is_a?(Hash) && !quests.empty?
+
+      issues = []
+      texts = ink_texts(d).join("\n")
+      globals = d.json['globalVariables'].is_a?(Hash) ? d.json['globalVariables'] : {}
+      quests.each_key do |q|
+        g = "pq_#{q}_taken"
+        issues << err("DL50: quest '#{q}' needs a global #{g} (the casebook row shows only once it is set)") unless globals.key?(g)
+        issues << err("DL50: no ink sets #{g}; the Quests page row for '#{q}' would never show") unless texts.match?(/#set_global:#{Regexp.escape(g)}:true/)
+      end
+      tiers = d.ded['tiers']
+      if !tiers.is_a?(Array) || tiers.empty?
+        issues << err('DL50: a quests case needs social.deduction.tiers ([{at, label}], ascending, first at 0) for the Below now line')
+      else
+        ats = tiers.map { |t| t.is_a?(Hash) ? t['at'] : nil }
+        labels_ok = tiers.all? { |t| t.is_a?(Hash) && t['label'].is_a?(String) && !t['label'].strip.empty? }
+        issues << err('DL50: tiers need an integer `at` and a text `label` each') unless ats.all? { |a| a.is_a?(Integer) } && labels_ok
+        issues << err('DL50: tiers must ascend and the first must be at 0') unless ats.all?(Integer) && ats.first == 0 && ats.each_cons(2).all? { |a, b| a < b }
+      end
+      issues
+    end
+
     # ---- DL49: the casebook (mistakes-cost plan 8) -------------------------------------------------------------------
     # A lead's `leadFor` must name a cell (an intel fact with a `deduction` block), and the lead itself must not be a cell
     # or hearsay; `deduction.witnesses` must name social.people ids, and none may be a suspect (a suspect has a card).
+    # DL51 (personal quests plan 4.6, "Fight behaviour"): nothing a member does in a fight may read a role. A member's
+    # NPC record (hostile block, barks, chatter, event mappings, anything but the ink path and start knot) names no
+    # role global (`pq_*_revealed|beaten|wronged`, `pq_finale`) and no role word; the dealer writes none of these, and a
+    # fight cue that read one would show the role before the KO. The ink itself may read `_revealed`: it is true only
+    # after the member's own reveal, which is public.
+    FIGHT_ROLE_READ = /pq_[a-z0-9_]*(?:revealed|beaten|wronged)|pq_finale|pq_wrong_ko_finale|roleSets|\b(?:cultist|guilty|innocent|dealt)\b/i.freeze
+
+    def self.dl51(d)
+      return [] unless d.ded['quests'].is_a?(Hash)
+
+      d.suspects.filter_map do |s|
+        npc = d.npcs.find { |n| n['id'] == s }
+        next unless npc
+
+        text = JSON.generate(npc.reject { |k, _| %w[storyPath currentKnot].include?(k) })
+        hit = text[FIGHT_ROLE_READ]
+        err("DL51: member '#{s}' has a fight-side field that reads a role ('#{hit}'); nothing in a fight may differ by role") if hit
+      end
+    end
+
     def self.dl49(d)
       out = []
       cells = d.intel_facts.select { |_id, f| f.is_a?(Hash) && f['deduction'].is_a?(Hash) }.keys

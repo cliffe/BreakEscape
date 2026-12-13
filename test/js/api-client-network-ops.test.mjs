@@ -98,3 +98,16 @@ test('networkTechnique: every refusal status throws with status and body (need k
     await assert.rejects(ApiClient.networkTechnique('jack_a', { findingId: 'a.b.c', itemId: 'c' }), /network down/);
     assert.equal(calls.length, 1);
 });
+
+test('logRead: posts the reader id and the route to /log_read, once, and a refusal throws without a retry', async () => {
+    calls = []; answer(200, { success: true });
+    await ApiClient.logRead('door_log', { foothold: 'hall_port' });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, '/api/log_read');
+    assert.equal(calls[0].method, 'POST');
+    assert.equal(calls[0].body.object_id, 'door_log');
+    assert.equal(calls[0].body.foothold, 'hall_port');
+    calls = []; answer(404, { success: false, reason: 'not_found' });
+    await assert.rejects(ApiClient.logRead('door_log', {}), (e) => e.status === 404);
+    assert.equal(calls.length, 1);
+});

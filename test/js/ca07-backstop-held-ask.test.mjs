@@ -76,7 +76,7 @@ for (const [name, armed] of Object.entries(HELD)) {
         assert.ok(back && late, 'both timers exist');
         assert.ok(back.delayMs < late.delayMs, 'backstop precedes the fallback');
         assert.ok(back.condition.endsWith(`globalVars.kit_${ep}_${armed} !== true`), back.condition);
-        assert.equal(late.delayMs, 300000);
+        assert.equal(late.delayMs, name === 'ca05_signin_pages' ? 460000 : 300000);   // ca05 holds its ask 5 minutes: backstop + 60 s
         assert.equal(late.startOnGlobal, back.startOnGlobal);
         assert.equal(late.condition, `!globalVars.kit_${ep}_done`);
         for (const t of [back, late]) assert.ok(!/\|\||\(/.test(t.condition), t.condition);

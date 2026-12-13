@@ -81,6 +81,12 @@ if (typeof window !== 'undefined') window.sendInventoryRemove = sendInventoryRem
 export const plantsInFlight = new Set();   // object ids with a gated remove awaiting its answer
 export const itemsInFlight = new Set();    // item ids with a gated remove awaiting its answer
 
+// Personal quests: members whose walk-out waits for their reveal chat to close, and how long a replayed reveal
+// waits for that chat to open before the member leaves anyway.
+const questLeaveHold = new Set();
+const QUEST_REVEAL_WAIT_MS = 4000;
+const QUEST_REVEAL_POLL_MS = 400;
+const QUEST_REVEAL_SETTLE_MS = 250;
 const REMOVE_FAILED_LINE = 'That did not go through. Try again.';
 
 /**
@@ -900,7 +906,7 @@ export function applyActions(actions, options = {}) {
                     writeGlobal(action.global, true, { emitAlways: true, openChat: false });
                 }
                 // deferLeave(npc) true: the caller (a fight verdict, d17) keeps the walk-out for when the fight ends
-                if (action.leave !== false && !(typeof deferLeave === 'function' && deferLeave(action.npc))) {
+                if (action.leave !== false && !questLeaveHold.has(action.npc) && !(typeof deferLeave === 'function' && deferLeave(action.npc))) {
                     const bm = window.npcBehaviorManager;
                     const registered = !!window.npcManager?.getNPC?.(action.npc);
                     if (registered && typeof bm?.walkNPCOut === 'function') bm.walkNPCOut(action.npc, {});
@@ -908,6 +914,86 @@ export function applyActions(actions, options = {}) {
                     else console.warn('[applyActions] lose_ally: no behaviour manager');
                 }
                 if (typeof action.text === 'string' && action.text) window.gameAlert?.(action.text, 'info', '', 5000);
+                break;
+            }
+
+            // Personal quests (S4): the server sends this only to the guilty hand-in, ahead of its lose_ally. The
+            // member's walk-out is held until the reveal chat closes, so she never leaves mid-speech. With the chat
+            // already open the ink is on its reveal lines; otherwise (a reload with the effect still pending) emit
+            // quest_reveal:<npc>, which the NPC's eventMappings point at its reveal chat (conversationMode person-chat).
+            // The chat waits its turn: while the Resume session card is up, the mission brief is pending or another
+            // minigame (the title screen's Continue card) is open, nothing is emitted, since opening a minigame ends
+            // the one running. A reload therefore always shows the replay once those are dealt with.
+            // The reveal counts as seen only when the player ends the chat (X / Esc) or it reaches its last line:
+            // the server tags the action with `quest`, and the release sets pq_<quest>_seen (synced) and walks the
+            // member out. A chat ended because another minigame took over, or by a hit or a knockout, is not seen:
+            // the hold stays and the reveal opens again when that minigame closes (or on the next reload).
+            // If no chat opens within QUEST_REVEAL_WAIT_MS of the emit (and nothing blocks it) the walk-out runs
+            // anyway, so nothing hangs.
+            // action: { type: 'quest_reveal', npc, quest }
+            case 'quest_reveal': {
+                if (typeof action.npc !== 'string' || !action.npc) { console.warn('[applyActions] quest_reveal: no npc'); break; }
+                const npcId = action.npc;
+                const chatOpen = () => window.MinigameFramework?.currentMinigame?.npcId === npcId;
+                const otherOpen = () => {
+                    const m = window.MinigameFramework?.currentMinigame;
+                    return !!m && !m._ending && m.npcId !== npcId;
+                };
+                const blocked = () => window.breakEscapeSessionOverlayShowing === true
+                    || window.missionBriefPending === true || otherOpen();
+                questLeaveHold.add(npcId);
+                let timer = null;
+                const schedule = (ms) => {
+                    if (timer) clearTimeout(timer);
+                    timer = setTimeout(attempt, ms);
+                    timer?.unref?.();
+                };
+                const stop = () => {
+                    if (timer) clearTimeout(timer);
+                    timer = null;
+                    window.eventDispatcher?.off?.('minigame_ended', onEnded);
+                    window.removeEventListener?.('break-escape:session-overlay-closed', onOverlayClosed);
+                };
+                const release = () => {
+                    if (!questLeaveHold.delete(npcId)) return;
+                    stop();
+                    const seenKey = typeof action.quest === 'string' && action.quest ? `pq_${action.quest}_seen` : null;
+                    if (seenKey && window.gameState?.globalVariables && window.gameState.globalVariables[seenKey] !== true) {
+                        writeGlobal(seenKey, true, { emitAlways: true, openChat: false });
+                    }
+                    const bm = window.npcBehaviorManager;
+                    if (window.npcManager?.getNPC?.(npcId) && typeof bm?.walkNPCOut === 'function') bm.walkNPCOut(npcId, {});
+                    else if (typeof bm?.setNPCVisible === 'function') bm.setNPCVisible(npcId, false);
+                };
+                // Open the reveal chat when nothing else is up; otherwise look again shortly
+                function attempt() {
+                    timer = null;
+                    if (!questLeaveHold.has(npcId) || chatOpen()) return;
+                    if (blocked()) { schedule(QUEST_REVEAL_POLL_MS); return; }
+                    window.eventDispatcher?.emit?.(`quest_reveal:${npcId}`, { npc: npcId });
+                    window.eventDispatcher?.emit?.('quest_reveal', { npc: npcId });
+                    timer = setTimeout(() => {
+                        timer = null;
+                        if (!questLeaveHold.has(npcId) || chatOpen()) return;
+                        if (blocked()) attempt(); else release();
+                    }, QUEST_REVEAL_WAIT_MS);
+                    timer?.unref?.();
+                }
+                function onEnded(detail) {
+                    if (!questLeaveHold.has(npcId) || chatOpen()) return;
+                    if (detail && detail.npcId === npcId) {
+                        // Our chat ended: the player's own close or the last line is seen; anything else
+                        // (another minigame displacing it, a hit, a knockout) leaves the reveal pending
+                        const own = detail.closedByPlayer === true || detail.conversationEnded === true
+                            || (detail.success === true && detail.displaced !== true);
+                        if (own) { release(); return; }
+                    }
+                    schedule(QUEST_REVEAL_SETTLE_MS);
+                }
+                function onOverlayClosed() { schedule(QUEST_REVEAL_SETTLE_MS); }
+                window.eventDispatcher?.on?.('minigame_ended', onEnded);
+                window.addEventListener?.('break-escape:session-overlay-closed', onOverlayClosed);
+                if (!chatOpen()) attempt();
                 break;
             }
 

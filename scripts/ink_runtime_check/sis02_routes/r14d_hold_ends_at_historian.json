@@ -1,0 +1,67 @@
+{
+ "steps": [
+  {
+   "note": "held, then the historian is found: Helen has changed her mind, nothing says she is still holding"
+  },
+  {
+   "set": {
+    "anomaly_detected": true,
+    "helen_briefed": true
+   }
+  },
+  {
+   "talk": "helen",
+   "knot": "gauge_decision",
+   "picks": [
+    "The screen"
+   ]
+  },
+  {
+   "expect": {
+    "esd_held_by_helen": true
+   }
+  },
+  {
+   "set": {
+    "historian_flatline_found": true,
+    "marcus_webb_contacted": true
+   }
+  },
+  {
+   "talk": "helen",
+   "knot": "historian_anomaly",
+   "picks": []
+  },
+  {
+   "said": [
+    "that's the screen you backed"
+   ]
+  },
+  {
+   "talk": "helen",
+   "knot": "next_steps",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "holding off on your word"
+   ],
+   "said": [
+    "still isn't in"
+   ]
+  },
+  {
+   "talk": "marcus",
+   "knot": "current_status",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "holding the ESD on your call"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

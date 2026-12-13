@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "the send/hold question has a third choice, Not yet. Something else first., that lands on the hub with That's all for now. offered, nothing sent or held"
+  },
+  {
+   "set": {
+    "historian_flatline_found": true,
+    "marcus_webb_contacted": true,
+    "nis_form_read": true,
+    "nis_report_done": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "hub",
+   "picks": [
+    "Not yet. Something else first."
+   ]
+  },
+  {
+   "said": [
+    "Before I sign it",
+    "Fine. Say the word when you're ready.",
+    "[choice] That's all for now."
+   ],
+   "notSaid": [
+    "Getting it right matters"
+   ]
+  },
+  {
+   "expect": {
+    "nis_initial_choice": "",
+    "nis_notified": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

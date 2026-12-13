@@ -1,0 +1,13 @@
+{
+  "key": "d328d2694f0e1dd943d0d56f261960a1",
+  "npc": "dr_sharma",
+  "text": "The NAS was quick but unverified. Cloud and tape were clean but slow. None was both.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T21:43:47Z"
+}

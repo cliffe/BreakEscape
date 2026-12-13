@@ -2466,3 +2466,18 @@ test('DL46: the pick walk does not write d.memo[:lures_landable]', { skip }, () 
     assert.ok(out.landed > 0, 'the plain walk lands a lure, so the check is not vacuous');
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 });
+
+test('DL51: a quests case member whose NPC block reads a role global or word is an error; the ink path is not read', { skip }, () => {
+  const clean = mut((j) => { ded(j).quests = {}; });
+  assert.equal(lintAll([{ json: clean }])[0].some((s) => rule(s) === 51), false);
+  const j = mut((x) => {
+    ded(x).quests = {};
+    const holder = [];
+    const walk = (n) => { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') { if (n.id === 'ded_b_okoro' && n.storyPath) holder.push(n); Object.values(n).forEach(walk); } };
+    walk(x.rooms);
+    assert.ok(holder.length, 'the fixture has the NPC in a room');
+    holder[0].fightBark = 'He is a cultist, then pq_ded_b_okoro_revealed.';
+  });
+  const [issues] = lintAll([{ json: j }]);
+  assert.ok(issues.some((s) => rule(s) === 51 && s.includes('ded_b_okoro')), issues.join('\n'));
+});

@@ -1,0 +1,13 @@
+{
+  "key": "2b3d3050794a20ef6232716afd2b2ca6",
+  "npc": "julian_sallow",
+  "text": "Good. I won't be saying one either.",
+  "voice": "Rasalgethi",
+  "style": "SAFETYNET's senior night-duty officer, in his mid 60s, calm, measured and a little wry. Speak with a consistent southern English accent throughout -- do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T20:16:06Z"
+}

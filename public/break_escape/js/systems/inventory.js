@@ -597,14 +597,20 @@ function createInventorySprite(itemData) {
  * read/unread state alone.
  */
 export function restoreNoteFromSave(item) {
-    const text = item?.text || item?.observations || '';
+    // The same variant resolution the world read uses, from the current globals (nothing extra is saved per note)
+    // (window.resolveObjectField is set by utils/conditional-text.js, loaded with rooms.js; no import here, so the
+    // many test harnesses that copy this file need no new copy-list entry)
+    const resolve = window.resolveObjectField || ((d, f) => d?.[f] ?? null);
+    const itemText = resolve(item, 'text', null);
+    const itemObs = resolve(item, 'observations', null);
+    const text = itemText || itemObs || '';
     if (!text || !window.addNote) return false;
     // A note marked addToNotes:false was never put in the Notepad when it was read, so a
     // reload must not add it either (the Notepad would gain a page that was not there before)
     if (item.addToNotes === false) return false;
     const title = item.name || 'Note';
     if ((window.gameState?.notes || []).some(n => n.title === title)) return false;
-    const body = item.observations && item.text ? `${item.text}\n\nObservation: ${item.observations}` : text;
+    const body = itemObs && itemText ? `${itemText}\n\nObservation: ${itemObs}` : text;
     window.addNote(title, body, !!item.important);
     return true;
 }
