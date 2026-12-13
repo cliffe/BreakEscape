@@ -4,7 +4,7 @@
   "steps": [
     { "note": "slip: the learner clicked the PC (note_seen is true) before talking to Chidi; the scene still plays because the choice is still empty" },
     { "talk": "chidi", "knot": "start" },
-    { "said": ["IT rang round just now", "They've had me change mine and all", "Owt I should flag"] },
+    { "said": ["IT rang round just now", "They've had me change my password and all", "Owt I should flag"] },
     { "maxRun": 9 }
   ]
 }

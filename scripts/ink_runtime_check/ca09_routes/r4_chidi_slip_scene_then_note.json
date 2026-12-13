@@ -4,7 +4,7 @@
   "steps": [
     { "note": "slip: three consequence lines, then the sticky-note question; looking at the screen and coming back does not replay the scene" },
     { "talk": "chidi", "knot": "start" },
-    { "said": ["IT rang round just now", "get into the shared fleet login", "Half the drivers are locked out of the rota", "They've had me change mine and all", "Owt I should flag", "[choice] Give me a sec"] },
+    { "said": ["IT rang round just now", "get into the shared fleet login", "Half the drivers are locked out of the rota", "They've had me change my password and all", "Owt I should flag", "[choice] Give me a sec"] },
     { "maxRun": 9 },
     { "talk": "chidi", "picks": ["Give me a sec"] },
     { "set": { "kit_ca09_note_seen": true } },

@@ -1,0 +1,66 @@
+{
+  "mission": "ca09_passwords",
+  "globals": {
+    "kit_defend_done": true,
+    "kit_key_caught": false,
+    "kit_ca09_out": true,
+    "kit_ca09_asked": true,
+    "kit_ca09_note_up": true,
+    "kit_ep": "ca09"
+  },
+  "steps": [
+    {
+      "note": "timer race: the tail timer fires 'silent' after the first slip line, only while the choice is still empty (as its mapping condition says); the scene and the note question still run"
+    },
+    {
+      "talk": "chidi",
+      "knot": "start",
+      "interrupt": {
+        "afterLine": 1,
+        "set": {
+          "kit_ca09_note_choice": "silent"
+        },
+        "onlyIfEmpty": "kit_ca09_note_choice"
+      }
+    },
+    {
+      "said": [
+        "IT rang round just now",
+        "Half the drivers are locked out of the rota",
+        "Owt I should flag",
+        "[choice] Give me a sec"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca09_note_choice": "asked"
+      }
+    },
+    {
+      "talk": "chidi",
+      "picks": [
+        "Give me a sec"
+      ]
+    },
+    {
+      "set": {
+        "kit_ca09_note_seen": true
+      }
+    },
+    {
+      "talk": "chidi",
+      "knot": "start"
+    },
+    {
+      "talk": "chidi",
+      "picks": [
+        "take that note down"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca09_note_choice": "mention"
+      }
+    }
+  ]
+}

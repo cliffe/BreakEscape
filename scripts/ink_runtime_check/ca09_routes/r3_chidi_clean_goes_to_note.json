@@ -4,6 +4,6 @@
   "steps": [
     { "note": "clean run (key message caught): no consequence lines, straight to the sticky-note question" },
     { "talk": "chidi", "knot": "start" },
-    { "said": ["Owt I should flag", "[choice] Give me a sec"], "notSaid": ["IT rang round just now", "locked out of the rota", "They've had me change mine and all"] }
+    { "said": ["Owt I should flag", "[choice] Give me a sec"], "notSaid": ["IT rang round just now", "locked out of the rota", "They've had me change my password and all"] }
   ]
 }

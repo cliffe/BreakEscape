@@ -72,9 +72,10 @@ Chidi Okeke: The service desk can give you proper access to my inbox, so there's
 
 === ca09_visit ===
 { kit_ep == "ca09" && not kit_key_caught && kit_ca09_note_choice == "":
+    ~ kit_ca09_note_choice = "asked"
     Chidi Okeke: IT rang round just now. That sign-in message was a fake, and someone's used your account this morning to get into the shared fleet login. #delivery: easy-going, serious
     Chidi Okeke: Half the drivers are locked out of the rota while it's reset.
-    Chidi Okeke: They've had me change mine and all.
+    Chidi Okeke: They've had me change my password and all.
 }
 -> ca09_note
 
@@ -112,8 +113,9 @@ Chidi Okeke: Right, sorted. New one's on a sticky note on my screen so I don't f
 
 === ca02_visit ===
 { kit_ep == "ca02" && not kit_key_caught && kit_ca02_cv_choice == "":
+    ~ kit_ca02_cv_choice = "asked"
     Chidi Okeke: That was IT on the phone. That protected CV from the recruitment inbox was opened, and it's let someone onto Fatima's machine. #delivery: easy-going, serious
-    Chidi Okeke: They're pulling it off the network now, and the candidate records on it have to be treated as exposed.
+    Chidi Okeke: They're pulling Fatima's machine off the network now, and the candidate records on it have to be treated as exposed.
     Chidi Okeke: And there's another CV just landed on my screen for the driver job.
 }
 -> ca02_cv
