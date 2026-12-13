@@ -94,7 +94,7 @@ test('slip strings are present and the Tomasz step-aside mapping is last and gat
   const find = (o) => { if (o && typeof o === 'object') { if (o.stepAwaySlip) return o; for (const v of Object.values(o)) { const r = find(v); if (r) return r; } } return null; };
   const s = find(scenario);
   assert.equal(s.stepAwaySlipHeading, 'Yusuf needs you at the copier');
-  assert.equal(s.stepAwaySlipGo, undefined, 'the Go label falls back to stepAwayGo');
+  assert.equal(s.stepAwaySlipGo, 'Go to the copier', 'the slip button matches the slip heading');
   const toms = JSON.stringify(scenario).includes('kit_key_caught !== true');
   assert.ok(toms);
 });
