@@ -51,7 +51,7 @@ Lorna Easton: Hiya. Grab five on the sofa if you need it.
 { kit_key_caught:
     Lorna Easton: Good shout. A new account with a familiar name is worth a second look.
 - else:
-    Lorna Easton: Turns out there's a fake account in a partner's name. Everyone's comparing notes.
+    Lorna Easton: Everyone's still comparing notes about that fake Catherine account.
 }
 -> bye
 
@@ -69,9 +69,11 @@ Lorna Easton: Hiya. Grab five on the sofa if you need it.
 // is declared only in ca14_social_media, so no other shell reaches this knot.
 === ca14_visit ===
 { kit_ca14_out && not kit_key_caught && kit_ca14_photo_choice == "":
-    Lorna Easton: You've seen this? That new Catherine Merrin account went round connecting with everyone, and nobody flagged it as a fake.
-    Lorna Easton: It messaged Dani in Catherine's name, sounded real enough that Dani gave up a security answer, and IT's resetting it now.
-    Lorna Easton: Reporting it the day it appeared would have had it pulled before any of this.
+    ~ kit_ca14_photo_choice = "asked"
+    Lorna Easton: Seen this? That new Catherine Merrin account's been asking everyone to connect, and nobody flagged it.
+    Lorna Easton: It messaged Dani as Catherine, and he gave it a security answer. IT are resetting that now.
+    Lorna Easton: If someone had reported it the day it appeared, IT could have warned us all before Dani answered.
+    Lorna Easton: Right. I've got a team photo for the studio page.
 }
 -> ca14_photo
 
@@ -116,9 +118,11 @@ Lorna Easton: It's all of us at our desks. Fine to post?
 // ca18_credential_attacks_at_scale, so no other shell reaches this knot.
 === ca18_visit ===
 { kit_ca18_out && not kit_key_caught && kit_ca18_reset_choice == "":
-    Lorna Easton: There you are. That "account locked" email going round got a password, signed in as one of us, and fired the same thing at half the building from inside.
-    Lorna Easton: My phone's not stopped buzzing with sign-in prompts since, and I nearly tapped Approve.
-    Lorna Easton: One report of that first email would have shut the whole run down.
+    ~ kit_ca18_reset_choice = "asked"
+    Lorna Easton: There you are. That "account locked" email got someone's password and their sign-in approval, and now it's going round the building from their account.
+    Lorna Easton: And my phone keeps buzzing with sign-in prompts I never started. I nearly tapped Approve.
+    Lorna Easton: One report of the first email, and IT could have pulled it from every inbox before anyone signed in.
+    Lorna Easton: Fenlow have made me reset my password, so I've just done mine.
 }
 -> ca18_reset
 

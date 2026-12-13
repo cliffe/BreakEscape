@@ -11,8 +11,10 @@ import { makeSim, renderScenario, npcsOf } from './helpers/mapping-sim.mjs';
 
 const SHELLS = {
     ca14: { dir: 'ca14_social_media', choice: 'photo_choice', knot: 'ca14_photo', words: [5, 24, 4],
+        slipBarks: ['Got a minute? IT have just been round about that new Catherine Merrin account.'],
         cleanBarks: ['Got a lovely one of the team for the studio page.', "It's all of us at our desks. Fine to post?"] },
-    ca18: { dir: 'ca18_credential_attacks_at_scale', choice: 'reset_choice', knot: 'ca18_reset', words: [4, 24, 4],
+    ca18: { dir: 'ca18_credential_attacks_at_scale', choice: 'reset_choice', knot: 'ca18_reset', words: [4, 31, 4],
+        slipBarks: ['Got a minute? IT have just been on about that "account locked" email.'],
         cleanBarks: ['Fenlow have made me reset my password after this morning.', "Kept my old one, changed the season. One less thing to remember. That'll do, won't it?"] },
 };
 const words = (s) => s.trim().split(/\s+/).length;
@@ -67,7 +69,8 @@ for (const [k, c] of Object.entries(SHELLS)) {
         const barks = gl.filter((m) => m.bark);
         const cues = gl.filter((m) => m.askCue);
         assert.ok(barks.length >= 1 && cues.length >= 1);
-        for (const m of barks) assert.match(m.condition, /kit_key_caught === true/);
+        for (const m of barks) assert.match(m.condition, c.slipBarks.includes(m.bark) ? /kit_key_caught !== true/ : /kit_key_caught === true/, m.bark);
+        for (const x of c.slipBarks) assert.equal(barks.filter((m) => m.bark === x).length, 1, `a reload twin for: ${x}`);
         for (const m of cues) assert.doesNotMatch(m.condition, /kit_key_caught/);
     });
 
@@ -95,6 +98,9 @@ for (const [k, c] of Object.entries(SHELLS)) {
             const played = barkIdx.filter((i) => sim.fired.includes(`kit_lorna_easton#${i}`));
             if (caught) assert.equal(played.length, 2, 'both clean invitation barks');
             else assert.deepEqual(played, [], 'no clean bark over a slip');
+            const slipIdx = lorna.eventMappings.map((m, i) => (c.slipBarks.includes(m.bark) && m.eventPattern !== 'game_loaded' ? i : -1)).filter((i) => i >= 0);
+            assert.equal(slipIdx.length, 1);
+            assert.equal(sim.fired.includes(`kit_lorna_easton#${slipIdx[0]}`), !caught, 'the slip visit bark plays on a slip only');
         });
     }
 }
@@ -108,4 +114,36 @@ test('Lorna ink: the visit knots are gated on their own shell global, the slip a
     assert.match(ink, /\{ kit_ca18_out && not kit_key_caught && kit_ca18_reset_choice == "":/);
     assert.match(ink, /^-> ca14_photo$/m);
     assert.match(ink, /^-> ca18_reset$/m);
+});
+
+// R1 fixes: Delphine's ca14 bark is split by the key message, and ca18 has a slip-only action bark.
+test('ca14: Delphine speaks her clean bark only when the key message was caught; the slip twin comes last', () => {
+    const { scenario, error } = renderScenario('ca14_social_media');
+    if (error) return;
+    const d = npcsOf(scenario).find((n) => n.id === 'kit_delphine_arvanitis');
+    const clean = d.eventMappings.findIndex((m) => m.bark && /^Odd\. Catherine/.test(m.bark));
+    const slip = d.eventMappings.findIndex((m) => m.bark && /^That fake Catherine account's just liked/.test(m.bark));
+    assert.ok(clean >= 0 && slip > clean);
+    assert.match(d.eventMappings[clean].condition, /kit_key_caught === true/);
+    assert.match(d.eventMappings[slip].condition, /kit_key_caught !== true/);
+    assert.equal(slip, d.eventMappings.length - 1);
+});
+
+test('ca18: the slip-only action bark fires 3 s after out, and not in a clean run', async () => {
+    const { scenario, error } = renderScenario('ca18_credential_attacks_at_scale');
+    if (error) return;
+    const l = npcsOf(scenario).find((n) => n.id === 'kit_lorna_easton');
+    const i = l.eventMappings.findIndex((m) => m.bark === 'Not another sign-in prompt. Deny.');
+    assert.ok(i >= 0);
+    assert.equal(l.eventMappings[i].delayMs, 3000);
+    assert.match(l.eventMappings[i].condition, /kit_key_caught !== true/);
+    for (const caught of [false, true]) {
+        const sim = await makeSim(scenario, { delays: true });
+        await sim.set('kit_quiet', true);
+        await sim.set('kit_key_caught', caught);
+        await sim.set('kit_defend_done', true);
+        await sim.fire('episode_step_away', {});
+        for (let i2 = 0; i2 < 4; i2++) await sim.tick();
+        assert.equal(sim.fired.includes(`kit_lorna_easton#${i}`), !caught);
+    }
 });

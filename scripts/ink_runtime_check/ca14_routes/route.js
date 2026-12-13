@@ -5,6 +5,7 @@
 //
 // Route file: { "globals": {...}, "steps": [ step, ... ] } where a step is one of
 //   {"note": "..."}                          a heading in the output
+//   {"tailTimer": {"key": "kit_..._choice", "to": "silent"}}  the 45 s tail timer firing: sets only while the choice is ''
 //   {"set": {...}}                           globals the engine would set
 //   {"talk": "debrief", "knot": "opt", "picks": ["substr", 0, ...], "reload": true|"page"|"wipe"}
 //   {"expect": {"global": value, ...}}       assert globals
@@ -68,6 +69,12 @@ function knotOfChoices(s) { const c = s.currentChoices[0]; if (!c) return null; 
 
 for (const step of route.steps) {
   if (step.note) { console.log(`\n## ${step.note}`); continue; }
+  if (step.tailTimer) {   // the shell's _t_tail timer: sets `to` only while the choice is still empty (its condition)
+    const t = step.tailTimer; const fire = G[t.key] === '';
+    out(`   {tailTimer ${t.key}: ${fire ? 'fires, sets ' + JSON.stringify(t.to) : 'condition false, nothing set'}}`);
+    if (fire) setGlobal(t.key, t.to);
+    continue;
+  }
   if (step.set) { out(`   {set ${JSON.stringify(step.set)}}`); for (const [k, v] of Object.entries(step.set)) setGlobal(k, v); continue; }
   if (step.said || step.notSaid) {
     const text = heard.join('\n').toLowerCase();
