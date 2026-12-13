@@ -309,7 +309,7 @@ test('kit conformance: pools, quiet gate, mappings and kiosk text in every shell
 // A chain shell is one with the step-away panel. Every kit mapping (host and kit staff) is walked.
 // _comment: engine-ignored note, used by retired-in-place slots that keep later once-only indices.
 // A3 slip scenes: these shells gate the 45 s tail on a caught key and add a 75 s tail_slip timer for the slip run
-const SLIP_TAIL = new Set(['ca02', 'ca09', 'ca10', 'ca13']);   // A3 genrearm: ca10 joined (t_tail_slip, 75 s)
+const SLIP_TAIL = new Set(['ca02', 'ca09', 'ca10', 'ca13']);   // A3 genrearm: ca10 joined, then ca13 (t_tail_slip, 75 s)
 const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'whenInView', 'fireDuringMinigame', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'askCueAwayGlobal', 'askCueAwayPx', 'unlockTask', 'unlockAim', 'completeTask', 'skipTask'];
 // Bark gates. The ask bark (a targetKnot bark on there, and its game_loaded re-arm copy) does not read kit_quiet in a
 // shell with the done backstop: reopening and closing the debrief sets kit_quiet false, which would drop the ask.

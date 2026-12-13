@@ -307,8 +307,10 @@ for (const sh of SHELLS) {
     const tmrs = () => { const t = []; const w = (o) => { if (Array.isArray(o)) o.forEach(w); else if (o && typeof o === 'object') { if (typeof o.id === 'string' && o.startOnGlobal) t.push(o); Object.values(o).forEach(w); } }; w(scenario); return t; };
     test('ca07: the 85 s done backstop leaves 60 s after out, has an idle cap, and ca07 gets no new mapping or key', { skip }, () => {
         const done = tmrs().find((t) => t.id === 'kit_ca07_t_done');
-        assert.ok(done && done.delayMs >= 85000 && done.idleForMs > 0, 'done backstop, idle-capped');
-        assert.ok(4000 + 5500 + done.delayMs - 60000 >= 0 && done.delayMs >= 60000 - 7000, 'at least 60 s after out');
+        assert.ok(done, 'done backstop present');
+        assert.deepEqual([done.delayMs, done.idleForMs, done.idleMaxWaitMs], [85000, 45000, 45000], 'generated delay, idle and cap');
+        assert.equal(done.startOnGlobal, 'kit_ca07_asked', 'counts from asked, which is never before out');
+        assert.ok(done.delayMs >= 60000, 'at least 60 s after out');
         const keys = list().filter((m) => m.bark).map((m) => m.bark);
         assert.ok(!keys.some((b) => /already sent something out/.test(b)), 'the ca13 slip bark is not in ca07');
         const last = list()[list().length - 1];
@@ -382,8 +384,9 @@ for (const sh of SHELLS) {
         assert.equal(ev(slipTail, { kit_ca13_send_choice: '', kit_key_caught: true }), false);
         assert.equal(slipTail.setGlobal.kit_ca13_send_choice, 'silent');
         const done = t.find((x) => x.id === 'kit_ca13_t_done'), late = t.find((x) => x.id === 'kit_ca13_t_done_late');
-        assert.equal(done.idleForMs, 75000);
-        assert.ok(late && late.idleMaxWaitMs === 30000);
+        assert.deepEqual([done.delayMs, done.idleForMs, done.idleMaxWaitMs], [85000, 75000, 75000], 'done: delay, idle, cap');
+        assert.ok(late, 'done_late present');
+        assert.deepEqual([late.delayMs, late.idleForMs, late.idleMaxWaitMs], [300000, 75000, 30000], 'done_late: delay, idle, cap');
         assert.ok(done.delayMs >= 60000, 'done leaves at least 60 s after asked, which is ~7 s after out');
     });
 
@@ -392,14 +395,17 @@ for (const sh of SHELLS) {
         const pc = find(scenario);
         const vars = pc.requiresItemHintVariants;
         const first = (g) => vars.find((v) => new Function('globalVars', `return ${v.condition}`)(g))?.value;
-        const SENT = 'Graham\'s PC. Sent items: an email with the site contact list attached went out a few minutes ago, to an address Brightwell has not used before.';
-        assert.equal(first({ kit_ca13_out: true, kit_key_caught: false }), SENT);
+        const SENT = first({ kit_ca13_out: true, kit_key_caught: false });
+        assert.match(SENT, /Pennine Oat Mills need the customer list/, 'the slip keeps the Pennine draft text');
+        assert.match(SENT, /address Brightwell has not used before/, 'and its unused-address clue');
+        assert.match(SENT, /Sent items: that reply went out a few minutes ago/, 'and adds the sent-items text');
+        assert.ok(!/waiting for Graham to press Send/.test(SENT), 'a slip reply is no longer waiting');
         assert.match(first({ kit_ca13_out: true, kit_key_caught: true }), /waiting for Graham to press Send/, 'the clean run keeps today\'s text');
         assert.match(first({ kit_ca13_out: true, kit_key_caught: false, kit_ca13_moved: true }), /direct line/, 'moved wins');
         assert.match(first({ kit_ca13_out: true, kit_key_caught: false, kit_ca13_send_choice: 'ring' }), /reported to Gwen/, 'ring wins');
     });
 
-    test('ca13: the visit knot plays once on a slip, never on a clean run, and ends in the practice question', { skip }, () => {
+    test('ca13: the visit knot plays on a slip when the choice is empty, never on a clean run, and ends in the practice question', { skip }, () => {
         const base = { kit_ca13_out: true, kit_ca13_asked: true };
         const slip = runInk({ ...base, kit_key_caught: false });
         assert.equal(slip.lines.length, 4, 'three consequence lines, then the question');
@@ -409,6 +415,11 @@ for (const sh of SHELLS) {
         assert.equal(slip.s.variablesState.kit_ca13_send_choice, 'asked');
         const again = runInk({ ...base, kit_key_caught: false, kit_ca13_send_choice: 'asked' });
         assert.equal(again.lines.length, 1, 'no replay once asked');
+        // after an X-close the choice is "" and talked is set: reopening replays the visit, then the question
+        const reopen = runInk({ ...base, kit_key_caught: false, kit_ca13_send_choice: '', kit_ca13_send_talked: true });
+        assert.equal(reopen.lines.length, 4, 'visit lines replay after an X-close');
+        assert.match(reopen.lines[0], /hidden in it/);
+        assert.match(reopen.lines[3], /Just send it\?/);
         const clean = runInk({ ...base, kit_key_caught: true });
         assert.equal(clean.lines.length, 1);
         assert.ok(clean.s.currentChoices.length >= 3);
