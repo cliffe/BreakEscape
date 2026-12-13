@@ -279,9 +279,8 @@
               "_kitKey": "conversation_closed_anjali_rao_sets_ca03_choice",
               "eventPattern": "conversation_closed:kit_anjali_rao",
               "condition": "globalVars.kit_ca03_choice === 'asked' && globalVars.kit_ca03_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca03_choice": "silent"
+                "kit_ca03_choice": ""
               }
             }
           ]
@@ -834,9 +833,8 @@
               "_kitKey": "conversation_closed_darren_price_sets_ca19_restart_choice",
               "eventPattern": "conversation_closed:kit_darren_price",
               "condition": "globalVars.kit_ca19_restart_choice === 'asked' && globalVars.kit_ca19_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca19_restart_choice": "silent"
+                "kit_ca19_restart_choice": ""
               }
             },
             {
@@ -1109,9 +1107,8 @@
               "_kitKey": "conversation_closed_niamh_doherty_sets_ca16_signin_choice",
               "eventPattern": "conversation_closed:kit_niamh_doherty",
               "condition": "globalVars.kit_ca16_signin_choice === 'asked' && globalVars.kit_ca16_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca16_signin_choice": "silent"
+                "kit_ca16_signin_choice": ""
               }
             },
             {
@@ -1424,9 +1421,8 @@
               "_kitKey": "conversation_closed_darren_price_sets_ca05_prompt_choice",
               "eventPattern": "conversation_closed:kit_darren_price",
               "condition": "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca05_prompt_choice": "silent"
+                "kit_ca05_prompt_choice": ""
               }
             },
             {
@@ -1722,9 +1718,8 @@
               "_kitKey": "conversation_closed_darren_price_sets_ca10_check_choice",
               "eventPattern": "conversation_closed:kit_darren_price",
               "condition": "globalVars.kit_ca10_check_choice === 'asked' && globalVars.kit_ca10_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca10_check_choice": "silent"
+                "kit_ca10_check_choice": ""
               }
             },
             {
@@ -2048,9 +2043,8 @@
               "_kitKey": "conversation_closed_niamh_doherty_sets_ca16_signin_choice",
               "eventPattern": "conversation_closed:kit_niamh_doherty",
               "condition": "globalVars.kit_ca16_signin_choice === 'asked' && globalVars.kit_ca16_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca16_signin_choice": "silent"
+                "kit_ca16_signin_choice": ""
               }
             },
             {

@@ -373,9 +373,8 @@
               "_kitKey": "conversation_closed_zainab_hussain_sets_ca06_notice_choice",
               "eventPattern": "conversation_closed:kit_zainab_hussain",
               "condition": "globalVars.kit_ca06_notice_choice === 'asked' && globalVars.kit_ca06_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca06_notice_choice": "silent"
+                "kit_ca06_notice_choice": ""
               }
             },
             {
@@ -757,9 +756,8 @@
               "_kitKey": "conversation_closed_chidi_okeke_sets_ca09_note_choice",
               "eventPattern": "conversation_closed:kit_chidi_okeke",
               "condition": "globalVars.kit_ca09_note_choice === 'asked' && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_seen === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca09_note_choice": "silent"
+                "kit_ca09_note_choice": ""
               }
             },
             {
@@ -1099,9 +1097,8 @@
               "_kitKey": "conversation_closed_fatima_begum_sets_ca15_stick_choice",
               "eventPattern": "conversation_closed:kit_fatima_begum",
               "condition": "globalVars.kit_ca15_stick_choice === 'asked' && globalVars.kit_ca15_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca15_stick_choice": "leave"
+                "kit_ca15_stick_choice": ""
               }
             },
             {
@@ -1563,9 +1560,8 @@
               "_kitKey": "conversation_closed_chidi_okeke_sets_ca02_cv_choice",
               "eventPattern": "conversation_closed:kit_chidi_okeke",
               "condition": "globalVars.kit_ca02_cv_choice === 'asked' && globalVars.kit_ca02_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca02_cv_choice": "silent"
+                "kit_ca02_cv_choice": ""
               }
             },
             {
