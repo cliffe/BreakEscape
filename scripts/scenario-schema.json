@@ -7374,6 +7374,10 @@
           "type": "string",
           "description": "launch-device: the status line shown after the player launches (plain words: what is now happening). A neutral default is used when absent"
         },
+        "promptText": {
+          "type": "string",
+          "description": "launch-device: the status line under the code prompt (where the code comes from; never the code). A neutral default is used when absent"
+        },
         "itemsHeld": {
           "type": "array",
           "items": { "$ref": "#/definitions/item" }

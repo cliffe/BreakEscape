@@ -849,6 +849,7 @@
             "title": "Search Derek's computer",
             "status": "active",
             "taskId": "search_derek_computer",
+            "optional": true,
             "targetCount": 2,
             "targetGroup": "dereks_computer_files",
             "currentCount": 0,
