@@ -290,6 +290,7 @@ Director Magnus Netherton: Whatever you are carrying, Agent, I did not see it.
         - Director Magnus Netherton: Not yet. A row nobody has owned is only paper. Put the log in front of Vector or Nightshade.
         - Director Magnus Netherton: Still nothing from the lab door. Vector or Nightshade, Agent. One of them has to say "that row is mine" before I will weigh it.
         - Director Magnus Netherton: Take the printout to the men on it: Vector on the operations floor, Nightshade in the Crypto Lab. Ask each about the lab door. Then come back.
+        - Director Magnus Netherton: Vector, Nightshade, the lab door. Go.
         }
         -> back
     }
