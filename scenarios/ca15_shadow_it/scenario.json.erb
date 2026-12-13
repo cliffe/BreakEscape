@@ -1528,6 +1528,13 @@
               "whenPerceivable": true
             },
             {
+              "eventPattern": "global_variable_changed:kit_ca15_out",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "Rebuilding it? Right. I'll let him know."
+            },
+            {
               "eventPattern": "game_loaded",
               "condition": "globalVars.kit_ca15_there === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_ca15_asked !== true && globalVars.kit_key_caught !== true",
               "onceOnly": true,
@@ -1535,13 +1542,6 @@
               "bark": "Got a minute? IT have just rung about that posted stick.",
               "targetKnot": "ca15_visit",
               "whenPerceivable": true
-            },
-            {
-              "eventPattern": "global_variable_changed:kit_ca15_out",
-              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_key_caught !== true",
-              "onceOnly": true,
-              "delayMs": 3000,
-              "bark": "Rebuilding it? Right. I'll let him know."
             }
           ]
         },

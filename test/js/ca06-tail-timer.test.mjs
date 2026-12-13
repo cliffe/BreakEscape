@@ -104,7 +104,7 @@ test('R11: after the debrief nothing re-asks (bark, ask and every re-arm carry t
     assert.ok(bark.length >= 2 && asks.length >= 2 && cues.length >= 2, 'bark, ask and cue, live and re-armed');
     for (const m of [...bark, ...asks, ...cues]) assert.ok(m.condition.includes(clause), `${m.eventPattern}: ${m.condition}`);
     // the re-arms (game_loaded) are the ones the kit builds itself
-    assert.equal(maps.filter((m) => m.eventPattern === 'game_loaded' && m.condition.includes(clause)).length, 3);
+    assert.equal(maps.filter((m) => m.eventPattern === 'game_loaded' && m.condition.includes(clause)).length, 4);
     const host = full.rooms.training_room.npcs.flatMap((n) => n.eventMappings || []);
     const skip = host.filter((m) => m.skipTask === 'read_parking_notice');
     assert.equal(skip.length, 2);

@@ -1399,6 +1399,13 @@
               "whenPerceivable": true
             },
             {
+              "eventPattern": "global_variable_changed:kit_ca06_out",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "Cancelled it? Right. Poor lad, I'll tell him."
+            },
+            {
               "eventPattern": "game_loaded",
               "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked !== true && globalVars.kit_key_caught !== true",
               "onceOnly": true,
@@ -1406,13 +1413,6 @@
               "bark": "Got a minute? There's been bother with that car-park barrier code.",
               "targetKnot": "ca06_visit",
               "whenPerceivable": true
-            },
-            {
-              "eventPattern": "global_variable_changed:kit_ca06_out",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_key_caught !== true",
-              "onceOnly": true,
-              "delayMs": 3000,
-              "bark": "Cancelled it? Right. Poor lad, I'll tell him."
             }
           ]
         }

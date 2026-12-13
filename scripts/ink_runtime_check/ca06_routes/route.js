@@ -7,6 +7,7 @@
 //   {"note": "..."}                          a heading in the output
 //   {"set": {...}}                           globals the engine would set
 //   {"talk": "debrief", "knot": "opt", "picks": ["substr", 0, ...], "reload": true|"page"|"wipe"}
+//   a talk step may carry "midSet": {"after": n, "onlyIf": {...}, "set": {...}}: after n spoken lines, set globals if every onlyIf global matches (a backstop timer firing mid-scene)
 //   {"expect": {"global": value, ...}}       assert globals
 //   {"tasks": {"closing_debrief": true}}     assert whether a #complete_task tag has fired
 //   {"choices": {"has": [...], "lacks": [...], "last": "substr"}}  the choices the last talk stopped at
@@ -114,6 +115,11 @@ for (const step of route.steps) {
         if (tg.startsWith('complete_task:')) { const k = tg.slice('complete_task:'.length).trim(); TASKS.add(k); out(`      [complete_task ${k}]`); }
       }
       if (t) { out('  ' + t); stats.lines++; stats.run++; }
+      if (t && step.midSet && stats.run === step.midSet.after) {
+        const ms = step.midSet; const hit = Object.entries(ms.onlyIf || {}).every(([k, v]) => G[k] === v);
+        out(`   {midSet after ${ms.after} line(s): ${hit ? 'timer fires' : 'timer condition no longer holds'} ${JSON.stringify(ms.set)}}`);
+        if (hit) { for (const [k, v] of Object.entries(ms.set)) setGlobal(k, v); syncIn(s); }
+      }
     }
     syncOut(s);
     if (stats.run > stats.maxRun) { stats.maxRun = stats.run; stats.maxAt = name; }
