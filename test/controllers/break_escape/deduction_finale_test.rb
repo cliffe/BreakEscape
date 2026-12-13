@@ -164,6 +164,27 @@ module BreakEscape
       assert_equal [ROSS], lists.first[1]
     end
 
+    test 'the go-below answer carries the credits the stamp stored, and a repeat answers the same lines' do
+      g = game_for(extra: revealed_extra)
+      call(g, :report_in)
+      body = call(g, :go_below)
+      assert_kind_of Array, body['credits']
+      assert_equal finale(g)['credits'], body['credits']
+      assert_equal body['credits'], call(g, :go_below)['credits']
+    end
+
+    test 'a member left standing at the stamp is among the departed, and one who was not is not' do
+      g = game_for(extra: revealed_extra)
+      assert_equal({}, g.reload.deduction_finale_departed_npcs, 'nothing departs before the stamp')
+      call(g, :report_in)
+      call(g, :go_below)
+      rec = finale(g)
+      departed = g.reload.deduction_finale_departed_npcs
+      assert_equal rec['standing'].sort, departed.keys.sort
+      assert(departed.values.all? { |v| v == false })
+      assert_empty departed.keys & rec['altar'], 'a member at the altar is not sent upstairs'
+    end
+
     test 'report in is routed and listed with the other deduction actions' do
       assert_includes BreakEscape::GamesController.instance_method(:deduction_report_in).owner.name, 'GamesController'
       assert_equal '/break_escape/games/1/deduction/report_in'.sub('/break_escape', ''),
