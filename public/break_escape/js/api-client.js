@@ -383,6 +383,17 @@ export class ApiClient {
     return this.get(`/log_rows?${params.join('&')}`, { signal });
   }
 
+  // Records that a log source's rows were served (personal quests, slice 2): POST /log_read. The body
+  // names the reader and, as for logRows, the route the screen was reached by. The server repeats
+  // every check GET /log_rows makes and writes the source id once; any refusal throws (err.status).
+  static async logRead(objectId, { foothold, from, relay, signal } = {}) {
+    const body = { object_id: objectId };
+    if (foothold !== undefined && foothold !== null && foothold !== '') body.foothold = foothold;
+    else if (typeof from === 'string' && from) body.from = from;
+    else if (relay === true) body.relay = 1;
+    return this.post('/log_read', body, signal ? { signal } : {});
+  }
+
   // Sign in with a keyring credential (keyring K2, plan 7): POST /login { pc_id, credential }
   // with the screen's route. Never sends relay: false. Answers as login() with kind and label;
   // a refusal throws with err.status and err.body (wrongPc, kindRefused, notPermitted,

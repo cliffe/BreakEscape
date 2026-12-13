@@ -19,6 +19,7 @@ VAR suspect_theory = ""
 VAR tomb_gamma_location_known = false
 VAR debrief_stance = ""
 VAR asked_how = false
+VAR asked_recruit = false // set in the confrontation; the recruitment question is not asked twice
 VAR asked_database = false
 VAR asked_next = false
 VAR accused_vector = false
@@ -65,8 +66,8 @@ VAR phantom_hostile = false
 // the run before the stance stays within nine with a KO line.
 { not nightshade_ko_before_fate:
     Narrator: Netherton finds you in the corridor. He looks older than he did at the briefing a few hours ago. Your phone buzzes once: a voice note from HaX.
-    Agent HaX: He said it to you? Afterwards, not during. I was taught that line, and I say it to every agent I run.
-    Agent HaX: Same classroom, 0x00. Don't ask me whose yet.
+    Agent HaX: I heard the room, 0x00. He used my line, afterwards, not during.
+    Agent HaX: Someone taught us both.
 - else:
     Narrator: Netherton finds you, empty-handed. He looks older than he did at the briefing a few hours ago.
 }
@@ -78,7 +79,7 @@ VAR phantom_hostile = false
 }
 
 Director Magnus Netherton: It's done, then. Agent 0x47. Nightshade.
-Director Magnus Netherton: A year ago Dr Okafor warned me about him, in writing. I sealed it. He was the best planner I had, and I did not want it to be true.
+Director Magnus Netherton: He was the best planner I had, and I did not want it to be true.
 Director Magnus Netherton: Two of ours are dead in the space between what I knew and what I did.
 Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you swallow it.
 -> stance
@@ -114,7 +115,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     Director Magnus Netherton: You hit {vector_hostile and phantom_hostile:Vector and Phantom|{vector_hostile:Vector|Phantom}} on my floor. {vector_hostile and phantom_hostile:Two innocent men.|An innocent man.}
 }
 { locker_seen_picked:
-    Director Magnus Netherton: You picked a colleague's locker in front of a witness, who then told the whole floor he saw nothing.
+    Director Magnus Netherton: You picked a colleague's locker in front of a witness. He said he saw nothing, and told the whole floor.
 }
 { offduty_agent_ko:
     Director Magnus Netherton: You put an off-duty agent on the break-room floor. He was a witness, not a suspect. He'll mend. The floor's opinion of you may not.
@@ -166,7 +167,6 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
         Director Magnus Netherton: {suspect_theory == "vector":Vector|Phantom} spent a night under a suspicion he did not earn. Buy him a drink. The service won't.
     }
 - named_on_evidence:
-    Director Magnus Netherton: That, more than any instinct, is the reason you're still useful to me after they burned you.
 // Design C1 (m10): the old else branch ("You let the box make the case") is
 // gone. Under Option B every naming sets named_on_evidence, named_by_hax or
 // audit_closed (flag 4 alone never names him), and each has a branch above,
@@ -175,7 +175,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
 { nightshade_tipped_off:
     Director Magnus Netherton: And he knew we were coming before we came. Whatever he had time to clear, we will never see now.
 }
--> the_box
+-> disposition
 
 === conduct_beat ===
 + [It was wrong, sir.]
@@ -184,37 +184,30 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     Director Magnus Netherton: Some of it. Not all of it. Now the case.
 - ->->
 
-// PASS 5 (alignment M4): the VM chain, from what HaX said at each flag. A
-// single player line on every path; it also breaks the debrief's long run.
-=== the_box ===
-+ [Our own code server let me in without a password, sir.]
-    Director Magnus Netherton: And kept credentials in its history for anyone patient enough to read it, and a sudo rule that handed you the rest. That will be in my report as well.
-    -> disposition
-
 === disposition ===
 { nightshade_triple_agent:
     Director Magnus Netherton: And you've kept him in play. A triple agent.
-    Director Magnus Netherton: I approved it, and I want it on the record that I did so with my eyes open.
-    Director Magnus Netherton: We are now a service that uses a man who trades lives, to save lives.
+    Director Magnus Netherton: I approved it, and that is on the record.
+    Director Magnus Netherton: We are using a man who trades lives.
     Director Magnus Netherton: Watch him as you would a live wire. If he burns you, it is on my signature.
 - else:
     { nightshade_ko_before_fate:
         Director Magnus Netherton: And you put him on the floor before he finished.
         Director Magnus Netherton: So he goes to the police with the case file, and without a word of his own on the record.
     - else:
-        Director Magnus Netherton: And no deal. He goes to the police with every page of the case file, and a court hears what he did.
-        Director Magnus Netherton: We have no claim on him after that, and we will not pretend to one.
+        Director Magnus Netherton: No deal, then. The court has him, and we have no claim on him after that.
     }
     { tomb_gamma_location_known:
-        Director Magnus Netherton: Beyond what he gave freely tonight, it buys us nothing, and I do not care. Some lines you hold because they are the line.
+        Director Magnus Netherton: Beyond what he gave freely tonight, it buys us nothing, and I do not care.
     - else:
-        Director Magnus Netherton: It buys us not one scrap of intelligence, and I do not care. Some lines you hold because they are the line.
+        Director Magnus Netherton: It buys us not one scrap of intelligence, and I do not care.
     }
 }
+Director Magnus Netherton: One more for the report. My own code server let you in without a password.
 -> hub
 
 === hub ===
-+ { not asked_how } [How did they get him in the first place, sir?]
++ { not asked_how and not asked_recruit } [How did they get him in the first place, sir?]
     ~ asked_how = true
     Director Magnus Netherton: In training, fifteen years ago. They took a tired young idealist and waited.
     Director Magnus Netherton: There may be others in this service, recruited the same way and still waiting.
@@ -222,7 +215,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     -> hub
 + { database_theft_understood and not asked_database } [The database. How bad is it, honestly.]
     ~ asked_database = true
-    Director Magnus Netherton: As bad as it gets. Every weakness we have ever catalogued is now theirs.
+    Director Magnus Netherton: As bad as it gets.
     Director Magnus Netherton: Nine days ago we handed the enemy the map to every battle still coming.
     -> hub
 // PASS 5 (alignment M5, U4): a hedge, never a name. The M9 reveal stays intact.
@@ -238,12 +231,11 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
 === the_next ===
 ~ asked_next = true
 { tomb_gamma_location_known:
-    Director Magnus Netherton: Now we use the one thing tonight bought us. Tomb Gamma, a coordinate in Montana, from Nightshade's own mouth.
-    Director Magnus Netherton: It is the first hard address we have ever had for The Architect's workshop, and it is where the database went.
+    Director Magnus Netherton: Tomb Gamma is the first hard address we've had for The Architect, and it is where the database went.
     Director Magnus Netherton: That is where this ends, or where we do.
     Director Magnus Netherton: Take your seventy-two hours. Then we go to Montana and we get it back.
 - else:
-    Director Magnus Netherton: Now we find where the database went. We have a name from the vault, Tomb Gamma, and no coordinate.
+    Director Magnus Netherton: Now we find where the database went. We have a name from the dossier we recovered, Tomb Gamma, and no coordinate.
     Director Magnus Netherton: He has it in his head, and the police will not be asking him for it. I will put the question to him before they do.
     Director Magnus Netherton: Take your seventy-two hours. We are not finished until we have that coordinate.
 }
@@ -255,9 +247,9 @@ Narrator: Netherton stops at the door.
 // Pre-voicing (2026-10-18): a block, not an inline conditional, so the TTS
 // walker and the endpoint's validator can see the whole line.
 { nightshade_triple_agent:
-    Director Magnus Netherton: They spent fifteen years turning one of ours into a weapon and pointing it at the rest of us. Tonight you turned it round.
+    Director Magnus Netherton: They turned one of ours into a weapon and pointed it at the rest of us. Tonight you turned it round.
 - else:
-    Director Magnus Netherton: They spent fifteen years turning one of ours into a weapon and pointing it at the rest of us. Tonight you took it off them.
+    Director Magnus Netherton: They turned one of ours into a weapon and pointed it at the rest of us. Tonight you took it off them.
 }
 // Script edit round (S8, approved): the hook to the next mission plays on every path.
 { not asked_next:

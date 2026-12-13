@@ -21,6 +21,13 @@
    ]
   },
   {
+   "said": [
+    "recovery point objective",
+    "recovery time objective",
+    "restore point"
+   ]
+  },
+  {
    "expect": {
     "ncsc_notified": true
    }

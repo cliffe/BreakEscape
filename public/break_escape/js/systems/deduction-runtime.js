@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { deductionStrings, fillString, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast } from './deduction-strings.js';
+import { deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
@@ -527,6 +527,9 @@ export function installDeductionRuntime({
             try { ko = hostile.isNPCKO(s) === true; } catch (e) { ko = false; }
             if (!ko || kase.verdicts?.[s]) continue;
             out.push(s);
+            // Quests case: a KO is a fight's end, never a verdict (S5). settleAfterKo ignores a member with no open
+            // accusation and one already settling, so the sweep and onKO cannot settle twice.
+            if (Array.isArray(kase.quests)) { settleAfterKo(s); continue; }
             if (readG(`${PREFIX.pv}${s}`) === undefined) recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
         }
         return out;
@@ -1206,6 +1209,7 @@ export function installDeductionRuntime({
     function onKO(data) {
         const s = data && data.npcId;
         if (!installed || !suspects.includes(s) || !attacksOn()) return;
+        if (Array.isArray(kase.quests)) { settleAfterKo(s); return; } // a fight, not a verdict (S5)
         recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
     }
     /** The first punch on a calm suspect: one warning per suspect (`ded_kow:<s>`), alert node, 10 s. */
@@ -1291,6 +1295,95 @@ export function installDeductionRuntime({
             if (playerGone(s)) settleWalkOut(s);
         } catch (e) { /* the verdict stands either way */ }
     }
+    // ---- ending a quests-case fight (S5): the member's KO settles it; the player's KO loses it -------------
+    // openAccusations: member -> when the accusation was made (memory only; a reload is settled by the server's
+    // case-read sweep). The calls ride the existing events: npc_ko and player_ko. Nothing here reads a role.
+    const openAccusations = new Map();
+    const settleBusy = new Set();
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const MIN_FIGHT_MS = 4000;
+    /** The KO POSTs in flight, then a confirmed sync, so the server holds what the settle reads (a KO before a settle). */
+    async function koSyncConfirmed() {
+        try { await Promise.allSettled(window.npcHostileSystem?.pendingKoSyncs?.() || []); } catch (e) { /* ask anyway */ }
+        try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* the retry below covers a late sync */ }
+    }
+    const settleDone = (s) => { openAccusations.delete(s); };
+    /** A member was knocked out: settle once the server holds the KO and 4 s have passed; retry on too_soon. */
+    async function settleAfterKo(s) {
+        if (!installed || !openAccusations.has(s) || settleBusy.has(s)) return;
+        settleBusy.add(s);
+        try {
+            await koSyncConfirmed();
+            for (let attempt = 0; attempt < 5 && installed; attempt++) {
+                const wait = MIN_FIGHT_MS - (Date.now() - (openAccusations.get(s) || 0));
+                if (wait > 0) await sleep(wait + 100);
+                const out = await doSettle(s);
+                if (out.ok) { settleDone(s); return; }
+                if (out.error !== 'too_soon' && out.error !== 'not_defeated') { settleDone(s); return; }
+                await sleep(1000);
+            }
+        } finally { settleBusy.delete(s); }
+    }
+    /** The player went down mid-fight: the sync of any member KO goes first, then `lost`; the member is calmed. */
+    async function loseFights() {
+        for (const s of [...openAccusations.keys()]) {
+            if (!installed || settleBusy.has(s) || !hostileNow(s)) continue;
+            if (koNow(s)) { settleAfterKo(s); continue; }
+            settleBusy.add(s);
+            try {
+                await koSyncConfirmed();
+                const out = await doSettle(s, { lost: true });
+                if (out.ok) {
+                    settleDone(s);
+                    try { window.npcHostileSystem?.setNPCHostile?.(s, false); } catch (e) { /* calm is best effort */ }
+                } else if (out.error !== 'request' && out.error !== 'busy') settleDone(s);
+            } finally { settleBusy.delete(s); }
+        }
+    }
+    /** Quests cases: confirm, then POST /deduction/accuse. { started: true } only when the server answered ok. */
+    async function startAccusation(s, ask) {
+        if (fightAsking || fightPending.has(s)) return { started: false, reason: 'asking' };
+        // Below, the case is frozen: say so before a confirm the server would only refuse
+        if (kase.finale === true) { warn(S.fightRefused); return { started: false, reason: 'finale' }; }
+        fightAsking = s;
+        try {
+            let yes = false;
+            // The corner X is the way out (one-X rule): one named button, no Cancel
+            try { yes = await ask(fillString(S.accuseConfirm, { name: nameOf(s) }), S.accuseConfirmYes, S.fightConfirmNotYet, { closeX: true }); } catch (e) { yes = false; }
+            if (yes !== true) return { started: false, reason: 'not yet' };
+            if (hostileNow(s)) return { started: false, reason: 'hostile' };
+            if (typeof navigator !== 'undefined' && navigator && navigator.onLine === false) { warn(S.fightRefused); return { started: false, reason: 'offline' }; }
+            fightPending.add(s);
+            let answer = null;
+            try { answer = await request('accuse', { suspect: s }); } catch (e) { answer = null; } finally { fightPending.delete(s); }
+            if (answer && answer.ok === true) { openAccusations.set(s, Date.now()); return { started: true }; }
+            warn(S.fightRefused);
+            return { started: false, reason: 'refused' };
+        } finally {
+            fightAsking = null;
+        }
+    }
+    /** Settle a fight at the server: { lost: true } when the player was beaten. Role-blind: the answer's effects play. */
+    function doSettle(s, opts = {}) {
+        if (!installed || !s) return Promise.resolve({ ok: false, error: 'busy' });
+        return (async () => {
+            const { answer, error } = await queued('settle', opts.lost ? { suspect: s, lost: true } : { suspect: s });
+            if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
+            grantFavourFacts(s, answer.facts);
+            await whenFree();
+            if (installed) await runEffects(answer.effects);
+            return { ok: true, settled: answer.settled === true, lost: answer.lost === true };
+        })();
+    }
+    /** Go below: the server checks a finale trigger. Resolves { ok, trigger? } or { ok: false, error }. */
+    function doGoBelow() {
+        if (!installed) return Promise.resolve({ ok: false, error: 'busy' });
+        return (async () => {
+            const { answer, error } = await queued('go_below', {});
+            if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
+            return { ok: answer.ok === true, trigger: answer.trigger };
+        })();
+    }
     /** The confirm, then the verdict. Resolves { started: true } only when the server recorded it. */
     async function startFight(s) {
         if (fightGate(s) === 'hold') return { started: false, reason: 'asking' };
@@ -1298,6 +1391,9 @@ export function installDeductionRuntime({
         if (fightAsking || fightPending.has(s)) return { started: false, reason: 'asking' };
         const ask = window.gameConfirm;
         if (typeof ask !== 'function') { console.warn('[deduction] gameConfirm missing; no fight'); return { started: false, reason: 'no confirm' }; }
+        // Personal quests (S5): the first punch is an accusation, not a verdict. The server holds it open until
+        // the fight is settled; nothing here names a role and no verdict is posted.
+        if (Array.isArray(kase.quests)) return startAccusation(s, ask);
         fightAsking = s;
         // The default text has no strict warning; a mission's own fightConfirm is used as written (R1-4)
         const strictFight = deduction.stakes?.rigidity === 'strict' && !(isObj(deduction.strings) && deduction.strings.fightConfirm);
@@ -1440,6 +1536,32 @@ export function installDeductionRuntime({
             }
         })();
     }
+    /**
+     * One deduction/quest (personal quests, S4). Same shape as doFavour but keyed by the quest map: the
+     * server checks the steps, earns the cells and, for the guilty only, answers with the reveal effects.
+     * Resolves { ok, error? }; an `error` string is the server's refusal ('steps', 'item not held', 'cap', ...).
+     */
+    const questRunning = new Set();
+    function doQuest(s) {
+        if (!installed || !s || questRunning.has(s)) return Promise.resolve({ ok: false, error: 'busy' });
+        questRunning.add(s);
+        return (async () => {
+            try {
+                const { answer, error } = await queued('quest', { suspect: s });
+                if (error || !answer) {
+                    const code = error && isObj(error.body) && typeof error.body.error === 'string' ? error.body.error : 'request';
+                    if (code === 'request') warn(S.reachFailed);
+                    return { ok: false, error: code };
+                }
+                const granted = grantFavourFacts(s, answer.facts);
+                await whenFree();
+                if (installed) await runEffects(answer.effects);
+                return { ok: true, granted };
+            } finally {
+                questRunning.delete(s);
+            }
+        })();
+    }
     /** Re-removal: a pickup of a done favour's item (a restore after a lost flush, or a later pickup). */
     function onPickup(data) {
         const itemId = data && data.itemId;
@@ -1506,6 +1628,8 @@ export function installDeductionRuntime({
         if (truthy(`${PREFIX.fl}${id}`)) writeState(`${PREFIX.fl}${id}`, null);
         onKO(data);
     });
+    // Only a quests case listens: the lodge's listener set stays as it was
+    if (Array.isArray(kase.quests)) on('player_ko', () => { if (installed && openAccusations.size) loseFights(); });
     on('npc_hostile_state_changed', (data) => {
         if (!data || !suspects.includes(data.npcId)) return;
         if (data.isHostile === true) promoteWalkOut(data.npcId);
@@ -1532,7 +1656,38 @@ export function installDeductionRuntime({
     });
     repairFades();
 
+
+    // ---- the Quests page: step ticks (read-only, role-neutral) and the "Below now" line ------------
+    let questStepsCache = null;
+    /** Ask the server for the two ticks per quest; cached for the board. Resolves to the cache (null when there is nothing to show). */
+    function refreshQuestSteps() {
+        if (!isObj(deduction.quests) || !Object.keys(deduction.quests).length) return Promise.resolve(null);
+        return enqueue(async () => {
+            try {
+                const a = await request('quest_steps', {});
+                if (a && isObj(a.steps)) questStepsCache = clone(a.steps);
+            } catch (e) { /* keep the last ticks */ }
+            return questStepsCache;
+        });
+    }
+    /** "Below now" for the gauge popover: { tierLine, because } or null (not a quests case, or no tide marks). */
+    function belowNow() {
+        try {
+            if (!isObj(deduction.quests) || !Object.keys(deduction.quests).length) return null;
+            const bar = window.doomBar;
+            if (!bar || typeof bar.getView !== 'function') return null;
+            const v = bar.getView();
+            if (v.shown !== true) return null;
+            const g = {};
+            for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
+            return belowNowView({ level: v.level, tiers: deduction.tiers, ...questActCounts(deduction, g) });
+        } catch (e) { return null; }
+    }
+
     const runtime = {
+        refreshQuestSteps,
+        questSteps: () => questStepsCache,
+        belowNow,
         recordVerdict,
         fightGate,
         fightHeld,
@@ -1546,6 +1701,9 @@ export function installDeductionRuntime({
         reconcileKOs,
         tamper,
         doFavour,
+        doQuest,
+        doSettle,
+        doGoBelow,
         grantFact,
         setMark,
         markSeen,

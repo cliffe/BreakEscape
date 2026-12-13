@@ -27,6 +27,7 @@
     "doneGlobal": "episode_core_00_first_play_done",
     "oncePerLearner": true,
     "strings": {
+      "endCardResearch": "Find out how your organisation wants you to report a suspicious email or call, and where that route lives.",
       "briefCards": [
         {
           "heading": "Welcome",

@@ -1,0 +1,28 @@
+{
+ "steps": [
+  {
+   "note": "Marcus knows Helen is holding"
+  },
+  {
+   "set": {
+    "anomaly_detected": true,
+    "esd_held_by_helen": true,
+    "marcus_webb_contacted": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "current_status",
+   "picks": []
+  },
+  {
+   "said": [
+    "holding the ESD on your call",
+    "If the screen's wrong"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

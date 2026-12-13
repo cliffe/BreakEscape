@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "held into the gas alarm: Helen waited, then the margin line"
+  },
+  {
+   "set": {
+    "anomaly_detected": true,
+    "esd_held_by_helen": true,
+    "hydrogen_alarm": true,
+    "esd_activated": true,
+    "gauge_verdict": "screen",
+    "hold_ended_by_alarm": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "the_hall",
+   "picks": []
+  },
+  {
+   "said": [
+    "You backed the screen, so Helen waited",
+    "margin you spent"
+   ],
+   "notSaid": [
+    "That's the rule working"
+   ]
+  },
+  {
+   "notSaid": [
+    "That's the rule working"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

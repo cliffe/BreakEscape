@@ -5321,6 +5321,13 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_concern_prefill": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "prefill_watcher"
+   ]
+  },
   "test_conclude_race": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6099,6 +6106,38 @@
     "ded_b_okoro",
     "ded_b_security_manager",
     "ded_b_tomas"
+   ]
+  },
+  "test_pq_deal": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ded_pq_handler",
+    "ded_pq_nkem",
+    "ded_pq_ross",
+    "ded_pq_vale"
+   ]
+  },
+  "test_pq_network": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "facilities",
+    "member",
+    "portaladmin",
+    "quayle",
+    "ria",
+    "siobhan"
+   ]
+  },
+  "test_pq_quests": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ded_pq_handler",
+    "ded_pq_nkem",
+    "ded_pq_ross",
+    "ded_pq_vale"
    ]
   },
   "test_practice_slot": {

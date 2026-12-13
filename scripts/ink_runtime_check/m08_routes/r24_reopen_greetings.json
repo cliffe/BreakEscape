@@ -22,7 +22,7 @@
 { "talk": "nightshade", "picks": ["We're done"] },
 { "notSaid": ["Back so soon"] },
 { "talk": "nightshade", "picks": ["I think it's you, Nightshade", "We're done"] },
-{ "said": ["Back so soon", "it'll be worth more than a guess", "The whole floor's listening now"] },
+{ "said": ["Back so soon", "you still can't hold me", "The whole floor's listening now"] },
 { "talk": "nightshade", "picks": ["We're done"] },
 { "said": ["Still here, as promised"], "notSaid": ["[choice] I think it's you, Nightshade"] },
 { "talk": "vector", "picks": ["I think it's you, Vector", "That's all"] },
@@ -50,7 +50,7 @@
 { "said": ["You came back. Sit, if you want."], "notSaid": ["The coffee's still cold"] },
 { "set": { "found_access_logs": true } },
 { "talk": "netherton", "picks": ["I'm ready"] },
-{ "said": ["A terminal and a time is not a man. Read me the door."] },
+{ "said": ["Now read me the door."] },
 { "maxRun": 9 }
 ]
 }

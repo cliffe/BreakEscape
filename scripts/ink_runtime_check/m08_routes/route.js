@@ -100,6 +100,7 @@ function evalCond(cond, ctx) {
 }
 // ---- the event dispatcher: runs every mapping on the pattern ----
 let depth = 0;
+const PENDING = [];
 function emit(pattern, ctx = {}) {
   if (depth > 20) { out(`   [emit depth exceeded at ${pattern}]`); return; }
   depth++;
@@ -108,6 +109,8 @@ function emit(pattern, ctx = {}) {
     if ((e.m.onceOnly || e.m.once) && e.fired) continue;
     if (!evalCond(e.m.condition, ctx)) continue;
     e.fired = true;
+    // long delayMs mappings (a minute or more) fire later; a route that does not {"wait": true} beat the timer (M8-1).
+    if (e.m.delayMs >= 60000) { PENDING.push({ e, ctx }); out(`      [mapping ${e.npc}: pending ${e.m.delayMs}ms]`); continue; }
     act(e.npc, e.m);
   }
   depth--;
@@ -185,6 +188,11 @@ for (const step of route.steps) {
     }
     const ok = String(shown).toLowerCase().includes(String(step.has).toLowerCase()); if (!ok) fail();
     out(`   [${ok ? 'PASS' : 'FAIL'}] ${it.name} ${field} shows "${step.has}"${ok ? '' : ` (shows: ${String(shown).slice(0, 80)})`}`);
+    continue;
+  }
+  if (step.wait) {
+    out('   {wait: pending delayed mappings come due}');
+    while (PENDING.length) { const { e, ctx } = PENDING.shift(); if (evalCond(e.m.condition, ctx)) act(e.npc, e.m); else out(`      [mapping ${e.npc}: dropped, condition no longer holds]`); }
     continue;
   }
   if (step.enter) { out(`   {enter ${step.enter}}`); emit(`room_entered:${step.enter}`, { data: { roomId: step.enter } }); continue; }

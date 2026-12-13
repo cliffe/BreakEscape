@@ -1,0 +1,9 @@
+{ "steps": [
+{ "note": "M8-1: the quiet path is not free. Entering the server room logs the breach (warning text on entry) and schedules a tip-off four minutes on (delayMs); once the delay is up and nothing is out of the locker, he is tipped off (source breach), and the tidy latches on the next room entry." },
+{ "enter": "server_room" },
+{ "expect": { "server_room_entered": true, "breach_logged": true, "nightshade_tipped_off": false } },
+{ "wait": true },
+{ "expect": { "nightshade_tipped_off": true, "tipoff_source": "breach", "nightshade_tidied": false } },
+{ "enter": "operations_floor" },
+{ "expect": { "nightshade_tidied": true } }
+] }

@@ -16,8 +16,6 @@ VAR m07_team_redirected = false  // Imported (read-only) from m07 team_redirecte
 Narrator: SAFETYNET headquarters, the Citadel. Every badge reader blinks red. Nobody looks at the person at the next desk.
 
 ATHENA: Welcome back, Agent 0x00. Security posture is Level Red, and everyone's route is logged, yours included. Your kit: one pick set, one RFID cloner, one fingerprint kit.
-ATHENA: The PIN device you are thinking of is still signed out to Agent 0x47, Nightshade, since St. Catherine's. Read nothing into it.
-ATHENA: Vector has a hardware token out tonight, and Phantom a travel pack.
 
 // Carry-over (2026-10-17): a player who finished m07 hears where they sent the
 // team, and what that means nine days on. One line per branch, as HEAD had, so
@@ -36,10 +34,9 @@ ATHENA: Vector has a hardware token out tonight, and Phantom a travel pack.
 - m07_completed:
     ATHENA: Portland happened. Your tasking order for the one team is blank, so nobody reached Austin. Today is day nine, and dispatch in eleven counties has started dropping calls.
 - else:
-    ATHENA: You are wondering what happened here. Portland happened. Four sites in one night, one team to send, and an enemy who had the deployment before we did.
+    ATHENA: Portland happened. Four sites in one night, one team to send, and an enemy who had the deployment before we did.
 }
 
-ATHENA: The leak came from inside this building. Director Netherton has three names, and one of them got two of your colleagues killed.
-ATHENA: The moment they know you are hunting, they vanish, so be quiet and be quick. His office is north of this lobby.
+ATHENA: Director Netherton is waiting for you. His office is north of this lobby.
 #exit_conversation
 -> DONE

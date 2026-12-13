@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "ESD pressed, no alarm"
+  },
+  {
+   "set": {
+    "esd_activated": true,
+    "hydrogen_alarm": false
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "nis_send",
+   "picks": []
+  },
+  {
+   "said": [
+    "The ESD went in, so I'll ring HSE"
+   ],
+   "notSaid": [
+    "fire service",
+    "HSE can wait"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

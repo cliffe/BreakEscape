@@ -32,11 +32,17 @@ test('audit_case refusal escalates to a concrete hint on the fourth ask', () => 
     assert.notEqual(texts[3], texts[2]);
 });
 
-test('menu line attributes the PIN device to ATHENA\'s log, not an invented quote', () => {
+test('PIN device: briefing carries no line, the dossier does, no choice credits ATHENA', () => {
     const ink = read('ink/m08_director_netherton.ink');
     assert.doesNotMatch(ink, /ATHENA says he never signed/);
-    assert.match(ink, /ATHENA's log has his PIN device still out/);
-    assert.match(read('ink/m08_opening_briefing.ink'), /PIN device you are thinking of is still signed out to Agent 0x47/);
+    assert.doesNotMatch(ink, /ATHENA's log has his PIN device/);
+    assert.match(ink, /Too calm, and his PIN device is still signed out/);
+    const brief = read('ink/m08_opening_briefing.ink');
+    assert.doesNotMatch(brief, /PIN device/);
+    assert.match(ERB, /Flag: a PIN device signed out since St\. Catherine's, never returned/);
+    const conf = read('ink/m08_nightshade_confrontation.ink');
+    assert.doesNotMatch(conf, /ATHENA still has it signed out/);
+    assert.match(conf, /It's still signed out to you/);
 });
 
 test('early tells no longer name the lab or the ideology', () => {
@@ -114,7 +120,8 @@ function runAuditRight(vars) {
 test('Director does not repeat the suite code or the Okafor evaluation once the player has them', () => {
     const none = runAuditRight({ all_flags_submitted: true });
     assert.match(none, /The code is 5386/);
-    assert.match(none, /code card is in my safe as well, with Dr Okafor's evaluation/);
+    assert.match(none, /Dr Okafor's evaluation is in my safe\. Read it before you face him/);
+    assert.doesNotMatch(none, /code card/);
 
     const both = runAuditRight({ all_flags_submitted: true, suite_code_found: true, found_nightshade_profile: true });
     assert.doesNotMatch(both, /5386|Okafor|code card/);
@@ -175,4 +182,12 @@ test('debrief "picked a locker" line only follows a seen lockpick, never a key',
     const m = ERB.match(/"eventPattern": "lockpick_used_in_view",\s*"targetKnot": "on_locker_picked"/);
     assert.ok(m);
     assert.equal((ERB.match(/targetKnot": "on_locker_picked"/g) || []).length, 1);
+});
+
+test('Phantom stub question is gated on reading the stub, which sets the global', () => {
+    assert.match(ERB, /"id": "phantom_boarding_stub"[\s\S]*?"onRead": \{ "setVariable": \{ "read_phantom_stub": true \} \}/);
+    assert.match(ERB, /"read_phantom_stub": false/);
+    const ph = read('ink/m08_suspect_phantom.ink');
+    assert.match(ph, /\{ read_phantom_stub and not asked_stub \}/);
+    assert.doesNotMatch(ph, /\{ gave_locker_key and not asked_stub \}/);
 });

@@ -1,0 +1,13 @@
+{
+  "key": "ce7f16472986205f587384ac64098132",
+  "npc": "narrator",
+  "text": "He lowers the magazine before you can ask.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, careful. A building full of people who have stopped trusting each other, and one of them is guilty.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T20:17:58Z"
+}

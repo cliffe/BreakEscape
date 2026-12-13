@@ -428,3 +428,25 @@ test('recordCompletion: a reopen with different chips clears the dropped pick', 
     Station.recordCompletion(resolved, { factIds: ['f2', 'f3'] }, args);
     assert.deepEqual(order, [['ex_cf_picked_f1', false], ['ex_cf_picked_f3', true], ['ex_cf_done', true]]);
 });
+
+test('recordCompletion: a prefilled chip the player removed is written false, one left in true', () => {
+    reset();
+    const resolved = { scene: 'concern-form', prefix: 'ex_pf_', exerciseId: null, config: { title: 'Form' } };
+    // the form's own record for f1 (prefilled, left in), f2 (prefilled, removed), f3 (picked by hand)
+    const cfg = Concern.normaliseConfig({ factChips: [
+        { id: 'f1', kind: 'what', label: 'One', prefilled: true },
+        { id: 'f2', kind: 'when', label: 'Two', prefilled: true },
+        { id: 'f3', kind: 'where', label: 'Three' }] });
+    const result = Concern.concernRecord(cfg, ['f1', 'f3']);
+    assert.deepEqual(result.removedPrefilledIds, ['f2']);
+    const g = { ex_pf_picked_f1: false, ex_pf_picked_f2: false, ex_pf_picked_f3: false };
+    const order = [];
+    const write = (n, v) => { order.push([n, v]); g[n] = v; };
+    Station.recordCompletion(resolved, result, { write, emit: () => {}, globals: g, sync: () => {} });
+    assert.deepEqual(order, [['ex_pf_picked_f1', true], ['ex_pf_picked_f3', true], ['ex_pf_done', true]]);
+    assert.equal(g.ex_pf_picked_f2, false, 'the removed prefilled chip stays false (declared default, no write needed)');
+    // a second submission that also drops f1: it is cleared
+    order.length = 0;
+    Station.recordCompletion(resolved, Concern.concernRecord(cfg, ['f3']), { write, emit: () => {}, globals: g, sync: () => {} });
+    assert.deepEqual(order, [['ex_pf_picked_f1', false], ['ex_pf_done', true]]);
+});

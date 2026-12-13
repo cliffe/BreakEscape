@@ -10,8 +10,12 @@ module BreakEscape
     include CaptureProofs
     include CredentialKeyring
     include EarnedFacts
+    include QuestEvidence
     include FoundMail # found-account mailboxes: withheld until the account is found
     include DeductionCase # P10-S1: the deduction case's public view, withholding and cells
+    include DeductionQuests # personal quests slice 4: deduction/quest hand-ins (no-op without social.deduction.quests)
+    include DeductionAccusation # personal quests slice 5: accuse, settle, go below (no-op without social.deduction.quests)
+    include DeductionDeal # personal quests slice 3: a roleSets case is dealt once at creation (no-op without roleSets)
     include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
     include OpsCracking
     include CachedCredentials # S5b
@@ -247,6 +251,7 @@ module BreakEscape
         server_doom_global_names + # doom bar: the level, its thresholds' globals and set_global keys ([] without it)
         server_lure_global_names + # LJ-B: a serverJudge lure's landed global (readable by the client, writable only by the server)
         deduction_earned_fade_global_names + # P10-S: an earned cell cannot be faded; [] without a case
+        server_reset_mail_global_names + # personal quests (slice 2): a desk reset's found-mailbox global; [] without one
         self.class::SERVER_OWNED_GLOBAL_NAMES
     end
 
@@ -985,8 +990,8 @@ module BreakEscape
     # that committed after the load. This decides from the loaded copy whether any
     # bootstrap repair is needed; each predicate reads only the loaded copy and
     # writes nothing. When none holds, it returns without a lock. Otherwise it takes
-    # the row lock (reloading the row), repeats each check, runs the writers (none of
-    # which saves) and saves once. Steps 4 (P1 repair_saved_cards!) and 6a (R2
+    # the row lock (reloading the row), repeats each check, runs the writers (most do not
+    # save; the deduction settle writer saves inside, harmless under the lock) and saves once. Steps 4 (P1 repair_saved_cards!) and 6a (R2
     # migrate_legacy_captures!, record_shared_logins!, stamp_proven_captures!) add
     # their predicates and writers here; until then nothing needs a write.
     def prepare_bootstrap_state!
@@ -2275,7 +2280,7 @@ module BreakEscape
     def bootstrap_state_needs_write?
       cards_need_repair? || legacy_cloned_cards? || legacy_captures? || legacy_phish_evidence? ||
         unrecorded_shared_logins? || stampable_captures? || stranded_npc_carries? ||
-        credential_end_globals_stale? || ops_log_clock_stale?
+        credential_end_globals_stale? || ops_log_clock_stale? || deduction_settle_due?
     end
 
     # True when the ops log clock key exists and was set ten seconds ago or more, so a reload loop is
@@ -2329,6 +2334,8 @@ module BreakEscape
       # global is already true.
       changed = record_credential_end_globals!(scenario: scenario) || changed
       changed = refresh_ops_log_clock! || changed
+      # Personal quests S5: a settle call lost on the network still lands, as pending effects the bootstrap sends
+      changed = deduction_settle_due! || changed
       changed
     end
 
@@ -2998,6 +3005,7 @@ module BreakEscape
       raise BreakEscape::FormatUpgrade::TooNew.new(stored, cur) if stored > cur
       if stored == cur
         memoise_lure_globals!
+        memoise_reset_mail_globals!
         return
       end
 
@@ -3011,6 +3019,7 @@ module BreakEscape
         result = BreakEscape::FormatUpgrade.upgrade!(scenario_data, player_state)
         prepare_scenario_data! if result[:scenario_changed]
         seed_lure_globals!(scenario_data) # L2: an upgrade may have added or renamed a lure target
+        seed_reset_mail_globals!(scenario_data)
         save!
       end
     end
@@ -9347,6 +9356,10 @@ module BreakEscape
       # Inject player preferences into scenario
       inject_player_preferences(self.scenario_data)
 
+      # Personal quests (plan 3.4): a case with social.deduction.roleSets draws its cultists now, on the server, and
+      # rewrites its cells, hearsay, documents and solution. Returns at once without roleSets.
+      deal_deduction_case!(seed: DeductionDeal.new_seed)
+
       # Normalise the access model fields and stamp stable object IDs into
       # scenario_data now, once, so every downstream code path (item_in_room?,
       # apply_room_state_changes!, client fetch) reads the same data without ever
@@ -9524,6 +9537,7 @@ module BreakEscape
         end
         seed_doom_state!(scenario_data) # doom bar: the record and memos, only for a doom scenario
         seed_lure_globals!(scenario_data) # LJ-B: the landed globals of serverJudge lures, only when there are any
+        seed_reset_mail_globals!(scenario_data) # personal quests slice 2: the reset-opened mailbox globals, only when there are any
       end
     end
 

@@ -30,7 +30,7 @@ class TTSManager {}
 ` + rd('systems/npc-barks.js').replace(/^import [\s\S]*?;\s*$/gm, '').replace('export default class', 'export class'));
 
 globalThis.window = { gameState: { globalVariables: {} } };
-const { askPerceivable, askInView, askToastText, AskCue, DEFAULT_REPLY_MS, MARKER, markerPosition, headRowsFor } = await import(pathToFileURL(join(dir, 'ask-cue.mjs')).href);
+const { awayStep, awayPaused, playerNear, AWAY_MS, AWAY_RANGE_PX, askPerceivable, askInView, askToastText, AskCue, DEFAULT_REPLY_MS, MARKER, markerPosition, headRowsFor } = await import(pathToFileURL(join(dir, 'ask-cue.mjs')).href);
 const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);
 const { NPCBarkSystem } = await import(pathToFileURL(join(dir, 'npc-barks.mjs')).href);
 
@@ -222,7 +222,8 @@ test('kit_quiet race: Look up, reopen the kiosk, close it (kit_quiet false) whil
         assert.equal(t.g.kit_ca05_asked, true, 'the real re-check kept the ask');
         assert.equal(t.cues.length, 1);
         assert.equal(t.cues[0].until, 'kit_ca05_prompt_choice');
-        assert.equal(t.cues[0].ms, 45000, 'the marker lasts the reply window');
+        assert.equal(t.cues[0].ms, 300000, 'the marker lasts the 5 minute backstop: it goes on an answer or a walk-away');
+        assert.equal(t.cues[0].awayGlobal, 'kit_ca05_away');
     } finally { t.restore(); }
 });
 
@@ -535,7 +536,7 @@ test('reminder: the ask sets asked, a second cue (no line, no global) follows 30
         t.run();                                    // 30 s later
         assert.equal(t.cues.length, 2, 'the second cue');
         assert.equal(t.cues[1].until, 'kit_ca05_prompt_choice');
-        assert.equal(t.cues[1].ms, 15000, 'the marker lasts to the end of the 45 s window');
+        assert.equal(t.cues[1].ms, 270000, 'the marker lasts to the end of the 5 minute backstop');
         assert.ok(!t.cues[1].quiet, 'it toasts again');
         assert.equal(t.barks.length, barksBefore, 'no spoken line');
         assert.equal(JSON.stringify(t.g), keysBefore, 'writes no global');
@@ -560,7 +561,7 @@ test('reminder: not when the choice was answered or lapsed, not once the beat is
     } finally { t.restore(); }
 });
 
-test('reminder: shows over an open popup (the case it is for); silent still lapses at 45 s and the backstop is unchanged', () => {
+test('reminder: shows over an open popup (the case it is for); silent lapses on a walk-away or the 5 minute backstop and the done backstop follows', () => {
     const t = realRig(live, { perceivable: () => true });
     try {
         t.set('kit_ca05_there', true); t.run();
@@ -569,7 +570,10 @@ test('reminder: shows over an open popup (the case it is for); silent still laps
         assert.equal(t.cues.length, 2, 'fired with a popup open');
     } finally { t.restore(); }
     const tl = Object.fromEntries(ca05.timers.map(x => [x.id, x]));
-    assert.equal(tl.kit_ca05_t_tail.delayMs, 45000);
+    assert.equal(tl.kit_ca05_t_tail.delayMs, 300000);
+    assert.equal(tl.kit_ca05_t_away.startOnGlobal, 'kit_ca05_away');
+    assert.equal(tl.kit_ca05_t_away.setGlobal.kit_ca05_prompt_choice, 'silent');
+    assert.ok(tl.kit_ca05_t_done.delayMs > tl.kit_ca05_t_tail.delayMs, 'done never ends the beat before the backstop');
     assert.equal(tl.kit_ca05_t_tail.setGlobal.kit_ca05_prompt_choice, 'silent');
     assert.equal(tl.kit_ca05_t_done_out.delayMs, tl.kit_ca05_t_done.delayMs + 60000);
 });
@@ -609,7 +613,7 @@ test('reminder: every step-away shell has exactly one per ask, appended last, 2/
             assert.equal(rem.length, 1, `${name}: one reminder`);
             const r = rem[0];
             assert.equal(maps[maps.length - 1], r, `${name}: appended last`);
-            assert.equal(r.delayMs, Math.floor(t.delayMs * 2 / 3), `${name}: 2/3 of the window`);
+            assert.equal(r.delayMs, /^ca05_/.test(name) ? 30000 : Math.floor(t.delayMs * 2 / 3), `${name}: 2/3 of the window (ca05 holds its ask 5 minutes: 30 s)`);
             assert.equal(r.askCueMs, t.delayMs - r.delayMs);
             assert.equal(r.onceOnly, true);
             assert.equal(r.askCueUntil, choice);
@@ -685,4 +689,111 @@ test('askInView: ignores an open minigame, still needs a sprite on camera or in 
     assert.equal(askInView({ hasSprite: true, minigameOpen: true, npcRoom: 'a', playerRoom: 'b', onCamera: false }), false);
     assert.equal(askInView({ hasSprite: false, onCamera: true }), false);
     assert.equal(askPerceivable({ hasSprite: true, minigameOpen: true, onCamera: true }), false, 'perceivable still does not');
+});
+
+test('away watch (pure): near resets it; away only counts after AWAY_MS without a break', () => {
+    let st = { since: null };
+    st = awayStep(st, false, 1000); assert.deepEqual(st, { since: 1000, away: false });
+    st = awayStep(st, false, 1000 + AWAY_MS - 1); assert.equal(st.away, false, 'a moment short');
+    st = awayStep(st, true, 1000 + AWAY_MS - 1); assert.deepEqual(st, { since: null, away: false }, 'back near: reset');
+    st = awayStep(st, false, 9000); st = awayStep(st, false, 9000 + AWAY_MS); assert.equal(st.away, true);
+});
+
+test('playerNear: another room or beyond the range is away; no positions never counts as away', () => {
+    const npc = { x: 100, y: 100 };
+    assert.equal(playerNear({ x: 140, y: 100 }, npc, { npcRoom: 'a', playerRoom: 'a' }), true);
+    assert.equal(playerNear({ x: 100 + AWAY_RANGE_PX + 1, y: 100 }, npc, { npcRoom: 'a', playerRoom: 'a' }), false, 'too far');
+    assert.equal(playerNear({ x: 100, y: 100 }, npc, { npcRoom: 'a', playerRoom: 'b' }), false, 'left the room');
+    assert.equal(playerNear({ x: 100, y: 100 }, npc, {}), true, 'rooms unknown: distance decides');
+    assert.equal(playerNear(undefined, npc, { npcRoom: 'a', playerRoom: 'a' }), true);
+    assert.equal(playerNear({}, npc, {}), true);
+});
+
+test('fire with awayGlobal: the marker stays while the player lingers, then goes and sets the global once they walk off', () => {
+    const handlers = new Map(); const sets = [];
+    const g = { setDepth() { return g; }, setPosition() { return g; }, setVisible() { return g; }, destroy() { g.dead = true; }, fillStyle() { return g; }, fillRect() { return g; } };
+    const scene = { add: { graphics: () => g }, events: { on: (n, f) => handlers.set(n, f), off: (n) => handlers.delete(n) }, time: { now: 0 } };
+    const sprite = { x: 100, y: 200, depth: 5, displayHeight: 48, active: true, scene };
+    Object.assign(window, { gameState: { globalVariables: {} }, player: { x: 120, y: 200 }, npcManager: { getNPC: () => ({ displayName: 'Darren Price' }) },
+        npcBehaviorManager: { getBehavior: () => ({ sprite }) }, showNotification: () => {},
+        npcWorldBubbles: { viewFacts: () => ({ npcRoom: 'office', playerRoom: window.currentRoom }) },
+        setGlobalVariable: (n, v) => sets.push([n, v]), eventDispatcher: { on() {}, off() {} } });
+    window.currentRoom = 'office';
+    const cue = new AskCue();
+    try {
+        cue.fire('kit_darren_price', { ms: 300000, until: 'kit_x_choice', awayGlobal: 'kit_x_away' });
+        for (let t = 0; t <= 120000; t += 500) { scene.time.now = t; handlers.get('postupdate')?.(); }
+        assert.equal(cue.markers.size, 1, 'two minutes beside him: the bubble stays');
+        assert.deepEqual(sets, []);
+        window.currentRoom = 'corridor';            // walks out of the room
+        scene.time.now = 130000; handlers.get('postupdate')();
+        scene.time.now = 130000 + AWAY_MS - 500; handlers.get('postupdate')();
+        assert.equal(cue.markers.size, 1, 'not yet: a few seconds');
+        scene.time.now = 130000 + AWAY_MS; handlers.get('postupdate')();
+        assert.equal(cue.markers.size, 0); assert.equal(g.dead, true);
+        assert.deepEqual(sets, [['kit_x_away', true]]);
+    } finally { for (const k of ['gameState', 'player', 'npcManager', 'npcBehaviorManager', 'showNotification', 'npcWorldBubbles', 'setGlobalVariable', 'eventDispatcher', 'currentRoom']) delete window[k]; }
+});
+
+test('awayPx narrows the range: 150 px away counts as away at 140, not at the default', () => {
+    assert.equal(playerNear({ x: 250, y: 100 }, { x: 100, y: 100 }, { range: 140 }), false);
+    assert.equal(playerNear({ x: 230, y: 100 }, { x: 100, y: 100 }, { range: 140 }), true);
+    assert.equal(playerNear({ x: 250, y: 100 }, { x: 100, y: 100 }), true, 'default 256');
+});
+
+test('awayPaused: a minigame, chat or popup open pauses the watch', () => {
+    assert.equal(awayPaused({ minigameOpen: true }), true);
+    assert.equal(awayPaused({ minigameOpen: false }), false);
+    assert.equal(awayPaused(null), false);
+});
+
+test('fire with awayPx and a minigame: the far player is away after AWAY_MS, but not while a minigame is open', () => {
+    const handlers = new Map(); const sets = []; let open = false;
+    const g = { setDepth() { return g; }, setPosition() { return g; }, setVisible() { return g; }, destroy() {}, fillStyle() { return g; }, fillRect() { return g; } };
+    const scene = { add: { graphics: () => g }, events: { on: (n, f) => handlers.set(n, f), off: (n) => handlers.delete(n) }, time: { now: 0 } };
+    const sprite = { x: 100, y: 200, depth: 5, displayHeight: 48, active: true, scene };
+    Object.assign(window, { gameState: { globalVariables: {} }, player: { x: 260, y: 200 }, npcManager: { getNPC: () => ({}) },
+        npcBehaviorManager: { getBehavior: () => ({ sprite }) }, showNotification: () => {},
+        npcWorldBubbles: { viewFacts: () => ({ npcRoom: 'r', playerRoom: 'r', minigameOpen: open }) },
+        setGlobalVariable: (n, v) => sets.push([n, v]), eventDispatcher: { on() {}, off() {} } });
+    try {
+        new AskCue().fire('d', { ms: 300000, awayGlobal: 'a', awayPx: 140 });
+        open = true;
+        for (let t = 0; t <= 60000; t += 500) { scene.time.now = t; handlers.get('postupdate')?.(); }
+        assert.deepEqual(sets, [], 'a minigame open for a minute: never away');
+        open = false;
+        scene.time.now = 61000; handlers.get('postupdate')();
+        scene.time.now = 61000 + AWAY_MS - 500; handlers.get('postupdate')();
+        assert.deepEqual(sets, [], 'the dwell restarts when the minigame closes');
+        scene.time.now = 61000 + AWAY_MS; handlers.get('postupdate')();
+        assert.deepEqual(sets, [['a', true]]);
+    } finally { for (const k of ['gameState', 'player', 'npcManager', 'npcBehaviorManager', 'showNotification', 'npcWorldBubbles', 'setGlobalVariable', 'eventDispatcher']) delete window[k]; }
+});
+
+test('fire without awayGlobal never watches the player', () => {
+    const handlers = new Map(); const sets = [];
+    const g = { setDepth() { return g; }, setPosition() { return g; }, setVisible() { return g; }, destroy() {}, fillStyle() { return g; }, fillRect() { return g; } };
+    const scene = { add: { graphics: () => g }, events: { on: (n, f) => handlers.set(n, f), off: () => {} }, time: { now: 0 } };
+    const sprite = { x: 0, y: 0, depth: 1, displayHeight: 48, active: true, scene };
+    Object.assign(window, { gameState: { globalVariables: {} }, player: { x: 5000, y: 5000 }, npcManager: { getNPC: () => ({}) }, npcBehaviorManager: { getBehavior: () => ({ sprite }) },
+        showNotification: () => {}, setGlobalVariable: (n, v) => sets.push([n, v]), eventDispatcher: { on() {}, off() {} } });
+    try {
+        new AskCue().fire('d', { ms: 45000 });
+        scene.time.now = 600000; handlers.get('postupdate')();
+        assert.deepEqual(sets, []);
+    } finally { for (const k of ['gameState', 'player', 'npcManager', 'npcBehaviorManager', 'showNotification', 'setGlobalVariable', 'eventDispatcher']) delete window[k]; }
+});
+
+test('a mapping config carries the away options through to askCue.fire', () => {
+    const fired = [];
+    window.askCue = { fire: (id, o) => fired.push(o), perceivable: () => true };
+    const m = new NPCManager({ on() {}, off() {}, emit() {} }, null);
+    m.npcs.set('d', { id: 'd', npcType: 'person', displayName: 'Darren' });
+    try {
+        m._handleEventMapping('d', 'x_there', m._buildMappingConfig({ eventPattern: 'x_there', setGlobal: { kit_x_asked: true }, askCue: true, askCueUntil: 'kit_x_choice', askCueAwayGlobal: 'kit_x_away', askCueAwayMs: 6000, askCueAwayPx: 140 }, 0), {});
+        assert.equal(fired[0].awayGlobal, 'kit_x_away'); assert.equal(fired[0].awayMs, 6000); assert.equal(fired[0].awayPx, 140); assert.equal(fired[0].until, 'kit_x_choice');
+        fired.length = 0;
+        m._handleEventMapping('d', 'x_other', m._buildMappingConfig({ eventPattern: 'x_other', setGlobal: { kit_x_asked: true }, askCue: true }, 0), {});
+        assert.equal(fired[0].awayGlobal, undefined, 'no option, no watch'); assert.equal(fired[0].awayPx, undefined, 'no range: the default 256');
+    } finally { delete window.askCue; }
 });

@@ -1,0 +1,13 @@
+{
+  "key": "3f4038ff1e16c1a0c483f99dfbdde568",
+  "npc": "priya_s",
+  "text": "You wanted the logs before shutting down. The gas came up while you were getting them. The dial was proof enough.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T19:37:12Z"
+}

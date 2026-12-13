@@ -19,6 +19,7 @@ VAR asked_absences = false
 VAR asked_alibi = false
 VAR asked_list = false
 VAR asked_help = false
+VAR asked_stub = false
 VAR accused_phantom = false
 VAR mole_identified = false
 VAR apologised = false
@@ -27,6 +28,7 @@ VAR found_badge_audit = false
 VAR asked_audit = false
 // PASS 5 (alignment C2, J4): his locker key, after the audit beat.
 VAR gave_locker_key = false
+VAR read_phantom_stub = false // Synced scenario global: the boarding stub in his locker has been read
 // Phase 4 dialogue C1 (D8-2): the m03/m07 quiet flag. Every return from inside
 // the conversation and every exit comes through back, so the hub's re-entry
 // line plays only on a re-talk (a reopen lands on hub, not start).
@@ -88,10 +90,9 @@ Agent 0x88 'Phantom': And yes, I put myself there too. Charmed?
     }
     ~ asked_help = true
     Narrator: He leans in, and all the charm goes out of his face.
-    Agent 0x88 'Phantom': Then you're further than I got. Someone's been in the mission-planning share from that terminal.
-    Agent 0x88 'Phantom': Forty-seven minutes, on a file you'd read in five.
+    Agent 0x88 'Phantom': Then you're further than I got.
     Agent 0x88 'Phantom': I couldn't get root on the repo to prove whose account it was. You've got the Director's blessing. I've got a reprimand pending.
-    Agent 0x88 'Phantom': My door audit's still in the archive printer, if nobody's binned it. Doors tell you who was in the room. The box tells you when.
+    Agent 0x88 'Phantom': My door audit's still in the archive printer, if nobody's binned it. The door log says who was in the lab. The server log says when.
     ~ phantom_influence += 2
     # influence_increased
     -> back
@@ -99,7 +100,7 @@ Agent 0x88 'Phantom': And yes, I put myself there too. Charmed?
     ~ asked_audit = true
     ~ phantom_alibi_known = true
     Narrator: He sits back, and for once he doesn't smile.
-    Agent 0x88 'Phantom': So it printed. Wheels up 10:09, forty passengers and a manifest. I wanted to see whether you'd check or take my word.
+    Agent 0x88 'Phantom': So it printed. Wheels up 10:09, forty passengers and a manifest. I wanted to see whether you'd find it yourself.
     Agent 0x88 'Phantom': The archive duty officer walked me out before it finished. I never saw the rest, and I'd rather you didn't tell me.
     Agent 0x88 'Phantom': Don't take my word for my own printout, either. #set_global:phantom_alibi_known:true
     -> back
@@ -108,6 +109,13 @@ Agent 0x88 'Phantom': And yes, I put myself there too. Charmed?
     #give_item:key:phantom_locker_key
     Narrator: He laughs, and fishes it out of his jacket.
     Agent 0x88 'Phantom': 0x88, the one with the luggage tag. Mind the folded sheet. It took me a week.
+    -> back
+// M8-10 (12 Dec): pays off the stub's "Usual place. Bring the list." once the
+// player has read the stub (read_phantom_stub, set by its onRead).
++ { read_phantom_stub and not asked_stub } [Your boarding stub says "Usual place. Bring the list." What list?]
+    ~ asked_stub = true
+    Agent 0x88 'Phantom': Mine. Everyone I suspected, on paper, because I won't put it on our network.
+    Agent 0x88 'Phantom': A contact in Zurich keeps a copy. That's where I go when I'm unlogged.
     -> back
 + { accused_phantom and not mole_identified and not apologised } [I was wrong to put it on you. I'm sorry.]
     ~ apologised = true
@@ -154,7 +162,7 @@ Agent 0x88 'Phantom': And yes, I put myself there too. Charmed?
 - mole_identified:
     Agent 0x88 'Phantom': Not my collar, then. Tell the Director I was right to look.
 - else:
-    Agent 0x88 'Phantom': Go and get onto that repo. When the logs back me, tell the Director I was right to look.
+    Agent 0x88 'Phantom': Go and check my morning. When it backs me, tell the Director I was right to look.
 }
 #exit_conversation
 -> back
