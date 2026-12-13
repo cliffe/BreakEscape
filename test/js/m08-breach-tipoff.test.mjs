@@ -28,14 +28,15 @@ const walk = (o) => {
 if (scenario) walk(scenario);
 const owner = () => npcs.filter((n) => n.eventMappings.some((m) => (m.setGlobal && m.setGlobal.tipoff_source === 'breach')));
 
-test('exactly one NPC holds the breach tip-off mapping, and the warning and the timer are its last two', { skip }, () => {
+test('exactly one NPC holds the breach tip-off mapping, and the warning and the timer sit just before the locker-breach timer (the last mapping)', { skip }, () => {
     const hosts = owner();
     assert.equal(hosts.length, 1);
     const list = hosts[0].eventMappings;
-    const last = list[list.length - 1];
+    const last = list[list.length - 2];
+    assert.equal(list[list.length - 1].setGlobal.tipoff_source, 'locker');
     assert.equal(last.setGlobal.tipoff_source, 'breach');
     assert.equal(list.filter((m) => m.setGlobal?.tipoff_source === 'breach').length, 1);
-    const warn = list[list.length - 2];
+    const warn = list[list.length - 3];
     assert.equal(warn.eventPattern, 'global_variable_changed:server_room_entered');
     assert.equal(warn.setGlobal.breach_logged, true);
     assert.ok(!warn.delayMs, 'the warning comes on entry, not after the window');
@@ -43,7 +44,7 @@ test('exactly one NPC holds the breach tip-off mapping, and the warning and the 
 });
 
 test('the warning names no locker and points at no evidence', { skip }, () => {
-    const warn = owner()[0].eventMappings.at(-2);
+    const warn = owner()[0].eventMappings.at(-3);
     const text = warn.sendTimedMessage.message;
     assert.ok(text.includes('ATHENA'));
     assert.ok(!/locker|holdall|go-bag|bag|stick|evidence/i.test(text), text);
@@ -51,7 +52,7 @@ test('the warning names no locker and points at no evidence', { skip }, () => {
 });
 
 test('the timer fires from the breach latch, after a window a player can beat, and only on the quiet path', { skip }, () => {
-    const m = owner()[0].eventMappings.at(-1);
+    const m = owner()[0].eventMappings.at(-2);
     assert.equal(m.delayMs, 240000);
     assert.equal(m.onceOnly, true);
     assert.equal(m.setGlobal.nightshade_tipped_off, true);
@@ -60,6 +61,24 @@ test('the timer fires from the breach latch, after a window a player can beat, a
         assert.ok(m.condition.includes(term), term);
     }
     assert.equal(scenario.globalVariables.breach_logged, false);
+});
+
+test('a locker pick seen by the witness follows the same rule: warning now, tip-off after the window, source stays locker', { skip }, () => {
+    const list = owner()[0].eventMappings;
+    const warn = list.find((m) => m.eventPattern === 'global_variable_changed:locker_seen_picked');
+    assert.equal(warn.setGlobal.locker_breach_logged, true);
+    assert.ok(!warn.setGlobal.nightshade_tipped_off, 'no instant tip-off');
+    assert.ok(!warn.delayMs);
+    const timer = list.at(-1);
+    assert.equal(timer.eventPattern, 'global_variable_changed:locker_breach_logged');
+    assert.equal(timer.delayMs, 240000);
+    assert.equal(timer.onceOnly, true);
+    assert.equal(timer.setGlobal.nightshade_tipped_off, true);
+    assert.equal(timer.setGlobal.tipoff_source, 'locker');
+    for (const term of ['mole_identified !== true', 'nightshade_tipped_off !== true', 'found_go_bag !== true', 'nightshade_ko !== true']) {
+        assert.ok(timer.condition.includes(term), term);
+    }
+    assert.equal(scenario.globalVariables.locker_breach_logged, false);
 });
 
 test('asked_recruit is a declared synced global', { skip }, () => {

@@ -118,6 +118,20 @@ check('portrait and desktop thread/reply base rules unchanged', () => {
     assert.match(base.find(r => r.selector === '.choices-container').body, /max-height:\s*min\(35vh,\s*300px\)/);
 });
 
+check('tablet tier (max-height 820px): replies cap is relative, floor 168, ceiling 200, four replies fit at 720', () => {
+    const tier = all.find(r => /^@media\s*\(max-height:\s*820px\)$/.test(r.media) && r.selector === '.conversation-view .choices-container');
+    assert.ok(tier, 'tablet tier replies rule exists');
+    const m = tier.body.match(/max-height:\s*clamp\((\d+)px,\s*(\d+)vh,\s*(\d+)px\)/);
+    assert.ok(m, 'clamp(floor px, vh, ceiling px)');
+    const [floor, vh, ceil] = [+m[1], +m[2], +m[3]];
+    assert.equal(floor, 168, 'floor keeps what 600px-tall windows always got');
+    const at = h => Math.min(ceil, Math.max(floor, h * vh / 100));
+    // Marcus Webb four-reply set: 210 scrollHeight with 16 padding = 194 content (measured live)
+    assert.ok(at(720) >= 194, '1280x720 fits four replies');
+    assert.ok(at(768) >= 194, '1366x768 fits four replies');
+    assert.equal(at(600), 168, '600px-tall windows unchanged, thread keeps its 128px');
+});
+
 
 // Review R1 (M1, M2, M3, m1, n1)
 const num = (body, re) => parseInt(body.match(re)[1], 10);

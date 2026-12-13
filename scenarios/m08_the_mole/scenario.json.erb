@@ -135,7 +135,7 @@ drop_seal = "candle-in-a-hurricane"
 backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Package delivered: deployment, timeline, agent ID, all confirmed. Your coordination held. They spent the night choosing which fire to fight and never saw the vault open behind them. I know what the unanswered sites cost. You do not need to tell me the number. I made the trade with my eyes open. Order is a candle in a hurricane; I would rather help the wind than keep relighting the wick. Awaiting next tasking. -- N"
 %>
 {
-  "scenario_brief": "Nine days ago four ENTROPY operations went live inside the same minute, and the ones nobody could reach cost lives. Since that night you have known why. An intercept pulled off the wire was timestamped before the deployment order was ever written, which means ENTROPY did not guess where SAFETYNET would send you. Somebody told them. The leak was not the operation. The leak was the agent. Director Netherton has pulled you back to the Citadel, SAFETYNET's own headquarters, and handed you three names. One of them has been feeding the people who got your colleagues killed. Find the mole. Do it quietly: the moment they know you are looking, they are gone.",
+  "scenario_brief": "Nine days ago four ENTROPY operations went live inside the same minute, and the ones nobody could reach cost lives. Since that night you have known why. An intercept pulled off the wire was timestamped before the deployment order was ever written, which means ENTROPY did not guess where SAFETYNET would send you. Somebody told them. The leak was not the operation. The leak was the agent. Director Netherton has pulled you back to the Citadel, SAFETYNET's own headquarters, and has a short list. One person on it has been feeding the people who got your colleagues killed. Find the mole. Do it quietly: the moment they know you are looking, they are gone.",
 
   "show_scenario_brief": "on_resume",
 
@@ -372,7 +372,7 @@ CREDITS
     {
       "aimId": "take_the_brief",
       "title": "Report In And Take The Brief",
-      "description": "Director Netherton wants you in his office before you talk to a soul on this floor. Everyone in the Citadel is a suspect until he says otherwise, including the three names he is about to give you.",
+      "description": "Director Netherton wants you in his office before you talk to a soul on this floor. Everyone in the Citadel is a suspect until he says otherwise, including the people he is about to name.",
       "status": "active",
       "order": 0,
       "tasks": [
@@ -1184,14 +1184,16 @@ CREDITS
             },
 <% end %>
 <%# PASS 5 (puzzle chains C1, m6): seen picking a locker by the off-duty
-    agent before the naming is the same tip-off as an accusation. Silent once
+    agent before the naming gets the breach rule: a warning now, the tip-off
+    after the four-minute window (last mapping in this list). Silent once
     he is already tipped off. %>
             {
               "eventPattern": "global_variable_changed:locker_seen_picked",
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true",
               "onceOnly": true,
-              "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "locker" },
-              "sendTimedMessage": { "delay": 2500, "message": "Someone saw you at the lockers. He'll tell the floor he saw nothing, which here is the same thing. If one is the mole's, he knows we're looking." }
+              "_comment": "Locker-pick breach: same rule as the server-room breach (M8-1). A warning now, the tip-off after a window (a mapping at the end of this list). Was an instant tip-off.",
+              "setGlobal": { "locker_breach_logged": true },
+              "sendTimedMessage": { "delay": 2500, "message": "The off-duty agent saw you at the lockers, and it will be round the floor soon. If the mole hears it, he'll start clearing up." }
             },
 <%# Puzzle chains C2 (N2): knocking the witness out skipped the catch for
     free (the gate ignores a KO'd watcher). A colleague out cold in the break
@@ -1313,6 +1315,14 @@ CREDITS
               "delayMs": 240000,
               "onceOnly": true,
               "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "breach" }
+            },
+            {
+              "_comment": "Locker-pick breach: four minutes after the witness saw a pick he knows, unless the player got to his things first or he is already tipped off. tipoff_source stays locker.",
+              "eventPattern": "global_variable_changed:locker_breach_logged",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true",
+              "delayMs": 240000,
+              "onceOnly": true,
+              "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "locker" }
             }
           ],
           "itemsHeld": [
@@ -2626,17 +2636,17 @@ CREDITS
         {
           "type": "notes",
           "id": "timeline_reconstruction",
-          "name": "Leak Timeline (someone's working notes)",
+          "name": "Leak Timeline (HaX's working notes)",
           "position": "as-type:notes_legalpad",
           "takeable": true,
           "readable": true,
-          "observations": "Someone has been reconstructing the leak timeline on a legal pad.",
+          "observations": "HaX has been reconstructing the leak timeline on a legal pad.",
           "observationDisplay": "gameDisplay",
-          "text": "LEAK TIMELINE (all times UTC; T-0 = deployment order, 10:41)\nT-72h  Pacific Northwest contingency plan finalised\nT-68h  Agent 0x00 pre-positioned, Pacific Northwest\nT-48h  (D-2 10:38-11:25) ANOMALY: operations plan opened, 47 min, Cryptography Lab terminal 03\nT-47h  ENTROPY coordination chatter begins\nT-24h  ENTROPY fully prepared for our response\nT-51m  (09:50) Deployment confirmed to ENTROPY (intercept)\nT-0    Four sites go live. They were already waiting.\n\nThe leak went out just before the 48-hour mark. Full planning access and a terminal in the Cryptography Lab.",
+          "text": "LEAK TIMELINE (all times UTC; T-0 = deployment order, 10:41)\nT-72h  Pacific Northwest contingency plan finalised\nT-68h  Agent 0x00 pre-positioned, Pacific Northwest\nT-48h  (D-2 10:38-11:25) ANOMALY: operations plan opened, 47 min, Cryptography Lab terminal 03\nT-47h  ENTROPY coordination chatter begins\nT-24h  ENTROPY fully prepared for our response\nT-51m  (09:50) Deployment confirmed to ENTROPY (intercept)\nT-0    Four sites go live. They were already waiting.",
           "onPickup": { "setVariable": { "found_timeline": true } },
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "when_the_plan_was_opened",
-          "puzzle_graph_links": [ { "from": "Leak Timeline (someone's working notes)", "to": "action_read_the_door_audit_to_the_director", "dashed": true } ]
+          "puzzle_graph_links": [ { "from": "Leak Timeline (HaX's working notes)", "to": "action_read_the_door_audit_to_the_director", "dashed": true } ]
         },
         <%# PASS 3 (P8): Nightshade's staff locker. Picks (start kit), his key
             (asked for after the audit or Okafor beat, or dropped on a KO). Holds
@@ -2992,6 +3002,7 @@ CREDITS
     "named_by_hax": false,
     "nightshade_tipped_off": false,
     "breach_logged": false,
+    "locker_breach_logged": false,
     "asked_recruit": false,
     "tipoff_source": "",
     "locker_seen_picked": false,

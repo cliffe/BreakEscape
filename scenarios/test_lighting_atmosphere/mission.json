@@ -1,0 +1,7 @@
+{
+  "display_name": "Lighting Atmosphere Test",
+  "description": "Technical test for the opt-in atmosphere lighting effects: carried lantern, drifting fog, water shimmer and emissive glow.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}
