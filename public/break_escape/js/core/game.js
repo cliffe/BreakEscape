@@ -294,6 +294,7 @@ export function preload() {
     this.load.tilemapTiledJSON('room_lw_kitchen', 'rooms/room_lw_kitchen.json'); // lab_physical_pentest P2 staff kitchen (10x10 shell, room_lw_vinyl grey-green lino floor; from room_lw_kitroom geometry)
 
     // Load room images (now using smaller 32px scale images)
+    this.load.image('outdoor_test_backdrop', 'tiles/rooms/outdoor_test_backdrop.png'); // outdoor rooms test backdrop strip (test_outdoor_open_rooms)
     this.load.image('room_reception', 'tiles/rooms/room1.png');
     this.load.image('room18', 'tiles/rooms/room18.png');
     this.load.image('room6', 'tiles/rooms/room6.png');
