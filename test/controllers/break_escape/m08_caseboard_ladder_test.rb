@@ -53,11 +53,11 @@ module BreakEscape
       assert_equal 2, globals(g)['deduction_wrong_calls'], body.to_s
     end
 
-    test 'the same name cannot be reported twice: the count does not move' do
+    test 'the same name reported twice is a replay: the count does not move' do
       g = game
       report(g, VECTOR)
       again = report(g, VECTOR)
-      assert_equal 'verdict already given', again['reason']
+      assert_equal({ 'agent_vector' => 'wrong_guilty' }, again.dig('case', 'outcomes'), 'a repeat replays the stored verdict')
       assert_equal 1, globals(g)['deduction_wrong_calls']
     end
 
