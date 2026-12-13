@@ -28,13 +28,13 @@
    {"k": "chg_ca02_cv_choice_sets_ca02_done", "h": "c7caae38"},
    {"k": "chg_ca02_moved_sets_ca02_done", "h": "7f732f02"},
    {"k": "chg_ca02_done_sets_ca02_cv_choice", "h": "f84d3f53"},
-   {"k": "chg_ca02_there_knot_ca02_cv~rearm", "h": "6a892721"},
+   {"k": "chg_ca02_there_knot_ca02_cv~rearm", "h": "53fcc2ac"},
    {"k": "chg_ca02_there_sets_ca02_asked~rearm", "h": "3a71bcb2"},
    {"k": "chg_ca02_there_sets_ca02_asked~rearm_cue", "h": "4eb2d3f8"},
    {"k": "chg_ca02_there_sets_ca02_asked~reminder", "h": "f0a67628"},
    {"k": "chg_ca02_there_knot_ca02_visit_slip", "h": "ed7e4cdf"},
    {"k": "chg_out_phone_ca02", "h": "fa318c26"},
-   {"k": "chg_ca02_there_knot_ca02_visit_slip~rearm", "h": "66e52104"}
+   {"k": "chg_ca02_there_knot_ca02_visit_slip~rearm", "h": "86466f3f"}
   ],
   "npc:kit_zainab_hussain": [
    {"k": "chg_out", "h": "c988a17a"},

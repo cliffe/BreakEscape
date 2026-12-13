@@ -57,13 +57,13 @@
    {"k": "chg_ca15_stick_choice", "h": "6e8ccbfb"},
    {"k": "chg_ca15_done_sets_ca15_stick_choice", "h": "706c5d06"},
    {"k": "chg_ca15_done", "h": "3807bd94"},
-   {"k": "chg_ca15_there_knot_ca15_stick~rearm", "h": "0215feb7"},
+   {"k": "chg_ca15_there_knot_ca15_stick~rearm", "h": "2adae514"},
    {"k": "chg_ca15_there_sets_ca15_asked~rearm", "h": "a54caa44"},
    {"k": "chg_ca15_there_sets_ca15_asked~rearm_cue", "h": "54711f2e"},
    {"k": "chg_ca15_there_sets_ca15_asked~reminder", "h": "d5a4ef42"},
    {"k": "chg_ca15_there_knot_ca15_visit_slip", "h": "c32011f1"},
    {"k": "chg_out_phone_ca15", "h": "5dfcd4dc"},
-   {"k": "chg_ca15_there_knot_ca15_visit_slip~rearm", "h": "7c215cde"}
+   {"k": "chg_ca15_there_knot_ca15_visit_slip~rearm", "h": "5bc423d7"}
   ]
  }
 }

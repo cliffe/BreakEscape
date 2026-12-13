@@ -1217,8 +1217,7 @@
               "delayMs": 5600,
               "bark": "Got a minute? IT have just been round about that new Catherine Merrin account.",
               "targetKnot": "ca14_visit",
-              "whenPerceivable": true,
-              "setGlobal": { "kit_ca14_called": true }
+              "whenPerceivable": true
             }
           ]
         }
@@ -1520,8 +1519,7 @@
               "delayMs": 5600,
               "bark": "Got a minute? IT have just been on about that \"account locked\" email.",
               "targetKnot": "ca18_visit",
-              "whenPerceivable": true,
-              "setGlobal": { "kit_ca18_called": true }
+              "whenPerceivable": true
             },
             {
               "_kitKey": "chg_out_phone_ca18",

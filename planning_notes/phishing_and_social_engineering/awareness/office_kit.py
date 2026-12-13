@@ -221,15 +221,21 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_
     out = []
     called_key = _called_key(asked_key)
     for src in twins + [ask]:
-        # A spoken lead-in bark (the ask's twin) writes `<ep>_called` the moment it plays, live or on a reload. Its
-        # re-arm copy reads that global instead of `asked`: the ask sets `asked` in the same beat as the bark, so a
-        # reload between the two found `asked` true and lost the bark (the slip call "Got a minute?", and the clean
-        # ask bark alike), while a copy with no guard at all would replay it on every reload. `called` makes it play
-        # exactly once per game, and never after the beat is done.
+        # A spoken lead-in bark (the ask's twin) writes `<ep>_called` when its live mapping plays it. Its re-arm
+        # copy reads that global instead of `asked`: the ask sets `asked` in the same beat as the bark, so a reload
+        # between the two found `asked` true and lost the bark (the slip call "Got a minute?", and the clean ask bark
+        # alike), while a copy with no guard would play it a second time after the live one had. The copy does not
+        # write `called` itself: a bark's condition is read again while it waits (_barkStillValid), so a copy that
+        # read and set the same global would cancel its own bark. Its `onceOnly` is saved by the server once it has
+        # fired, so it never plays on a later reload. It never plays after the beat is done.
         is_call = bool(src is not ask and src.get('bark'))
         if is_call:
             src.setdefault('setGlobal', {})[called_key] = True
         m = copy.deepcopy(src)
+        if is_call:
+            m['setGlobal'].pop(called_key)
+            if not m['setGlobal']:
+                del m['setGlobal']
         m['eventPattern'] = 'game_loaded'
         lv = live.replace(f' && !globalVars.{done_key}', '') if (twins_no_done and src is not ask) else live
         # A3 slip scenes: a bark that reads the slip flag keeps that clause on its re-arm copy

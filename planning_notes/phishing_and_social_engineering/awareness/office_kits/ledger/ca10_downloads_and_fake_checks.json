@@ -31,13 +31,13 @@
    {"k": "chg_ca10_check_choice_sets_ca10_done", "h": "f6f859fd"},
    {"k": "chg_ca10_moved_sets_ca10_done", "h": "566627d2"},
    {"k": "chg_ca10_done_sets_ca10_check_choice", "h": "6044c2fb"},
-   {"k": "chg_ca10_there_knot_ca10_check~rearm", "h": "052cc6f8"},
+   {"k": "chg_ca10_there_knot_ca10_check~rearm", "h": "e2f54790"},
    {"k": "chg_ca10_there_sets_ca10_asked~rearm", "h": "c07a147d"},
    {"k": "chg_ca10_there_sets_ca10_asked~rearm_cue", "h": "f2b1aae0"},
    {"k": "chg_ca10_there_sets_ca10_asked~reminder", "h": "04d008da"},
    {"k": "chg_out_slip_walk", "h": "80a3e60d"},
    {"k": "chg_ca10_there_knot_ca10_visit_slip", "h": "d08344fa"},
-   {"k": "chg_ca10_there_knot_ca10_visit_slip~rearm", "h": "719d4e4d"}
+   {"k": "chg_ca10_there_knot_ca10_visit_slip~rearm", "h": "6dac58f2"}
   ]
  }
 }
