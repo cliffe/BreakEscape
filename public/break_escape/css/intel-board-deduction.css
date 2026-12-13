@@ -390,14 +390,14 @@
 .ded-root[data-skin="safetynet"] .ded-debrief-end,
 .ded-root[data-skin="safetynet"] .ded-foot {
     background: var(--ded-sk-raised);
-    border-color: var(--ded-sk-line);
+    border: 2px solid var(--ded-sk-line);
     color: var(--ded-sk-text);
 }
 
 .ded-root[data-skin="safetynet"] .ded-headshot,
-.ded-root[data-skin="safetynet"] .ded-reasons { border-color: var(--ded-sk-line); }
+.ded-root[data-skin="safetynet"] .ded-reasons { border: 2px solid var(--ded-sk-line); }
 
-.ded-root[data-skin="safetynet"] .ded-new { border-color: var(--ded-sk-danger); color: var(--ded-sk-danger); }
+.ded-root[data-skin="safetynet"] .ded-new { border: 2px solid var(--ded-sk-danger); color: var(--ded-sk-danger); }
 
 .ded-root[data-skin="safetynet"] .ded-popover,
 .ded-root[data-skin="safetynet"] .ded-radio,
@@ -407,7 +407,7 @@
 .ded-root[data-skin="safetynet"] .ded-more-cue {
     background: var(--ded-sk-raised);
     color: var(--ded-sk-text);
-    border-color: var(--ded-sk-line);
+    border: 2px solid var(--ded-sk-line);
 }
 
 .ded-root[data-skin="safetynet"] .ded-radio:hover,
@@ -416,7 +416,7 @@
 .ded-root[data-skin="safetynet"] .ded-radio.is-on {
     background: var(--ded-sk-text);
     color: var(--ded-sk-bg);
-    border-color: var(--ded-sk-text);
+    border: 2px solid var(--ded-sk-text);
 }
 
 .ded-root[data-skin="safetynet"] .ded-notes[data-marked="true"] { background: var(--ded-sk-hover); }
@@ -424,13 +424,13 @@
 .ded-root[data-skin="safetynet"] .ded-marks-notes .ded-radio {
     background: var(--ded-sk-bg);
     color: var(--ded-sk-dim);
-    border-color: var(--ded-sk-line);
+    border: 2px solid var(--ded-sk-line);
 }
 
 .ded-root[data-skin="safetynet"] .ded-marks-notes .ded-radio.is-on {
     background: var(--ded-sk-hover);
     color: var(--ded-sk-text);
-    border-color: var(--ded-sk-text);
+    border: 2px solid var(--ded-sk-text);
 }
 
 .ded-root[data-skin="safetynet"] .ded-radio:focus-visible,
