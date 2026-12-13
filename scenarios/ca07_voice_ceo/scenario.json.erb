@@ -1345,7 +1345,10 @@
               "delayMs": 9000,
               "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
               "targetKnot": "ca07_call",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca07_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_there",

@@ -513,7 +513,14 @@ def step_away_defaults(piece):
                     x_done = lambda x: x is m or not no_done
                     for x in [m] + twins:
                         x['condition'] = _ask_condition(x.get('condition'), done_key, choice_key, x_done(x))
-                    if m.get(KEY) not in set(piece.get('noRearmKeys') or []):
+                    if m.get(KEY) in set(piece.get('noRearmKeys') or []):
+                        # no copy of its own (ca07's trust ask: the plain ask's copy serves the reload), but its bark still
+                        # marks the call as made, or a reload after the Trust bark would play the plain copy as well
+                        for b in twins:
+                            b.setdefault('setGlobal', {})[_called_key(ask)] = True
+                        if twins:
+                            piece.setdefault('globals', {})[_called_key(ask)] = False
+                    else:
                         rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key, no_done, piece.get('rearmGuard'), away_key, _away_px(piece), piece.get('rearmBarkGuard'))
                         if twins:
                             piece.setdefault('globals', {})[_called_key(ask)] = False
