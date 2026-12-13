@@ -267,9 +267,9 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "GO-BAG: Emptied the night you tipped him off", "style": "warning", "condition": "globalVars.found_go_bag && globalVars.nightshade_tidied" },
           { "text": "THE USB STICK: His thumbprint on the casing. Nobody planted the mail.", "style": "entry", "condition": "globalVars.nightshade_print_lifted && !globalVars.nightshade_tidied" },
           { "text": "THE USB STICK: Wiped after you tipped him off. His thumbprint survived it.", "style": "warning", "condition": "globalVars.nightshade_print_lifted && globalVars.nightshade_tidied" },
-          { "text": "THE SERVER ROOM: The Director's card, cloned off his lanyard while he watched the window", "style": "entry", "condition": "globalVars.netherton_card_cloned" },
+          { "text": "THE SERVER ROOM: The Netherton Keycard, cloned off his lanyard while he watched the window", "style": "entry", "condition": "globalVars.netherton_card_cloned" },
           { "text": "THE SERVER ROOM: A badge off SAFETYNET's own visitor printer", "style": "entry", "condition": "globalVars.badge_cloned" },
-          { "text": "THE SERVER ROOM: The Director's own card, picked up off his office floor", "style": "warning", "condition": "globalVars.netherton_card_taken && !globalVars.netherton_card_cloned" },
+          { "text": "THE SERVER ROOM: The Netherton Keycard, picked up off his office floor", "style": "warning", "condition": "globalVars.netherton_card_taken && !globalVars.netherton_card_cloned" },
           { "text": "GLOBAL THREAT DATABASE: Confirmed stolen during the four-site night", "style": "warning", "condition": "globalVars.database_theft_understood" },
           { "text": "THE ARCHIVE: In the case file.", "style": "entry" },
           { "text": "" },
@@ -964,7 +964,7 @@ CREDITS
               "eventPattern": "npc_ko:director_netherton",
               "onceOnly": true,
               "setGlobal": { "brief_taken": true },
-              "sendTimedMessage": { "delay": 2000, "message": "The Director is down. Tell me that wasn't you. His card's on the floor beside him. Or use the reception printer; its PIN is somewhere in the break room." }
+              "sendTimedMessage": { "delay": 2000, "message": "The Director is down. Tell me that wasn't you. His keycard's on the floor beside him. Or use the reception printer; its PIN is somewhere in the break room." }
             },
 <%# PASS 5 (alignment C2, J1): a KO text never gives the verdict before
     the naming. Each suspect has a neutral text while mole_identified is
@@ -1124,10 +1124,10 @@ CREDITS
             {
               "_comment": "PASS 4 (fix 1, clone rule): the Director's card counts only when the clone is saved (card_cloned fires on Save, rfid-minigame.js). netherton_card_taken is the hub gate in his ink; the pickup of his dropped card sets it too (closing_debrief). No parentheses or apostrophes in the card name. Pays off Nightshade's m03 line about cloning ('one day it'll be our badge').",
               "eventPattern": "card_cloned",
-              "condition": "data.cardName === 'Director Netherton Keycard'",
+              "condition": "data.cardName === 'Netherton Keycard'",
               "onceOnly": true,
               "setGlobal": { "netherton_card_cloned": true, "netherton_card_taken": true },
-              "sendTimedMessage": { "delay": 2500, "message": "You cloned the Director. At the reader, emulate it from the cloner's Saved list." }
+              "sendTimedMessage": { "delay": 2500, "message": "You cloned the Netherton Keycard. At the reader, emulate it from the cloner's Saved list." }
             },
             {
               "_comment": "PASS 4 (fix 1): the thumbprint on the USB stick from his locker (fingerprintOwner Nightshade -> event slug nightshade). Any lift gets HaX's hedged text; round 2 (re-review m1): only a MATCH (fingerprint_identified, emitted on the first identification, biometrics.js:97-99) sets nightshade_print_lifted, which the credit and the confrontation line read.",
@@ -1161,7 +1161,7 @@ CREDITS
               "condition": "value === true && globalVars.brief_taken === true && globalVars.vector_seen === true && globalVars.phantom_seen === true && globalVars.nightshade_seen === true && globalVars.netherton_card_taken !== true && globalVars.badge_cloned !== true && globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true && globalVars.access_nudge_sent !== true",
               "onceOnly": true,
               "setGlobal": { "access_nudge_sent": true },
-              "sendTimedMessage": { "delay": 3000, "message": "That's all three. Now go and see the Director about the server room. Take the cloner, and give it time: his card has proper keys on it." }
+              "sendTimedMessage": { "delay": 3000, "message": "That's all three. Now go and see the Director about the server room. Take the cloner, and give it time: his keycard has proper keys on it." }
             },
 <% end %>
 <%# PASS 4 (fix 10): 'do it quietly' costs something. PASS 5 (M3): the
@@ -1550,17 +1550,17 @@ CREDITS
           "rfidCard": {
             "card_id": "server_zone_badge",
             "rfid_protocol": "MIFARE_Classic_Custom_Keys",
-            "name": "Director Netherton Keycard"
+            "name": "Netherton Keycard"
           },
           "puzzle_graph_actions": [
-            { "id": "clone_the_director_card", "label": "Clone the Director's card (after the three interviews)" },
+            { "id": "clone_the_director_card", "label": "Clone the Netherton Keycard (after the three interviews)" },
             { "id": "read_the_door_audit_to_the_director", "label": "Read the door audit to the Director (suite code aloud)" }
           ],
           "itemsHeld": [
             {
               "type": "keycard",
               "id": "netherton_keycard",
-              "name": "Director's Access Keycard -- All Zones",
+              "name": "Netherton Keycard",
               "takeable": true,
               "opens_lock": "server_zone_badge",
               "rfid_protocol": "MIFARE_Classic_Custom_Keys",
