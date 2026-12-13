@@ -8,14 +8,14 @@ Training day at Merrin & Sallow. The kiosk has your brief: start there.
 
 | Metric | Value |
 |---|---|
-| Story aims | 3 |
-| Total tasks | 3 (1 optional) |
+| Story aims | 4 |
+| Total tasks | 4 (1 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 0 |
 | Puzzle graph nodes / edges | 0 / 0 |
-| Story graph nodes / edges | 3 / 0 |
+| Story graph nodes / edges | 4 / 0 |
 
 ## Critical Path
 
@@ -101,9 +101,10 @@ flowchart TD
   aim_red_team_aim{{"Pin the public posts and write one message"}}
   aim_social_inbox_aim{{"Sort the feed and inbox"}}
   aim_team_photo_aim{{"Lorna's team photo"}}
+  aim_debrief_aim{{"Go through the debrief"}}
 
 
-  class aim_red_team_aim,aim_social_inbox_aim,aim_team_photo_aim aim
+  class aim_red_team_aim,aim_social_inbox_aim,aim_team_photo_aim,aim_debrief_aim aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -134,10 +135,11 @@ flowchart TD
   aim_red_team_aim{{"Pin the public posts and write one message"}}
   aim_social_inbox_aim{{"Sort the feed and inbox"}}
   aim_team_photo_aim{{"Lorna's team photo"}}
+  aim_debrief_aim{{"Go through the debrief"}}
   training_room("Training Room")
 
 
-  class aim_red_team_aim,aim_social_inbox_aim,aim_team_photo_aim aim
+  class aim_red_team_aim,aim_social_inbox_aim,aim_team_photo_aim,aim_debrief_aim aim
   class training_room room
   class node_start start
 ```

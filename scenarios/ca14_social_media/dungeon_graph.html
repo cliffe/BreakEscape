@@ -135,15 +135,15 @@
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">3</td></tr>
-      <tr><th>Total tasks</th><td class="val">3</td></tr>
-      <tr><th>Optional tasks</th><td class="val">1 / 3</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">4</td></tr>
+      <tr><th>Total tasks</th><td class="val">4</td></tr>
+      <tr><th>Optional tasks</th><td class="val">1 / 4</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
       <tr><th>Rooms</th><td class="val">0</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">0 / 0</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">3 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">4 / 0</td></tr>
     </table>
   </div>
 
@@ -196,9 +196,10 @@
   aim_red_team_aim{{"Pin the public posts and write one message"}}
   aim_social_inbox_aim{{"Sort the feed and inbox"}}
   aim_team_photo_aim{{"Lorna's team photo"}}
+  aim_debrief_aim{{"Go through the debrief"}}
 
 
-  class aim_red_team_aim,aim_social_inbox_aim,aim_team_photo_aim aim`,
+  class aim_red_team_aim,aim_social_inbox_aim,aim_team_photo_aim,aim_debrief_aim aim`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -222,10 +223,11 @@
   aim_red_team_aim{{"Pin the public posts and write one message"}}
   aim_social_inbox_aim{{"Sort the feed and inbox"}}
   aim_team_photo_aim{{"Lorna's team photo"}}
+  aim_debrief_aim{{"Go through the debrief"}}
   training_room("Training Room")
 
 
-  class aim_red_team_aim,aim_social_inbox_aim,aim_team_photo_aim aim
+  class aim_red_team_aim,aim_social_inbox_aim,aim_team_photo_aim,aim_debrief_aim aim
   class training_room room
   class node_start start`,
       rooms:      `flowchart TD
