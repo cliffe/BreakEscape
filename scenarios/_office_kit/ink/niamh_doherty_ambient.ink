@@ -59,9 +59,11 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
 -> bye
 
 // Slip scene (A3a): plays once, only after a slip, before the sign-in question is answered.
+// Its first line sets the choice to "asked" so the tail timer (which only fires on "") cannot cut it short.
 // Reached only through the ca16 branch of start or the ca16 request bark, so it never fires in another shell.
 === ca16_visit ===
 { not kit_key_caught && kit_ca16_signin_choice == "":
+    ~ kit_ca16_signin_choice = "asked"
     Niamh Doherty: Somebody two rows over lent their login to a leaver last week. Just for an hour, to be kind.
     Niamh Doherty: The leaver copied a stack of client files out, all under her name. She's answering for it now.
     Niamh Doherty: A login's yours alone. Flagging that request would've warned the rest of us.
