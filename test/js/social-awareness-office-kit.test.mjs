@@ -443,10 +443,12 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // `globalVars.G === true` against `globalVars.G !== true` (ca19's Niamh arrival bark, split on kit_key_caught). Only one
     // of the pair can ever fire in a run. Anything else (a third variant, a differing clause) still counts on its own.
     const barkRows = staffMaps.filter((x) => x.m.bark && !episodeBark(x));
-    const flipKey = (x) => `${x.who}|${x.m.eventPattern}|${String(x.m.condition || '').replace(/(globalVars\.\w+) !== true/g, '$1 === true')}`;
+    // the X-close replay guard (`&& globalVars.<prefix>_talked !== true`) is on every spoken line: ignore it for the pairing
+    const noTalked = (c) => String(c || '').replace(/ && globalVars\.\w+_talked !== true/g, '');
+    const flipKey = (x) => `${x.who}|${x.m.eventPattern}|${noTalked(x.m.condition).replace(/(globalVars\.\w+) !== true/g, '$1 === true')}`;
     const groups = new Map();
     for (const x of barkRows) groups.set(flipKey(x), [...(groups.get(flipKey(x)) || []), x]);
-    const complementary = (g) => g.length === 2 && g.filter((x) => /globalVars\.\w+ !== true/.test(x.m.condition || '')).length === 1 && g.filter((x) => String(x.m.condition || '') === flipKey(x).split('|').slice(2).join('|')).length === 1;
+    const complementary = (g) => g.length === 2 && g.filter((x) => /globalVars\.\w+ !== true/.test(noTalked(x.m.condition))).length === 1 && g.filter((x) => noTalked(x.m.condition) === flipKey(x).split('|').slice(2).join('|')).length === 1;
     const barks = [...groups.values()].flatMap((g) => (complementary(g) ? [g[0]] : g));
     // ca11 (CA0 B1, 27 Nov): the two long printout barks are split into four short ones so each fits one bubble page
     const barkCap = (name === 'ca11_misdirected_data' ? 4 : row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0) + ((name === 'ca14_social_media' || name === 'ca18_credential_attacks_at_scale') ? 1 : 0);   // A3d: +1 for the slip game_loaded pair (not collapsed: both carry asked !== true). Every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
@@ -1538,7 +1540,7 @@ test('wave 4: no || in any kit mapping, timer or variant of the four shells; eve
     for (const { m, who } of w4Chain(sc, w)) {
       assert.ok(!String(m.condition || '').includes('||'), `${name} ${who}: no ||`);
       // X-is-not-silent (13 Dec): the X-close mapping is the one chain record that is not onceOnly, so a second X empties the choice again
-      const xClose = /^conversation_closed:/.test(m.eventPattern) && Object.values(m.setGlobal || {}).join() === '';
+      const xClose = /^conversation_closed:/.test(m.eventPattern) && Object.values(m.setGlobal || {}).includes('');
       assert.ok(m.onceOnly === true || xClose, `${name} ${who}: onceOnly on ${m.eventPattern}`);
       // a task complete/skip keys on kit_<ep>_closed_unseen, which only the beat itself sets (ca14 Look first)
       // ca07's vm_trusted_clear keeps the Trust flag in step with vm_caught: it must fire whenever any later round catches the
@@ -2001,8 +2003,8 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     // the ask carries no kit_quiet (reopening the debrief clears it and dropped the ask): it reads an empty choice and !done
     // ca07 only: the plain ask rows also wait for the voicemail not to be trusted (the trust-path copies, later delay, are tail mappings)
     const tr = ep === 'ca07' ? ' && globalVars.kit_ca07_vm_trusted !== true' : '';
-    assert.equal(r5.condition, LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === ''${tr}${slipGate || (w.caughtGate ? ' && globalVars.kit_key_caught === true' : '')} && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
-    assert.equal(r6.condition, `${c.v}${tr} && ${c.nD} && globalVars.${ch} === ''`, `${name}: row 6 reads not done and an empty choice, no quiet`);
+    assert.equal(r5.condition.replace(/ && globalVars\.\w+_talked !== true$/, ''), LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === ''${tr}${slipGate || (w.caughtGate ? ' && globalVars.kit_key_caught === true' : '')} && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
+    assert.equal(r6.condition.replace(/ && globalVars\.\w+_talked !== true$/, ''), `${c.v}${tr} && ${c.nD} && globalVars.${ch} === ''`, `${name}: row 6 reads not done and an empty choice, no quiet`);
     assert.ok(!/kit_quiet/.test(r5.condition + r6.condition), `${name}: neither ask row reads kit_quiet`);
     assert.deepEqual([r6.askCue, r6.askCueUntil, r6.askCueMs, r6.whenPerceivable], [true, ch, replyWindow(ep), true], `${name}: row 6 marker lasts the reply window and until the answer`);
     const rd = w.requestDelay ?? 4500;   // 5500 after Fc (the first-line clip runs 4.70 s from 1.5 s)
@@ -2014,7 +2016,7 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     // X-is-not-silent (13 Dec): row 7 now empties the choice and is not onceOnly (it was onceOnly and wrote w.silent)
     assert.ok(close && close.onceOnly === undefined, `${name}: row 7 exists and repeats`);
     assert.equal(close.condition, `globalVars.${ch} === 'asked' && ${c.O}${ep === 'ca14' ? ` && ${c.seen}` : ''}`, `${name}: row 7 close reads asked`);
-    assert.deepEqual(close.setGlobal, { [ch]: '' }, `${name}: row 7 empties the choice`);
+    assert.deepEqual(close.setGlobal, { [ch.replace(/_choice$/, '_talked')]: true, [ch]: '' }, `${name}: row 7 empties the choice and marks the colleague as talked to`);
     assert.ok(close.delayMs === undefined, `${name}: row 7 has no delay`);
     const r12 = cm.find((m) => m.eventPattern === `global_variable_changed:kit_${ep}_done` && m.setGlobal && m.setGlobal[ch] === w.silent);
     only(r12, 'row 12');

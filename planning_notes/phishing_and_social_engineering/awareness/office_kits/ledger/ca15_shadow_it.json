@@ -48,7 +48,7 @@
    {"k": "npc_arrived_fatima_begum_sets_ca15_there", "h": "90086a3a"},
    {"k": "chg_ca15_there_knot_ca15_stick", "h": "4821387d"},
    {"k": "chg_ca15_there_sets_ca15_asked", "h": "50251305"},
-   {"k": "conversation_closed_fatima_begum_sets_ca15_stick_choice", "h": "8388d699"},
+   {"k": "conversation_closed_fatima_begum_sets_ca15_stick_choice", "h": "159e915b"},
    {"k": "chg_ca15_stick_choice_sets_ca15_stick_taken", "h": "cb927283"},
    {"k": "chg_ca15_stick_choice_sets_ca15_sent", "h": "b58bb6f4"},
    {"k": "chg_ca15_stick_choice_sets_ca15_sent_2", "h": "a712dd1d"},
@@ -63,8 +63,7 @@
    {"k": "chg_ca15_there_sets_ca15_asked~reminder", "h": "d5a4ef42"},
    {"k": "chg_ca15_there_knot_ca15_visit_slip", "h": "5214d967"},
    {"k": "chg_out_phone_ca15", "h": "5dfcd4dc"},
-   {"k": "chg_ca15_there_knot_ca15_visit_slip~rearm", "h": "dc40717a"},
-   {"k": "chg_kit_ca15_stick_choice_sets_talked", "h": "709f8c50"}
+   {"k": "chg_ca15_there_knot_ca15_visit_slip~rearm", "h": "dc40717a"}
   ]
  }
 }

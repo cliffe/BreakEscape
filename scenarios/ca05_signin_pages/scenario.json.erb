@@ -1417,6 +1417,7 @@
               "eventPattern": "conversation_closed:kit_darren_price",
               "condition": "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
               "setGlobal": {
+                "kit_ca05_prompt_talked": true,
                 "kit_ca05_prompt_choice": ""
               }
             },
@@ -1535,14 +1536,6 @@
               "bark": "Got a minute? Someone's account got taken over this week.",
               "targetKnot": "ca05_visit",
               "whenPerceivable": true
-            },
-            {
-              "eventPattern": "global_variable_changed:kit_ca05_prompt_choice",
-              "condition": "value === 'asked'",
-              "onceOnly": true,
-              "setGlobal": {
-                "kit_ca05_prompt_talked": true
-              }
             }
           ]
         }

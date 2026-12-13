@@ -1337,6 +1337,7 @@
               "eventPattern": "conversation_closed:kit_chidi_okeke",
               "condition": "globalVars.kit_ca02_cv_choice === 'asked' && globalVars.kit_ca02_out === true",
               "setGlobal": {
+                "kit_ca02_cv_talked": true,
                 "kit_ca02_cv_choice": ""
               }
             },
@@ -1443,14 +1444,6 @@
               "bark": "Got a minute? IT have just been on the phone about Fatima's machine.",
               "targetKnot": "ca02_visit",
               "whenPerceivable": true
-            },
-            {
-              "eventPattern": "global_variable_changed:kit_ca02_cv_choice",
-              "condition": "value === 'asked'",
-              "onceOnly": true,
-              "setGlobal": {
-                "kit_ca02_cv_talked": true
-              }
             }
           ]
         },

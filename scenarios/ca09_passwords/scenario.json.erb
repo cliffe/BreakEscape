@@ -1299,6 +1299,7 @@
               "eventPattern": "conversation_closed:kit_chidi_okeke",
               "condition": "globalVars.kit_ca09_note_choice === 'asked' && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_seen === true",
               "setGlobal": {
+                "kit_ca09_note_talked": true,
                 "kit_ca09_note_choice": ""
               }
             },
@@ -1433,14 +1434,6 @@
               "bark": "Got a minute? IT have just rung round about that sign-in message.",
               "targetKnot": "ca09_visit",
               "whenPerceivable": true
-            },
-            {
-              "eventPattern": "global_variable_changed:kit_ca09_note_choice",
-              "condition": "value === 'asked'",
-              "onceOnly": true,
-              "setGlobal": {
-                "kit_ca09_note_talked": true
-              }
             }
           ]
         }

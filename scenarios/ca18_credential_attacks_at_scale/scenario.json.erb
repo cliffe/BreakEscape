@@ -1150,6 +1150,7 @@
               "eventPattern": "conversation_closed:kit_lorna_easton",
               "condition": "globalVars.kit_ca18_reset_choice === 'asked' && globalVars.kit_ca18_out === true",
               "setGlobal": {
+                "kit_ca18_reset_talked": true,
                 "kit_ca18_reset_choice": ""
               }
             },
@@ -1256,14 +1257,6 @@
               "onceOnly": true,
               "delayMs": 3000,
               "bark": "Not another sign-in prompt. Deny."
-            },
-            {
-              "eventPattern": "global_variable_changed:kit_ca18_reset_choice",
-              "condition": "value === 'asked'",
-              "onceOnly": true,
-              "setGlobal": {
-                "kit_ca18_reset_talked": true
-              }
             }
           ]
         },

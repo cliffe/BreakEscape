@@ -31,7 +31,7 @@
    {"k": "chg_out", "h": "d7210ce3"},
    {"k": "chg_ca14_there_knot_ca14_photo", "h": "bccaef64"},
    {"k": "chg_ca14_there_sets_ca14_asked", "h": "8d23b622"},
-   {"k": "conversation_closed_lorna_easton_sets_ca14_photo_choice", "h": "50af9daa"},
+   {"k": "conversation_closed_lorna_easton_sets_ca14_photo_choice", "h": "c6d759df"},
    {"k": "chg_ca14_photo_choice_sets_ca14_moved", "h": "57ef2345"},
    {"k": "chg_ca14_photo_choice_sets_ca14_done", "h": "338d5845"},
    {"k": "chg_ca14_moved_sets_ca14_done", "h": "b79ed84e"},
@@ -42,8 +42,7 @@
    {"k": "chg_ca14_there_sets_ca14_asked~rearm_cue", "h": "66a5d32f"},
    {"k": "chg_ca14_there_sets_ca14_asked~reminder", "h": "a1e58165"},
    {"k": "chg_ca14_there_knot_ca14_visit_slip", "h": "366eabfc"},
-   {"k": "chg_ca14_there_knot_ca14_visit_slip_reload", "h": "2d3211d2"},
-   {"k": "chg_kit_ca14_photo_choice_sets_talked", "h": "62a54423"}
+   {"k": "chg_ca14_there_knot_ca14_visit_slip_reload", "h": "2d3211d2"}
   ]
  }
 }

@@ -1,8 +1,8 @@
 // X closes a kit colleague's chat and the mapping resets the choice to ''. A spoken line (ask bark, lead-in bark)
 // that npc-barks held when the chat opened over it is released at close, its condition (choice === '') holds
 // again, and the line replays seconds after the player already heard the colleague. The generator
-// (office_kit.py step_away_defaults) therefore adds a <prefix>_talked global, set once when the choice becomes
-// 'asked' and never reset by X, and guards every spoken-line mapping that reads the empty choice with it.
+// (office_kit.py step_away_defaults) therefore adds a <prefix>_talked global, set by the X-close mapping
+// at the X close (with the choice reset) and never cleared, and guards every spoken-line mapping that reads the empty choice with it.
 // Run with: node test/js/office-kit-x-close-bark-not-replayed.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,11 +33,13 @@ for (const name of SHELLS) {
         assert.ok(gs.length > 0, 'an X mapping exists');
         for (const g of gs) {
             assert.equal(scenario.startState?.globalVars?.[g.talked] ?? scenario.globalVariables?.[g.talked], false, `${g.talked} declared false`);
-            const setters = g.list.filter((m) => m.setGlobal && m.setGlobal[g.talked] === true);
-            assert.equal(setters.length, 1);
-            assert.equal(setters[0].eventPattern, `global_variable_changed:${g.key}`);
-            assert.equal(setters[0].onceOnly, true);
-            assert.equal(g.list[g.list.length - 1], setters[0], 'appended last (server keys by index)');
+            const xs = g.list.filter((m) => isX(m) && m.setGlobal[g.key] === '');
+            assert.ok(xs.length > 0);
+            for (const x of xs) {
+                assert.equal(x.setGlobal[g.talked], true, 'the X mapping sets talked as it resets the choice');
+                assert.equal(Object.keys(x.setGlobal)[0], g.talked, 'talked is written first');
+            }
+            assert.equal(g.list.filter((m) => !isX(m) && m.setGlobal && g.talked in m.setGlobal).length, 0, 'nothing else sets or resets it');
             const spoken = g.list.filter((m) => !/^conversation_closed/.test(m.eventPattern || '') && (m.bark || (m.targetKnot && !m.conversationMode))
                 && (m.condition || '').includes(`globalVars.${g.key} === ''`));
             for (const m of spoken) {

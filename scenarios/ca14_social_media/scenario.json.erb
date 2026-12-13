@@ -1308,6 +1308,7 @@
               "eventPattern": "conversation_closed:kit_lorna_easton",
               "condition": "globalVars.kit_ca14_photo_choice === 'asked' && globalVars.kit_ca14_out === true && globalVars.kit_ca14_seen === true",
               "setGlobal": {
+                "kit_ca14_photo_talked": true,
                 "kit_ca14_photo_choice": ""
               }
             },
@@ -1416,14 +1417,6 @@
               "bark": "Got a minute? IT have just been round about that new Catherine Merrin account.",
               "targetKnot": "ca14_visit",
               "whenPerceivable": true
-            },
-            {
-              "eventPattern": "global_variable_changed:kit_ca14_photo_choice",
-              "condition": "value === 'asked'",
-              "onceOnly": true,
-              "setGlobal": {
-                "kit_ca14_photo_talked": true
-              }
             }
           ]
         },

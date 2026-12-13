@@ -250,8 +250,9 @@ def _is_x_close(m, choice_key):
 
 
 def _talked_key(choice_key):
-    """The global a colleague's chat sets once it has been opened (the ink wrote 'asked'): `kit_ca03_choice` ->
-    `kit_ca03_talked`. Unlike the choice, X on the chat does not put it back."""
+    """The global a colleague's chat sets once the chat has been closed with the question open:
+    `kit_ca03_choice` -> `kit_ca03_talked`. The X-close mapping sets it as it puts the choice back to '', and
+    nothing resets it."""
     return choice_key[:-len('_choice')] + '_talked'
 
 
@@ -518,10 +519,10 @@ def step_away_defaults(piece):
         if done_key and choice_key and x_present:
             # a spoken line is not replayed after the chat it led to has been closed with X (_guard_spoken_lines)
             _guard_spoken_lines(maps, choice_key, talked_key)
-            if any(_is_x_close(m, choice_key) for m in maps):
-                # appended last: the server keys a mapping by its index
-                maps.append({KEY: f'chg_{choice_key}_sets_talked', 'eventPattern': f'global_variable_changed:{choice_key}',
-                             'condition': "value === 'asked'", 'onceOnly': True, 'setGlobal': {talked_key: True}})
+            for m in maps:
+                if _is_x_close(m, choice_key):
+                    # first in the dict, so it is already set when the choice change re-evaluates held barks
+                    m['setGlobal'] = {talked_key: True, **m['setGlobal']}
     if done_key and choice_key:
         # a follow-through spoken by the host (ca02, ca07, ca18: the piece's own `mappings`) gets the same treatment
         for m in piece.get('mappings', []):

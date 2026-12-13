@@ -31,7 +31,7 @@
    {"k": "npc_arrived_zainab_hussain_sets_ca06_there", "h": "ea9339ae"},
    {"k": "chg_ca06_there_knot_ca06_notice", "h": "345beb78"},
    {"k": "chg_ca06_there_sets_ca06_asked", "h": "42e05c12"},
-   {"k": "conversation_closed_zainab_hussain_sets_ca06_notice_choice", "h": "866e7fb7"},
+   {"k": "conversation_closed_zainab_hussain_sets_ca06_notice_choice", "h": "d88c487e"},
    {"k": "chg_ca06_notice_choice_sets_ca06_done", "h": "c0b8cdf6"},
    {"k": "chg_ca06_notice_choice_sets_ca06_done_2", "h": "a32385cb"},
    {"k": "chg_ca06_done_sets_ca06_notice_choice", "h": "c923a941"},
@@ -42,8 +42,7 @@
    {"k": "chg_ca06_there_sets_ca06_asked~reminder", "h": "ffcde6d5"},
    {"k": "chg_ca06_there_knot_ca06_visit_slip", "h": "76745fec"},
    {"k": "chg_out_phone_ca06", "h": "e7058039"},
-   {"k": "chg_ca06_there_knot_ca06_visit_slip~rearm", "h": "4cf42fa3"},
-   {"k": "chg_kit_ca06_notice_choice_sets_talked", "h": "630485ac"}
+   {"k": "chg_ca06_there_knot_ca06_visit_slip~rearm", "h": "4cf42fa3"}
   ]
  }
 }

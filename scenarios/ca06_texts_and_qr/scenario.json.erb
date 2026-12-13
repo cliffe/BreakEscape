@@ -1311,6 +1311,7 @@
               "eventPattern": "conversation_closed:kit_zainab_hussain",
               "condition": "globalVars.kit_ca06_notice_choice === 'asked' && globalVars.kit_ca06_out === true",
               "setGlobal": {
+                "kit_ca06_notice_talked": true,
                 "kit_ca06_notice_choice": ""
               }
             },
@@ -1414,14 +1415,6 @@
               "bark": "Got a minute? There's been bother with that car-park barrier code.",
               "targetKnot": "ca06_visit",
               "whenPerceivable": true
-            },
-            {
-              "eventPattern": "global_variable_changed:kit_ca06_notice_choice",
-              "condition": "value === 'asked'",
-              "onceOnly": true,
-              "setGlobal": {
-                "kit_ca06_notice_talked": true
-              }
             }
           ]
         }

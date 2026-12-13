@@ -1461,6 +1461,7 @@
               "eventPattern": "conversation_closed:kit_anjali_rao",
               "condition": "globalVars.kit_ca03_choice === 'asked' && globalVars.kit_ca03_out === true",
               "setGlobal": {
+                "kit_ca03_talked": true,
                 "kit_ca03_choice": ""
               }
             },
@@ -1507,14 +1508,6 @@
               "whenInView": true,
               "askCueUntil": "kit_ca03_choice",
               "askCueMs": 15000
-            },
-            {
-              "eventPattern": "global_variable_changed:kit_ca03_choice",
-              "condition": "value === 'asked'",
-              "onceOnly": true,
-              "setGlobal": {
-                "kit_ca03_talked": true
-              }
             }
           ]
         },

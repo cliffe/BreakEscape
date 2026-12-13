@@ -1051,6 +1051,7 @@
               "eventPattern": "conversation_closed:kit_niamh_doherty",
               "condition": "globalVars.kit_ca16_signin_choice === 'asked' && globalVars.kit_ca16_out === true",
               "setGlobal": {
+                "kit_ca16_signin_talked": true,
                 "kit_ca16_signin_choice": ""
               }
             },
@@ -1155,14 +1156,6 @@
               "bark": "Got a minute? Something's happened with a borrowed login.",
               "targetKnot": "ca16_visit",
               "whenPerceivable": true
-            },
-            {
-              "eventPattern": "global_variable_changed:kit_ca16_signin_choice",
-              "condition": "value === 'asked'",
-              "onceOnly": true,
-              "setGlobal": {
-                "kit_ca16_signin_talked": true
-              }
             }
           ]
         }

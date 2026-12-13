@@ -1394,6 +1394,7 @@
               "eventPattern": "conversation_closed:kit_fatima_begum",
               "condition": "globalVars.kit_ca15_stick_choice === 'asked' && globalVars.kit_ca15_out === true",
               "setGlobal": {
+                "kit_ca15_stick_talked": true,
                 "kit_ca15_stick_choice": ""
               }
             },
@@ -1543,14 +1544,6 @@
               "bark": "Got a minute? IT have just rung about that posted stick.",
               "targetKnot": "ca15_visit",
               "whenPerceivable": true
-            },
-            {
-              "eventPattern": "global_variable_changed:kit_ca15_stick_choice",
-              "condition": "value === 'asked'",
-              "onceOnly": true,
-              "setGlobal": {
-                "kit_ca15_stick_talked": true
-              }
             }
           ]
         },

@@ -1491,6 +1491,7 @@
               "eventPattern": "conversation_closed:kit_darren_price",
               "condition": "globalVars.kit_ca10_check_choice === 'asked' && globalVars.kit_ca10_out === true",
               "setGlobal": {
+                "kit_ca10_check_talked": true,
                 "kit_ca10_check_choice": ""
               }
             },
@@ -1603,14 +1604,6 @@
               "bark": "Got a minute? IT have just taken a machine off the floor.",
               "targetKnot": "ca10_visit",
               "whenPerceivable": true
-            },
-            {
-              "eventPattern": "global_variable_changed:kit_ca10_check_choice",
-              "condition": "value === 'asked'",
-              "onceOnly": true,
-              "setGlobal": {
-                "kit_ca10_check_talked": true
-              }
             }
           ]
         }

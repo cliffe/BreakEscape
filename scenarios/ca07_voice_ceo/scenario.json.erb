@@ -1249,6 +1249,7 @@
               "eventPattern": "conversation_closed:kit_graham_whitfield",
               "condition": "globalVars.kit_ca07_call_choice === 'asked' && globalVars.kit_ca07_out === true",
               "setGlobal": {
+                "kit_ca07_call_talked": true,
                 "kit_ca07_call_choice": ""
               }
             },
@@ -1362,14 +1363,6 @@
               "whenInView": true,
               "askCueUntil": "kit_ca07_call_choice",
               "askCueMs": 15000
-            },
-            {
-              "eventPattern": "global_variable_changed:kit_ca07_call_choice",
-              "condition": "value === 'asked'",
-              "onceOnly": true,
-              "setGlobal": {
-                "kit_ca07_call_talked": true
-              }
             }
           ]
         }

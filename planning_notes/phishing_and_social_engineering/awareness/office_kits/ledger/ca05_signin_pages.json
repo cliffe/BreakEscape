@@ -26,7 +26,7 @@
    {"k": "chg_out", "h": "ff47150d"},
    {"k": "chg_ca05_there_knot_ca05_prompt", "h": "93365a37"},
    {"k": "chg_ca05_there_sets_ca05_asked", "h": "4ac7377c"},
-   {"k": "conversation_closed_darren_price_sets_ca05_prompt_choice", "h": "d7150eba"},
+   {"k": "conversation_closed_darren_price_sets_ca05_prompt_choice", "h": "b0bcadbe"},
    {"k": "chg_ca05_prompt_choice_sets_ca05_moved", "h": "e685013e"},
    {"k": "chg_ca05_prompt_choice_sets_ca05_done", "h": "856dab7d"},
    {"k": "chg_ca05_moved_sets_ca05_done", "h": "3586d873"},
@@ -37,8 +37,7 @@
    {"k": "chg_ca05_there_sets_ca05_asked~reminder", "h": "5668d3af"},
    {"k": "chg_out_slip_walk", "h": "f16c42b4"},
    {"k": "chg_ca05_there_knot_ca05_visit_slip", "h": "780e9fc2"},
-   {"k": "chg_ca05_there_knot_ca05_visit_slip~rearm", "h": "22abf400"},
-   {"k": "chg_kit_ca05_prompt_choice_sets_talked", "h": "bc5d0010"}
+   {"k": "chg_ca05_there_knot_ca05_visit_slip~rearm", "h": "22abf400"}
   ]
  }
 }
