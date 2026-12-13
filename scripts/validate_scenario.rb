@@ -719,6 +719,114 @@ def check_fight_difficulty(json_data)
   ["❌ ERROR: combat.fightDifficulty must be \"story\", \"standard\" or \"hard\" (got #{v.inspect})"]
 end
 
+# Outdoor rooms (systems/outdoor-rooms.js). Errors: an open side whose neighbour does not open the facing side
+# (one-sided: the engine would put a void guard across the door); an open side with a list connection; a lock on
+# either room of a join; a doors[] entry (lock or gate) for a join's connection (an open join has no door, so
+# playerMayPassIf / openFor / activeIf would vanish silently); a backdrop with no open north side, with a north
+# connection or with no preload in core/game.js. Warning: an open side with no connection and no collision
+# rectangle in the room's map within 3 tiles of that edge (the engine's void guard stops the player there, with
+# no scenery to explain why).
+OUTDOOR_OPP = { 'north' => 'south', 'south' => 'north', 'east' => 'west', 'west' => 'east' }.freeze
+OUTDOOR_SCENERY_REACH = 96 # 3 tiles
+
+# Does the room type's map hold a collision rectangle within 3 tiles of `side`?
+def outdoor_edge_scenery?(type, side, repo_root, type_map, cache)
+  file = type_map[type]
+  path = file && File.join(repo_root, 'public/break_escape/assets/rooms', file)
+  return true unless path && File.exist?(path) # cannot tell: stay quiet
+
+  map = (cache[path] ||= (JSON.parse(File.read(path)) rescue nil))
+  return true unless map.is_a?(Hash) && map['width'] && map['height']
+
+  w = map['width'] * 32
+  h = map['height'] * 32
+  (map['layers'] || []).any? do |layer|
+    (layer['objects'] || []).any? do |o|
+      next false unless o['name'] == 'collision'
+
+      x = o['x'].to_f
+      y = o['y'].to_f
+      case side
+      when 'north' then y < OUTDOOR_SCENERY_REACH
+      when 'south' then y + o['height'].to_f > h - OUTDOOR_SCENERY_REACH
+      when 'west' then x < OUTDOOR_SCENERY_REACH
+      else x + o['width'].to_f > w - OUTDOOR_SCENERY_REACH
+      end
+    end
+  end
+end
+
+def outdoor_door_entry?(room, target, side)
+  return false unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+
+  room['doors'].any? { |d| d.is_a?(Hash) && d['connectedRoom'] == target && (d['direction'].nil? || d['direction'] == side) }
+end
+
+def check_outdoor_rooms(json_data, repo_root = nil)
+  issues = []
+  rooms = json_data.is_a?(Hash) ? json_data['rooms'] : nil
+  return issues unless rooms.is_a?(Hash)
+
+  type_map = repo_root ? geom_type_to_tilemap(repo_root) : {}
+  map_cache = {}
+  game_js = repo_root ? File.join(repo_root, 'public/break_escape/js/core/game.js') : nil
+  preloaded = game_js && File.exist?(game_js) ? File.read(game_js).scan(/load\.image\('([^']+)'/).flatten : nil
+
+  rooms.each do |id, r|
+    next unless r.is_a?(Hash) && r['outdoor'].is_a?(Hash)
+
+    open = Array(r['outdoor']['openSides'])
+    bad = open - OUTDOOR_OPP.keys
+    issues << "❌ ERROR: Room '#{id}' outdoor.openSides has an unknown side #{bad.inspect} (use north, south, east, west)" unless bad.empty?
+    conns = r['connections'].is_a?(Hash) ? r['connections'] : {}
+    open.each do |side|
+      next unless OUTDOOR_OPP.key?(side)
+
+      target = conns[side]
+      if target.nil?
+        unless outdoor_edge_scenery?(r['type'], side, repo_root, type_map, map_cache)
+          issues << "⚠️ WARNING: Room '#{id}' opens its #{side} side with no connection there and no collision rectangle within 3 tiles of that edge: " \
+                    'the engine closes the edge with an invisible void guard, so add scenery (water, rail, cliff) with a collision rectangle if the player can reach it'
+        end
+        next
+      end
+      unless target.is_a?(String)
+        issues << "❌ ERROR: Room '#{id}' opens its #{side} side but that connection is a list; an open join needs exactly one neighbour"
+        next
+      end
+      other = rooms[target]
+      oconns = other.is_a?(Hash) && other['connections'].is_a?(Hash) ? other['connections'] : {}
+      oopen = other.is_a?(Hash) && other['outdoor'].is_a?(Hash) ? Array(other['outdoor']['openSides']) : []
+      facing = OUTDOOR_OPP[side]
+      if other.is_a?(Hash) && !oopen.include?(facing)
+        issues << "❌ ERROR: Room '#{id}' opens its #{side} side towards '#{target}', which does not open its #{facing} side: a one-sided open side would " \
+                  'leave a door under the engine void guard that nobody can reach; open both sides, or close this one'
+        next
+      end
+      next unless other.is_a?(Hash) && oconns[facing] == id
+
+      [[id, r, target], [target, other, id]].each do |rid, room, to|
+        next unless outdoor_door_entry?(room, to, rid == id ? side : facing)
+
+        issues << "❌ ERROR: Room '#{rid}' has a doors[] entry for its open join with '#{to}': an open join has no door, so its lock or gate " \
+                  '(playerMayPassIf, openFor, activeIf) would silently vanish; move the gate into the scenery or make this an ordinary door'
+      end
+      if other['locked'] || r['locked']
+        issues << "❌ ERROR: Room '#{id}' opens its #{side} side towards '#{target}' but one of the two rooms is locked: an open join cannot be locked"
+      end
+    end
+    next unless r['outdoor']['backdrop']
+
+    if !open.include?('north') || r.dig('connections', 'north')
+      issues << "❌ ERROR: Room '#{id}' has an outdoor.backdrop, which needs an open north side with no north connection"
+    end
+    if preloaded && !preloaded.include?(r['outdoor']['backdrop'])
+      issues << "❌ ERROR: Room '#{id}' outdoor.backdrop '#{r['outdoor']['backdrop']}' is not preloaded in core/game.js (this.load.image('#{r['outdoor']['backdrop']}', ...)), so no backdrop would be drawn"
+    end
+  end
+  issues
+end
+
 # combat.maxAttackers (attack tokens, slice 5) must be a whole number from 1 to 8 (systems/attack-tokens.js).
 def check_max_attackers(json_data)
   combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
@@ -10997,6 +11105,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_retired_keys') { check_retired_keys(json_data) }
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
+  run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_hostile_poise') { check_hostile_poise(json_data) }
   run.call('check_glancing_hits') { check_glancing_hits(json_data) }

@@ -22,9 +22,11 @@
  * @param {boolean} [p.acrossRooms=false] - follow the player through doors
  * @returns {boolean} true if the NPC may keep chasing
  */
-export function hostileMayChase({ playerPos, playerRoomId, anchor, chaseRange, acrossRooms = false }) {
+export function hostileMayChase({ playerPos, playerRoomId, anchor, chaseRange, acrossRooms = false, roomsJoined = null }) {
   if (!playerPos || !anchor) return true;
-  if (!acrossRooms && anchor.roomId && playerRoomId && playerRoomId !== anchor.roomId) {
+  // Two outdoor rooms with an open join are one space: the player is not "in another room" (roomsJoined(a, b))
+  if (!acrossRooms && anchor.roomId && playerRoomId && playerRoomId !== anchor.roomId
+      && !(typeof roomsJoined === 'function' && roomsJoined(playerRoomId, anchor.roomId))) {
     return false;
   }
   if (typeof chaseRange === 'number' && chaseRange > 0) {

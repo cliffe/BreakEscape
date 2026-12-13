@@ -5938,6 +5938,17 @@
         "dustHint": { "type": "string", "description": "PIN door only: shown after dusting, for example to say a digit repeats." },
         "lockedHint": { "type": "string", "minLength": 1, "description": "Opt-in: appended to the Requires key and wrong-key alerts of a locked key lock, to say where the key comes from (utils/locked-hint.js). Linted by scripts/validate_social/options.rb" },
         "wrongPinHint": { "type": "string", "minLength": 1, "description": "Opt-in: PIN keypad only; shown on its own line under each \"Incorrect PIN\" message (not the final lockout), to say where the code can be found. Absent means no extra line." },
+        "outdoor": {
+          "type": "object",
+          "description": "Opt-in outdoor room (systems/outdoor-rooms.js): sides listed in openSides lose their wall tiles; a side shared with a neighbour that opens the matching side is an open join with no door. backdrop (a preloaded texture key) replaces the back wall rows and needs an open north side with no north connection. joinFeatherPx is reserved for the lighting follow-up.",
+          "properties": {
+            "openSides": { "type": "array", "items": { "type": "string", "enum": ["north", "south", "east", "west"] }, "uniqueItems": true },
+            "backdrop": { "type": "string", "minLength": 1 },
+            "joinFeatherPx": { "type": "number", "minimum": 0 },
+            "_comment": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
         "difficulty": {
           "type": "string",
           "enum": ["easy", "medium", "hard", "tutorial"]

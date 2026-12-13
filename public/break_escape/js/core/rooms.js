@@ -71,7 +71,8 @@ import {
 } from '../utils/constants.js';
 
 // Import the new system modules
-import { initializeDoors, createDoorSpritesForRoom, updateDoorSpritesVisibility } from '../systems/doors.js';
+import { initializeDoors, createDoorSpritesForRoom, updateDoorSpritesVisibility, openOutdoorJoin, calculateDoorPositionsForRoom } from '../systems/doors.js';
+import * as outdoorRoomsLib from '../systems/outdoor-rooms.js';
 import { initializeObjectPhysics, setupChairCollisions, setupExistingChairsWithNewRoom, calculateChairSpinDirection, updateSwivelChairRotation, updateSpriteDepth } from '../systems/object-physics.js';
 import { initializePlayerEffects, createPlayerBumpEffect, createPlantBumpEffect } from '../systems/player-effects.js';
 import { initializeCollision, createWallCollisionBoxes, removeTilesUnderDoor, removeWallTilesForDoorInRoom, removeWallTilesAtWorldPosition } from '../systems/collision.js';
@@ -455,7 +456,7 @@ function setDepthAndStore(sprite, position, roomId, isTableItem = false, scenari
             const roomTopY = position.y;
             const backWallThreshold = roomTopY + (2 * TILE_SIZE);
             const itemBottomY = objectBottomY;
-            elevation = itemBottomY < backWallThreshold ? (backWallThreshold - itemBottomY) : 0;
+            elevation = itemBottomY < backWallThreshold && !northOpenAt(roomId) ? (backWallThreshold - itemBottomY) : 0;
         }
         
         // Every back-wall item lands on the same depth (bottom + elevation = threshold),
@@ -1106,6 +1107,7 @@ async function loadRoomOnce(roomId, { speculative = false } = {}) {
 export function initializeRooms(gameInstance) {
     gameRef = gameInstance;
     console.log('Initializing rooms');
+    resetOutdoorState();
     rooms = {};
     window.rooms = rooms; // Ensure window.rooms references the same object
     window.doorGates?.reset?.(); // gate doors belong to the previous scenario's sprites
@@ -1999,6 +2001,247 @@ export function applyTableBody(sprite, mode) {
     return box;
 }
 
+// ===== Outdoor rooms (systems/outdoor-rooms.js; config and rules are documented there) =====
+
+const OUTDOOR_TILE = TILE_SIZE;
+// The dispatcher the room_entered listener is on (reset with the rooms: a new game gets a new dispatcher)
+let outdoorListenerOn = null;
+const outdoorJoinsInFlight = new Set();
+const outdoorRetryTimers = new Map();   // join key -> timeout id
+let outdoorBumpTimer = null;
+let outdoorLastToast = 0;
+const outdoorFailedRooms = new Set();   // outdoor rooms whose build threw (kept half-built, joins shut)
+const outdoorLastAttempt = new Map();   // join key -> ms of the last attempt start
+const OUTDOOR_BUMP_RANGE = 10;          // px from a join guard that counts as bumping it
+
+function neighbourStateOf(id) {
+    return outdoorRoomsLib.joinNeighbourState(rooms[id] || (outdoorFailedRooms.has(id) ? { buildFailed: true } : null));
+}
+
+function outdoorRectOf(id) {
+    const pos = window.roomPositions?.[id], dim = window.roomDimensions?.[id];
+    if (!pos || !dim) return null;
+    return { x: pos.x, y: pos.y, w: dim.widthPx ?? dim.widthTiles * OUTDOOR_TILE, h: dim.heightPx ?? dim.heightTiles * OUTDOOR_TILE };
+}
+
+// window.outdoorRooms lets doors.js, interaction-walls, room-hearing and the test bridge ask about joins
+// without a static import. Every function answers "no join" for a scenario with no outdoor room.
+window.outdoorRooms = {
+    openJoinPair: outdoorRoomsLib.openJoinPair,
+    joinSideBetween: outdoorRoomsLib.joinSideBetween,
+    // The open joins of a room: [{ side, to, span }]
+    joinsOf: (id) => outdoorRoomsLib.openJoins(window.gameScenario?.rooms, id, outdoorRectOf),
+    // Rects (interaction-walls shape) a reach line crosses to pass from room a to room b through a join
+    crossRects: (a, b) => {
+        const side = outdoorRoomsLib.joinSideBetween(window.gameScenario?.rooms, a, b);
+        const ra = outdoorRectOf(a), rb = outdoorRectOf(b);
+        if (!side || !ra || !rb) return [];
+        const span = outdoorRoomsLib.sharedSpan(ra, rb, side);
+        return span ? [outdoorRoomsLib.joinCrossRect(ra, rb, side, span)] : [];
+    }
+};
+
+// Forget the previous game's join state (initializeRooms)
+function resetOutdoorState() {
+    outdoorListenerOn = null;
+    outdoorJoinsInFlight.clear();
+    outdoorFailedRooms.clear();
+    outdoorRetryTimers.forEach(t => clearTimeout(t));
+    outdoorRetryTimers.clear();
+    outdoorLastAttempt.clear();
+    if (outdoorBumpTimer) { try { outdoorBumpTimer.remove(false); } catch (e) { /* scene gone */ } }
+    outdoorBumpTimer = null;
+}
+
+// True when the room's north side is open: back-wall items stand on the ground, not on a wall
+function northOpenAt(roomId) {
+    return !!rooms[roomId]?.outdoor?.open?.has('north');
+}
+
+// Reads the room's outdoor config (the bootstrap scenario carries it; the full room data is the fallback)
+// and records it on the room. Returns the open-side set, empty for an ordinary room.
+function initOutdoorRoom(roomId, roomData, position, map) {
+    const scenarioRoom = window.gameScenario?.rooms?.[roomId];
+    const source = scenarioRoom?.outdoor ? scenarioRoom : roomData;
+    const open = outdoorRoomsLib.openSidesOf(source);
+    if (!open.size) return open;
+    const joins = outdoorRoomsLib.openJoins(window.gameScenario?.rooms, roomId, outdoorRectOf);
+    rooms[roomId].outdoor = {
+        open,
+        joins,
+        joinGuards: [],
+        backdrop: outdoorRoomsLib.backdropOf(source),
+        joinFeatherPx: Number.isFinite(source.outdoor?.joinFeatherPx) ? source.outdoor.joinFeatherPx : 48
+    };
+    if (outdoorListenerOn !== window.eventDispatcher && window.eventDispatcher?.on) {
+        outdoorListenerOn = window.eventDispatcher;
+        window.eventDispatcher.on('room_entered', ({ roomId: entered }) => openOutdoorJoinsFor(entered));
+    }
+    if (!outdoorBumpTimer && gameRef?.time) {
+        outdoorBumpTimer = gameRef.time.addEvent({ delay: 250, loop: true, callback: checkOutdoorJoinBump });
+    }
+    return open;
+}
+
+function removeOpenSideWallTiles(layer, map, open) {
+    const removed = outdoorRoomsLib.removeOpenSideTiles(layer, map.width, map.height, open);
+    console.log(`Outdoor room: removed ${removed} wall tiles on open sides [${[...open].join(', ')}]`);
+}
+
+// One invisible static box, collided with the player (now, or when the room finishes building)
+function makeOutdoorGuardBox(roomId, rect) {
+    const box = gameRef.add.rectangle(rect.x + rect.w / 2, rect.y + rect.h / 2, rect.w, rect.h, 0x000000, 0);
+    box.setVisible(false);
+    gameRef.physics.add.existing(box, true);
+    gameRef.time.delayedCall(0, () => { if (box.body) box.body.immovable = true; });
+    box.outdoorGuardSide = rect.side;
+    const player = window.player;
+    if (player && player.body) {
+        box.outdoorCollider = gameRef.physics.add.collider(player, box);
+    } else {
+        const room = rooms[roomId];
+        if (!room.pendingWallCollisionBoxes) room.pendingWallCollisionBoxes = [];
+        room.pendingWallCollisionBoxes.push(box);
+    }
+    return box;
+}
+
+// Void guards on the open sides (never over an open join), the join guards over the joins whose
+// neighbour is not loaded yet, and the backdrop strip.
+function buildOutdoorGuards(roomId, position) {
+    const room = rooms[roomId];
+    const cfg = room.outdoor;
+    const rect = { x: position.x, y: position.y, w: room.map.widthInPixels, h: room.map.heightInPixels };
+    if (!room.wallCollisionBoxes) room.wallCollisionBoxes = [];
+    // An ordinary door on an open side keeps a gap in the guard, so it can be reached and used
+    let gaps = [];
+    try {
+        const sc = window.gameScenario;
+        gaps = outdoorRoomsLib.doorGapSpans(calculateDoorPositionsForRoom(roomId, position, window.roomDimensions?.[roomId],
+            sc?.rooms?.[roomId]?.connections || {}, window.roomPositions || {}, window.roomDimensions || {}, sc));
+    } catch (e) { console.warn(`Outdoor room ${roomId}: door gaps not computed`, e); }
+    const guards = outdoorRoomsLib.voidGuardRects(rect, cfg.open, cfg.joins, gaps);
+    guards.forEach(g => room.wallCollisionBoxes.push(makeOutdoorGuardBox(roomId, g)));
+    outdoorRoomsLib.cornerCapRects(rect, cfg.open).forEach(g => room.wallCollisionBoxes.push(makeOutdoorGuardBox(roomId, g)));
+    cfg.joins.forEach(join => {
+        if (rooms[join.to]?.buildComplete) return;
+        const g = outdoorRoomsLib.joinGuardRect(rect, join);
+        if (g) cfg.joinGuards.push({ join, box: makeOutdoorGuardBox(roomId, g) });
+    });
+    console.log(`Outdoor room ${roomId}: ${guards.length} void guards, ${cfg.joinGuards.length} join guards`);
+
+    if (cfg.backdrop) {
+        try {
+            if (!gameRef.textures.exists(cfg.backdrop)) throw new Error('texture not loaded');
+            const b = outdoorRoomsLib.backdropRect(rect);
+            const img = gameRef.add.image(b.x, b.y, cfg.backdrop).setOrigin(0, 0);
+            img.setDisplaySize(b.w, b.h);
+            img.setDepth(position.y + TILE_SIZE * 2 + 0.1);
+            img.setVisible(false);
+            img.setAlpha(0);
+            room.layers[`${roomId}_backdrop`] = img;
+            cfg.backdropImage = img;
+        } catch (e) {
+            console.warn(`Outdoor room ${roomId}: backdrop "${cfg.backdrop}" not drawn`, e);
+        }
+    }
+}
+
+// Remove the join guard of every outdoor room whose neighbour is now loaded
+function releaseOutdoorJoinGuards() {
+    let released = 0;
+    Object.values(rooms).forEach(room => {
+        const guards = room?.outdoor?.joinGuards;
+        if (!guards || !guards.length) return;
+        room.outdoor.joinGuards = guards.filter(entry => {
+            // Only a finished build releases the guard (a half-built room would leave a hole into nothing)
+            if (!rooms[entry.join.to]?.buildComplete) return true;
+            const box = entry.box;
+            if (box.outdoorCollider) { try { gameRef.physics.world.removeCollider(box.outdoorCollider); } catch (e) { /* already gone */ } }
+            if (box.body) box.body.enable = false;
+            if (room.pendingWallCollisionBoxes) room.pendingWallCollisionBoxes = room.pendingWallCollisionBoxes.filter(b => b !== box);
+            box.destroy();
+            released++;
+            return false;
+        });
+    });
+    if (released) {
+        console.log(`Outdoor joins: released ${released} join guard(s)`);
+        // NPCs plan over the world grid, which counted the guard as a wall
+        const pm = window.pathfindingManager;
+        if (pm?.rebuildWorldGrid) gameRef.time.delayedCall(250, () => pm.rebuildWorldGrid());
+    }
+}
+
+// Load the neighbours behind a room's open joins (on entering the room, and for the start room at build).
+// A failed load retries with backoff (1, 2, 4, 8, then every 15 s) and again whenever the player bumps the
+// join guard, so the player is never left at an invisible bar for good.
+function openOutdoorJoinsFor(roomId, { immediate = false } = {}) {
+    const cfg = rooms[roomId]?.outdoor;
+    if (!cfg) return;
+    cfg.joins.forEach(join => {
+        if (neighbourStateOf(join.to) !== 'pending') return;   // built, or failed (never retried)
+        attemptOutdoorJoin(roomId, join, 0, immediate);
+    });
+}
+
+function attemptOutdoorJoin(roomId, join, attempt, immediate) {
+    const key = `${roomId}>${join.to}`;
+    // A bump retries at once, but never more than about every 2 s per join (it would defeat the backoff)
+    if (immediate && !outdoorRoomsLib.immediateRetryAllowed(outdoorLastAttempt.get(key), Date.now())) return;
+    if (immediate && outdoorRetryTimers.has(key)) { clearTimeout(outdoorRetryTimers.get(key)); outdoorRetryTimers.delete(key); }
+    if (outdoorJoinsInFlight.has(key) || outdoorRetryTimers.has(key)) return;
+    outdoorJoinsInFlight.add(key);
+    outdoorLastAttempt.set(key, Date.now());
+    openOutdoorJoin(roomId, join)
+        .catch(err => { console.warn(`Outdoor join ${key} failed:`, err); return false; })
+        .then(ok => {
+            outdoorJoinsInFlight.delete(key);
+            releaseOutdoorJoinGuards();
+            if (neighbourStateOf(join.to) !== 'pending') return;   // built, or failed: the guard stays and nothing retries
+            if (!rooms[roomId]?.outdoor) return;
+            const pos = window.roomPositions || {};
+            const dimOf = id => { const d = window.roomDimensions?.[id] || {}; return { w: d.widthPx || 320, h: d.stackingHeightPx || d.heightPx || 256 }; };
+            const away = outdoorRoomsLib.roomGridDistance(pos[window.currentPlayerRoom], pos[join.to], dimOf(window.currentPlayerRoom), dimOf(join.to));
+            if (outdoorRoomsLib.shouldStopRetrying(attempt, away)) {
+                console.warn(`Outdoor join ${key}: giving up the timed retries (attempt ${attempt + 1}, ${away} rooms away); a bump retries again`);
+                return;
+            }
+            const wait = outdoorRoomsLib.retryDelay(attempt);
+            console.warn(`Outdoor join ${key} not open yet, retrying in ${wait} ms`);
+            outdoorRetryTimers.set(key, setTimeout(() => {
+                outdoorRetryTimers.delete(key);
+                if (neighbourStateOf(join.to) !== 'pending') return;
+                attemptOutdoorJoin(roomId, join, attempt + 1, false);
+            }, wait));
+        });
+}
+
+// The player is pressed against a join guard whose neighbour has not loaded: retry now and say why
+// the way is shut (never a bar the player cannot explain)
+function checkOutdoorJoinBump() {
+    const player = window.player;
+    const body = player?.body;
+    if (!body) return;
+    const px0 = body.x - OUTDOOR_BUMP_RANGE, px1 = body.x + body.width + OUTDOOR_BUMP_RANGE;
+    const py0 = body.y - OUTDOOR_BUMP_RANGE, py1 = body.y + body.height + OUTDOOR_BUMP_RANGE;
+    for (const [roomId, room] of Object.entries(rooms)) {
+        for (const entry of room?.outdoor?.joinGuards || []) {
+            const b = entry.box?.body;
+            if (!b || !b.enable) continue;
+            if (px1 < b.x || px0 > b.x + b.width || py1 < b.y || py0 > b.y + b.height) continue;
+            openOutdoorJoinsFor(roomId, { immediate: true });   // a no-op for a failed neighbour
+            const now = Date.now();
+            if (now - outdoorLastToast > 4000 && typeof window.showNotification === 'function') {
+                outdoorLastToast = now;
+                window.showNotification(outdoorRoomsLib.joinBumpMessage(neighbourStateOf(entry.join.to)), 'info', '', 2500, { kind: 'feedback' });
+            }
+            return;
+        }
+    }
+}
+
+
 export function createRoom(roomId, roomData, position) {
     try {
         // Check if room already exists - prevent recreating
@@ -2079,6 +2322,8 @@ export function createRoom(roomId, roomData, position) {
             objects: {},
             position
         };
+        // Outdoor rooms (systems/outdoor-rooms.js): opt-in, empty for every ordinary room
+        const outdoorOpen = initOutdoorRoom(roomId, roomData, position, map);
         // NPC needs room leash (npc-needs.js): the bootstrap scenario strips this room field
         if (Array.isArray(roomData?.needsPrivateTo)) rooms[roomId].needsPrivateTo = roomData.needsPrivateTo.slice();
 
@@ -2153,6 +2398,9 @@ export function createRoom(roomId, roomData, position) {
                         //     console.log(`Added collision between player and wall layer: ${uniqueLayerId}`);
                         // }
                         
+                        // Open sides lose their wall tiles first, so no wall box is made for them
+                        if (outdoorOpen.size) removeOpenSideWallTiles(layer, map, outdoorOpen);
+
                         // Create thin collision boxes for wall tiles
                         createWallCollisionBoxes(layer, roomId, position);
                     } catch (e) {
@@ -2190,6 +2438,8 @@ export function createRoom(roomId, roomData, position) {
                 layer.setAlpha(0);
             }
         });
+
+        if (outdoorOpen.size) buildOutdoorGuards(roomId, position);
 
         // Handle new Tiled object layers with grouping logic
         const objectLayers = [
@@ -2797,7 +3047,7 @@ export function createRoom(roomId, roomData, position) {
                         const roomTopY = position.y;
                         const backWallThreshold = roomTopY + (2 * 32); // Back wall is top 2 tiles
                         const itemBottomY = sprite.y + sprite.height;
-                        const elevation = itemBottomY < backWallThreshold ? (backWallThreshold - itemBottomY) : 0;
+                        const elevation = itemBottomY < backWallThreshold && !northOpenAt(roomId) ? (backWallThreshold - itemBottomY) : 0;
                         sprite.elevation = elevation;
                         
                     }
@@ -2841,7 +3091,7 @@ export function createRoom(roomId, roomData, position) {
                     const roomTopY = position.y;
                     const backWallThreshold = roomTopY + (2 * 32); // Back wall is top 2 tiles
                     const itemBottomY = sprite.y + sprite.height;
-                    const elevation = itemBottomY < backWallThreshold ? (backWallThreshold - itemBottomY) : 0;
+                    const elevation = itemBottomY < backWallThreshold && !northOpenAt(roomId) ? (backWallThreshold - itemBottomY) : 0;
                     
                     // Tie-break back-wall items by feet position (see setDepthAndStore)
                     const wallTieBreak = elevation > 0 ? (itemBottomY - roomTopY) * 0.001 : 0;
@@ -3078,6 +3328,11 @@ export function createRoom(roomId, roomData, position) {
                         room.collisionBodies = [];
                     }
                     room.collisionBodies.push(collisionBody);
+                    // Outdoor rooms: the scenery edge also stops NPCs and pushables (like a wall box)
+                    if (room.outdoor) {
+                        if (!room.wallCollisionBoxes) room.wallCollisionBoxes = [];
+                        room.wallCollisionBoxes.push(collisionBody);
+                    }
                 }
             });
             
@@ -3120,9 +3375,28 @@ export function createRoom(roomId, roomData, position) {
         createNPCSpritesForRoom(roomId, rooms[roomId]);
 
         window.lightingSystem?.registerRoom(roomId, roomData);
+
+        // A new room can be the neighbour that releases an open join; the room the player is in opens its joins.
+        // buildComplete is set only when every step above ran, so a half-built room never releases a guard.
+        rooms[roomId].buildComplete = true;
+        releaseOutdoorJoinGuards();
+        if (rooms[roomId].outdoor && (window.currentPlayerRoom === roomId || window.gameScenario?.startRoom === roomId)) {
+            openOutdoorJoinsFor(roomId);
+        }
     } catch (error) {
         console.error(`Error creating room ${roomId}:`, error);
         console.error('Error details:', error.stack);
+        // A half-built outdoor room stays in `rooms` (rooms are never unloaded, and teardown of its sprites, guards and
+        // NPCs would be new risky code). It is marked buildFailed: no join guard is released into it, nothing retries it,
+        // and a bump on the guard says the way is blocked.
+        const failedOutdoor = roomData?.outdoor || window.gameScenario?.rooms?.[roomId]?.outdoor;
+        if (failedOutdoor && !rooms[roomId]?.buildComplete) {
+            if (rooms[roomId]) rooms[roomId].buildFailed = true;
+            if (!outdoorFailedRooms.has(roomId)) {
+                outdoorFailedRooms.add(roomId);
+                console.error(`Outdoor room ${roomId} failed to build: its joins stay shut`);
+            }
+        }
     }
 }
 
@@ -3335,6 +3609,11 @@ function ensureAmbientListenersRegistered() {
             recalculateAmbientVolume(currentPlayerRoom);
         }
     });
+    window.eventDispatcher.on('outdoor_join_opened', ({ roomId, connectedRoom }) => {
+        if (currentPlayerRoom === roomId || currentPlayerRoom === connectedRoom) {
+            recalculateAmbientVolume(currentPlayerRoom);
+        }
+    });
 }
 
 // The choice of key and level is the pure systems/ambient-choice.js (slice 20). Without
@@ -3359,6 +3638,8 @@ function recalculateAmbientVolume(playerRoom) {
                 }
             }
         }
+        // An outdoor open join has no door sprite and nothing shuts it: adjacent and open
+        if (!adjacent && outdoorRoomsLib.joinSideBetween(window.gameScenario?.rooms, playerRoom, roomId)) { adjacent = true; open = true; }
         return { adjacent, open };
     };
     const choice = chooseAmbient({
