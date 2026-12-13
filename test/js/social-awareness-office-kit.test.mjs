@@ -353,10 +353,18 @@ const isReminderMap = (m) => m.askCue === true && !m.setGlobal && /^global_varia
 const globalsRead = (cond) => [...String(cond || '').matchAll(/globalVars\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
 // the gate A fixture (test_ca_office_kit) is a hand-built probe with its own targetKnot chain: not held to the generated-chain rules
 const chainShells = () => kitShellNames().filter((n) => stepAwayOn(readShell(n).social.awarenessEpisode) && !kitRows.find((r) => r.id === n)?.fixture);
+// A3 slip scenes (ca02, ca09): the slip bark, its game_loaded copy and ca02's phone-call bark are extra mappings gated on
+// kit_key_caught !== true, and the practice bark (and its copy) also reads kit_key_caught === true. The chain rules below
+// describe the practice chain, so they see it without the slip extras and without the caught clause; the slip mappings
+// have their own test ("A3b slip scenes").
+const SLIP_ONLY = / && globalVars\.kit_key_caught !== true/;
+const CAUGHT_CLAUSE = ' && globalVars.kit_key_caught === true';
+const isSlipMap = (m) => SLIP_ONLY.test(String(m.condition || ''));
+const practiceMaps = (list) => (list || []).filter((m) => !isSlipMap(m)).map((m) => (String(m.condition || '').endsWith(CAUGHT_CLAUSE) ? { ...m, condition: m.condition.slice(0, -CAUGHT_CLAUSE.length) } : m));
 const allKitMappings = (sc) => {
   const tr = sc.rooms.training_room;
   const host = (hostOf(sc).eventMappings || []).filter(isKitMapping).map((m) => ({ m, who: 'host', host: true }));
-  const staff = tr.npcs.filter((n) => n.id.startsWith('kit_')).flatMap((n) => (n.eventMappings || []).map((m) => ({ m, who: n.id, host: false })));
+  const staff = tr.npcs.filter((n) => n.id.startsWith('kit_')).flatMap((n) => practiceMaps(n.eventMappings).map((m) => ({ m, who: n.id, host: false })));
   return [...host, ...staff];
 };
 
@@ -1046,7 +1054,7 @@ const KIOSK_FINISHED = 'globalVars.kit_defend_done === true && globalVars.kit_qu
 const w3Kiosk = (sc) => sc.rooms.training_room.objects.find((o) => o.type === 'kiosk');
 const w3Npc = (sc, id) => sc.rooms.training_room.npcs.find((n) => n.id === id);
 const w3Obj = (sc, id) => sc.rooms.training_room.objects.find((o) => o.id === id);
-const w3Maps = (n) => (n && n.eventMappings) || [];
+const w3Maps = (n) => practiceMaps(n && n.eventMappings);
 
 test('wave 3: each shell has its set piece, a stepAway row that matches the shell, and the out/there/done globals at false', () => {
   for (const [name, w] of Object.entries(W3)) {
@@ -1444,7 +1452,7 @@ const OUT = (w) => `globalVars.kit_${w.ep}_out === true`;
 const w4Shell = (name) => readShell(name);
 const w4Maps = (sc, w) => {   // every staff patch mapping, in order, plus the host's kit mappings
   const tr = sc.rooms.training_room;
-  return [...tr.npcs.filter((n) => n.id.startsWith('kit_')).flatMap((n) => (n.eventMappings || []).map((m) => ({ m, who: n.id, host: false }))),
+  return [...tr.npcs.filter((n) => n.id.startsWith('kit_')).flatMap((n) => practiceMaps(n.eventMappings).map((m) => ({ m, who: n.id, host: false }))),
     ...(hostOf(sc).eventMappings || []).filter(isKitMapping).map((m) => ({ m, who: 'host', host: true }))];
 };
 // the host's chain mappings only (not the generator's quiet / step-away mappings)
@@ -1576,7 +1584,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     const sc = w4Shell(name);
     const ch = w.choice, ep = w.ep, done = `kit_${ep}_done`, asked = `kit_${ep}_asked`;
     const col = (sc.rooms.training_room.npcs.find((n) => n.id === `kit_${w.stub}`) || {});
-    const cm = col.eventMappings || [];
+    const cm = practiceMaps(col.eventMappings);
     const reqTrigger = `global_variable_changed:${w.there}`;
     const req = cm.find((m) => m.eventPattern === reqTrigger && m.bark && m.targetKnot === (w.visit || w.knot));
     const ask = cm.find((m) => m.eventPattern === reqTrigger && m.setGlobal && m.setGlobal[asked] === true);
@@ -2541,4 +2549,30 @@ test('ca06: the notice skip needs the learner to have gone out; the complete map
   // the 145 s timer after Finish cannot complete the skipped task
   assert.strictEqual(run(complete.condition, { kit_ca06_out: true, kit_ca06_debriefed: true }, {}, true), false);
   assert.strictEqual(run(complete.condition, { kit_ca06_out: true, kit_ca06_debriefed: false }, {}, true), true);
+});
+
+test('A3b slip scenes: ca02 and ca09 have a slip bark and its reload copy last on Chidi, the practice barks read the caught key, ca02 has the phone call', () => {
+  const want = {
+    ca02_cv_lures: { ep: 'ca02', slip: "Got a minute? IT have just been on the phone about Fatima's machine.", knot: 'ca02_visit', phone: "Aye. Right. Off the network, I'll tell her." },
+    ca09_passwords: { ep: 'ca09', slip: 'Got a minute? IT have just rung round about that sign-in message.', knot: 'ca09_visit' },
+  };
+  for (const [name, w] of Object.entries(want)) {
+    const sc = readShell(name);
+    const chidi = sc.rooms.training_room.npcs.find((n) => n.id === 'kit_chidi_okeke');
+    const all = chidi.eventMappings;
+    const slipBarks = all.filter((m) => m.bark === w.slip);
+    assert.equal(slipBarks.length, 2, `${name}: slip bark and its game_loaded copy`);
+    assert.ok(slipBarks.every((m) => m.targetKnot === w.knot && m.onceOnly === true && /kit_key_caught !== true/.test(m.condition)), `${name}: slip barks target the visit knot and read the slip flag`);
+    assert.deepEqual(slipBarks.map((m) => m.eventPattern === 'game_loaded'), [false, true], `${name}: the changed trigger comes before its reload copy`);
+    const practice = all.filter((m) => m.targetKnot === w.knot && m.bark && m.bark !== w.slip);
+    assert.equal(practice.length, 2, `${name}: practice bark and its copy`);
+    assert.ok(practice.every((m) => m.condition.includes('globalVars.kit_key_caught === true')), `${name}: practice barks read the caught key`);
+    const tailStart = all.findIndex((m) => m === slipBarks[0]);
+    assert.ok(all.slice(tailStart).every((m) => isSlipMap(m)), `${name}: slip mappings are last, so no landed index moves`);
+    if (w.phone) {
+      const ph = all.filter((m) => m.bark === w.phone);
+      assert.equal(ph.length, 1, `${name}: one phone-call bark`);
+      assert.ok(ph[0].eventPattern === 'global_variable_changed:kit_ca02_out' && ph[0].onceOnly && !ph[0].targetKnot && ph[0].delayMs < slipBarks[0].delayMs + 1500 + 6000, `${name}: the phone call is on out, once, and plays before the slip bark`);
+    }
+  }
 });
