@@ -490,7 +490,10 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: 200px;
+    /* Relative cap: about 35% of the screen so four replies fit on a portrait phone (844px tall
+       gives 295px; the old fixed 200px scrolled Marcus Webb's four-reply set). The px ceiling stops
+       a tall desktop window getting a giant list. Screens up to 820px tall use the tiers below. */
+    max-height: min(35vh, 300px);
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: #000 rgba(0, 0, 0, 0.1);

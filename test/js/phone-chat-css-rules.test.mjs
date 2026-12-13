@@ -111,7 +111,8 @@ check('portrait and desktop thread/reply base rules unchanged', () => {
     const base = all.filter(r => r.media === '');
     assert.match(base.find(r => r.selector === '.conversation-view .messages-container').body, /min-height:\s*96px/);
     assert.match(base.find(r => r.selector === '.conversation-view .choices-container').body, /min-height:\s*64px/);
-    assert.match(base.find(r => r.selector === '.choices-container').body, /max-height:\s*200px/);
+    // Text-chat cap is relative since the sis02 portrait fix (was a fixed 200px): min(35vh, 300px)
+    assert.match(base.find(r => r.selector === '.choices-container').body, /max-height:\s*min\(35vh,\s*300px\)/);
 });
 
 
