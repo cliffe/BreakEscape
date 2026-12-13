@@ -258,7 +258,9 @@ Agent 0x47 'Nightshade': So. What does SAFETYNET do with a man who thinks he was
 // leaves a complete state; the lines that follow are delivery only.
 === lock_in ===
 ~ fate_decided = true
-{ not tomb_gamma_location_known:
+// The leash pays the location as its first payment. The arrest gets it only if the
+// player asked before choosing (asked_architect set tomb_gamma_location_known).
+{ nightshade_triple_agent and not tomb_gamma_location_known:
     ~ gamma_volunteered = true
     ~ tomb_gamma_location_known = true
 }
@@ -272,9 +274,17 @@ Agent 0x47 'Nightshade': Forty-seven point two-three-eight-two north, one-twelve
 Agent 0x47 'Nightshade': An old Cold War bunker in Montana. Everything they took from us went there, and so will you.
 ->->
 
+=== gamma_withheld ===
+Agent 0x47 'Nightshade': You never asked where the database went, so the address stays with me.
+Agent 0x47 'Nightshade': Tomb Gamma is a name in your file now, nothing more. Finding its door is your problem.
+->->
+
 === aftermath ===
-{ gamma_volunteered:
+{
+- gamma_volunteered:
     -> gamma_asked ->
+- nightshade_arrested and not tomb_gamma_location_known:
+    -> gamma_withheld ->
 - else:
     Agent 0x47 'Nightshade': Take the coordinates to Netherton. Tomb Gamma won't wait for you to grieve me.
 }

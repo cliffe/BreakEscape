@@ -119,7 +119,7 @@ So I'm going to be very professional tonight. Bear with me.
         Read the door log, not the faces. The door audits are in the Security Archives.
     // PASS 5 (alignment C3, K2): the KO reading needs a clock source too.
     - (netherton_ko or netherton_hostile) and not (found_timeline or found_access_logs_hint or found_access_logs):
-        You've got the door. Now the clock: when was the plan opened? Somebody in this building wrote it down.
+        You've got the door. Now the clock: when was the plan opened? My timeline's on the break-room table.
     - netherton_ko or netherton_hostile:
         {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to.
         Tell me you can name the leak, and I'll ask you what he would.
@@ -127,7 +127,7 @@ So I'm going to be very professional tonight. Bear with me.
         A name he can stand behind, and you haven't got one yet.
         Read the door log, not the faces. The door audits are in the Security Archives.
     - not (found_timeline or found_access_logs_hint or found_access_logs):
-        You've got the door. Now you need the clock: when was the plan opened? Somebody in this building wrote it down.
+        You've got the door. Now you need the clock: when was the plan opened? My timeline's on the break-room table.
     // Design C1 (D1): both lab-door men down or hostile skips the confirmation, as in his audit_case.
     - not (vector_audit_confirmed or nightshade_audit_confirmed or ((vector_ko or vector_hostile) and (nightshade_ko or nightshade_hostile))):
         Door and clock. Ask the men who badge through the lab door. He'll want one of them to stand behind his own row.

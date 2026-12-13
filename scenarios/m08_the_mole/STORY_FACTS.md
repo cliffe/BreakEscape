@@ -193,7 +193,7 @@ Gates for the opening and the case beats are in section 2 (order of play 10 to 1
 
 ### Who learns that the player is looking (tip-off)
 
-Before mole_identified, any one of these sets nightshade_tipped_off once, with `tipoff_source` recording the first cause (`sc` mappings, around the "PASS 4 (fix 10)" comments): accusing Vector, Phantom or Nightshade out loud (accused_*), locker_seen_picked, a KO of the off-duty agent, the analyst, ATHENA or the relief watch, and a third misread without the box (the Director). Values: the accused_* names, "locker", "offduty", "analyst", "athena", "watch", "director", "breach" (240 s after the player enters the server room, if nothing else has tipped him off; HaX warns on entry and sets `breach_logged`). Then nightshade_tidied latches on the next room entry (unless the player already holds the Architect mail, the go-bag or the manual), emptying what was in his locker.
+Before mole_identified, any one of these sets nightshade_tipped_off once, with `tipoff_source` recording the first cause (`sc` mappings, around the "PASS 4 (fix 10)" comments): accusing Vector, Phantom or Nightshade out loud (accused_*), locker_seen_picked (warning now, tip-off after the same 240 s window as the breach, source "locker"; `locker_breach_logged`), a KO of the off-duty agent, the analyst, ATHENA or the relief watch, and a third misread without the box (the Director). Values: the accused_* names, "locker", "offduty", "analyst", "athena", "watch", "director", "breach" (240 s after the player enters the server room, if nothing else has tipped him off; HaX warns on entry and sets `breach_logged`). Then nightshade_tidied latches on the next room entry (unless the player already holds the Architect mail, the go-bag or the manual), emptying what was in his locker.
 
 ## 5. World facts
 
@@ -226,12 +226,12 @@ Main lobby (ATHENA, badge printer); Director's office north of the lobby (safe);
 
 | Route | Sets | Stated in |
 |---|---|---|
-| Arrest | nightshade_arrested, fate_decided, tomb_gamma_location_known (`conf:lock_in`) | credits "Handed to the police with the full case file. No deal."; disposition screen |
+| Arrest | nightshade_arrested, fate_decided; tomb_gamma_location_known only if the player asked "Where's The Architect?" before choosing (`conf:hub`, asked_architect) | credits "Handed to the police with the full case file. No deal."; disposition screen |
 | Triple agent | nightshade_triple_agent, triple_agent_first_payment, fate_decided | credits "Left in place as a triple agent, on the Director's signature" |
 | KO before fate | nightshade_arrested, fate_decided, nightshade_ko_before_fate (`sc` mapping npc_ko:nightshade_confrontation, condition !fate_decided) | credits "Knocked down before he could answer"; "TOMB GAMMA: Named, not located"; HaX "We've no coordinates for Tomb Gamma." |
 | Held ("Not yet") | held_at_choice only | No ending. Re-entering the suite returns to the_choice. Debrief and credits need fate_decided |
 
-`conf:lock_in` sets tomb_gamma_location_known even if the player never asked, then plays gamma_asked. So "Named, not located" shows only on the KO route.
+`conf:lock_in` sets tomb_gamma_location_known only for the leash (first payment, delivered by `conf:gamma_asked`). An arrest without the question plays `conf:gamma_withheld` (two plain lines: the address stays with him, Tomb Gamma is a name in the file) and ends "named, not located", as does the KO route. m09 reads both values (m09 sc ~428-429, two HaX texts); m10 does not read it.
 
 ### Naming route (credits)
 Named from the audit before root / against the box's minute / not on the first reading; misread three times (the Director read it); read to HaX with the Director down or refusing.
@@ -246,7 +246,7 @@ Suspect lines per accusation, apology, KO or hostile; recovered items; debrief s
 | First theory to Netherton ("I have a name forming") | suspect_theory (vector, phantom, nightshade) | credits "YOUR FIRST CALL TO THE DIRECTOR" (`sc`); `debrief:the_hunt` ("spent a night under a suspicion he did not earn"); set to nightshade by `neth:audit_right` if empty |
 | Accuse a suspect out loud (Vector, Phantom, Nightshade; once each) | accused_vector, accused_phantom, accused_nightshade (`~` in the suspect ink; Nightshade also by tag) | `sc` tip-off mapping (before the naming: nightshade_tipped_off, tipoff_source); `conf:opening` ("You put it on Vector and Phantom both"); `debrief:the_hunt`; credits suspect lines |
 | Apologise after a wrong accusation (Vector and Phantom only; open before or after the naming) | vector_apologised, phantom_apologised (set_global tags). Nightshade has no apology choice | `debrief:the_hunt`; credits ("You went back and apologised"); Vector's locker line |
-| Pick a locker in view of the off-duty agent | locker_seen_picked | tip-off mapping (before the naming); `off:on_locker_picked`; `debrief` line 139 group; credits |
+| Pick a locker in view of the off-duty agent | locker_seen_picked | warning text now, locker_breach_logged, tip-off (source locker) after the same 240 s window as the server-room breach, unless the go-bag, comms or manual are already out (before the naming); `off:on_locker_picked`; `debrief` line 139 group; credits |
 | KO or strike a bystander before the naming | <id>_ko, <id>_hostile; for ATHENA, the analyst, the off-duty agent and the relief watch, the tip-off mapping | credits; debrief; HaX messages |
 | Server-room route | netherton_card_cloned, badge_cloned, netherton_card_taken | credits "THE SERVER ROOM" |
 | Audit reading | named_on_evidence, named_before_box, named_by_director, named_by_hax, audit_misread, audit_warned, audit_closed | credits; debrief; HaX hub |
@@ -273,6 +273,7 @@ Suspect lines per accusation, apology, KO or hostile; recovered items; debrief s
 | held_at_choice | disposition postponed | `conf:the_choice` | `conf:start` |
 | nightshade_tipped_off / tipoff_source | the mole knows we are looking, and the first cause | `sc` mappings; `neth:audit_wrong` | `conf:opening`; credits "Tipped off before he was named" |
 | nightshade_tidied | lab and locker cleared after a tip-off | `sc` room_entered mappings | `haxp:hub`, `conf:opening` |
+| locker_breach_logged | witness saw a locker pick; HaX warned; starts the 240 s timer | `sc` locker_seen_picked mapping | `sc` timer mapping only (last mapping in HaX's list) |
 | breach_logged | HaX warned on server-room entry; starts the 240 s timer | `sc` server_room_entered mapping | `sc` timer mapping only (no ink VAR) |
 | asked_recruit | player asked how he was recruited | `conf` reply (`#set_global`) | `conf`, `debrief` |
 | ops_watch_upset | relief watch was struck | `sc` npc_attacked, KO mappings | `relief` |
@@ -293,7 +294,7 @@ Suspect lines per accusation, apology, KO or hostile; recovered items; debrief s
 
 9.7 Safe overlay showing its code. Not so. The observations read "The keypad is the way in tonight: biometrics are logged, ..." with no code; the transcript's "[code]" there was the recorder's mask catching text after a colon.
 
-9.8 Leak Timeline giving the door answer. Partly. No name, but it ends "a terminal in the Cryptography Lab. Find out who could get through the lab door. Get the door logs." With Netherton's brief placing Nightshade in the Crypto Lab, a player can guess before the audit. The method is also told by Phantom's notes, the access-log pencil note and HaX after flag 4. Owner call (clues-leave-deduction). The timeline's author ("someone's working notes") is never named.
+9.8 Leak Timeline giving the door answer. Partly. No name, but it ends "a terminal in the Cryptography Lab. Find out who could get through the lab door. Get the door logs." With Netherton's brief placing Nightshade in the Crypto Lab, a player can guess before the audit. The method is also told by Phantom's notes, the access-log pencil note and HaX after flag 4. Owner call (clues-leave-deduction). The timeline's author ("someone's working notes") is never named. UPDATE 13 Dec: the item no longer ends with the door sentence; it stops at the T-0 row, so the lab-door link comes from the audit, the access logs or the suspects.
 
 9.9 Netherton "Whatever you are carrying" repeat (transcript part 3). Source has it once; the repeat is a reopen replay. CLOSED by live check 22165.
 
@@ -311,11 +312,11 @@ Suspect lines per accusation, apology, KO or hostile; recovered items; debrief s
 
 ## Owner calls
 
-- 9.8 Leak Timeline ends "Find out who could get through the lab door. Get the door logs." and the brief places Nightshade in the Crypto Lab: a guess is possible before the audit (clues-leave-deduction). Keep or soften.
+- 9.8 Leak Timeline ends "Find out who could get through the lab door. Get the door logs." and the brief places Nightshade in the Crypto Lab (the item's closing door sentence was cut 13 Dec): a guess is possible before the audit (clues-leave-deduction). Keep or soften.
 - 9.5 The debrief starts straight after the fate, so the narrator's "Anything else in the building, finish it first" (`conf:the_choice`) helps only a player who picks "Not yet". The HaX voice note was skipped.
 - 9.3 ATHENA's "Vector has a hardware token out tonight" (`brief:start`) against the slip "Out: D-2 10:26 UTC". Suggested wording "still out since before Portland".
 - 9.1 The stub's "Usual place. Bring the list." is never explained in any ink.
-- 9.8 The timeline's author ("someone's working notes") is never named.
+- 9.8 The timeline's author: settled, it is HaX's ("Leak Timeline (HaX's working notes)"; phone and Netherton now say it is in the break room).
 
 ## Build batch 1 notes (12 Dec, slice B)
 
@@ -328,3 +329,10 @@ Suspect lines per accusation, apology, KO or hostile; recovered items; debrief s
 - ATHENA (slice A2) gives orientation only and names no kit. Her replacement for the "calmest person" line (`receptionist_ai` ~:43) is "Nobody has badged out of the building tonight. Everyone here since we went to Level Red is still inside." (the mission's own term is Level Red, from the briefing). This stays true on the "breach" route: Nightshade tidies but never leaves the building.
 - "Travel pack" no longer appears anywhere in the game (the briefing line was cut). My three ink files never mention it.
 - Open for A2: `neth:176` and `conf:187` cite the PIN device as ATHENA's sign-out record ("ATHENA's log has his PIN device still out" / "ATHENA still has it signed out to you"). Confirm the log or evidence the player can reach shows that entry, since ATHENA no longer names it.
+
+## Slice notes (13 Dec, M8-4 / M8-6 / locker rule / M8-2)
+
+- M8-4 (a): arrest gets Tomb Gamma's location only if asked; unasked arrest plays `conf:gamma_withheld`. The leash still pays it as first payment.
+- M8-6 (a): the Leak Timeline is HaX's pad. Her phone text does not state the 47 minutes; the pad carries the times.
+- Locker-pick breach: one rule with the server-room breach (warning, then 240 s window).
+- M8-2: `scenario_brief` and the first objective no longer say "three names"; the brief names no rooms and no count.

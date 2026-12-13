@@ -285,8 +285,8 @@
       "optional": false
     },
     {
-      "id": "leak_timeline_someone_s_working_notes",
-      "label": "Leak Timeline (someone's working notes)",
+      "id": "leak_timeline_hax_s_working_notes",
+      "label": "Leak Timeline (HaX's working notes)",
       "kind": "item",
       "optional": false
     },
@@ -630,7 +630,7 @@
     },
     {
       "from": "break_room",
-      "to": "leak_timeline_someone_s_working_notes",
+      "to": "leak_timeline_hax_s_working_notes",
       "soft": false
     },
     {
@@ -789,7 +789,7 @@
       "soft": true
     },
     {
-      "from": "leak_timeline_someone_s_working_notes",
+      "from": "leak_timeline_hax_s_working_notes",
       "to": "action_read_the_door_audit_to_the_director",
       "soft": true
     }
