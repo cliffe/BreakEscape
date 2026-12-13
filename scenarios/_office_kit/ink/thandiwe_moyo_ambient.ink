@@ -42,9 +42,9 @@ Thandiwe Moyo: That bloke in the hi-vis is wandering about the studio. Did anyon
 // Priority: tailgater in (with a line for both-in and tailgater-only), then hi-vis only, then the clean/pre-save fallback.
 { kit_defend_done && not kit_key_caught:
     { not kit_ca12_hivis_caught:
-        Thandiwe Moyo: Two people reached the floor who shouldn't have, the one in the hi-vis and someone who followed a colleague in. Both are being walked out. A pass check would have caught it.
+        Thandiwe Moyo: Two people reached the floor who shouldn't have, one in hi-vis and someone who followed a colleague in. Both being walked out. A pass check would have caught it.
     - else:
-        Thandiwe Moyo: Someone slipped in behind a colleague and got as far as a desk near mine. Security are walking them out now. A pass check at the door would have stopped it.
+        Thandiwe Moyo: Someone slipped in behind a colleague and got as far as a desk near mine. Security are walking them out. A pass check would have stopped it.
     }
 - else:
     { kit_defend_done && not kit_ca12_hivis_caught:
