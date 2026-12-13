@@ -247,10 +247,6 @@ Who opened the plan?
 // line of its own because ink reads ahead past a tagged line. A name already called is hidden. A wrong
 // report is on the case record (she cannot warn or take over); the names stay open for the next try.
 = names
-+ [Not yet.]
-    Take your time. I'm not going anywhere.
-    #exit_conversation
-    -> DONE
 + { deduction_outcome_agent_nightshade == "right_guilty" } [Nightshade.]
     -> hax_read_right
 + { deduction_outcome_agent_vector == "" and deduction_outcome_agent_nightshade == "" } [Vector.]
@@ -275,6 +271,10 @@ Who opened the plan?
     - else: Hold on.
     }
     -> hax_read_1.names
++ [Not yet.]
+    Take your time. I'm not going anywhere.
+    #exit_conversation
+    -> DONE
 
 === hax_read_miss ===
 // lint: call-knot

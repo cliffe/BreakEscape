@@ -93,15 +93,13 @@ Director Magnus Netherton: Agent. Nine days ago I sent you to Portland.
 
 Director Magnus Netherton: What I did not tell you, because I did not yet know it, is that ENTROPY had your name before I signed the order.
 
-Narrator: Now he turns.
-
 Director Magnus Netherton: They did not out-think us at Portland. They were handed the board: your assignment, your timing, your identity on the ground.
 Director Magnus Netherton: Two of ours are dead at the sites the team could not reach.
 
 Director Magnus Netherton: I have run field operations for five years. I have never had to say the next sentence.
 + [Say it, sir.]
     Director Magnus Netherton: There is a mole in SAFETYNET. I am reasonably certain they are within a hundred metres of where you are standing.
-    Director Magnus Netherton: This is the inquiry file. Only what the records show goes in it. #give_item:case-file:m08_leak_inquiry
+    Director Magnus Netherton: This is the inquiry file. What you find on the three of them goes in it. When it gives you a name, bring the name to me. #give_item:case-file:m08_leak_inquiry
     Director Magnus Netherton: Ask me what you need. Then go and prove something.
     // Engine robustness audit (m01-m08): set after the opening lines, not before them, so an
     // Esc and a reload mid-opening replay it instead of losing it.
@@ -321,8 +319,6 @@ Director Magnus Netherton: Then give me the name.
 // branch has a line of its own: ink reads ahead past a tagged line, so a silent else would be
 // passed before the verdict lands. A name already called is hidden (the engine refuses a second).
 = names
-+ [Not yet, sir.]
-    -> back
 + { deduction_outcome_agent_nightshade == "right_guilty" } [Nightshade.]
     -> audit_right
 + { deduction_outcome_agent_vector == "" and deduction_outcome_agent_nightshade == "" } [Vector.]
@@ -350,6 +346,8 @@ Director Magnus Netherton: Then give me the name.
     - else: Director Magnus Netherton: Noted.
     }
     -> audit_report.names
++ [Not yet, sir.]
+    -> back
 
 === audit_wrong ===
 ~ audit_misread = true
@@ -376,9 +374,11 @@ Director Magnus Netherton: Then give me the name.
     }
 }
 #set_global:audit_misread:true
+{ deduction_wrong_calls == 1:
 { audit_reply:
 - 3: Director Magnus Netherton: Read the door against the minute, not the man.
 - 5: Director Magnus Netherton: Before it opened. Was he there when it did?
+}
 }
 // PASS 5 (alignment C2, J5): the second wrong name is never a surprise.
 { deduction_wrong_calls == 1:
@@ -403,7 +403,7 @@ Director Magnus Netherton: Then give me the name.
             Director Magnus Netherton: The suite code is in my safe. Take it with you.
         }
     - else:
-        Director Magnus Netherton: Enough. That's two wrong names. I shall take it from here, and that means asking questions on this floor. #set_global:audit_closed:true #set_global:nightshade_tipped_off:true
+        Director Magnus Netherton: Enough. Two wrong names. I shall take it from here, and that means asking questions on this floor. #set_global:audit_closed:true #set_global:nightshade_tipped_off:true
         Director Magnus Netherton: People will notice. If he did not know we were looking, he will soon. Get root on the box. When its logs come in, I will name him.
     }
 }

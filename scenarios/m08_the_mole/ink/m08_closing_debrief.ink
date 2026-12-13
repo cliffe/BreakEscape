@@ -162,7 +162,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     Director Magnus Netherton: {netherton_ko:You read the door audit to HaX while I was on my office floor.|You read the door audit to HaX, because after you struck me I would not have you in the room.} The name reached me secondhand.
     Director Magnus Netherton: Next time, bring the reading to me yourself.
 - audit_closed:
-    Director Magnus Netherton: You gave me two wrong names. In the end I read it myself.
+    Director Magnus Netherton: You gave me two wrong names. In the end I read the door myself.
     Director Magnus Netherton: Next time, read it once, and read it right.
 - suspect_theory == "vector" || suspect_theory == "phantom":
     Director Magnus Netherton: Your first name for me was the wrong one. You came back and corrected it, which is worth more than being right first.
