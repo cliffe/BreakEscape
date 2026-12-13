@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_lighting_atmosphere",
   "scenario_name": "Test: atmosphere lighting",
-  "scenario_brief": "TEST: the opt-in room lighting effects used by the Eldritch Hacker lodge. Terrace (start, outdoors at night): carried lantern and drifting fog. Sea steps (east): fog and shimmer over the sea, lantern. Culvert (north of the steps, a dark room): emissive glows that stay visible above the dark. Undercroft (west of the culvert): the font's glow and runes in a dim lit room. Set the global atmosphere_off to true to switch every effect off (the rooms then look as they did before). See the config docs at the top of public/break_escape/js/systems/lighting.js.",
+  "scenario_brief": "TEST: the opt-in room lighting effects used by the Eldritch Hacker lodge. Terrace (start, outdoors at night): carried lantern and drifting fog. Sea steps (east): fog and shimmer over the sea, lantern. Culvert (north of the steps, a dark room): emissive glows that stay visible above the dark. Undercroft (west of the culvert): the font's glow and runes in a dim lit room, plus a big glow against the east wall that must not light the dark culvert. A glow in the sea steps' back wall rows fades when the player walks behind that wall (from the culvert's bottom rows). Both notes sit under fog and must stay readable. Set the global atmosphere_off to true to switch every effect off (the rooms then look as they did before). See the config docs at the top of public/break_escape/js/systems/lighting.js.",
   "endGoal": "Engine test. No win condition.",
   "version": "1.0",
   "show_scenario_brief": "never",
@@ -43,7 +43,7 @@
           { "x": 6.5, "y": 1.5, "color": "#d6e6ff", "radius": 100, "intensity": 0.5 }
         ],
         "playerLantern": { "color": "#ffb066", "radius": 70, "intensity": 0.5 },
-        "fog": { "color": "#9ab8d8", "alpha": 0.18, "speed": 6, "direction": 8 },
+        "fog": { "color": "#9ab8d8", "alpha": 0.5, "speed": 6, "direction": 8 },
         "variants": [
           { "condition": "globalVars.atmosphere_off === true", "playerLantern": null, "fog": null }
         ]
@@ -51,7 +51,7 @@
       "connections": { "east": "sea_steps" },
       "npcs": [],
       "objects": [
-        { "type": "notes", "id": "terrace_note", "name": "Tide card", "takeable": false, "readable": true, "position": { "x": 4.2, "y": 5.4 }, "sprite": "notes", "text": "Tide card: high water at midnight.", "observations": "A clue-sized object under the fog: it must stay easy to see." }
+        { "type": "notes", "id": "terrace_note", "name": "Tide card", "takeable": false, "readable": true, "position": { "x": 4.2, "y": 5.4 }, "sprite": "notes", "text": "Tide card: high water at midnight.", "observations": "A clue-sized object under the thickest fog (alpha 0.5, the cap): it must stay easy to see." }
       ]
     },
     "sea_steps": {
@@ -72,13 +72,18 @@
         "playerLantern": { "color": "#ffb066", "radius": 70, "intensity": 0.5 },
         "fog": { "color": "#9ab8d8", "alpha": 0.2, "speed": 6, "direction": 190, "rects": [[0, 2, 10, 8]] },
         "shimmer": { "color": "#c8d8f0", "rects": [[5.5, 4, 3.5, 5]] },
+        "glow": [
+          { "x": 2.5, "y": 1.0, "color": "#5cff9a", "radius": 40, "intensity": 0.9, "effect": "breathe" }
+        ],
         "variants": [
-          { "condition": "globalVars.atmosphere_off === true", "playerLantern": null, "fog": null, "shimmer": null }
+          { "condition": "globalVars.atmosphere_off === true", "playerLantern": null, "fog": null, "shimmer": null, "glow": [] }
         ]
       },
       "connections": { "west": "terrace", "north": "culvert" },
       "npcs": [],
-      "objects": []
+      "objects": [
+        { "type": "notes", "id": "steps_note", "name": "Scratched tally", "takeable": false, "readable": true, "position": { "x": 2.5, "y": 5.5 }, "sprite": "notes", "text": "Tally: three marks, then the tide.", "observations": "A clue inside the sea steps fog rect: it must stay easy to see." }
+      ]
     },
     "culvert": {
       "type": "room_lodge_culvert",
@@ -124,7 +129,8 @@
         "glow": [
           { "x": 10.0, "y": 6.0, "color": "#5cff9a", "radius": 44, "intensity": 0.7, "effect": "breathe" },
           { "x": 6.0, "y": 2.4, "color": "#5cff9a", "radius": 14, "intensity": 0.8, "effect": "pulse" },
-          { "x": 14.0, "y": 2.4, "color": "#5cff9a", "radius": 14, "intensity": 0.8, "effect": "pulse" }
+          { "x": 14.0, "y": 2.4, "color": "#5cff9a", "radius": 14, "intensity": 0.8, "effect": "pulse" },
+          { "x": 15.6, "y": 5.0, "color": "#5cff9a", "radius": 150, "intensity": 0.9, "effect": "breathe" }
         ],
         "variants": [
           { "condition": "globalVars.atmosphere_off === true", "playerLantern": null, "glow": [] }

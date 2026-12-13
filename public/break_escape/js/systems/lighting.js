@@ -53,13 +53,15 @@
  *   "fog": { "color": "#9ab8d8", "alpha": 0.18, "speed": 6, "direction": 10, "rects": [[0, 2, 14, 8]], "above": false }
  *       Slow translucent wisps (a fixed set of sprites from a texture made once) drifting along
  *       `direction` (degrees, 0 east) at `speed` px a second (0..40), fading to nothing at the rect's edges.
- *       `rects` limits it (default the whole room; a list with no valid rect gives none). alpha 0..0.5.
+ *       `rects` limits it (default the whole room; a list with no valid rect gives none; at most 8, and 48 wisps
+ *       a room). alpha 0..0.5 is the ceiling where about three wisps overlap (a bit more in a thick rect).
  *       Drawn over the room's objects and under the light map, so lanterns and lamps light it and the dark
  *       room tints it; `above: true` draws it ADD-blended over the map so it stays visible in the dark.
  *   "shimmer": { "rects": [[9, 2, 5, 8]], "color": "#c8d8f0", "alpha": 0.4 }
  *       Soft moving highlights on water: glints (count from the rect's area) that fade in and out over
  *       1.8 to 4.2 s at a new place each cycle, ADD-blended over the light map so they read in the dark.
- *       Needs `rects`; name only the water.
+ *       Needs `rects` (at most 8; 80 glints a room); name only the water. The textures for fog and shimmer are
+ *       made the first time a room asks for them.
  *   "glow": [ { "x": 5, "y": 2, "color": "#5cff9a", "radius": 24, "intensity": 0.8, "effect": "breathe" },
  *             { "prefix": "rune", "color": "#9a5cff", "radius": 20, "offsetY": -4 } ]
  *       Emissive glows ADD-blended ABOVE the light map, so carved runes, eyes or a sickly font stay
@@ -67,7 +69,10 @@
  *       follows every object whose texture key starts with `prefix`, or the object with `id` (offsetX and
  *       offsetY in px from its centre). radius 4..160 px (default 24), intensity 0..1 (default 0.8),
  *       effect null | breathe | pulse | fire, and an optional `condition` (globalVars syntax) that
- *       shows the glow only while it holds (checked every RESOLVE_MS).
+ *       shows the glow only while it holds (checked every RESOLVE_MS; it swells in over 0.4 s). At most 32 a
+ *       room. A glow is cut off at its room's edge (it never lights a dark neighbour), is scaled by the
+ *       back-wall fade (an object's behindWallK, or the room's for a point in its top two rows) and fades
+ *       under a character in front of the object it follows (points have no figure fade).
  * Workstation indicators: every workstation (workstation-state.js isWorkstation) with a known owner
  * gets a small `above` dot at its top-right corner, as a second emitter record beside the screen's
  * own glow: steady blue while <id>_screen_locked, a larger warm-white breathing dot while
@@ -499,6 +504,17 @@ const GLINT_MAX = 40;
 const GLINT_AREA = 48 * 48;
 const GLINT_STILL_LEVEL = 0.5;
 const GLOW_MAX_RADIUS = 160;
+const BACK_WALL_PX = 2 * TILE_SIZE;   // a room's top two tile rows are its back wall
+const GLOW_FADE_IN_MS = 400;       // a glow whose condition has just come true swells in over this
+const RECT_MAX = 8;                // rects per fog or shimmer key
+const FOG_ROOM_MAX_SPRITES = 48;   // all wisps in one room
+const SHIMMER_ROOM_MAX_SPRITES = 80;
+const GLOW_MAX_ITEMS = 32;         // glow sprites per room (points plus every object a prefix or id finds)
+// Fog `alpha` is the ceiling for FOG_STACK wisps laid over each other, at their brightest texel
+// (FOG_TEX_PEAK bounds a wisp texture: five 0.42 ellipses, 1 - 0.58^5). More than that can
+// overlap in a thick rect, so the practical ceiling is a little above `alpha`, never double.
+const FOG_STACK = 3;
+const FOG_TEX_PEAK = 0.93;
 const GLOW_EFFECTS = ['breathe', 'pulse', 'fire'];
 
 /** A deterministic number in [0, 1) from two integers (a seeded PRNG for fog and glints). */
@@ -514,6 +530,16 @@ export function seedOf(str) {
   let h = 2166136261;
   for (let i = 0; i < String(str).length; i++) h = Math.imul(h ^ String(str).charCodeAt(i), 16777619);
   return h | 0;
+}
+
+// Each object a glow follows gets a number once, so a glow's key (and with it its phase) survives
+// other objects being added or removed.
+const glowUids = new WeakMap();
+let glowUidNext = 1;
+function glowUid(obj) {
+  let id = glowUids.get(obj);
+  if (!id) { id = glowUidNext++; glowUids.set(obj, id); }
+  return id;
 }
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -546,26 +572,33 @@ export function lanternFlicker(time, phase = 0, still = false) {
   return { k: 1 + (f.k - 0.84) * 0.6, mix: f.mix };
 }
 
-/** One lantern step towards the player: eased, or a jump when it is far (a room change). */
-export function lanternFollow(cur, target, still = false) {
+/**
+ * One lantern step towards the player: eased, or a jump when it is far (a room change).
+ * `dtMs` is the time since the last step: the gap closes by LANTERN_FOLLOW per REDRAW_MS, so the
+ * swing looks the same at any frame rate (the default is one redraw).
+ */
+export function lanternFollow(cur, target, still = false, dtMs = REDRAW_MS) {
   if (!cur || still || Math.hypot(target.x - cur.x, target.y - cur.y) > LANTERN_SNAP_PX) return { x: target.x, y: target.y };
-  return { x: cur.x + (target.x - cur.x) * LANTERN_FOLLOW, y: cur.y + (target.y - cur.y) * LANTERN_FOLLOW };
+  const share = 1 - Math.pow(1 - LANTERN_FOLLOW, clamp(dtMs, 0, 250) / REDRAW_MS);
+  return { x: cur.x + (target.x - cur.x) * share, y: cur.y + (target.y - cur.y) * share };
 }
 
 /**
  * Rects in tiles, [x, y, w, h], kept to those that are four finite numbers with a positive
- * size, clamped to the room. Returns pixel rects relative to the room's origin. No list
+ * size, clamped to the room, at most RECT_MAX. Returns pixel rects relative to the room's origin. No list
  * gives the whole room; a list with no valid rect gives none.
  */
 export function atmosphereRects(list, mapW, mapH) {
   const out = [];
   if (Array.isArray(list)) {
     for (const r of list) {
+      if (out.length >= RECT_MAX) break;
       if (!Array.isArray(r) || r.length < 4) continue;
       const [x, y, w, h] = r.map(Number);
       if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) continue;
+      // Both corners are clamped to the room: a negative origin trims the rect, it never grows it.
       const px = clamp(x * TILE_SIZE, 0, mapW), py = clamp(y * TILE_SIZE, 0, mapH);
-      const pw = Math.min(w * TILE_SIZE, mapW - px), ph = Math.min(h * TILE_SIZE, mapH - py);
+      const pw = clamp((x + w) * TILE_SIZE, 0, mapW) - px, ph = clamp((y + h) * TILE_SIZE, 0, mapH) - py;
       if (pw > 0 && ph > 0) out.push({ x: px, y: py, w: pw, h: ph });
     }
   }
@@ -601,6 +634,11 @@ export function resolveShimmer(value, mapW, mapH) {
   };
 }
 
+/** One wisp's sprite alpha at fade `p` (0..1) for fog `alpha`: FOG_STACK of them at full fade sum to `alpha`. */
+export function fogSpriteAlpha(alpha, p = 1) {
+  return (1 - Math.pow(1 - clamp(alpha, 0, FOG_MAX_ALPHA), 1 / FOG_STACK)) / FOG_TEX_PEAK * p;
+}
+
 /** Wisps for one fog rect: fixed starting places, speeds and sizes from the seed. */
 export function fogPuffs(rect, seed) {
   const n = clamp(Math.round((rect.w * rect.h) / FOG_PUFF_AREA) + 2, FOG_MIN_PUFFS, FOG_MAX_PUFFS);
@@ -622,6 +660,8 @@ export function fogPuffs(rect, seed) {
   return out;
 }
 
+function wrap(v, size) { return ((v % size) + size) % size; }
+
 function edgeFade(pos, size) {
   const band = size * 0.25;
   const t = clamp(Math.min(pos, size - pos) / band, 0, 1);
@@ -632,12 +672,11 @@ function edgeFade(pos, size) {
  * Where a wisp is at `time` ms: it drifts along `direction` at speed * speedK px a second,
  * wraps round the rect, fades to nothing at the rect's edges (so a wisp is never cut off)
  * and swells and thins slowly. `still` freezes it at its start. x and y are in the rect's
- * own space (room pixels).
+ * own space (room pixels). `out` is filled and returned, so a caller can reuse one object.
  */
-export function fogPuffAt(puff, rect, time, speed, direction, still = false) {
+export function fogPuffAt(puff, rect, time, speed, direction, still = false, out = {}) {
   const t = still ? 0 : time / 1000;
   const dir = (direction * Math.PI) / 180;
-  const wrap = (v, size) => ((v % size) + size) % size;
   // The wisp's centre travels (and wraps) over the rect shrunk by its half size and the bob,
   // so the whole sprite stays inside the rect, wrap included.
   const hw = puff.hw || 0, hh = (puff.hh || 0) + FOG_BOB;
@@ -646,11 +685,10 @@ export function fogPuffAt(puff, rect, time, speed, direction, still = false) {
   const lv = wrap(puff.v * rh + Math.sin(dir) * speed * puff.speedK * t, rh);
   const swell = still ? 0.9 : 0.8 + 0.2 * Math.sin(t / 3.2 + puff.phase);
   const bob = still ? 0 : Math.sin(t / 2.4 + puff.phase * 1.3) * FOG_BOB;
-  return {
-    x: rect.x + hw + lu,
-    y: rect.y + hh + lv + bob,
-    alpha: edgeFade(lu, rw) * edgeFade(lv, rh) * swell,
-  };
+  out.x = rect.x + hw + lu;
+  out.y = rect.y + hh + lv + bob;
+  out.alpha = edgeFade(lu, rw) * edgeFade(lv, rh) * swell;
+  return out;
 }
 
 /** Glints for one water rect: a count from its area, each with its own period and offset. */
@@ -678,17 +716,16 @@ export function shimmerGlints(rect, seed) {
  * at a place that changes each cycle and drifts a few px while it shows. `still` stands
  * the cycle-0 glint at half strength.
  */
-export function shimmerGlintAt(g, rect, time, still = false) {
+export function shimmerGlintAt(g, rect, time, still = false, out = {}) {
   const total = still ? g.period * 0.5 : time + g.offset;
   const cycle = Math.floor(total / g.period);
   const phase = (total - cycle * g.period) / g.period;
   const s = Math.sin(Math.PI * phase);
-  return {
-    x: rect.x + (g.hw || 0) + GLINT_DRIFT + hash01(g.seed, cycle * 2) * Math.max(0, rect.w - 2 * (g.hw || 0) - 2 * GLINT_DRIFT)
-      + (still ? 0 : (phase - 0.5) * 2 * GLINT_DRIFT),
-    y: rect.y + (g.hh || 0) + 1 + hash01(g.seed, cycle * 2 + 1) * Math.max(0, rect.h - 2 * (g.hh || 0) - 2),
-    alpha: still ? g.peak * GLINT_STILL_LEVEL : g.peak * s * s,
-  };
+  out.x = rect.x + (g.hw || 0) + GLINT_DRIFT + hash01(g.seed, cycle * 2) * Math.max(0, rect.w - 2 * (g.hw || 0) - 2 * GLINT_DRIFT)
+    + (still ? 0 : (phase - 0.5) * 2 * GLINT_DRIFT);
+  out.y = rect.y + (g.hh || 0) + 1 + hash01(g.seed, cycle * 2 + 1) * Math.max(0, rect.h - 2 * (g.hh || 0) - 2);
+  out.alpha = still ? g.peak * GLINT_STILL_LEVEL : g.peak * s * s;
+  return out;
 }
 
 /**
@@ -717,6 +754,23 @@ export function resolveGlows(list) {
     });
   }
   return out;
+}
+
+/**
+ * The part of a glow sprite (a LIGHT_TEX image of `radius` px at x, y) that lies inside a room's
+ * pixel rect { x, y, w, h }, in texture pixels: null when all of it does, { empty: true } when none
+ * does, else { x, y, w, h }. Glows add light above the light map, so one near an edge would
+ * otherwise light the dark room beside it.
+ */
+export function glowCrop(x, y, radius, rect) {
+  const scale = radius / (LIGHT_TEX_SIZE / 2);
+  const left = x - radius, top = y - radius;
+  const cx = Math.max(0, (rect.x - left) / scale), cy = Math.max(0, (rect.y - top) / scale);
+  const cr = Math.min(LIGHT_TEX_SIZE, (rect.x + rect.w - left) / scale);
+  const cb = Math.min(LIGHT_TEX_SIZE, (rect.y + rect.h - top) / scale);
+  if (cx === 0 && cy === 0 && cr >= LIGHT_TEX_SIZE && cb >= LIGHT_TEX_SIZE) return null;
+  if (cr - cx <= 0.5 || cb - cy <= 0.5) return { empty: true };
+  return { x: cx, y: cy, w: cr - cx, h: cb - cy };
 }
 
 /** An emissive glow's brightness (0.3..1) at `time` ms. null holds 1; `still` holds each effect at rest. */
@@ -980,7 +1034,6 @@ export class LightingSystem {
       cone.refresh();
       cone.setFilter(Phaser.Textures.FilterMode.LINEAR);
     }
-    this.createAtmosphereTextures();
     if (this.scene.textures.exists(LIGHT_TEX)) return;
     const s = LIGHT_TEX_SIZE;
     const tex = this.scene.textures.createCanvas(LIGHT_TEX, s, s);
@@ -1073,10 +1126,15 @@ export class LightingSystem {
     if (!fog && !shimmer && !glowDefs.length) return;
     const seed = seedOf(state.roomId);
     const add = Phaser.BlendModes.ADD;
+    // The wisp and glint textures are made the first time a room asks for fog or shimmer.
+    if (fog || shimmer) this.createAtmosphereTextures();
     const a = { fog: [], shimmer: [], glowDefs, glowItems: [], lastGlow: -Infinity, shown: true };
     if (fog) {
+      let budget = FOG_ROOM_MAX_SPRITES;
       fog.rects.forEach((rect, ri) => {
-        const items = fogPuffs(rect, seed + ri * 977).map(puff => {
+        const puffs = fogPuffs(rect, seed + ri * 977).slice(0, budget);
+        budget -= puffs.length;
+        const items = puffs.map(puff => {
           const img = this.scene.add.image(0, 0, FOG_PUFF_TEX + puff.tex)
             .setTint(fog.color).setScale(puff.scale).setFlipX(puff.flip)
             .setDepth(fog.above ? GLOW_LAYER_DEPTH : FOG_DEPTH).setVisible(false);
@@ -1087,8 +1145,11 @@ export class LightingSystem {
       });
     }
     if (shimmer) {
+      let budget = SHIMMER_ROOM_MAX_SPRITES;
       shimmer.rects.forEach((rect, ri) => {
-        const items = shimmerGlints(rect, seed + ri * 1553).map(g => ({
+        const glints = shimmerGlints(rect, seed + ri * 1553).slice(0, budget);
+        budget -= glints.length;
+        const items = glints.map(g => ({
           g,
           img: this.scene.add.image(0, 0, GLINT_TEX)
             .setTint(shimmer.color).setScale(g.scale * GLINT_BIG).setBlendMode(add)
@@ -1124,19 +1185,21 @@ export class LightingSystem {
         const key = emitterKey(obj) || '';
         const id = obj.scenarioData?.id ?? obj.objectId;
         if ((def.prefix && key.startsWith(def.prefix)) || (def.id && id === def.id)) {
-          wanted.set(di + ':' + (id || key) + ':' + objs.indexOf(obj), { def, obj });
+          wanted.set(di + ':' + glowUid(obj), { def, obj });
         }
       }
     });
     a.glowItems = a.glowItems.filter(item => {
-      if (wanted.has(item.key) && wanted.get(item.key).obj === item.obj) { wanted.delete(item.key); return true; }
+      const w = wanted.get(item.key);
+      if (w && w.obj === item.obj && w.def === item.def) { wanted.delete(item.key); return true; }
       item.img.destroy();
       return false;
     });
     for (const [key, { def, obj }] of wanted) {
+      if (a.glowItems.length >= GLOW_MAX_ITEMS) break;
       const img = this.scene.add.image(0, 0, LIGHT_TEX).setBlendMode(Phaser.BlendModes.ADD)
         .setTint(def.color).setScale(def.radius / (LIGHT_TEX_SIZE / 2)).setDepth(GLOW_LAYER_DEPTH).setVisible(false);
-      a.glowItems.push({ key, def, obj, img, phase: hash01(seedOf(state.roomId), seedOf(key)) * Math.PI * 2 });
+      a.glowItems.push({ key, def, obj, img, born: time, fade: 1, cropSig: null, phase: hash01(seedOf(state.roomId), seedOf(key)) * Math.PI * 2 });
     }
   }
 
@@ -1148,6 +1211,7 @@ export class LightingSystem {
   updateAtmosphere(time) {
     const view = this.scene.cameras.main.worldView;
     const still = this.reducedMotion;
+    const scratch = this.atmoScratch || (this.atmoScratch = {});
     for (const state of this.rooms.values()) {
       const a = state.atmo;
       const room = window.rooms?.[state.roomId];
@@ -1166,17 +1230,19 @@ export class LightingSystem {
       a.shown = true;
       for (const f of a.fog) {
         for (const { puff, img } of f.items) {
-          const p = fogPuffAt(puff, f.rect, time, f.fog.speed, f.fog.direction, still);
-          img.setPosition(rx + p.x, ry + p.y).setAlpha(f.fog.alpha * 0.7 * p.alpha).setVisible(p.alpha > 0.01);
+          const p = fogPuffAt(puff, f.rect, time, f.fog.speed, f.fog.direction, still, scratch);
+          img.setPosition(rx + p.x, ry + p.y).setAlpha(fogSpriteAlpha(f.fog.alpha, p.alpha)).setVisible(p.alpha > 0.01);
         }
       }
       for (const f of a.shimmer) {
         for (const { g, img } of f.items) {
-          const p = shimmerGlintAt(g, f.rect, time, still);
+          const p = shimmerGlintAt(g, f.rect, time, still, scratch);
           img.setPosition(rx + p.x, ry + p.y).setAlpha(f.shimmer.alpha * p.alpha).setVisible(p.alpha > 0.01);
         }
       }
       this.resolveGlowItems(state, room, time);
+      const roomRect = { x: rx, y: ry, w: room.map.widthInPixels, h: room.map.heightInPixels };
+      let figures = null;
       for (const item of a.glowItems) {
         const { def, obj, img } = item;
         let x, y;
@@ -1189,7 +1255,26 @@ export class LightingSystem {
         }
         const k = glowLevel(def.effect, time, item.phase, still);
         if (def.effect === 'fire') img.setTint(lerpColor(def.color, FIRE_YELLOW, still ? 0.25 : fireFlicker(time, item.phase).mix));
-        img.setPosition(x, y).setAlpha(def.intensity * k).setVisible(true);
+        // Fades like the room's other emitters: with the back wall it sits in (an object's own
+        // factor, or the room's for a point in the wall rows), under a character standing in front
+        // of the object it follows, and in over GLOW_FADE_IN_MS when it first appears.
+        let wallK = 1;
+        if (obj) wallK = obj.behindWallK ?? 1;
+        else if (y < ry + BACK_WALL_PX) wallK = window.behindWallFade?.kOf?.(state.roomId) ?? 1;
+        if (obj) {
+          figures = figures || this.collectFigures();
+          const covered = this.hiddenByFigure(x, y, obj.depth, figures);
+          item.fade += ((covered ? GLOW_COVERED : 1) - item.fade) * 0.35;
+        }
+        const born = still ? 1 : clamp((time - item.born) / GLOW_FADE_IN_MS, 0, 1);
+        // Kept inside its own room: the part past the room's edge would add light to a dark neighbour.
+        const crop = glowCrop(x, y, def.radius, roomRect);
+        const sig = crop ? (crop.empty ? 'e' : `${crop.x.toFixed(1)},${crop.y.toFixed(1)},${crop.w.toFixed(1)},${crop.h.toFixed(1)}`) : '';
+        if (sig !== item.cropSig) {
+          item.cropSig = sig;
+          if (crop && !crop.empty) img.setCrop(crop.x, crop.y, crop.w, crop.h); else img.setCrop();
+        }
+        img.setPosition(x, y).setAlpha(def.intensity * k * item.fade * wallK * born).setVisible(!(crop && crop.empty));
       }
     }
   }
@@ -1202,8 +1287,17 @@ export class LightingSystem {
    */
   stampLantern(stamp, state, player, time) {
     const lantern = state.lantern;
+    // The lantern's easing starts afresh on entering a lantern room: it never swings in from the
+    // last place it was (a door, or a room left long ago).
+    if (!lantern || !player || this.lanternRoom !== state.roomId) {
+      this.lanternPos = null;
+      this.lanternRoom = lantern && player ? state.roomId : null;
+      this.lanternAt = undefined;
+    }
     if (!lantern || !player) return;
-    const pos = this.lanternPos = lanternFollow(this.lanternPos, { x: player.x, y: player.y + 2 }, this.reducedMotion);
+    const dt = this.lanternAt === undefined ? REDRAW_MS : time - this.lanternAt;
+    this.lanternAt = time;
+    const pos = this.lanternPos = lanternFollow(this.lanternPos, { x: player.x, y: player.y + 2 }, this.reducedMotion, dt);
     const f = lanternFlicker(time, 0, this.reducedMotion || !lantern.flicker);
     stamp(pos.x, pos.y, lantern.radius, lerpColor(lantern.color, FIRE_YELLOW, f.mix * 0.5), lantern.intensity * f.k);
   }
