@@ -287,8 +287,9 @@ test('suspect parity: the cult penalty\'s shared lines are identical across the 
 
 test('the brief, the gauge and the handler say what the penalty is before the choice', () => {
     for (const t of [sc.scenario_brief, sc.social.deduction.stakes.briefText]) {
-        assert.match(t, /the tide comes in even faster\./);
-        assert.match(t, /Vouch for one of the circle, or do one of them a favour, and they will be stronger below\. Get every call wrong and you may not stop Dagon\./);
+        // PQ 7b R1 M4: the stakes describe the personal-quest case (help, fight, name an innocent), not the old vouch rule.
+        assert.match(t, /Name an innocent and the tide comes in sooner\./);
+        assert.match(t, /Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite\./);
     }
     assert.equal(sc.doom.description, 'Wrong names and vouching for the circle bring the tide in; clearing an innocent draws it back. Each mark makes Dagon stronger. Click the gauge for the marks.');
     assert.deepEqual(sc.doom.thresholds.map((t) => t.label), ['Wave: the circle stirs (Dagon wakes stronger)', 'Eye: robes on the stair', 'Skull: the rite begins']);

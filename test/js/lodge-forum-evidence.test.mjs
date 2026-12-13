@@ -41,5 +41,5 @@ test('every noteable forum block carries a fact (a cue on a block that records n
     const forum = osint.sites.find((s) => s.id === 'lodge_forum');
     const blocks = forum.pages.flatMap((p) => p.blocks).filter((b) => b.kind !== 'heading');
     const noteable = blocks.filter((b) => b.fact);
-    assert.ok(noteable.length >= 4);
+    assert.ok(noteable.length >= 2); // PQ 7b R1 M1: the forum grants only the general O cells, so two blocks carry a fact
 });
