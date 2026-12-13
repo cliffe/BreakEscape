@@ -1,0 +1,50 @@
+{
+  "mission": "ca14_social_media",
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca14",
+    "kit_key_caught": false,
+    "kit_ca14_out": true,
+    "kit_ca14_asked": true
+  },
+  "steps": [
+    {
+      "note": "Slip, leave without choosing: a second talk skips the consequence and asks the question"
+    },
+    {
+      "talk": "lorna",
+      "knot": "start",
+      "picks": [
+        "Let me have a look first"
+      ]
+    },
+    {
+      "said": [
+        "went round connecting with everyone",
+        "gave up a security answer",
+        "Reporting it the day it appeared"
+      ]
+    },
+    {
+      "talk": "lorna",
+      "knot": "start"
+    },
+    {
+      "notSaid": [
+        "Catherine Merrin account",
+        "security answer"
+      ],
+      "said": [
+        "It's all of us at our desks"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca14_photo_choice": "asked"
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

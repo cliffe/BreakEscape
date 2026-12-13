@@ -1,0 +1,103 @@
+// A3d: slip scenes for ca14_social_media and ca18_credential_attacks_at_scale. Lorna's ambient ink carries a
+// consequence knot per shell (ca14_visit, ca18_visit); each shell's post-defend beat is explicit and slip-gated.
+// Covers the beat fields, the slip strings, the gating of Lorna's clean invitation barks, the slip tail timers,
+// the mapping run for a slip and a clean player (mapping-sim), and that the knots fire only in their own shell
+// (the Lorna ink runs in ca04 too: its kit_ca14_out / kit_ca18_out never go true there).
+// Run with: node test/js/ca14-ca18-slip-scene.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { makeSim, renderScenario, npcsOf } from './helpers/mapping-sim.mjs';
+
+const SHELLS = {
+    ca14: { dir: 'ca14_social_media', choice: 'photo_choice', knot: 'ca14_photo', words: [5, 24, 4],
+        cleanBarks: ['Got a lovely one of the team for the studio page.', "It's all of us at our desks. Fine to post?"] },
+    ca18: { dir: 'ca18_credential_attacks_at_scale', choice: 'reset_choice', knot: 'ca18_reset', words: [4, 24, 4],
+        cleanBarks: ['Fenlow have made me reset my password after this morning.', "Kept my old one, changed the season. One less thing to remember. That'll do, won't it?"] },
+};
+const words = (s) => s.trim().split(/\s+/).length;
+
+for (const [k, c] of Object.entries(SHELLS)) {
+    const { scenario, error } = renderScenario(c.dir);
+    const skip = error || false;
+    const ep = scenario?.social?.awarenessEpisode;
+    const lorna = scenario && npcsOf(scenario).find((n) => n.id === 'kit_lorna_easton');
+    const done = `kit_${k}_done`;
+
+    test(`${k}: the post-defend beat is explicit, keeps today's behaviour and names the slip global`, { skip }, () => {
+        assert.equal(ep.stepAway, undefined, 'the legacy flag is gone');
+        assert.deepEqual(ep.stepAways, [{
+            id: 'found_stick', after: 'defend', event: 'episode_step_away', readyGlobal: 'kit_defend_done', doneGlobal: done,
+            slipGlobal: 'kit_key_caught', pickedKey: 'stepAwayPicked', strings: 'stepAway', resumeOnDone: true, facilitated: true,
+        }]);
+        assert.ok(scenario.globalVariables[done] === false && scenario.globalVariables.kit_key_caught === false);
+    });
+
+    test(`${k}: the slip card strings are in, with the copy words (the copy header says 25 for ca14; the line is 24), and the Go label is kept`, { skip }, () => {
+        const s = ep.strings;
+        assert.deepEqual([words(s.stepAwaySlipHeading), words(s.stepAwaySlip), words(s.stepAwaySlipGo)], c.words);
+        assert.ok(s.stepAway && s.stepAwayGo, 'the clean card strings stay');
+    });
+
+    test(`${k}: Lorna's clean invitation barks need the key message caught; her barks open the visit knot`, { skip }, () => {
+        const maps = lorna.eventMappings;
+        for (const text of c.cleanBarks) {
+            const hits = maps.filter((m) => m.bark === text);
+            assert.ok(hits.length >= 1, text);
+            for (const m of hits) assert.match(m.condition, /globalVars\.kit_key_caught === true/, text);
+        }
+        for (const m of maps.filter((x) => x.targetKnot)) assert.equal(m.targetKnot, `${k}_visit`);
+        assert.ok(!maps.some((m) => m.targetKnot === c.knot), 'no bark opens the practice knot directly');
+    });
+
+    test(`${k}: a slip leaves 60 s or more before any done timer; the tail timer has a slip twin`, { skip }, () => {
+        const t = scenario.timers;
+        const doneTimers = t.filter((x) => x.setGlobal?.[done] === true);
+        assert.ok(doneTimers.length >= 3);
+        for (const x of doneTimers) assert.ok(x.delayMs >= 60000, x.id);
+        const clean = t.find((x) => x.id === `kit_${k}_t_tail`);
+        const slip = t.find((x) => x.id === `kit_${k}_t_tail_slip`);
+        assert.match(clean.condition, /kit_key_caught === true/);
+        assert.match(slip.condition, /kit_key_caught !== true/);
+        assert.equal(slip.startOnGlobal, clean.startOnGlobal);
+        assert.ok(slip.delayMs > clean.delayMs && slip.delayMs < doneTimers.find((x) => x.id === `kit_${k}_t_done`).delayMs);
+    });
+
+    test(`${k}: Lorna's PC text changes on a slip, after the later-state variants`, { skip }, () => {
+        const pc = Object.values(scenario.rooms).flatMap((r) => r.objects || []).find((o) => o.id === `kit_${k}_pc`);
+        const v = pc.requiresItemHintVariants;
+        const i = v.findIndex((x) => /kit_key_caught !== true/.test(x.condition));
+        assert.ok(i > 0, 'slip variant present');
+        assert.ok(v.slice(0, i).every((x) => /moved|choice|reset_choice/.test(x.condition)));
+        assert.ok(v.slice(i + 1).some((x) => x.condition === `globalVars.kit_${k}_out === true`), 'the plain out variant stays last');
+    });
+
+    for (const caught of [false, true]) {
+        test(`${k}: ${caught ? 'clean' : 'slip'} run: ${caught ? 'the clean bark plays' : 'no clean bark plays'}, the ask cue still fires`, { skip }, async () => {
+            const sim = await makeSim(scenario, { delays: true });
+            await sim.set('kit_quiet', true);
+            await sim.set('kit_key_caught', caught);
+            await sim.set('kit_defend_done', true);
+            await sim.fire('episode_step_away', {});
+            assert.equal(sim.globals[`kit_${k}_out`], true);
+            for (let i = 0; i < 4; i++) await sim.tick();
+            assert.equal(sim.globals[`kit_${k}_there`], true);
+            assert.equal(sim.globals[`kit_${k}_asked`], true, 'the ask flag is set on both routes');
+            const barkIdx = lorna.eventMappings.map((m, i) => (m.bark ? i : -1)).filter((i) => i >= 0 && c.cleanBarks.includes(lorna.eventMappings[i].bark));
+            const played = barkIdx.filter((i) => sim.fired.includes(`kit_lorna_easton#${i}`));
+            if (caught) assert.equal(played.length, 2, 'both clean invitation barks');
+            else assert.deepEqual(played, [], 'no clean bark over a slip');
+        });
+    }
+}
+
+// The ink: the visit knot plays on a slip only, once, and only in its own shell.
+test('Lorna ink: the visit knots are gated on their own shell global, the slip and the first visit', () => {
+    const ink = readFileSync(new URL('../../scenarios/_office_kit/ink/lorna_easton_ambient.ink', import.meta.url), 'utf8');
+    assert.match(ink, /^\{ kit_ca14_asked \|\| \(kit_ca14_out && not kit_ca14_done\):\n    -> ca14_visit/m);
+    assert.match(ink, /^\{ kit_ca18_asked \|\| \(kit_ca18_out && not kit_ca18_done\):\n    -> ca18_visit/m);
+    assert.match(ink, /\{ kit_ca14_out && not kit_key_caught && kit_ca14_photo_choice == "":/);
+    assert.match(ink, /\{ kit_ca18_out && not kit_key_caught && kit_ca18_reset_choice == "":/);
+    assert.match(ink, /^-> ca14_photo$/m);
+    assert.match(ink, /^-> ca18_reset$/m);
+});

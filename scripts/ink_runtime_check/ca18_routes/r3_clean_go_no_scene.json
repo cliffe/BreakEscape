@@ -1,0 +1,42 @@
+{
+  "mission": "ca18_credential_attacks_at_scale",
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca18",
+    "kit_key_caught": true,
+    "kit_ca18_out": true,
+    "kit_ca18_asked": true
+  },
+  "steps": [
+    {
+      "note": "Caught the key message, pressed Go, came back: no consequence, straight to the practice question"
+    },
+    {
+      "talk": "lorna",
+      "knot": "start",
+      "picks": [
+        "three words"
+      ]
+    },
+    {
+      "said": [
+        "Kept my old one, changed the season"
+      ]
+    },
+    {
+      "notSaid": [
+        "account locked",
+        "nearly tapped Approve",
+        "One report of that first email"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca18_reset_choice": "words"
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

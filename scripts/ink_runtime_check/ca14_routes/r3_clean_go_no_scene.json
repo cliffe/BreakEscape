@@ -1,0 +1,42 @@
+{
+  "mission": "ca14_social_media",
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca14",
+    "kit_key_caught": true,
+    "kit_ca14_out": true,
+    "kit_ca14_asked": true
+  },
+  "steps": [
+    {
+      "note": "Caught the key message, pressed Go, came back: no consequence, straight to the practice question"
+    },
+    {
+      "talk": "lorna",
+      "knot": "start",
+      "picks": [
+        "Post it"
+      ]
+    },
+    {
+      "said": [
+        "It's all of us at our desks"
+      ]
+    },
+    {
+      "notSaid": [
+        "Catherine Merrin account",
+        "security answer",
+        "Reporting it the day it appeared"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca14_photo_choice": "post"
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}
