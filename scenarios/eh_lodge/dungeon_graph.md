@@ -6,7 +6,7 @@ You are a SAFETYNET field agent posing as a prospective member at Members' Night
 
 The key on your board: a member belongs to the circle with two marks of: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four marks is enough. One mark proves nothing, and three clean cells clear them.
 
-Stakes: Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in even faster. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Vouch for one of the circle, or do one of them a favour, and they will be stronger below. Get every call wrong and you may not stop Dagon. Watch the tide.
+Stakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.
 
 ## Scenario Statistics
 
@@ -517,14 +517,14 @@ flowchart TD
   rc_lodge_oduya_briefcase_61[["Oduya's briefcase"]]
   rc_lodge_item_22_62{"Invoices"}
   rc_lodge_item_23_63{"Sandwich"}
-  rc_lodge_item_13_64{"Brittle sheet"}
+  rc_lodge_item_13_64{"Folder"}
   rc_lodge_item_40_65{"Forum printout"}
   rc_lodge_oduya_phone_66[["Oduya's phone"]]
   rc_lodge_item_08_67{"Selfie"}
   rc_lodge_item_14_68{"Note"}
   rc_lodge_wrona_duffel_69[["Wrona's duffel"]]
   rc_lodge_item_21_70{"Oilskins"}
-  rc_lodge_item_11_71{"Flask"}
+  rc_lodge_item_11_71{"Thermos"}
   rc_lodge_item_41_72{"Bar receipt"}
   rc_lodge_lv_quayle_1_73{"Quayle's spare speaker notes"}
   rc_lodge_lv_menon_1_74{"Menon's slide clicker"}
@@ -540,7 +540,7 @@ flowchart TD
   rc_lodge_keepsake_oduya_84{"Dealer's catalogue"}
   rc_npc_tomasz_wrona_85("Tomasz Wrona")
   rc_lodge_harbour_lamp_86{"Harbour lamp"}
-  rc_lodge_item_12_87{"Flask"}
+  rc_lodge_item_12_87{"Tobacco tin"}
   rc_lodge_smokers_bench_88{"Smokers' bench"}
   rc_lodge_catalogue_pc_89{"Catalogue PC"}
   rc_lodge_quayle_handbag_90[["Quayle's handbag"]]
@@ -555,7 +555,7 @@ flowchart TD
   rc_lodge_hargreaves_phone_99[["Hargreaves's phone"]]
   rc_lodge_item_18_100{"Photo"}
   rc_lodge_item_46_101{"Photo, zoomed"}
-  rc_lodge_item_16_102{"Picture"}
+  rc_lodge_item_16_102{"Message thread"}
   rc_lodge_copier_103{"Copier"}
   rc_lodge_library_drawer_104[["Library cabinet"]]
   rc_lodge_item_37_105{"Loan register"}
