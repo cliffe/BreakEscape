@@ -119,7 +119,7 @@ check('portrait and desktop thread/reply base rules unchanged', () => {
 });
 
 check('tablet tier (max-height 820px): replies cap is relative, floor 168, ceiling 200, four replies fit at 720', () => {
-    const tier = all.find(r => r.media === '(max-height: 820px)' && r.selector === '.conversation-view .choices-container');
+    const tier = all.find(r => /^@media\s*\(max-height:\s*820px\)$/.test(r.media) && r.selector === '.conversation-view .choices-container');
     assert.ok(tier, 'tablet tier replies rule exists');
     const m = tier.body.match(/max-height:\s*clamp\((\d+)px,\s*(\d+)vh,\s*(\d+)px\)/);
     assert.ok(m, 'clamp(floor px, vh, ceiling px)');
