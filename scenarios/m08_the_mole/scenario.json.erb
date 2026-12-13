@@ -1917,7 +1917,19 @@ CREDITS
           ]
         },
         { "type": "pc", "id": "ops_duty_pc_east", "name": "Duty Desk Monitor", "decor": true, "takeable": false, "observations": "A monitor on the duty desk, stood down." },
-        { "type": "pc", "id": "ops_analyst_pc", "name": "Analyst's Monitor", "decor": true, "takeable": false },
+        {
+          "_comment": "Blind leg 2 (13 Dec): signpost for the Security Archives door. Same trail as HaX's door-logs answer (break room, round the coffee machine), pointing at the place and never at the passphrase. Decor so the sprite stays drawn; readable text is a plain key of inert decor.",
+          "type": "pc",
+          "id": "ops_analyst_pc",
+          "name": "Analyst's Monitor",
+          "decor": true,
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "observations": "An analyst's monitor, a chat window left open.",
+          "text": "FACILITIES CHAT, unsent draft:\n\"Archives door is locked again and I need the leak-window door audit. Facilities set that passphrase and wrote it down somewhere. Break room, by the coffee machine?\""
+        },
         {
           "_comment": "Source of the safe PIN. PASS 2: the safe is the Director's, but the PIN printed here used to be Nightshade's own service number. Now the printout carries the requesting officer's service number (the Director's) and the margin note says everyone uses their service number on their safe: a small deduction, not a read-off. ATHENA and HaX both point here.",
           "type": "notes",
