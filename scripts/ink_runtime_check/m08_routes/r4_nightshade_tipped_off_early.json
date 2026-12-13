@@ -29,7 +29,7 @@
 { "read": "nightshade_go_bag" },
 { "look": "nightshade_go_bag", "has": "unzipped and empty" },
 { "talk": "hax", "picks": ["Any advice for the room", "I'll come back"] },
-{ "said": ["Whoever's across that table will explain", "They've had years to polish it"], "notSaid": ["fifteen years", "Nightshade had a bag packed"] },
+{ "said": ["Whoever it is will want to explain themselves", "They've had years to polish it"], "notSaid": ["fifteen years", "Nightshade had a bag packed"] },
 { "talk": "vector", "picks": ["That's all"] },
 { "talk": "phantom", "picks": ["We'll talk"] },
 { "talk": "netherton", "picks": ["I'll need access", "Step up beside him", "Understood"] },
