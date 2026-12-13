@@ -548,6 +548,19 @@ export function sentTemplateIdOf(message) {
 }
 
 /**
+ * The page host id a send used: message.linkInfo.hostId (a fake-check page's chosen host option),
+ * else linkInfo.domainId (a look-alike domain option). Also reads a stored record's
+ * pendingMessage.linkInfo. Returns null when the send carried no link page.
+ */
+export function sentHostIdOf(message) {
+    const info = isObject(message && message.linkInfo) ? message.linkInfo
+        : (isObject(message && message.pendingMessage) && isObject(message.pendingMessage.linkInfo) ? message.pendingMessage.linkInfo : null);
+    if (!info) return null;
+    if (isStr(info.hostId)) return info.hostId;
+    return isStr(info.domainId) ? info.domainId : null;
+}
+
+/**
  * The outcome global a landed send sets (00 §10a). Default: `target.outcome.setGlobal` (a string,
  * or the first key of a map). `target.outcome.byChoice` (E13 F-2) makes it conditional on the sent
  * template so, e.g., only the pretext that planted a hidden line sets `phish_*_landed`: an entry
@@ -613,8 +626,14 @@ export function dataOnlyText(target, result, social = null, sentTemplateId = nul
  *                                                           string reply, with no room for it)
  * Each override is a plain string (the landing banner only; the miss banner stays the default) or
  * { landed, missed } (picked by result.landed). Absent, the default text is returned unchanged.
+ *
+ * Per host: target.sentLinesByHost[<hostId>] (same value shapes) keys on the page host the learner
+ * chose (the fourth argument, see sentHostIdOf), so a look-alike host the target never reaches can
+ * read differently from the genuine one. It wins over byChoice, then sentLines, then the default;
+ * a host with no entry, or no hostId, falls through unchanged.
+ *   "sentLinesByHost": { "lookalike": { "landed": "...", "missed": "The page never reached him." } }
  */
-export function sentResultLine(target, result, sentTemplateId = null) {
+export function sentResultLine(target, result, sentTemplateId = null, hostId = null) {
     const landed = !!(result && result.landed);
     const def = landed ? 'It landed. They acted on it.' : 'It did not land.';
     const pick = (v) => {
@@ -622,6 +641,9 @@ export function sentResultLine(target, result, sentTemplateId = null) {
         if (isObject(v)) { const s = landed ? v.landed : v.missed; return isStr(s) ? s : null; }
         return null;
     };
+    const byHost = isObject(target && target.sentLinesByHost) ? target.sentLinesByHost : {};
+    const fromHost = isStr(hostId) && Object.prototype.hasOwnProperty.call(byHost, hostId) ? pick(byHost[hostId]) : null;
+    if (isStr(fromHost)) return fromHost;
     const replies = isObject(target && target.replies) ? target.replies : {};
     const entry = isObject(replies.byChoice) && isStr(sentTemplateId) ? replies.byChoice[sentTemplateId] : null;
     const fromByChoice = isObject(entry) ? pick(entry.sentLine) : null;
@@ -742,13 +764,13 @@ function checkRow(pass, line) {
  * client) the reply-to note. A failed send offers "Edit & resend"; a landed send
  * offers "Done" instead (01 §3; `onEdit` dismisses the panel in both cases).
  */
-export function renderChecklist(result, target, { claimedFrom = null, account = null, showReplyToNote = false, showReplyPending = false, onEdit = null, sentTemplateId = null } = {}) {
+export function renderChecklist(result, target, { claimedFrom = null, account = null, showReplyToNote = false, showReplyPending = false, onEdit = null, sentTemplateId = null, hostId = null } = {}) {
     const panel = cl('div', 'mail-checklist');
     panel.setAttribute('role', 'status');
     panel.setAttribute('aria-live', 'polite');
 
     const banner = cl('p', `mail-checklist-banner ${result.landed ? 'landed' : 'not-landed'}`);
-    banner.textContent = sentResultLine(target, result, sentTemplateId);
+    banner.textContent = sentResultLine(target, result, sentTemplateId, hostId);
     panel.appendChild(banner);
 
     const list = cl('ul', 'mail-checklist-rows');

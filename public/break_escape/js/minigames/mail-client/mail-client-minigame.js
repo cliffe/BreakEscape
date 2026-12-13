@@ -31,7 +31,7 @@ import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from './mail-reader.js';
 import { MailComposer } from './mail-composer.js';
 import { registerOpenClient, notifyAccountCreated } from './mail-notification.js';
-import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf } from './mail-bridge.js';
+import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf, sentHostIdOf } from './mail-bridge.js';
 import { evaluateMessage } from '../../systems/phish-rules.js';
 import { writeGlobal } from '../../systems/global-writer.js';
 import { contactMode, isPlainThreadKey, parsePlainThreadKey, contactForNpc, plainLabels } from '../../systems/mail-ink.js';
@@ -1053,6 +1053,8 @@ export class MailClientMinigame extends SocialOverlayScene {
             // The banner may read per the pretext the learner sent (E13 F-2), matching the
             // immediate reply's byChoice branch (sentTemplateIdOf resolves the same pick).
             sentTemplateId: sentTemplateIdOf(sendInfo.record || this.lastComposed),
+            // The page host the learner chose, so sentLinesByHost can match the flip's per-host line.
+            hostId: sentHostIdOf(this.lastComposed) || sentHostIdOf(sendInfo.record),
             onEdit: () => {
                 this._dismissChecklist();
                 const landed = !!(sendInfo.result && sendInfo.result.landed);
