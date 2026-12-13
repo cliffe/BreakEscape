@@ -1880,7 +1880,8 @@ export function installDeductionRuntime({
                 if (kase.finale === true) return null;
                 // A long wait leaves the tide level fetched before it out of date: ask again
                 if (Date.now() - waitFrom > (isObj(riteTimings) && Number.isFinite(riteTimings.refetchMs) ? riteTimings.refetchMs : RITE_REFETCH_MS)) {
-                    try { ({ answer } = await queued('rite', {})); } catch (e) { /* keep the earlier answer */ }
+                    // queued answers {error} rather than throwing: only a good answer replaces the earlier one
+                    try { const again = await queued('rite', {}); if (again && again.answer && again.answer.ok === true) answer = again.answer; } catch (e) { /* keep the earlier answer */ }
                     if (kase.finale === true) return null;
                 }
             }

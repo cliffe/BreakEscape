@@ -86,7 +86,7 @@ test('the open_rite action calls openRite with the resolved trigger and skips an
 });
 
 // ---- the runtime ---------------------------------------------------------------------------------------------------
-function setup({ globals = {}, goBelow = { ok: true, trigger: 'tide', effects: [], credits: [] }, reportAnswer = { ok: true }, finale = false, quests = true, fighting = null, riteDelay = 0, refetchMs } = {}) {
+function setup({ globals = {}, goBelow = { ok: true, trigger: 'tide', effects: [], credits: [] }, reportAnswer = { ok: true }, finale = false, quests = true, fighting = null, riteDelay = 0, refetchMs, riteFailAfter = 0 } = {}) {
     globalThis.__rite = { opens: [], handles: [] };
     const order = [];
     const g = { ...globals };
@@ -109,7 +109,7 @@ function setup({ globals = {}, goBelow = { ok: true, trigger: 'tide', effects: [
         async post(endpoint) {
             const route = endpoint.split('/').pop();
             order.push(route);
-            if (route === 'rite') { if (riteDelay) await wait(riteDelay); return { ok: true, level: 100, max: 100, drift: 0, causes: [], finale: false }; }
+            if (route === 'rite') { if (riteDelay) await wait(riteDelay); if (riteFailAfter && order.filter((r) => r === 'rite').length > riteFailAfter) return { error: 'offline' }; return { ok: true, level: 100, max: 100, drift: 0, causes: [], finale: false }; }
             if (route === 'go_below') return typeof goBelow === 'function' ? goBelow() : goBelow;
             if (route === 'report_in') { if (reportAnswer instanceof Error) throw reportAnswer; return reportAnswer; }
             return {};
@@ -331,6 +331,20 @@ test('m1: a game menu opened during the rite fetch holds the open until it close
     globalThis.window.gameMenuOpen = false;
     await p;
     assert.deepEqual(triggersOf(t), ['tide']);
+});
+
+test('m-D: a failed re-fetch keeps the earlier good tide answer', async () => {
+    const t2 = setup({ riteDelay: 120, refetchMs: 100, riteFailAfter: 1 });
+    await load(t2);
+    const p = t2.rt.openRite({ trigger: 'tide' });
+    await wait(60);
+    globalThis.window.gameMenuOpen = true;
+    await wait(250);
+    globalThis.window.gameMenuOpen = false;
+    await p;
+    assert.equal(t2.order.filter((r) => r === 'rite').length, 2);
+    const view = t2.rite.opens[t2.rite.opens.length - 1].view;
+    assert.notEqual(view.unavailable, true, 'the screen still shows the first answer');
 });
 
 test('m-D: a long wait after the rite fetch asks for the tide again; a short one does not', async () => {

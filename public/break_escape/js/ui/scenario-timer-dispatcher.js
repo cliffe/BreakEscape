@@ -189,7 +189,8 @@ class ScenarioTimerDispatcher {
   shiftTimers(ms) {
     if (!Number.isFinite(ms) || ms <= 0) return;
     if (Number.isFinite(this.startTime)) this.startTime += ms;
-    // A save made during the pause read the clock ahead; take the pause off the saved high-water mark too
+    // A save made during the pause read the clock ahead; take the pause off this tab's high-water mark too. The server
+    // keeps the larger value, so a save that already went out still restores slightly ahead after a reload
     if (Number.isFinite(this._exportedMs)) this._exportedMs = Math.max(0, this._exportedMs - ms);
     for (const [id, startedAt] of this._timerStartTimes) {
       if (typeof startedAt === 'number') this._timerStartTimes.set(id, startedAt + ms);
