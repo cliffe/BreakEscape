@@ -64,6 +64,8 @@ export class FlagStationMinigame extends MinigameScene {
             || 'LAUNCH DEVICE';
         this.abortedText      = params.abortedText  || FlagStationMinigame.DEFAULT_ABORTED_TEXT;
         this.launchedText     = params.launchedText || FlagStationMinigame.DEFAULT_LAUNCHED_TEXT;
+        // Optional scenario line under the code prompt: where the code comes from.
+        this.promptText       = (typeof params.promptText === 'string' && params.promptText.trim()) || null;
         this.choiceMade       = false;
         // The device's own flagRewards (the server leaves them on the client copy). Its
         // set_global reward with value true is the "launch code accepted" marker, so the
@@ -757,7 +759,7 @@ export class FlagStationMinigame extends MinigameScene {
             case 'armed': return { heading: `${op}: CODE ACCEPTED`, status: 'Choose: abort the operation or execute the launch.' };
             case 'aborted': return { heading: `${op}: ABORTED`, status: this.abortedText };
             case 'launched': return { heading: `${op}: LAUNCHED`, status: this.launchedText };
-            default: return { heading: `${op}: ENTER LAUNCH AUTHORISATION CODE`, status: 'This device is armed. Enter the authorisation code to proceed.' };
+            default: return { heading: `${op}: ENTER LAUNCH AUTHORISATION CODE`, status: this.promptText || 'This device is armed. Enter the authorisation code to proceed.' };
         }
     }
 
