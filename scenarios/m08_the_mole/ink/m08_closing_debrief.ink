@@ -38,6 +38,7 @@ VAR audit_closed = false
 // PASS 5 (B1, M5): how the name was reached, and the teacher's line.
 VAR named_before_box = false
 VAR named_by_hax = false
+VAR asked_line = false
 // PASS 5 (alignment C2, n7): the tip-off goes on the record.
 VAR nightshade_tipped_off = false
 VAR locker_seen_picked = false // PASS 5 (puzzle chains C1, m6): seen picking a locker
@@ -213,6 +214,12 @@ Director Magnus Netherton: One more for the report. My own code server let you i
     Director Magnus Netherton: Nine days ago we handed the enemy the map to every battle still coming.
     -> hub
 // PASS 5 (alignment M5, U4): a hedge, never a name. The M9 reveal stays intact.
++ { not nightshade_ko_before_fate and not asked_line } [He said something to me down there. It sounded like HaX.]
+    ~ asked_line = true
+    Narrator: He is quiet for a moment.
+    Director Magnus Netherton: Then whoever taught her taught him. There are not many people left who could have done both, and I do not like any of the names.
+    Director Magnus Netherton: We will not say one aloud until we can prove it.
+    -> hub
 + { not asked_next } [Then what now.] -> the_next
 + [Nothing more, sir.] -> close
 
