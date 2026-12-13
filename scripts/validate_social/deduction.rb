@@ -3827,9 +3827,10 @@ module ValidateSocial
     # verdicts.closeBeat "story" (m08 case-board slice 1): the story closes the case, not a player's verdict, so
     # two shapes are exempt from the "warned close" checks of DL12 and nothing else is. (1) A verdict_close action in
     # a top-level trigger whose `on` is global_variable_changed:<key>. (2) A #verdict_close ink line wrapped, on the
-    # same line, in a block guarded on deduction_closed being false: { not deduction_closed: ... #verdict_close }.
+    # same line, in a block guarded on deduction_closed being false: { not deduction_closed: ... #verdict_close }, on a
+    # plain line (outside any choice, no '|' else branch before the tag, no #verdict: tag).
     STORY_CLOSE_EVENT = /\Aglobal_variable_changed:\w+\z/.freeze
-    STORY_CLOSE_INK = /\{\s*(?:not\s+deduction_closed|!\s*deduction_closed|deduction_closed\s*==\s*false)\s*:[^{}]*#\s*verdict_close\b[^{}]*\}/.freeze
+    STORY_CLOSE_INK = /\{\s*(?:not\s+deduction_closed|!\s*deduction_closed|deduction_closed\s*==\s*false)\s*:[^{}|]*#\s*verdict_close\b[^{}]*\}/.freeze
 
     def self.close_beat_story?(d)
       d.hash_at('verdicts')['closeBeat'] == 'story'
@@ -3849,7 +3850,10 @@ module ValidateSocial
     end
 
     def self.story_close_line?(d, line)
-      close_beat_story?(d) && line[:text].match?(STORY_CLOSE_INK)
+      return false unless close_beat_story?(d) && line[:text].match?(STORY_CLOSE_INK)
+
+      # A story close is a plain line: not inside a choice, not a choice line, and no player verdict tag on it.
+      line[:open].empty? && !line[:text].match?(/\A\s*[*+]/) && !line[:text].match?(/#\s*verdict\s*:/)
     end
 
     def self.dl12_close_beat(d)

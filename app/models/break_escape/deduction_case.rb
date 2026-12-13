@@ -114,7 +114,7 @@ module BreakEscape
       return if rec['disclosed'] == true
 
       suspect = BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(cell, 'deduction', 'suspect')
-      return if suspect.is_a?(String) && npc_defeated?(suspect)
+      return if suspect.is_a?(String) && ko_verdicts? && npc_defeated?(suspect)
 
       run_deduction_actions!(list.select { |a| a.is_a?(Hash) && a['type'] == 'set_global' }, token)
     end
@@ -874,7 +874,10 @@ module BreakEscape
 
     # The case's `verdicts.knockouts`, with the runtime's default (deduction-runtime.js `knockouts`): only 'fight'
     # opts out; anything else, a missing value included, is 'verdict' (a suspect's KO is a verdict).
+    # A quests case ignores the key (its KO is a fight's end, never a verdict), as the client does.
     def deduction_knockouts
+      return 'verdict' if deduction_config&.dig('quests').is_a?(Hash)
+
       deduction_config.dig('verdicts', 'knockouts') == 'fight' ? 'fight' : 'verdict'
     end
 

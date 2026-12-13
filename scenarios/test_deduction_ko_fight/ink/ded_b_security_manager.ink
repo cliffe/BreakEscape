@@ -45,7 +45,12 @@ Ready to report? Name anyone the evidence supports.
 + {deduction_verdict_ded_b_morgan == ""} [Name Gwen Morgan. This can't be taken back.] -> name_morgan
 + [Remind me of the profile.] -> profile
 + [That's everyone.] -> close_check
++ [What happens after the report?] -> after_report
 + [Not yet. I'm still looking.] -> still_looking
+
+=== after_report ===
+Handover is at six. I file the shift report from my end and the exercise is done. { not deduction_closed: #verdict_close }
+-> END
 
 === profile ===
 All three, on the same person: the server room outside their role, a personal device on the staff network, a grievance this month.

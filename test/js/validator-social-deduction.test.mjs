@@ -2530,6 +2530,9 @@ test('DL12: verdicts.closeBeat "story" exempts a global_variable_changed trigger
     { json: mut(story) },                                                                    // 9 story with no story close: warning
     { json: mut((j) => { story(j); trig('global_variable_changed:b_x')(j); }), inkEdit: guarded('deduction_closed == false') }, // 10
     { json: mut((j) => { story(j); j.rooms.b_office.objects = [...(j.rooms.b_office.objects || []), { id: 'b_auto', type: 'notes', name: 'Auto', triggerOnInteract: [{ type: 'verdict_close' }] }]; }) }, // 11 ordinary auto-close
+    { json: mut(story), inkEdit: (dir) => { noNotYet(dir); nair('Priya Nair: Sent. #verdict_close', '{ not deduction_closed: Priya Nair: Sent. | #verdict_close }')(dir); } }, // 12 tag in the else branch
+    { json: mut(story), inkEdit: (dir) => { noNotYet(dir); nair('Priya Nair: Sent. #verdict_close', 'Priya Nair: Sent.')(dir); nair('+ [Yes, send it] -> send', '+ [Yes, send it]\n    { not deduction_closed: Priya Nair: Sent. #verdict_close }\n    -> END')(dir); } }, // 13 inside a choice
+    { json: mut(story), inkEdit: (dir) => { noNotYet(dir); nair('Priya Nair: Sent. #verdict_close', '{ not deduction_closed: Priya Nair: Sent. #verdict:report:ded_b_morgan #verdict_close }')(dir); } }, // 14 carries a player verdict tag
   ]);
   assert.equal(closeErr(r[0]).length, 1, r[0].join('\n'));
   assert.equal(closeErr(r[1]).length, 0, r[1].join('\n'));
@@ -2544,6 +2547,9 @@ test('DL12: verdicts.closeBeat "story" exempts a global_variable_changed trigger
   assert.ok(!r[1].some((s) => s.includes('no close is a story close')));
   assert.ok(!r[5].some((s) => s.includes('no close is a story close')));
   assert.equal(notYetErr(r[10]).length, 0);
+  assert.equal(notYetErr(r[12]).length, 1, 'a tag in the else branch is no story close: ' + r[12].join('\n'));
+  assert.equal(notYetErr(r[13]).length, 1, 'a guarded line inside a choice is no story close: ' + r[13].join('\n'));
+  assert.equal(notYetErr(r[14]).length, 1, 'a line with a #verdict: tag is no story close: ' + r[14].join('\n'));
   assert.equal(closeErr(r[11]).length, 1, 'an ordinary auto-close still fails DL12 under "story"');
   // every other DL12 check is unchanged by the key: the clean fixture with "story" differs only by the warning
   assert.deepEqual(r[9].filter((s) => !s.includes('no close is a story close')), lintAll([{ json: B() }])[0]);

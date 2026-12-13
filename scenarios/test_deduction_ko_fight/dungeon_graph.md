@@ -223,12 +223,12 @@ flowchart TD
   rc_hr_cabinet_2[["HR cabinet"]]
   rc_hr_summary_3{"HR summary"}
   rc_npc_ngozi_okoro_4("Ngozi Okoro")
-  rc_npc_samira_haddad_5("Samira Haddad")
-  rc_npc_priya_nair_6("Priya Nair")
-  rc_npc_tom_s_rivera_7("Tomás Rivera")
-  rc_npc_erik_lindqvist_8("Erik Lindqvist")
-  rc_b_overtime_complaint_9{"Copy of an overtime complaint"}
-  rc_npc_gwen_morgan_10("Gwen Morgan")
+  rc_npc_priya_nair_5("Priya Nair")
+  rc_npc_tom_s_rivera_6("Tomás Rivera")
+  rc_npc_erik_lindqvist_7("Erik Lindqvist")
+  rc_b_overtime_complaint_8{"Copy of an overtime complaint"}
+  rc_npc_gwen_morgan_9("Gwen Morgan")
+  rc_npc_samira_haddad_10("Samira Haddad")
   rc_badge_log_terminal_11{"Badge log"}
   rc_b_badge_printout_12{"Badge log printout"}
   rc_b_device_list_13{"Network device list"}
@@ -239,20 +239,20 @@ flowchart TD
   b_office --> rc_hr_cabinet_2
   rc_hr_cabinet_2 --> rc_hr_summary_3
   b_office --> rc_npc_ngozi_okoro_4
-  b_office --> rc_npc_samira_haddad_5
-  b_office --> rc_npc_priya_nair_6
-  b_kitchen --> rc_npc_tom_s_rivera_7
-  b_kitchen --> rc_npc_erik_lindqvist_8
-  rc_npc_erik_lindqvist_8 --> rc_b_overtime_complaint_9
-  b_kitchen --> rc_npc_gwen_morgan_10
+  b_office --> rc_npc_priya_nair_5
+  b_kitchen --> rc_npc_tom_s_rivera_6
+  b_kitchen --> rc_npc_erik_lindqvist_7
+  rc_npc_erik_lindqvist_7 --> rc_b_overtime_complaint_8
+  b_kitchen --> rc_npc_gwen_morgan_9
+  b_kitchen --> rc_npc_samira_haddad_10
   b_server --> rc_badge_log_terminal_11
   b_server --> rc_b_badge_printout_12
   b_server --> rc_b_device_list_13
 
   class b_office,b_kitchen room
   class b_server lock
-  class rc_b_board_1,rc_hr_summary_3,rc_b_overtime_complaint_9,rc_badge_log_terminal_11,rc_b_badge_printout_12,rc_b_device_list_13 item
+  class rc_b_board_1,rc_hr_summary_3,rc_b_overtime_complaint_8,rc_badge_log_terminal_11,rc_b_badge_printout_12,rc_b_device_list_13 item
   class rc_hr_cabinet_2 container
-  class rc_npc_ngozi_okoro_4,rc_npc_samira_haddad_5,rc_npc_priya_nair_6,rc_npc_tom_s_rivera_7,rc_npc_erik_lindqvist_8,rc_npc_gwen_morgan_10 npc
+  class rc_npc_ngozi_okoro_4,rc_npc_priya_nair_5,rc_npc_tom_s_rivera_6,rc_npc_erik_lindqvist_7,rc_npc_gwen_morgan_9,rc_npc_samira_haddad_10 npc
   class node_start start
 ```

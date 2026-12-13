@@ -1,5 +1,5 @@
 <%# Fixture B, "Night shift" (deduction plan §4.9 and §9.1): a SAFETYNET agent on a company's night
-    shift finds the ENTROPY agents among four staff. The test_deduction_ko_fight copy: attacks are on and verdicts.knockouts is "fight". Okoro is calm, a suspect to punch (no verdict, no warning); Haddad starts hostile and stays so when the case closes. The social block is §4.9 word for
+    shift finds the ENTROPY agents among four staff. The test_deduction_ko_fight copy: attacks are on and verdicts.knockouts is "fight". Okoro is calm, in the office: a suspect to punch (no verdict, no warning). Haddad starts hostile in the kitchen and stays so when the case closes. verdicts.closeBeat is "story": Priya Nair's "after the report" line closes the case from a guarded #verdict_close. The social block is §4.9 word for
     word, with each object and trigger route's "place"; the clean validator fixture
     test/js/fixtures/social_deduction/good/ mirrors this data. Not a mission. %>
 {
@@ -202,32 +202,6 @@
           "currentKnot": "start"
         },
         {
-          "id": "ded_b_haddad",
-          "displayName": "Samira Haddad",
-          "npcType": "person",
-          "position": {
-            "x": 7,
-            "y": 5
-          },
-          "spriteSheet": "noor_haddad",
-          "spriteTalk": "assets/characters/noor_haddad_talk.png",
-          "spriteVisemes": "assets/characters/noor_haddad_visemes.png",
-          "storyPath": "scenarios/test_deduction_ko_fight/ink/ded_b_haddad.json",
-          "currentKnot": "start",
-          "behavior": {
-            "hostile": {
-              "startHostile": true,
-              "chaseRange": 700,
-              "attackDamage": 3,
-              "maxHP": 40,
-              "startHP": 40,
-              "chaseSpeed": 100,
-              "leash": true,
-              "aggroDistance": 192
-            }
-          }
-        },
-        {
           "id": "ded_b_security_manager",
           "displayName": "Priya Nair",
           "npcType": "phone",
@@ -346,6 +320,32 @@
           "spriteVisemes": "assets/characters/gwen_pritchard_visemes.png",
           "storyPath": "scenarios/test_deduction_ko_fight/ink/ded_b_morgan.json",
           "currentKnot": "start"
+        },
+        {
+          "id": "ded_b_haddad",
+          "displayName": "Samira Haddad",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 5
+          },
+          "spriteSheet": "noor_haddad",
+          "spriteTalk": "assets/characters/noor_haddad_talk.png",
+          "spriteVisemes": "assets/characters/noor_haddad_visemes.png",
+          "storyPath": "scenarios/test_deduction_ko_fight/ink/ded_b_haddad.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": {
+              "startHostile": true,
+              "chaseRange": 700,
+              "attackDamage": 3,
+              "maxHP": 40,
+              "startHP": 40,
+              "chaseSpeed": 100,
+              "leash": true,
+              "aggroDistance": 192
+            }
+          }
         }
       ]
     },
@@ -847,7 +847,8 @@
         ],
         "when": "final",
         "reveal": "end",
-        "knockouts": "fight"
+        "knockouts": "fight",
+        "closeBeat": "story"
       },
       "stakes": {
         "rigidity": "light",

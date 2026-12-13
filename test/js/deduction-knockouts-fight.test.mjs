@@ -194,3 +194,33 @@ test('knockouts "fight": a closed case reloaded with a hostile suspect leaves th
     assert.deepEqual(calls, []);
     t.rt.uninstall();
 });
+
+// ---- R1 minor 1: under "fight" a knocked-out suspect is not "decided" (judged, submitFinal's requiresAll) ------
+test('knockouts "fight": a KO\'d undecided suspect still blocks a requiresAll final call; without the key a KO decides them', async () => {
+    const run = async (k) => {
+        const deduction = { verdicts: { allowed: ['final'], when: 'final', reveal: 'end', finalCall: { requiresAll: true }, ...(k === undefined ? {} : { knockouts: k }) } };
+        const t = setup({ deduction, hostile: { isNPCKO: (id) => id === 'ded_x', isNPCHostile: () => false } });
+        t.g['ded_mark:ded_y'] = { mark: 'guilty' };
+        const out = await t.rt.submitFinal();
+        t.rt.uninstall();
+        return out;
+    };
+    assert.equal((await run('fight')).reason, 'requiresAll', 'a knocked-down suspect left undecided blocks the call');
+    assert.notEqual((await run(undefined)).reason, 'requiresAll', 'as before: the KO stands in for a decision');
+    assert.notEqual((await run('verdict')).reason, 'requiresAll');
+});
+
+// ---- R1 minor 2: the client refuses a ko verdict under "fight", as the server does ----------------------------
+test('knockouts "fight": a ko verdict is refused locally (kind), nothing written or posted; without the key it goes', async () => {
+    const t = setup({ deduction: withKnockouts('fight') });
+    const out = await t.rt.recordVerdict('ded_x', 'guilty', 'ko', { source: 'scenario' });
+    assert.deepEqual(out, { recorded: false, reason: 'kind' });
+    assert.equal(t.log.length, 0);
+    assert.equal(named(t, 'ded_pv:ded_x').length, 0, 'no pending write, so no locked flicker');
+    t.rt.uninstall();
+    const u = setup({ deduction: withKnockouts(undefined) });
+    const ok = await u.rt.recordVerdict('ded_x', 'guilty', 'ko', { source: 'ko' });
+    assert.equal(ok.reason, undefined);
+    assert.equal(u.log.filter((l) => l.route === 'verdict' && l.body.kind === 'ko').length, 1);
+    u.rt.uninstall();
+});
