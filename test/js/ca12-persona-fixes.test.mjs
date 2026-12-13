@@ -28,31 +28,52 @@ function say(file, caught, key, saved = true) {
   return out.join(' ');
 }
 
+// say(file, caught, key): caught = kit_ca12_hivis_caught (true = the hi-vis "inspector" was stopped),
+// key = kit_key_caught (true = the tailgater was stopped). A2 covers the four caught/slipped combinations.
+const rx = (s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 const LINES = [
-  ['thandiwe_moyo_ambient.json', { let_in: 'Someone in hi-vis got onto the floor earlier. Nobody here booked an inspector.',
-    caught_gate: 'Sounds like the front desk had a good morning.', missed_gate: 'Long morning on the plan sets. Bet the desk\'s been busy.' }],
-  ['julian_sallow_ambient.json', { let_in: 'Someone was wandering the studio earlier, with our screens and our network in reach.',
-    caught_gate: 'Glad the gate held.', missed_gate: 'Kettle\'s calling.' }],
+  ['thandiwe_moyo_ambient.json', {
+    clean: 'Sounds like the front desk had a good morning.',
+    hivis_only: 'Someone in hi-vis got onto the floor earlier. Nobody here booked an inspector.',
+    tailgater_only: 'Someone slipped in behind a colleague and got as far as a desk near mine.',
+    both: "Two people reached the floor who shouldn't have, the one in the hi-vis and someone who followed a colleague in.",
+  }],
+  ['julian_sallow_ambient.json', {
+    clean: 'Glad the gate held.',
+    hivis_only: 'Someone was wandering the studio earlier, with our screens and our network in reach.',
+    tailgater_only: 'The visitor who followed a colleague through the badge door turned up at a spare desk.',
+    both: 'Two strangers reached the floor today. One followed a colleague through the badge door, one wore a hi-vis jacket.',
+  }],
 ];
 
 for (const [file, l] of LINES) {
-  test(`${file}: hi-vis let in (not caught) speaks of the visitor, whichever way the gate went`, () => {
-    for (const key of [true, false]) assert.match(say(file, false, key), new RegExp(l.let_in.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  test(`${file}: both stopped (clean) plays the gate-held line and no let-in or slip text`, () => {
+    const t = say(file, true, true);
+    assert.match(t, rx(l.clean));
+    assert.doesNotMatch(t, /wandering the studio|got onto the floor|walking them|being walked|spare desk|reached the floor/i);
   });
-  test(`${file}: hi-vis refused (caught) keeps the gate-keyed lines and never mentions the visitor`, () => {
-    assert.match(say(file, true, true), new RegExp(l.caught_gate));
-    assert.match(say(file, true, false), new RegExp(l.missed_gate));
-    for (const key of [true, false]) assert.doesNotMatch(say(file, true, key), /wandering the studio|got onto the floor/);
+  test(`${file}: only the hi-vis got in plays the hi-vis line`, () => {
+    assert.match(say(file, false, true), rx(l.hivis_only));
   });
-  test(`${file}: before the round is saved (kit_defend_done false) the hi-vis line never plays`, () => {
-    for (const key of [true, false]) {
-      const t = say(file, false, key, false);
-      assert.doesNotMatch(t, /wandering the studio|got onto the floor|hi-vis/);
-      assert.equal(t, say(file, true, key, false));
+  test(`${file}: only the tailgater got in plays the A2 tailgater line, never the hi-vis text`, () => {
+    const t = say(file, true, false);
+    assert.match(t, rx(l.tailgater_only));
+    assert.doesNotMatch(t, /hi-vis|wandering the studio|got onto the floor/i);
+  });
+  test(`${file}: both got in plays one A2 line that names both`, () => {
+    const t = say(file, false, false);
+    assert.match(t, rx(l.both));
+    assert.match(t, /hi-vis/i);
+  });
+  test(`${file}: the four caught/slipped combinations are all distinct`, () => {
+    const texts = [say(file, true, true), say(file, false, true), say(file, true, false), say(file, false, false)];
+    assert.equal(new Set(texts).size, 4);
+  });
+  test(`${file}: before the round is saved (kit_defend_done false) no let-in or slip line plays`, () => {
+    for (const caught of [true, false]) for (const key of [true, false]) {
+      const t = say(file, caught, key, false);
+      assert.doesNotMatch(t, /wandering the studio|got onto the floor|hi-vis|walking them|being walked|spare desk|reached the floor/i);
     }
-  });
-  test(`${file}: the two branches differ`, () => {
-    assert.notEqual(say(file, false, true), say(file, true, true));
   });
 }
 

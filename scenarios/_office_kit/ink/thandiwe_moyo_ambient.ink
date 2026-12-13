@@ -36,12 +36,22 @@ Thandiwe Moyo: That bloke in the hi-vis is wandering about the studio. Did anyon
 -> bye
 
 === ca12 ===
-// The hi-vis "inspector" (kit_ca12_hivis_caught, written when the round is saved): let in, the cost shows here.
-// The let-in lines play only once the round is saved (kit_defend_done); before that the answer is unset, not "let in".
-{ kit_defend_done && not kit_ca12_hivis_caught:
-    Thandiwe Moyo: Someone in hi-vis got onto the floor earlier. Nobody here booked an inspector.
+// The let-in cost shows here, once the round is saved (kit_defend_done); before that the answers are unset, not "let in".
+// kit_key_caught is the tailgater (followed a colleague through the badge door); kit_ca12_hivis_caught is the hi-vis
+// "inspector". A2: the tailgater branch replaces the old "Long morning" line, and when both got in one line covers both.
+// Priority: tailgater in (with a line for both-in and tailgater-only), then hi-vis only, then the clean/pre-save fallback.
+{ kit_defend_done && not kit_key_caught:
+    { not kit_ca12_hivis_caught:
+        Thandiwe Moyo: Two people reached the floor who shouldn't have, the one in the hi-vis and someone who followed a colleague in. Both are being walked out. A pass check would have caught it.
+    - else:
+        Thandiwe Moyo: Someone slipped in behind a colleague and got as far as a desk near mine. Security are walking them out now. A pass check at the door would have stopped it.
+    }
 - else:
-    Thandiwe Moyo: {kit_key_caught: Sounds like the front desk had a good morning.|Long morning on the plan sets. Bet the desk's been busy.}
+    { kit_defend_done && not kit_ca12_hivis_caught:
+        Thandiwe Moyo: Someone in hi-vis got onto the floor earlier. Nobody here booked an inspector.
+    - else:
+        Thandiwe Moyo: {kit_key_caught: Sounds like the front desk had a good morning.|Long morning on the plan sets. Bet the desk's been busy.}
+    }
 }
 -> bye
 
