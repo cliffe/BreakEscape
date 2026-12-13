@@ -1337,6 +1337,12 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         }
         const keep = debriefAfter(this.episode, 'defend') ? { defendProgress: answers } : {};
         this._saveState(completeStage(this.episode, this._readState(), 'defend', { defend: defendSummary(result), ...keep }));
+        // D1: a full episode's post-defend beat opens in place after the desk, as it does after the triage round
+        // (the same memory flag init sets; a reload derives it from the stored state). A twin keeps today's behaviour.
+        if (variantOf(this.episode) === 'full' && !this.facilitated && stepAwayOn(this.episode) && this.state.stage === 'debrief'
+            && this.state[this._defendBeat().pickedKey] !== true && this.state.debriefSeen !== true) {
+            this.stepAwayPanel = true;
+        }
         this._render();
         this._focus();
         return true;
