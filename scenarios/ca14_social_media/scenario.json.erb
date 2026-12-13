@@ -1400,7 +1400,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_there",
-              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught !== true",
+              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca14_done",
               "onceOnly": true,
               "delayMs": 5600,
               "bark": "Got a minute? IT have just been round about that new Catherine Merrin account.",

@@ -1202,7 +1202,7 @@
             {
               "_kitKey": "chg_ca14_there_knot_ca14_visit_slip",
               "eventPattern": "global_variable_changed:kit_ca14_there",
-              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught !== true",
+              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca14_done",
               "onceOnly": true,
               "delayMs": 5600,
               "bark": "Got a minute? IT have just been round about that new Catherine Merrin account.",
@@ -1503,7 +1503,7 @@
             {
               "_kitKey": "chg_ca18_there_knot_ca18_visit_slip",
               "eventPattern": "global_variable_changed:kit_ca18_there",
-              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_key_caught !== true",
+              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca18_done",
               "onceOnly": true,
               "delayMs": 5600,
               "bark": "Got a minute? IT have just been on about that \"account locked\" email.",
@@ -1523,7 +1523,7 @@
             {
               "_kitKey": "chg_out_phone_ca18",
               "eventPattern": "global_variable_changed:{out}",
-              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_key_caught !== true",
+              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 3000,
               "bark": "Not another sign-in prompt. Deny."
