@@ -1,0 +1,13 @@
+{
+  "key": "b596754fecdc06d2465c1eca1661d400",
+  "npc": "kit_yusuf_demir",
+  "text": "If someone had flagged it straight away, he'd have had days to do it properly.",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data_defend",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:49:32Z"
+}

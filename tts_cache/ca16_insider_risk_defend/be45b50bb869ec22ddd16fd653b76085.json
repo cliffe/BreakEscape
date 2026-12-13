@@ -1,0 +1,13 @@
+{
+  "key": "be45b50bb869ec22ddd16fd653b76085",
+  "npc": "kit_niamh_doherty",
+  "text": "He opened a client file his team can't normally see, and it's logged under her name. She's spent the afternoon explaining that to IT.",
+  "voice": "Leda",
+  "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk_defend",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:55:56Z"
+}
