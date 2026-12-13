@@ -159,6 +159,7 @@
       }
     },
     "ca03_people_locked_out": {
+      "lateKeys": ["chg_ca03_there_knot_ca03_visit_slip"],
       "heldAskAware": true,
       "globals": {
         "kit_ca03_there": false,
@@ -193,7 +194,7 @@
           "id": "kit_ca03_t_tail",
           "startOnGlobal": "kit_ca03_asked",
           "delayMs": 20000,
-          "condition": "globalVars.kit_ca03_choice === ''",
+          "condition": "globalVars.kit_ca03_choice === '' && globalVars.kit_key_caught === true",
           "setGlobal": {
             "kit_ca03_choice": "silent"
           }
@@ -252,7 +253,7 @@
             {
               "_kitKey": "chg_ca03_there",
               "eventPattern": "global_variable_changed:kit_ca03_there",
-              "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "There's a caller saying he's from IT. He wants me to read him the number on this sign-in prompt, to clear the error. Should I?",
@@ -282,6 +283,15 @@
               "setGlobal": {
                 "kit_ca03_choice": ""
               }
+            },
+            {
+              "_kitKey": "chg_ca03_there_knot_ca03_visit_slip",
+              "eventPattern": "global_variable_changed:kit_ca03_there",
+              "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true && globalVars.kit_ca03_choice === '' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "bark": "Over here. A colleague's account was broken into overnight.",
+              "targetKnot": "ca03_visit"
             }
           ]
         },

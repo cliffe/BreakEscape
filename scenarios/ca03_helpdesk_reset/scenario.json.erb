@@ -132,7 +132,7 @@
       "id": "kit_ca03_t_tail",
       "startOnGlobal": "kit_ca03_asked",
       "delayMs": 45000,
-      "condition": "globalVars.kit_ca03_choice === ''",
+      "condition": "globalVars.kit_ca03_choice === '' && globalVars.kit_key_caught === true",
       "setGlobal": {
         "kit_ca03_choice": "silent"
       },
@@ -598,6 +598,10 @@
       "strings": {
         "stepAway": "Go and see the spare desk and the service desk beside it. Someone may ask you something. It takes a few seconds. Your place on the kiosk is saved.",
         "stepAwayGo": "Visit the spare desk",
+        "stepAwaySlipHeading": "Trouble at the spare desk",
+        "stepAwaySlip": "Someone at the spare desk is dealing with the fallout from overnight. Go across and see before you finish at the kiosk.",
+        "stepAwaySlipGo": "Visit the spare desk",
+        "stepAwaySaving": "Saving your result. The next step opens in a moment.",
         "stepLabels": {
           "write": "Call"
         },
@@ -640,7 +644,20 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca03_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
@@ -1438,7 +1455,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca03_there",
-              "condition": "value === true && globalVars.kit_ca03_out === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_talked !== true",
+              "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_key_caught === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_talked !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "There's a caller saying he's from IT. He wants me to read him the number on this sign-in prompt, to clear the error. Should I?",
@@ -1477,7 +1494,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca03_there === true && globalVars.kit_ca03_out === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_called !== true && globalVars.kit_ca03_talked !== true",
+              "condition": "globalVars.kit_ca03_there === true && globalVars.kit_ca03_out === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca03_talked !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "There's a caller saying he's from IT. He wants me to read him the number on this sign-in prompt, to clear the error. Should I?",
@@ -1518,6 +1535,27 @@
               "whenInView": true,
               "askCueUntil": "kit_ca03_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca03_there",
+              "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_ca03_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca03_done && globalVars.kit_ca03_talked !== true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "bark": "Over here. A colleague's account was broken into overnight.",
+              "targetKnot": "ca03_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca03_called": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca03_there === true && globalVars.kit_ca03_out === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca03_talked !== true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "bark": "Over here. A colleague's account was broken into overnight.",
+              "targetKnot": "ca03_visit",
+              "whenPerceivable": true
             }
           ]
         },
