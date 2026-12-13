@@ -1,0 +1,13 @@
+{
+  "key": "5c7fcb6195208a84e7bb47e9103a690a",
+  "npc": "kit_chidi_okeke",
+  "text": "Got a minute? IT have just been on the phone about Fatima's machine.",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca02_cv_lures",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:37:49Z"
+}

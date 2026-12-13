@@ -1,0 +1,13 @@
+{
+  "key": "619f1e29122611e3fe5d977ac97123e1",
+  "npc": "kit_lorna_easton",
+  "text": "One report, and IT could have pulled it from every inbox before anyone signed in.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca04_exec_whaling",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:39:46Z"
+}
