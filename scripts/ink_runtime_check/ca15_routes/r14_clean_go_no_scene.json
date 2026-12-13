@@ -4,7 +4,7 @@
   "steps": [
     { "note": "A3b clean Go run (key message caught, Go pressed, back at lost property): no consequence lines, straight to the stick question." },
     { "talk": "fatima", "knot": "start" },
-    { "said": ["What do you reckon I do with it"], "notSaid": ["never got flagged", "rebuilding her machine", "One report would have"] },
+    { "said": ["What do you reckon I do with it"], "notSaid": ["Nobody flagged that stick posted in for you", "rebuilding his machine", "lying on the floor here"] },
     { "choices": { "has": ["Give it to Nilesh", "Put it in lost property", "Leave it where it is"], "count": 4 } }
   ]
 }

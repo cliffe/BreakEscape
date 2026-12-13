@@ -9,8 +9,8 @@ import { isCaughtVerdict } from '../../public/break_escape/js/minigames/inbox-tr
 import { renderScenario, npcsOf } from './helpers/mapping-sim.mjs';
 
 const SHELLS = {
-    ca06_texts_and_qr: { ep: 'ca06', done: 'kit_ca06_done', out: 'kit_ca06_out', npc: 'kit_zainab_hussain', visit: 'ca06_visit', old: 'ca06_notice', obj: 'kit_ca06_notice', msg: 'e6_parking_permit', slipText: /taken down/, goLabel: 'Read the parking notice', slipGo: 'Go and see Zainab' },
-    ca15_shadow_it: { ep: 'ca15', done: 'kit_ca15_done', out: 'kit_ca15_out', npc: 'kit_fatima_begum', visit: 'ca15_visit', old: 'ca15_stick', obj: 'kit_ca15_stick', msg: 'e15_posted_stick', slipText: /come off the phone to IT/, goLabel: 'Check lost property', slipGo: 'Go and see Fatima' },
+    ca06_texts_and_qr: { ep: 'ca06', done: 'kit_ca06_done', out: 'kit_ca06_out', npc: 'kit_zainab_hussain', visit: 'ca06_visit', old: 'ca06_notice', obj: 'kit_ca06_notice', msg: 'e6_parking_permit', phone: "Cancelled it? Right. Poor lad, I'll tell him.", slipBark: "Got a minute? There's been bother with that car-park barrier code.", goLabel: 'Read the parking notice', slipGo: 'Go and see Zainab' },
+    ca15_shadow_it: { ep: 'ca15', done: 'kit_ca15_done', out: 'kit_ca15_out', npc: 'kit_fatima_begum', visit: 'ca15_visit', old: 'ca15_stick', obj: 'kit_ca15_stick', msg: 'e15_posted_stick', phone: "Rebuilding it? Right. I'll let him know.", slipBark: "Got a minute? IT have just rung about that posted stick.", goLabel: 'Check lost property', slipGo: 'Go and see Fatima' },
 };
 
 for (const [name, w] of Object.entries(SHELLS)) {
@@ -51,20 +51,28 @@ for (const [name, w] of Object.entries(SHELLS)) {
         assert.equal(set.outcome.messageGlobals[w.msg], 'kit_key_caught');
     });
 
-    test(`${name}: the request bark and its reload twin open the visit knot, not the practice knot`, { skip }, () => {
+    test(`${name}: the request bark and its reload twin open the visit knot, in a slip and a clean variant`, { skip }, () => {
         const npc = npcsOf(scenario).find((n) => n.id === w.npc);
         const barks = npc.eventMappings.filter((m) => m.bark && m.targetKnot);
-        assert.ok(barks.length >= 2);
+        assert.equal(barks.length, 4, 'practice and slip bark, each with its reload twin');
         for (const m of barks) assert.equal(m.targetKnot, w.visit, m.eventPattern);
         assert.ok(!JSON.stringify(npc.eventMappings).includes(`"targetKnot":"${w.old}"`));
+        const slip = barks.filter((m) => m.bark === w.slipBark);
+        const practice = barks.filter((m) => m.bark !== w.slipBark);
+        assert.equal(slip.length, 2);
+        for (const m of slip) assert.ok(m.condition.includes('kit_key_caught !== true'), m.eventPattern);
+        for (const m of practice) assert.ok(m.condition.includes('kit_key_caught === true'), m.eventPattern);
     });
 
-    test(`${name}: the slip text shows on a slip and not on a clean run`, { skip }, () => {
+    test(`${name}: the slip does not change the practice object, and a phone bark is appended last`, { skip }, () => {
         const obj = Object.values(scenario.rooms).flatMap((r) => r.objects || []).find((o) => o.id === w.obj);
-        const pick = (g) => (obj.observationVariants.find((v) => evalCond(v.condition, g)) || { value: obj.observations }).value;
-        assert.match(pick({ [w.out]: true, kit_key_caught: false }), w.slipText);
-        assert.doesNotMatch(pick({ [w.out]: true, kit_key_caught: true }), w.slipText);
-        assert.doesNotMatch(pick({ [w.out]: false, kit_key_caught: false }), w.slipText, 'not before the step-away');
+        assert.ok(!JSON.stringify(obj.observationVariants || []).includes('kit_key_caught'), 'the practice answer is not given away');
+        const npc = npcsOf(scenario).find((n) => n.id === w.npc);
+        const last = npc.eventMappings[npc.eventMappings.length - 1];
+        assert.equal(last.bark, w.phone);
+        assert.equal(last.eventPattern, `global_variable_changed:${w.out}`);
+        assert.ok(last.condition.includes('kit_key_caught !== true'));
+        assert.ok(!last.targetKnot);
     });
 
     test(`${name}: every done backstop leaves at least 60 s after out for the scene and the choice`, { skip }, () => {

@@ -4,6 +4,6 @@
   "steps": [
     { "note": "A3b: once the practice choice is made the scene does not play again." },
     { "talk": "fatima", "knot": "start" },
-    { "notSaid": ["never got flagged", "rebuilding her machine", "One report would have"] }
+    { "notSaid": ["Nobody flagged that stick posted in for you", "rebuilding his machine", "lying on the floor here"] }
   ]
 }

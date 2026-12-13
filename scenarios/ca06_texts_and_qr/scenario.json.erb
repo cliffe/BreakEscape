@@ -462,7 +462,7 @@
         "stepAway": "Go and read the parking notice on the west wall of this training room, by the notice board. Zainab is over by it and may ask you about it, and this is on your objectives. Your place on the kiosk is saved.",
         "stepAwayGo": "Read the parking notice",
         "stepAwaySlipHeading": "Something's happened out there",
-        "stepAwaySlip": "That car-park notice caused trouble this week. Zainab's over by the notice board and wants a word.",
+        "stepAwaySlip": "That car-park barrier code has caused trouble. Zainab's over by the notice board and wants a word.",
         "stepAwaySlipGo": "Go and see Zainab",
         "brief": "You're on a training day at Tarrowby Logistics in West Yorkshire. First you play the attacker: look at what's public about Tarrowby, then write one message to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through what's waiting on a Tarrowby work phone. Only the phone is scored.",
         "flipHeading": "Now it lands on you",
@@ -1285,7 +1285,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
@@ -1347,7 +1347,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked !== true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked !== true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
@@ -1388,6 +1388,31 @@
               "whenInView": true,
               "askCueUntil": "kit_ca06_notice_choice",
               "askCueMs": 28334
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca06_there",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "bark": "Got a minute? There's been bother with that car-park barrier code.",
+              "targetKnot": "ca06_visit",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "bark": "Got a minute? There's been bother with that car-park barrier code.",
+              "targetKnot": "ca06_visit",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca06_out",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "Cancelled it? Right. Poor lad, I'll tell him."
             }
           ]
         }
@@ -1449,10 +1474,6 @@
             {
               "condition": "globalVars.kit_ca06_notice_choice === 'check'",
               "value": "A printed notice about staff parking permits, with a sticker over the code. Zainab's ringing Facilities about it."
-            },
-            {
-              "condition": "globalVars.kit_ca06_out === true && globalVars.kit_key_caught !== true",
-              "value": "The notice has been taken down. A Facilities slip is stuck in its place: removed, do not scan any code from it."
             }
           ]
         }

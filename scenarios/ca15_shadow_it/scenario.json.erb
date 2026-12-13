@@ -775,7 +775,7 @@
         "stepAway": "Go and see the lost property shelf for a minute. Someone may ask you something. Your place on the kiosk is saved.",
         "stepAwayGo": "Check lost property",
         "stepAwaySlipHeading": "Something's happened on the floor",
-        "stepAwaySlip": "That posted USB stick didn't get flagged, and it's caused a mess. Fatima's over by lost property.",
+        "stepAwaySlip": "That posted USB stick didn't get flagged, and it's caused a mess. Fatima's found something on the floor and wants a word.",
         "stepAwaySlipGo": "Go and see Fatima",
         "worldBeatHeading": "Nilesh's USB drop",
         "worldBeat": "You're the attacker. Nilesh has a USB stick for you to drop where people stop, and you watch who picks it up. Who plugs in a stick they found?",
@@ -1368,7 +1368,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca15_there",
-              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === ''",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "No name on it, nothing. What do you reckon I do with it?",
@@ -1476,7 +1476,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca15_there === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_ca15_asked !== true",
+              "condition": "globalVars.kit_ca15_there === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_ca15_asked !== true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "No name on it, nothing. What do you reckon I do with it?",
@@ -1517,6 +1517,31 @@
               "whenInView": true,
               "askCueUntil": "kit_ca15_stick_choice",
               "askCueMs": 30000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca15_there",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 4500,
+              "bark": "Got a minute? IT have just rung about that posted stick.",
+              "targetKnot": "ca15_visit",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca15_there === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_ca15_asked !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 4500,
+              "bark": "Got a minute? IT have just rung about that posted stick.",
+              "targetKnot": "ca15_visit",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca15_out",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "Rebuilding it? Right. I'll let him know."
             }
           ]
         },
@@ -1703,10 +1728,6 @@
             {
               "condition": "globalVars.kit_ca15_stick_taken === true",
               "value": "Nothing there now."
-            },
-            {
-              "condition": "globalVars.kit_ca15_out === true && globalVars.kit_key_caught !== true",
-              "value": "A small USB memory stick on the floor. No name, no label. Fatima has just come off the phone to IT."
             }
           ],
           "spriteVariants": [
