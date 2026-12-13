@@ -730,14 +730,14 @@
         {
           "_kitKey": "chg_ca07_silent_after_done_complete_hear_ca07_call",
           "eventPattern": "global_variable_changed:kit_ca07_call_choice",
-          "condition": "value === 'silent' && globalVars.kit_ca07_done === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_talked === true",
+          "condition": "data.oldValue === '' && value === 'silent' && globalVars.kit_ca07_done === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_talked === true",
           "onceOnly": true,
           "completeTask": "hear_ca07_call"
         },
         {
           "_kitKey": "chg_ca07_silent_after_done_trusted_bark",
           "eventPattern": "global_variable_changed:kit_ca07_call_choice",
-          "condition": "value === 'silent' && globalVars.kit_ca07_done === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_talked === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
+          "condition": "data.oldValue === '' && value === 'silent' && globalVars.kit_ca07_done === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_talked === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
           "onceOnly": true,
           "delayMs": 2500,
           "whenPerceivable": true,

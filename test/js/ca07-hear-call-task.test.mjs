@@ -109,6 +109,22 @@ test('the existing silent path is unchanged: silent written before done complete
     assert.equal(barkIds(sim).length, 1, 'one closing bark, not two');
 });
 
+// R3 m1: choice 'asked' when done turns true, talked already true (X-closed once, reopened, left it open). The host's
+// done mappings complete and bark on 'asked'; Graham's asked->silent rule then writes silent. That change has
+// oldValue 'asked', so the two follow-up mappings must not complete the task or bark a second time.
+test("choice 'asked' at done with talked true: exactly one completeTask and one closing bark", { skip: renderError || false }, async () => {
+    const sim = await walkedOff({ kit_ca07_call_choice: 'asked' });
+    const completes = [];
+    const orig = sim.mgr.completeTask.bind(sim.mgr);
+    sim.mgr.completeTask = async (id) => { if (id === 'hear_ca07_call') completes.push(id); return orig(id); };
+    await sim.set('kit_ca07_done', true);
+    assert.equal(sim.globals.kit_ca07_call_choice, 'silent', 'Graham wrote silent after done');
+    await sim.tick();
+    assert.equal(sim.status('hear_ca07_call'), 'completed');
+    assert.equal(completes.length, 1, 'completeTask fires once');
+    assert.equal(barkIds(sim).length, 1, 'the closing bark is spoken once');
+});
+
 test('no new completion or bark for a clean run, a made choice, or a player who never talked', { skip: renderError || false }, async () => {
     const clean = await walkedOff({ kit_ca07_vm_trusted: false });
     await clean.set('kit_ca07_done', true);

@@ -23,8 +23,8 @@
    {"k": "done_missed_email_bark", "h": "3531ff5f"},
    {"k": "chg_ca07_out_wire_sent", "h": "5b968fe5"},
    {"k": "chg_ca07_out_wire_sent_email", "h": "ba98f13f"},
-   {"k": "chg_ca07_silent_after_done_complete_hear_ca07_call", "h": "238c99c7"},
-   {"k": "chg_ca07_silent_after_done_trusted_bark", "h": "434fa16a"}
+   {"k": "chg_ca07_silent_after_done_complete_hear_ca07_call", "h": "50a79f76"},
+   {"k": "chg_ca07_silent_after_done_trusted_bark", "h": "83213b03"}
   ],
   "npc:kit_graham_whitfield": [
    {"k": "chg_out_sets_ca07_there", "h": "cd610333"},
