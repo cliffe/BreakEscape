@@ -8089,11 +8089,67 @@ end
 # fog or shimmer rect needs a positive width and height, a glow needs a point (both x and y) or a
 # prefix or an id, and a glow that names an object the room does not hold shows nothing.
 # Rects and points sit in tiles from the room's top-left (the top two rows are the back wall).
-def check_lighting_atmosphere(json_data)
+# Engine budgets from lighting.js (FOG_ROOM_MAX_SPRITES, SHIMMER_ROOM_MAX_SPRITES, GLOW_MAX_ITEMS)
+# and the per-rect counts of fogPuffs and shimmerGlints. Keep these in step with that file.
+LIGHTING_FOG_ROOM_MAX = 48
+LIGHTING_SHIMMER_ROOM_MAX = 80
+LIGHTING_GLOW_MAX = 32
+
+# Wisps the engine makes for one fog rect of pixel size w x h: clamp(round(area / 96^2) + 2, 3, 14).
+def lighting_wisps_for(w_px, h_px)
+  (((w_px * h_px) / (96.0 * 96.0)).round + 2).clamp(3, 14)
+end
+
+# Glints for one shimmer rect: clamp(round(area / 48^2), 3, 40).
+def lighting_glints_for(w_px, h_px)
+  ((w_px * h_px) / (48.0 * 48.0)).round.clamp(3, 40)
+end
+
+# The pixel rects the engine would keep from a tile rect list (atmosphereRects): the first 8
+# valid ones, clamped to the room when its size is known. nil list = the whole room (when known).
+def lighting_pixel_rects(list, room_px)
+  unless list.is_a?(Array)
+    return room_px ? [[room_px[0], room_px[1]]] : []
+  end
+
+  out = []
+  list.each do |r|
+    break if out.size >= 8
+    next unless r.is_a?(Array) && r.size >= 4 && r.first(4).all?(Numeric)
+
+    x, y, w, h = r.first(4).map(&:to_f)
+    next if w <= 0 || h <= 0
+
+    if room_px
+      px = (x * 32).clamp(0, room_px[0])
+      py = (y * 32).clamp(0, room_px[1])
+      pw = ((x + w) * 32).clamp(0, room_px[0]) - px
+      ph = ((y + h) * 32).clamp(0, room_px[1]) - py
+      out << [pw, ph] if pw > 0 && ph > 0
+    else
+      out << [w * 32, h * 32]
+    end
+  end
+  out
+end
+
+# The texture keys the engine could give a scenario object, as lighting.js emitterKey reads them:
+# the sprite key, which is the object's `sprite`, else its `type` (rooms.js), or any of its
+# spriteVariants values. A Tiled-placed object or a screen-state swap can use another key, so
+# a prefix that finds nothing here "may" match nothing.
+def lighting_object_keys(obj)
+  keys = [obj['sprite'].is_a?(String) ? obj['sprite'] : obj['type']]
+  Array(obj['spriteVariants']).each { |v| keys << v['value'] if v.is_a?(Hash) }
+  keys.select { |k| k.is_a?(String) && !k.empty? }
+end
+
+def check_lighting_atmosphere(json_data, repo_root = File.expand_path('..', __dir__))
   issues = []
   rooms = json_data['rooms']
   return issues unless rooms.is_a?(Hash)
 
+  type_map = nil
+  dim_cache = {}
   rooms.each do |room_id, room|
     next unless room.is_a?(Hash) && room['lighting'].is_a?(Hash)
 
@@ -8105,44 +8161,84 @@ def check_lighting_atmosphere(json_data)
       when Array then node.each { |v| collect.call(v) }
       when Hash
         ids << node['id'] if node['id'].is_a?(String)
-        keys << node['type'] if node['type'].is_a?(String)
-        keys << node['image'] if node['image'].is_a?(String)
+        keys.concat(lighting_object_keys(node)) if node['type'].is_a?(String)
         node.each_value { |v| collect.call(v) if v.is_a?(Array) || v.is_a?(Hash) }
       end
     end
     collect.call(room['objects'])
+    top_keys = Array(room['objects']).select { |o| o.is_a?(Hash) && o['type'].is_a?(String) }.map { |o| lighting_object_keys(o) }
+    room_px = nil
+    if room['type'].is_a?(String)
+      type_map ||= geom_type_to_tilemap(repo_root)
+      d = geom_room_dimensions(room['type'], type_map, repo_root, dim_cache)
+      room_px = [d[:w_tiles] * 32, d[:h_tiles] * 32] if d
+    end
     blocks = [['lighting', room['lighting']]]
     Array(room['lighting']['variants']).each_with_index { |v, i| blocks << ["lighting/variants[#{i}]", v] if v.is_a?(Hash) }
     blocks.each do |where, blk|
       path = "rooms/#{room_id}/#{where}"
+      # More than 8 rects or 32 glow entries is refused by the schema (maxItems), so it is not checked here.
       %w[fog shimmer].each do |name|
-        rects = blk[name].is_a?(Hash) ? blk[name]['rects'] : nil
-        next unless rects.is_a?(Array)
+        next unless blk[name].is_a?(Hash)
 
-        issues << "⚠️ WARNING: '#{path}/#{name}/rects' lists #{rects.size} rects; the engine keeps the first 8." if rects.size > 8
-        rects.each_with_index do |r, i|
-          next unless r.is_a?(Array) && r.size == 4 && r.all?(Numeric)
+        rects = blk[name]['rects']
+        if rects.is_a?(Array)
+          rects.each_with_index do |r, i|
+            next unless r.is_a?(Array) && r.size == 4 && r.all?(Numeric)
 
-          if r[2] <= 0 || r[3] <= 0
-            issues << "❌ ERROR: '#{path}/#{name}/rects[#{i}]' #{r.inspect} has a width or height of zero or less, so the engine drops it."
+            if r[2] <= 0 || r[3] <= 0
+              issues << "❌ ERROR: '#{path}/#{name}/rects[#{i}]' #{r.inspect} has a width or height of zero or less, so the engine drops it."
+            end
+          end
+        end
+        px = lighting_pixel_rects(name == 'fog' ? rects : (rects.is_a?(Array) ? rects : []), room_px)
+        if name == 'fog'
+          total = px.sum { |w, h| lighting_wisps_for(w, h) }
+          if total > LIGHTING_FOG_ROOM_MAX
+            issues << "⚠️ WARNING: '#{path}/fog' would make about #{total} wisps (a room shows at most #{LIGHTING_FOG_ROOM_MAX}); " \
+                      "the engine silently drops the rest, so later rects get thinner or empty. Use fewer or smaller rects."
+          end
+        else
+          total = px.sum { |w, h| lighting_glints_for(w, h) }
+          if total > LIGHTING_SHIMMER_ROOM_MAX
+            issues << "⚠️ WARNING: '#{path}/shimmer' would make about #{total} glints (a room shows at most #{LIGHTING_SHIMMER_ROOM_MAX}); " \
+                      "the engine silently drops the rest, so later rects get fewer or none. Use fewer or smaller rects."
           end
         end
       end
       glows = blk['glow']
       next unless glows.is_a?(Array)
 
-      issues << "⚠️ WARNING: '#{path}/glow' has #{glows.size} entries; a room shows at most 32 glow sprites." if glows.size > 32
+      glow_total = 0
       glows.each_with_index do |g, i|
         next unless g.is_a?(Hash)
 
         has_xy = g['x'].is_a?(Numeric) && g['y'].is_a?(Numeric)
+        if has_xy
+          glow_total += 1
+        elsif g['id'] && g['id'].is_a?(String)
+          glow_total += 1 if ids.include?(g['id'])
+        elsif g['prefix'].is_a?(String)
+          matched = top_keys.count { |ks| ks.any? { |k| k.start_with?(g['prefix']) } }
+          glow_total += matched
+          if matched > LIGHTING_GLOW_MAX
+            issues << "⚠️ WARNING: '#{path}/glow[#{i}]' prefix '#{g['prefix']}' matches #{matched} objects in room '#{room_id}'; " \
+                      "a room shows at most #{LIGHTING_GLOW_MAX} glow sprites, so the rest get none."
+          end
+        end
         if !has_xy && !g['prefix'] && !g['id']
           issues << "❌ ERROR: '#{path}/glow[#{i}]' has no x and y, prefix or id, so it names nothing to glow."
         elsif g['id'] && !has_xy && !ids.include?(g['id'])
           issues << "⚠️ WARNING: '#{path}/glow[#{i}]' id '#{g['id']}' matches no object in room '#{room_id}'."
         elsif g['prefix'] && !has_xy && keys.none? { |k| k.start_with?(g['prefix']) }
-          issues << "⚠️ WARNING: '#{path}/glow[#{i}]' prefix '#{g['prefix']}' matches no object type in room '#{room_id}' (it matches the object's texture key)."
+          issues << "⚠️ WARNING: '#{path}/glow[#{i}]' prefix '#{g['prefix']}' may match no object in room '#{room_id}'. " \
+                    "The engine matches an object's texture key (its sprite, else its type; spriteVariants values too), " \
+                    "and none of those starts with it. A Tiled-placed object or a screen-state swap can use another key."
         end
+      end
+      if glow_total > LIGHTING_GLOW_MAX && glows.none? { |g| g.is_a?(Hash) && g['prefix'].is_a?(String) && top_keys.count { |ks| ks.any? { |k| k.start_with?(g['prefix']) } } > LIGHTING_GLOW_MAX }
+        issues << "⚠️ WARNING: '#{path}/glow' can reach #{glow_total} glow sprites (points plus every object a prefix or id finds); " \
+                  "a room shows at most #{LIGHTING_GLOW_MAX}, so the rest get none."
       end
     end
   end
