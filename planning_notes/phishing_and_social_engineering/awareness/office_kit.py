@@ -223,9 +223,14 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_
         m = copy.deepcopy(src)
         m['eventPattern'] = 'game_loaded'
         lv = live.replace(f' && !globalVars.{done_key}', '') if (twins_no_done and src is not ask) else live
-        m['condition'] = f'{lv} && globalVars.{asked_key} !== true'
         # A3 slip scenes: a bark that reads the slip flag keeps that clause on its re-arm copy
         slip = re.search(r'globalVars\.kit_key_caught (?:===|!==) true', str(src.get('condition', '')))
+        # The slip bark ("Got a minute?") is the colleague calling the player over, and the ask sets `asked` in the same
+        # beat, so a reload during the lead-in finds `asked` already true and the call would never play. Its re-arm
+        # copy therefore has no `asked` clause. It still plays once per load at most: it needs the choice to be empty
+        # (the chat sets it to "asked" on its first line) and, in every slip piece, `talked` not set (an X close).
+        slip_call = bool(slip and src is not ask and src.get('bark') and slip.group(0).endswith('!== true'))
+        m['condition'] = lv if slip_call else f'{lv} && globalVars.{asked_key} !== true'
         if slip:
             m['condition'] += f' && {slip.group(0)}'
         if bark_guard and m.get('bark') and bark_guard not in m['condition']:
