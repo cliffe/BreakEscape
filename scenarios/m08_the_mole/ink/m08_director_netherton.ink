@@ -37,6 +37,7 @@ VAR nightshade_audit_confirmed = false
 VAR vector_ko = false
 VAR nightshade_ko = false
 VAR named_on_evidence = false
+VAR heard_reading = false // Synced scenario global: he has read the door against the minute (the payoff of the naming)
 VAR audit_misread = false
 VAR audit_closed = false
 VAR suite_code_found = false
@@ -160,6 +161,9 @@ Director Magnus Netherton: I have run field operations for five years. I have ne
 // until then the same knot is offered as a plain question about the audit.
 + { (found_badge_audit or found_access_logs) and not mole_identified and not audit_closed and audit_ready() } [I can name the leak, sir.] -> audit_case
 + { (found_badge_audit or found_access_logs) and not mole_identified and not audit_closed and not audit_ready() } [About the door audit, sir.] -> audit_case
+// Slice 3 fix 3: a reload or a closed chat while the minute question was open must not lose the
+// reading. The player's own line re-asks it; he speaks nothing new and no verdict tag fires again.
++ { named_on_evidence and not heard_reading } [About when the plan was opened, sir.] -> audit_right.when
 + { named_on_evidence and not suite_code_found } [The suite code again, sir?] -> repeat_code
 + [I'm ready. Let me work.] -> done
 
@@ -440,6 +444,8 @@ Director Magnus Netherton: When was the plan opened? #verdict_close
     -> when
 
 = reading
+~ heard_reading = true
+#set_global:heard_reading:true
 Director Magnus Netherton: He walked into his own lab twenty-three minutes before that plan opened, and out again eighteen minutes after it closed.
 { found_access_logs:
     Director Magnus Netherton: And the box has an account on that terminal for those forty-seven minutes. That I can act on.
