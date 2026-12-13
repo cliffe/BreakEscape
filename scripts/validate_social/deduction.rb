@@ -4496,11 +4496,12 @@ module ValidateSocial
     # placeholder or a bare common word), then topped up with these words that the templates only imply.
     ROUTE_TEXT_EXTRA = [
       'codex', 'leaf', 'leaves', 'flask', 'tattoo', 'proxy', 'reading glasses', 'glasses case', 'below board',
-      'hidden board', 'deepone', 'rite moved', '21:40', 'administrator login', 'seen 21:20', 'at the vestry reader'
+      'hidden board', 'deepone', 'rite moved', '21:40', 'administrator login', 'seen 21:20', 'at the vestry reader',
+      'no account', 'not on the forum', 'own name', 'real name', 'hall door', 'never opened', 'deleted'
     ].freeze
     # A mail that is itself the lure (it reaches every member the same way) may carry its own subject words; the lectern is
     # the Codex prop itself, the same in every deal.
-    ROUTE_TEXT_ALLOWED_IN = { 'lodge_m_rite_time' => ['rite moved', '21:40'], 'lodge_codex_lectern' => ['codex'] }.freeze
+    ROUTE_TEXT_ALLOWED_IN = { 'lodge_g_rite_time' => ['rite moved', '21:40'], 'lodge_codex_lectern' => ['codex'] }.freeze
     ROUTE_TEXT_SKIP_KEYS = %w[id url type handle person logo kind via mailbox address time folder fact grants].freeze
 
     def self.dl51_banned(d)
@@ -4559,8 +4560,37 @@ module ValidateSocial
         end
       end
       scan.call(d.json.dig('social', 'osint'), nil)
-      scan.call(d.json.dig('social', 'mailClient', 'mailboxes'), nil)
-      issues
+      # The mail lives in seededMessages. The allowance is keyed on the root message id, so a nested highlight id
+      # does not hide the message's own words.
+      Array(d.json.dig('social', 'mailClient', 'seededMessages')).each do |m|
+        next unless m.is_a?(Hash)
+
+        %w[subject body].each { |k| check.call('mail', m['id'], k, m[k]) }
+        Array(m['highlights']).each { |h| check.call('mail', m['id'], 'highlight text', h['text']) if h.is_a?(Hash) }
+      end
+      issues + dl51_mail_state(d)
+    end
+
+    # A message that grants a dealt cell may not sit in the inbox of the suspect who owns the mailbox: its read-state
+    # (unread, or read) would state that member's mark or clean value before the dealt note does. A sent copy has no
+    # read-state, and a shared box (the guest address) reads the same in every deal.
+    def self.dl51_mail_state(d)
+      cells = d.ded.dig('roleSets', 'cells')
+      return [] unless cells.is_a?(Hash)
+
+      cell_owner = {}
+      cells.each { |sid, slots| slots.each_value { |f| cell_owner[f] = sid } if slots.is_a?(Hash) }
+      owners = Array(d.json.dig('social', 'mailClient', 'mailboxes')).filter_map { |b| [b['id'], b['owner']] if b.is_a?(Hash) && b['owner'] }.to_h
+      Array(d.json.dig('social', 'mailClient', 'seededMessages')).flat_map do |m|
+        next [] unless m.is_a?(Hash) && m['folder'] != 'sent'
+
+        owner = owners[m['mailbox']]
+        Array(m['highlights']).filter_map do |h|
+          next unless h.is_a?(Hash) && cell_owner.key?(h['grants']) && owner
+
+          err("DL51: mail '#{m['id']}' grants the dealt cell '#{h['grants']}' from the inbox of #{owner}: its unread/read state would give that member's value away; put it in a shared box or a sent folder")
+        end
+      end
     end
 
     # The casebook Quests page (PQ S6b): every quest needs a `pq_<id>_taken` global that some story's ink sets (otherwise

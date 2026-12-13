@@ -728,7 +728,7 @@
             "y": 6.66
           },
           "observations": "The lodge's guest terminal, signed out. Members' mail can be read here once you have a way in.",
-          "routeFacts": ["lodge_forum_host", "lodge_oduya_trade"],
+          "routeFacts": ["lodge_forum_host", "lodge_oduya_trade", "lodge_menon_m"],
           "routeKeepsText": true,
           "minigameData": {
             "accountIds": [
@@ -749,7 +749,7 @@
             "y": 6.8
           },
           "sprite": "pc4",
-          "observations": "A PC that signs in to the Society's members' portal. A member's own name and password open their profile. A profile there shows how that member appears online.",
+          "observations": "A PC that signs in to the Society's members' portal. A member's name and password open their profile.",
           "routeFacts": ["lodge_quayle_o", "lodge_wrona_o"],
           "locked": true,
           "lockType": "login",
@@ -1499,7 +1499,7 @@
               "name": "Website proof",
               "takeable": true,
               "readable": true,
-              "text": "Menon's working file for the chapter website, the officers' page. Chair: Prof. H. Quayle, photographed with the chapter ring, a star sinking under three wavy lines. His note in the margin: take the ring out of the photo before publishing."
+              "text": "Menon's working file for the chapter website, the officers' page. Chair: Prof. H. Quayle, photographed with the chapter ring, a star sinking under three wavy lines."
             }
           ]
         }
@@ -2472,7 +2472,7 @@
               "name": "Zipped pouch",
               "takeable": true,
               "readable": true,
-              "text": "A zipped inner pocket, a cloth folded over whatever is in it."
+              "text": "A zipped inner pocket, a cloth over whatever is in it."
             },
             {
               "type": "notes",
@@ -3972,32 +3972,32 @@ CREDITS
                   "id": "lodge_dir_quayle",
                   "kind": "field",
                   "label": "H. Quayle",
-                  "value": "sign-in record on file"
+                  "value": "listed by the moderators"
                 },
                 {
                   "id": "lodge_dir_menon",
                   "kind": "field",
                   "label": "R. Menon",
-                  "value": "sign-in record on file"
+                  "value": "listed by the moderators"
                 },
                 {
                   "id": "lodge_dir_oduya",
                   "kind": "field",
                   "label": "D. Oduya",
-                  "value": "sign-in record on file"
+                  "value": "listed by the moderators"
                 },
                 {
                   "id": "lodge_dir_wrona",
                   "kind": "field",
                   "label": "T. Wrona",
-                  "value": "sign-in record on file",
+                  "value": "listed by the moderators",
                   "fact": "lodge_wrona_o"
                 },
                 {
                   "id": "lodge_dir_hargreaves",
                   "kind": "field",
                   "label": "M. Hargreaves",
-                  "value": "sign-in record on file"
+                  "value": "listed by the moderators"
                 }
               ]
             }
@@ -4313,8 +4313,8 @@ CREDITS
             {
               "via": "mail",
               "room": "lodge_foyer",
-              "place": "Menon's mailbox on the foyer guest PC, which opens once you know where he was at 21:13",
-              "_why": "a stand-in for the members_proxy source (7c): the one general M route that exists today. The mailbox shows the message, and the dealt note says whether he followed its link"
+              "place": "the Society's notice about tonight's rite time, in the guest inbox on the foyer PC",
+              "_why": "a stand-in for the members_proxy source (7c): the one general M route that exists today. The notice went to every member the same way and sits in the shared guest inbox, so its read-state says nothing about Menon; the dealt note says whether he followed its link"
             }
           ]
         }
@@ -6448,13 +6448,13 @@ CREDITS
           "folder": "inbox"
         },
         {
-          "id": "lodge_m_rite_time",
-          "mailbox": "lodge_menon",
+          "id": "lodge_g_rite_time",
+          "mailbox": "lodge_guest",
           "from": {
             "name": "Rlyeh Society",
             "address": "news@rlyeh-society.example"
           },
-          "to": "webmaster@rlyeh-society.example",
+          "to": "guest@rlyeh-society.example",
           "subject": "Tonight: rite moved to 21:40",
           "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
           "time": "20:15",

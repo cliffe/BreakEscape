@@ -107,7 +107,7 @@ test('no other object carries routeFacts or routeKeepsText', () => {
 
 // PQ 7b R2 (M3): a route object's text holds in every deal, so a preview names the object and never promises a kind of
 // data or another member's data ("may show where she was", "what another member has").
-const HINTY = /\b(may show|might show|has with|have with|another member|where (she|he|they|people) (was|were)|appear online|post online)\b/i;
+const HINTY = /\b(may show|might show|has with|have with|another member|where (she|he|they|people) (was|were)|appears? online|shows how|post online)\b/i;
 test('every route object has an observations string that names the object and promises no kind of data', () => {
     for (const id of offers.keys()) {
         const obs = nodeOf(id).observations;
