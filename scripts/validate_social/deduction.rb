@@ -4490,30 +4490,76 @@ module ValidateSocial
       out
     end
 
-    # Words a role-neutral object must not carry. A readable object in a dealt case holds in every deal, so its text may not
-    # state a mark or a clean value (the deal's templates and the cell text say those). DL51.
-    ROUTE_TEXT_BANNED = [
-      'codex leaf', 'leaf 213', 'below board', 'hidden board', 'deepone', 'hip flask', 'wave tattoo', 'proxy link',
-      'no account', 'administrator login', 'seen 21:20', 'at the vestry reader'
+    # Words a role-neutral text must not carry. A readable object, an OSINT block or a mail in a dealt case holds in every
+    # deal, so its text may not state a mark or a clean value (the deal's templates and the cell text say those). DL51.
+    # The list is derived from the template mark and clean lines (every segment of a line that is not a header, a
+    # placeholder or a bare common word), then topped up with these words that the templates only imply.
+    ROUTE_TEXT_EXTRA = [
+      'codex', 'leaf', 'leaves', 'flask', 'tattoo', 'proxy', 'reading glasses', 'glasses case', 'below board',
+      'hidden board', 'deepone', 'rite moved', '21:40', 'administrator login', 'seen 21:20', 'at the vestry reader'
     ].freeze
+    # A mail that is itself the lure (it reaches every member the same way) may carry its own subject words; the lectern is
+    # the Codex prop itself, the same in every deal.
+    ROUTE_TEXT_ALLOWED_IN = { 'lodge_m_rite_time' => ['rite moved', '21:40'], 'lodge_codex_lectern' => ['codex'] }.freeze
+    ROUTE_TEXT_SKIP_KEYS = %w[id url type handle person logo kind via mailbox address time folder fact grants].freeze
+
+    def self.dl51_banned(d)
+      rs = d.ded['roleSets']
+      phrases = ROUTE_TEXT_EXTRA.dup
+      (rs['templates'].is_a?(Hash) ? rs['templates'] : {}).each_value do |t|
+        next unless t.is_a?(Hash)
+
+        nodes = [t['mark']] + (t['clean'].is_a?(Hash) ? t['clean'].values : [])
+        nodes.flatten.each do |n|
+          next unless n.is_a?(Hash)
+
+          Array(n['lines']).each_with_index do |line, i|
+            next unless line.is_a?(String)
+            next if i.zero? && line == line.upcase
+
+            line.split(/\s{2,}|[,;]\s*|:\s+/).each do |seg|
+              next if seg.include?('{') || seg == seg.upcase && seg =~ /[A-Z]{2}/
+
+              seg = seg.downcase.gsub(/['"]/, '').sub(/\A(a|an|the)\s+/, '').strip
+              phrases << seg if seg.split.size > 1 || seg =~ /\d/
+            end
+          end
+        end
+      end
+      phrases.uniq.reject(&:empty?).map { |w| [w, Regexp.new("(?<![[:alnum:]])#{Regexp.escape(w)}(?![[:alnum:]])", Regexp::IGNORECASE)] }
+    end
 
     def self.dl51_route_text(d)
       return [] unless d.ded['roleSets'].is_a?(Hash)
 
+      banned = dl51_banned(d)
       issues = []
+      check = lambda do |where, id, key, str|
+        next unless str.is_a?(String)
+
+        allowed = ROUTE_TEXT_ALLOWED_IN[id.to_s] || []
+        hit = banned.find { |w, re| !allowed.include?(w) && re.match?(str) }
+        next unless hit
+
+        issues << err("DL51: #{where} '#{id}' says '#{hit[0]}' in its #{key}: a text that holds in every deal may not state or imply a mark or a clean value")
+      end
       ValidateSocial.rooms(d.json).each do |rid, room|
         each_hash(room) do |h|
           next unless h['type'].is_a?(String)
 
-          %w[text observations].each do |k|
-            s = h[k]
-            next unless s.is_a?(String)
-
-            hit = ROUTE_TEXT_BANNED.find { |w| s.downcase.include?(w) }
-            issues << err("DL51: object '#{h['id'] || h['name']}' in room '#{rid}' says '#{hit}' in its #{k}: an object's text holds in every deal, so it may not state or imply a mark or a clean value") if hit
-          end
+          %w[name text observations].each { |k| check.call("object in room '#{rid}'", h['id'] || h['name'], k, h[k]) }
         end
       end
+      scan = lambda do |node, owner|
+        case node
+        when Hash
+          owner = node['id'] if node['id'].is_a?(String)
+          node.each { |k, v| v.is_a?(String) && !ROUTE_TEXT_SKIP_KEYS.include?(k) ? check.call('social text', owner, k, v) : scan.call(v, owner) }
+        when Array then node.each { |v| scan.call(v, owner) }
+        end
+      end
+      scan.call(d.json.dig('social', 'osint'), nil)
+      scan.call(d.json.dig('social', 'mailClient', 'mailboxes'), nil)
       issues
     end
 

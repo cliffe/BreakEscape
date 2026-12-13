@@ -2,6 +2,8 @@
 
 require 'set'
 require_relative 'deduction_eval'
+require_relative 'access_identities'
+require 'json'
 
 module BreakEscape
   # The dealer for a case with `social.deduction.roleSets` (personal-quests plan 3.2, 3.3, 4.7).
@@ -938,16 +940,44 @@ module BreakEscape
     end
 
     # R11 (static) An authored log row never names a suspect: a hand-written row holds in every deal, so a member's name on
-    # it would state or imply a mark across deals. Rows that carry a member are the dealer's own (`{member}` rows).
+    # it would state or imply a mark across deals. Rows that carry a member are the dealer's own (`{member}` rows). The
+    # whole row is read (`as` in every form the log takes: a string id or username, or a one-key hash of npc, account, card
+    # or typed; and `detail`, `where` and the rest), against every way a member is spelled: id, username and its aliases,
+    # surname, display name, card ids and the dealVars values.
     def r11_logs(scenario, m)
       sources = scenario.is_a?(Hash) && scenario['logSources'].is_a?(Hash) ? scenario['logSources'] : {}
+      idents = r11_identities(scenario, m)
       sources.flat_map do |id, src|
         rows = src.is_a?(Hash) && src['seedRows'].is_a?(Array) ? src['seedRows'] : []
         rows.filter_map do |row|
-          next unless row.is_a?(Hash) && m.members.include?(row['as'])
+          next unless row.is_a?(Hash)
 
-          fail_('R11', "log source #{id} row #{row['id']} names #{row['as']}: an authored log row must not name a member")
+          text = JSON.generate(row).downcase
+          who = idents.find { |_mem, words| words.any? { |w| text.match?(/(?<![[:alnum:]])#{Regexp.escape(w)}(?![[:alnum:]])/) } }
+          next unless who
+
+          fail_('R11', "log source #{id} row #{row['id']} names #{who[0]}: an authored log row must not name a member")
         end
+      end
+    end
+
+    # { member => [lowercase spellings] } for R11's log scan.
+    def r11_identities(scenario, m)
+      npcs = AccessIdentities.room_npcs(scenario).map { |h| h[:npc] }
+      dv = m.rs['dealVars'].is_a?(Hash) ? m.rs['dealVars'] : {}
+      m.members.to_h do |mem|
+        words = [mem, mem.to_s.sub(/\Aded_/, '')]
+        npcs.select { |n| n['id'] == mem }.each do |n|
+          words << n['displayName'] << n['name']
+          user = n.dig('creds', 'username')
+          if user.is_a?(String) && !user.strip.empty?
+            u = AccessIdentities.normalise_username(user)
+            words.push(u, u.delete('._- '), u.split(/[._\s-]+/).last)
+          end
+          words << AccessIdentities.card_id_of(AccessIdentities.npc_card(n))
+        end
+        words.concat(dv[mem].values) if dv[mem].is_a?(Hash)
+        [mem, words.compact.map { |w| w.to_s.strip.downcase }.reject { |w| w.size < 3 && !w.start_with?('#') }.uniq]
       end
     end
 

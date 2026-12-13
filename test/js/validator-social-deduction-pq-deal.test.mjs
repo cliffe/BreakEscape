@@ -94,6 +94,19 @@ test('an object whose text states a mark is a DL51 error', { skip }, () => {
   assert.match(out, /ERROR[^\n]*DL51[^\n]*dl51_probe/);
 });
 
+test('DL51 reads an OSINT block, a mail subject and an object name too', { skip }, () => {
+  const out = validate((s) => {
+    s.social.osint = { sites: [{ id: 'dl51_site', name: 'Probe site', pages: [{ id: 'p', title: 'P', path: '/p', blocks: [{ id: 'dl51_block', text: 'Someone posted a hip flask photo.' }] }] }] };
+    s.social.mailClient = { mailboxes: [{ id: 'mb', messages: [{ id: 'dl51_mail', subject: 'A leaf for you', body: 'Hello.' }] }] };
+    const room = Object.values(s.rooms)[0];
+    room.objects = room.objects || [];
+    room.objects.push({ type: 'notes', id: 'dl51_named', name: 'Reading glasses', takeable: true, readable: true, text: 'Plain.' });
+  });
+  assert.match(out, /ERROR[^\n]*DL51[^\n]*dl51_block/);
+  assert.match(out, /ERROR[^\n]*DL51[^\n]*dl51_mail[^\n]*subject/);
+  assert.match(out, /ERROR[^\n]*DL51[^\n]*dl51_named[^\n]*name/);
+});
+
 test('test_pq_deal raises no DL51 error', { skip }, () => {
   assert.doesNotMatch(validate(), /DL51/);
 });
