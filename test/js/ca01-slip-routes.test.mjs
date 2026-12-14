@@ -221,7 +221,7 @@ const runInk = (vars, start = 'start') => {
 };
 const SLIP_BARK = "Come over here. Harlow's payment went to the wrong account.";
 const CLOSING = {
-    ring: 'Good. Harlow will be paid the right way.',
+    ring: 'Harlow confirmed it. They'll be paid properly this time.',
     form: "That number wasn't Harlow. Same scammers, second try.",
     xclose: "I'll ring Harlow on the number we hold, then."
 };

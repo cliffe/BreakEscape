@@ -3,7 +3,7 @@
   "steps": [
     { "note": "Slip run: the wrong pick, ringing the number on the form" },
     { "talk": "agnieszka", "knot": "start", "picks": ["number on the form"] },
-    { "said": ["Right. I'll ring that one."] },
+    { "said": ["Right. I'll ring the number on the form."] },
     { "expect": { "kit_ca01_form_choice": "form" } },
     { "set": { "kit_ca01_done": true } },
     { "talk": "agnieszka", "knot": "start" },

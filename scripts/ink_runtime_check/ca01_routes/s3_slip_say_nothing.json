@@ -7,7 +7,7 @@
     { "notSaid": ["Right. I'll"] },
     { "set": { "kit_ca01_done": true } },
     { "talk": "agnieszka", "knot": "start" },
-    { "said": ["Finance are sorting out Harlow's payment."] },
+    { "said": ["Finance are ringing Harlow on the number we hold."] },
     { "maxRun": 9 }
   ]
 }

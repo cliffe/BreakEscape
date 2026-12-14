@@ -35,7 +35,7 @@ VAR hub_quiet = false
             Adaeze Okafor: Ring the person back on a number you already hold before you change who gets paid, and the wrong account never sees a penny.
         - else:
             Adaeze Okafor: The new bank details from that email went onto the supplier file, so the run paid the account it named, not Harlow. We spotted it afterwards and asked the bank to recall the payment, but the money was gone that same afternoon. That was just over six thousand four hundred pounds, in an account the attacker controls.
-            Adaeze Okafor: Ring the person back on a number you already hold before you change who gets paid. Make that call before any bank details change, not after.
+            Adaeze Okafor: Ring the person back on a number you already hold before you change who gets paid.
         }
         ~ kit_ca01_host_said = true
     - else:

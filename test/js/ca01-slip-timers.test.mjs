@@ -122,12 +122,13 @@ test('late backstop: set by out + 300 s plus the 30 s idle cap, even when asked 
 const agn = full.rooms ? Object.values(full.rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'kit_agnieszka_duda') : null;
 const agnMaps = (agn && agn.eventMappings) || [];
 const CLOSING_BARKS = [
-    'Good. Harlow will be paid the right way.',
+    'Harlow confirmed it. They'll be paid properly this time.',
     "That number wasn't Harlow. Same scammers, second try.",
     "I'll ring Harlow on the number we hold, then."
 ];
 const runMappings = (m, barks, clock, used) => {
     // a minimal host: any change to a global fires the mappings that listen on it, in order, with onceOnly kept
+    // each event is handled twice here by design: once by the bus listener below and once by the direct recursive fire (harmless only while the mapping is onceOnly)
     const fire = (eventPattern, payload) => {
         agnMaps.forEach((map, i) => {
             if (map.eventPattern !== eventPattern) return;

@@ -54,7 +54,7 @@ Agnieszka Duda: Hiya. The water cooler's over there if you need it.
 { not kit_ca01_done && not kit_key_caught && kit_ca01_form_choice == "":
     ~ kit_ca01_form_choice = "asked"
     Agnieszka Duda: Harlow are chasing us. Their invoice shows unpaid.
-    Agnieszka Duda: The run paid an account from that email. Not theirs.
+    Agnieszka Duda: The account we paid came from that email.
     Agnieszka Duda: A form has come in, supposedly from them, with a phone number on it.
 }
 -> ca01_form
@@ -78,7 +78,7 @@ Agnieszka Duda: What would you do with the form?
 + [Ring the number on the form]
     { kit_ca01_form_choice != "asked": -> ca01_form }
     ~ kit_ca01_form_choice = "form"
-    Agnieszka Duda: Right. I'll ring that one.
+    Agnieszka Duda: Right. I'll ring the number on the form.
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
@@ -94,6 +94,6 @@ Agnieszka Duda: What would you do with the form?
     - kit_ca01_form_choice == "form":
         Agnieszka Duda: I rang the number on the form. It wasn't Harlow.
     - else:
-        Agnieszka Duda: Finance are sorting out Harlow's payment.
+        Agnieszka Duda: Finance are ringing Harlow on the number we hold.
 }
 -> bye

@@ -263,7 +263,7 @@
               "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === 'ring' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 1000,
-              "bark": "Good. Harlow will be paid the right way."
+              "bark": "Harlow confirmed it. They'll be paid properly this time."
             },
             {
               "_kitKey": "chg_ca01_done_says_form",
