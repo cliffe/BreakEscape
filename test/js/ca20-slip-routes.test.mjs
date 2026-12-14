@@ -222,7 +222,7 @@ const runInk = (vars, start = 'start') => {
 const SLIP_BARK = "Come over here. The service desk flagged your sign-in.";
 const CLOSING = {
     close: "The service desk locked it. They're checking your mail for forwarding rules.",
-    signin: "They set your mail to forward. A new password won't stop it.",
+    signin: "Someone set your mail to forward. A new password won't stop it.",
     xclose: "I'll ask the service desk to lock it, then."
 };
 const live = { kit_ca20_there: true, kit_ca20_out: true, kit_quiet: true, kit_ca20_login_choice: '', kit_ca20_done: false, kit_ca20_login_talked: false };
@@ -394,19 +394,19 @@ test('ca20: the visit plays on a slip with an empty choice, three lines then the
     const base = { kit_ca20_out: true, kit_ca20_asked: true };
     const slip = runInk({ ...base, kit_key_caught: false }, 'ca20_visit');
     assert.equal(slip.lines.length, 4, 'three consequence lines, then the question');
-    assert.match(slip.lines[1], /They got it from that Wi-Fi page that asked for your password/);
+    assert.match(slip.lines[1], /Someone got it from that Wi-Fi page that asked for your password/);
     assert.match(slip.lines[0], /The service desk flagged a sign-in/);
     assert.match(slip.lines[2], /reading your mail/, 'the visit sets up the mail access that the wrong path leaves open');
     assert.match(slip.lines[3], /What do you do about the account\?/);
     assert.equal(slip.s.currentChoices.length, 3);
     assert.equal(slip.s.variablesState[CHOICE], 'asked');
     const clean = runInk({ ...base, kit_key_caught: true }, 'ca20_visit');
-    assert.ok(!clean.text.includes('They got it from that Wi-Fi page that asked for your password'));
+    assert.ok(!clean.text.includes('Someone got it from that Wi-Fi page that asked for your password'));
     const stale = runInk({ ...base, kit_key_caught: false, [DONE]: true }, 'ca20_visit');
-    assert.ok(!stale.text.includes('They got it from that Wi-Fi page that asked for your password'));
+    assert.ok(!stale.text.includes('Someone got it from that Wi-Fi page that asked for your password'));
     assert.match(stale.text, /Chidi|Wi-Fi|account/);
     const again = runInk({ ...base, kit_key_caught: false, [CHOICE]: 'asked' }, 'ca20_visit');
-    assert.ok(!again.text.includes('They got it from that Wi-Fi page that asked for your password'), 'no replay once asked');
+    assert.ok(!again.text.includes('Someone got it from that Wi-Fi page that asked for your password'), 'no replay once asked');
 });
 
 test('ca20: neither tail timer can write silent once the scene has marked the question asked', { skip }, () => {
@@ -429,7 +429,7 @@ test('ca20: real reopen path: after an X-close the saved story resumes at the qu
     s.ChoosePathString('ca20_visit');
     let first = '';
     while (s.canContinue) first += s.Continue();
-    assert.match(first, /They got it from that Wi-Fi page that asked for your password/);
+    assert.match(first, /Someone got it from that Wi-Fi page that asked for your password/);
     const saved = s.state.toJson();
     const r = new Story(chidiJson);
     r.state.LoadJson(saved);
@@ -439,7 +439,7 @@ test('ca20: real reopen path: after an X-close the saved story resumes at the qu
     r.ChoosePathString(knot);
     let again = '';
     while (r.canContinue) again += r.Continue();
-    assert.ok(!again.includes('They got it from that Wi-Fi page that asked for your password'));
+    assert.ok(!again.includes('Someone got it from that Wi-Fi page that asked for your password'));
     assert.match(again, /What do you do about the account\?/);
     assert.equal(r.variablesState[CHOICE], 'asked');
     r.ChooseChoiceIndex(0);

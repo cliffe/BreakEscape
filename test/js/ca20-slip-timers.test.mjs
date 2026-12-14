@@ -123,7 +123,7 @@ const chidi = full.rooms ? Object.values(full.rooms).flatMap((r) => r.npcs || []
 const chidiMaps = (chidi && chidi.eventMappings) || [];
 const CLOSING_BARKS = [
     "The service desk locked it. They're checking your mail for forwarding rules.",
-    "They set your mail to forward. A new password won't stop it.",
+    "Someone set your mail to forward. A new password won't stop it.",
     "I'll ask the service desk to lock it, then."
 ];
 const runMappings = (m, barks, clock, used) => {

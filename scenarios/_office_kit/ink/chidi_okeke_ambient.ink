@@ -165,8 +165,8 @@ Chidi Okeke: Microsoft's blocked it. The email says how to get round it. Do I?
 { not kit_ca20_done && not kit_key_caught && kit_ca20_login_choice == "":
     ~ kit_ca20_login_choice = "asked"
     Chidi Okeke: The service desk flagged a sign-in to your work account from another town.
-    Chidi Okeke: They got it from that Wi-Fi page that asked for your password.
-    Chidi Okeke: Someone has your password and is reading your mail now.
+    Chidi Okeke: Someone got it from that Wi-Fi page that asked for your password.
+    Chidi Okeke: They have your password and are reading your mail now.
 }
 -> ca20_login
 
@@ -203,7 +203,7 @@ Chidi Okeke: What do you do about the account?
     - kit_ca20_login_choice == "close":
         Chidi Okeke: The service desk locked it. They're checking your mail for forwarding rules.
     - kit_ca20_login_choice == "signin":
-        Chidi Okeke: You only changed the password. They set your mail to forward, and it still does.
+        Chidi Okeke: You only changed the password. Someone set your mail to forward, and it still does.
     - else:
         Chidi Okeke: The service desk are locking your account while we sort this out.
 }

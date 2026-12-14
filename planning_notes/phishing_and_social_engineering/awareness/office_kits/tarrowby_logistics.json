@@ -297,7 +297,7 @@
               "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === 'signin' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 1000,
-              "bark": "They set your mail to forward. A new password won't stop it."
+              "bark": "Someone set your mail to forward. A new password won't stop it."
             },
             {
               "_kitKey": "chg_ca20_done_says_xclose",
