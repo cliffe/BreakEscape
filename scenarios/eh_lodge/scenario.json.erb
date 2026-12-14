@@ -9495,7 +9495,7 @@ CREDITS
       "id": "t_lodge_dagon_cue",
       "on": "room_entered:lodge_undercroft",
       "once": true,
-      "condition": "<%= cp_fed ? 'globalVars.lodge_fed !== true && ' : '' %>!(globalVars.eh_by_sea === true && (globalVars.doom_threshold_stirs === true || globalVars.eh_lodge_solved === true))",
+      "condition": "<%= fedgate.call('globalVars.eh_by_sea !== true || globalVars.doom_threshold_stirs !== true && globalVars.eh_lodge_solved !== true') %>",
       "_why": "R1 m7, R2 m7: one cue on entering the undercroft, so the fight start is not a surprise. Dagon still wakes by proximity (fb_dreamer_aggro); this only warns. A sea arrival that gets a Behind the circle line below skips the cue, so the player sees one beat.",
       "actions": [ { "type": "hint", "title": "The font", "message": "Something huge lies in the font ahead. It wakes if you walk too close." } ]
     },
