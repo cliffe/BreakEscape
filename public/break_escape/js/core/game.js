@@ -1786,6 +1786,8 @@ export function preload() {
         // The format guard compares it against the header on every later engine response.
         try { setHeldFormatVersion(loaded?.formatVersion); } catch (e) { /* guard is best-effort */ }
         queueCharacterAtlases(this, collectCharacterSprites(loaded));
+        // Animated prop sheets (candle flames) only when the scenario opts in (propAnimations)
+        window.queuePropAnimationLoads?.(this, loaded);
     });
 
     // The bootstrap is an XHR load the fetch guard never sees, so its format refusal is
@@ -2223,11 +2225,17 @@ export async function create() {
         repeat: 0
     });
     
+    // Animated prop animations (one per sheet, at the scenario's rate); before any room makes a sprite
+    window.createPropAnimations?.(this, window.gameScenario);
+
     // Initialize rooms system after player exists
     initializeRooms(this);
 
     // Room lighting (only when the scenario opts in); before the first room is created
     initLighting(this, window.gameScenario);
+
+    // Scenario colour grade (saturation and contrast on the main camera); a no-op without "colorGrade"
+    window.initColorGrade?.(this, window.gameScenario);
 
     // Initialize NPC Behavior Manager (async lazy loading)
     if (window.npcManager) {

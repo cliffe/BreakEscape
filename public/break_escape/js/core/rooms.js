@@ -560,6 +560,9 @@ function createSpriteFromMatch(tiledItem, scenarioObj, position, roomId, index, 
     // picture when the scenario names no sprite (bench_pc's pc6, not its type's "pc")
     sprite.variantBaseKey = baseKey;
 
+    // Animated prop (candle flames): a no-op unless the scenario opts in
+    window.applyPropAnimation?.(sprite, baseKey, window.gameScenario);
+
     // Apply Tiled visual properties (rotation, flipping, etc.)
     applyTiledProperties(sprite, tiledItem);
 
@@ -702,6 +705,7 @@ function createSpriteAtRandomPosition(scenarioObj, position, roomId, index, map)
 
     // Always create with base key (guaranteed loaded); apply resolved variant on-demand below
     const sprite = gameRef.add.sprite(Math.round(randomX), Math.round(randomY), baseKey);
+    window.applyPropAnimation?.(sprite, baseKey, window.gameScenario);   // animated prop; no-op unless opted in
 
     console.log(`Created ${scenarioObj.type} at random position (sprite height: ${spriteHeight}px) - no matching item found (attempts: ${attempts})`);
 
@@ -757,7 +761,10 @@ function registerSpriteVariantListeners(sprite, scenarioObj, roomId) {
             // The proximity ghost copied the key once when it was made, so it follows the swap
             // (review R4 nit 2), as the locked screen and the jack look do
             const swap = () => {
+                // A swap stops a prop animation; swapping back to the base key restarts it
+                window.stopPropAnimation?.(obj);
                 obj.setTexture(newKey);
+                if (newKey === baseKey) window.applyPropAnimation?.(obj, newKey, window.gameScenario);
                 if (typeof obj.proximityGhost?.setTexture === 'function') obj.proximityGhost.setTexture(newKey);
             };
             if (!gameRef.textures.exists(newKey)) {
@@ -2989,6 +2996,9 @@ export function createRoom(roomId, roomData, position) {
                         imageName
                     );
                     
+                    // Animated prop (candle flames): a no-op unless the scenario opts in
+                    window.applyPropAnimation?.(sprite, imageName, window.gameScenario);
+
                     // Set sprite properties
                     sprite.setOrigin(0, 0);
                     sprite.name = imageName;

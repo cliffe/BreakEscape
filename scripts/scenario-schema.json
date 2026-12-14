@@ -178,6 +178,25 @@
       "description": "Top-level VM flag data, keyed by VM name. Use ERB helper vm_flags_json() to populate. Server-only (hardening step 6a-1): deleted from the bootstrap, served by no route.",
       "additionalProperties": true
     },
+    "colorGrade": {
+      "type": "object",
+      "description": "Per-scenario colour grade on the main camera (systems/color-grade.js): saturation and contrast only. Darkness and tint stay with room lighting ambient. Off unless set. ?grade=off or localStorage breakEscapeGrade=off switches it off.",
+      "properties": {
+        "saturation": { "type": "number", "minimum": -0.8, "maximum": 0.3, "description": "0 = no change; negative dulls the colours." },
+        "contrast": { "type": "number", "minimum": -0.3, "maximum": 0.3, "description": "0 = no change." }
+      },
+      "additionalProperties": false
+    },
+    "propAnimations": {
+      "type": "object",
+      "description": "Animated props (systems/prop-animations.js). Present: the catalogued sheets (spooky-candles, spooky-candles2) animate. Each key is a texture key: { \"fps\": 1-8 } overrides that sheet's rate, false turns it off. One rate per sheet, never per object. Reduced motion holds frame 0.",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "boolean", "enum": [false] },
+          { "type": "object", "properties": { "fps": { "type": "number", "minimum": 1, "maximum": 8 } }, "additionalProperties": false }
+        ]
+      }
+    },
     "lighting": {
       "type": "object",
       "description": "Room lighting (systems/lighting.js). Off unless enabled. Rooms can override in their own 'lighting' block.",

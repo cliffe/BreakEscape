@@ -1,0 +1,25 @@
+{
+  "scenario": "test_color_grade",
+  "start_room": "vestry",
+  "nodes": [
+    {
+      "id": "vestry",
+      "label": "Vestry",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "crypt",
+      "label": "Crypt",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "vestry",
+      "to": "crypt",
+      "soft": false
+    }
+  ]
+}
