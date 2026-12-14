@@ -1,0 +1,74 @@
+// m06 S1: documents and scenario text carry one clock (signed Tuesday late, pays out tomorrow night).
+// Renders the scenario through the validator's ERB path (never rails runner).
+// Run with: node --test test/js/m06-story-documents.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const env = { ...process.env, LANG: 'C.UTF-8' };
+const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+
+let rendered = '';
+let sc = null;
+if (!skip) {
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+    sc = render_erb_to_json(${JSON.stringify(join(root, 'scenarios/m06_follow_the_money/scenario.json.erb'))})
+    puts JSON.generate(sc)`;
+  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
+  assert.equal(r.status, 0, r.stderr);
+  rendered = r.stdout.trim().split('\n').pop();
+  sc = JSON.parse(rendered);
+}
+
+const NEW = [
+  'Signed: Tuesday, late, on this device',
+  'Advances paid (last week): $3.2M',
+  'Goes out on its own tomorrow night unless the wallet is moved first.',
+  'goes out tomorrow night on a pre-signed release',
+  'SUBJECT: Phase 3 Funding',
+  'He set the code to a year that matters to him. Tell him I know.',
+  "Irina's research notes, with a note to herself at the bottom",
+  'frozen tonight or left to pay out under watch',
+  'Whatever she thinks of you, she might want out.',
+  'look at whose name is on the holds',
+  'the spare executive badge',
+  'Executive Lift and Stairs',
+  'The FCA line is dead now.',
+];
+const OLD = ['Signed: 4 Aug', '4 August', 'Phase 2 Funding', 'watched for weeks', 'Carried since Albion',
+  'set to the year the last bitcoin is mined', "Satoshi's spare badge", 'then released them', 'in the last three lines'];
+
+test('the new documents text is present', { skip }, () => {
+  for (const t of NEW) assert.ok(rendered.includes(t), 'missing: ' + t);
+});
+
+test('the old clock and answer-giving text is gone', { skip }, () => {
+  for (const t of OLD) assert.ok(!rendered.includes(t), 'still present: ' + t);
+});
+
+const allObjects = () => Object.values(sc.rooms).flatMap((r) => r.objects || []);
+const findMappings = (npcId) => {
+  for (const room of Object.values(sc.rooms)) for (const n of room.npcs || []) if (n.id === npcId) return n.eventMappings;
+  return null;
+};
+
+test('Cold Storage Procedure stays on the desk and reads in the game display', { skip }, () => {
+  const o = allObjects().find((x) => x.id === 'wallet_recovery_keys');
+  assert.equal(o.takeable, false);
+  assert.equal(o.readDisplay, 'gameDisplay');
+  assert.equal(o.addToNotes, false);
+});
+
+test('HaX minder mappings: old one stops once the fund is found, new one appended last', { skip }, () => {
+  const maps = findMappings('agent_0x99_handler');
+  const minder = maps.filter((m) => m.eventPattern === 'conversation_closed:satoshi_minder');
+  const old = minder.find((m) => /He won't take the FCA now/.test(m.sendTimedMessage?.message || ''));
+  assert.ok(old.condition.includes('globalVars.found_architects_fund !== true'));
+  const fresh = minder.find((m) => /The FCA line is dead now\./.test(m.sendTimedMessage?.message || ''));
+  assert.ok(fresh.condition.includes('globalVars.found_architects_fund === true'));
+  assert.equal(fresh.onceOnly, true);
+  assert.equal(maps[maps.length - 1], fresh, 'appended last');
+});

@@ -114,7 +114,7 @@ mixer_board = {
   "stateWrites" => { "onTraced" => "traced_fund_slot", "onOpen" => ["read_settlement_log"], "onMatched" => { "dep_ransom" => "tracer_matched_ransom", "dep_zeroday" => "tracer_matched_zeroday", "dep_social" => "tracer_matched_social" } }
 }
 
-architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTODY: cold slot #{fund_slot} (1ARCHITECT9FUND)\nAUTHORISED: Satoshi's Ghost (Crypto Anarchists), for The Architect\n\nAdvances paid (4 August): $3.2M\nBalance pending: $12.8M USD (BTC equivalent)\nRelease: pre-signed by Satoshi's Ghost. Goes out on its own in 72 hours unless the wallet is moved first.\n\nPER CELL (advance paid / balance pending):\n- Critical Mass: $0.8M / $3.2M. Pacific Northwest grid control\n- Ghost Protocol: $0.4M / $1.5M. Operation Fracture (election data centre)\n- Social Fabric: $0.5M / $2.1M. Operation Fracture, with Ghost Protocol\n- Supply Chain Saboteurs: $0.3M / $1.3M. Operation Trojan Horse\n- Digital Vanguard: $0.5M / $1.9M. Operation Meltdown (hospitals)\n- Zero Day Syndicate: $0.7M / $2.8M. Operation Meltdown, ordnance\n\nOPERATION: The Architect's Masterpiece\nCOORDINATOR: The Architect\n\nSuccess probability: 94%\nProjected casualties (cells' own estimates, all operations): 350-600"
+architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTODY: cold slot #{fund_slot} (1ARCHITECT9FUND)\nAUTHORISED: Satoshi's Ghost (Crypto Anarchists), for The Architect\n\nAdvances paid (last week): $3.2M\nBalance pending: $12.8M USD (BTC equivalent)\nRelease: pre-signed by Satoshi's Ghost. Goes out on its own tomorrow night unless the wallet is moved first.\n\nPER CELL (advance paid / balance pending):\n- Critical Mass: $0.8M / $3.2M. Pacific Northwest grid control\n- Ghost Protocol: $0.4M / $1.5M. Operation Fracture (election data centre)\n- Social Fabric: $0.5M / $2.1M. Operation Fracture, with Ghost Protocol\n- Supply Chain Saboteurs: $0.3M / $1.3M. Operation Trojan Horse\n- Digital Vanguard: $0.5M / $1.9M. Operation Meltdown (hospitals)\n- Zero Day Syndicate: $0.7M / $2.8M. Operation Meltdown, ordnance\n\nOPERATION: The Architect's Masterpiece\nCOORDINATOR: The Architect\n\nSuccess probability: 94%\nProjected casualties (cells' own estimates, all operations): 350-600"
 %>
 {
   "flags": {
@@ -716,7 +716,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
       "type": "fingerprint_kit",
       "name": "Fingerprint Kit",
       "takeable": true,
-      "observations": "Powder, brush, lifting tape. Carried since Albion.",
+      "observations": "Powder, brush, lifting tape.",
       "puzzle_graph_role": "tool",
       "puzzle_graph_optional": true,
       "puzzle_graph_unlocks": ["satoshi_signing_case"],
@@ -854,7 +854,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     "server_room_entered": false
   },
 
-  "endGoal": "Map ENTROPY's financial network, recover The Architect's Fund allocation, confront the exchange's leadership, and settle two questions: whether $12.8M is frozen tonight or watched for weeks, and whether Dr. Irina Volkova is turned or detained and handed over.",
+  "endGoal": "Map ENTROPY's financial network, recover The Architect's Fund allocation, confront the exchange's leadership, and settle two questions: whether $12.8M is frozen tonight or left to pay out under watch, and whether Dr. Irina Volkova is turned or detained and handed over.",
 
 <%# Lighting (pass 5, LIGHTING_PLAN.md): a night at the exchange. Warm lobby, screens
     on the floor, cyan machine rooms, gallery light at the top. Phase glows sit in each
@@ -1081,7 +1081,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "globalVars.exchange_infiltrated !== true && globalVars.irina_ko !== true",
               "onceOnly": true,
               "setGlobal": { "exchange_infiltrated": true },
-              "sendTimedMessage": { "delay": 4000, "message": "Volkova built the mixer and hates what it's used for. She might want out. Work that." }
+              "sendTimedMessage": { "delay": 4000, "message": "Volkova built the mixer and hates what it's used for. Whatever she thinks of you, she might want out. Work that." }
             },
             {
               "_comment": "PASS 4 fix 13 (round 2: its own short text, after the Irina text): point at the lab.",
@@ -1221,7 +1221,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "onceOnly": true,
               "setGlobal": { "flag2_submitted": true },
               "_comment": "Story pass 2026-11-11: flag 2 pays out the ledger's compliance holds (Ledger Hold Log). Volkova held all three ENTROPY deposits herself; flag2_submitted opens a leverage choice in her recruitment_decision.",
-              "sendTimedMessage": { "delay": 5500, "message": "Second account, their ledger, same password. Read the hold log: Volkova held all three ENTROPY deposits herself, then released them. Next, the financial database: it runs their doors.", "skipIfGlobal": "flag3_submitted" }
+              "sendTimedMessage": { "delay": 5500, "message": "Second account, their ledger, same password. Read the hold log, and look at whose name is on the holds. Next, the financial database: it runs their doors.", "skipIfGlobal": "flag3_submitted" }
             },
             {
               "eventPattern": "objective_task_completed:submit_flag3",
@@ -1305,14 +1305,14 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "value === true && globalVars.irina_ko !== true",
               "onceOnly": true,
               "setGlobal": { "fund_debrief_available": true },
-              "sendTimedMessage": { "delay": 1500, "message": "$12.8M in the wallet, six cells, seventy-two hours. Call me about it. The spare executive badge was signed out to Volkova. She's on the trading floor." }
+              "sendTimedMessage": { "delay": 1500, "message": "$12.8M in that wallet, six cells, and the release fires tomorrow night. Call me about it. The spare executive badge was signed out to Volkova. She's on the trading floor." }
             },
             {
               "eventPattern": "global_variable_changed:found_architects_fund",
               "condition": "value === true && globalVars.irina_ko === true",
               "onceOnly": true,
               "setGlobal": { "fund_debrief_available": true },
-              "sendTimedMessage": { "delay": 1500, "message": "$12.8M in the wallet, six cells, seventy-two hours. Call me about it. The spare executive badge was Volkova's. Check where she went down, or ask me for a copy." }
+              "sendTimedMessage": { "delay": 1500, "message": "$12.8M in that wallet, six cells, and the release fires tomorrow night. Call me about it. The spare executive badge was Volkova's. Check where she went down, or ask me for a copy." }
             },
             <%# Blind run A (2026-10-16, R2): a refusal at the executive wing reader
                 says who holds the spare, on the spot, so a player who hasn't read the
@@ -1323,19 +1323,19 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "globalVars.irina_exec_badge_given !== true && globalVars.found_architects_fund !== true",
               "onceOnly": false,
               "cooldown": 60000,
-              "sendTimedMessage": { "delay": 800, "message": "That reader wants Satoshi's spare badge. Your door export says ops signed it out to Volkova. Find the fund first, then you've a reason to ask her for it." }
+              "sendTimedMessage": { "delay": 800, "message": "That reader wants the spare executive badge. Your door export says ops signed it out to Volkova. Find the fund first, then you've a reason to ask her for it." }
             },
             {
               "eventPattern": "door_unlock_failed:executive_wing",
               "condition": "globalVars.irina_exec_badge_given !== true && globalVars.found_architects_fund === true && globalVars.irina_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 800, "message": "That reader wants Satoshi's spare badge, and Volkova has it. Ask her on the trading floor." }
+              "sendTimedMessage": { "delay": 800, "message": "That reader wants the spare executive badge, and Volkova has it. Ask her on the trading floor." }
             },
             {
               "eventPattern": "door_unlock_failed:executive_wing",
               "condition": "globalVars.irina_exec_badge_given !== true && globalVars.found_architects_fund === true && globalVars.irina_ko === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 800, "message": "That reader wants Satoshi's spare badge. Volkova had it on her. Check where she went down, or ask me for a copy." }
+              "sendTimedMessage": { "delay": 800, "message": "That reader wants the spare executive badge. Volkova had it on her. Check where she went down, or ask me for a copy." }
             },
             {
               "_comment": "PASS 3 playtest: was a forced phone-chat open (conversationMode phone-chat) that took over the screen after the KO, and its text ignored a fate already settled. Now three timed texts split on her fate (conditions are &&-only); each sets the same globals the relay knot used to. meet_irina comes from taskOnKO. The debrief opens on the next UI close or room entry, as before.",
@@ -1596,7 +1596,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
                 strained and no turned Irina, HaX points at the pick. %>
             {
               "eventPattern": "conversation_closed:satoshi_minder",
-              "condition": "globalVars.cover_strained === true && globalVars.minder_challenged === true && globalVars.minder_passed !== true && globalVars.minder_fighting !== true && globalVars.minder_ko !== true && globalVars.minder_walked !== true && globalVars.satoshi_confronted !== true",
+              "condition": "globalVars.cover_strained === true && globalVars.minder_challenged === true && globalVars.minder_passed !== true && globalVars.minder_fighting !== true && globalVars.minder_ko !== true && globalVars.minder_walked !== true && globalVars.satoshi_confronted !== true && globalVars.found_architects_fund !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "He won't take the FCA now. Wait by the trophy cabinet, unseen. When he's at the data-centre end, you've seconds at that door. Or show him the casualty line." }
             },
@@ -1716,6 +1716,14 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "onceOnly": true
             }<%= pat == triggers.last ? "" : "," %>
 <% end %>
+            ,
+            <%# m06 S1-11: once the fund is found Kemal is parked at the door for good, so the FCA slip is closed. %>
+            {
+              "eventPattern": "conversation_closed:satoshi_minder",
+              "condition": "globalVars.found_architects_fund === true && globalVars.minder_challenged === true && globalVars.minder_passed !== true && globalVars.minder_fighting !== true && globalVars.minder_ko !== true && globalVars.minder_walked !== true && globalVars.satoshi_confronted !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "The FCA line is dead now. He's at his door and he isn't leaving it. Show him the casualty figures in the fund file, or fight him." }
+            }
           ]
         },
         {
@@ -2501,7 +2509,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "takeable": true,
               "readable": true,
               "text": <%= architects_fund_document.to_json %>,
-              "observations": "Slot <%= fund_slot %>'s custody file. Six ENTROPY cells: the advances have already gone, and $12.8M in balances goes out in 72 hours on a pre-signed release. Signed by Satoshi's Ghost.",
+              "observations": "Slot <%= fund_slot %>'s custody file. Six ENTROPY cells: the advances have already gone, and $12.8M in balances goes out tomorrow night on a pre-signed release. Signed by Satoshi's Ghost.",
               "puzzle_graph_role": "evidence",
               "puzzle_graph_aim": "map_financial_network",
               "onPickup": { "setVariable": { "found_architects_fund": true } }
@@ -2512,8 +2520,10 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "type": "notes",
           "id": "wallet_recovery_keys",
           "name": "Cold Storage Procedure",
-          "takeable": true,
+          "takeable": false,
           "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
           "text": "HASHCHAIN EXCHANGE - COLD STORAGE PROCEDURE (OPS)\n\nTotal cold holdings: $44.3M USD equivalent\n\nRecovery keys for every cold wallet live on ONE account: the vault\naccount on the backend (hcvault). Nowhere else. Not on paper.\n\nAnyone who can read that account can move a cold wallet's coins\nbefore its owner can. Guard it accordingly.\n\n(Its password is long and random. The operator login can still read it.)",
           "observations": "The recovery keys aren't in this room. They're on the vault account on the backend.",
           "puzzle_graph_role": "clue",
@@ -2654,7 +2664,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "takeable": true,
           "readable": true,
           "text": "DR. IRINA VOLKOVA - RESEARCH NOTES\n\nCurrent Projects:\n- Post-quantum cryptography for cryptocurrency\n- Zero-knowledge proof systems\n- Homomorphic encryption for private transactions\n\nPublications: 37 papers in top-tier cryptography journals\nCitations: 2,847\n\nNote to self: the exchange's 'privacy features' are being used to launder money. I built these systems for financial freedom, not for this. But Satoshi pays too well to walk away.\n\nWhat have I become?",
-          "observations": "Irina's research notes: the leverage you need is in the last three lines",
+          "observations": "Irina's research notes, with a note to herself at the bottom",
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "irina_moral_conflict",
           "onPickup": { "setVariable": { "read_irina_notes": true } }
@@ -2665,7 +2675,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "name": "Email: From The Architect",
           "takeable": true,
           "readable": true,
-          "text": "FROM: architect@entropy.onion\nTO: irina.volkova@hashchain.exchange\nSUBJECT: Phase 2 Funding Appreciation\n\nDr. Volkova,\n\nYour cryptocurrency infrastructure has proven invaluable to our coordination efforts. The mixing services and privacy protocols you designed enable operational security across every cell.\n\nPhase 3 approaches. Funding distribution in 72 hours.\n\nYour compensation: $500,000 USD (BTC) upon completion.\n\nContinue the excellent work.\n\n- The Architect\n\nP.S. Your CEO keeps his private safe set to the year the last bitcoin is mined. Tell him it is not as clever as he thinks it is.",
+          "text": "FROM: architect@entropy.onion\nTO: irina.volkova@hashchain.exchange\nSUBJECT: Phase 3 Funding\n\nDr. Volkova,\n\nYour cryptocurrency infrastructure has proven invaluable to our coordination efforts. The mixing services and privacy protocols you designed enable operational security across every cell.\n\nPhase 3 approaches. Funding distribution in 72 hours.\n\nYour compensation: $500,000 USD (BTC) upon completion.\n\nContinue the excellent work.\n\n- The Architect\n\nP.S. Your CEO keeps a file on me in his safe. He set the code to a year that matters to him. Tell him I know.",
           "observations": "Irina is in direct contact with The Architect. The postscript is about the CEO's safe.",
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "executive_safe_pin",
@@ -2688,7 +2698,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "fire_alarm_point": [{ "intensity": 0 }]
         }
       },
-      "door_sign": "Executive",
+      "door_sign": "Executive Lift and Stairs",
       "locked": true,
       "lockType": "rfid",
       "requires": "executive_badge",
@@ -2929,7 +2939,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "name": "Release Signing Record",
               "takeable": true,
               "readable": true,
-              "text": "SIGNING DEVICE :: RELEASE LOG\n\nRelease: the Fund's cold slot (1ARCHITECT9FUND), balances to six recipient wallets\nSigned: 4 Aug, on this device\nEnrolled thumb: S.N. II (sole signer)\nBroadcast: scheduled, 72 hours from signing\nCountersignature: none required\n\nDevice note: 'One key, one thumb. Nobody else at HashChain can move this money, and nobody else can be blamed for it.'",
+              "text": "SIGNING DEVICE :: RELEASE LOG\n\nRelease: the Fund's cold slot (1ARCHITECT9FUND), balances to six recipient wallets\nSigned: Tuesday, late, on this device\nEnrolled thumb: S.N. II (sole signer)\nBroadcast: scheduled, 72 hours from signing\nCountersignature: none required\n\nDevice note: 'One key, one thumb. Nobody else at HashChain can move this money, and nobody else can be blamed for it.'",
               "observations": "The release that pays the six cells, signed on his own device with his own thumb. Nobody else signed it.",
               "puzzle_graph_role": "evidence",
               "onPickup": { "setVariable": { "signing_record_found": true } }
