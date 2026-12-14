@@ -107,6 +107,28 @@ test('a slot added at the end is scrolled fully into view', () => {
     assert.doesNotThrow(() => inv.revealTraySlot(document.createElement('div')));
 });
 
+test('the portrait group is pinned at the strip start, and slots scroll clear of it', () => {
+    const css = readFileSync(join(js, '../css/ui-themes.css'), 'utf8');
+    assert.match(css, /\[data-ui-theme\] #inventory-container > #player-hud-buttons \{[^}]*position: sticky;/);
+    const c = strip({ scrollWidth: 900, clientWidth: 600, scrollLeft: 300 });
+    c.innerHTML = '';
+    const box = (l, r) => ({ left: l, right: r, top: 0, bottom: 64, width: r - l, height: 64 });
+    c.getBoundingClientRect = () => box(0, 600);
+    const group = document.createElement('div');
+    group.id = 'player-hud-buttons';
+    group.getBoundingClientRect = () => box(0, 252);   // pinned: its left is the strip's
+    c.appendChild(group);
+    const slot = document.createElement('div');
+    slot.className = 'inventory-slot';
+    slot.getBoundingClientRect = () => box(100, 164);  // under the group
+    c.appendChild(slot);
+    const last = document.createElement('div');
+    last.className = 'inventory-slot';
+    c.appendChild(last);
+    inv.revealTraySlot(slot);
+    assert.equal(c.scrollLeft, 300 - (252 - 100 + 4), 'the slot is moved to the group\'s right edge');
+});
+
 test('the strip uses the pixel-art scrollbar, with no smooth scrollbar rules of its own', () => {
     const view = readFileSync(join(root, 'app/views/break_escape/games/show.html.erb'), 'utf8');
     assert.match(view, /<div id="inventory-container" class="pixel-scroll"><\/div>/);
