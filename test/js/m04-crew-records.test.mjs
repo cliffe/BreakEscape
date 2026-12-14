@@ -78,12 +78,14 @@ test('S2-05b/c dee_tied shows on crew_hurt (own mapping, no reveal_hostiles); Ha
     assert.strictEqual(show[0].setVisible, true);
     assert.ok(!JSON.stringify(show[0]).includes('reveal_hostiles'));
     const hax = npc('agent_0x99');
-    const last = hax.eventMappings[hax.eventMappings.length - 1];
-    assert.strictEqual(last.eventPattern, 'global_variable_changed:crew_hurt');
+    // later slices (S3-46) append after this one, so find it by trigger and check it is not before the S1 mappings
+    const lastIdx = hax.eventMappings.map(m => m.eventPattern).lastIndexOf('global_variable_changed:crew_hurt');
+    const last = hax.eventMappings[lastIdx];
+    assert.ok(last, 'HaX crew_hurt text exists');
     assert.ok(words(last.sendTimedMessage.message) <= 25);
     assert.ok(last.sendTimedMessage.message.includes('Dee'));
     const s1 = hax.eventMappings.findIndex(m => m.eventPattern === 'global_variable_changed:crew_lost');
-    assert.ok(s1 >= 0 && s1 < hax.eventMappings.length - 1, 'after the S1 mappings');
+    assert.ok(s1 >= 0 && s1 < lastIdx, 'after the S1 mappings');
 });
 
 test('S2-06 crew warned: each of the three walks out on its own mapping', () => {
