@@ -76,3 +76,21 @@ for (const [name, run] of Object.entries(routes)) {
         assert.ok(!/have a word with/.test(panel));
     });
 }
+
+// ca20 (slipOnly, appended after its existing beats). Full route cover is in ca20-slip-routes.test.mjs.
+{
+    const ca20 = renderScenario('ca20_remote_and_mobile_working');
+    test('ca20: the slip beat is slipOnly, facilitated, keyed on kit_key_caught, with a 6 s resume grace', { skip: ca20.error || false }, () => {
+        const b = ca20.scenario.social.awarenessEpisode.stepAways.find((x) => x.id === 'see_the_login_ca20');
+        assert.ok(b, 'see_the_login_ca20 is in stepAways');
+        assert.equal(b.slipOnly, true);
+        assert.equal(b.facilitated, true);
+        assert.equal(b.slipGlobal, 'kit_key_caught');
+        assert.equal(b.resumeGraceMs, 6000);
+        assert.equal(b.doneGlobal, 'kit_ca20_done');
+    });
+    test('ca20: the concept panel no longer sends the player to Zainab', { skip: ca20.error || false }, () => {
+        const panel = JSON.stringify(ca20.scenario.social.awarenessEpisode.strings.conceptPanel);
+        assert.ok(!/have a word with/.test(panel), `panel text: ${panel}`);
+    });
+}
