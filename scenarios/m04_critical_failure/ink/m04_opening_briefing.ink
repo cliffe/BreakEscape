@@ -246,7 +246,7 @@ Agent HaX: Social Fabric are standing by to amplify the panic. Attacks across th
 
 Agent HaX: Someone inside has already let them in, and I can't say who. Keep your cover tight until you know.
 
-Agent HaX: One mind behind it, the one who signed that directive: The Architect. Voltage answers up that chain. Take him, and we're closer to whoever's setting the clock on all of it.
+Agent HaX: One mind behind it, the one who signed that directive: The Architect. Voltage answers up that chain. Take him, and we're closer to whoever's setting the clock.
 
 Agent HaX: Whoever cut the interlocks only wins at eight o'clock if the trigger holder is still there. Stop him, then the shutdown works.
 
