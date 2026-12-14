@@ -147,18 +147,6 @@
       "optional": false
     },
     {
-      "id": "npc_dr_ruth_halloran",
-      "label": "Dr Ruth Halloran",
-      "kind": "key",
-      "optional": false
-    },
-    {
-      "id": "research_lab",
-      "label": "Research Lab",
-      "kind": "room",
-      "optional": false
-    },
-    {
       "id": "visitor_spare_4471",
       "label": "Visitor Spare (#4471)",
       "kind": "key",
@@ -257,6 +245,12 @@
     {
       "id": "break_room",
       "label": "Break Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "research_lab",
+      "label": "Research Lab",
       "kind": "room",
       "optional": false
     }
@@ -383,12 +377,7 @@
       "soft": false
     },
     {
-      "from": "research_lab",
-      "to": "npc_dr_ruth_halloran",
-      "soft": false
-    },
-    {
-      "from": "npc_dr_ruth_halloran",
+      "from": "lock_torres_briefcase",
       "to": "visitor_spare_4471",
       "soft": true
     },
