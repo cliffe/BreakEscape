@@ -28,6 +28,9 @@ VAR raid_team_answer = ""
 VAR tran_outcome = "left"
 VAR reading_told_hax = false
 VAR schedule_read = false
+VAR hr_choice_offered = false
+VAR hr_schedule_taken = false
+VAR hr_defences_taken = false
 VAR flag1_submitted = false
 VAR flag2_submitted = false
 VAR flag3_submitted = false
@@ -680,12 +683,16 @@ He'll call it full disclosure.
 }
 
 = realisation_choice
+~ hr_choice_offered = true
 // Puzzle chains R1 P3: the schedule ticks the cage; it's his cage it skips.
+// Blind leg 2 f3: whichever is taken, the other stays on offer until it is taken too.
 + [Her schedule. His cage has no tick.]
+    ~ hr_schedule_taken = true
     #set_global:hour_read_done:true
     No. It hasn't. He shredded everyone but himself.
     -> read_close
 + [Read me the defences.]
+    ~ hr_defences_taken = true
     #set_global:hour_read_done:true
     They're ours, turned round. We wrote the manuals. He read them more carefully than we did.
     -> read_close
@@ -693,6 +700,14 @@ He'll call it full disclosure.
 // Final playtest: the thread closed ~3 ms after the last line, so the call
 // ends on a one-word reply (m01/m05 pattern) and the line can be read.
 = read_close
++ {hr_choice_offered and not hr_schedule_taken} [Her schedule. His cage has no tick.]
+    ~ hr_schedule_taken = true
+    No. It hasn't. He shredded everyone but himself.
+    -> read_close
++ {hr_choice_offered and not hr_defences_taken} [Read me the defences.]
+    ~ hr_defences_taken = true
+    They're ours, turned round. We wrote the manuals. He read them more carefully than we did.
+    -> read_close
 + [Understood.]
     #exit_conversation
     -> DONE
@@ -877,7 +892,7 @@ Netherton's on the ground at Helena. Tell me when you're ready to come in.
 // 11. The hand on his file, the honest three-way answer (stage 4 P17).
 + {nightshade_file_held and not hand_matched and not hand_answered_here} [The hand on Nightshade's file.]
     {not notebook_read:
-        Read the notebook scan in my case file first. Then look again.
+        Read the notebook scan in my case file first, on the desk in the reading room. Then look again.
         -> support_hub
     - else:
         You've got both in front of you. Tell me.
@@ -1047,7 +1062,7 @@ Sent. He'll read it tonight.
     Flag three's in. Bring me Nightshade's file from the plan cabinet in the cage. Then we say the name.
 // N1: file taken after flag 3, hand not matched yet; the scene waits for it.
 - hand_before_name:
-    Flag three's in. Before the name, put his file beside the notebook scan in my case file. Then tell me what you see.
+    Flag three's in. Put his file beside the notebook scan in my case file, in the reading room. Then tell me what you see.
 - flag3_submitted:
     Flag three's in. Stay on. I'm ringing you.
 // VM settled 2026-10-23: find the enrolment site before anything else on his box (tomb_beta_login_found latches the binder read).
