@@ -297,7 +297,7 @@ Ruth. Why?
     {torres_reason_guessed:
         Again? Fine. Convince me this time.
     - else:
-        David. Why?
+        David. What have you got?
     }
     -> phone_case_why
 }
@@ -305,7 +305,7 @@ Ruth. Why?
 {torres_reason_guessed:
     Again? Fine. Convince me this time.
 - else:
-    David. Why?
+    David. What have you got?
 }
 -> phone_torres_why
 

@@ -18,7 +18,9 @@
  * rate: game minutes per real minute (default 1). anchors: when an anchor's
  * condition (globalVars syntax, && only) first holds, the clock jumps forward to
  * its time, never back; a time with no day means that time on the current game
- * day. Reached anchors are saved with the clock, so a reload keeps each message's
+ * day. A time of "+<n>m" (e.g. "+20m") is relative: it resolves when the condition
+ * first holds, as that moment's game time plus n minutes, and is saved as the reached
+ * value like any other. Reached anchors are saved with the clock, so a reload keeps each message's
  * time. Elapsed game time (timers, delays) is real time and is not scaled.
  */
 
@@ -56,14 +58,31 @@ export function parseGameClockRate(config) {
   return Number.isFinite(rate) && rate > 0 ? Math.min(rate, 1440) : 1;
 }
 
-/** The scenario's anchors that parse: [{ index, condition, target: {dayIndex, seconds} }]. */
+/**
+ * A relative anchor time, "+20m" (whole or decimal minutes): the seconds to add, else null.
+ * @returns {number|null}
+ */
+export function parseRelativeAnchorSeconds(time) {
+  if (typeof time !== 'string') return null;
+  const m = time.trim().match(/^\+\s*(\d+(?:\.\d+)?)\s*m$/i);
+  return m ? Math.round(Number(m[1]) * 60) : null;
+}
+
+/**
+ * The scenario's anchors that parse: [{ index, condition, target: {dayIndex, seconds} }],
+ * or, for a relative time ("+20m"), [{ index, condition, relativeSeconds }] with target null.
+ */
 export function parseGameClockAnchors(config) {
   const list = config && typeof config === 'object' && Array.isArray(config.anchors) ? config.anchors : [];
-  return list.map((a, index) => ({
-    index,
-    condition: typeof a?.condition === 'string' ? a.condition : null,
-    target: parseGameClockStart(a?.time)
-  })).filter(a => a.condition && a.target);
+  return list.map((a, index) => {
+    const relativeSeconds = parseRelativeAnchorSeconds(a?.time);
+    return {
+      index,
+      condition: typeof a?.condition === 'string' ? a.condition : null,
+      target: relativeSeconds === null ? parseGameClockStart(a?.time) : null,
+      relativeSeconds
+    };
+  }).filter(a => a.condition && (a.target || a.relativeSeconds !== null));
 }
 
 
@@ -134,7 +153,10 @@ export class GameClock {
       if (!ok) continue;
       const atMs = this.elapsedMs(now);
       const cur = this.gameSecondsAt(atMs);
-      const target = this.anchorGameSeconds(a.target, cur);
+      // A relative anchor lands that many seconds after the moment its condition first held
+      const target = a.relativeSeconds !== null && a.relativeSeconds !== undefined
+        ? cur + a.relativeSeconds
+        : this.anchorGameSeconds(a.target, cur);
       this.reached.set(a.index, { atMs, gameSec: Math.max(cur, target) });
       if (target > cur) moved = true;
     }

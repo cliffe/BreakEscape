@@ -1,19 +1,21 @@
 <%
   # Test scenario for NPC walk-in / walk-out (docs/agents/NPC_WALK_IN_OUT_PLAN.md).
-  # Six cases, one NPC each, all in the ward. Proof steps: docs/agents/NPC_WALK_IN_OUT_PROOF_SCRIPT.md.
+  # Six cases, one NPC each, all in the ward, then three more in the chamber behind the store (m05 E1/E3: hidden talker, hostile entry, fate walk-out and hide twin). Proof steps: docs/agents/NPC_WALK_IN_OUT_PROOF_SCRIPT.md.
   ink = "scenarios/test_npc_walk_in_out/ink/walker.ink.json"
 %>
 {
   "scenario_id": "test_npc_walk_in_out",
   "scenario_name": "Test: NPC Walk-in and Walk-out",
-  "scenario_brief": "NPC WALK-IN / WALK-OUT TEST\n\nSix NPCs come and go in the ward. None of them should pop into view: each walks in from out of sight, or walks off and is hidden once out of sight. A fade is only the fallback for a locked route.\n\n(a) Cleaner: walks in from off-screen in the ward when you first enter it.\n(b) Stock clerk: walks in from the store (north) through the open doorway once call_clerk is set.\n(c) Courier: walks in from the annex (east, unlocked but not loaded: start the game with --unlock walk_annex) through its closed door once call_courier is set. The server refuses to serve a room the player never unlocked, so without that the courier fades in at the doorway.\n(d) Auditor: the vault (west) is locked, so he fades in at the doorway once call_auditor is set.\n(e) Porter: barks, then walks out to the store once porter_leave is set.\n(f) Inspector: picking up the inspection notice brings him in from the lobby; the conversation opens when he arrives.",
+  "scenario_brief": "NPC WALK-IN / WALK-OUT TEST\n\nSix NPCs come and go in the ward. None of them should pop into view: each walks in from out of sight, or walks off and is hidden once out of sight. A fade is only the fallback for a locked route.\n\n(a) Cleaner: walks in from off-screen in the ward when you first enter it.\n(b) Stock clerk: walks in from the store (north) through the open doorway once call_clerk is set.\n(c) Courier: walks in from the annex (east, unlocked but not loaded: start the game with --unlock walk_annex) through its closed door once call_courier is set. The server refuses to serve a room the player never unlocked, so without that the courier fades in at the doorway.\n(d) Auditor: the vault (west) is locked, so he fades in at the doorway once call_auditor is set.\n(e) Porter: barks, then walks out to the store once porter_leave is set.\n(f) Inspector: picking up the inspection notice brings him in from the lobby; the conversation opens when he arrives.\n\nThen the chamber (store, north door, then north again):\n(g) Talker: on entering the chamber he walks in from the back room, steps out of sight again, and the chat opens with him hidden. The chat has no close button until you choose.\n(h) Talker, fight choice: he turns hostile while hidden and walks in through the back door and chases.\n(i) Fate walker: press FATE: LEAVE (steps in, walks out, hidden) or FATE: SIT (steps in and stays until the next room change, then hidden). Reload after either.",
   "endGoal": "Watch each NPC walk in or out without popping into view.",
   "startRoom": "walk_lobby",
   "globalVariables": {
     "call_clerk": false,
     "call_courier": false,
     "call_auditor": false,
-    "porter_leave": false
+    "porter_leave": false,
+    "fate_choice": "",
+    "talker_chose": false
   },
   "rooms": {
     "walk_lobby": {
@@ -219,7 +221,130 @@
       "type": "room_office",
       "door_sign": "Store",
       "connections": {
-        "south": "walk_ward"
+        "south": "walk_ward",
+        "north": "walk_chamber"
+      },
+      "objects": []
+    },
+    "walk_chamber": {
+      "type": "room_office",
+      "door_sign": "Chamber",
+      "connections": {
+        "south": "walk_store",
+        "north": "walk_back"
+      },
+      "npcs": [
+        {
+          "id": "test_hidden_talker",
+          "displayName": "Talker",
+          "npcType": "person",
+          "position": { "x": 5, "y": 6 },
+          "spriteSheet": "male_spy_v2",
+          "storyPath": "<%= ink %>",
+          "currentKnot": "hidden_talk",
+          "behavior": { "initiallyHidden": true, "hostile": { "chaseSpeed": 75, "attackDamage": 3, "maxHP": 60, "attackCooldown": 3000 } },
+          "eventMappings": [
+            {
+              "_comment": "E1 chain: walk in from the back room, step out of sight again, then talk from out of sight.",
+              "eventPattern": "room_entered:walk_chamber",
+              "onceOnly": true,
+              "walkIn": { "from": "walk_back" }
+            },
+            {
+              "eventPattern": "npc_arrived:test_hidden_talker",
+              "onceOnly": true,
+              "walkOut": { "to": "walk_back" }
+            },
+            {
+              "eventPattern": "npc_left:test_hidden_talker",
+              "onceOnly": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "hidden_talk",
+              "disableClose": true,
+              "background": "assets/backgrounds/hospital1.png"
+            },
+            {
+              "_comment": "E1 hostile entry: the chat's fight choice turns him hostile while hidden; he walks in and chases.",
+              "eventPattern": "npc_hostile_while_hidden",
+              "condition": "data.npcId === 'test_hidden_talker' && data.isHostile === true",
+              "onceOnly": true,
+              "walkIn": { "from": "walk_back" }
+            }
+          ]
+        },
+        {
+          "id": "test_fate_walker",
+          "displayName": "Fate Walker",
+          "npcType": "person",
+          "position": { "x": 8, "y": 6 },
+          "spriteSheet": "male_telecom_v2",
+          "storyPath": "<%= ink %>",
+          "currentKnot": "start",
+          "behavior": { "initiallyHidden": true },
+          "eventMappings": [
+            {
+              "_comment": "E3: LEAVE steps into the chamber, walks out to the back room, and the npc_left twin hides him.",
+              "eventPattern": "global_variable_changed:fate_choice",
+              "condition": "value === 'leave'",
+              "walkIn": { "from": "walk_back" }
+            },
+            {
+              "eventPattern": "npc_arrived:test_fate_walker",
+              "condition": "globalVars.fate_choice === 'leave'",
+              "cooldown": 0,
+              "walkOut": { "to": "walk_back" }
+            },
+            {
+              "eventPattern": "npc_left:test_fate_walker",
+              "cooldown": 0,
+              "setVisible": false
+            },
+            {
+              "_comment": "E3: SIT steps in and stays on screen.",
+              "eventPattern": "global_variable_changed:fate_choice",
+              "condition": "value === 'sit'",
+              "walkIn": { "from": "walk_back" }
+            },
+            {
+              "_comment": "E3 hide twin: after a fate, the next room entered hides him (also what a reload gets).",
+              "eventPattern": "room_entered",
+              "condition": "globalVars.fate_choice !== ''",
+              "cooldown": 0,
+              "setVisible": false
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "pc",
+          "id": "btn_fate_leave",
+          "name": "FATE: LEAVE",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "The fate walker steps in, walks out and is hidden.",
+          "triggerOnInteract": [ { "type": "set_global", "key": "fate_choice", "value": "leave" } ]
+        },
+        {
+          "type": "pc",
+          "id": "btn_fate_sit",
+          "name": "FATE: SIT",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "The fate walker steps in and stays until the next room change.",
+          "triggerOnInteract": [ { "type": "set_global", "key": "fate_choice", "value": "sit" } ]
+        }
+      ]
+    },
+    "walk_back": {
+      "type": "room_office",
+      "door_sign": "Back room",
+      "connections": {
+        "south": "walk_chamber"
       },
       "objects": []
     },
@@ -256,7 +381,10 @@
         { "taskId": "task_walk_c", "title": "(c) Courier walks in from the annex", "type": "custom", "status": "active" },
         { "taskId": "task_walk_d", "title": "(d) Auditor fades in at the locked vault door", "type": "custom", "status": "active" },
         { "taskId": "task_walk_e", "title": "(e) Porter barks and walks out", "type": "custom", "status": "active" },
-        { "taskId": "task_walk_f", "title": "(f) Inspector walks in and talks", "type": "custom", "status": "active" }
+        { "taskId": "task_walk_f", "title": "(f) Inspector walks in and talks", "type": "custom", "status": "active" },
+        { "taskId": "task_walk_g", "title": "(g) Talker walks in, steps out and talks from out of sight", "type": "custom", "status": "active" },
+        { "taskId": "task_walk_h", "title": "(h) Hostile talker walks in and chases", "type": "custom", "status": "active" },
+        { "taskId": "task_walk_i", "title": "(i) Fate walker steps in, then leaves or is hidden on the next room change", "type": "custom", "status": "active" }
       ]
     }
   ]

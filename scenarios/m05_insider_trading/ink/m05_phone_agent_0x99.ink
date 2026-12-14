@@ -488,7 +488,7 @@ Whatever she offered, she's very good at making a bad trade sound reasonable. It
     ~ flag1_discussed = true
     ~ flag2_discussed = true
     ~ flag3_discussed = true
-    Whoever carries badge 4471 is your insider. For root, see what that account can run.
+    Whoever's been using that spare at night is your insider. For root, see what that account can run.
 - flag2_submitted and not flag2_discussed:
     ~ flag1_discussed = true
     ~ flag2_discussed = true

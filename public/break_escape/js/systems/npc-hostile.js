@@ -452,6 +452,10 @@ function setNPCHostile(npcId, isHostile, config) {
     if (window.npcManager?.isHiddenByMapping?.(npcId) || hiding?.sprite?.visible === false) {
       if (hiding) hiding._startHostileOnReveal = true;
       console.log(`⚔️ NPC ${npcId} hostile while hidden: recorded, announced at the reveal`);
+      // A scene that brings the NPC in when it turns (a mapping that walks it in) cannot hear
+      // npc_hostile_state_changed, which waits for the reveal. This separate event says only that
+      // the turn happened; nothing in the engine listens to it.
+      window.eventDispatcher?.emit('npc_hostile_while_hidden', { npcId, isHostile: true });
       return true;
     }
   }

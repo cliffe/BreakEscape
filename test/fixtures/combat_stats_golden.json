@@ -2079,7 +2079,8 @@
     "owen_gallagher",
     "patricia_morgan",
     "patricia_phone",
-    "recruiter"
+    "recruiter",
+    "torres_seen"
    ]
   },
   "m06_follow_the_money": {
@@ -5835,7 +5836,9 @@
   "test_notes_counter": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "ruth"
+   ]
   },
   "test_npc_avoidance": {
    "fightDifficulty": "story",
@@ -5942,9 +5945,38 @@
    ]
   },
   "test_npc_walk_in_out": {
-   "fightDifficulty": "story",
-   "hostile": {},
+   "fightDifficulty": "standard",
+   "hostile": {
+    "test_hidden_talker": {
+     "chaseSpeed": 75,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 60,
+     "currentHP": 60,
+     "startHP": null,
+     "attackDamage": 3,
+     "attackRange": 32,
+     "attackCooldown": 3000,
+     "attackDamageResolved": 3,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 1750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
    "defaultNpcs": [
+    "test_fate_walker",
     "walk_auditor",
     "walk_cleaner",
     "walk_clerk",

@@ -160,7 +160,7 @@ Patricia Morgan: All vetted. All trusted. One of them shouldn't be.
     -> provide_access
 
 + [Any prime suspects?]
-    Patricia Morgan: I have a feeling. A feeling isn't evidence. That's your job.
+    Patricia Morgan: A feeling isn't evidence. That's your job.
     -> provide_access
 
 === provide_access ===
@@ -420,7 +420,7 @@ Patricia Morgan: Go on, then. Who?
 + {found_door_log or torres_suspected or has_motive() or has_exfil()} [David Torres.]
     -> name_torres
 + [I've got a feeling. Nothing I can show you yet.]
-    Patricia Morgan: So have I. That's why you're here. Come back with evidence.
+    Patricia Morgan: Then bring me evidence.
     -> hub
 
 // D136 a: the third suspect. Money and the overnight rota make Ben a lead; the
@@ -531,7 +531,7 @@ Patricia Morgan: Ruth. Why?
 {torres_reason_guessed:
     Patricia Morgan: Again? Fine. Convince me this time.
 - else:
-    Patricia Morgan: David. Why?
+    Patricia Morgan: David. What have you got?
 }
 -> torres_why
 
