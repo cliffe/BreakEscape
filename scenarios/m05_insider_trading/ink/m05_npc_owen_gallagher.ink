@@ -394,7 +394,7 @@ Owen Gallagher: Board bought it because you can't write a thumb on a sticky note
 === lockbox_code ===
 #speaker:owen_gallagher
 ~ lockbox_code_given = true
-Owen Gallagher: It's my badge number. Four four three zero.
+Owen Gallagher: It's the same as my badge number. Don't make me say it.
 Owen Gallagher: I know. It's on every swipe log I print. It's on my to-do list, right under changing that portal login.
 -> hub
 

@@ -171,7 +171,7 @@
     "Which do you recommend?"
    ]
   },
-  { "said": ["I won't choose for you", "Hard is certain tonight", "If it turns into a fight: he's no fighter. F to punch, hold Q to block. Can't win? Get clear, then message me."] },
+  { "said": ["I won't choose for you", "Hard is certain tonight", "If it turns into a fight: he's no fighter. F to punch, hold Q to block. Can't win? Get clear and ask for Security."] },
   {
    "talk": "torres",
    "picks": [
@@ -236,7 +236,7 @@
   },
   {
    "said": [
-    "Torres went for you at that terminal. He's past talking",
+    "Torres went for you in that vault. He's past talking",
     "send Security"
    ]
   },
