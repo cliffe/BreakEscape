@@ -3142,9 +3142,11 @@ module BreakEscape
           # cryptexConfig: a cryptex door's wheels (wheelCount, alphabets, hintStrip, wornRings,
           # maxAttempts), so its pad shows the right wheels before the room loads (unlock gaps
           # R1 M2). Its old `answer` field is stripped here and again by the controller filter.
+          # doorStyle: a room's door style and tint (not secret), so the doorway drawn from a loaded
+          # neighbour already shows the owner room's tint (door-styles.js, S2).
           %w[type connections locked lockType requires difficulty door_sign keyPins lockedHint pickable wardedMessage ambientSound ambientVolume
              maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength chatBackground lighting
-             access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample wrongPinHint].each do |field|
+             access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample wrongPinHint doorStyle].each do |field|
             kept_fields[field] = room_data[field] if room_data.key?(field)
           end
           # Only the three documented keys (an authoring `_comment` or anything else stays server-side)

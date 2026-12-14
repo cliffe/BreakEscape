@@ -96,6 +96,20 @@ module BreakEscape
       assert_not filtered["rooms"]["start"].key?("chatBackground")
     end
 
+    test 'filtered_scenario_for_bootstrap keeps a room doorStyle' do
+      mission = break_escape_missions(:ceo_exfil)
+      player = break_escape_demo_users(:test_user)
+      data = @scenario_data.deep_dup
+      data["rooms"]["next_room"]["doorStyle"] = { "style" => "default", "tint" => "#7a6a8a" }
+
+      game = Game.new(mission: mission, player: player, scenario_data: data)
+      game.save(validate: false)
+
+      filtered = game.filtered_scenario_for_bootstrap
+      assert_equal({ "style" => "default", "tint" => "#7a6a8a" }, filtered["rooms"]["next_room"]["doorStyle"])
+      assert_not filtered["rooms"]["start"].key?("doorStyle")
+    end
+
     test 'filtered_scenario_for_bootstrap keeps a room lockedHint' do
       # lockedHint is the door's "how to get the key" line. unlock-system.js appends it
       # to the locked-door toast, so it must survive the bootstrap filter (lab R3 F1):
