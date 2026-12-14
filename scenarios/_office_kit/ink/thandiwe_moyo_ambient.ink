@@ -51,7 +51,7 @@ Thandiwe Moyo: That bloke in the hi-vis is wandering about the studio. Did anyon
     { not kit_ca12_hivis_caught:
         Thandiwe Moyo: Two people reached the floor who shouldn't have, one in hi-vis and someone who followed a colleague in. Both being walked out. A pass check would have caught it.
     - else:
-        Thandiwe Moyo: Someone slipped in behind a colleague and got as far as a desk near mine. Facilities are walking them out. A pass check would have stopped it.
+        Thandiwe Moyo: Someone slipped in behind a colleague and sat two desks from me. Facilities have walked them out.
     }
 - else:
     { kit_defend_done && not kit_ca12_hivis_caught:
