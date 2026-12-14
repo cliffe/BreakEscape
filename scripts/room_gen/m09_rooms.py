@@ -342,7 +342,7 @@ def room_m09_restricted():
     r.item("m09_mesh_rail1", 240.0, 128.0)             # low rails close the strip (R3 H1)
     r.item("m09_mesh_rail1", 240.0, 238.0)
     r.item("bin1", 266.0, 236.0)                        # R4 H4: a small bin against the south rail, clear of her legs
-    r.conditional_table_items.append(G.make_obj("objects", "m09_rubber_stamp2", 222.0, 216.0, r._next()))   # R3 H2
+    r.conditional_table_items.append(G.make_obj("objects", "m09_rubber_stamp2", 190.0, 216.0, r._next()))   # R3 H2
     # the sorting table
     st = r.table("zds_desk3", 96.0, 224.0, kind="objects")   # R4 H5: a steel workbench, x 96-147
     r.on(st, "m09_box_open1", 0.20, 0.40)

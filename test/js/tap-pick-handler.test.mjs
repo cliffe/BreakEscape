@@ -112,6 +112,7 @@ const body = [
     src.match(/^const RETRY_GRACE_MS = \d+;$/m)[0],
     'let overlapRetry = { stand: null, used: false };',
     stmtSource('const pendingOverlapWalk = createPendingTapUse({'),
+    stmtSource('const pendingHandoverWalk = createPendingTapUse({'),
     `const handler = ${handlerSource()};`,
     'return { handler, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan };'
 ].join('\n\n');
