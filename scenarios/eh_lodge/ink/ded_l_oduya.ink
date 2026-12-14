@@ -244,9 +244,9 @@ Delphine Oduya: And the bar is warm. Never underestimate a warm bar on this coas
 -> oduya_show_grant
 
 === oduya_show_grant ===
-Narrator: She turned her phone around. Her sale notices were on the forum, every one posted as DeepOne. #grant_fact:lodge_oduya_online
+Narrator: She turned her phone around. The forum, a long list of threads, mostly about old books.
 ~ se_intel_lodge_oduya_online = true
-Delphine Oduya: Ravi set me up with it. My own account kept losing its password, and I kept losing patience.
+Delphine Oduya: I read it far more than I post. Ravi keeps the accounts, and I keep losing patience with them.
 -> oduya_push_close
 
 === oduya_show_price ===
@@ -282,9 +282,9 @@ Delphine Oduya: No. Our business is finished. #delivery: cold
 -> oduya_gossip_grant
 
 === oduya_gossip_grant ===
-Delphine Oduya: Mei Lin Hargreaves has been showing everyone a photocopied leaf of the Codex. Restricted, you know. She showed me too, very proudly. #grant_fact:lodge_hs_oduya_hargreaves_codex #delivery: amused, a touch scandalised
+Delphine Oduya: Mei Lin Hargreaves has been showing everyone a photocopied leaf of the Codex. Restricted, you know. She showed me too, very proudly. #delivery: amused, a touch scandalised
 ~ se_intel_lodge_hs_oduya_hargreaves_codex = true
-Delphine Oduya: And she posts as DeepOne, I believe. Ravi lets half the building use that login. #grant_fact:lodge_hs_oduya_hargreaves_deepone
+Delphine Oduya: And Mei Lin and the forum? I've heard things. Ravi lets half the building use that login. #grant_fact:lodge_hs_oduya_hargreaves_deepone
 ~ se_intel_lodge_hs_oduya_hargreaves_deepone = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
@@ -425,7 +425,7 @@ Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the So
 === oduya_ask_about ===
 { not oduya_ask_priced:
     ~ oduya_ask_priced = true
-    Delphine Oduya: I'll tell you what I've noticed. Ask me too often and I'll stop, no more gossip and no favours, and the others will hear you've been asking about them.
+    Delphine Oduya: I'll tell you what I've noticed. Ask me too often and I'll stop, no more gossip, and the others will hear you've been asking about them.
 }
 Delphine Oduya: Whom do you mean?
 + [Never mind.] -> hub.topics
@@ -462,8 +462,8 @@ Delphine Oduya: Ravi told me Harriet is enrolled on the vestry reader. It keeps 
 === oduya_ask_fail_quayle ===
 ~ oduya_ask_shut = true
 ~ ded_l_quayle_heard = true
-Delphine Oduya: That's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_quayle_heard:true #delivery: cool, polite
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Delphine Oduya: That's enough about the others. No more gossip tonight. #set_global:ded_l_quayle_heard:true #delivery: cool, polite
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === oduya_ask_menon ===
@@ -494,8 +494,8 @@ Delphine Oduya: Ravi records the lectures on the AV laptop. He told me they go i
 === oduya_ask_fail_menon ===
 ~ oduya_ask_shut = true
 ~ ded_l_menon_heard = true
-Delphine Oduya: That's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_menon_heard:true #delivery: cool, polite
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Delphine Oduya: That's enough about the others. No more gossip tonight. #set_global:ded_l_menon_heard:true #delivery: cool, polite
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === oduya_ask_wrona ===
@@ -526,8 +526,8 @@ Delphine Oduya: Tomasz keeps going out to the bench on the terrace. Every time I
 === oduya_ask_fail_wrona ===
 ~ oduya_ask_shut = true
 ~ ded_l_wrona_heard = true
-Delphine Oduya: That's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_wrona_heard:true #delivery: cool, polite
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Delphine Oduya: That's enough about the others. No more gossip tonight. #set_global:ded_l_wrona_heard:true #delivery: cool, polite
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === oduya_ask_hargreaves ===
@@ -558,13 +558,13 @@ Delphine Oduya: Mei Lin has been taking pictures on her phone all evening, of an
 === oduya_ask_fail_hargreaves ===
 ~ oduya_ask_shut = true
 ~ ded_l_hargreaves_heard = true
-Delphine Oduya: That's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_hargreaves_heard:true #delivery: cool, polite
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Delphine Oduya: That's enough about the others. No more gossip tonight. #set_global:ded_l_hargreaves_heard:true #delivery: cool, polite
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === oduya_ask_after ===
 { oduya_ask_count == 1:
-    Delphine Oduya: That's one. Ask about anyone else and I may go quiet, gossip and favours too.
+    Delphine Oduya: That's one. Ask about anyone else and I may go quiet.
 }
 -> hub.topics
 

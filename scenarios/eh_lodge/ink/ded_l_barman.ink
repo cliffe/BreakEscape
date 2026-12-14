@@ -91,7 +91,7 @@ Kwame Mensah: The fridge is full, too. Gwen's orders.
 -> hub.topics
 
 === kwame_tattoo ===
-Kwame Mensah: Tomasz's arms you can see for yourself. The professor's is the surprise: a little blue wave, on her wrist. #grant_fact:lodge_hs_kwame_quayle_tattoo
+Kwame Mensah: Tomasz's arms you can see for yourself. The professor's is the surprise: a little blue wave, on her wrist.
 ~ se_intel_lodge_hs_kwame_quayle_tattoo = true
 Kwame Mensah: Saw it when she reached for her sherry.
 { not lodge_nar_hs_heard:
@@ -101,7 +101,7 @@ Kwame Mensah: Saw it when she reached for her sherry.
 -> hub.topics
 
 === kwame_terrace ===
-Kwame Mensah: Tomasz was out on the terrace with his pipe when the bell rang, just after ten past. #grant_fact:lodge_hs_kwame_wrona_terrace
+Kwame Mensah: Tomasz was out on the terrace with his pipe when the bell rang, just after ten past.
 ~ se_intel_lodge_hs_kwame_wrona_terrace = true
 Kwame Mensah: I could see his smoke from here. He came back in smelling like a bonfire, same as always.
 { not lodge_nar_hs_heard:
@@ -151,10 +151,10 @@ Kwame Mensah: Forgotten already.
 }
 {
 - ded_l_barman_questions == 1:
-    Kwame Mensah: Fine. Delphine signs in on the bar tablet as DeepOne. #grant_fact:lodge_hs_kwame_oduya_deepone #delivery: low, reluctant
+    Kwame Mensah: Fine. Delphine signs in on the bar tablet. What she signs in as is her business. #delivery: low, reluctant
     ~ se_intel_lodge_hs_kwame_oduya_deepone = true
 - ded_l_barman_questions == 2:
-    Kwame Mensah: The professor's been down the vestry corridor twice tonight. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
+    Kwame Mensah: The professor went off at the bell, and I saw which way. I'll leave it at that. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
     ~ se_intel_lodge_hs_kwame_quayle_vestry = true
 - else:
     Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it

@@ -253,7 +253,7 @@ Mei Lin Hargreaves: I took a photo. Then I ran. Very scholarly of me. #delivery:
 -> hargreaves_show_grant
 
 === hargreaves_show_grant ===
-Narrator: She slid a photocopy across: a leaf of the Codex, its margins crowded with her notes. #grant_fact:lodge_hargreaves_have_1 #grant_fact:lodge_hargreaves_b
+Narrator: She slid a photocopy across: a leaf of the Codex, its margins crowded with her notes. #grant_fact:lodge_hargreaves_b
 ~ se_intel_lodge_hargreaves_have_1 = true
 ~ se_intel_lodge_hargreaves_b = true
 Mei Lin Hargreaves: It's only a copy, not the real thing. Please don't tell anyone where I copied it.
@@ -288,9 +288,9 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_gossip_grant
 
 === hargreaves_gossip_grant ===
-Mei Lin Hargreaves: Ravi's DeepOne. He told me himself when I asked who moderates. I'd assumed it was some ancient professor, and it's a man with a band T-shirt. #grant_fact:lodge_hs_hargreaves_menon_deepone
+Mei Lin Hargreaves: I asked Ravi who moderates the forum. I'd assumed it was some ancient professor. What he said surprised me.
 ~ se_intel_lodge_hs_hargreaves_menon_deepone = true
-Mei Lin Hargreaves: Oh, and Ravi's got a leaf of the Codex copied too. I saw a page at the library copier, same border as mine. #grant_fact:lodge_hs_hargreaves_menon_codex
+Mei Lin Hargreaves: Oh, and I saw Ravi at the library copier. A page with the same border as mine, I think. Make of that what you like. #grant_fact:lodge_hs_hargreaves_menon_codex
 ~ se_intel_lodge_hs_hargreaves_menon_codex = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
@@ -433,7 +433,7 @@ Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. 
 === hargreaves_ask_about ===
 { not hargreaves_ask_priced:
     ~ hargreaves_ask_priced = true
-    Mei Lin Hargreaves: I can tell you what I've noticed! But if you ask too much I'll stop, no more gossip and no favours, and everyone will hear you've been asking about them.
+    Mei Lin Hargreaves: I can tell you what I've noticed! But if you ask too much I'll stop, no more gossip, and everyone will hear you've been asking about them.
 }
 Mei Lin Hargreaves: Who do you want to know about?
 + [Never mind.] -> hub.topics
@@ -470,8 +470,8 @@ Mei Lin Hargreaves: Ravi told me Professor Quayle is enrolled on the vestry read
 === hargreaves_ask_fail_quayle ===
 ~ hargreaves_ask_shut = true
 ~ ded_l_quayle_heard = true
-Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_quayle_heard:true #delivery: embarrassed, quiet
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight. #set_global:ded_l_quayle_heard:true #delivery: embarrassed, quiet
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === hargreaves_ask_menon ===
@@ -502,8 +502,8 @@ Mei Lin Hargreaves: Ravi records the lectures on the AV laptop. I asked him for 
 === hargreaves_ask_fail_menon ===
 ~ hargreaves_ask_shut = true
 ~ ded_l_menon_heard = true
-Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_menon_heard:true #delivery: embarrassed, quiet
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight. #set_global:ded_l_menon_heard:true #delivery: embarrassed, quiet
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === hargreaves_ask_oduya ===
@@ -534,8 +534,8 @@ Mei Lin Hargreaves: Delphine took photos on her phone during the lecture. I sat 
 === hargreaves_ask_fail_oduya ===
 ~ hargreaves_ask_shut = true
 ~ ded_l_oduya_heard = true
-Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_oduya_heard:true #delivery: embarrassed, quiet
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight. #set_global:ded_l_oduya_heard:true #delivery: embarrassed, quiet
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === hargreaves_ask_wrona ===
@@ -566,13 +566,13 @@ Mei Lin Hargreaves: Tomasz keeps going out to the bench on the terrace. I passed
 === hargreaves_ask_fail_wrona ===
 ~ hargreaves_ask_shut = true
 ~ ded_l_wrona_heard = true
-Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_wrona_heard:true #delivery: embarrassed, quiet
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight. #set_global:ded_l_wrona_heard:true #delivery: embarrassed, quiet
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === hargreaves_ask_after ===
 { hargreaves_ask_count == 1:
-    Mei Lin Hargreaves: That's one! Ask about anyone else and I might stop, gossip and favours too.
+    Mei Lin Hargreaves: That's one! Ask about anyone else and I might stop gossiping.
 }
 -> hub.topics
 

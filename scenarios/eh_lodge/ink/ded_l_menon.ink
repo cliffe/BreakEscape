@@ -248,9 +248,9 @@ Ravi Menon: It logs every door. Which is great until somebody asks me to read th
 -> menon_show_grant
 
 === menon_show_grant ===
-Narrator: He tilted the laptop toward you: the forum's admin page, signed in as DeepOne. #grant_fact:lodge_menon_online
+Narrator: He tilted the laptop toward you: the forum's admin page, a grey wall of settings.
 ~ se_intel_lodge_menon_online = true
-Ravi Menon: That's me, the moderator. Very dramatic name. I didn't pick it. The founder did, in 2009.
+Ravi Menon: Members, threads, a spam filter that doesn't work. It's duller than it sounds.
 -> menon_push_close
 
 === menon_show_price ===
@@ -286,9 +286,9 @@ Ravi Menon: No. You don't get the tour any more. #delivery: cold
 -> menon_gossip_grant
 
 === menon_gossip_grant ===
-Ravi Menon: Tomasz keeps a flask on him, on call or not. Saw him top it up in the AV cupboard. #grant_fact:lodge_hs_menon_wrona_flask
+Ravi Menon: Tomasz had his bag open in the AV cupboard. I glanced in. I'm only passing on what I saw. #grant_fact:lodge_hs_menon_wrona_flask
 ~ se_intel_lodge_hs_menon_wrona_flask = true
-Ravi Menon: And he was down by the vestry door when the tide bell rang. I saw a dark coat go down that corridor, and he's got one just like it. #grant_fact:lodge_hs_menon_wrona_vestry
+Ravi Menon: As for the vestry door at the bell, I saw a dark coat near that corridor, and he's got one just like it. I can't swear to more. #grant_fact:lodge_hs_menon_wrona_vestry
 ~ se_intel_lodge_hs_menon_wrona_vestry = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
@@ -429,7 +429,7 @@ Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
 === menon_ask_about ===
 { not menon_ask_priced:
     ~ menon_ask_priced = true
-    Ravi Menon: I can tell you what I've seen. Ask me too much and I'll stop, no more gossip and no favours, and the others will hear you've been asking about them.
+    Ravi Menon: I can tell you what I've seen. Ask me too much and I'll stop, no more gossip, and the others will hear you've been asking about them.
 }
 Ravi Menon: Who do you mean?
 + [Never mind.] -> hub.topics
@@ -466,8 +466,8 @@ Ravi Menon: I enrolled Harriet's print on the vestry reader myself. It keeps a l
 === menon_ask_fail_quayle ===
 ~ menon_ask_shut = true
 ~ ded_l_quayle_heard = true
-Ravi Menon: Right, that's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_quayle_heard:true #delivery: cooler, flat
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Ravi Menon: Right, that's enough about the others. No more gossip tonight. #set_global:ded_l_quayle_heard:true #delivery: cooler, flat
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === menon_ask_oduya ===
@@ -498,8 +498,8 @@ Ravi Menon: Delphine had her phone up all through the lecture, taking photos. I 
 === menon_ask_fail_oduya ===
 ~ menon_ask_shut = true
 ~ ded_l_oduya_heard = true
-Ravi Menon: Right, that's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_oduya_heard:true #delivery: cooler, flat
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Ravi Menon: Right, that's enough about the others. No more gossip tonight. #set_global:ded_l_oduya_heard:true #delivery: cooler, flat
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === menon_ask_wrona ===
@@ -530,8 +530,8 @@ Ravi Menon: Tomasz keeps going out to the bench on the terrace. I hear the door 
 === menon_ask_fail_wrona ===
 ~ menon_ask_shut = true
 ~ ded_l_wrona_heard = true
-Ravi Menon: Right, that's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_wrona_heard:true #delivery: cooler, flat
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Ravi Menon: Right, that's enough about the others. No more gossip tonight. #set_global:ded_l_wrona_heard:true #delivery: cooler, flat
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === menon_ask_hargreaves ===
@@ -562,8 +562,8 @@ Ravi Menon: Mei Lin has been taking pictures on her phone all evening. She had m
 === menon_ask_fail_hargreaves ===
 ~ menon_ask_shut = true
 ~ ded_l_hargreaves_heard = true
-Ravi Menon: Right, that's enough about the others. No more gossip tonight, and no favours. #set_global:ded_l_hargreaves_heard:true #delivery: cooler, flat
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Ravi Menon: Right, that's enough about the others. No more gossip tonight. #set_global:ded_l_hargreaves_heard:true #delivery: cooler, flat
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === menon_ask_after ===

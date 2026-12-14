@@ -247,7 +247,7 @@ Tomasz Wrona: My tin is in my coat in the cloakroom, which is the worst place fo
 -> wrona_show_grant
 
 === wrona_show_grant ===
-Narrator: He pushed up a sleeve. Among the faded anchors curled a blue wave. #grant_fact:lodge_wrona_have_1
+Narrator: He pushed up a sleeve. Among the faded anchors curled a blue wave.
 ~ se_intel_lodge_wrona_have_1 = true
 Tomasz Wrona: Every pilot on this coast has one. We had them done together, the night we qualified. Stupid and young.
 -> wrona_push_close
@@ -285,9 +285,9 @@ Tomasz Wrona: No. Not for you, not now. #delivery: cold
 -> wrona_gossip_grant
 
 === wrona_gossip_grant ===
-Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar. "Professor H. Quayle", every one. Never a handle. #grant_fact:lodge_hs_wrona_quayle_own_name
+Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar, and I read them. Ask me what I made of them. #grant_fact:lodge_hs_wrona_quayle_own_name
 ~ se_intel_lodge_hs_wrona_quayle_own_name = true
-Tomasz Wrona: She signs everything. I respect that. A pilot signs the log.
+Tomasz Wrona: A pilot reads everything twice. Habit.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
     Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
@@ -428,7 +428,7 @@ Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation
 === wrona_ask_about ===
 { not wrona_ask_priced:
     ~ wrona_ask_priced = true
-    Tomasz Wrona: I tell you what I have seen. Ask too much and I stop. No gossip, no favours. And the others hear you ask about them.
+    Tomasz Wrona: I tell you what I have seen. Ask too much and I stop. No gossip. And the others hear you ask about them.
 }
 Tomasz Wrona: Who?
 + [Never mind.] -> hub.topics
@@ -465,8 +465,8 @@ Tomasz Wrona: Ravi told me Harriet is enrolled on the vestry reader. It keeps a 
 === wrona_ask_fail_quayle ===
 ~ wrona_ask_shut = true
 ~ ded_l_quayle_heard = true
-Tomasz Wrona: Enough about the others. No more gossip tonight, no favours. #set_global:ded_l_quayle_heard:true #delivery: gruff, final
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Tomasz Wrona: Enough about the others. No more gossip tonight. #set_global:ded_l_quayle_heard:true #delivery: gruff, final
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === wrona_ask_menon ===
@@ -497,8 +497,8 @@ Tomasz Wrona: Ravi records the lectures on the AV laptop. He told me, tonight. #
 === wrona_ask_fail_menon ===
 ~ wrona_ask_shut = true
 ~ ded_l_menon_heard = true
-Tomasz Wrona: Enough about the others. No more gossip tonight, no favours. #set_global:ded_l_menon_heard:true #delivery: gruff, final
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Tomasz Wrona: Enough about the others. No more gossip tonight. #set_global:ded_l_menon_heard:true #delivery: gruff, final
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === wrona_ask_oduya ===
@@ -529,8 +529,8 @@ Tomasz Wrona: Delphine took photos on her phone during the lecture. The screen k
 === wrona_ask_fail_oduya ===
 ~ wrona_ask_shut = true
 ~ ded_l_oduya_heard = true
-Tomasz Wrona: Enough about the others. No more gossip tonight, no favours. #set_global:ded_l_oduya_heard:true #delivery: gruff, final
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Tomasz Wrona: Enough about the others. No more gossip tonight. #set_global:ded_l_oduya_heard:true #delivery: gruff, final
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === wrona_ask_hargreaves ===
@@ -561,13 +561,13 @@ Tomasz Wrona: Mei Lin has been taking pictures on her phone all evening. She too
 === wrona_ask_fail_hargreaves ===
 ~ wrona_ask_shut = true
 ~ ded_l_hargreaves_heard = true
-Tomasz Wrona: Enough about the others. No more gossip tonight, no favours. #set_global:ded_l_hargreaves_heard:true #delivery: gruff, final
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Tomasz Wrona: Enough about the others. No more gossip tonight. #set_global:ded_l_hargreaves_heard:true #delivery: gruff, final
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === wrona_ask_after ===
 { wrona_ask_count == 1:
-    Tomasz Wrona: That is one. Ask about another, and I may stop. Gossip and favours.
+    Tomasz Wrona: That is one. Ask about another, and I may stop.
 }
 -> hub.topics
 

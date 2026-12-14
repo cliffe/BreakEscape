@@ -257,7 +257,7 @@ Prof. Harriet Quayle: And this was a seamen's chapel. One feels obliged to keep 
 -> quayle_show_grant
 
 === quayle_show_grant ===
-Narrator: She rolled back her cuff. A small blue wave was inked on the inside of her wrist. #grant_fact:lodge_quayle_have_1 #grant_fact:lodge_quayle_b
+Narrator: She rolled back her cuff. A small blue wave was inked on the inside of her wrist. #grant_fact:lodge_quayle_b
 ~ se_intel_lodge_quayle_have_1 = true
 ~ se_intel_lodge_quayle_b = true
 Prof. Harriet Quayle: We all had our wilder years. Mine simply left a mark.
@@ -292,7 +292,7 @@ Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 -> quayle_gossip_grant
 
 === quayle_gossip_grant ===
-Prof. Harriet Quayle: I post as myself, now and then. So does Delphine: she signs her sale notices with her own name. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
+Prof. Harriet Quayle: I post as myself, now and then. Delphine does the Society's post and her own correspondence. Ask her about the rest. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
 ~ se_intel_lodge_hs_quayle_oduya_own_name = true
 Prof. Harriet Quayle: The committee has opinions about the rest of the forum, none of them printable.
 { not lodge_nar_hs_heard:
@@ -436,7 +436,7 @@ Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a com
 === quayle_ask_about ===
 { not quayle_ask_priced:
     ~ quayle_ask_priced = true
-    Prof. Harriet Quayle: I'll tell you what I've noticed. Ask me too often and I'll stop, with no more gossip and no favours, and the others will hear you've been asking about them.
+    Prof. Harriet Quayle: I'll tell you what I've noticed. Ask me too often and I'll stop, with no more gossip, and the others will hear you've been asking about them.
 }
 Prof. Harriet Quayle: Which of them?
 + [Never mind.] -> hub.topics
@@ -473,8 +473,8 @@ Prof. Harriet Quayle: Ravi records every lecture on the AV laptop, for the Socie
 === quayle_ask_fail_menon ===
 ~ quayle_ask_shut = true
 ~ ded_l_menon_heard = true
-Prof. Harriet Quayle: That's enough about the others. No more gossip tonight, and no favours either. #set_global:ded_l_menon_heard:true #delivery: cool, final
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Prof. Harriet Quayle: That's enough about the others. No more gossip tonight. #set_global:ded_l_menon_heard:true #delivery: cool, final
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === quayle_ask_oduya ===
@@ -505,8 +505,8 @@ Prof. Harriet Quayle: Delphine had her phone out in the front row when I introdu
 === quayle_ask_fail_oduya ===
 ~ quayle_ask_shut = true
 ~ ded_l_oduya_heard = true
-Prof. Harriet Quayle: That's enough about the others. No more gossip tonight, and no favours either. #set_global:ded_l_oduya_heard:true #delivery: cool, final
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Prof. Harriet Quayle: That's enough about the others. No more gossip tonight. #set_global:ded_l_oduya_heard:true #delivery: cool, final
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === quayle_ask_wrona ===
@@ -537,8 +537,8 @@ Prof. Harriet Quayle: I passed Tomasz on my way to the bar. He was out on the te
 === quayle_ask_fail_wrona ===
 ~ quayle_ask_shut = true
 ~ ded_l_wrona_heard = true
-Prof. Harriet Quayle: That's enough about the others. No more gossip tonight, and no favours either. #set_global:ded_l_wrona_heard:true #delivery: cool, final
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Prof. Harriet Quayle: That's enough about the others. No more gossip tonight. #set_global:ded_l_wrona_heard:true #delivery: cool, final
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === quayle_ask_hargreaves ===
@@ -569,13 +569,13 @@ Prof. Harriet Quayle: Mei Lin has been taking pictures on her phone all evening.
 === quayle_ask_fail_hargreaves ===
 ~ quayle_ask_shut = true
 ~ ded_l_hargreaves_heard = true
-Prof. Harriet Quayle: That's enough about the others. No more gossip tonight, and no favours either. #set_global:ded_l_hargreaves_heard:true #delivery: cool, final
-Narrator: No more gossip or favours from this one tonight. Word that you were asking will get round. #exit_conversation
+Prof. Harriet Quayle: That's enough about the others. No more gossip tonight. #set_global:ded_l_hargreaves_heard:true #delivery: cool, final
+Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === quayle_ask_after ===
 { quayle_ask_count == 1:
-    Prof. Harriet Quayle: That's one. Ask me about anyone else and I may stop, gossip and favours too.
+    Prof. Harriet Quayle: That's one. Ask me about anyone else and I may stop gossiping.
 }
 -> hub.topics
 

@@ -177,7 +177,7 @@ Gwen Pryce: And the tide bell went at thirteen minutes past nine, right on time.
 
 === gwen_witness_grant ===
 Gwen Pryce: Past my desk? Only young Mei Lin. Asked me for the loo just after ten past nine.
-Gwen Pryce: Came back up the vestry corridor right after the tide bell, white as a sheet. #grant_fact:lodge_hs_gwen_hargreaves_vestry
+Gwen Pryce: Came back right after the tide bell, white as a sheet. Wouldn't say where she'd been. #grant_fact:lodge_hs_gwen_hargreaves_vestry
 ~ se_intel_lodge_hs_gwen_hargreaves_vestry = true
 Gwen Pryce: I gave her a biscuit. Students never eat properly.
 { not lodge_nar_hs_heard:

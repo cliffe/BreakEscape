@@ -163,9 +163,9 @@ Siobhan Doyle: I've a confiscated notebook with Gwen and a forum password nobody
 -> siobhan_menon_grant
 
 === siobhan_menon_grant ===
-Siobhan Doyle: Ravi posts as DeepOne. I set the account up for him myself. #grant_fact:lodge_hs_siobhan_menon_deepone
+Siobhan Doyle: Ravi and the forum logins? I set them up for him myself, when it came in. #grant_fact:lodge_hs_siobhan_menon_deepone
 ~ se_intel_lodge_hs_siobhan_menon_deepone = true
-Siobhan Doyle: A moderator's handle should be boring. That one came with the forum, and nobody will change it.
+Siobhan Doyle: A login should be boring. Nobody here picks a good one.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
     Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
@@ -201,9 +201,9 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
 -> siobhan_oduya_grant
 
 === siobhan_oduya_grant ===
-Siobhan Doyle: Delphine posts her sale notices as DeepOne{se_intel_lodge_hs_siobhan_menon_deepone: too}. Ravi lent her the login, and I've told him off twice. #grant_fact:lodge_hs_siobhan_oduya_deepone
+Siobhan Doyle: Delphine's name came up on the forum logins as well. Ravi has lent a few of them about, and I've told him off twice. #grant_fact:lodge_hs_siobhan_oduya_deepone
 ~ se_intel_lodge_hs_siobhan_oduya_deepone = true
-Siobhan Doyle: One login, two people. Nobody knows who wrote what. That's exactly why we don't share them.
+Siobhan Doyle: A shared login means nobody knows who wrote what. That's exactly why we don't share them.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
     Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
