@@ -5661,7 +5661,10 @@
   "test_hstack_rooms": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "opener",
+    "walker"
+   ]
   },
   "test_ink_email": {
    "fightDifficulty": "story",

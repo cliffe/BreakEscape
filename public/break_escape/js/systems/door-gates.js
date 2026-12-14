@@ -657,7 +657,8 @@ export class DoorGates {
         const pm = W().pathfindingManager;
         if (pm && g.side) {
             // One corridor through both tiles of the side doorway
-            pm.markSideDoorCorridor?.(g.x, g.y, g.direction, g.shared);
+            if (g.shared) pm.markSideDoorCorridor?.(g.x, g.y, g.direction, true);
+            else pm.markSideDoorCorridor?.(g.x, g.y, g.direction);
             pm.rebuildWorldGrid?.();
         } else if (pm) {
             pm.markDoorWalkable?.(g.roomId, g.x, g.y, g.direction);
