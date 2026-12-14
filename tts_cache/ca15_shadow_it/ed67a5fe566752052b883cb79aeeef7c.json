@@ -1,0 +1,13 @@
+{
+  "key": "ed67a5fe566752052b883cb79aeeef7c",
+  "npc": "kit_chidi_okeke",
+  "text": "The service desk are locking your account while we sort this out.",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca15_shadow_it",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T12:13:35Z"
+}

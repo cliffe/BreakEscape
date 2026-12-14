@@ -1,0 +1,13 @@
+{
+  "key": "f8dee834a86fae1ae6e7573838dadef4",
+  "npc": "zainab_hussain",
+  "text": "Working on the move is the job, but a password typed into a fake Wi-Fi page hands someone your account.",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T12:08:39Z"
+}
