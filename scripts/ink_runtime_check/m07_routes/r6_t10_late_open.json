@@ -45,11 +45,11 @@
   {
    "said": [
     "Forty minutes. Your team is committed now, wherever you left it.",
-    "Doors close"
+    "Your team's committed now"
    ],
    "notSaid": [
     "You logged in",
-    "You still have a door open",
+    "You can still move your team",
     "You've sent your team."
    ]
   },

@@ -170,10 +170,10 @@
   {
    "said": [
     "You logged in. The door closed behind you.",
-    "Doors close."
+    "Your team's committed now."
    ],
    "notSaid": [
-    "You still have a door open"
+    "You can still move your team"
    ]
   },
   {
@@ -221,11 +221,10 @@
    "said": [
     "Eight hundred and forty signing keys burned",
     "You found out what you had chosen while they were stopping it",
-    "Above expectations",
-    "That is the order that kept it clean"
+    "Above expectations"
    ],
    "notSaid": [
-    "You knew. You found it",
+    "You knew, and the team stayed",
     "after the window"
    ]
   },
