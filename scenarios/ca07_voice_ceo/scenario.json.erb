@@ -118,7 +118,9 @@
     "kit_key_caught": false,
     "kit_ca07_vm_caught": false,
     "kit_ca07_vm_trusted": false,
-    "kit_ca07_wire_sent": false
+    "kit_ca07_wire_sent": false,
+    "kit_ca07_call_talked": false,
+    "kit_ca07_called": false
   },
   "chatter": {
     "kit_brightwell": {
@@ -149,7 +151,8 @@
       "condition": "globalVars.kit_ca07_call_choice === ''",
       "setGlobal": {
         "kit_ca07_call_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca07_t_done",
@@ -158,7 +161,9 @@
       "condition": "!globalVars.kit_ca07_done",
       "setGlobal": {
         "kit_ca07_done": true
-      }
+      },
+      "idleForMs": 45000,
+      "idleMaxWaitMs": 45000
     }
   ],
   "social": {
@@ -411,6 +416,10 @@
       "strings": {
         "stepAway": "Go and see a colleague at their desk for a minute. They may ask you something about a call on hold. Your place on the kiosk is saved.",
         "stepAwayGo": "Listen in on the call",
+        "stepAwaySlipHeading": "A call at Graham's desk",
+        "stepAwaySlip": "The payment request got past the inbox, and the same voice is now on the line at Graham's desk. Go and listen in. Your place is saved.",
+        "stepAwaySlipGo": "Listen in",
+        "stepAwaySaving": "Saving your result. The call opens in a moment.",
         "stepAwayWaiting": "The call is still playing out at Graham's desk. The kiosk brings you back for the debrief when it is over. Press I'm done out there to leave now, which ends the call.",
         "stepAwayWaitingOutcome": "Graham has sent the payment to Ashcarr Haulage's new account. The call is over for you. The kiosk will bring you back for the debrief in a moment.",
         "brief": "Your target is Brightwell Foods. First you play the scammer: write an email in the name of Brightwell's chief executive, Ravinder Sandhu, asking for something he would never ask for. It's the message that would land alongside a cloned-voice call to accounts payable. Then you swap seats: you're Tom Reilly in accounts payable, covering the finance office's phone and inbox, with three voicemails and two emails waiting. Only the second part is scored.",
@@ -484,6 +493,7 @@
           "event": "episode_step_away",
           "readyGlobal": "kit_defend_done",
           "doneGlobal": "kit_ca07_done",
+          "slipGlobal": "kit_key_caught",
           "outcomeGlobal": "kit_ca07_moved",
           "holdDebrief": true,
           "pickedKey": "stepAwayPicked",
@@ -1081,6 +1091,20 @@
               "setGlobal": {
                 "kit_ca07_wire_sent": true
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_call_choice",
+              "condition": "data.oldValue === '' && value === 'silent' && globalVars.kit_ca07_done === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_talked === true",
+              "onceOnly": true,
+              "completeTask": "hear_ca07_call"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_call_choice",
+              "condition": "data.oldValue === '' && value === 'silent' && globalVars.kit_ca07_done === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_talked === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "whenPerceivable": true,
+              "bark": "That was the bank. They can't get the Leeds deposit back. Eighteen thousand four hundred, moved on within the hour."
             }
           ]
         },
@@ -1217,19 +1241,22 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_out",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted !== true && globalVars.kit_ca07_call_choice === ''",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted !== true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_call_talked !== true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Ravinder's on the line, from his mobile."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_there",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted !== true && !globalVars.kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted !== true && !globalVars.kit_ca07_done && globalVars.kit_ca07_call_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
               "targetKnot": "ca07_call",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca07_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_there",
@@ -1247,9 +1274,9 @@
             {
               "eventPattern": "conversation_closed:kit_graham_whitfield",
               "condition": "globalVars.kit_ca07_call_choice === 'asked' && globalVars.kit_ca07_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca07_call_choice": "silent"
+                "kit_ca07_call_talked": true,
+                "kit_ca07_call_choice": ""
               }
             },
             {
@@ -1292,7 +1319,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca07_there === true && globalVars.kit_ca07_out === true && !globalVars.kit_ca07_done && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_asked !== true",
+              "condition": "globalVars.kit_ca07_there === true && globalVars.kit_ca07_out === true && !globalVars.kit_ca07_done && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_called !== true && globalVars.kit_ca07_call_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
@@ -1325,19 +1352,22 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_out",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true && globalVars.kit_ca07_call_choice === ''",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_call_talked !== true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Ravinder's on the line, from his mobile. He says the Leeds deposit came through, and now he wants another payment made."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_there",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted === true && !globalVars.kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted === true && !globalVars.kit_ca07_done && globalVars.kit_ca07_call_talked !== true",
               "onceOnly": true,
               "delayMs": 9000,
               "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
               "targetKnot": "ca07_call",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca07_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_there",
@@ -1362,6 +1392,14 @@
               "whenInView": true,
               "askCueUntil": "kit_ca07_call_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_call_talked === true && globalVars.kit_ca07_vm_trusted === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca07_call_choice": "silent"
+              }
             }
           ]
         }

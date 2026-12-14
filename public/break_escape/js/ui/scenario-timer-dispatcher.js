@@ -51,6 +51,11 @@ class ScenarioTimerDispatcher {
     this._inFlight = new Set();
     // Pending give_item retry timeouts, cleared in destroy()
     this._retryTimeouts = new Set();
+    // `idleForMs` timers: when the player last became not busy (null while busy, or before the first update).
+    // The idle run restarts from every close of a chat, phone chat or notes screen, and after a reload.
+    this._idleSince = null;
+    // Same, but only for a chat or phone chat (where a choice is recorded); memory only, never stored or synced.
+    this._chatIdleSince = null;
 
     // Saved at the last sync (exportState): timers already fired or cancelled, and how
     // long each started startOnGlobal timer had been running.
@@ -189,6 +194,8 @@ class ScenarioTimerDispatcher {
   shiftTimers(ms) {
     if (!Number.isFinite(ms) || ms <= 0) return;
     if (Number.isFinite(this.startTime)) this.startTime += ms;
+    if (Number.isFinite(this._idleSince)) this._idleSince += ms;
+    if (Number.isFinite(this._chatIdleSince)) this._chatIdleSince += ms;
     // A save made during the pause read the clock ahead; take the pause off this tab's high-water mark too. The server
     // keeps the larger value, so a save that already went out still restores slightly ahead after a reload
     if (Number.isFinite(this._exportedMs)) this._exportedMs = Math.max(0, this._exportedMs - ms);
@@ -242,6 +249,7 @@ class ScenarioTimerDispatcher {
    * @param {number} currentTimeMs - Current timestamp in milliseconds (e.g., Date.now())
    */
   update(currentTimeMs) {
+    this._trackIdle(currentTimeMs);
     for (const timer of this.timers) {
       // Skip if already fired or cancelled, or its give_item is still settling
       if (this.firedTimers.has(timer.id)) continue;
@@ -262,23 +270,80 @@ class ScenarioTimerDispatcher {
       // stored, so a reload resumes it from the same wall-clock arithmetic) until the
       // first frame the player is not busy.
       if (elapsedMs >= timer.delayMs) {
-        if (timer.waitUntilIdle && this._playerBusy()) continue;
+        const idleFor = Number(timer.idleForMs) > 0 ? Number(timer.idleForMs) : 0;
+        if ((timer.waitUntilIdle || idleFor) && this._playerBusy()) continue;
+        // `idleForMs`: once due it also waits until the player has been idle that long since the last
+        // time they were busy (a chat closed). The delay runs on regardless; the wait is only ever added to it.
+        // `idleMaxWaitMs` (optional): the wait is capped. Once the timer has been due that long it fires after a shorter
+        // quiet spell, min(idleForMs, 30 s), counted from the last time the player was busy. Never on the frame a chat,
+        // phone, notes screen, VM or modal closes: a lapse right after a close would be unfair (the player was busy
+        // through the cap and never had a chance). The spell restarts if they become busy again. So a player who keeps
+        // reopening notes or a modal is not held off for good, once the timer has been due two caps the spell is
+        // dropped for those; it then fires on the first frame the player is not busy. A chat or phone chat is where a
+        // choice is recorded, so the spell still counts from its last close however late it is (a player who keeps
+        // reopening chats is engaged, not stuck).
+        const cap = Number(timer.idleMaxWaitMs) > 0 ? Number(timer.idleMaxWaitMs) : 0;
+        const capped = cap > 0 && elapsedMs >= timer.delayMs + cap;
+        if (idleFor) {
+          const hardBound = cap > 0 && elapsedMs >= timer.delayMs + 2 * cap;
+          const need = capped ? Math.min(idleFor, ScenarioTimerDispatcher.CAP_GRACE_MS) : idleFor;
+          if (hardBound) {
+            if (this._chatIdleSince === null || currentTimeMs - this._chatIdleSince < need) continue;
+          } else if (this._idleSince === null || currentTimeMs - this._idleSince < need) continue;
+        }
         this._fireTimer(timer);
       }
     }
   }
 
   /**
+   * Keep `_idleSince` (the start of the current idle run) while a timer with `idleForMs` is still waiting.
+   * Costs nothing in a scenario without one.
+   * @private
+   */
+  _trackIdle(currentTimeMs) {
+    const waiting = this.timers.some(t => Number(t.idleForMs) > 0 && !this.firedTimers.has(t.id) && !this._cancelledTimers.has(t.id));
+    if (!waiting) { this._idleSince = null; this._chatIdleSince = null; return; }
+    if (this._chatOpen()) this._chatIdleSince = null;
+    else if (this._chatIdleSince === null) this._chatIdleSince = currentTimeMs;
+    if (this._playerBusy()) this._idleSince = null;
+    else if (this._idleSince === null) this._idleSince = currentTimeMs;
+  }
+
+  /**
+   * True while a person chat or phone chat is open (or a child screen opened from one): the screens where a
+   * choice is recorded. A subset of `_playerBusy`.
+   * @returns {boolean}
+   */
+  _chatOpen() {
+    try {
+      const fw = window.MinigameFramework;
+      const chats = ['person-chat', 'phone-chat'];
+      const cur = fw?.currentMinigame;
+      if (fw?.isOpen) {
+        for (const scene of chats) {
+          if (fw.isOpen(scene) && !(cur && cur._ending)) return true;
+        }
+      }
+      if (cur && !cur._ending && chats.includes(cur.params?.returnTo?.sceneType)) return true;
+    } catch (error) { /* read as not open */ }
+    return false;
+  }
+
+  /**
    * True while the player is away from the game or in a screen that a timed event
    * should not interrupt: the VM context (flag station, VM launcher, VM controls, a hidden
    * tab or a window blurred to a console, read as core/game.js does, from window) or an open
-   * conversation, phone chat or notebook (which also shows the mission brief). The recovery
+   * conversation, phone chat or notebook (which also shows the mission brief), or a modal on the modal stack / game confirm. The recovery
    * console ('backup-recovery') is deliberately not busy. Used by `waitUntilIdle` timers.
    * @returns {boolean}
    */
   _playerBusy() {
     try {
       if (window.isVmContextActive?.()) return true;
+      // A modal on the modal stack (a dialog over the game) or a game confirm is open. The mail client, OSINT browser,
+      // intel board and PC container do not register with either, so they are not read as busy.
+      if ((window.openModalCount?.() || 0) > 0 || window.gameConfirmOpen?.()) return true;
       // The rite screen (ui/rite-screen.js) is a modal over the running game: a timed chat waits for it to close
       if (typeof document !== 'undefined' && document.querySelector?.('.rite-overlay')) return true;
       const fw = window.MinigameFramework;
@@ -526,6 +591,9 @@ class ScenarioTimerDispatcher {
     console.log(`🗑️ ScenarioTimerDispatcher destroyed`);
   }
 }
+
+// Quiet spell a capped (`idleMaxWaitMs`) timer needs after the player was last busy, at most (see update()).
+ScenarioTimerDispatcher.CAP_GRACE_MS = 30000;
 
 // ES6 named export
 export { ScenarioTimerDispatcher };

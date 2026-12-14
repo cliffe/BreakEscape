@@ -110,7 +110,9 @@
     "kit_ca05_prompt_choice": "",
     "kit_ca05_host_said": false,
     "kit_key_caught": false,
-    "kit_ca05_away": false
+    "kit_ca05_away": false,
+    "kit_ca05_prompt_talked": false,
+    "kit_ca05_called": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -142,7 +144,8 @@
       "condition": "globalVars.kit_ca05_prompt_choice === ''",
       "setGlobal": {
         "kit_ca05_prompt_choice": "silent"
-      }
+      },
+      "idleForMs": 300000
     },
     {
       "id": "kit_ca05_t_done",
@@ -151,7 +154,9 @@
       "condition": "!globalVars.kit_ca05_done",
       "setGlobal": {
         "kit_ca05_done": true
-      }
+      },
+      "idleForMs": 300000,
+      "idleMaxWaitMs": 300000
     },
     {
       "id": "kit_ca05_t_done_out",
@@ -160,7 +165,8 @@
       "condition": "!globalVars.kit_ca05_done && globalVars.kit_ca05_asked !== true && globalVars.kit_ca05_there !== true",
       "setGlobal": {
         "kit_ca05_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca05_t_done_late",
@@ -169,7 +175,9 @@
       "condition": "!globalVars.kit_ca05_done",
       "setGlobal": {
         "kit_ca05_done": true
-      }
+      },
+      "idleForMs": 300000,
+      "idleMaxWaitMs": 30000
     },
     {
       "id": "kit_ca05_t_away",
@@ -178,7 +186,8 @@
       "condition": "globalVars.kit_ca05_prompt_choice === ''",
       "setGlobal": {
         "kit_ca05_prompt_choice": "silent"
-      }
+      },
+      "waitUntilIdle": true
     }
   ],
   "social": {
@@ -438,6 +447,10 @@
       "strings": {
         "stepAway": "Go and see Darren at his workstation for a minute. He may ask you something. Your place on the kiosk is saved.",
         "stepAwayGo": "See Darren at his desk",
+        "stepAwaySlipHeading": "Darren needs a word",
+        "stepAwaySlip": "Darren's heading your way. A colleague's account was taken over this week. Hear him out before you finish at the kiosk.",
+        "stepAwaySlipGo": "Go and see Darren",
+        "stepAwaySaving": "Saving your result. The next step opens in a moment.",
         "brief": "You're on a training day at Quayholt Insurance. First you play the attacker: put together a fake Quayholt sign-in page from ready-made parts, choose the web address it would sit at, and send one email carrying its link. Nothing is built for real and nothing is collected. Then you swap seats and check five pages that Quayholt staff reached from links in their inbox. Only the pages are scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the page you put together, as Hana Novak, the claims handler you sent it to, would meet it after following the link. The parts picked out below are what make it believable.",
@@ -447,8 +460,8 @@
         "flipMissedHeading": "Nothing to replay this time",
         "flipLandedNoTells": "The page passed without a slip this time, nothing in it to pull apart. Next, the same kind of page turns up behind a link in a Quayholt inbox, and you're the one deciding whether to sign in.",
         "noBlameLine": "A miss here is no reflection on you. Every one of these pages was built to pass for the real thing, and signing in to one says nothing about how careful a person is.",
-        "mondayCard": "On Monday: before you type a password, read the address bar. Your real sign-in page sits on its own domain, and your password manager knows it. If a page asks you to sign in and the address is new to you, close it, reach the site the way you normally would, and report the link using the route below.",
-        "endCardHabit": "Read the address bar before typing a password; close any page whose address is new.",
+        "mondayCard": "On Monday: before you type a password, read the address bar. If you use a password manager, it will not normally offer to fill in on a lookalike, so no offer is a warning sign. If a page asks you to sign in and the address is not one you recognise as your organisation's, close it, reach the site the way you normally would, and report the link using the route below.",
+        "endCardHabit": "Read the address bar before typing a password; if it is not an address you recognise as your organisation's own sign-in, do not sign in: go via a bookmark or an address you typed.",
         "endCardResearch": "Look up the real web address of your main work sign-in page, so a fake one looks wrong.",
         "endCardNext": "A fake page, real passwords. More attackers are waiting in your other episodes. Learn to read an address before you trust it.",
         "defendOnly": "These pages were built to pass for the real sign-in, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
@@ -480,7 +493,20 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca05_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
@@ -1366,19 +1392,22 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_out",
-              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Voicemail's come through by email. Signing in to hear it."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_there",
-              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Password's in, and now my phone wants me to approve it. Fine to say yes?",
-              "targetKnot": "ca05_prompt",
-              "whenPerceivable": true
+              "targetKnot": "ca05_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca05_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_there",
@@ -1398,9 +1427,9 @@
             {
               "eventPattern": "conversation_closed:kit_darren_price",
               "condition": "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca05_prompt_choice": "silent"
+                "kit_ca05_prompt_talked": true,
+                "kit_ca05_prompt_choice": ""
               }
             },
             {
@@ -1440,11 +1469,11 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+              "condition": "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca05_prompt_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Password's in, and now my phone wants me to approve it. Fine to say yes?",
-              "targetKnot": "ca05_prompt",
+              "targetKnot": "ca05_visit",
               "whenPerceivable": true
             },
             {
@@ -1487,6 +1516,40 @@
               "askCueMs": 270000,
               "askCueAwayGlobal": "kit_ca05_away",
               "askCueAwayPx": 140
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca05_out",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 6.4,
+                  "y": 5.4
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca05_there",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Got a minute? Someone's account got taken over this week.",
+              "targetKnot": "ca05_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca05_called": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca05_prompt_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Got a minute? Someone's account got taken over this week.",
+              "targetKnot": "ca05_visit",
+              "whenPerceivable": true
             }
           ]
         }

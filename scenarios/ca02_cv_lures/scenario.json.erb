@@ -123,7 +123,9 @@
     "kit_ca02_cv_choice": "",
     "kit_ca02_portal_caught": false,
     "kit_ca02_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca02_cv_talked": false,
+    "kit_ca02_called": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -155,7 +157,8 @@
       "condition": "globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught === true",
       "setGlobal": {
         "kit_ca02_cv_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca02_t_tail_slip",
@@ -164,7 +167,8 @@
       "condition": "globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught !== true",
       "setGlobal": {
         "kit_ca02_cv_choice": "silent"
-      }
+      },
+      "idleForMs": 75000
     },
     {
       "id": "kit_ca02_t_done",
@@ -173,7 +177,9 @@
       "condition": "!globalVars.kit_ca02_done",
       "setGlobal": {
         "kit_ca02_done": true
-      }
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 75000
     },
     {
       "id": "kit_ca02_t_done_out",
@@ -182,7 +188,8 @@
       "condition": "!globalVars.kit_ca02_done && globalVars.kit_ca02_asked !== true && globalVars.kit_ca02_there !== true",
       "setGlobal": {
         "kit_ca02_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca02_t_done_late",
@@ -191,7 +198,9 @@
       "condition": "!globalVars.kit_ca02_done",
       "setGlobal": {
         "kit_ca02_done": true
-      }
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 30000
     }
   ],
   "social": {
@@ -1312,12 +1321,15 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_there",
-              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught === true",
+              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught === true && globalVars.kit_ca02_cv_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
               "targetKnot": "ca02_visit",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca02_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_there",
@@ -1335,9 +1347,9 @@
             {
               "eventPattern": "conversation_closed:kit_chidi_okeke",
               "condition": "globalVars.kit_ca02_cv_choice === 'asked' && globalVars.kit_ca02_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca02_cv_choice": "silent"
+                "kit_ca02_cv_talked": true,
+                "kit_ca02_cv_choice": ""
               }
             },
             {
@@ -1377,7 +1389,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_ca02_asked !== true && globalVars.kit_key_caught === true",
+              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done && globalVars.kit_ca02_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca02_cv_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
@@ -1421,12 +1433,15 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_there",
-              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught !== true",
+              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca02_cv_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Got a minute? IT have just been on the phone about Fatima's machine.",
               "targetKnot": "ca02_visit",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca02_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_out",
@@ -1437,7 +1452,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_ca02_asked !== true && globalVars.kit_key_caught !== true",
+              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done && globalVars.kit_ca02_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca02_cv_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Got a minute? IT have just been on the phone about Fatima's machine.",

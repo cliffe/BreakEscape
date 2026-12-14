@@ -1,0 +1,13 @@
+{
+  "key": "9269fffa5f712a6cdb7b8b62b4082339",
+  "npc": "kit_fatima_begum",
+  "text": "Rebuilding it? Right. I'll let him know.",
+  "voice": "Vindemiatrix",
+  "style": "Tarrowby's recruitment lead and owner of the recruitment inbox, in her 30s, friendly and organised. Speak with a consistent Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca15_shadow_it",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:52:57Z"
+}

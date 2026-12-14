@@ -1,0 +1,13 @@
+{
+  "key": "d0d66a3e60d231e9e9293c0fcea8b565",
+  "npc": "kit_niamh_doherty",
+  "text": "IT are still going through what was opened under that borrowed login.",
+  "voice": "Leda",
+  "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset_defend",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:38:57Z"
+}

@@ -1,0 +1,43 @@
+{
+  "mission": "ca18_credential_attacks_at_scale",
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca18",
+    "kit_key_caught": false,
+    "kit_ca18_out": true,
+    "kit_ca18_asked": true
+  },
+  "steps": [
+    {
+      "note": "Slip, choice made, reload mid-beat: the consequence does not replay"
+    },
+    {
+      "talk": "lorna",
+      "knot": "start",
+      "picks": [
+        "three words"
+      ]
+    },
+    {
+      "said": [
+        "going round from their account",
+        "sign-in prompts I never started",
+        "IT could have pulled it from every inbox"
+      ]
+    },
+    {
+      "talk": "lorna",
+      "knot": "start",
+      "reload": true
+    },
+    {
+      "notSaid": [
+        "account locked",
+        "sign-in prompts I never started"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

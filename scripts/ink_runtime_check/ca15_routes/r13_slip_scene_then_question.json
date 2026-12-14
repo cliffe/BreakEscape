@@ -1,0 +1,11 @@
+{
+  "mission": "ca15_shadow_it",
+  "globals": { "kit_defend_done": true, "kit_ep": "ca15", "kit_ca15_out": true, "kit_ca15_there": true, "kit_key_caught": false },
+  "steps": [
+    { "note": "A3b slip run (key message trusted, or deleted without a report: both leave kit_key_caught false). Colin loaded the unflagged stick: the three consequence lines play, then Fatima's question about the second stick." },
+    { "talk": "fatima", "knot": "start" },
+    { "said": ["Nobody flagged that stick posted in for you", "rebuilding his machine", "this one, lying on the floor here", "What do you reckon I do with it"] },
+    { "choices": { "has": ["Give it to Nilesh", "Put it in lost property", "Leave it where it is"], "count": 4 } },
+    { "expect": { "kit_ca15_stick_choice": "asked" } }
+  ]
+}

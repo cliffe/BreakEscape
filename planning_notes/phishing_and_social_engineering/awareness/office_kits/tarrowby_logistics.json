@@ -163,6 +163,7 @@
       }
     },
     "ca06_notice": {
+      "lateKeys": ["chg_ca06_there_knot_ca06_visit_slip", "chg_out_phone_ca06"],
       "heldAskAware": true,
       "rearmGuard": "globalVars.kit_ca06_debriefed !== true",
       "leadInNoDone": true,
@@ -326,7 +327,7 @@
             {
               "_kitKey": "chg_ca06_out_3",
               "eventPattern": "global_variable_changed:kit_ca06_out",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Is that new? I've not seen a parking notice up in here before."
@@ -343,11 +344,20 @@
             {
               "_kitKey": "chg_ca06_there_knot_ca06_notice",
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_quiet === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_quiet === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
-              "targetKnot": "ca06_notice"
+              "targetKnot": "ca06_visit"
+            },
+            {
+              "_kitKey": "chg_ca06_there_knot_ca06_visit_slip",
+              "eventPattern": "global_variable_changed:kit_ca06_there",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_quiet === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "bark": "Got a minute? There's been bother with that car-park barrier code.",
+              "targetKnot": "ca06_visit"
             },
             {
               "_kitKey": "chg_ca06_there_sets_ca06_asked",
@@ -363,9 +373,8 @@
               "_kitKey": "conversation_closed_zainab_hussain_sets_ca06_notice_choice",
               "eventPattern": "conversation_closed:kit_zainab_hussain",
               "condition": "globalVars.kit_ca06_notice_choice === 'asked' && globalVars.kit_ca06_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca06_notice_choice": "silent"
+                "kit_ca06_notice_choice": ""
               }
             },
             {
@@ -403,6 +412,14 @@
               "condition": "value === true && globalVars.kit_ca06_out === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "_kitKey": "chg_out_phone_ca06",
+              "eventPattern": "global_variable_changed:{out}",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "His card's been stopped? Right. Poor lad, I'll go and tell him."
             }
           ]
         }
@@ -739,9 +756,8 @@
               "_kitKey": "conversation_closed_chidi_okeke_sets_ca09_note_choice",
               "eventPattern": "conversation_closed:kit_chidi_okeke",
               "condition": "globalVars.kit_ca09_note_choice === 'asked' && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_seen === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca09_note_choice": "silent"
+                "kit_ca09_note_choice": ""
               }
             },
             {
@@ -827,6 +843,7 @@
       }
     },
     "ca15_found_stick": {
+      "lateKeys": ["chg_ca15_there_knot_ca15_visit_slip", "chg_out_phone_ca15"],
       "heldAskAware": true,
       "leadInNoDone": true,
       "replyMs": 90000,
@@ -1034,7 +1051,7 @@
             {
               "_kitKey": "chg_ca15_out_3",
               "eventPattern": "global_variable_changed:kit_ca15_out",
-              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Hang on, someone's dropped a memory stick over here."
@@ -1051,11 +1068,20 @@
             {
               "_kitKey": "chg_ca15_there_knot_ca15_stick",
               "eventPattern": "global_variable_changed:kit_ca15_there",
-              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && globalVars.kit_ca15_stick_choice === ''",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "No name on it, nothing. What do you reckon I do with it?",
-              "targetKnot": "ca15_stick"
+              "targetKnot": "ca15_visit"
+            },
+            {
+              "_kitKey": "chg_ca15_there_knot_ca15_visit_slip",
+              "eventPattern": "global_variable_changed:kit_ca15_there",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 4500,
+              "bark": "Got a minute? IT have just rung about that posted stick.",
+              "targetKnot": "ca15_visit"
             },
             {
               "_kitKey": "chg_ca15_there_sets_ca15_asked",
@@ -1071,9 +1097,8 @@
               "_kitKey": "conversation_closed_fatima_begum_sets_ca15_stick_choice",
               "eventPattern": "conversation_closed:kit_fatima_begum",
               "condition": "globalVars.kit_ca15_stick_choice === 'asked' && globalVars.kit_ca15_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca15_stick_choice": "leave"
+                "kit_ca15_stick_choice": ""
               }
             },
             {
@@ -1161,6 +1186,14 @@
               "condition": "value === true && globalVars.kit_ca15_out === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "_kitKey": "chg_out_phone_ca15",
+              "eventPattern": "global_variable_changed:{out}",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "Rebuilding it? Right. I'll let him know."
             }
           ]
         },
@@ -1527,9 +1560,8 @@
               "_kitKey": "conversation_closed_chidi_okeke_sets_ca02_cv_choice",
               "eventPattern": "conversation_closed:kit_chidi_okeke",
               "condition": "globalVars.kit_ca02_cv_choice === 'asked' && globalVars.kit_ca02_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca02_cv_choice": "silent"
+                "kit_ca02_cv_choice": ""
               }
             },
             {

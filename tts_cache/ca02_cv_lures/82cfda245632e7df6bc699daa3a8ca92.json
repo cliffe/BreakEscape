@@ -1,0 +1,13 @@
+{
+  "key": "82cfda245632e7df6bc699daa3a8ca92",
+  "npc": "kit_zainab_hussain",
+  "text": "And now there's a parking notice gone up in here and all.",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca02_cv_lures",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:37:45Z"
+}

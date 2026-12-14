@@ -207,7 +207,7 @@ def _ask_condition(cond, done_key, choice_key, with_done=True):
     return cond
 
 
-def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_no_done=False, guard=None, away_key=None, away_px=None):
+def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_no_done=False, guard=None, away_key=None, away_px=None, bark_guard=None):
     """Re-arm after a reload. Pending and held mappings live in memory only, so a player who reloaded while
     the ask waited (its trigger already true, so it never fires again) would never be asked. On `game_loaded`:
     ask now if the beat is live, nobody has been asked and it is not over; or, if the ask was made and not
@@ -219,15 +219,35 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_
     if guard:
         live += f' && {guard}'   # a piece's `rearmGuard` (ca06: not after the debrief) stays on every re-arm
     out = []
+    called_key = _called_key(asked_key)
     for src in twins + [ask]:
+        # A spoken lead-in bark (the ask's twin) writes `<ep>_called` when its live mapping plays it. Its re-arm
+        # copy reads that global instead of `asked`: the ask sets `asked` in the same beat as the bark, so a reload
+        # between the two found `asked` true and lost the bark (the slip call "Got a minute?", and the clean ask bark
+        # alike), while a copy with no guard would play it a second time after the live one had. The copy does not
+        # write `called` itself: a bark's condition is read again while it waits (_barkStillValid), so a copy that
+        # read and set the same global would cancel its own bark. Its `onceOnly` is saved by the server once it has
+        # fired, so it never plays on a later reload. It never plays after the beat is done.
+        is_call = bool(src is not ask and src.get('bark'))
+        if is_call:
+            src.setdefault('setGlobal', {})[called_key] = True
         m = copy.deepcopy(src)
+        if is_call:
+            m['setGlobal'].pop(called_key)
+            if not m['setGlobal']:
+                del m['setGlobal']
         m['eventPattern'] = 'game_loaded'
         lv = live.replace(f' && !globalVars.{done_key}', '') if (twins_no_done and src is not ask) else live
-        m['condition'] = f'{lv} && globalVars.{asked_key} !== true'
         # A3 slip scenes: a bark that reads the slip flag keeps that clause on its re-arm copy
         slip = re.search(r'globalVars\.kit_key_caught (?:===|!==) true', str(src.get('condition', '')))
+        if is_call:
+            m['condition'] = f'{lv} && !globalVars.{done_key} && globalVars.{called_key} !== true' if twins_no_done else f'{lv} && globalVars.{called_key} !== true'
+        else:
+            m['condition'] = f'{lv} && globalVars.{asked_key} !== true'
         if slip:
             m['condition'] += f' && {slip.group(0)}'
+        if bark_guard and m.get('bark') and bark_guard not in m['condition']:
+            m['condition'] += f' && {bark_guard}'   # a piece's `rearmBarkGuard` gates the re-asked bark only, never the cue
         m['onceOnly'] = True
         m[KEY] = f'{src[KEY]}~rearm'
         out.append(m)
@@ -240,6 +260,41 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_
             cue['askCueAwayPx'] = away_px
     out.append(cue)
     return out
+
+
+def _called_key(asked_key):
+    """The global a lead-in bark sets when it plays: `kit_ca06_asked` -> `kit_ca06_called` (one boolean per piece)."""
+    return asked_key[:-len('_asked')] + '_called' if asked_key.endswith('_asked') else asked_key + '_called'
+
+
+def _is_x_close(m, choice_key):
+    """The mapping that puts the choice back to '' when the colleague's chat closes with the question open."""
+    return str(m.get('eventPattern', '')).startswith('conversation_closed:') and (m.get('setGlobal') or {}).get(choice_key) == ''
+
+
+def _talked_key(choice_key):
+    """The global a colleague's chat sets once the chat has been closed with the question open:
+    `kit_ca03_choice` -> `kit_ca03_talked`. The X-close mapping sets it as it puts the choice back to '', and
+    nothing resets it."""
+    return choice_key[:-len('_choice')] + '_talked'
+
+
+def _guard_spoken_lines(maps, choice_key, talked_key):
+    """A line the colleague speaks aloud (bark or knot bark) while the choice is still empty is also held when the
+    player opens her chat over it, and played again when the chat closes if the choice reads '' then. X puts the
+    choice back to '' (the colleague asks again on reopen), so the line came back right after X, the same words a
+    third time. Once the chat has been opened (`talked`) none of these plays again: the chat has said it."""
+    guard = f'globalVars.{talked_key} !== true'
+    for m in maps:
+        if str(m.get('eventPattern', '')).startswith('conversation_closed'):
+            continue
+        if not (m.get('bark') or (m.get('targetKnot') and not m.get('conversationMode'))):
+            continue
+        cond = str(m.get('condition') or '')
+        if f"globalVars.{choice_key} === ''" not in cond and f'!globalVars.{choice_key}' not in cond:
+            continue
+        if guard not in cond:
+            m['condition'] = f'{cond} && {guard}'
 
 
 def _window_ms(piece, done_key=None):
@@ -326,7 +381,7 @@ def step_away_defaults(piece):
     `whenPerceivable` (it waits until no minigame is open and the colleague is on camera or in the
     player's room, so the clock starts when the ask can be noticed); the colleague's ask bark
     mapping on the same event waits with it. Both need a delayMs to wait on, so at least 1 ms.
-    Optional piece keys: `heldAskAware` (true, or the name of the global that arms the ask; the backstop also needs `there` not true, and an unconditional `_t_done_late` follows HELD_ASK_FALLBACK_MS after out), `noBackstop` (no `_t_done_out`: the beat ends only from the ask), `tailKeys` (keys of mappings kept after the re-arms), `noRearmKeys` (ask mappings that get no game_loaded re-arm: ca07's trust-path copy, whose reload ask is the plain one's), `leadInNoDone`, `tailFromChoice`, and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
+    Optional piece keys: `heldAskAware` (true, or the name of the global that arms the ask; the backstop also needs `there` not true, and an unconditional `_t_done_late` follows HELD_ASK_FALLBACK_MS after out), `noBackstop` (no `_t_done_out`: the beat ends only from the ask), `lateKeys` (keys of mappings added after the shell shipped: they and their re-arm copies go after everything, reminders included, so no landed index moves), `noRearmKeys` (ask mappings that get no game_loaded re-arm: ca07's trust-path copy, whose reload ask is the plain one's), `leadInNoDone`, `tailFromChoice`, and `rearmBarkGuard` (ANDed onto the game_loaded re-asked mappings that carry a bark, not the asked setter or the cue; ca14 and ca18 use it so the clean bark is not re-spoken in a slip run), and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
     stop re-asking after the debrief), and `holdUntilAway` (true, or {"px": N} for the walk-away range in px; ca05: the reply window is `replyMs`, a long backstop, and the
     ask's marker stays until the player answers or has walked away from the colleague; the engine then sets the
     piece's `*_away` global and a `_t_away` timer lapses the choice 1.5 s later, so a slow reader is never cut off at 45 s).
@@ -423,6 +478,11 @@ def step_away_defaults(piece):
         piece['timers'] = [t for t in piece.get('timers', []) if t['id'] not in {e['id'] for e in extra}] + extra
     if lapse:
         piece['timers'] = piece['timers'] + [lapse]   # last: a new timer is merged after the shipped ones
+    talked_key = _talked_key(choice_key) if choice_key else None
+    x_present = bool(done_key and choice_key) and any(_is_x_close(m, choice_key) for r in piece.get('staff', {}).values()
+                                         for m in r.get('eventMappings', []))
+    if x_present:
+        piece.setdefault('globals', {})[talked_key] = False
     for rec in piece.get('staff', {}).values():
         maps = _ensure_keys(rec.get('eventMappings', []), 'set piece staff eventMappings')
         rearm = []
@@ -453,22 +513,26 @@ def step_away_defaults(piece):
                     x_done = lambda x: x is m or not no_done
                     for x in [m] + twins:
                         x['condition'] = _ask_condition(x.get('condition'), done_key, choice_key, x_done(x))
-                    if m.get(KEY) not in set(piece.get('noRearmKeys') or []):
-                        rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key, no_done, piece.get('rearmGuard'), away_key, _away_px(piece))
+                    if m.get(KEY) in set(piece.get('noRearmKeys') or []):
+                        # no copy of its own (ca07's trust ask: the plain ask's copy serves the reload), but its bark still
+                        # marks the call as made, or a reload after the Trust bark would play the plain copy as well
+                        for b in twins:
+                            b.setdefault('setGlobal', {})[_called_key(ask)] = True
+                        if twins:
+                            piece.setdefault('globals', {})[_called_key(ask)] = False
+                    else:
+                        rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key, no_done, piece.get('rearmGuard'), away_key, _away_px(piece), piece.get('rearmBarkGuard'))
+                        if twins:
+                            piece.setdefault('globals', {})[_called_key(ask)] = False
         if done_key and choice_key:
             # the follow-through (a witness reacts to the colleague's answer) is not tied to the quiet flag either
             for m in maps:
                 if str(m.get('eventPattern', '')).endswith(f':{choice_key}'):
                     m['condition'] = _strip_quiet(m.get('condition'))
         # appended last: the server keys a mapping by its index
-        # `tailKeys` (ca07 Trust bark): a mapping added after the re-arms were already in a shipped scenario
-        # stays after them, so no earlier mapping's index moves
-        tail_keys = set(piece.get('tailKeys') or [])
-        tail = [m for m in maps if m.get(KEY) in tail_keys]
-        if tail:
-            maps[:] = [m for m in maps if m.get(KEY) not in tail_keys]
-        # `lateKeys` (A3 slip scenes): mappings added after the reminders were shipped; they and their re-arm copies
-        # (`<key>~rearm`) go after everything, reminders included, so no landed index moves
+        # `lateKeys` (ca07 Trust bark; A3 slip scenes ca02+ca09, ca05+ca10, ca14+ca18): mappings added after the re-arms or
+        # reminders were shipped; they and their re-arm copies (`<key>~rearm`) go after everything, reminders included, so
+        # no landed index moves. ca07 does have a reminder: its ledger pins the landed order (the reminder before the Trust keys), while a no-ledger export puts the reminder first and the late keys after it, so only the ledger (and mapdrift) keeps the shell's order. The one late-keys option.
         late_keys = set(piece.get('lateKeys') or [])
         late = [m for m in maps if m.get(KEY) in late_keys]
         late_rearm = [m for m in rearm if str(m.get(KEY, '')).split('~')[0] in late_keys]
@@ -476,17 +540,68 @@ def step_away_defaults(piece):
             maps[:] = [m for m in maps if m.get(KEY) not in late_keys]
         rearm = [m for m in rearm if m not in late_rearm]
         maps.extend(rearm)
-        maps.extend(tail)
         # the second ask cue (Option B, ca05 persona B2): appended after everything else, so no landed index moves
         maps.extend(_reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key))
         maps.extend(late)
         maps.extend(late_rearm)
+        if done_key and choice_key and x_present:
+            # a spoken line is not replayed after the chat it led to has been closed with X (_guard_spoken_lines)
+            _guard_spoken_lines(maps, choice_key, talked_key)
+            for m in maps:
+                if _is_x_close(m, choice_key):
+                    # first in the dict, so it is already set when the choice change re-evaluates held barks
+                    m['setGlobal'] = {talked_key: True, **m['setGlobal']}
     if done_key and choice_key:
         # a follow-through spoken by the host (ca02, ca07, ca18: the piece's own `mappings`) gets the same treatment
         for m in piece.get('mappings', []):
             if str(m.get('eventPattern', '')).endswith(f':{choice_key}'):
                 m['condition'] = _strip_quiet(m.get('condition'))
+    _idle_defaults(piece)
     return piece
+
+
+# Timers that lapse a colleague's choice to its no-answer value, and timers that end the beat (the done mapping then
+# writes the same no-answer value for a choice nobody made).
+LAPSE_TIMER_SUFFIXES = ('_t_tail', '_t_tail_slip', '_t_unseen', '_t_door_tail', '_t_screen_tail')
+
+
+def _idle_defaults(piece):
+    """No lapse while the colleague's chat is open, and a fair wait after it closes (CA0 kit-timers, 13 Dec).
+    A set piece with a colleague's choice (a timer that writes a `*_choice`) gets, on every timer that could write the
+    no-answer value or set done:
+      * a lapse timer (`_t_tail`, `_t_tail_slip`, `_t_unseen`, `_t_door_tail`, `_t_screen_tail`): `idleForMs` = its own
+        delay. It still lapses that long after the ask, but never while a chat is open, and never sooner than that
+        long after the last chat closed (an X-close included). A player who read for 40 s and closed it gets the
+        whole tail again; a player who never talked is not slowed.
+      * `_t_done` and `_t_done_late` (the done mapping can write the no-answer value for a choice nobody made):
+        `idleForMs` = the longest lapse delay in the piece (`_t_unseen` included), so done cannot silence the choice
+        sooner than that after the last close. `idleMaxWaitMs` caps the wait (the same value; at most 30 s for
+        `_t_done_late`, which is a fallback), so a stuck player who keeps asking for help still reaches done no later
+        than the old backstop time plus the cap. A cap never fires under an open chat.
+      * `_t_done_out` (it runs only when the colleague never spoke, so no choice can lapse), `_t_away` and any other
+        timer that sets a `*_done` flag (ca15's walk and Chidi timers): `waitUntilIdle`, so done is not set under an
+        open chat but needs no quiet spell.
+    Pieces with no choice (ca08, ca11, the react pieces) are left as they are."""
+    timers = piece.get('timers') or []
+    def keys(t):
+        return [str(k) for k in (t.get('setGlobal') or {})]
+    if not any(k.endswith('_choice') for t in timers for k in keys(t)):
+        return
+    def ends(t, suffixes):
+        return str(t.get('id', '')).endswith(suffixes)
+    lapses = [t['delayMs'] for t in timers if ends(t, LAPSE_TIMER_SUFFIXES)]
+    lapse_ms = int(max(lapses)) if lapses else 0
+    for t in timers:
+        if ends(t, LAPSE_TIMER_SUFFIXES):
+            t['idleForMs'] = int(t['delayMs'])
+        elif ends(t, ('_t_done', '_t_done_late')):
+            if lapse_ms:
+                t['idleForMs'] = lapse_ms
+                t['idleMaxWaitMs'] = min(lapse_ms, 30000) if ends(t, ('_t_done_late',)) else lapse_ms
+            else:
+                t['waitUntilIdle'] = True
+        elif ends(t, ('_t_done_out', '_t_away')) or any(k.endswith('_done') for k in keys(t)):
+            t['waitUntilIdle'] = True
 
 
 def _subst(node, prefix, row):

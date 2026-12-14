@@ -1,0 +1,13 @@
+{
+  "key": "d473df7a073bd97d2c57e8151d3b3a90",
+  "npc": "kit_darren_price",
+  "text": "Got a minute? IT have just taken a machine off the floor.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca10_downloads_and_fake_checks",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:48:19Z"
+}

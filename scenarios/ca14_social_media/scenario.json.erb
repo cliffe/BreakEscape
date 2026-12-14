@@ -125,7 +125,9 @@
     "kit_ca14_done": false,
     "kit_ca14_photo_choice": "",
     "kit_ca14_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca14_photo_talked": false,
+    "kit_ca14_called": false
   },
   "chatter": {
     "kit_merrin": {
@@ -157,7 +159,8 @@
       "condition": "globalVars.kit_ca14_photo_choice === ''",
       "setGlobal": {
         "kit_ca14_photo_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca14_t_unseen",
@@ -166,7 +169,8 @@
       "condition": "globalVars.kit_ca14_photo_choice === 'asked' && globalVars.kit_ca14_seen !== true",
       "setGlobal": {
         "kit_ca14_photo_choice": "silent"
-      }
+      },
+      "idleForMs": 60000
     },
     {
       "id": "kit_ca14_t_done",
@@ -175,7 +179,9 @@
       "condition": "!globalVars.kit_ca14_done",
       "setGlobal": {
         "kit_ca14_done": true
-      }
+      },
+      "idleForMs": 60000,
+      "idleMaxWaitMs": 60000
     },
     {
       "id": "kit_ca14_t_done_out",
@@ -184,7 +190,8 @@
       "condition": "!globalVars.kit_ca14_done && globalVars.kit_ca14_asked !== true && globalVars.kit_ca14_there !== true",
       "setGlobal": {
         "kit_ca14_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca14_t_done_late",
@@ -193,7 +200,9 @@
       "condition": "!globalVars.kit_ca14_done",
       "setGlobal": {
         "kit_ca14_done": true
-      }
+      },
+      "idleForMs": 60000,
+      "idleMaxWaitMs": 30000
     }
   ],
   "social": {
@@ -602,10 +611,13 @@
       "strings": {
         "stepAway": "Go and see Lorna at her desk for a minute. She may ask you something about a photo, and her PC is there. Your place on the kiosk is saved.",
         "stepAwayGo": "Go to Lorna's desk",
+        "stepAwaySlipHeading": "Something's going round the studio",
+        "stepAwaySlip": "Lorna's waving you over to her desk. It's about that round of connection requests. Go and see. Your place on the kiosk is saved.",
+        "stepAwaySlipGo": "Go to Lorna's desk",
         "conceptPanel": [
           {
             "heading": "Where your posts lead",
-            "text": "To a real attacker, the message you composed under a colleague's name is one move in a longer game. The fake account in the managing partner's name, the one you met in the inbox, is another: both trade on a name the studio trusts. The next move is to nudge someone into resetting a security answer or opening a warmer approach to the rest of the office. Checking a new contact by a route you already know leaves the fake account and its flattery with nowhere to go.\n\nDani's public posts held enough to build an approach like this: a leave countdown, a photo with a lanyard in shot, a dog's name given as a security-question answer. A colleague who trusted the borrowed name and acted on it could hand over access, or a security answer that then has to be reset. A week on, the fake partner account was reported and the studio had the awkward round of comparing notes."
+            "text": "To a real attacker, the message you composed under a colleague's name is one move in a longer game. The fake account in the managing partner's name, the one you met in the inbox, is another: both trade on a name the studio trusts. The next move is to nudge someone into resetting a security answer or opening a warmer approach to the rest of the office. Checking a new contact by a route you already know leaves the fake account and its flattery with nowhere to go.\n\nDani's public posts held enough to build an approach like this: a leave countdown, a photo with a lanyard in shot, a dog's name given as a security-question answer. A colleague who trusted the borrowed name and acted on it could hand over access, or a security answer that then has to be reset. Once one person reports an account like that, IT can warn the whole studio, and the fake has nobody left to work on."
           },
           {
             "heading": "The feed and your settings",
@@ -656,7 +668,20 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca14_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "resumeOnDone": true,
+          "facilitated": true
+        }
+      ]
     },
     "people": [
       {
@@ -1260,19 +1285,22 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_out",
-              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Got a lovely one of the team for the studio page."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_there",
-              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && !globalVars.kit_ca14_done",
+              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca14_done && globalVars.kit_ca14_photo_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "It's all of us at our desks. Fine to post?",
-              "targetKnot": "ca14_photo",
-              "whenPerceivable": true
+              "targetKnot": "ca14_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca14_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_there",
@@ -1290,9 +1318,9 @@
             {
               "eventPattern": "conversation_closed:kit_lorna_easton",
               "condition": "globalVars.kit_ca14_photo_choice === 'asked' && globalVars.kit_ca14_out === true && globalVars.kit_ca14_seen === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca14_photo_choice": "silent"
+                "kit_ca14_photo_talked": true,
+                "kit_ca14_photo_choice": ""
               }
             },
             {
@@ -1341,11 +1369,11 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca14_there === true && globalVars.kit_ca14_out === true && !globalVars.kit_ca14_done && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_ca14_asked !== true",
+              "condition": "globalVars.kit_ca14_there === true && globalVars.kit_ca14_out === true && !globalVars.kit_ca14_done && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_ca14_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca14_photo_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "It's all of us at our desks. Fine to post?",
-              "targetKnot": "ca14_photo",
+              "targetKnot": "ca14_visit",
               "whenPerceivable": true
             },
             {
@@ -1382,6 +1410,27 @@
               "whenInView": true,
               "askCueUntil": "kit_ca14_photo_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca14_there",
+              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca14_done && globalVars.kit_ca14_photo_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5600,
+              "bark": "Got a minute? IT have just been round about that new Catherine Merrin account.",
+              "targetKnot": "ca14_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca14_called": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca14_there === true && globalVars.kit_ca14_out === true && !globalVars.kit_ca14_done && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca14_called !== true && globalVars.kit_ca14_photo_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5600,
+              "bark": "Got a minute? IT have just been round about that new Catherine Merrin account.",
+              "targetKnot": "ca14_visit",
+              "whenPerceivable": true
             }
           ]
         },
@@ -1456,7 +1505,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_photo_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'crop' && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice !== 'crop'",
+              "condition": "value !== '' && value !== 'asked' && value !== 'crop' && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice !== 'crop' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 8000,
               "bark": "Odd. Catherine's got a new account. It's just liked Lorna's photo and asked to connect with me."
@@ -1484,6 +1533,13 @@
               "condition": "value !== '' && value !== 'asked' && value !== 'silent' && globalVars.kit_ca14_closed_unseen === true",
               "onceOnly": true,
               "completeTask": "look_at_team_photo"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca14_photo_choice",
+              "condition": "value !== '' && value !== 'asked' && value !== 'crop' && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice !== 'crop' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 8000,
+              "bark": "That fake Catherine account's just liked Lorna's photo, and now it's asking everyone in the photo to connect."
             }
           ]
         }
@@ -1557,6 +1613,14 @@
               "value": "Lorna's PC. The team photo, cropped to the four of them."
             },
             {
+              "condition": "globalVars.kit_ca14_out === true && globalVars.kit_key_caught !== true && globalVars.kit_ca14_photo_choice === 'asked' && !globalVars.kit_ca14_done",
+              "value": "Lorna's PC. IT's warning is open on screen: a screenshot of the fake Catherine Merrin account's message to Dani, with his reply under it. Beside it, the team photo Lorna wants to post: Lorna, Delphine and two colleagues at their desks, the project board on the wall behind them. Lorna is waiting to hear whether she can post it."
+            },
+            {
+              "condition": "globalVars.kit_ca14_out === true && globalVars.kit_key_caught !== true",
+              "value": "Lorna's PC. IT's warning is open on screen: a screenshot of the fake Catherine Merrin account's message to Dani, with his reply under it. Beside it, the team photo Lorna wants to post: Lorna, Delphine and two colleagues at their desks, the project board on the wall behind them."
+            },
+            {
               "condition": "globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === 'asked' && !globalVars.kit_ca14_done",
               "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board is on the wall behind them. Lorna is waiting to hear whether she can post it."
             },
@@ -1577,6 +1641,14 @@
             },
             {
               "condition": "globalVars.kit_ca14_photo_choice === 'crop'",
+              "value": "pc1"
+            },
+            {
+              "condition": "globalVars.kit_ca14_out === true && globalVars.kit_key_caught !== true && globalVars.kit_ca14_photo_choice === 'asked' && !globalVars.kit_ca14_done",
+              "value": "pc1"
+            },
+            {
+              "condition": "globalVars.kit_ca14_out === true && globalVars.kit_key_caught !== true",
               "value": "pc1"
             },
             {
