@@ -1,7 +1,7 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.3, §5.1, §6.2, §9 T1, §10.1).
 // Kwame Mensah, barman. A witness (koImmune) and the one pressable witness. MCI F3: he keeps his own model (wary -20,
 // refuses -40, reports -60), no Cool/Cold stages. Two witness topics, both free and gated only on their own se_intel
-// global: hearsay H1 (Quayle has a wave tattoo, true, first-hand) and H2 (Tomasz was on the terrace, true). The press now
+// global: hearsay H1 (Quayle had her cuff pushed back at the bar; the dealt card says what was there) and H2 (Tomasz was on the terrace, true). The press now
 // pays in hearsay: the first push grants H14 (Delphine signs in as DeepOne), the second H15 (the professor
 // went down the vestry corridor twice, which is true), and the third
 // reports him as before. A wary Kwame still answers the witness topics (a fumbled approach never shuts a route, M5). The dusting tip
@@ -78,7 +78,7 @@ Kwame Mensah: While you're here. The till's thrown me out. Admin screen, a passw
 
 = topics
 + {not kwame_talk_bar} [Busy night?] -> kwame_talk_bar
-+ {not se_intel_lodge_hs_kwame_quayle_tattoo} [Seen any tattoos tonight?] -> kwame_tattoo
++ {not se_intel_lodge_hs_kwame_quayle_tattoo} [Notice anything on anyone's arms or wrists tonight?] -> kwame_tattoo
 + {not se_intel_lodge_hs_kwame_wrona_terrace} [Who stepped out when the tide bell went?] -> kwame_terrace
 + [Anything here worth a closer look?] -> kwame_glasses
 + {not kwame_till_asked} [What about the till?] -> kwame_till
@@ -105,9 +105,9 @@ Kwame Mensah: The fridge is full, too. Gwen's orders.
 -> hub.topics
 
 === kwame_tattoo ===
-Kwame Mensah: Tomasz's arms you can see for yourself. The professor's is the surprise: a little blue wave, on her wrist.
+Kwame Mensah: Tomasz's arms you can see for yourself. The professor had her cuff pushed back at the bar. Have a look at her wrist, if she lets you.
 ~ se_intel_lodge_hs_kwame_quayle_tattoo = true
-Kwame Mensah: Saw it when she reached for her sherry.
+Kwame Mensah: That was when she reached for her sherry.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
     Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
@@ -165,10 +165,10 @@ Kwame Mensah: Forgotten already.
 }
 {
 - ded_l_barman_questions == 1:
-    Kwame Mensah: Fine. Delphine signs in on the bar tablet. What she signs in as is her business. #delivery: low, reluctant
+    Kwame Mensah: Fine. Delphine signs in on the bar tablet. I only see her sign in. #delivery: low, reluctant
     ~ se_intel_lodge_hs_kwame_oduya_deepone = true
 - ded_l_barman_questions == 2:
-    Kwame Mensah: The professor went off at the bell, and I saw which way. I'll leave it at that. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
+    Kwame Mensah: The professor left the bar at the bell. I didn't see where she went. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
     ~ se_intel_lodge_hs_kwame_quayle_vestry = true
 - else:
     Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it

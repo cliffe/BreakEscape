@@ -218,7 +218,7 @@ Prof. Harriet Quayle: Since you offer. My slides are locked on the lectern lapto
 + {not quayle_talk_lecture} [How was the lecture?] -> quayle_talk_lecture
 + {not quayle_talk_society} [How long have you been chair?] -> quayle_talk_society
 + {not quayle_talk_sea} [Why does a learned society meet by the sea?] -> quayle_talk_sea
-+ {not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's that on your wrist?] -> quayle_show
++ {not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket?] -> quayle_show
 + {not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused} [Who here posts on the forum?] -> quayle_gossip
 + {ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
 + {helpdesk_lodge_desk_result == "granted" and not quayle_login_noted and not pq_ded_l_quayle_handed} [Did you get into your laptop?] -> quayle_login
@@ -260,10 +260,10 @@ Prof. Harriet Quayle: And this was a seamen's chapel. One feels obliged to keep 
 -> quayle_show_grant
 
 === quayle_show_grant ===
-Narrator: She rolled back her cuff. A small blue wave was inked on the inside of her wrist. #grant_fact:lodge_quayle_b
+Narrator: She turned out her cuff pocket for you. #grant_fact:lodge_quayle_b
 ~ se_intel_lodge_quayle_have_1 = true
 ~ se_intel_lodge_quayle_b = true
-Prof. Harriet Quayle: We all had our wilder years. Mine simply left a mark.
+Prof. Harriet Quayle: There. Now you know what I carry. Don't make a habit of asking.
 -> quayle_push_close
 
 === quayle_show_price ===
@@ -392,7 +392,6 @@ Narrator: You hold out the slides. #quest:ded_l_quayle
     -> quayle_reveal
 }
 Prof. Harriet Quayle: Thank you. That saves me a fraught five minutes at the lectern.
-Prof. Harriet Quayle: The laptop knows your face now. Borrow it if the evening needs it.
 -> hub.topics
 
 === quayle_quest_refused ===

@@ -212,7 +212,7 @@ Mei Lin Hargreaves: Actually, could you help? My phone's gone. I left it by the 
 + {not hargreaves_talk_thesis} [What are you studying?] -> hargreaves_talk_thesis
 + {not hargreaves_talk_joining} [Why did you join the Society?] -> hargreaves_talk_joining
 + {not hargreaves_talk_lodge} [What do you make of the lodge?] -> hargreaves_talk_lodge
-+ {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused} [Can I see the pages you're working from?] -> hargreaves_show
++ {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused} [What have you got in that folder?] -> hargreaves_show
 + {not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_deepone and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Who runs the forum?] -> hargreaves_gossip
 + {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
 + {not hargreaves_bag} [What's in the tote?] -> hargreaves_bag
@@ -253,10 +253,10 @@ Mei Lin Hargreaves: I took a photo. Then I ran. Very scholarly of me. #delivery:
 -> hargreaves_show_grant
 
 === hargreaves_show_grant ===
-Narrator: She slid a photocopy across: a leaf of the Codex, its margins crowded with her notes. #grant_fact:lodge_hargreaves_b
+Narrator: She tipped out her folder and let you look through it. #grant_fact:lodge_hargreaves_b
 ~ se_intel_lodge_hargreaves_have_1 = true
 ~ se_intel_lodge_hargreaves_b = true
-Mei Lin Hargreaves: It's only a copy, not the real thing. Please don't tell anyone where I copied it.
+Mei Lin Hargreaves: That's all of it. Please don't tell anyone what I carry around.
 -> hargreaves_push_close
 
 === hargreaves_show_price ===
@@ -288,9 +288,9 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_gossip_grant
 
 === hargreaves_gossip_grant ===
-Mei Lin Hargreaves: I asked Ravi who moderates the forum. I'd assumed it was some ancient professor. What he said surprised me.
+Mei Lin Hargreaves: I asked Ravi who moderates the forum. I'd assumed it was some ancient professor. He told me, and I'm only repeating it.
 ~ se_intel_lodge_hs_hargreaves_menon_deepone = true
-Mei Lin Hargreaves: Oh, and I saw Ravi at the library copier. A page with the same border as mine, I think. Make of that what you like. #grant_fact:lodge_hs_hargreaves_menon_codex
+Mei Lin Hargreaves: Oh, and I saw Ravi at the library copier with a page in his hand. I couldn't tell you which page. #grant_fact:lodge_hs_hargreaves_menon_codex
 ~ se_intel_lodge_hs_hargreaves_menon_codex = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
@@ -381,7 +381,7 @@ Narrator: You hold out the phone. #quest:ded_l_hargreaves
     -> hargreaves_reveal
 }
 Mei Lin Hargreaves: Oh, you star! My photos, all of them. You've saved my whole thesis.
-Mei Lin Hargreaves: Here, take my copier card. The back rooms open with it. I owe you.
+Mei Lin Hargreaves: I've unlocked my tote, by the library desk. Look through it if you like. I owe you.
 -> hub.topics
 
 === hargreaves_quest_refused ===

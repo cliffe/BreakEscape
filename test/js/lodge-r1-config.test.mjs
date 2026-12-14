@@ -1,0 +1,78 @@
+// R1 M1/M2/M3: the sea route, the tide marks and the quest rewards agree with each other.
+// Run with: node test/js/lodge-r1-config.test.mjs
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
+    { cwd: root, input: fs.readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 64 * 1024 * 1024 });
+assert.equal(r.status, 0, r.stderr);
+const sc = JSON.parse(r.stdout);
+const ink = (m) => fs.readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${m}.ink`), 'utf8');
+const acc = sc.social.deduction.accusation;
+
+function evalCond(cond, globals) {
+    // eslint-disable-next-line no-new-func
+    return new Function('globalVars', `return !!(${cond});`)(globals);
+}
+
+test('M1: the sea steps open on go-below only with Wrona\'s tool, and the lamp exists to give', () => {
+    const unlocks = acc.onGoBelow.always.filter((a) => a.type === 'unlock_door' && a.room_id === 'lodge_sea_steps');
+    assert.equal(unlocks.length, 1);
+    assert.equal(evalCond(unlocks[0].condition, { pq_ded_l_wrona_tool: true }), true);
+    assert.equal(evalCond(unlocks[0].condition, { pq_ded_l_wrona_tool: false }), false);
+    assert.equal(evalCond(unlocks[0].condition, {}), false);
+    const room = sc.rooms.lodge_sea_steps;
+    assert.notEqual(room.requires, 'lodge_gwen_card');
+    assert.equal(room.requires, 'lodge_harbour_lamp');
+    const wrona = JSON.stringify(sc.rooms).match(/"id":"lodge_harbour_lamp"/) || JSON.stringify(sc).includes('"id":"lodge_harbour_lamp"');
+    assert.ok(wrona, 'the lamp exists in the scenario');
+    const quest = sc.social.deduction.quests.ded_l_wrona;
+    assert.ok(quest.reward.some((a) => a.type === 'set_global' && a.key === 'pq_ded_l_wrona_tool' && a.value === true));
+    assert.match(ink('wrona'), /Show it at the sea door/);
+    assert.match(ink('wrona'), /#give_item:lamp:lodge_harbour_lamp/);
+});
+
+test('M2: the robes warning is on the 50 mark, 70 is the Dagon mark, Gwen\'s footprints go with 50', () => {
+    const th = Object.fromEntries(sc.doom.thresholds.map((t) => [t.id, t]));
+    assert.equal(th.stirs.at, 50);
+    assert.match(th.stirs.toast, /Robes on the vestry stairs/);
+    assert.equal(th.robes.at, 70);
+    assert.doesNotMatch(th.robes.toast, /Robes on the vestry/);
+    assert.match(th.robes.toast, /Dagon will be awake/);
+    const s = ink('steward');
+    assert.match(s, /doom_threshold_stirs and not gwen_stirs_noted:\s*\n\s*~ gwen_stirs_noted = true\s*\n\s*Gwen Pryce: Somebody's tracked wet footprints/);
+    assert.equal(acc.finaleGlobals.lodge_stair_held, 'tier_index_ge_1');
+});
+
+test('M3: hand-in lines promise only what the quest reward gives', () => {
+    const q = sc.social.deduction.quests;
+    const unlocked = (m) => (q[m].reward.find((a) => a.type === 'unlock_object') || {}).objectId;
+    assert.equal(unlocked('ded_l_menon'), 'lodge_menon_flightcase');
+    assert.equal(unlocked('ded_l_oduya'), 'lodge_oduya_briefcase');
+    assert.equal(unlocked('ded_l_hargreaves'), 'lodge_hargreaves_tote');
+    assert.equal(unlocked('ded_l_quayle'), undefined);
+    assert.match(ink('menon'), /unlocked my flight case/);
+    assert.match(ink('oduya'), /briefcase is open/);
+    assert.match(ink('hargreaves'), /unlocked my tote/);
+    for (const [m, re] of [['menon', /admin login/], ['hargreaves', /copier card|back rooms/], ['oduya', /standing discount|my card/], ['quayle', /laptop knows your face/]]) {
+        assert.doesNotMatch(ink(m), re, m);
+    }
+    for (const m of ['ded_l_menon', 'ded_l_oduya', 'ded_l_hargreaves']) {
+        const hint = q[m].reward.find((a) => a.type === 'hint');
+        assert.ok(hint && /unlocks|opens/.test(hint.message), m);
+    }
+});
+
+test('eh_circle_warned has a writer in every onWronged, and the handler text is gone', () => {
+    for (const [m, qq] of Object.entries(sc.social.deduction.quests)) {
+        if (!qq.onWronged) continue;
+        assert.ok(qq.onWronged.some((a) => a.type === 'set_global' && a.key === 'eh_circle_warned'), m);
+    }
+    assert.doesNotMatch(r.stdout, /report them to your handler/);
+});

@@ -373,7 +373,7 @@ Narrator: You hand her the trace. #quest:ded_l_oduya
     -> oduya_reveal
 }
 Delphine Oduya: You're a marvel. Now I know whose hands to keep off my forum.
-Delphine Oduya: Here, my card, and a standing discount at the shop. Fair's fair.
+Delphine Oduya: My briefcase is open, on the bar stool. Look through it if you like. Fair's fair.
 -> hub.topics
 
 === oduya_quest_refused ===

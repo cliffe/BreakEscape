@@ -1,0 +1,47 @@
+{
+ "steps": [
+  {
+   "note": "R1 M2: Gwen's footprints line comes with the 50 mark (stirs), the bell line with the 70 mark (robes); each once"
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "I'll let you get on"
+   ]
+  },
+  {
+   "set": {
+    "doom_threshold_stirs": true
+   }
+  },
+  {
+   "talk": "steward",
+   "picks": []
+  },
+  {
+   "said": [
+    "wet footprints"
+   ],
+   "notSaid": [
+    "tide bell's gone again"
+   ]
+  },
+  {
+   "set": {
+    "doom_threshold_robes": true
+   }
+  },
+  {
+   "talk": "steward",
+   "picks": []
+  },
+  {
+   "said": [
+    "tide bell's gone again"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

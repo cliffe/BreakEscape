@@ -362,12 +362,12 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
     -> hub.topics
 }
 Tomasz Wrona: You are into the tablet? Show me.
-Narrator: Give Tomasz the tide? If he is in the circle, this helps the rite.
+Narrator: Give Tomasz the tide table? If he is in the circle, this helps the rite.
 + [Not yet.] -> hub.topics
-+ [Give him the tide.] -> wrona_give
++ [Give him the tide table.] -> wrona_give
 
 === wrona_give ===
-Narrator: You hand him the tide. #quest:ded_l_wrona
+Narrator: You hand him the tide table. #quest:ded_l_wrona
 { pq_ded_l_wrona_refused != "":
     -> wrona_quest_refused
 }
@@ -376,7 +376,7 @@ Narrator: You hand him the tide. #quest:ded_l_wrona
 }
 Tomasz Wrona: Good. A pilot pays his debts. Mark this down.
 #give_item:lamp:lodge_harbour_lamp
-Tomasz Wrona: Take my old harbour lamp. It has brought in more ships than I have. Keep it.
+Tomasz Wrona: Take my old harbour lamp. Show it at the sea door by the terrace and it will open.
 -> hub.topics
 
 === wrona_quest_refused ===

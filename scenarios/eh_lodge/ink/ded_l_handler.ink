@@ -65,7 +65,7 @@ Five members are under suspicion. Your casebook lists the signs of a cultist, an
 Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
 To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
 The tide's coming in slowly on its own. At high water the rite calls up Dagon. #delivery: slow, dry
-Three warnings on your tide gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite's begun.
+Three warnings on your tide gauge. The wave: robes on the stair, and Dagon wakes stronger. The eye: Dagon will be awake when you get below. The skull: the rite's begun.
 When you think you've heard enough, call me and report in.
 ~ eh_briefing_done = true
 Take the quay steps to the chapel door; it shuts behind you. Open your casebook first. Marks are only notes. #set_global:eh_briefing_done:true
@@ -85,7 +85,7 @@ Five members are under suspicion. Your casebook lists the signs of a cultist, an
 Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
 To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
 The tide's coming in slowly on its own. At high water the rite calls up Dagon.
-Three warnings on your tide gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite's begun.
+Three warnings on your tide gauge. The wave: robes on the stair, and Dagon wakes stronger. The eye: Dagon will be awake when you get below. The skull: the rite's begun.
 When you think you've heard enough, call me and report in.
 ~ eh_briefing_done = true
 Take the quay steps to the chapel door; it shuts behind you. Open your casebook first. Marks are only notes. #set_global:eh_briefing_done:true

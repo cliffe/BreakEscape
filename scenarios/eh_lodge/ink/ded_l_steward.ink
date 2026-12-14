@@ -143,12 +143,12 @@ Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the 
 - else:
     Gwen Pryce: {&Hello again, love. Need anything?|Back, love? What can I do you for?|Still finding your feet? Ask away.}
 }
-{ doom_threshold_robes and not gwen_robes_noted:
-    ~ gwen_robes_noted = true
+{ doom_threshold_stirs and not gwen_stirs_noted:
+    ~ gwen_stirs_noted = true
     Gwen Pryce: Somebody's tracked wet footprints up the vestry corridor. Bare feet, love. I'm not mopping that.
 }
-{ doom_threshold_stirs and not doom_threshold_robes and not gwen_stirs_noted:
-    ~ gwen_stirs_noted = true
+{ doom_threshold_robes and not gwen_robes_noted:
+    ~ gwen_robes_noted = true
     Gwen Pryce: The tide bell's gone again, love, and hours early. My nan would've had us all home by now.
 }
 -> topics
@@ -177,7 +177,7 @@ Gwen Pryce: And the tide bell went at thirteen minutes past nine, right on time.
 
 === gwen_witness_grant ===
 Gwen Pryce: Past my desk? Only young Mei Lin. Asked me for the loo just after ten past nine.
-Gwen Pryce: Came back right after the tide bell, white as a sheet. Wouldn't say where she'd been. #grant_fact:lodge_hs_gwen_hargreaves_vestry
+Gwen Pryce: Came back right after the tide bell. I didn't ask where she'd been. #grant_fact:lodge_hs_gwen_hargreaves_vestry
 ~ se_intel_lodge_hs_gwen_hargreaves_vestry = true
 Gwen Pryce: I gave her a biscuit. Students never eat properly.
 { not lodge_nar_hs_heard:

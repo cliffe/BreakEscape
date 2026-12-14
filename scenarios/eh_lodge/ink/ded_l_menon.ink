@@ -288,7 +288,7 @@ Ravi Menon: No. You don't get the tour any more. #delivery: cold
 === menon_gossip_grant ===
 Ravi Menon: Tomasz had his bag open in the AV cupboard. I glanced in. I'm only passing on what I saw. #grant_fact:lodge_hs_menon_wrona_flask
 ~ se_intel_lodge_hs_menon_wrona_flask = true
-Ravi Menon: As for the vestry door at the bell, I saw a dark coat near that corridor, and he's got one just like it. I can't swear to more. #grant_fact:lodge_hs_menon_wrona_vestry
+Ravi Menon: As for the vestry door at the bell, I saw somebody in a dark coat near that corridor. I can't swear to more. #grant_fact:lodge_hs_menon_wrona_vestry
 ~ se_intel_lodge_hs_menon_wrona_vestry = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
@@ -377,7 +377,7 @@ Narrator: You hold out the stick. #quest:ded_l_menon
     -> menon_reveal
 }
 Ravi Menon: You're a wonder. Slide nine can judge me in peace now.
-Ravi Menon: Here, the admin login for the AV rig. Might save you a locked door tonight.
+Ravi Menon: I've unlocked my flight case, by the desk. Take what's useful.
 -> hub.topics
 
 === menon_quest_refused ===

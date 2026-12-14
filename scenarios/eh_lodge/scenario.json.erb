@@ -1,7 +1,7 @@
 <%# Eldritch Hacker lodge (EH_LODGE_PLAN rev 8), slice L1 (rooms and cast) plus L2 (the case data). Placeholders: bags and phones
     (L4 fills contents; PINs 0000 are stand-ins), the L5 levers (carries, fridge, raffle drum, keylogger docks), the case (L2), ink (L3), tide (L6),
     hostiles and the undercroft (L7). Stand-in sprites for every NPC (art is L8). Expected validator findings: "No item opens"
-    lodge_sea_steps and lodge_undercroft (NPC-only RFID, no card with that id exists; plan 3). %>
+    lodge_undercroft (opened only by onGoBelow). The sea steps open with Wrona's harbour lamp (given when his errand is done and he is no cultist) or on go-below when that lamp was given. %>
 <%# The tide's opening level, in one place (L6 R1 M5, a provisional owner item): doom.start and the declared doom_level both read it.
     23 puts a lone mistake (+27) on 50, the first mark; 20 was the old value and puts it at 47. The sim (test/js/lodge-tide-sim.test.mjs) pins the tide table to 23. %>
 <% doom_start = 23 %>
@@ -43,17 +43,16 @@
     To cut it (the plan's "if the owner prefers no fight for a solved case, step 4 is cut and the rest stands"), set it to false: the dim tier then has no areaAttack, and nothing else changes
     (the sim renders both ways). %>
 <% solved_wave = true %>
-<%# L7 worst-case fallbacks (L7 R1 M2), and the finale's pacing (Part 5 run 1 and live run 3, 3 Dec: every fought tier was a pile-up; plan 10.2
-    "Worst-case fallbacks" has the arithmetic for every number here). Each switch is one choice; the sim (test/js/lodge-tide-sim.test.mjs) renders the
-    defaults and flips each one. The shape (fb_staged): the doormen hold the stair foot and are met first; the circle's own figures (one per unnamed
-    cultist) stay hidden in the dark until the stair foot is clear (both doormen down, no doormen, or the player came in by the sea door, behind them);
-    the backfire figures come only when the circle's figures are down; the Dreamer stands in the far corner and wakes only when the player comes
-    within fb_dreamer_aggro, so it is met alone and its ring has room around it. %>
+<%# The finale's pacing (Part 5 run 1 and live run 3, 3 Dec: every fought tier was a pile-up; plan 10.2 "Worst-case fallbacks" has the arithmetic for every number here).
+    Each switch is one choice; the sim (test/js/lodge-tide-sim.test.mjs) renders the defaults and flips each one. The shape (fb_staged): at Waking and above the
+    doormen hold the stair foot and are met first; the deep ones stay hidden until the stair foot is clear (both doormen down, no doormen, or the player came in
+    by the sea steps, behind them); the Dreamer stands on the font and wakes only when the player comes within fb_dreamer_aggro, so it is met alone and its ring
+    has room around it. %>
 <% fb_staged = true %>          <%# false: the old shape, every figure revealed at Finish and no stage triggers %>
 <% fb_deep = 3 %>              <%# deep ones that rise from the font before Dagon wakes, 0 to 3: deep_N is there only when eh_lodge_wrong_calls >= N (one per wrong call) %>
 <% fb_doormen = 2 %>            <%# doormen at the stair foot when the robes latch, 0 to 2 %>
-<% fb_crowd_damage = 5 %>       <%# attackDamage of every doorman and robed figure; was 5 before live run 2, then 2 (a swing that never mattered), 3 in the first cut of combat slice 6, and 5 now (the plan's number), with fb_crowd_cooldown 3600. At 5 and the old 2400 ms the lodge tide sim put a careful run over the bar; the slower cadence is what holds the no-defence stage ceilings; the sim's careful model (parry half, block the rest, as slice 7 defines it) has about 10 times slack under its bar and constrains no value, and the read-human monitor (parry 40 %, take the rest) is the one calibrated to live play. A block takes 1 of the 5, a parry all of it %>
-<% fb_crowd_cooldown = 3600 %>   <%# attackCooldown (ms) of every doorman and robed figure, start of one swing to the start of the next; the engine default is 2000 and the first cut of slice 6 used 2400. A brawler swing takes 1250 ms (500 wind-up, 750 swing), so 3600 leaves the player a gap of about 2.3 s to answer, close to the plan's one answer per 2 to 2.5 s with two on the floor %>
+<% fb_crowd_damage = 5 %>       <%# attackDamage of every doorman; was 5 before live run 2, then 2 (a swing that never mattered), 3 in the first cut of combat slice 6, and 5 now (the plan's number), with fb_crowd_cooldown 3600. At 5 and the old 2400 ms the lodge tide sim put a careful run over the bar; the slower cadence is what holds the no-defence stage ceilings; the sim's careful model (parry half, block the rest, as slice 7 defines it) has about 10 times slack under its bar and constrains no value, and the read-human monitor (parry 40 %, take the rest) is the one calibrated to live play. A block takes 1 of the 5, a parry all of it %>
+<% fb_crowd_cooldown = 3600 %>   <%# attackCooldown (ms) of every doorman, start of one swing to the start of the next; the engine default is 2000 and the first cut of slice 6 used 2400. A brawler swing takes 1250 ms (500 wind-up, 750 swing), so 3600 leaves the player a gap of about 2.3 s to answer, close to the plan's one answer per 2 to 2.5 s with two on the floor %>
 <% fb_deep_damage = 7 %>        <%# attackDamage of the deep ones (ded_l_deep_1 to _3, sluggers: a long, readable wind-up and a heavy swing; one punishes a wrong call); they used fb_crowd_damage (2) before combat slice 6 %>
 <% fb_deep_cooldown = 3500 %>   <%# attackCooldown (ms) of the deep ones; the engine default is 2000. A slugger swing takes 1650 ms (900 wind-up, 750 swing), so 3500 gives a rest of 1850 ms between swings instead of about 400. Deep ones hit hard but slowly: 7 a swing, and two at once come to 4.0 HP/s, the burst ceiling (3000 gave 4.67) %>
 <% fb_crowd_speed = 100 %>      <%# chaseSpeed of the doormen and figures (engine default 145; the player walks at 150): they can be seen coming and out-walked %>
@@ -74,7 +73,7 @@
 <% fb_story_ring = lambda { |t| %Q({ "damage": #{(fb_ring_damage[t] * 0.6).round}, "cooldownMs": #{fb_ring_cooldown[t] + 2000} }) } %>   <%# story Dagon: a brawler with lighter rings, final over every phase (hostile.byDifficulty.story) %>
 <% fb_add_damage = fb_deep_damage %>   <%# attackDamage of the stands tier's phase add (ded_l_dagon_add, a slugger like the deep ones); first guess 7, tune to 5 last %>
 <% fb_add_cooldown = 4500 %>   <%# attackCooldown (ms) of the phase add only (the deep ones keep fb_deep_cooldown 3500). Tide sim burst: Dagon at phase 3 (8 a swing, 2838 ms) plus the add came to 4.82 HP/s at 3500, over the 4.5 ceiling; the plan says raise the add's cooldown first, and 4500 gives 4.38 %>
-<% fb_doormen_hp = 40 %>        <%# maxHP of the two doormen only (the robed figures stay 30). Combat slice 7 section 5: the glancing-hits slice's live pair gate (G1) missed at 30 (R 0.896 against 0.9, D 1.0 against 1.5). Sim at 35: cycle-sim crowd pair R 1.19, D 2.59 (30: 1.32, 2.27; 40: 1.34, 2.93); lodge tide sim, doormen stage cost 21.8 (40: 25.8), every invariant held at both. 35 was the smaller of 35 and 40 that held in the sim, but live (Dagon gates, 11 Dec) 35 gave D 1.3 against the 1.5 needed, so BE0 set 40, which passed in the sim (D 2.93) %>
+<% fb_doormen_hp = 40 %>        <%# maxHP of the two doormen only. Combat slice 7 section 5: the glancing-hits slice's live pair gate (G1) missed at 30 (R 0.896 against 0.9, D 1.0 against 1.5). Sim at 35: cycle-sim crowd pair R 1.19, D 2.59 (30: 1.32, 2.27; 40: 1.34, 2.93); lodge tide sim, doormen stage cost 21.8 (40: 25.8), every invariant held at both. 35 was the smaller of 35 and 40 that held in the sim, but live (Dagon gates, 11 Dec) 35 gave D 1.3 against the 1.5 needed, so BE0 set 40, which passed in the sim (D 2.93) %>
 <% fb_ring_windup_ms = 2000 %>  <%# every tier's ring wind-up (was 1500): room for a slower reader to step out (an agent polls about once a second) %>
 <% fb_dreamer_aggro = 96 %>     <%# px (3 tiles, one tile outside the ring's radius) at which every Dreamer tier wakes, so the ring can be seen coming from outside it (was the engine's 160) %>
 <% fb_ring_radius = 2 %>        <%# tiles: every Dreamer tier's ring (was 3, which met both corner walls of the Dreamer's corner); 2 tiles is about 0.43 s of walking to leave, inside the wind-up %>
@@ -3595,9 +3594,9 @@
       },
       "door_sign": "Sea steps",
       "locked": true,
-      "lockType": "rfid",
-      "requires": "lodge_gwen_card",
-      "lockedHint": "Barred from the far side. Whoever uses these steps comes up from the water.",
+      "lockType": "key",
+      "requires": "lodge_harbour_lamp",
+      "lockedHint": "Barred from the far side. A harbour pilot's lamp is what opens it.",
       "connections": {
         "west": "lodge_terrace",
         "north": "lodge_culvert"
@@ -3694,13 +3693,7 @@
         "west": "lodge_vestry",
         "east": "lodge_culvert"
       },
-      <%# L7 (plan 3, 10.2). Ten hidden hostiles, named by role (DL32(b)), every one `initiallyHidden` and revealed only by a `stakes.onClose` row at Finish.
-          The player arrives at about tile (1, 2.5) from the vestry stair (the door row); every hostile stands at least 4 tiles from that spot (the doormen 3.8, just outside their own wake; L7 follow-ups S2: with fb_sea_hold they hold the south-west stair foot, 4 or more tiles from the tide gate and the Dreamer fight, so a sea-door player never wakes them; S3: the circle's figures and the backfire figures stand 3 or more tiles from where the player is when they are revealed, and 3.5 or more from the Dreamer), and all of them are leashed to this room (a player who steps out is not followed or hit, live run 2). The finale is staged (fb_staged, plan 10.2 "Worst-case fallbacks"): the doormen (aggro 3.5 tiles) hold the stair foot and are met first; the circle's figures and then the backfire figures are revealed by the t_lodge_stage_* triggers and come for the player (aggro 6 tiles, chaseSpeed fb_crowd_speed, slower than the player); the Dreamer stands at the room's centre, dagon_post (10, 6), on the font (every tier's tier_post), at least 7 tiles from the hooks and the gate (live run 3: reading hook B woke it, in the old 10x10 room), and wakes only within fb_dreamer_aggro (3 tiles). Doormen stand west of the circle, robed figures in it; two backfire
-          figures for the favours that went wrong (eh_end_a, eh_end_b). The Dreamer is four pre-placed variants (dim, waking, risen, stands), one revealed
-          per run; EP3's numbers are plan G21's table (radius 3, wind-up 1500, at most 15 a ring, cooldown at least 6000). Stand-in sprites: the hood_down hacker sheets for the doormen and figures (A3), and
-          the dagon sprite for the Dreamer (A1), tinted and made see-through by spriteStyle. blockedBy is lodge_ward_up, a client-writable mirror
-          of eh_player_warded (AA2: a favour reward is server-written, so the ward's clear would not hold across a reload). The dim tier's wave is the
-          solved case's one wave (plan 21 O1): flip `solved_wave` at the top of this file to cut it. Positions are a first draft for the live look. %>
+      <%# The undercroft's hostiles: the two doormen, three deep ones, the four Dreamer tiers (dim, waking, risen, stands; one revealed per run) and the fed variant. Every one is `initiallyHidden` and revealed by accusation.onGoBelow (the doormen when the stair is held, deep ones by tier or altar waves, one Dreamer tier by the tide). All are leashed to this room. The player arrives at about tile (1, 2.5) from the vestry stair; the doormen hold the south-west stair foot (aggro 3.5 tiles, chaseSpeed fb_crowd_speed, slower than the player) and are met first, so a player who comes in by the sea steps never wakes them. The Dreamer stands on the font, dagon_post (10, 6), and wakes only within fb_dreamer_aggro (3 tiles). EP3's numbers are plan G21's table (radius 3, wind-up 1500, at most 15 a ring, cooldown at least 6000). Stand-in sprites: the hood_down hacker sheets for the doormen (A3) and the dagon sprite for the Dreamer (A1), tinted and made see-through by spriteStyle. The dim tier's wave is the solved case's one wave (plan 21 O1): flip `solved_wave` at the top of this file to cut it. Positions are a first draft for the live look. %>
       "npcs": [
         {
           "id": "ded_l_robed_doorman_1",
@@ -4086,7 +4079,7 @@
   },
   <%# L7 (plan 10.3, 11). The ending: the tide gate's completionActions set lodge_ending, and this cue rolls the credits. Nothing says MISSION COMPLETE (DL9(h)): a neutral
       header, the cyber credits theme and a neutral ticker (eh_credits: outside the campaign). Outcome parity (DL32(c)): the walked-free and thrown-out lines exist for all five
-      members. Every line reads the exported mirrors (eh_lodge_tide, written at Finish by onClose), the outcome globals or the sigil choice, never a doom_threshold_ latch. %>
+      members. Every line reads the exported mirrors (eh_lodge_tide, written when the player goes below), the outcome globals or the sigil choice, never a doom_threshold_ latch. %>
 <%# Per-member credit lines come from the server (accusation.credits), same for the win and the LOST endings. %>
 <% member_credits = <<-'CREDITS'.chomp
           { "memberCredits": true },
@@ -4584,8 +4577,8 @@ CREDITS
         }
       },
       "lodge_quayle_b": {
-        "text": "Prof. Quayle has a mark on her wrist, under the cuff.",
-        "label": "Quayle: a mark on her wrist",
+        "text": "Prof. Quayle turned out her cuff pocket for you.",
+        "label": "Quayle: what was in her cuff pocket",
         "subject": "ded_l_quayle",
         "source": "ded_l_barman",
         "deduction": {
@@ -4887,8 +4880,8 @@ CREDITS
         }
       },
       "lodge_hargreaves_b": {
-        "text": "Mei Lin Hargreaves has a photocopy of a leaf of the Codex.",
-        "label": "Hargreaves: a Codex leaf (a copy)",
+        "text": "Mei Lin Hargreaves let you look through her folder.",
+        "label": "Hargreaves: what was in her folder",
         "subject": "ded_l_hargreaves",
         "source": "ded_l_hargreaves",
         "deduction": {
@@ -5896,6 +5889,11 @@ CREDITS
           "onWronged": [
             {
               "type": "set_global",
+              "key": "eh_circle_warned",
+              "value": true
+            },
+            {
+              "type": "set_global",
               "key": "pq_ded_l_quayle_tool",
               "value": false
             },
@@ -5945,7 +5943,7 @@ CREDITS
               "objectId": "lodge_menon_flightcase"
             },
             {
-              "type": "hint", "title": "Ravi", "message": "Ravi unlocks his flight case for you. Thanks for the stick, he says."
+              "type": "hint", "title": "Ravi", "message": "Ravi unlocks his flight case for you. Take what is useful, he says."
             },
             {
               "type": "doom_add",
@@ -5979,6 +5977,11 @@ CREDITS
             }
           ],
           "onWronged": [
+            {
+              "type": "set_global",
+              "key": "eh_circle_warned",
+              "value": true
+            },
             {
               "type": "set_global",
               "key": "pq_ded_l_menon_tool",
@@ -6030,7 +6033,7 @@ CREDITS
               "objectId": "lodge_oduya_briefcase"
             },
             {
-              "type": "hint", "title": "Delphine", "message": "Delphine opens her briefcase for you. The trace is yours, she says."
+              "type": "hint", "title": "Delphine", "message": "Delphine opens her briefcase for you. Look through it, she says."
             },
             {
               "type": "doom_add",
@@ -6064,6 +6067,11 @@ CREDITS
             }
           ],
           "onWronged": [
+            {
+              "type": "set_global",
+              "key": "eh_circle_warned",
+              "value": true
+            },
             {
               "type": "set_global",
               "key": "pq_ded_l_oduya_tool",
@@ -6144,6 +6152,11 @@ CREDITS
           "onWronged": [
             {
               "type": "set_global",
+              "key": "eh_circle_warned",
+              "value": true
+            },
+            {
+              "type": "set_global",
               "key": "pq_ded_l_wrona_tool",
               "value": false
             },
@@ -6193,7 +6206,7 @@ CREDITS
               "objectId": "lodge_hargreaves_tote"
             },
             {
-              "type": "hint", "title": "Mei Lin", "message": "Mei Lin hands over the tote key. Her thesis notes are in it, she says."
+              "type": "hint", "title": "Mei Lin", "message": "Mei Lin unlocks her tote for you. Look through it, she says."
             },
             {
               "type": "doom_add",
@@ -6227,6 +6240,11 @@ CREDITS
             }
           ],
           "onWronged": [
+            {
+              "type": "set_global",
+              "key": "eh_circle_warned",
+              "value": true
+            },
             {
               "type": "set_global",
               "key": "pq_ded_l_hargreaves_tool",
@@ -6371,6 +6389,7 @@ CREDITS
             { "type": "complete_task", "taskId": "lodge_ready_below" },
             { "type": "unlock_door", "room_id": "lodge_vestry" },
             { "type": "unlock_door", "room_id": "lodge_undercroft" },
+            { "type": "unlock_door", "room_id": "lodge_sea_steps", "condition": "globalVars.pq_ded_l_wrona_tool === true" },
             { "type": "hint", "title": "The way down", "message": "Somewhere below the hall, a bolt draws back. The vestry stair is open." },
 <% if fb_doormen >= 1 %>            { "type": "reveal_hostiles", "npcs": [<%= (1..fb_doormen).map { |i| %Q("ded_l_robed_doorman_#{i}") }.join(', ') %>], "condition": "<%= fedgate.call('globalVars.lodge_stair_held === true') %>" },
             { "type": "hint", "title": "The stair", "message": "Two robed doormen hold the foot of the vestry stair. They do not follow you up the stair: step back into the vestry to catch your breath.", "condition": "<%= fedgate.call('globalVars.lodge_stair_held === true') %>" },
@@ -6687,7 +6706,7 @@ CREDITS
         "keyHeading": "The circle's signs",
         "clueAlreadyHeld": "Nothing here you don't already have.",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
-        "notesHow": "Marks on your board are only notes. To name someone, tell them to their face or report them to your handler.",
+        "notesHow": "Marks on your board are only notes. To name someone, knock them down.",
         "countTip": "Full rows have no room left, so a missing sign sits in a row with room. If only one row can hold it, that person is stamped Deduced.",
         "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
@@ -7145,7 +7164,7 @@ CREDITS
     { "room": "lodge_vestry", "x": 7.6, "y": 3.0, "whenGlobal": "lodge_gone_below" }
   ] },
   "doom": {
-    "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server from the case's outcome lists (wrong_call, vouched, right_call, right_clear: DB18, never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the close guard (checklist 18; probe P8): the close and Finish move no tide and offer nothing after themselves. Drift's own rise stops at 35, below the first mark (D18).",
+    "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server (the quest and accusation outcome lists, such as wronged_<member> and helped_<member>: never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the finale guard (checklist 18; probe P8): going below moves no tide and offers nothing after itself. Drift's own rise stops at 35, below the first mark (D18).",
     "label": "Tide",
     "description": "Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. Click the gauge for the marks.",
     "style": "tide",
@@ -7259,13 +7278,13 @@ CREDITS
     },
     "thresholds": [
       {
-        "id": "stirs", "at": 50, "label": "Wave: the circle stirs (Dagon wakes stronger)", "icon": "wave",
-        "toast": "Your handler: \"Past the wave. The tide's turned early, and Dagon wakes stronger. I've stopped finding the weather funny.\"",
+        "id": "stirs", "at": 50, "label": "Wave: robes on the stair, Dagon wakes stronger", "icon": "wave",
+        "toast": "Your handler: \"Past the wave. Robes on the vestry stairs now, and somebody's ironed them. Dagon wakes stronger.\"",
         "actions": []
       },
       {
-        "id": "robes", "at": 70, "label": "Eye: robes on the stair", "icon": "eye",
-        "toast": "Your handler: \"Past the eye. Robes on the vestry stairs now, and somebody's ironed them.\"",
+        "id": "robes", "at": 70, "label": "Eye: Dagon will be awake below", "icon": "eye",
+        "toast": "Your handler: \"Past the eye. Dagon will be awake when you get down there.\"",
         "actions": []
       },
       {
@@ -9408,7 +9427,7 @@ CREDITS
       "id": "t_lodge_by_sea",
       "on": "room_entered:lodge_sea_steps",
       "once": false,
-      "_why": "Plan 8.2: eh_by_sea is set on entering the sea steps (not by onClose). L7 R2 n1: not once-only, so a sea peek, then the vestry (which clears the flag), then the sea door sets it again. A flavour line in v1: nothing in the engine lowers a hostile's health from data, so the first strike from behind the circle is the doormen being at the other door, and the line (plan question, L7 report).",
+      "_why": "Plan 8.2: eh_by_sea is set on entering the sea steps. L7 R2 n1: not once-only, so a sea peek, then the vestry (which clears the flag), then the sea door sets it again. A flavour line in v1: nothing in the engine lowers a hostile's health from data, so the first strike from behind the circle is the doormen being at the other door, and the line (plan question, L7 report).",
       "actions": [ { "type": "set_global", "key": "eh_by_sea", "value": true } ]
     },
     {
@@ -9452,17 +9471,24 @@ CREDITS
       "on": "room_entered:lodge_undercroft",
       "once": false,
       "condition": "<%= fedgate.call('globalVars.lodge_stair_held === true && globalVars.eh_by_sea !== true && globalVars.lodge_stair_clear !== true') %>",
-      "_why": "L7 follow-ups S4: with fb_sea_hold the doormen sleep at the south-west stair foot, outside the 3.5-tile wake of the stair arrival, so a robes player who came down the vestry stair without passing the hooks would never meet them, the stair would never be clear and the circle would never turn. Coming in by the stair with the stair held starts the doormen's deferred patrol: they walk up from the foot into their own wake and chase. A sea-door arrival (eh_by_sea) leaves them asleep. The robes mark always costs the stair player its doormen.",
+      "_why": "L7 follow-ups S4: with fb_sea_hold the doormen sleep at the south-west stair foot, outside the 3.5-tile wake of the stair arrival, so a player who came down the vestry stair with the stair held (Waking and above) would never meet them, and the stair would never be clear. Coming in by the stair with the stair held starts the doormen's deferred patrol: they walk up from the foot into their own wake and chase. A sea-door arrival (eh_by_sea) leaves them asleep. At Waking and above the stair player always meets the doormen.",
       "actions": [
 <% (1..fb_doormen).each do |i| %>        { "type": "start_patrol", "npc": "ded_l_robed_doorman_<%= i %>" }<%= i < fb_doormen ? ',' : '' %>
 <% end %>      ]
     },
 <% end %>    {
+      "id": "t_lodge_dagon_cue",
+      "on": "room_entered:lodge_undercroft",
+      "once": true<%= fedcond.call(nil) %>,
+      "_why": "R1 m7: one cue on entering the undercroft, so the fight start is not a surprise. Dagon still wakes by proximity (fb_dreamer_aggro); this only warns.",
+      "actions": [ { "type": "hint", "title": "The font", "message": "Something huge lies in the font ahead. It wakes if you walk too close." } ]
+    },
+    {
       "id": "t_lodge_go_down",
       "on": "room_entered:lodge_undercroft",
       "once": true,
       "actions": [
-        { "type": "hint", "title": "Behind the circle", "message": "They are all facing the stairs. You have come in behind them.", "condition": "<%= fedgate.call('globalVars.eh_by_sea && globalVars.doom_threshold_robes === true') %>" },
+        { "type": "hint", "title": "Behind the circle", "message": "They are all facing the stairs. You have come in behind them.", "condition": "<%= fedgate.call('globalVars.eh_by_sea && globalVars.doom_threshold_stirs === true') %>" },
         { "type": "hint", "title": "Behind the circle", "message": "The shadow of Dagon has not seen you. It is watching the stairs.", "condition": "<%= fedgate.call('globalVars.eh_by_sea && globalVars.eh_lodge_solved === true') %>" }
       ]
     },
@@ -9471,7 +9497,7 @@ CREDITS
       "on": "room_entered:lodge_undercroft",
       "once": true,
       "condition": "<%= fedgate.call('globalVars.lodge_stair_held !== true || globalVars.eh_by_sea === true') %>",
-      "_why": "Plan 10.2 staging: no doormen hold the stair (the robes never latched), or the player came in by the sea door behind them: the stair foot is no obstacle, so the circle turns at once.",
+      "_why": "Plan 10.2 staging: no doormen hold the stair (the tide is below Waking), or the player came in by the sea steps behind them: the stair foot is no obstacle, so the circle turns at once.",
       "actions": [ { "type": "set_global", "key": "lodge_stair_clear", "value": true } ]
     },
 <% if fb_doormen >= 1 %>    {
