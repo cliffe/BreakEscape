@@ -391,7 +391,11 @@ Ravi Menon: I've unlocked my flight case, by the desk. Take what's useful.
 === menon_quest_refused ===
 {
 - pq_ded_l_menon_refused == "steps":
-    Ravi Menon: Still stuck. The bag's locked and so is the laptop. Come back when you've got the stick.
+    { pq_ded_l_menon_early:
+        Ravi Menon: Still stuck. The bag's locked and so is the laptop. Come back when they're open.
+    - else:
+        Ravi Menon: Still stuck. The bag's locked and so is the laptop. Come back when you've got the stick.
+    }
 - pq_ded_l_menon_refused == "item not held":
     Ravi Menon: Where's the stick? Come back when you've got it.
 - else:

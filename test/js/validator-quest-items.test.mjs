@@ -68,3 +68,10 @@ test('a dispenses container makes its contents a source', { skip }, () => {
     assert.equal(validate(notTakeable).length, 1, 'untakeable and not dispensed: no source');
     assert.deepEqual(validate(notTakeable.replace(marker, `${marker} "dispenses": true,`)), []);
 });
+
+// PQ S8 R1 m5: a trailing `// ...` on a code line and an ink `TODO:` line are comments too.
+test('a #give_item after a trailing // or on a TODO: line is not a source (DL53 still fires)', { skip }, () => {
+    const swapped = current.replace('"item": "lodge_q_tide"', '"item": "lodge_q_inkonly"');
+    assert.equal(validate(swapped, '\n=== s8_probe ===\nA line. // #give_item:lamp:lodge_q_inkonly\n-> DONE\n').length, 1);
+    assert.equal(validate(swapped, '\n=== s8_probe2 ===\nTODO: #give_item:lamp:lodge_q_inkonly\nA line.\n-> DONE\n').length, 1);
+});

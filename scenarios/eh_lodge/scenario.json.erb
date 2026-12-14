@@ -7684,6 +7684,7 @@ CREDITS
     "lodge_desk_wary_1": false,
     "lodge_desk_wary_2": false,
     "lodge_desk_wary_3": false,
+    "lodge_desk_wary_4": false,
     "ded_l_quayle_wary": false,
     "ded_l_menon_wary": false,
     "ded_l_oduya_wary": false,
@@ -9657,16 +9658,16 @@ CREDITS
       "actions": [ { "type": "complete_task", "taskId": "lodge_rite_lost" } ]
     }<% end %>
   ],
-  <%# PQ S8 L1: Siobhan's desk line. A refusal sets lodge_desk_wary and the ink counts the refusals (wary_n), setting lodge_desk_wary_1, _2 or _3 so that
-      one of these one-shot timers (they cannot re-arm) clears the wary flag 45 s later; a fourth refusal waits for a room change (t_lodge_desk_wary_clear).
+  <%# PQ S8 L1: Siobhan's desk line. A refusal sets lodge_desk_wary and the ink counts the refusals from the lodge_desk_wary_1 to _3 globals, each setting the next so that
+      one of these one-shot timers (they cannot re-arm) clears the wary flag 45 s later; a later refusal cancels the earlier timer (cancelOnGlobal) so every wait is a full 45 s; a fourth refusal sets lodge_desk_wary_4 and waits for a room change (t_lodge_desk_wary_clear).
       The timers use `actions`, not `setGlobal`, because a timer whose setGlobal keys already hold their target is dropped at init. %>
   <%# PQ S7e, the last bell (PERSONAL_QUESTS_PLAN section 3, trigger 4; the time is PROVISIONAL): 60 minutes of game time after the briefing,
       pq_last_bell is set (trigger t_pq_last_bell opens the rite; the handler's text and Go below follow). Nothing happens once the finale has
       started. No penalty. The timers array is always emitted; the fed timers below are added only with cp_fed. %>
   "timers": [
     { "id": "pq_last_bell_t", "startOnGlobal": "eh_briefing_done", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
-    { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
-    { "id": "lodge_desk_wary_t2", "startOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
+    { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "cancelOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
+    { "id": "lodge_desk_wary_t2", "startOnGlobal": "lodge_desk_wary_2", "cancelOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     { "id": "lodge_desk_wary_t3", "startOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] }<% if cp_fed %>,
     <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
         so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first

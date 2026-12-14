@@ -39,8 +39,12 @@ VAR lodge_desk_wary = false
 // persists across dials so the cold ask stays hidden once she has read the code.
 VAR eh_called_alarm = false
 VAR code_given = false
-// PQ S8 L1: refusals so far, across dials. Each refusal arms one clearing timer (lodge_desk_wary_1 to _3), so the desk answers again after a short wait.
-VAR wary_n = 0
+// PQ S8 L1 / R1 m3: refusals so far, counted from the globals themselves (no separate ink counter to drift). Refusals 1 to 3 each set one of
+// lodge_desk_wary_1 to _3, which arms that refusal's 45 s clearing timer; the fourth sets lodge_desk_wary_4, which has no timer (a room change clears it).
+VAR lodge_desk_wary_1 = false
+VAR lodge_desk_wary_2 = false
+VAR lodge_desk_wary_3 = false
+VAR lodge_desk_wary_4 = false
 
 === start ===
 // The desk line is dialled, not messaged. Opening the thread by hand just rests here; the pretext is in
@@ -126,16 +130,15 @@ If you're our engineer you'll be on our account, and I'll call the firm to check
 === wary_end ===
 // lint: call-knot
 // The cause, said once and plainly: she is on the phone to the firm. The desk answers again about 45 s later (timers in the scenario), or on a room change.
-~ wary_n = wary_n + 1
-{ wary_n:
-- 1:
+{
+- not lodge_desk_wary_1:
     Narrator: She hangs up to ring the firm. Give her a minute. #set_global:lodge_desk_wary_1:true #exit_conversation
-- 2:
+- not lodge_desk_wary_2:
     Narrator: She hangs up to ring the firm again. Give her a minute. #set_global:lodge_desk_wary_2:true #exit_conversation
-- 3:
+- not lodge_desk_wary_3:
     Narrator: She hangs up to ring the firm again. Give her a minute. #set_global:lodge_desk_wary_3:true #exit_conversation
 - else:
-    Narrator: She hangs up to ring the firm. Try again after a walk. #exit_conversation
+    Narrator: She hangs up to ring the firm. Try again after a walk. #set_global:lodge_desk_wary_4:true #exit_conversation
 }
 -> DONE
 
@@ -151,6 +154,10 @@ If you're our engineer you'll be on our account, and I'll call the firm to check
 
 === no_answer ===
 // lint: call-knot
-// Narration, so TTS leaves it unspoken (dialog R1 F1). The line rings out while the desk is wary (lodge_desk_wary: call.when false; a timer clears the flag after about 45 s, or a trigger when the player changes room). The call entry's `unavailable` names this knot (LODGE_REDRESS_PLAN T0, S0d).
-Narrator: Engaged. Siobhan is still on the phone to the firm. Try again in a minute. #exit_conversation
+// A Narrator line, voiced like the others (plan :882; R1 m7). The line rings out while the desk is wary (lodge_desk_wary: call.when false; a timer clears the flag after about 45 s, or a trigger when the player changes room). The call entry's `unavailable` names this knot (LODGE_REDRESS_PLAN T0, S0d).
+{ lodge_desk_wary_4:
+    Narrator: Engaged. Siobhan is still on the phone to the firm. Try again after a walk. #exit_conversation
+- else:
+    Narrator: Engaged. Siobhan is still on the phone to the firm. Try again in a minute. #exit_conversation
+}
 -> DONE

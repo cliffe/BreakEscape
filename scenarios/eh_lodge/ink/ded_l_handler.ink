@@ -66,9 +66,8 @@ Members will ask for errands. Do one, and their file fills in. Do it for a culti
 To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
 The tide comes in slowly. High water calls up Dagon. You've about an hour before the last bell, then they start without you. #delivery: slow, dry
 Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite's begun.
-When you think you've heard enough, call me and report in.
 ~ eh_briefing_done = true
-Open your casebook first; its marks are only notes, not proof. Then take the quay steps to the chapel door. It shuts behind you. #set_global:eh_briefing_done:true
+Open your casebook first; its marks are only notes, not proof. Then take the quay steps to the chapel door. It shuts behind you. When you've heard enough, call me and report in. #set_global:eh_briefing_done:true
 #exit_conversation
 -> DONE
 
@@ -86,9 +85,8 @@ Members will ask for errands. Do one, and their file fills in. Do it for a culti
 To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
 The tide comes in slowly. High water calls up Dagon. You've about an hour before the last bell, then they start without you.
 Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite's begun.
-When you think you've heard enough, call me and report in.
 ~ eh_briefing_done = true
-Open your casebook first; its marks are only notes, not proof. Then take the quay steps to the chapel door. It shuts behind you. #set_global:eh_briefing_done:true
+Open your casebook first; its marks are only notes, not proof. Then take the quay steps to the chapel door. It shuts behind you. When you've heard enough, call me and report in. #set_global:eh_briefing_done:true
 -> hub
 
 === hub ===

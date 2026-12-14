@@ -377,7 +377,7 @@ Narrator: You tell Gwen what the cloakroom card mail said. #quest:ded_l_steward
     -> gwen_quest_refused
 }
 Gwen Pryce: So that's all it was. Bless you, love.
-Gwen Pryce: You know how the cloakroom card system works now, so you can use it.
+Gwen Pryce: Ta, love. That's one worry off my list.
 -> hub.topics
 
 === gwen_quest_refused ===
