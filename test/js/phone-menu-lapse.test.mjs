@@ -93,7 +93,7 @@ test('menuShouldLapse: only a player row (no text of its own) followed by a newe
 
 test('a newer text lapses a choices-only menu: the choices go and the hub is shown', () => {
     const t = setup('field_guides', [player('Open the field guide menu.'), timed('Newer text')]);
-    assert.deepEqual(texts(t.story), ['The lock guide.', 'The network guide.', 'Not now.']);
+    assert.deepEqual(texts(t.story), ['The lock guide.', 'The network guide.', 'Send the wrap-up.', 'Not now.']);
     assert.equal(t.inst.onNewThreadMessage(), true);
     assert.deepEqual(texts(t.story), ['Open the field guide menu.', 'Ask about the plan.', 'Open the pinned menu.', 'Nothing right now.']);
     assert.deepEqual(t.drawn, ['clear', texts(t.story)]);
@@ -157,7 +157,7 @@ test('reopen: the saved menu lapses once, and the lapsed menu does not come back
 test('reopen without a newer text keeps the saved menu', () => {
     const t = setup('field_guides', [player('Open the field guide menu.')]);
     assert.equal(t.inst.lapseStaleMenu(), false);
-    assert.deepEqual(texts(t.story), ['The lock guide.', 'The network guide.', 'Not now.']);
+    assert.deepEqual(texts(t.story), ['The lock guide.', 'The network guide.', 'Send the wrap-up.', 'Not now.']);
 });
 
 test('a home knot that would print an unseen line leaves the menu where it was', () => {
@@ -191,7 +191,7 @@ test('a pending knot move (currentKnot differs from lastEnteredKnot) is not over
     t.npc.currentKnot = 'ask_plan';
     assert.equal(t.inst.lapseStaleMenu(), false);
     assert.equal(t.npc.currentKnot, 'ask_plan');
-    assert.deepEqual(texts(t.story), ['The lock guide.', 'The network guide.', 'Not now.']);
+    assert.deepEqual(texts(t.story), ['The lock guide.', 'The network guide.', 'Send the wrap-up.', 'Not now.']);
 });
 
 test('keep_open: with trailing text, and on a stitch, still opts out', () => {
