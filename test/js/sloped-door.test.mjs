@@ -415,3 +415,18 @@ test('a failed wall cut leaves no stray square and no canvas, and a retry builds
     assert.equal(doors.doorwayStyleParts.size, 1);
     assert.equal(w.scene.images.filter(i => !i.destroyed).length, 2, 'one square and one cut, no key clash');
 });
+
+test('a failure after the cut is built (the second image throws) destroys the square and removes the canvas, then a retry is clean', () => {
+    const w = buildWorld(PAIR, ['a', 'b']);
+    const realImage = w.scene.add.image;
+    let calls = 0, fail = true;
+    w.scene.add.image = (...a) => { if (fail && calls++ % 2 === 1) throw new Error('boom'); return realImage(...a); };
+    doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+    assert.equal(doors.doorwayStyleParts.size, 0);
+    assert.ok(w.scene.images.length === 2 && w.scene.images.every(i => i.destroyed), 'both squares were destroyed');
+    assert.equal(w.scene.canvases.size, 0, 'the canvas was removed');
+    fail = false;
+    doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+    assert.equal(doors.doorwayStyleParts.size, 1);
+    assert.equal(w.scene.images.filter(i => !i.destroyed).length, 2);
+});
