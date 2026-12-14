@@ -110,7 +110,7 @@
    {"k": "chg_ca12d_desk", "h": "55f40a98"},
    {"k": "chg_ca12d_desk_2", "h": "40f9f90e"},
    {"k": "chg_ca12d_desk_done", "h": "efaf16d4"},
-   {"k": "chg_ca12_slip_arrived", "h": "adae4bd6"},
+   {"k": "chg_ca12_slip_arrived", "h": "41a623a0"},
    {"k": "chg_ca12_slip_walk", "h": "62da1c88"},
    {"k": "chg_ca12_slip_call", "h": "8fe47de1"},
    {"k": "chg_ca12_slip_call_copy", "h": "e545c3ca"},
@@ -122,7 +122,8 @@
    {"k": "chg_ca12_slip_aim", "h": "ff229952"},
    {"k": "chg_ca12_slip_complete", "h": "d8986de1"},
    {"k": "chg_ca12_slip_skip", "h": "d00c1c4a"},
-   {"k": "chg_ca12_slip_skip_lost", "h": "096acbda"}
+   {"k": "chg_ca12_slip_skip_lost", "h": "096acbda"},
+   {"k": "chg_ca12_recover_c", "h": "ab0dafcd"}
   ],
   "npc:kit_thandiwe_moyo": [
    {"k": "chg_ca12_scene_go", "h": "a0bee222"},
