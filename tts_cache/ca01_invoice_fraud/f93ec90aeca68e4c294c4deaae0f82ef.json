@@ -1,0 +1,13 @@
+{
+  "key": "f93ec90aeca68e4c294c4deaae0f82ef",
+  "npc": "kit_agnieszka_duda",
+  "text": "Right. I'll ring the number on the form.",
+  "voice": "Callirrhoe",
+  "style": "Brightwell's part-time payroll officer, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca01_invoice_fraud",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T06:12:17Z"
+}

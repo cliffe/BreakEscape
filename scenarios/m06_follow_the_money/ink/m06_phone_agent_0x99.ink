@@ -477,6 +477,7 @@ Or watch it. We map every cell that draws on it, and the money reaches them.
 
 === critical_choice_choices ===
 // lint: call-knot
+# keep_open
 + [What do you recommend?]
     -> handler_recommendation
 + [Let me think about it.]

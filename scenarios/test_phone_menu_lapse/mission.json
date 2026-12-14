@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Phone Menu Lapse",
+  "description": "Engine trial: a choices-only phone menu left open lapses to the contact's hub when a newer text arrives; a menu with its own text or a keep_open tag stays.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "phone_menu_lapse",
+  "test_objective": "A newer text from the contact drops an unanswered choices-only menu; menus with text of their own or #keep_open stay"
+}

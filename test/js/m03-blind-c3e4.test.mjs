@@ -58,7 +58,7 @@ test('extract call: no side door, and "On my way" ends the call after the escape
     const r = run(PHONE, 'extract_call', { sterling_gone: true, night_confrontation_ready: true }, [/Bring me in/, /On my way/]);
     const text = r.lines.join(' | ');
     assert.doesNotMatch(text, /[Ss]ide door|lobby/);
-    assert.match(text, /Walk out when you're ready\. The team's outside\./);
+    assert.match(text, /The team's outside\. Say the word and I'll bring you in\./);
     assert.match(text, /She won't get far\./);
     assert.ok(r.tags.includes('complete_task:call_in_after_sweep'));
     assert.ok(r.tags.includes('set_global:victoria_choice_made:true'));
