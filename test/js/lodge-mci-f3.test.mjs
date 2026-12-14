@@ -290,19 +290,16 @@ test('Gwen: the lost-property box is a receptacle, and filing a lodge item thaws
     assert.ok(m.includes('item_dropped:') && /data\.into === 'lodge_lost_property'/.test(m) && /includes\('lodge_lv_'\)/.test(m), m);
 });
 
-test('routes: the show-me and the gossip via-npc routes are gone or closedBy Cold or refusal; Kwame and Siobhan have no cell routes left', () => {
+// PQ 7e: Wrona's show-me route (lodge_wrona_have_1) is gone with the old cells; the dealt cells have no NPC route for Wrona,
+// Gwen, Siobhan or Kwame, and the two that remain (Quayle and Hargreaves, bag) close when Cold or after a refusal.
+test('routes: no NPC cell route for Wrona, Kwame, Gwen or Siobhan; the remaining show-me routes close on Cold or refusal', () => {
     const r = spawnSync('ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     assert.equal(r.status, 0, r.stderr);
     const facts = JSON.parse(r.stdout).social.intelFacts;
-    const routes = (id) => { assert.ok(facts[id], id); return facts[id].deduction?.routes || []; };
-    const wrona = routes('lodge_wrona_have_1').filter((x) => x.via === 'npc' && x.id === 'ded_l_wrona');
-    assert.ok(wrona.length > 0, 'the show-me route exists');
-    for (const x of wrona) assert.deepEqual(x.closedBy, ['ded_l_wrona_cold', 'ded_l_wrona_show_refused']);
-    for (const id of ['lodge_quayle_online', 'lodge_hargreaves_where', 'lodge_menon_online', 'lodge_oduya_online', 'lodge_quayle_have_1', 'lodge_wrona_where']) {
-        for (const x of routes(id)) {
-            assert.ok(!(x.via === 'npc' && ['ded_l_secretary', 'ded_l_barman', 'ded_l_steward'].includes(x.id)), `${id}: no cell route for ${x.id}`);
-            if (x.via === 'npc' && x.id === 'ded_l_wrona') assert.ok((x.closedBy || []).includes('ded_l_wrona_cold'), `${id}: a Wrona route closes when Cold`);
-        }
+    const npcRoutes = Object.entries(facts).flatMap(([id, f]) => ((f.deduction && f.deduction.routes) || []).filter((x) => x.via === 'npc').map((x) => ({ cell: id, ...x })));
+    for (const x of npcRoutes) {
+        assert.ok(!['ded_l_wrona', 'ded_l_secretary', 'ded_l_barman', 'ded_l_steward'].includes(x.id), `${x.cell}: no cell route for ${x.id}`);
+        assert.deepEqual(x.closedBy, [`${x.id}_cold`, `${x.id}_show_refused`], `${x.cell}: the route closes when Cold or refused`);
     }
 });
 

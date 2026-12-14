@@ -1,5 +1,6 @@
-// MISTAKES_COST_INFO_PLAN slice C: the fifteen eh_lodge hearsay items (plan 6.2) as data. Nothing grants them until slice F.
-// Slice F will name these ids in the inks; the pinning test for the osint.rb downgrade goes then (see the plan's slice F checklist).
+// PQ 7e: the lodge's hearsay as data. Ten cards in roleSets.hearsay (one per quest-only cell, the same set in every deal), each
+// stating the cell's real value or its opposite; the deal picks which (hearsayTrue) and writes the text ending ", I heard.".
+// The old fifteen fixed items and their four fixed lies are gone: the truth of a card is dealt now.
 // Run with: bin/test-js test/js/lodge-hearsay-data.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,121 +30,67 @@ const ix = A.indexScenario(sc);
 const items = A.hearsayItems(ix);
 const people = Object.fromEntries(sc.social.people.map((p) => [p.id, p]));
 const solution = sc.social.deduction.solution;
-const guilty = (s) => !!solution[s];
 
-// Plan 6.2: id -> false? (the four lies)
-const LIES = {
-    lodge_hs_quayle_oduya_own_name: 'lodge_oduya_online',      // H6, a cultist covering a cultist
-    lodge_hs_menon_wrona_vestry: 'lodge_wrona_where',          // H8, an honest mistake
-    lodge_hs_oduya_hargreaves_deepone: 'lodge_hargreaves_online', // H10, a cultist framing an innocent
-    lodge_hs_hargreaves_menon_codex: 'lodge_menon_have_1',     // H13, an honest mistake
-};
+const rs = sc.social.deduction.roleSets;
+const cards = rs.hearsay;
+const questOnly = Object.entries(rs.questOnly).flatMap(([m, slots]) => slots.map((s) => `${m}:${s}`)).sort();
 
-test('fifteen hearsay items, ids unique, each named lodge_hs_<source>_<subject>_<clue>, none graded', () => {
-    assert.equal(items.length, 15);
-    assert.equal(new Set(items.map((i) => i.id)).size, 15);
-    for (const i of items) {
-        assert.match(i.id, /^lodge_hs_[a-z]+_[a-z]+_[a-z_]+$/);
-        assert.equal(facts[i.id].deduction, undefined, `${i.id} has no deduction block`);
-        assert.equal(sc.globalVariables[`se_intel_${i.id}`], false, `${i.id} has se_intel_ in globalVariables`);
-        assert.equal(facts[i.id].subject, i.suspect);
-        assert.equal(facts[i.id].source, i.source);
-        assert.ok(people[i.source], `${i.id} source is a social.people id`);
-        assert.notEqual(i.source, i.suspect, `${i.id}: nobody tells you about themselves`);
+test('ten hearsay cards, ids unique, each named lodge_hs_<source>_<subject>_<clue>, one per quest-only cell', () => {
+    assert.equal(cards.length, 10);
+    assert.equal(new Set(cards.map((c) => c.id)).size, 10);
+    for (const c of cards) {
+        assert.match(c.id, /^lodge_hs_[a-z]+_[a-z]+_[a-z_]+$/);
+        assert.ok(facts[c.id], `${c.id} has a base intelFact (the deal overwrites its text)`);
+        assert.equal(facts[c.id].deduction, undefined, `${c.id} has no deduction block`);
+        assert.equal(sc.globalVariables[`se_intel_${c.id}`], false, `${c.id} has se_intel_ in globalVariables`);
+        assert.equal(facts[c.id].subject, c.dealFrom.subject);
+        assert.ok(people[facts[c.id].source], `${c.id} source is a social.people id`);
+        assert.notEqual(facts[c.id].source, c.dealFrom.subject, `${c.id}: nobody tells you about themselves`);
     }
+    assert.deepEqual(cards.map((c) => `${c.dealFrom.subject}:${c.dealFrom.slot}`).sort(), questOnly, 'one card on each quest-only cell');
     const hs = Object.keys(sc.globalVariables).filter((k) => k.startsWith('se_intel_lodge_hs_'));
-    assert.equal(hs.length, 15, 'no stray se_intel_ hearsay globals');
+    assert.equal(hs.length, 10, 'no stray se_intel_ hearsay globals');
+    assert.equal(items.length, 10, 'every base intelFact with a hearsay block is a card');
 });
 
-test('reported speech: text and label open with the source and a reporting verb, one sentence', () => {
-    for (const i of items) {
-        const first = people[i.source].name.replace(/^Prof\.\s+/, '').split(' ');
-        const names = [first[0], first.slice(0, 2).join(' '), people[i.source].name];
-        for (const field of ['text', 'label']) {
-            const t = facts[i.id][field];
-            assert.ok(names.some((n) => t.startsWith(`${n} says`) || t.startsWith(`Prof. ${n} says`)), `${i.id} ${field}: ${t}`);
-            assert.doesNotMatch(t.replace(/Prof\.\s/g, ''), /[.!?]\s+[A-Z]/, `${i.id} ${field} is one sentence`);
+test('reported speech: every dealt line, mark and clean, is one plain sentence ending ", I heard."', () => {
+    for (const c of cards) {
+        for (const kind of ['mark', 'clean']) {
+            const t = c.text[kind];
+            assert.match(t, /, I heard\.$/, `${c.id} ${kind}: ${t}`);
+            assert.equal(t.split(', I heard.').length, 2, `${c.id} ${kind} ends once`);
+            assert.doesNotMatch(t.replace(/(Prof|Mr|Ms)\.\s/g, ''), /[.!?]\s+[A-Z]/, `${c.id} ${kind} is one sentence`);
         }
+        assert.notEqual(c.text.mark, c.text.clean, `${c.id}: the two wordings differ`);
+        assert.ok(c.debriefText && c.debriefText.length > 10, `${c.id}: a debrief line for when the rumour was wrong`);
     }
 });
 
-test('exactly four items are false, found by the evaluator on the full truth; they split two cultists, two innocents', () => {
-    const ctx = D.buildContext(ix.cells.map((c) => c.id), ix.ded, ix.facts);
-    const lies = items.filter((i) => D.evalRule({ has: i.clue }, i.suspect, ctx) === 'F');
-    assert.deepEqual(lies.map((i) => i.id).sort(), Object.keys(LIES).sort());
-    const byCamp = lies.map((i) => guilty(i.source));
-    assert.equal(byCamp.filter(Boolean).length, 2, 'two lies from cultists');
-    assert.equal(byCamp.filter((x) => !x).length, 2, 'two honest errors from innocents');
-    // a caught lie is not a guilt tell: each camp also tells true items
-    for (const camp of [true, false]) {
-        const sayers = items.filter((i) => guilty(i.source) === camp);
-        assert.ok(sayers.some((i) => !LIES[i.id]), `the ${camp ? 'cultist' : 'innocent'} camp also says something true`);
-    }
-    // every true item is T on the full truth
-    for (const i of items.filter((i) => !LIES[i.id])) assert.equal(D.evalRule({ has: i.clue }, i.suspect, ctx), 'T', i.id);
-    // the lies carry a debrief line; the true items do not
-    for (const i of items) assert.equal(!!facts[i.id].debriefText, !!LIES[i.id], i.id);
-});
-
-test('each lie\'s debriefText states the true clue of the correcting cell, matching the inks (MCI C R1 M1)', () => {
-    const must = {
-        lodge_hs_quayle_oduya_own_name: [/DeepOne/, /Delphine posts as DeepOne/],
-        lodge_hs_menon_wrona_vestry: [/terrace/, /out on the terrace/],
-        lodge_hs_oduya_hargreaves_deepone: [/own name/, /Delphine was the one posting as DeepOne, on Ravi's login/],
-        lodge_hs_hargreaves_menon_codex: [/doesn't/, /Mei Lin was mistaken/, /officers' page/],
-    };
-    for (const [id, pats] of Object.entries(must)) for (const p of pats) assert.match(facts[id].debriefText, p, id);
-    assert.doesNotMatch(facts.lodge_hs_oduya_hargreaves_deepone.debriefText, /account was Delphine's own/);
-});
-
-test('parity: three items about each suspect, and the four lies are about four different suspects', () => {
-    for (const s of ix.ded.suspects) assert.equal(items.filter((i) => i.suspect === s).length, 3, s);
-    const subjLies = Object.keys(LIES).map((id) => items.find((i) => i.id === id).suspect);
-    assert.equal(new Set(subjLies).size, 4, 'four lies about four different suspects');
-});
-
-test('every lie has a talk-free correcting cell, and stays contradicted in the moderate and severe hands', () => {
-    const tampers = A.tamperHands(ix);
-    const cl = A.closures(ix);
-    const hands = [A.makeHand('both', tampers.both, cl.find((c) => c.id === 'all_talk'))];
-    for (const c of cl.filter((c) => c.tier === 'pair')) hands.push(A.makeHand('both', tampers.both, c));
-    for (const [id, cell] of Object.entries(LIES)) {
-        const item = items.find((i) => i.id === id);
-        for (const h of hands) {
-            const talkFree = A.factOptions(ix, cell, h).filter((o) => o.route.via !== 'npc');
-            assert.ok(A.factOptions(ix, cell, h).length > 0 || h.tier !== 'all', `${id}: ${cell} reachable in ${h.id}`);
-            const res = A.contradictable(ix, D, item, h);
-            assert.ok(res.false && res.ok, `${id} contradictable in ${h.id}`);
-            if (h.tier === 'all') assert.ok(talkFree.length > 0, `${id}: ${cell} has a route with no talk in ${h.id}`);
-        }
-        // the check bites: with nothing reachable the lie is not contradicted
-        const ctx0 = D.buildContext([], ix.ded, ix.facts);
-        assert.notEqual(D.evalRule({ has: item.clue }, item.suspect, ctx0), 'F', `${id} is not trivially false`);
+test('the mark and the clean wording of a card do not tell the player which is true (same shape, neither names a tool of the deal)', () => {
+    for (const c of cards) {
+        for (const kind of ['mark', 'clean']) assert.doesNotMatch(c.text[kind], /\b(lie|lied|false|true|actually|really)\b/i, `${c.id} ${kind}`);
     }
 });
 
-test('H8 and H10 name slice H corrections: the bar receipt and the forum printout are routes on their cells', () => {
-    const routes = (cell) => ix.cells.find((c) => c.id === cell).routes.map((r) => r.id);
-    assert.ok(routes('lodge_wrona_where').includes('t_lodge_32'), 'bar receipt');
-    assert.ok(routes('lodge_hargreaves_online').includes('t_lodge_31'), 'forum printout');
+test('the dealt case is not in the base data: no solution, no graded hearsay', () => {
+    for (const s of Object.values(solution)) assert.equal(s, null);
+    for (const i of items) assert.equal(facts[i.id].deduction, undefined, i.id);
 });
 
-// MCI F3 landed the last grants: every hearsay item is granted by an ink tag, and the osint.rb downgrade is gone.
-test('all fifteen hearsay items are granted by an ink grant tag, each exactly once', () => {
-    const ids = items.map((i) => i.id);
+// Every card is granted by an ink grant tag, each exactly once; no tag names a hearsay id the scenario does not have.
+test('all ten hearsay cards are granted by an ink grant tag, each exactly once', () => {
+    const ids = cards.map((c) => c.id);
     const inkDir = join(root, 'scenarios/eh_lodge/ink');
-    // only `#grant_fact:<id>` tags in the ink source count (a VAR declaration or compiled json does not)
     const counts = {};
     for (const f of readdirSync(inkDir).filter((f) => /\.ink$/.test(f))) {
         for (const m of readFileSync(join(inkDir, f), 'utf8').replace(/\/\/.*$/gm, '').matchAll(/#grant_fact:(lodge_hs_\w+)/g)) counts[m[1]] = (counts[m[1]] || 0) + 1;
     }
-    for (const id of Object.keys(counts)) assert.ok(ids.includes(id), `${id} is not a hearsay item`);
-    assert.equal(ids.length, 15);
-    assert.deepEqual(Object.keys(counts).sort(), [...ids].sort(), 'every hearsay item is granted');
+    for (const id of Object.keys(counts)) assert.ok(ids.includes(id), `${id} is not a hearsay card`);
+    assert.deepEqual(Object.keys(counts).sort(), [...ids].sort(), 'every hearsay card is granted');
     for (const [id, n] of Object.entries(counts)) assert.equal(n, 1, `${id} has one award path`);
 });
 
-test('an ungranted hearsay fact is a validator error again (the slice C downgrade is reverted)', () => {
+test('an ungranted hearsay fact is a validator error (no hearsay warning or error on the lodge)', () => {
     const rb = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       j = JSON.parse(STDIN.read)
       one = ->(doc) { ValidateSocial.check(doc, repo_root: ${JSON.stringify(root)}, valid_item_types: nil, scenario_dir: ${JSON.stringify(join(root, 'scenarios/eh_lodge'))}) }
@@ -151,7 +98,7 @@ test('an ungranted hearsay fact is a validator error again (the slice C downgrad
     const v = spawnSync('ruby', ['-e', rb], { input: r.stdout, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     assert.equal(v.status, 0, v.stderr);
     const issues = JSON.parse(v.stdout.trim().split('\n').pop());
-    assert.deepEqual(issues.filter((i) => i.includes('lodge_hs_')), [], 'no hearsay warning or error: all fifteen are granted');
+    assert.deepEqual(issues.filter((i) => i.includes('lodge_hs_')), [], 'no hearsay warning or error');
     assert.deepEqual(issues.filter((i) => i.includes('is granted by nothing')), []);
 });
 
@@ -161,24 +108,5 @@ test('the old truth rule is reworded in the lodge ink headers: confirmed sources
         const src = readFileSync(join(inkDir, f), 'utf8');
         if (!/Truth rule/.test(src)) continue;
         assert.match(src, /Truth rule \(S12 as amended by MISTAKES_COST_INFO_PLAN 6\.1\): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false\./, f);
-    }
-});
-
-test('D2: no lie is corrected only from its own speaker\'s container (a caught lie is not a guilt tell)', () => {
-    // Explicit liar -> that liar's own bag (a container id, not a substring match).
-    const LIAR = { lodge_hs_quayle_oduya_own_name: 'lodge_quayle_handbag', lodge_hs_menon_wrona_vestry: 'lodge_menon_bag',
-        lodge_hs_oduya_hargreaves_deepone: 'lodge_oduya_briefcase', lodge_hs_hargreaves_menon_codex: 'lodge_hargreaves_tote' };
-    for (const [id, cont] of Object.entries(LIAR)) assert.ok(ix.containers.has(cont), `${id}: container ${cont} exists`);
-    const tampers = A.tamperHands(ix);
-    const severe = A.makeHand('both', tampers.both, A.closures(ix).find((c) => c.id === 'all_talk'));
-    for (const [id, cell] of Object.entries(LIES)) {
-        const ownedByLiar = (route) => {
-            if (route.via !== 'trigger') return false;
-            const t = ix.triggers.get(route.id);
-            const c = t && t.where && t.where.itemId ? ix.containers.get(t.where.itemId) : null;
-            return !!c && c.obj === LIAR[id];
-        };
-        const others = A.factOptions(ix, cell, severe).filter((o) => o.route.via !== 'npc' && !ownedByLiar(o.route));
-        assert.ok(others.length > 0, `${id}: ${cell} has a talk-free route outside ${LIAR[id]} (severe hand)`);
     }
 });
