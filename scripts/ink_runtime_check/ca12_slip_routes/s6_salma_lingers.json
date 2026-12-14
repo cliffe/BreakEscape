@@ -1,0 +1,7 @@
+{ "mission": "scenarios/ca12_visitor_tailgater", "globals": { "kit_ep": "ca12", "kit_defend_done": true, "kit_ca12_out": true, "kit_key_caught": false, "kit_ca12_slip_there": true, "kit_ca12_slip_gone": false, "ca12d_v1_verdict": "trust", "ca12d_v1_there": true },
+  "steps": [
+    { "note": "Salma, still at the spare desk, says she is waiting to be collected" },
+    { "talk": "salma", "knot": "after" },
+    { "said": ["someone would collect me"] },
+    { "maxRun": 9 }
+  ] }
