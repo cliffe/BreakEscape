@@ -58,8 +58,13 @@ class ArtBuilders(unittest.TestCase):
             for name in ("conditional_items", "conditional_table_items", "table_items", "tables", "Object Layer 1"):
                 o, n = objs(old, name), objs(new, name)
                 if name == "Object Layer 1" and spec["shell"]:
-                    # a shell room may add collisions (the new sea column, the bases under props), never lose one
-                    self.assertEqual(o, n[:len(o)], f"{rid} {name}")
+                    # a shell room may add collisions (the new sea column), never lose one, and may re-fit an old
+                    # decor collision to the art of the prop that replaced it (same id, listed in `replaces`)
+                    self.assertEqual([x[0] for x in o], [x[0] for x in n[:len(o)]], f"{rid} {name} ids")
+                    replaced = {p["replaces"] for p in spec["props"] if p.get("replaces")}
+                    for ro, rn in zip(o, n):
+                        if ro[0] not in replaced:
+                            self.assertEqual(ro, rn, f"{rid} {name} {ro[0]}")
                 else:
                     self.assertEqual(o, n, f"{rid} {name}")
 
@@ -90,7 +95,12 @@ class ArtBuilders(unittest.TestCase):
                 o, n = layer(old, name)["data"], layer(new, name)["data"]
                 self.assertEqual((len(o), len(n)), (ow * h, nw * h), f"{rid} {name}")
                 if name == "room" and spec["shell"]:
-                    continue    # a shell room has its own identity-gid sheet; the other layers are checked
+                    # a shell room has its own sheet: the room layer is the identity gid run of the tileset named
+                    # after the shell, covering the whole map (the other layers are checked below)
+                    ts = next(t for t in new["tilesets"] if t["name"] == spec["shell"])
+                    self.assertEqual(n, [ts["firstgid"] + i for i in range(nw * h)], f"{rid} room layer")
+                    self.assertEqual((ts["tilecount"], ts["columns"]), (nw * h, nw), rid)
+                    continue
                 for row in range(h):
                     orow, nrow = o[row * ow:(row + 1) * ow], n[row * nw:(row + 1) * nw]
                     self.assertEqual(nrow[:ow - 1], orow[:ow - 1], f"{rid} {name} row {row}")
@@ -129,6 +139,84 @@ class ArtBuilders(unittest.TestCase):
             self.assertEqual(room["tilesets"][-1]["name"], "objects/eh_lodge_props")
             ids = [o["id"] for lyr in room["layers"] if lyr["type"] == "objectgroup" for o in lyr["objects"]]
             self.assertEqual(len(ids), len(set(ids)))
+
+
+class ShellAndProps(unittest.TestCase):
+    """R1 fixes: fail loud on a missing shell, gid bases from the highest tile id, props off the landing, no
+    collision sticking out of the art, no loose decor that looks like a pick-up."""
+
+    def test_missing_shell_png_raises_instead_of_keeping_the_old_sheet(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(FileNotFoundError):
+                L.build_art("room_lodge_sea_steps", tiles_dir=d)
+
+    def test_a_room_without_a_shell_still_builds_on_the_old_sheet(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(L.build_art("room_lodge_porch", tiles_dir=d)["width"], 11)
+
+    def test_gid_base_uses_the_highest_tile_id_not_the_tilecount(self):
+        room = {"tilesets": [{"firstgid": 1, "tilecount": 100},
+                             {"firstgid": 801, "tilecount": 742, "tiles": [{"id": 0}, {"id": 751}]}]}
+        self.assertEqual(L._prop_gid_base(room), 801 + 752)      # tilecount alone would give 1543: a clash
+        self.assertEqual(L._prop_gid_base({"tilesets": [{"firstgid": 5, "tilecount": 3}]}), 8)
+
+    def test_built_sea_steps_tilesets_do_not_overlap(self):
+        room = L.build_art("room_lodge_sea_steps")
+        spans = sorted((t["firstgid"], t["firstgid"] + L._gid_extent(t)) for t in room["tilesets"])
+        for (a0, a1), (b0, b1) in zip(spans, spans[1:]):
+            self.assertLessEqual(a1, b0, (a0, a1, b0, b1))
+
+    def test_sea_steps_props_are_off_the_landing_except_the_bollard_and_its_rope(self):
+        spec = L.ART["lodge_sea_steps"]
+        landing = (62, 248, 146, 41)    # x, y, w, h: the keep-clear landing of the plan
+        sizes = {p["key"]: L._png_size(os.path.join(L.OBJECTS_DIR, p["key"] + ".png")) for p in spec["props"]}
+        on = sorted(p["key"] for p in spec["props"] if L._overlap(
+            (p["x"], p["y_top"], *sizes[p["key"]]), landing) and not p["key"].startswith("torch"))
+        self.assertEqual(on, ["eh_lodge_iron_bollard", "eh_lodge_rope_coil"])
+        bollard = next(p for p in spec["props"] if p["key"] == "eh_lodge_iron_bollard")
+        rope = next(p for p in spec["props"] if p["key"] == "eh_lodge_rope_coil")
+        self.assertLessEqual(abs(rope["x"] + sizes[rope["key"]][0] - bollard["x"]), 6)    # lies beside the bollard
+        for key in ("eh_lodge_crate", "eh_lodge_pot_stack"):
+            p = next(p for p in spec["props"] if p["key"] == key)
+            self.assertTrue(64 <= p["y_top"] and p["y_top"] + sizes[key][1] <= 126, key)  # on the upper floor strip
+            self.assertFalse(L._overlap((p["x"], p["y_top"], *sizes[key]), (0, 64, 92, 54)), key)    # W lane
+            self.assertFalse(L._overlap((p["x"], p["y_top"], *sizes[key]), (32, 64, 32, 64)), key)    # N lane
+
+    def test_every_prop_collision_sits_inside_the_prop_art(self):
+        room = L.build_art("room_lodge_sea_steps")
+        gids = {t["tiles"][i]["image"]: t["firstgid"] + i for t in room["tilesets"] if t["name"] == "objects/eh_lodge_props"
+                for i in range(len(t["tiles"]))}
+        art = [(o["x"], o["y"] - o["height"], o["width"], o["height"]) for o in layer(room, "items")["objects"]
+               if not any(k in str(o["gid"]) for k in ("zz",)) and o["gid"] in gids.values()
+               and not next(i for i, g in gids.items() if g == o["gid"]).split("/")[-1].startswith("torch")]
+        spec = L.ART["lodge_sea_steps"]
+        replaced = {p["replaces"] for p in spec["props"] if p.get("replaces")}
+        self.assertEqual(len(art), 4)    # bollard, rope coil, crate, creels (the torches are left out)
+        checked = 0
+        for o in layer(room, "Object Layer 1")["objects"]:
+            if o["id"] in replaced:
+                checked += 1
+                r = (o["x"], o["y"], o["width"], o["height"])
+                self.assertTrue(any(a[0] <= r[0] and r[0] + r[2] <= a[0] + a[2] and a[1] <= r[1] and r[1] + r[3] <= a[1] + a[3]
+                                    for a in art), ("collision outside every prop", o["id"], r))
+        self.assertEqual(checked, len(replaced))
+
+    def test_the_rope_coil_is_decor_only(self):
+        spec = L.ART["lodge_sea_steps"]
+        rope = [p for p in spec["props"] if p["key"] == "eh_lodge_rope_coil"]
+        self.assertEqual(len(rope), 1)
+        self.assertFalse(rope[0].get("base"))
+        room = L.build_art("room_lodge_sea_steps")
+        for lname in ("conditional_items", "conditional_table_items", "table_items", "tables"):
+            self.assertEqual(layer(room, lname).get("objects", []), [], lname)
+        for o in layer(room, "items")["objects"]:
+            self.assertEqual((o.get("name"), o.get("type"), o.get("properties")), ("", "", None), o["id"])
+
+    def test_pot_stack_look_says_netted_creels(self):
+        self.assertIn("creel", L.PROP_LOOKS["eh_lodge_pot_stack"])
+        self.assertNotIn("cooking", L.PROP_LOOKS["eh_lodge_pot_stack"])
 
 
 def clear_rects(rid, spec, f, room_json):

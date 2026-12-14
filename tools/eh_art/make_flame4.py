@@ -39,12 +39,26 @@ PROPS = {
 }
 
 
+CUT_OUTLINE = (10, 6, 4, 255)      # the sprite's own darkest outline tone (0a0604, near the 050100 edge pixels)
+
+
+def close_cut(im):
+    """A sprite cut by whole rows has an open edge (the backplate and the arm just stop). Paint the outline colour
+    along the new bottom row on every opaque pixel, so the cut reads as the bottom edge of the bracket."""
+    im = im.copy()
+    y = im.height - 1
+    for x in range(im.width):
+        if im.getpixel((x, y))[3]:
+            im.putpixel((x, y), CUT_OUTLINE)
+    return im
+
+
 def base_sprite(name, animated, rows=None):
     im = Image.open(os.path.join(SRC, name)).convert('RGBA')
     box = im.getbbox()
     crop = im.crop(box)
     if rows:
-        crop = crop.crop((0, 0, crop.width, rows))
+        crop = close_cut(crop.crop((0, 0, crop.width, rows)))
     if not animated:
         return crop
     out = Image.new('RGBA', (crop.width + 2, crop.height + 1), (0, 0, 0, 0))

@@ -599,14 +599,18 @@ E_LANE_11 = e_lane(11)       # (260, 320): the lane moves with the wall when a r
 # `props` are painted collection-tileset props (see _art_props); the A3-A9 slices fill them in.
 # Sea steps props (A3). Tops and bases are room-local px; sizes come from the PNGs. The torch box top is y 39
 # with the flame 6 px above the light point (see FIXTURES). No gauge, robe or rope tail is painted: those are
-# scenario objects. The rope coil stays: it is plain scenery with no object of that name.
+# scenario objects. The rope coil stays: it is plain scenery with no object of that name, no interaction and no
+# collision, and it lies beside the bollard (a mooring line reads as fixed). The landing (x 62-207, y 248-288) is
+# keep-clear in the plan: only the bollard stands on it, at the water's edge; the crate and the creels moved to the
+# upper floor strip (y 64-126), clear of the W and N lanes. `replaces` is the id of an old decor collision that
+# becomes this prop's base (same id, new rect), so no old collision is lost and none sticks out of the art.
 SEA_STEPS_PROPS = [
     {"key": "torch-eh_lodge_wall_short", "x": 105, "y_top": 39, "layer": "items", "base": 0},
     {"key": "torch-eh_lodge_wall_short", "x": 217, "y_top": 39, "layer": "items", "base": 0},
-    {"key": "eh_lodge_iron_bollard", "x": 185, "y_top": 245, "layer": "items", "base": 7},
-    {"key": "eh_lodge_crate", "x": 119, "y_top": 250, "layer": "items", "base": 8},
-    {"key": "eh_lodge_pot_stack", "x": 152, "y_top": 262, "layer": "items", "base": 6},
-    {"key": "eh_lodge_rope_coil", "x": 70, "y_top": 258, "layer": "items", "base": 0},
+    {"key": "eh_lodge_iron_bollard", "x": 185, "y_top": 245, "layer": "items", "base": 7, "replaces": 8},
+    {"key": "eh_lodge_rope_coil", "x": 156, "y_top": 250, "layer": "items", "base": 0},
+    {"key": "eh_lodge_crate", "x": 236, "y_top": 84, "layer": "items", "base": 8, "replaces": 11},
+    {"key": "eh_lodge_pot_stack", "x": 124, "y_top": 88, "layer": "items", "base": 6, "replaces": 13},
 ]
 
 ART = {
@@ -688,7 +692,7 @@ PROP_LOOKS = {
     "torch-eh_lodge_wall_short": "short torch on an iron bracket",
     "eh_lodge_iron_bollard": "short iron bollard, plain and unmarked",
     "eh_lodge_crate": "plain wooden crate, weathered",
-    "eh_lodge_pot_stack": "stack of old cooking pots",
+    "eh_lodge_pot_stack": "stack of netted lobster creels",
     "eh_lodge_rope_coil": "coil of old rope",
     "eh_lodge_iron_pole_lantern": "iron pole lantern on a short standard",
 }
@@ -756,7 +760,7 @@ def _use_shell(room, shell, w, h, tiles_dir=None):
     path = _os.path.join(tiles_dir, shell + ".png")
     assert _png_size(path) == (w * TILE, h * TILE), (shell, _png_size(path), (w * TILE, h * TILE))
     keep = [t for t in room["tilesets"] if not t.get("image", "").endswith(tuple(f"/{n}.png" for n in _sheet_names(room)))]
-    first = max(t["firstgid"] + t.get("tilecount", 0) for t in room["tilesets"])
+    first = _prop_gid_base(room)
     keep.append({"columns": w, "firstgid": first, "image": f"../tiles/rooms/{shell}.png", "imageheight": h * TILE,
                  "imagewidth": w * TILE, "margin": 0, "name": shell, "spacing": 0, "tilecount": w * h,
                  "tileheight": TILE, "tilewidth": TILE})
@@ -770,8 +774,15 @@ def _sheet_names(room):
     return [n for n in (ts.get("name", "") for ts in room["tilesets"]) if n.startswith("room_lodge_")]
 
 
+def _gid_extent(ts):
+    """How many gids a tileset occupies. A collection tileset (`tiles` with image per tile) spans its highest tile
+    id + 1, which can exceed `tilecount` (objects/hospital_extras: ids to 751, tilecount 742)."""
+    ids = [t["id"] for t in ts.get("tiles", []) if "id" in t]
+    return max(ts.get("tilecount", 0), (max(ids) + 1) if ids else 0)
+
+
 def _prop_gid_base(room):
-    return max(t["firstgid"] + t.get("tilecount", 0) for t in room["tilesets"])
+    return max(t["firstgid"] + _gid_extent(t) for t in room["tilesets"])
 
 
 def _art_props(r, room, spec=None, objects_dir=None):
@@ -804,13 +815,19 @@ def _art_props(r, room, spec=None, objects_dir=None):
         _layer(room, p.get("layer", "items"))["objects"].append(
             {"gid": gid_of[p["key"]], "height": h, "id": oid, "name": "", "rotation": 0, "type": "", "visible": True,
              "width": w, "x": float(p["x"]), "y": float(p["y_top"] + h)})   # Tiled y is the bottom edge
+        base_rect = None
         if p.get("base"):
+            inset = p.get("inset", 1)
+            base_rect = (float(p["x"] + inset), float(p["y_top"] + h - p["base"]), float(w - 2 * inset), float(p["base"]))
+        if base_rect and p.get("replaces"):
+            old_obj = next(o for o in _layer(room, "Object Layer 1")["objects"] if o["id"] == p["replaces"])
+            old_obj["x"], old_obj["y"], old_obj["width"], old_obj["height"] = base_rect
+        elif base_rect:
             cid = room["nextobjectid"]
             room["nextobjectid"] = cid + 1
             _layer(room, "Object Layer 1")["objects"].append(
-                {"height": float(p["base"]), "id": cid, "name": "collision", "rotation": 0, "type": "", "visible": True,
-                 "width": float(w - 2 * p.get("inset", 1)), "x": float(p["x"] + p.get("inset", 1)),
-                 "y": float(p["y_top"] + h - p["base"])})
+                {"height": base_rect[3], "id": cid, "name": "collision", "rotation": 0, "type": "", "visible": True,
+                 "width": base_rect[2], "x": base_rect[0], "y": base_rect[1]})
         placed.append((p["key"], p["x"], p["y_top"], w, h))
     return placed
 
@@ -836,7 +853,10 @@ def build_art(old_type, art=True, tiles_dir=None, objects_dir=None):
         _ART_MODE = False
     _widen(room, spec["w"])
     shell = spec.get("shell")
-    if shell and _os.path.exists(_os.path.join(tiles_dir or TILES_DIR, shell + ".png")):
+    if shell:
+        shell_png = _os.path.join(tiles_dir or TILES_DIR, shell + ".png")
+        if not _os.path.exists(shell_png):    # never fall back to the old sheet: an art type must ship its shell
+            raise FileNotFoundError(f"{room_id}: shell sheet is missing: {shell_png}")
         _use_shell(room, shell, spec["w"], spec["h"], tiles_dir)
     room["_art_type"] = spec["type"]
     _art_props(None, room, spec, objects_dir)

@@ -272,7 +272,6 @@ export function preload() {
     this.load.tilemapTiledJSON('room_eh_skel_library_chunky', 'rooms/room_eh_skel_library_chunky.json'); // test_eh_art_skeleton: library_chunky sheet on the existing wall skeleton
     this.load.tilemapTiledJSON('room_eh_skel_office', 'rooms/room_eh_skel_office.json'); // test_eh_art_skeleton: office sheet on the existing wall skeleton
     this.load.tilemapTiledJSON('room_eh_lodge_sea_steps', 'rooms/room_eh_lodge_sea_steps.json'); // A3 sea steps (art type, 11 wide)
-    this.load.tilemapTiledJSON('room_eh_lodge_sea_steps_torcha', 'rooms/room_eh_lodge_sea_steps_torcha.json'); // A3 picks page only: torch option (a)
     this.load.tilemapTiledJSON('room_eh_layer_shell', 'rooms/room_eh_layer_shell.json'); // test_eh_art_skeleton: layered-dressing test room (shell)
     this.load.tilemapTiledJSON('room_hstack_w10', 'rooms/room_hstack_w10.json'); // test_hstack_rooms: plain 10x10 sheet (R4 horizontal stacking test)
     this.load.tilemapTiledJSON('room_hstack_w11', 'rooms/room_hstack_w11.json'); // test_hstack_rooms: plain 11x10 sheet, shares its last wall column with the room to its east
