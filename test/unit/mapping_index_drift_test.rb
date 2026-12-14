@@ -2,6 +2,8 @@
 
 require 'minitest/autorun'
 require 'json'
+require 'open3'
+require 'tmpdir'
 require_relative '../../tools/check_mapping_index_drift'
 
 # tools/check_mapping_index_drift.rb: eventMappings may be appended to or edited, never shifted.
@@ -44,6 +46,62 @@ class MappingIndexDriftTest < Minitest::Test
 
   def test_npc_removed_ok
     assert_empty check([npc('a', %w[x]), npc('b', %w[q])], [npc('a', %w[x])])
+  end
+
+  # Intended renames listed in tools/mapping_drift_accepted.json (passed in here as `accepted:`).
+  RENAME = [{ 'scenario' => 'm01_x', 'npc' => 'a', 'index' => 1, 'from' => 'ko:old', 'to' => 'ko:new' }].freeze
+
+  def check_accepted(name, base, head, list = RENAME)
+    MappingDrift.check_texts(name, erb(base), erb(head), accepted: list)
+  end
+
+  def test_accepted_rename_passes
+    assert_empty check_accepted('m01_x', [npc('a', %w[x ko:old])], [npc('a', %w[x ko:new])])
+  end
+
+  def test_accepted_rename_matches_a_scenario_path
+    assert_empty check_accepted('scenarios/m01_x/scenario.json.erb', [npc('a', %w[x ko:old])], [npc('a', %w[x ko:new])])
+  end
+
+  def test_same_rename_fails_when_not_listed
+    out = check_accepted('m01_x', [npc('a', %w[x ko:old])], [npc('a', %w[x ko:new])], [])
+    assert_equal ['MAPDRIFT m01_x a base[1]=ko:old head[1]=ko:new'], out
+  end
+
+  def test_unlisted_change_still_fails
+    out = check_accepted('m01_x', [npc('a', %w[x ko:old])], [npc('a', %w[x ko:other])])
+    assert_equal ['MAPDRIFT m01_x a base[1]=ko:old head[1]=ko:other'], out
+  end
+
+  def test_listed_rename_in_another_scenario_or_npc_fails
+    refute_empty check_accepted('m02_y', [npc('a', %w[x ko:old])], [npc('a', %w[x ko:new])])
+    refute_empty check_accepted('m01_x', [npc('b', %w[x ko:old])], [npc('b', %w[x ko:new])])
+  end
+
+  def test_insert_before_an_accepted_rename_still_fails
+    out = check_accepted('m01_x', [npc('a', %w[x ko:old])], [npc('a', %w[n x ko:new])])
+    assert_equal ['MAPDRIFT m01_x a base[0]=x head[0]=n', 'MAPDRIFT m01_x a base[1]=ko:old head[1]=x'], out
+  end
+
+  def test_removal_is_never_accepted
+    list = [{ 'scenario' => 'm01_x', 'npc' => 'a', 'index' => 1, 'from' => 'ko:old', 'to' => nil }]
+    out = check_accepted('m01_x', [npc('a', %w[x ko:old])], [npc('a', %w[x])], list)
+    assert_equal ['MAPDRIFT m01_x a base[1]=ko:old head[1]=(missing)'], out
+  end
+
+  def test_pair_cli_uses_the_accepted_file
+    Dir.mktmpdir do |dir|
+      base = File.join(dir, 'base.erb')
+      head = File.join(dir, 'head.erb')
+      File.write(base, erb([npc('agent_0x99', %w[npc_attacked:sarah_martinez npc_ko:sarah_martinez])]))
+      File.write(head, erb([npc('agent_0x99', %w[npc_attacked:sarah_obrien npc_ko:sarah_obrien])]))
+      tool = File.expand_path('../../tools/check_mapping_index_drift.rb', __dir__)
+      out, status = Open3.capture2e('ruby', tool, '--pair', 'm01_first_contact', base, head)
+      assert status.success?, out
+      out, status = Open3.capture2e('ruby', tool, '--pair', 'm02_other', base, head)
+      refute status.success?, out
+      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 2 failures'
+    end
   end
 
   def test_npcs_found_anywhere

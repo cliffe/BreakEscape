@@ -1,0 +1,7 @@
+{
+  "_comment": "Intended eventPattern renames that tools/check_mapping_index_drift.rb accepts. Each entry must match scenario, npc, index, from and to exactly. Saved games keep their own scenario copy, so their once-only keys do not change.",
+  "accepted": [
+    { "scenario": "m01_first_contact", "npc": "agent_0x99", "index": 0, "from": "npc_attacked:sarah_martinez", "to": "npc_attacked:sarah_obrien" },
+    { "scenario": "m01_first_contact", "npc": "agent_0x99", "index": 1, "from": "npc_ko:sarah_martinez", "to": "npc_ko:sarah_obrien" }
+  ]
+}
