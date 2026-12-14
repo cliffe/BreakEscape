@@ -1158,6 +1158,15 @@ export default class NPCManager {
     // conversation is up (F24).
     window.holdRecentNotifications?.();
     window.expectPanelWithin?.((conv.startDelayMs || 0) + 1000);
+    // An incoming phone call waits while the player is in a person-chat they opened (a confirm choice, a hand-in): it
+    // used to close the chat under them. It opens from the queue once the chat has closed (PQ S8 U2). A call that sets
+    // `interrupt`, an auto-challenge and every other kind of conversation keep their old behaviour.
+    if (this._personChatOpenForCall(conv)) {
+      console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) waits: the player is in a person-chat`);
+      this._scriptedCallQueue.push(conv);
+      this._pumpScriptedCallQueue();
+      return;
+    }
     if (!this._scriptedCallBusy() && this._scriptedCallQueue.length === 0) {
       this._scriptedCall = { npcId: conv.npcId, minigame: null };
       if (!conv.startDelayMs) {
@@ -1240,6 +1249,13 @@ export default class NPCManager {
     console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) waits: ${this._scriptedCall?.npcId || 'another'}'s conversation is starting or open`);
     this._scriptedCallQueue.push(conv);
     this._pumpScriptedCallQueue();
+  }
+
+  /** True when `conv` is a plain phone call and the player's own person-chat is open (see _queueScriptedConversation). */
+  _personChatOpenForCall(conv) {
+    if (conv?.sceneType !== 'phone-chat' || conv.interrupt || conv.dropIfBusy) return false;
+    const open = window.MinigameFramework?.currentMinigame;
+    return !!open && !open._ending && open._sceneType === 'person-chat';
   }
 
   /**

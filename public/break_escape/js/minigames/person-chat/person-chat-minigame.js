@@ -326,6 +326,9 @@ export class PersonChatMinigame extends MinigameScene {
             if (e.key === ' ' || e.code === 'Space') {
                 e.preventDefault();
                 e.stopPropagation();
+                // With choices on screen (a confirm, a hand-in) Space picks nothing and closes nothing:
+                // a choice is a click or a number key (PQ S8 U2)
+                if (this.ui.getChoiceButtons().length > 0) return;
                 this.handleContinueButtonClick();
                 return;
             }
@@ -349,6 +352,13 @@ export class PersonChatMinigame extends MinigameScene {
                 }
             }
         });
+
+        // A focused choice button is also pressed by Space on key-up: swallow that while choices show
+        this.addEventListener(window, 'keyup', (e) => {
+            if (!this.gameState.isActive) return;
+            if (e.key !== ' ' && e.code !== 'Space') return;
+            if (this.ui.getChoiceButtons().length > 0) { e.preventDefault(); e.stopPropagation(); }
+        }, true);
 
         // Listen for conversation end event from the conversation handler
         this.addEventListener(window, 'npc-conversation-ended', (e) => {
