@@ -40,7 +40,7 @@ test('the lodge validator ran the dealer and raises no R12 error', () => {
     assert.doesNotMatch(out, /ERROR[^\n]*R12/);
     const m = out.match(/R12: required locks ([^\n]+)/);
     assert.ok(m, 'derived required locks are non-empty');
-    for (const id of ['lodge_relay_cabinet', 'lodge_library_drawer', 'lodge_oduya_briefcase']) assert.ok(m[1].includes(id), id);
+    for (const id of ['lodge_menon_flightcase', 'lodge_hargreaves_tote', 'lodge_oduya_briefcase']) assert.ok(m[1].includes(id), id);
 });
 
 test('a quest reward that unlocks no object leaves R12 with nothing and errors', () => {

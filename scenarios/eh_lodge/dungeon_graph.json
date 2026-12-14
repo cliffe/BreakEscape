@@ -183,6 +183,12 @@
       "optional": false
     },
     {
+      "id": "lock_lodge_menon_flightcase",
+      "label": "Menon's flight case<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lodge_bar",
       "label": "Bar",
       "kind": "room",
@@ -351,15 +357,15 @@
       "optional": false
     },
     {
-      "id": "wifiap_lodge_guest_ap",
-      "label": "Guest Wi-Fi router<br/>Wi-Fi access point",
-      "kind": "lock",
-      "optional": false
-    },
-    {
       "id": "net_guest_wifi",
       "label": "Lodge guest Wi-Fi<br/>Network",
       "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "wifiap_lodge_guest_ap",
+      "label": "Guest Wi-Fi router<br/>Wi-Fi access point",
+      "kind": "lock",
       "optional": false
     },
     {
@@ -443,6 +449,12 @@
     {
       "id": "reader_lodge_forum_mail_log",
       "label": "Forum mailer log<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "reader_lodge_doorctl_log",
+      "label": "Reader log<br/>(log reader)",
       "kind": "item",
       "optional": false
     },
@@ -629,6 +641,11 @@
     {
       "from": "lodge_hall",
       "to": "lock_lodge_av_laptop",
+      "soft": false
+    },
+    {
+      "from": "lodge_hall",
+      "to": "lock_lodge_menon_flightcase",
       "soft": false
     },
     {
@@ -868,6 +885,13 @@
       "undirected": true
     },
     {
+      "from": "net_guest_wifi",
+      "to": "net_members_lan",
+      "soft": true,
+      "label": "link",
+      "undirected": true
+    },
+    {
       "from": "lodge_foyer",
       "to": "wifiap_lodge_guest_ap",
       "soft": false
@@ -979,6 +1003,17 @@
     {
       "from": "log_oduya_mail_relay",
       "to": "reader_lodge_forum_mail_log",
+      "soft": true,
+      "undirected": true
+    },
+    {
+      "from": "lock_lodge_doorctl_pc",
+      "to": "reader_lodge_doorctl_log",
+      "soft": false
+    },
+    {
+      "from": "log_door_controller",
+      "to": "reader_lodge_doorctl_log",
       "soft": true,
       "undirected": true
     },

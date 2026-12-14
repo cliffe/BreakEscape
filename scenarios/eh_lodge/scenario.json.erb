@@ -736,12 +736,12 @@
       ],
       "objects": [
         {
-          "type": "pc", "id": "lodge_guest_ap", "name": "Guest Wi-Fi router", "sprite": "network_rack1", "position": { "x": 7.4, "y": 3.2 },
+          "type": "pc", "id": "lodge_guest_ap", "name": "Guest Wi-Fi router", "sprite": "network_rack1", "position": { "x": 7.4, "y": 1.9 },
           "takeable": false, "wifiAp": true, "network": "guest_wifi",
           "observations": "The router that gives guests the lodge's Wi-Fi."
         },
         {
-          "type": "notes", "id": "lodge_wifi_card", "name": "Wi-Fi card", "position": { "x": 6.8, "y": 4.4 }, "takeable": true, "readable": true,
+          "type": "notes", "id": "lodge_wifi_card", "name": "Wi-Fi card", "position": { "x": 4.6, "y": 5.2 }, "takeable": true, "readable": true,
           "text": "Guest Wi-Fi. Network: Lodge-Guest. Key: tidewater-1887.",
           "observations": "A laminated card by the door."
         },
@@ -1580,6 +1580,24 @@
         },
         {
           "type": "suitcase",
+          "id": "lodge_menon_flightcase",
+          "name": "Menon's flight case",
+          "takeable": false,
+          "position": { "x": 8.6, "y": 5.4 },
+          "observations": "A flight case of AV cables beside the desk. It has a small brass lock.",
+          "sprite": "bag3",
+          "locked": true,
+          "lockType": "key",
+          "requires": "lodge_menon_flightcase_lock",
+          "puzzle_graph_pick_only": true,
+          "keyPins": [45, 30, 55, 35],
+          "difficulty": "easy",
+          "contents": [
+            { "type": "notes", "id": "lodge_item_64", "name": "Cable list", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi's cable list for the hall: two HDMI, one long XLR, the spare dock lead." }
+          ]
+        },
+        {
+          "type": "suitcase",
           "id": "lodge_menon_bag",
           "name": "Menon's laptop bag",
           "takeable": false,
@@ -2016,13 +2034,20 @@
       ],
       "objects": [
         {
-          "type": "safe", "id": "lodge_till", "name": "Bar till", "sprite": "lodge_gb_pedestal1", "position": { "x": 3.4, "y": 2.4 },
+          "type": "safe", "id": "lodge_till", "name": "Bar till", "sprite": "lodge_gb_pedestal1", "position": { "x": 4.8, "y": 2.4 },
           "takeable": false, "locked": true, "lockType": "pin", "requires": "2580", "maxAttempts": 3,
+          "wrongPinHint": "Kwame wrote it on the night's cash-up slip by the bar mat.",
           "observations": "The bar till. A four-digit PIN keeps the drawer shut.",
           "contents": [ { "type": "notes", "id": "lodge_till_float", "name": "Float tally", "takeable": true, "readable": true, "text": "Float tally for the night, in Kwame's hand. Cash only." } ]
         },
         {
-          "type": "text_file", "id": "lodge_till_slip", "name": "Till admin printout", "position": { "x": 2.2, "y": 4.8 }, "takeable": true, "readable": true,
+          "type": "notes", "id": "lodge_cashup_slip", "name": "Cash-up slip", "position": { "x": 5.2, "y": 4.8 }, "takeable": true, "readable": true, "addToNotes": false,
+          "text": "Cash-up slip, Friday. Float counted. Till code, so I stop forgetting it: 2580."
+,
+          "observations": "A slip under the bar mat, in Kwame's hand."
+        },
+        {
+          "type": "text_file", "id": "lodge_till_slip", "name": "Till admin printout", "credential": "till_hash", "position": { "x": 2.2, "y": 4.8 }, "takeable": true, "readable": true,
           "text": "Till admin record. Account k.mensah. Stored hash only; the password is not printed.",
           "observations": "A printout left under the bar mat."
         },
@@ -3133,9 +3158,16 @@
           ]
         },
         {
-          "type": "pc", "id": "lodge_doorctl_pc", "name": "Door controller PC", "host": "doorctl01", "sprite": "pc4", "position": { "x": 1.8, "y": 2.0 },
+          "type": "pc", "id": "lodge_doorctl_pc", "name": "Door controller PC", "host": "doorctl01", "sprite": "m09_door_controller1", "position": { "x": 1.8, "y": 2.0 },
           "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary" ] },
-          "observations": "A small box under the desk that runs the door cards."
+          "observations": "A small box under the desk that runs the door cards.",
+          "contents": [
+            {
+              "type": "ops_log_terminal", "id": "lodge_doorctl_log", "name": "Reader log", "takeable": false,
+              "observations": "The door controller's reader log.",
+              "minigameData": { "logSource": "door_controller" }
+            }
+          ]
         },
         {
           "type": "notes",
@@ -5938,7 +5970,7 @@ CREDITS
           "steps": [
             {
               "kind": "capture",
-              "id": "lodge_av_dock"
+              "id": "lodge_dock_menon"
             },
             {
               "kind": "unlocked",
@@ -5961,7 +5993,10 @@ CREDITS
             },
             {
               "type": "unlock_object",
-              "objectId": "lodge_oduya_briefcase"
+              "objectId": "lodge_menon_flightcase"
+            },
+            {
+              "type": "hint", "title": "Ravi", "message": "Ravi unlocks his flight case for you. Thanks for the stick, he says."
             },
             {
               "type": "doom_add",
@@ -6033,7 +6068,10 @@ CREDITS
             },
             {
               "type": "unlock_object",
-              "objectId": "lodge_relay_cabinet"
+              "objectId": "lodge_oduya_briefcase"
+            },
+            {
+              "type": "hint", "title": "Delphine", "message": "Delphine opens her briefcase for you. The trace is yours, she says."
             },
             {
               "type": "doom_add",
@@ -6153,7 +6191,7 @@ CREDITS
               "id": "se_intel_hargreaves_photo"
             },
             {
-              "kind": "held",
+              "kind": "unlocked",
               "id": "lodge_hargreaves_phone"
             }
           ],
@@ -6173,7 +6211,10 @@ CREDITS
             },
             {
               "type": "unlock_object",
-              "objectId": "lodge_library_drawer"
+              "objectId": "lodge_hargreaves_tote"
+            },
+            {
+              "type": "hint", "title": "Mei Lin", "message": "Mei Lin hands over the tote key. Her thesis notes are in it, she says."
             },
             {
               "type": "doom_add",
@@ -7435,7 +7476,8 @@ CREDITS
     "office_lan": { "name": "Lodge office LAN", "discovery": "scan" }
   },
   "networkLinks": [
-    ["members_lan", "office_lan"]
+    ["members_lan", "office_lan"],
+    ["guest_wifi", "members_lan"]
   ],
   "hosts": {
     "forum01": {
@@ -7482,7 +7524,7 @@ CREDITS
         {
           "type": "text_file", "id": "lodge_minutes", "name": "minutes.txt",
           "takeable": true, "readable": true,
-          "text": "Minutes of the March meeting. Sec. Quayle (staff no. 40733, line manager Ms Hart) to give the lectern talk. Rota for refreshments to follow.",
+          "text": "Minutes of the March meeting. Chair Quayle (staff no. 40733, line manager Ms Hart) to give the lectern talk. Rota for refreshments to follow.",
           "observations": "The lodge's meeting minutes."
         }
       ]
